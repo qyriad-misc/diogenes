@@ -15,6 +15,9 @@
 //! Nothing is implemented here yet: roadmap package M3.I
 //! (`docs/roadmap.md`).
 
+// What needs `unsafe` belongs into `diogenes-kde-toolkit`, behind a safe function (0038 item 5.1).
+#![forbid(unsafe_code)]
+
 use std::process::ExitCode;
 
 #[cfg(target_os = "linux")]

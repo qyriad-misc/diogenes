@@ -1,6 +1,6 @@
 //! Which C++ is compiled, how, and what is linked because of it (0004 D2.7).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
@@ -32,6 +32,8 @@ struct WrapperEntry {
     callbacks: Vec<String>,
     #[serde(default)]
     duplicates: Vec<String>,
+    #[serde(default)]
+    not_kept: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Deserialize)]

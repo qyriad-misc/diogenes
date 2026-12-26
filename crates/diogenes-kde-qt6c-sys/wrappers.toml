@@ -13,6 +13,12 @@
 #              does not exist in Rust at all.
 #   duplicates functions the unit defines although another unit owns them.
 #              They are compiled under another name and not declared.
+#   not_kept   { Function = "reason" }, for a function the toolkit names that takes a
+#              libqt_string, libqt_list or libqt_map without `const`. That is how the
+#              generator writes a C++ `T&`, and what C++ then refers to is a local
+#              variable of the generated code. The reason says why it neither keeps
+#              nor writes to it; without one `kde-check` refuses the call (0038
+#              item 3). A second route to the same end is better than a row here.
 #
 # After editing: `cargo xtask kde-vendor --from <libqt6c checkout>`, then
 # `cargo xtask kde-bindings --write`.

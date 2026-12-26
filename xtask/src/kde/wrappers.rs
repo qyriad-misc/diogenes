@@ -5,6 +5,7 @@
 //! own, because a build script may not depend on `xtask`; both refuse a key
 //! they do not know, so the two cannot drift apart unnoticed.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
@@ -36,6 +37,10 @@ pub struct Wrapper {
     /// Functions the unit defines and another unit owns.
     #[serde(default)]
     pub duplicates: Vec<String>,
+    /// Functions with a string, list or map parameter that is not `const`, each with
+    /// why C++ neither keeps nor writes to what it is given (0038 item 3).
+    #[serde(default)]
+    pub not_kept: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Deserialize)]

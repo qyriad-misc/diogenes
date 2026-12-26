@@ -32,6 +32,8 @@
 // Empty when built for another OS, so that a whole-workspace check is clean
 // on any host (0009 D4.5).
 #![cfg(target_os = "linux")]
+// What needs `unsafe` belongs into `diogenes-kde-toolkit`, behind a safe function (0038 item 5.1).
+#![forbid(unsafe_code)]
 
 mod actions;
 mod arrivals;

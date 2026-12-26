@@ -10,6 +10,7 @@ pub mod check;
 pub mod vendor;
 
 mod callbacks;
+mod toolkit;
 mod wrappers;
 
 use std::path::Path;

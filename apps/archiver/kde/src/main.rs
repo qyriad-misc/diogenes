@@ -10,6 +10,9 @@
 //! It decides nothing and shows nothing. What the window is like is in
 //! `plans/kde/`, what the app does in `archiver-core`.
 
+// What needs `unsafe` belongs into `diogenes-kde-toolkit`, behind a safe function (0038 item 5.1).
+#![forbid(unsafe_code)]
+
 use std::process::ExitCode;
 
 #[cfg(target_os = "linux")]

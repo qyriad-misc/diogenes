@@ -4,11 +4,13 @@
 //! The supplement is the only C++ of ours. What keeps it a supplement and
 //! not a second frontend is mechanical: a line budget, no string literal, a
 //! row per function saying what it projects. What keeps the toolkit generic
-//! is that it depends on the raw binding and on nothing else of ours.
+//! is that it depends on the raw binding and on nothing else of ours; what else
+//! it is held to is in `toolkit.rs` (0038).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use super::toolkit::{ToolkitAsFound, ToolkitFigures};
 use super::wrappers::SysCrate;
 use super::{list_problems, read_text};
 use crate::failure::{CommandFailure, CommandResult};
@@ -23,8 +25,9 @@ const SUPPLEMENT_SOURCES: &[&str] = &["dio_kde_supplement.h", "dio_kde_supplemen
 pub struct KdeCheckArgs {}
 
 pub fn run(_args: KdeCheckArgs) -> CommandResult {
-    let lines = check_all()?;
-    println!("kde-check: the supplement is {lines} of {SUPPLEMENT_LINE_BUDGET} lines, holds no string, and explains every function.");
+    let Checked { supplement_lines, toolkit } = check_all()?;
+    println!("kde-check: the supplement is {supplement_lines} of {SUPPLEMENT_LINE_BUDGET} lines, holds no string, and explains every function.");
+    println!("kde-check: {toolkit}");
     Ok(())
 }
 
@@ -33,8 +36,14 @@ pub fn check() -> CommandResult {
     check_all().map(drop)
 }
 
-/// The supplement's counted lines, when it breaks no rule.
-fn check_all() -> Result<usize, CommandFailure> {
+/// What was counted, when no rule is broken.
+#[derive(Debug)]
+struct Checked {
+    supplement_lines: usize,
+    toolkit: ToolkitFigures,
+}
+
+fn check_all() -> Result<Checked, CommandFailure> {
     let sys = SysCrate::locate();
     let supplement = sys.root.join("supplement");
     let mut problems = Vec::new();
@@ -81,8 +90,11 @@ fn check_all() -> Result<usize, CommandFailure> {
 
     problems.extend(foreign_toolkit_dependencies(&sys)?);
 
+    let toolkit = ToolkitAsFound::read(&sys)?;
+    problems.extend(toolkit.problems()?);
+
     if problems.is_empty() {
-        return Ok(counted);
+        return Ok(Checked { supplement_lines: counted, toolkit: toolkit.figures()? });
     }
     Err(CommandFailure::CheckFailed { check: "kde-check", findings: list_problems(&problems) })
 }
@@ -90,7 +102,7 @@ fn check_all() -> Result<usize, CommandFailure> {
 /// The text with every comment blanked, line numbers unchanged. The
 /// supplement may hold no string literal, so a `//` inside one is not a case
 /// this has to get right.
-fn without_comments(source: &str) -> String {
+pub(super) fn without_comments(source: &str) -> String {
     let mut text = String::with_capacity(source.len());
     let mut rest = source;
     while let Some(at) = rest.find("//").into_iter().chain(rest.find("/*")).min() {
@@ -247,7 +259,7 @@ fn list_directory(directory: &Path) -> Result<Vec<PathBuf>, CommandFailure> {
     })
 }
 
-fn rust_files_below(root: &Path) -> Result<Vec<PathBuf>, CommandFailure> {
+pub(super) fn rust_files_below(root: &Path) -> Result<Vec<PathBuf>, CommandFailure> {
     let mut files = Vec::new();
     let mut directories = vec![root.to_path_buf()];
     while let Some(directory) = directories.pop() {
@@ -267,9 +279,9 @@ fn rust_files_below(root: &Path) -> Result<Vec<PathBuf>, CommandFailure> {
 mod tests {
     use super::*;
 
-    /// These two need no libclang, so the bare suite runs them on every push.
+    /// These need no libclang, so the bare suite runs them on every push.
     #[test]
-    fn the_supplement_keeps_its_rules() {
+    fn the_supplement_and_the_toolkit_keep_their_rules() {
         check().unwrap_or_else(|failure| panic!("{failure}"));
     }
 
