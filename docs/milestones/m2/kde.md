@@ -1,6 +1,6 @@
 # M2 on KDE, run and looked at
 
-Roadmap package M2.M, 2026-12-26. Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `cargo xtask stage kde`, under
+Roadmap package M2.M, 2026-12-26; another name for a file, anew after decision 0028 on the same day. Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `cargo xtask stage kde`, under
 `tools/headless-run --desktop kde`. Every picture named here was opened and looked at. "In `verify`" is done by `cargo xtask verify kde` every
 time, and was done with Qt 6.11 and KF 6.26 (`nix develop .#kde-floor`) as well; "by hand" was done once.
 
@@ -36,7 +36,10 @@ A tab detached during the job takes the row along: `job-in-a-detached-tab.png` (
 |---|---|---|
 | a name is taken | Skip | the old file; at the end "Items left out" is said |
 | | Overwrite | the new file |
-| | Apply to All, with either | the same for all that are left; asked once |
+| | Rename, with ".." typed | nothing; a box says why (`name-refused.png`), and with its OK the dialog is there again (in `verify`) |
+| | then with "typed.txt" (`name-typed.png`) | the old file, and `typed.txt` with the new contents (in `verify`) |
+| | Rename, with Apply to All | the old files, and `one (2).bin` and the like; asked once (in `verify`) |
+| | Apply to All, with Skip or Overwrite | the same for all that are left; asked once |
 | | Cancel, or Escape | the job stops; what was done stays |
 | an entry failed (a full disk of 3 MB, by hand): `entry-failed.png` | Retry | asked again; with room made, the file |
 | | Skip, Skip All | the others |
@@ -52,5 +55,8 @@ and the app ends with the OK.
 | the context menu, and with menu bar and toolbar hidden, headed by the hamburger menu | `context-menu.png`, `context-menu-with-everything.png` |
 | an archive that contradicts itself: a first line that stands out, and one button | `refused-archive.png` |
 | the folder dialog says "Extract All" | `extract-all-dialog.png` |
+
+A name with a `/` in it is not refused on KDE: KIO puts U+2044 in its place. At first Return presses "Cancel" in KDE's dialog, and "Rename" once something is typed. Without Plasma KDE's
+own window for the job opens over the question and takes the keyboard.
 
 Without Plasma nothing says that an extraction is done, as with Ark: the row and the window go. Plasma's notification says it.

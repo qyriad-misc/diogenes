@@ -308,3 +308,19 @@ Each fills a gap; none changes what was ruled.
 6. **A standing answer** given in the meantime ("apply to everything", by another thread of the same job) holds for a typed name that is taken, too. It does not undo a name that was typed before it.
 7. **Item 6.2, a name that the system refuses** is said to be too long or to have a character that the disk does not take. The systems give one error for both.
 8. **A name is refused for what is wrong with it as a place first** (a separator), then for its characters, its end, and a device's name. One reason at a time.
+
+### 2026-12-26: by the package that built the plans and the realisers for GNOME and KDE
+
+Each fills a gap; none changes what was ruled. What was seen is in `docs/milestones/m2/gnome.md` and `kde.md`.
+
+9. **Item 5.1, the focus** is a field, `focus`, so that no realiser has the rule. C12 wants it on a button that neither stops nor replaces.
+10. **Item 5.3, "takes no answer"** holds for what is above the buttons too, as in Files, or a Space meant for something else would check the box for all. Nothing insensitive can have the focus, so
+    it is given when the second is over.
+11. **Item 5.2, the entry** has the focus once a person opens the expander, as in Files. Checking the box takes it away again, since the entry is insensitive then and the keyboard would be nowhere.
+12. **Item 5, the shape.** The dialog has `prefer-wide-layout`. Else its three buttons are below each other, and in a window of the default height the two files have to scroll.
+13. **Item 6, `refused` on GNOME.** The reason stands in the place of the body and not beside it, and the entry has the focus and not "Skip": who is asked again wants to put it right.
+14. **Item 3, "Answer…"** closes the popover that it is in, which would otherwise keep the keyboard from the question.
+15. **Item 6, `refused` on KDE.** The box has a title, `refused_title`. It and the dialog come one after the other and never together. If the question moves to another window after the box was read, it begins there with
+    the box again. A `/` is not refused on KDE, as KIO has put a look-alike in its place; ".." and a name that is too long are.
+16. **Item 9, two more in C12**: a button "Cancel" that Escape does not press fails, by item 1; and so do the words for keeping both if one of them is empty.
+17. **Item 1, "a title bar's close button".** On GNOME that of the window which asks is one: libadwaita closes the dialog for it and leaves the window (0027 amendment 25). So while a taken name is asked about, it stops the job.

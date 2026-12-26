@@ -51,6 +51,7 @@ The dialog: `question-name-taken.png`, `-a11y.txt`. "Keep Both" was a button unt
 | Keep Both, without a name | in `verify` | the old file, and `four (2).bin` with the new contents |
 | Keep Both, "a/b" (`question-keep-both.png`) | in `verify` | nothing; it is asked again, with the reason and what was typed (`question-name-refused.png`) |
 | then "typed.txt" in its place | in `verify` | the old file, and `typed.txt` with the new contents |
+| Keep Both, with a name that is taken too | by hand | nothing; it is asked about that name, and "Replace" then replaces that file and not the first |
 | Keep Both with "Apply to everything" | by hand, by its access keys alone | five old and five `(2)` |
 | Replace with "Apply to everything" | by hand, before 0028 | all four new, and nothing more was asked (`replaced-all.png`) |
 | Return, with nothing touched | by hand | as Skip, which has the focus |

@@ -1,5 +1,8 @@
-# application "diogenes" pid=4106 toolkit=Qt 6.12.1
-application "diogenes" {Application}
+# application "kwin" pid=7267 toolkit=Qt 6.11.3
+application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
+
+# application "diogenes" pid=7320 toolkit=Qt 6.12.1
+application "diogenes" desc='/home/user/diogenes/target/stage/kde-nix-x86_64/bin/diogenes' {Application}
   frame "backup.zip — Diogenes" @0,0 846x558
     filler @0,46 846x512
       filler [focusable] (Set Focus) @0,46 846x466
@@ -26,23 +29,20 @@ application "diogenes" {Application}
                 table column header "Name" @0,46 596x30
                 table column header "Size" @596,46 100x30
                 table column header "Modified" @696,46 150x30
-                table cell "five.bin" [focused,selected,focusable,selectable] (Toggle) {TableCell} @0,76 596x26
+                table cell "four.bin" [focused,selected,focusable,selectable] (Toggle) {TableCell} @0,76 596x26
                 table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,76 100x26
                 table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,76 150x26
-                table cell "four.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,102 596x26
+                table cell "one.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,102 596x26
                 table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,102 100x26
                 table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,102 150x26
-                table cell "one.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,128 596x26
+                table cell "three.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,128 596x26
                 table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,128 100x26
                 table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,128 150x26
-                table cell "three.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,154 596x26
+                table cell "two.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,154 596x26
                 table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,154 100x26
                 table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,154 150x26
-                table cell "two.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,180 596x26
-                table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,180 100x26
-                table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,180 150x26
         page tab list "backup.zip" [focusable,not-showing] (Set Focus) {Selection} @0,0 0x0
-          page tab "backup.zip" desc='/tmp/claude-0/s/696068242576/scratchpad/m2.m/work/backup.zip' [focused,selected,focusable,selectable,not-showing] (Press) @0,46 102x30
+          page tab "backup.zip" desc='/tmp/nix-shell.qSEnkh/diogenes-verify-jobs-1317/job-asks-for-names/backup.zip' [focused,selected,focusable,selectable,not-showing] (Press) @0,46 102x30
           button "Scroll Left" [focusable,not-showing,insensitive] @0,0 0x0
           button "Scroll Right" [focusable,not-showing] (Press,Set Focus) @0,0 0x0
       filler @0,512 846x46
@@ -52,7 +52,7 @@ application "diogenes" {Application}
           filler @230,518 610x34
             layered pane @230,518 526x34
               progress bar (Increase,Decrease) {Value} @230,518 526x34
-              label " Stalled " [not-showing] @0,0 0x0
+              label [not-showing] @0,0 0x0
             button "Stop" [focusable] (Press,Set Focus) @756,518 84x34
     menu bar [not-showing] @0,0 0x0
       menu item "File" [not-showing] (Show Menu) @0,0 41x30
@@ -108,41 +108,27 @@ application "diogenes" {Application}
       filler @344,6 462x34
       push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
     filler [not-showing] @0,0 0x0
-  filler "Extracting (100% of 4.8 MiB) — Diogenes" @0,0 344x209
-    label "Archive:" @10,10 74x18
-    label "/tmp/claude-0/s/6…m/work/backup.zip" desc='/tmp/claude-0/s/696068242576/scratchpad/m2.m/work/backup.zip' [focusable] (Set Focus) @96,10 238x18
-    label "Destination:" @10,34 74x18
-    label "/tmp/claude-0/s/…tchpad/m2.m/work" desc='/tmp/claude-0/s/696068242576/scratchpad/m2.m/work' [focusable] (Set Focus) @96,34 238x18
-    progress bar (Increase,Decrease) {Value} @10,58 324x26
-    button desc='Click this to expand the dialog, to show details' [focusable] (Press,Set Focus) @10,94 31x25
-    panel @10,130 324x1
-    label "4.8 MiB of 4.8 MiB complete" @60,90 170x34
-    label @236,90 8x34
-    button "Pause" [focusable] (Press,Set Focus) @250,90 84x34
-    label "Stalled" [not-showing] @0,0 0x0
-    label "1 / 5 items" [not-showing] @0,0 0x0
-    check box "Keep this window open after transfer is complete" [focusable] (Toggle,Press,Set Focus) @10,137 324x22
-    button "Open File" [focusable,insensitive] @10,165 84x34
-    button "Open Destination" [focusable] (Press,Set Focus) @100,165 124x34
-    button "Cancel" [focusable] (Press,Set Focus) @250,165 84x34
-  dialog "File Already Exists — Diogenes" [active] @0,0 420x274
-    button "Cancel" [focusable] (Press,Set Focus) @326,230 84x34
-    check box "Apply to All" desc='When this is checked, the button pressed will be applied to all subsequent conflicts for the remainder of the current job.' [focused,focusable] (Toggle,Press,Set Focus) @28,236 93x22
-    button "Skip" desc='Do not copy or move this file, skip to the next item instead' [focusable] (Press,Set Focus) @127,230 84x34
-    button "Overwrite" [focusable] (Press,Set Focus) @217,230 103x34
-    label "Would you like to overwrite the destination?" @10,10 400x18
-    label "Source" @10,34 197x18
-    label "Destination" @213,34 197x18
-    label "ark:/tmp/claud….zip/three.bin" desc='ark:/tmp/claude-0/s/696068242576/scratchpad/m2.m/work/backup.zip/three.bin' @10,58 197x18
-    label "/tmp/claude-0/…work/three.bin" desc='/tmp/claude-0/s/696068242576/scratchpad/m2.m/work/three.bin' @213,58 197x18
-    filler @10,82 197x90
-      image @16,95 64x64
-      label "Size: 976.6 KiB" @86,106 115x18
-      label @86,130 118x18
-    filler @213,82 197x90
-      image @219,95 64x64
-      label "Size: 10 B" @289,88 115x18
-      label "Date: Saturday, December 26, 2026 6:21:35 AM" @289,112 118x54
-    label "The source is bigger by 976.6 KiB." @147,178 126x36
-    text [editable,focusable,not-showing] (Set Focus) {EditableText,Text} @0,0 0x0
+  dialog "File Already Exists — Diogenes" [active] @0,0 492x353
+    button "Cancel" [focusable] (Press,Set Focus) @398,309 84x34
+    check box "Apply to All" desc='When this is checked, the button pressed will be applied to all subsequent conflicts for the remainder of the current job.' [focusable] (Toggle,Press,Set Focus) @10,315 93x22
+    button "Rename" [focusable,insensitive] @199,309 84x34
+    button "Suggest New Name" [focusable] (Press,Set Focus) @346,259 136x34
+    button "Skip" desc='Do not copy or move this file, skip to the next item instead' [focusable] (Press,Set Focus) @109,309 84x34
+    button "Overwrite" [focusable] (Press,Set Focus) @289,309 103x34
+    label "Would you like to overwrite the destination?" @10,10 472x18
+    label "Source" @10,34 233x18
+    label "Destination" @249,34 233x18
+    label "ark:/tmp/nix-shel…ackup.zip/two.bin" desc='ark:/tmp/nix-shell.qSEnkh/diogenes-verify-jobs-1317/job-asks-for-names/backup.zip/two.bin' @10,58 233x18
+    label "/tmp/nix-shell.qS…for-names/two.bin" desc='/tmp/nix-shell.qSEnkh/diogenes-verify-jobs-1317/job-asks-for-names/two.bin' @249,58 233x18
+    filler @10,82 233x90
+      image @33,95 64x64
+      label "Size: 976.6 KiB" @103,106 118x18
+      label @103,130 118x18
+    filler @249,82 233x90
+      image @272,95 64x64
+      label "Size: 9 B" @342,88 118x18
+      label "Date: Saturday, December 26, 2026 7:32:15 AM" @342,112 118x54
+    label "The source is bigger by 976.6 KiB." @183,178 126x36
+    label "Rename:" @10,235 472x18
+    text [focused,editable,focusable] (Set Focus) {EditableText,Text} @10,260 330x32
 
