@@ -13,12 +13,12 @@ use std::path::Path;
 
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend};
 use diogenes_archive_model::EntrySelection;
-use diogenes_job_engine::run_job_among;
+use diogenes_job_engine::{run_job, run_job_among};
 use diogenes_job_model::{JobCommand, JobConflictChoice, JobPrompt, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState};
 use diogenes_job_proto::{JobCommitReport, JobCommitUnit, JobEvent, JobExecutionPlan, JobKind, JobOutcome, JobSpec, JobStagingPlan};
 
 use disk::Scratch;
-use shared::{RecordingLink, backend, chain, list_spec, wire};
+use shared::{RecordingLink, backend, chain, corpus, list_spec, wire};
 use support::{linked, set};
 
 const STAGING: &str = ".diogenes-staging-00000000000000000123456789abcdef";
@@ -145,4 +145,20 @@ fn a_file_and_a_folder_are_not_replaced_by_each_other() {
     assert_eq!(failures.count(), 0, "trying again would not help: {events:?}");
     let there = files_in(&scratch.0.join("out"));
     assert_eq!(there.into_iter().collect::<Vec<_>>(), [("file", "old"), ("folder/kept", "old"), ("other", "1")].map(|(name, contents)| (name.to_owned(), contents.to_owned())));
+}
+
+/// By the backend that ships, and `run_job` itself.
+#[test]
+fn a_real_zip_is_extracted() {
+    let scratch = Scratch::new();
+    let (archive, out) = (corpus().join("zip/plain.zip"), scratch.0.join("out"));
+    let spec = JobSpec {
+        kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, selection: EntrySelection::All, destination: wire(&out) },
+        staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
+        ..list_spec(&archive, chain([backend("rust-zip")], vec![]))
+    };
+    let mut link = RecordingLink::replying(|_: &JobEvent| vec![]);
+    assert!(committed(&run_job(spec, &mut link)) > 0);
+    assert!(files_in(&out).values().any(|contents| !contents.is_empty()));
+    assert!(!out.join(STAGING).exists());
 }

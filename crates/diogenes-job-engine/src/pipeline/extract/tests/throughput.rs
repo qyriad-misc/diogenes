@@ -13,14 +13,22 @@ use super::support::*;
 
 const FAN_OUT: fn(u32) -> JobPipelineShape = |workers| JobPipelineShape::PerEntryFanOut { workers, closers: 0 };
 
+fn measure(what: &str, bytes: &[u8], shape: JobPipelineShape, overrides: JobPlanOverrides) {
+    let of_the_toy_format = || {
+        let setting = Setting::new(&ToyArchive::independent());
+        std::fs::write(setting.scratch.0.join("archive.toy"), bytes).unwrap();
+        std::fs::File::open(setting.scratch.0.join("archive.toy")).unwrap().sync_all().unwrap();
+        setting
+    };
+    measure_each(what, of_the_toy_format, shape, overrides);
+}
+
 /// The median of three, of the whole job: opening, gathering, extracting, committing,
 /// removing the staging directory.
-fn measure(what: &str, bytes: &[u8], shape: JobPipelineShape, overrides: JobPlanOverrides) {
+fn measure_each(what: &str, setting: impl Fn() -> Setting, shape: JobPipelineShape, overrides: JobPlanOverrides) {
     let mut took: Vec<f64> = (0..3)
         .map(|_| {
-            let mut setting = Setting::new(&ToyArchive::independent());
-            std::fs::write(setting.scratch.0.join("archive.toy"), bytes).unwrap();
-            std::fs::File::open(setting.scratch.0.join("archive.toy")).unwrap().sync_all().unwrap();
+            let mut setting = setting();
             setting.request.plan_overrides = JobPlanOverrides { shape: Some(shape), ..overrides.clone() };
             let ran = setting.run_for_real();
             assert_eq!(ran.report().entries_left_out, 0);
@@ -46,6 +54,29 @@ fn throughput_of_many_small_files() {
     for writers in [1, 4] {
         measure("the same, read in order", &sequential, JobPipelineShape::SequentialDecode { writers }, Default::default());
     }
+}
+
+/// A real archive, by whichever backend ships for it: `DIOGENES_MEASURE_ARCHIVE` is its
+/// path.
+#[test]
+#[ignore = "of an archive that somebody names"]
+fn throughput_of_the_archive_named() {
+    let archive = std::path::PathBuf::from(std::env::var_os("DIOGENES_MEASURE_ARCHIVE").expect("DIOGENES_MEASURE_ARCHIVE names an archive"));
+    let name = archive.file_name().unwrap().to_string_lossy().into_owned();
+    let setting = || {
+        let mut setting = Setting::new(&ToyArchive::independent());
+        setting.request.archive = super::super::entry::wire(&archive);
+        setting.request.candidates = diogenes_archive_candidates::linked_archive_candidates().clone();
+        setting.request.backend = chain_of("rust-zip");
+        setting
+    };
+    let not_in_the_lane = || JobPlanOverrides { stream_threshold: Some(u64::MAX), ..Default::default() };
+    for workers in [1, 2, 4, 8] {
+        measure_each(&name, setting, FAN_OUT(workers), Default::default());
+        measure_each(&format!("{name}, no lane"), setting, FAN_OUT(workers), not_in_the_lane());
+    }
+    measure_each(&name, setting, JobPipelineShape::SequentialDecode { writers: 1 }, Default::default());
+    measure_each(&name, setting, JobPipelineShape::SequentialDecode { writers: 4 }, Default::default());
 }
 
 /// The same files made, filled, closed and renamed by threads that do nothing else: what

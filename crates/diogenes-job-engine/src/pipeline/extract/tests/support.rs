@@ -415,10 +415,14 @@ impl fmt::Debug for Setting {
 }
 
 pub fn chain() -> BackendChoice {
+    chain_of("toy")
+}
+
+pub fn chain_of(backend: &str) -> BackendChoice {
     let rule = BackendRule {
         id: BackendRuleId("test".to_owned()),
         when: BackendRuleScope::default(),
-        order: vec![BackendCandidate::Backend(BackendId("toy".to_owned()))],
+        order: vec![BackendCandidate::Backend(BackendId(backend.to_owned()))],
         because: "the test says so".to_owned(),
         origin: BackendRuleOrigin::ShippedDefault,
     };
