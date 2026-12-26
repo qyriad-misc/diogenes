@@ -12,19 +12,12 @@ use std::io;
 
 /// Whatever this process starts from now on.
 #[derive(Debug)]
-pub(crate) struct Children {
-    /// Held open until the process ends.
-    #[cfg(windows)]
-    _together: Option<std::os::windows::io::OwnedHandle>,
-}
+pub(crate) struct Children {}
 
 impl Children {
     /// For when they cannot be held together.
     pub(crate) fn on_their_own() -> Self {
-        Self {
-            #[cfg(windows)]
-            _together: None,
-        }
+        Self {}
     }
 
     #[cfg(unix)]
@@ -39,7 +32,7 @@ impl Children {
 
     #[cfg(windows)]
     pub(crate) fn end_together() -> io::Result<Self> {
-        use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _, OwnedHandle};
+        use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _, IntoRawHandle as _, OwnedHandle};
         use std::ptr::null;
 
         use windows_sys::Win32::System::JobObjects::{
@@ -66,7 +59,11 @@ impl Children {
         if is_set == 0 || unsafe { AssignProcessToJobObject(job.as_raw_handle(), GetCurrentProcess()) } == 0 {
             return Err(io::Error::last_os_error());
         }
-        Ok(Self { _together: Some(job) })
+        // Never closed but by the system, when this process has ended. Closed here, on the way
+        // out of `main` or by a panic, it would end this process at once and with exit code 0,
+        // which tells the host that all went well.
+        let _ = job.into_raw_handle();
+        Ok(Self {})
     }
 
     /// Ends this process, and with it all that it started and that is still there. For when no
@@ -77,7 +74,6 @@ impl Children {
         if rustix::process::getpgrp() == rustix::process::getpid() {
             let _ = rustix::process::kill_current_process_group(rustix::process::Signal::KILL);
         }
-        // On Windows `self` is still there, and closes with the process.
         std::process::exit(0)
     }
 }

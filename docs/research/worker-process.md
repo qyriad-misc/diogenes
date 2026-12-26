@@ -44,6 +44,8 @@ each, one host.
 - On Windows the worker puts *itself* into a job object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. "By default any child processes it creates […] are
   also associated with the job", and "closing the last job object handle terminates all associated processes"
   (<https://learn.microsoft.com/windows/win32/procthread/job-objects>). The handle closes with the worker, by whatever death.
+  A process that closes that handle *itself* ends there and then, with exit code 0: a refused worker reported success on the hosted runner
+  (run 51885585070), and one that panicked would have. So the handle is given up and left to the system.
 - A child of the worker inherits its standard streams. One that lived on with the worker's standard output would keep the host waiting for the end of
   the events; one that read standard input would take the host's commands. So the worker moves both away first.
 
