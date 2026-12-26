@@ -809,3 +809,13 @@ Appended after 0021 (documents may share a window) was decided. Nothing above wa
   `NSWindow` (0021 items 3, 5).
 - The plan's window has a housing node, which says whether AppKit may join windows into tabs:
   `NSWindow.tabbingMode` (0021 item 2).
+
+### 2026-12-26: by 0027
+
+Appended after 0027 (jobs that outlive their windows) was decided. Nothing above was changed. Numbering continues the first list.
+
+13. **D4 row 6**, "(running jobs raise a prompt)", is struck: closing never asks because of a job. It cancels a job that serves only
+    the document; any other goes on (0027 items 1, 2).
+14. **D4 row 7.** `QuitRequested` says whether anybody is there, and the reply to AppKit follows
+    `StorePlatformRequest::QuitDecided`, which comes when each job has ended. While it waits, the store's waker must run in the modal-panel mode
+    too. macOS is the one platform whose Quit asks (0027 item 5).

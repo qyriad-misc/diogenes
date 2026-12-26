@@ -432,3 +432,11 @@ Appended after 0020 (gaps found by the first realiser) was decided. Nothing abov
     inserted (0020 item 4).
 4. **D1.3, `AdwBreakpoint`** needs a smallest size, and an `AdwApplicationWindow` has one of its own,
     360×200: no plan noun (0020 item 5).
+
+### 2026-12-26: by 0027
+
+Appended after 0027 (jobs that outlive their windows) was decided. Nothing above was changed.
+
+5. **Deferred 5** is settled. The application is held for the jobs that serve the person and not for listings; a
+    notification shows them, or a small window where notifications do not last; and **Quit does not ask**: it closes every
+    window and is no longer `g_application_quit`, which ignores the hold (0027 items 3–5).

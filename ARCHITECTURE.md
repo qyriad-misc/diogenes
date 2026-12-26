@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0026 in
+Read `VISION.md` first. This file maps what decisions 0001–0027 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -274,9 +274,7 @@ document shows, each in one place (0021):
    limitation until roadmap package M2.N builds tabs, and on Windows until a spike shows that tabs work in
    0005's frame; both nodes say so. On macOS the node also says whether AppKit may join windows into tabs.
    Conformance C13 asks for the node.
-   What Quit ends is the plan's too. On KDE it closes the window it was invoked in, by the same way as that
-   window's close button (`KdeActionEffect::CloseWindow`; 0019 D15, the owner's answer "for now"); on the other
-   three it ends the app with every window.
+   What Quit ends is the plan's too: see [Jobs that outlive their windows](#jobs-that-outlive-their-windows).
 3. **The store** records how each document was asked for (`StoreView::opening`): with which others, because
    one gesture is one intent; beside which document; and instead of which. It gives up a document of
    which nothing could be read for the first one opened in its window, in the same `update`.
@@ -325,6 +323,24 @@ An observable is small state that enables, shows or is read by a script. What on
   becomes another one. A store that has no window cannot tell it to (0025 item 3).
 - **Not observables:** whether a pane is shown, which is the window's (0025 item 4.4); and facts, which are computed on
   a worker when a pane or a script asks (0025 item 5). Facts are ruled and not built: roadmap M3.A, M3.C, M3.G–H.
+
+## Jobs that outlive their windows
+
+Ruled by 0027 and not built: roadmap M2.G–M and M8. Until then both Linux shells do as they did.
+
+- **Whom a job serves** is declared with its operation (`OperationJobServes`). `TheDocument`: closing the document cancels
+  the job, as with a listing. `ThePerson`: it outlives every window, and ends by itself or by being cancelled (0027 item 1).
+- **Closing never asks** because of a job, on any platform (0027 item 2). A job's question outlives the document, and
+  is put in a window without a parent if there is no other.
+- **The process lives** while `StoreView::jobs_that_outlive_windows` is not empty, and shows them where the plan's
+  `without_window` or `without_frame` says. On GNOME that is a notification, or a small window where
+  notifications do not last. Conformance C15 will see that there is always a place (0027 items 3, 4).
+- **Quit** closes every window on GNOME and Windows and ends no job. On KDE it closes the window it was invoked in, as that
+  window's close button does (`KdeActionEffect::CloseWindow`; 0019 D15, "for now"), and this is built. **Only macOS' Quit asks**,
+  since there it must end the process. A script's `quit` on Qt's own D-Bus object is intercepted on KDE, so that it loses no
+  work (0027 item 5).
+- **The end of the session** is held up for the same jobs where the platform lets an app do so; on KDE it does not yet
+  (0027 item 6, Deferred 1).
 
 ## The GNOME realiser
 
@@ -501,7 +517,7 @@ reader of the zip backend and the list job by 0022, and in the tooling by 0023. 
 which window a new document takes, which 0020 had left open. 0024 settles the first three
 questions that 0022 had referred ("An archive that contradicts itself", above). 0025 settles whose
 an observable, a toggle or a fact is, which 0017 had referred. What the second reader of the store and
-the application core found is settled by 0026. The
+the application core found is settled by 0026. 0027 settles what becomes of a job when its window closes or the app is quit. The
 records they change have amendments. Five questions still want a motion: how foreign code is known
 before it is loaded (0022 "Referred", 4), what a build host is (0023), and three of 0026's: what a script
 gets back that opened several files, whether "Open Anyway" may end in another backend's listing, and how an
@@ -601,9 +617,9 @@ The deferred items that most threaten the design, with what settles each.
     `NotOffered`.
 18. **The sibling-file commit on a real document portal** (0010 Deferred 4). Settled
     by adding a file from the Flatpak and killing the worker midway.
-19. **Closing the last window while jobs run, on GNOME** (0010 Deferred 5). Needs a
-    short ruling. Until then: hold the application until the jobs end, then send a
-    notification that reopens the window; Quit asks first.
+19. **What a job without a window can rely on**: whether KDE's logout can be held up, whether a notification from inside
+    Flatpak lasts, and how macOS tells a script's quit from a person's (0027 Deferred 1–3). Settled by a real Plasma session, by the first
+    Flatpak, and by M8 on the hosted runner.
 20. **Which facts about an archive are known when it is opened.** All of them, as
     ruled, which costs a compressed tar a full decode in every job (0016 Deferred 1).
     A candidate for a litigated motion, wanted before M6.A.

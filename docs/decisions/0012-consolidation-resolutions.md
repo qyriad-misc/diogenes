@@ -667,3 +667,9 @@ Appended after 0016 (gaps in the archive traits) was decided. Numbering continue
     `DestinationNameClaims` and `destination_link_target` (0016 items 1, 3).
 12. **"For M0", M0.3c, "a fake backend in tests goes in through `run_job_among`".** That a job
     runs on one is shown by M1.I (0016 item 8).
+
+### 2026-12-26: by 0027
+
+Appended after 0027 (jobs that outlive their windows) was decided. Nothing above was changed.
+
+13. **C7.** `Intent::QuitRequested` joins the intents that say whether anybody is there: it gains `attendance: RequestAttendance` (0027 item 5).

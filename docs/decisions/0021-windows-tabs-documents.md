@@ -500,3 +500,15 @@ macOS, GNOME and Windows are as ruled. "Revisit if" gains: the owner says "for n
     and has checked that.
 20. **Two things still end the whole app on KDE**, neither of them ours: `quit` on Qt's own object `/MainApplication`
     of the session bus, and the end of the session.
+
+### 2026-12-26: by 0027
+
+Appended after 0027 (jobs that outlive their windows) was decided. Nothing above was changed.
+
+21. **Item 6** is settled: the process lives on while a job that serves the person runs, and for no other (0027 items 1, 3).
+22. **Item 5, the row "Quit, Exit", GNOME and Windows.** "Every window" is now an effect in the plan that closes every window by one
+    `CloseRequested` (`CloseEveryWindow`, `CloseEveryFrame`), and no longer the end of the process, which lives on for a job. macOS' Quit ends
+    the app, and asks if a job runs (0027 item 5).
+23. **Item 3.5**, one question for a whole `CloseRequested`, stands for whatever may one day be lost by closing. A running job is not that, so nothing
+    asks today (0027 item 2).
+24. **Amendment 20**, `quit` on Qt's own object: it is to be intercepted, and closes every window without ending a job (0027 item 5, KDE).

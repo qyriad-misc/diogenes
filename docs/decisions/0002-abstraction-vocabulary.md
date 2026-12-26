@@ -954,3 +954,12 @@ Appended after both were decided and built. Nothing above was changed.
     is named only as a way past a refusal; it has its button.
 35. **D10.5** gains `ObservableOfAnotherScope`, `WayOutNeedsADocument`, and `OfferedWithoutItsDocument` (0025 amendment 1).
     `FactOutsideDocument` comes with M3.C.
+
+### 2026-12-26: by 0027
+
+Appended after 0027 (jobs that outlive their windows) was decided. Nothing above was changed.
+
+36. **D2, `OperationRuns::AsJob`** gains `serves: OperationJobServes`, without a default: whether the job is wanted by whoever looks at the
+    document, or by the person wherever they look (0027 item 1). Built by M2.G.
+37. **D10.4** gains C15: a job that serves the person has a visible place without a window, and an action that ends the process has
+    its question (0027 items 3, 5). Built with M2.I–K.

@@ -803,3 +803,11 @@ Appended after 0016 (gaps in the archive traits) was decided. Numbering continue
 31. **§3, a registered child and worker death.** The worker leads a process group, so that
     ending it ends its children (0016 "Consequences").
 32. **§1.5, `JobHostConfig`** is M2.A's, in `diogenes-job-host` (0016 item 6).
+
+### 2026-12-26: by 0027
+
+Appended after 0027 (jobs that outlive their windows) was decided. Numbering continues.
+
+33. **Item 27 and "Consequences", quitting with jobs running,** are settled: Quit asks on macOS alone. On the other three a job that
+    serves the person goes on without a window, always with a visible place, and the process ends with it (0027 items 3, 5). "Quit asks
+    first" no longer holds on GNOME.
