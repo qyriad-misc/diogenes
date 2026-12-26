@@ -714,6 +714,17 @@
             },
         },
         quit_with_jobs: None,
+        refusals: GnomeRefusalsPlan {
+            one: words("{activity} “{archive}” Has Failed"),
+            same_operation: words("{activity} Has Failed"),
+            other: words("This Was Not Done"),
+            line: words("“{archive}”: {message}"),
+            lines: 3,
+            more: platform_says("And {count} more."),
+            mistake: platform_says("That is a mistake in this app. Its log says more."),
+            close: words("Close"),
+            because: rule("gnome.refusal.alert", "docs/decisions/0030-refusals-nobody-waits-for.md item 4"),
+        },
         automation: GnomeAutomationPlan {
             interface: text!("org.example.Herbarium1"),
             object_path: text!("/org/example/Herbarium"),

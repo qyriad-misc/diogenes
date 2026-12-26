@@ -2,7 +2,7 @@
 
 use diogenes_plan::gnome::{
     GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeFileFilter, GnomeGatheringStep, GnomeJobPresentationPlan, GnomeJobQuestionsPlan,
-    GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeWindowTitle,
+    GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeWindowTitle,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -98,6 +98,10 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cancel, &row.answer]);
     labels.extend([&notification.waiting_line, &notification.button, &ended.completed, &ended.cancelled, &ended.failed]);
     messages.extend([&ended.left_out_one, &ended.left_out_many]);
+
+    let GnomeRefusalsPlan { one, same_operation, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
+    labels.extend([one, same_operation, other, line, close]);
+    messages.extend([more, mistake]);
 
     (labels, messages)
 }

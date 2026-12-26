@@ -5,9 +5,9 @@ use std::fmt;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep,
-    GnomeHeaderControl, GnomeJobAnswer, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeResponseAppearance,
+    GnomeHeaderControl, GnomeJobAnswer, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance,
 };
-use diogenes_plan::{PlanLabel, render_label};
+use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
     ParamDefault, ParamId, PartId, SceneDeclaration,
@@ -55,6 +55,7 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.c13_every_window_of_documents_says_how_it_houses_them();
     check.c14_what_waits_for_a_document_is_where_there_is_one();
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
+    check.c16_a_refusal_is_told_and_asks_nothing();
     check.gnome_no_name_and_no_key_is_given_twice();
     check.failures
 }
@@ -424,6 +425,42 @@ impl<'a> Check<'a> {
             if self.plan.quit_with_jobs.is_none() {
                 self.fail("C15", format!("the action `{}` ends the process, and the plan does not say what is asked if a job is running", action.name.id.0));
             }
+        }
+    }
+
+    /// 0030 item 4. Its type has one button, whose answer nobody hears. That it does not look like a question, that it says what was
+    /// not done and why, and that one cause has one name, is for the words.
+    fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
+        let GnomeRefusalsPlan { one, same_operation, other, line, lines, more, mistake, close, because: _ } = &self.plan.refusals;
+        let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
+        let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
+        let texts = [
+            ("its heading for one thing", says(one), &["{activity}", "{archive}"][..]),
+            ("its heading for one operation", says(same_operation), &["{activity}"]),
+            ("its heading for anything else", says(other), &[]),
+            ("its line for each thing", says(line), &["{archive}", "{message}"]),
+            ("its line for the rest", tells(more), &["{count}"]),
+            ("what it says of a mistake", tells(mistake), &[]),
+            ("its button", says(close), &[]),
+        ];
+        let failed = says(&self.plan.job_presentation.ended.failed);
+        for (which, text, arguments) in &texts {
+            if text.is_empty() || text.contains('?') {
+                self.fail("C16", format!("what is said of a refusal tells and does not ask, and {which} says “{text}”"));
+            }
+            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
+                self.fail("C16", format!("what is said of a refusal does not say all: {which}, “{text}”, has no {argument}"));
+            }
+        }
+        let [(_, heading, _), .., (_, button, _)] = &texts;
+        if button == "Cancel" {
+            self.fail("C16", format!("the one button under a refusal says “{button}”, as if there were something left to call off"));
+        }
+        if *heading != failed {
+            self.fail("C16", format!("a refusal is headed “{heading}” and a job that failed “{failed}”: one cause would have two names"));
+        }
+        if *lines == 0 {
+            self.fail("C16", "of several things that were not done none is named".to_owned());
         }
     }
 

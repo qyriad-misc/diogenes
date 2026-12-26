@@ -2001,6 +2001,33 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             cites: "docs/decisions/0027-jobs-outliving-windows.md item 5",
         },
     },
+    refusals: diogenes_plan::kde::KdeRefusalsPlan {
+        line: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("“{archive}”: {message}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("These were not done:"),
+            },
+            shows_final_full_stop: true,
+        },
+        mistake: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "That is a mistake in this app. Its log says more.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("kde.refusal.message-box"),
+            cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4",
+        },
+    },
     automation: diogenes_plan::kde::KdeAutomationPlan {
         interface: alloc::borrow::Cow::Borrowed("org.example.Herbarium"),
         object_path: alloc::borrow::Cow::Borrowed("/Herbarium"),

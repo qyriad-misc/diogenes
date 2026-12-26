@@ -2,7 +2,7 @@
 
 use diogenes_plan::windows::{
     WindowsBandPlan, WindowsBeforeConsequence, WindowsCaption, WindowsFileTypes, WindowsGatheringStep, WindowsJobEndingWords, WindowsJobPresentationPlan,
-    WindowsJobQuestionsPlan, WindowsPartRealisation, WindowsPlan, WindowsPromptPlan,
+    WindowsJobQuestionsPlan, WindowsPartRealisation, WindowsPlan, WindowsRefusalsPlan, WindowsPromptPlan,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -94,6 +94,10 @@ fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     labels.extend([&password.field, &entry_failed.for_all]);
     labels.extend(plan.quit_with_jobs.as_ref().map(|asks| &asks.of_several));
     messages.push(&password.after_a_wrong_one);
+
+    let WindowsRefusalsPlan { one, same_operation, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
+    labels.extend([one, same_operation, other, line, close]);
+    messages.extend([more, mistake]);
 
     (labels, messages)
 }

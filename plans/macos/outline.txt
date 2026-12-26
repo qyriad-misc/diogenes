@@ -120,6 +120,8 @@ job_questions:
 
 quit_with_jobs: alert: { critical: false, message_text: “{app} is still {activity} “{archive}”.”, informative_text: “What is not finished is lost if it quits now.”, buttons: [{ answer: Proceed, label: “Stop and Quit”, is_destructive: true, key: None }, { answer: Dismiss, label: “Cancel”, is_destructive: false, key: Escape }], presented: ApplicationModal }, of_several: “{app} still has {count} operations in progress.”  [macos.quit.asks-while-a-job-runs]
 
+refusals: one: “{activity} “{archive}” Has Failed”, same_operation: “{activity} Has Failed”, other: “This Was Not Done”, line: ““{archive}”: {message}”, lines: 3, more: “And {count} more.”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”, close: “OK”  [macos.refusal.alert]
+
 automation: app_intents: none
   dictionary: suite_name: "Diogenes Suite", suite_code: 'DgAr'  [macos.scripting.one-suite]
     commands:

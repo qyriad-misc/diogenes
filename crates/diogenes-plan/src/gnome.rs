@@ -48,6 +48,8 @@ pub struct GnomePlan {
     /// while a job runs that would outlive the windows: `PromptQuestion::JobsUnfinished`.
     /// `None` where no action ends the process (0027 item 5; C15).
     pub quit_with_jobs: Option<GnomeQuitQuestionPlan>,
+    /// How it is said that something was not done, to whoever has just asked for it (0030 item 4).
+    pub refusals: GnomeRefusalsPlan,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: GnomeAutomationPlan,
 }
@@ -1348,6 +1350,44 @@ pub struct GnomeQuitQuestionPlan {
     /// The dialog: `Proceed` stops the jobs and quits, `Dismiss` stays.
     pub dialog: GnomeAlertDialogPlan,
     /// Why it asks so.
+    pub because: Because,
+}
+
+/// How somebody is told that what they have just asked for was not done, and why: one alert for each
+/// `StoreRefusalReport` of a turn, however much is in it (0030 item 4).
+///
+/// It is an `AdwAlertDialog` on the window of the report's `beside`. If that is `None`, or has no window any more, it is
+/// presented by itself and never on another window of ours; no window is opened for it, it asks for the focus as any
+/// window does that somebody's gesture opens, and the application is held until it has closed. But an app that was told to
+/// quit does not wait for it.
+///
+/// It tells and does not ask: its button tells the store nothing, and Return and Escape both press it. Its body is the
+/// refusal's own message, or a line for each. All that comes from outside goes through `legible_text`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeRefusalsPlan {
+    /// The heading if one thing with an `about` was refused, to an operation that has an `activity`: the words of
+    /// [`GnomeJobEndingWords::failed`], since one cause should not have two names. `{activity}` is that of the operation's
+    /// [`GnomeJobPlan`], and `{archive}` the name of what it was to be done to.
+    pub one: PlanLabel,
+    /// If there are several, or what it was to be done to has no name to show, and all are of one operation with an
+    /// `activity`: `{activity}`.
+    pub same_operation: PlanLabel,
+    /// Otherwise. It says no more than that something was not done.
+    pub other: PlanLabel,
+    /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of
+    /// one, the message is the text by itself.
+    pub line: PlanLabel,
+    /// So many lines at most, however much was refused.
+    pub lines: u32,
+    /// The line after them if there are more: `{count}` of them.
+    pub more: PlanMessage,
+    /// In place of the message of a refusal for the reason `Undeclared` or `BadArgument`, which was written for whoever
+    /// wrote the call.
+    pub mistake: PlanMessage,
+    /// The one button.
+    pub close: PlanLabel,
+    /// Why so, and why there.
     pub because: Because,
 }
 

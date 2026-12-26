@@ -2130,6 +2130,64 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
         },
     },
     quit_with_jobs: None,
+    refusals: diogenes_plan::gnome::GnomeRefusalsPlan {
+        one: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "{activity} “{archive}” Has Failed",
+                ),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        same_operation: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("{activity} Has Failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        other: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("This Was Not Done"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        line: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("“{archive}”: {message}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        lines: 3u32,
+        more: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("And {count} more."),
+            },
+            shows_final_full_stop: true,
+        },
+        mistake: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "That is a mistake in this app. Its log says more.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        close: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Close"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("gnome.refusal.alert"),
+            cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4",
+        },
+    },
     automation: diogenes_plan::gnome::GnomeAutomationPlan {
         interface: alloc::borrow::Cow::Borrowed("org.example.Herbarium1"),
         object_path: alloc::borrow::Cow::Borrowed("/org/example/Herbarium"),

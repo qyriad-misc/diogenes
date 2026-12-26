@@ -43,6 +43,8 @@ pub struct WindowsPlan {
     /// `None` where no action ends the process, and by the standard rules none does (0027
     /// item 5; C15).
     pub quit_with_jobs: Option<WindowsQuitQuestionPlan>,
+    /// How it is said that something was not done, to whoever has just asked for it (0030 item 4).
+    pub refusals: WindowsRefusalsPlan,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: WindowsAutomationPlan,
 }
@@ -1117,6 +1119,44 @@ pub struct WindowsQuitQuestionPlan {
     /// The heading in place of that if there are several: `{app}` and `{count}`.
     pub of_several: PlanLabel,
     /// Why it asks so.
+    pub because: Because,
+}
+
+/// How somebody is told that what they have just asked for was not done, and why: one prompt frame for each
+/// `StoreRefusalReport` of a turn, however much is in it (0030 item 4). Never an `AppNotification`.
+///
+/// It is owned by the frame of the report's `beside`, which is disabled meanwhile. If that is `None`, or has no frame any
+/// more, it has no owner, and is never put on another frame of ours; it is activated as any frame is that somebody's gesture
+/// opens. Being a frame, it keeps the process until it has closed. But an app that was told to exit does not wait for it.
+///
+/// It tells and does not ask: its button tells the store nothing, is accented, and Enter, Escape and the caption's Close all
+/// press it. Its text is the refusal's own message, or a line for each. All that comes from outside goes through
+/// `legible_text`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsRefusalsPlan {
+    /// The heading if one thing with an `about` was refused, to an operation that has an `activity`: the words of
+    /// [`WindowsJobEndingWords::failed`], since one cause should not have two names. `{activity}` is that of the operation's
+    /// [`WindowsJobPlan`] without its ellipsis, and `{archive}` the name of what it was to be done to.
+    pub one: PlanLabel,
+    /// If there are several, or what it was to be done to has no name to show, and all are of one operation with an
+    /// `activity`: `{activity}`, without its ellipsis too.
+    pub same_operation: PlanLabel,
+    /// Otherwise. It says no more than that something was not done.
+    pub other: PlanLabel,
+    /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of
+    /// one, the message is the text by itself.
+    pub line: PlanLabel,
+    /// So many lines at most, however much was refused.
+    pub lines: u32,
+    /// The line after them if there are more: `{count}` of them.
+    pub more: PlanMessage,
+    /// In place of the message of a refusal for the reason `Undeclared` or `BadArgument`, which was written for whoever
+    /// wrote the call.
+    pub mistake: PlanMessage,
+    /// The one button.
+    pub close: PlanLabel,
+    /// Why so, and why there.
     pub because: Because,
 }
 

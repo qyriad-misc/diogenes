@@ -82,6 +82,7 @@ impl<'a> WindowsResolver<'a> {
             job_presentation: self.job_presentation(),
             job_questions: self.job_questions(),
             quit_with_jobs: actions.iter().any(|action| action.effect == WindowsActionEffect::Quit).then(|| self.rules.quit_with_jobs.node.clone()),
+            refusals: self.rules.refusals.node.clone(),
             automation: self.automation(),
             actions: actions.into(),
             scenes: scenes.into(),

@@ -2,7 +2,7 @@
 
 use diogenes_plan::macos::{
     MacosAlertPlan, MacosBeforeConsequence, MacosGatheringPanel, MacosJobEndingWords, MacosJobPresentationPlan, MacosJobQuestionsPlan, MacosMenuItem, MacosMenuPlan,
-    MacosPartRealisation, MacosPlan, MacosWindowKind,
+    MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosWindowKind,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -87,6 +87,10 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
     labels.extend([&password.field, &entry_failed.for_all, &plan.quit_with_jobs.of_several]);
     messages.push(&password.after_a_wrong_one);
+
+    let MacosRefusalsPlan { one, same_operation, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
+    labels.extend([one, same_operation, other, line, close]);
+    messages.extend([more, mistake]);
 
     (labels, messages)
 }

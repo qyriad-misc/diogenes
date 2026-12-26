@@ -867,3 +867,29 @@ fn a_job_that_serves_the_person_always_has_a_place_to_be_seen() {
     assert_eq!(failures.iter().map(|failure| failure.property).collect::<Vec<_>>(), vec!["C15"; serve_the_person.count()], "{failures:?}");
     assert!(!failures.is_empty());
 }
+
+/// 0030 item 4: KDE has the title of an error and the button, so the plan has neither.
+#[test]
+fn a_refusal_names_what_was_not_done_in_its_text() {
+    let told = plan().refusals;
+    assert_eq!(said(&told.line), "“{archive}”: {message}");
+    assert!(matches!(told.because, Because::Rule { rule: IdiomRuleId("kde.refusal.message-box"), .. }), "{}", told.because);
+    let mut rules = KdeIdiomRules::STANDARD;
+    rules.refusals.line = "{archive}: {message}";
+    assert_eq!(said(&resolve_kde(&HERBARIUM_APP, &rules, &[]).plan.refusals.line), "{archive}: {message}");
+}
+
+#[test]
+fn a_refusal_that_looks_like_a_question_does_not_conform() {
+    let failures = |change: &dyn Fn(&mut KdeRefusalsPlan)| {
+        let mut plan = plan();
+        change(&mut plan.refusals);
+        kde_conformance(&plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect::<Vec<_>>()
+    };
+    let says = |text: &'static str| diogenes_plan::PlanMessage { text: PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: true };
+    assert_eq!(failures(&|_| ()), [""; 0]);
+    assert_eq!(failures(&|told| told.several = says("Try these again?")), ["C16"]);
+    assert_eq!(failures(&|told| told.mistake = says("")), ["C16"]);
+    assert_eq!(failures(&|told| told.line = PlanLabel::platform("{message}")), ["C16"]);
+    assert_eq!(failures(&|told| told.line = PlanLabel::platform("“{archive}”")), ["C16"]);
+}

@@ -45,6 +45,8 @@ pub struct MacosPlan {
     /// quit, ends the app with work undone. Always there: on macOS Quit has to end the app, and
     /// AppKit asks for it without our menu too (0027 item 5).
     pub quit_with_jobs: MacosQuitQuestionPlan,
+    /// How it is said that something was not done, to whoever has just asked for it (0030 item 4).
+    pub refusals: MacosRefusalsPlan,
     /// What scripts, Shortcuts and Siri call things (0002 D10.4, C9).
     pub automation: MacosAutomationPlan,
     /// `CFBundleDocumentTypes`: one per content type (0006 D4).
@@ -1140,6 +1142,45 @@ pub struct MacosQuitQuestionPlan {
     /// The message text in place of that if there are several: `{app}` and `{count}`.
     pub of_several: PlanLabel,
     /// Why it asks so.
+    pub because: Because,
+}
+
+/// How somebody is told that what they have just asked for was not done, and why: one alert for each
+/// `StoreRefusalReport` of a turn, however much is in it (0030 item 4).
+///
+/// It is an `NSAlert` of the style `warning`, as a sheet on the window of the report's `beside`. If that is `None`, or has
+/// no window any more, it is app-modal and never a sheet on another window of ours: run from the run loop once the turn is
+/// over, never inside `ChangeSink::apply`, and one at a time, while others wait. If 0027 amendment 22 finds a better form
+/// for a question without a window, this takes it too. An app that was told to quit does not wait for it.
+///
+/// It tells and does not ask: its button tells the store nothing, and Return and Escape both press it. A button has one key
+/// equivalent, so the realiser has to see to the second. The heading is the message text, and the refusal's own message, or a
+/// line for each, the informative text. All that comes from outside goes through `legible_text`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosRefusalsPlan {
+    /// The heading if one thing with an `about` was refused, to an operation that has an `activity`: the words of
+    /// [`MacosJobEndingWords::failed`], since one cause should not have two names. `{activity}` is that of the operation's
+    /// [`MacosJobPlan`], and `{archive}` the name of what it was to be done to.
+    pub one: PlanLabel,
+    /// If there are several, or what it was to be done to has no name to show, and all are of one operation with an
+    /// `activity`: `{activity}`.
+    pub same_operation: PlanLabel,
+    /// Otherwise. It says no more than that something was not done.
+    pub other: PlanLabel,
+    /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of
+    /// one, the message is the text by itself.
+    pub line: PlanLabel,
+    /// So many lines at most, however much was refused.
+    pub lines: u32,
+    /// The line after them if there are more: `{count}` of them.
+    pub more: PlanMessage,
+    /// In place of the message of a refusal for the reason `Undeclared` or `BadArgument`, which was written for whoever
+    /// wrote the call.
+    pub mistake: PlanMessage,
+    /// The one button.
+    pub close: PlanLabel,
+    /// Why so, and why there.
     pub because: Because,
 }
 

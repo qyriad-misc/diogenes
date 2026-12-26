@@ -100,4 +100,6 @@ job_questions:
 
 quit_with_jobs: none
 
+refusals: one: “{activity} “{archive}” Has Failed”, same_operation: “{activity} Has Failed”, other: “This Was Not Done”, line: ““{archive}”: {message}”, lines: 3, more: “And {count} more.”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”, close: “Close”  [gnome.refusal.alert]
+
 automation: interface: "me.qyriad.Diogenes1", object_path: "/me/qyriad/Diogenes", methods: [{ operation: open, member: "Open" }, { operation: extract, member: "Extract" }]  [gnome.automation.dbus-names]

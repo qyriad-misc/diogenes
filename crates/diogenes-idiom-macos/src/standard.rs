@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::macos::{
     MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFormControl,
     MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
-    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosSymbolName, MacosToolbarStyle,
+    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
@@ -423,6 +423,17 @@ impl MacosIdiomRules {
             },
             of_several: PlanLabel::platform("{app} still has {count} operations in progress."),
             because: QUIT_WITH_JOBS.because(),
+        } },
+        refusals: MacosNodeRule { rule: REFUSAL, node: MacosRefusalsPlan {
+            one: PlanLabel::platform("{activity} “{archive}” Has Failed"),
+            same_operation: PlanLabel::platform("{activity} Has Failed"),
+            other: PlanLabel::platform("This Was Not Done"),
+            line: PlanLabel::platform("“{archive}”: {message}"),
+            lines: 3,
+            more: tells("And {count} more."),
+            mistake: tells("This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more."),
+            close: PlanLabel::platform("OK"),
+            because: REFUSAL.because(),
         } },
 
         scripting_suite: MacosRule::new(
@@ -1408,6 +1419,15 @@ const QUIT_WITH_JOBS: MacosRule = MacosRule::new(
     "macos.quit.asks-while-a-job-runs",
     "Quitting ends the app, and so it asks first if a job is running that somebody still wants, and no button is the default.",
     "docs/decisions/0027-jobs-outliving-windows.md item 5; https://developer.apple.com/design/human-interface-guidelines/alerts",
+);
+
+/// "Use an alert — not a notification — to display an error message" (`notifications`). "In informational alerts only, you can
+/// use 'OK' for acceptance"; a title that is no sentence has title-style capitals and no full stop (`alerts`). That an alert
+/// without a window stops the app's others is not wanted, and is what `NSAlert` offers. Three lines are our own choice.
+const REFUSAL: MacosRule = MacosRule::new(
+    "macos.refusal.alert",
+    "What was not done is said at once, on the window it was asked for in or by itself, in one alert with \"OK\"; of many things three are named.",
+    "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://developer.apple.com/design/human-interface-guidelines/alerts and /notifications",
 );
 
 const fn tells(text: &'static str) -> PlanMessage {

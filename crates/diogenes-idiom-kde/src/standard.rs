@@ -480,6 +480,20 @@ impl KdeIdiomRules {
                 ARK_PART,
             ),
         },
+        // HIG_STATUS would have an inline message for what "should get the user's attention but not interrupt their current task",
+        // and says nothing of message boxes. Without a window there is no page to put one in.
+        refusals: KdeRefusalsRule {
+            line: "“{archive}”: {message}",
+            several: "These were not done:",
+            mistake: "This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.",
+            rule: KdeRule::new(
+                "kde.refusal.message-box",
+                "What was not done is said at once, over the window it was asked for in or by itself, in one message box with KDE's \"OK\"; many things are a list in it.",
+                "docs/decisions/0030-refusals-nobody-waits-for.md item 4; as Ark says it of a batch, \
+                 https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/batchextract.cpp, and with a list as `errorList` has it, \
+                 https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagebox.h",
+            ),
+        },
         quit_with_jobs: KdeQuitWithJobsRule {
             title: "Still at Work",
             text: "{app} is still at work: {jobs}. What is not finished is lost if it quits now.",

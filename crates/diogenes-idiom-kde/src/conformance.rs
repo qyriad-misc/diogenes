@@ -5,9 +5,10 @@ use std::fmt;
 
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeHousing, KdeJobSurface, KdeMenuItem,
-    KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdePartRealisation, KdePlan, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
+    KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
+use diogenes_plan::{render_label, render_message};
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
@@ -58,6 +59,7 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.c12_every_question_can_be_answered();
     check.c13_every_window_of_documents_says_how_it_houses_them();
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
+    check.c16_a_refusal_is_told_and_asks_nothing();
     check.kde_no_name_and_no_key_is_given_twice();
     check.kde_nothing_is_placed_twice();
     check.kde_no_icon_without_words_is_there_twice();
@@ -308,6 +310,25 @@ impl<'a> Check<'a> {
             KdeBeforeConsequence::ProceedWithoutAsking => None,
         });
         questions.chain(consequences).chain(self.plan.quit_with_jobs.iter().map(|message_box| ("quitting with jobs", message_box))).collect()
+    }
+
+    /// 0030 item 4. The box is of KDE's error kind, with KDE's one button, and has no words of ours for either. That it does not
+    /// look like a question all the same, and says what was not done and why, is for the text.
+    fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
+        let KdeRefusalsPlan { line, several, mistake, because: _ } = &self.plan.refusals;
+        let texts = [
+            ("its line for each thing", render_label(line, self.definition.phrases), &["{archive}", "{message}"][..]),
+            ("what stands above several", render_message(several, self.definition.messages), &[]),
+            ("what it says of a mistake", render_message(mistake, self.definition.messages), &[]),
+        ];
+        for (which, text, arguments) in &texts {
+            if text.is_empty() || text.contains('?') {
+                self.fail("C16", format!("what is said of a refusal tells and does not ask, and {which} says “{text}”"));
+            }
+            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
+                self.fail("C16", format!("what is said of a refusal does not say all: {which}, “{text}”, has no {argument}"));
+            }
+        }
     }
 
     fn c6_every_action_is_relevant_somewhere(&mut self) {

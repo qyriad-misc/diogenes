@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::windows::{
     WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsFileDialogMode, WindowsFormControl, WindowsHousing,
     WindowsInfoBarSeverity, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord,
-    WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan,
+    WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -167,6 +167,8 @@ pub struct WindowsIdiomRules {
     /// does. So all that has to change for an Exit that asks is
     /// [`WindowsRoleRule::effect`] in the row of the role Quit (0027 Deferred 4).
     pub quit_with_jobs: WindowsNodeRule<WindowsQuitQuestionPlan>,
+    /// How it is said that something was not done.
+    pub refusals: WindowsNodeRule<WindowsRefusalsPlan>,
     /// What scripts call things.
     pub automation: WindowsRule,
 }
@@ -570,7 +572,7 @@ impl WindowsIdiomRules {
             browser_frame, fact_sheet_frame, housing, bands, status, empty_start,
             collection, hierarchy, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, automation,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, automation,
         } = self;
 
         let mut every = vec![
@@ -584,7 +586,7 @@ impl WindowsIdiomRules {
             *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, notice.rule,
             *open_lists_documents, *question, *automation,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.progress_frame.rule, jobs.notification.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, quit_with_jobs.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, refusals.rule, quit_with_jobs.rule,
         ];
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(glyphs.iter().map(|row| row.rule));

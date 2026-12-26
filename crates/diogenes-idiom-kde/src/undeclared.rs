@@ -2,7 +2,7 @@
 
 use diogenes_plan::kde::{
     KdeActionMaker, KdeBeforeClosingSeveral, KdeBeforeConsequence, KdeCatalogActionMaker, KdeHousing, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
-    KdePartRealisation, KdePlan, KdeWindowFrame,
+    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeWindowFrame,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -44,6 +44,9 @@ impl<'a> Said<'a> {
         let KdeJobQuestionsPlan { name_taken, password, entry_failed: _, while_unanswered } = &plan.job_questions;
         self.labels.extend([&name_taken.title, &name_taken.refused_title, while_unanswered]);
         self.messages.extend([&password.prompt_for_entry, &password.prompt_for_archive, &password.after_a_wrong_one, &plan.job_endings.left_out]);
+        let KdeRefusalsPlan { line, several, mistake, because: _ } = &plan.refusals;
+        self.labels.push(line);
+        self.messages.extend([several, mistake]);
         plan.quit_with_jobs.iter().for_each(|message_box| self.message_box(message_box));
 
         for window in plan.windows.iter() {

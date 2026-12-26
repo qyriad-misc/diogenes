@@ -653,6 +653,17 @@
             of_several: words("{app} is still working on {count} things."),
             because: rule("macos.quit.asks-while-jobs-run", OUTLIVING),
         },
+        refusals: MacosRefusalsPlan {
+            one: words("{activity} “{archive}” Has Failed"),
+            same_operation: words("{activity} Has Failed"),
+            other: words("This Was Not Done"),
+            line: words("“{archive}”: {message}"),
+            lines: 3,
+            more: platform_says("And {count} more."),
+            mistake: platform_says("That is a mistake in this app. Its log says more."),
+            close: words("OK"),
+            because: rule("macos.refusal.alert", "docs/decisions/0030-refusals-nobody-waits-for.md item 4"),
+        },
         automation: MacosAutomationPlan {
             dictionary: MacosScriptingDictionary {
                 suite_name: text!("Herbarium Suite"),

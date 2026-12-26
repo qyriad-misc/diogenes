@@ -134,4 +134,6 @@ quit_with_jobs: none
 
 quit_from_outside: asks_before_closing_several: false  [kde.quit.nobody-to-ask-over-dbus]
 
+refusals: line: ““{archive}”: {message}”, several: “These were not done:”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”  [kde.refusal.message-box]
+
 automation: interface: "me.qyriad.Diogenes", object_path: "/Diogenes", methods: [{ operation: open, member: "open" }, { operation: extract, member: "extract" }]  [kde.automation.dbus-names]

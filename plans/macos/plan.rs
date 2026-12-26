@@ -21,11 +21,11 @@ use diogenes_plan::macos::{
     MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
     MacosNameTakenPlan, MacosPartPlan, MacosPartRealisation, MacosPlan,
     MacosPlanCondition, MacosPresentation, MacosProgressWindowPlan,
-    MacosQuitQuestionPlan, MacosRuntimeClassPlan, MacosScriptClassPlan,
-    MacosScriptCommandPlan, MacosScriptingDictionary, MacosSymbolName, MacosTablePlan,
-    MacosToolbarControl, MacosToolbarItemIdentifier, MacosToolbarItemPlan,
-    MacosToolbarPlan, MacosToolbarStyle, MacosVisibilityPriority, MacosWindowHousingPlan,
-    MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
+    MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRuntimeClassPlan,
+    MacosScriptClassPlan, MacosScriptCommandPlan, MacosScriptingDictionary,
+    MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
+    MacosToolbarItemPlan, MacosToolbarPlan, MacosToolbarStyle, MacosVisibilityPriority,
+    MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
 };
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationSubject, CollectionId, ColumnId, DocumentKindId,
@@ -1768,6 +1768,62 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
         because: Because::Rule {
             rule: IdiomRuleId("macos.quit.asks-while-a-job-runs"),
             cites: "docs/decisions/0027-jobs-outliving-windows.md item 5; https://developer.apple.com/design/human-interface-guidelines/alerts",
+        },
+    },
+    refusals: MacosRefusalsPlan {
+        one: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{activity} “{archive}” Has Failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        same_operation: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{activity} Has Failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        other: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("This Was Not Done"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        line: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("“{archive}”: {message}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        lines: 3u32,
+        more: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("And {count} more."),
+            },
+            shows_final_full_stop: true,
+        },
+        mistake: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        close: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("OK"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("macos.refusal.alert"),
+            cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://developer.apple.com/design/human-interface-guidelines/alerts and /notifications",
         },
     },
     automation: MacosAutomationPlan {

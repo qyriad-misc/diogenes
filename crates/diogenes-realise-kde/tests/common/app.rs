@@ -12,13 +12,13 @@ use std::time::{Duration, Instant};
 use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeQtParented, KdeUiThread, KdeXmlGuiWindowMethods, qt};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeHamburgerMenuPlan, KdeJobEndingsPlan, KdeJobPasswordPlan,
-    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
 use diogenes_store::testing::{RecordedApplicationCall, RecordingApplication, RecordingExecutor};
 use diogenes_store::{
-    AppState, DocumentId, DocumentLocation, Intent, RequestOrigin, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DocumentId, DocumentLocation, Intent, RequestOrigin, Store, StoreApplication, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
 };
 use diogenes_ui_model::{ActionId, AppDefinition, Platform, SceneId};
 
@@ -83,7 +83,7 @@ pub fn start(definition: &'static AppDefinition, plan: KdePlan) -> (KdeUiThread,
     start_with(definition, plan, RecordingApplication::default(), RecordingExecutor::default())
 }
 
-pub fn start_with(definition: &'static AppDefinition, plan: KdePlan, app: RecordingApplication, executor: RecordingExecutor) -> (KdeUiThread, KdeRealisedApp, StoreHandle) {
+pub fn start_with(definition: &'static AppDefinition, plan: KdePlan, app: impl StoreApplication, executor: RecordingExecutor) -> (KdeUiThread, KdeRealisedApp, StoreHandle) {
     let application = start_kde(definition, std::env::args_os().take(1)).expect("the application starts");
     let state = AppState { store: StoreState::new(definition, Platform::Kde, StoreInstanceNonce(0)), application: app };
     let store = StoreHandle::new(Store::new(state, Box::new(executor), StoreInbox::new(Arc::new(application.waker())), StoreTuning::default()));
@@ -175,6 +175,12 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
             while_unanswered: PlanLabel::platform(""),
         },
         job_endings: KdeJobEndingsPlan { left_out: nothing(), because: BECAUSE },
+        refusals: KdeRefusalsPlan {
+            line: PlanLabel::platform("{archive}: {message}"),
+            several: PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("Not done:") }, shows_final_full_stop: true },
+            mistake: nothing(),
+            because: BECAUSE,
+        },
         quit_with_jobs: None,
         quit_from_outside: KdeQuitFromOutsidePlan { asks_before_closing_several: false, because: BECAUSE },
         automation: KdeAutomationPlan {

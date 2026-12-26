@@ -12,7 +12,7 @@ use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
-    GnomeNameTakenPlan, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
+    GnomeNameTakenPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -523,6 +523,17 @@ impl GnomeIdiomRules {
         },
         // Quit ends nothing (`gnome.action.quit-closes-every-window`).
         quit_with_jobs: None,
+        refusals: GnomeNodeRule { rule: REFUSAL, node: GnomeRefusalsPlan {
+            one: PlanLabel::platform("{activity} “{archive}” Has Failed"),
+            same_operation: PlanLabel::platform("{activity} Has Failed"),
+            other: PlanLabel::platform("This Was Not Done"),
+            line: PlanLabel::platform("“{archive}”: {message}"),
+            lines: 3,
+            more: sentences("And {count} more."),
+            mistake: sentences("This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more."),
+            close: PlanLabel::platform("Close"),
+            because: REFUSAL.because(),
+        } },
         automation: GnomeRule::new(
             "gnome.automation.dbus-names",
             "Scripts reach the app under its id with a version number, and an operation is a method named after it.",
@@ -573,6 +584,16 @@ const ENTRY_FAILED: GnomeRule = GnomeRule::new(
     "When one file fails, a dialog says why and offers to stop, to skip it, or to try again; Escape leaves the question for later.",
     "docs/decisions/0028-answers-to-a-jobs-question.md item 1, against Files, where Escape stops \
      (https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/nautilus-file-operations.c): its finished files stay, and ours may not",
+);
+
+/// "Error dialogs … often include just a single button to close the dialog"; "a single button can have both escape and
+/// return bound to the same button"; dialogs "should always have a parent window", from which one without a window departs,
+/// as a job's question does. Files' own says "OK" and is put on whatever window is in front (`show_dialog`, read
+/// 2026-12-26). Three lines are our own choice: so much is read at a glance, and the log has them all.
+const REFUSAL: GnomeRule = GnomeRule::new(
+    "gnome.refusal.alert",
+    "What was not done is said at once, over the window it was asked for in or by itself, in one dialog with one button; of many things three are named.",
+    "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://developer.gnome.org/hig/patterns/feedback/dialogs.html (\"Error Dialogs\"), against the parent that it wants for every dialog",
 );
 
 /// A message that the guidelines leave without its full stop.

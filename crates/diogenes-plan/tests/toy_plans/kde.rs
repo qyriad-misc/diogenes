@@ -545,6 +545,12 @@
             left_out: platform_says("Not everything was done. Items left out: {count}."),
             because: rule("kde.job.says-how-it-ended", ARK_PART),
         },
+        refusals: KdeRefusalsPlan {
+            line: words("“{archive}”: {message}"),
+            several: platform_says("These were not done:"),
+            mistake: platform_says("That is a mistake in this app. Its log says more."),
+            because: rule("kde.refusal.message-box", "docs/decisions/0030-refusals-nobody-waits-for.md item 4"),
+        },
         // Its Quit closes one window.
         quit_with_jobs: None,
         quit_from_outside: KdeQuitFromOutsidePlan {

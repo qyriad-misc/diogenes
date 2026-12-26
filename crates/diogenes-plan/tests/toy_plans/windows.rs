@@ -572,6 +572,17 @@
             },
         },
         quit_with_jobs: None,
+        refusals: WindowsRefusalsPlan {
+            one: words("{activity} “{archive}” has failed"),
+            same_operation: words("{activity} has failed"),
+            other: words("This was not done"),
+            line: words("“{archive}”: {message}"),
+            lines: 3,
+            more: platform_says("And {count} more."),
+            mistake: platform_says("That is a mistake in this app. Its log says more."),
+            close: words("Close"),
+            because: rule("windows.refusal.prompt-frame", "docs/decisions/0030-refusals-nobody-waits-for.md item 4"),
+        },
         automation: WindowsAutomationPlan {
             prog_id: text!("Herbarium.Application"),
             methods: list![

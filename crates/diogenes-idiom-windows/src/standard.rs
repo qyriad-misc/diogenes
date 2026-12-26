@@ -16,7 +16,7 @@ use diogenes_plan::windows::{
     WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsFileDialogMode, WindowsFormControl, WindowsGlyph,
     WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobQuestionLeft, WindowsJobRowPlan,
     WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
-    WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsVirtualKey,
+    WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsVirtualKey,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -458,6 +458,17 @@ impl WindowsIdiomRules {
             },
             of_several: PlanLabel::platform("{app} still has {count} operations in progress"),
             because: QUIT_WITH_JOBS.because(),
+        } },
+        refusals: WindowsNodeRule { rule: REFUSAL, node: WindowsRefusalsPlan {
+            one: PlanLabel::platform("{activity} “{archive}” has failed"),
+            same_operation: PlanLabel::platform("{activity} has failed"),
+            other: PlanLabel::platform("This was not done"),
+            line: PlanLabel::platform("“{archive}”: {message}"),
+            lines: 3,
+            more: tells("And {count} more."),
+            mistake: tells("This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more."),
+            close: PlanLabel::platform("Close"),
+            because: REFUSAL.because(),
         } },
         automation: WindowsRule::new(
             "windows.automation.dispids-in-order",
@@ -1253,6 +1264,16 @@ const QUIT_WITH_JOBS: WindowsRule = WindowsRule::new(
     "windows.question.quit-with-jobs",
     "An action that ends the whole app asks first if a job is still running, which no standard action does.",
     "docs/decisions/0027-jobs-outliving-windows.md item 5",
+);
+
+/// "Provide a Close button. Don't use OK for error messages, because this wording implies that problems are OK";
+/// "notifications are for asynchronous information only", and an error dialog is for what a person has just done
+/// (`mess-notif`). The same guide would rather say "can't" than "failed": the words are those of a failed job, since one
+/// cause should not have two names. Three lines are our own choice.
+const REFUSAL: WindowsRule = WindowsRule::new(
+    "windows.refusal.prompt-frame",
+    "What was not done is said at once, over the frame it was asked for in or by itself, in one prompt with \"Close\"; of many things three are named.",
+    "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://learn.microsoft.com/windows/win32/uxguide/mess-error (\"Commit buttons\")",
 );
 
 const fn tells(text: &'static str) -> PlanMessage {

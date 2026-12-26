@@ -24,8 +24,8 @@ use diogenes_plan::windows::{
     WindowsNameTakenPlan, WindowsPartPlan, WindowsPartRealisation, WindowsPlacedAction,
     WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan,
     WindowsProgressFramePlan, WindowsPromptAnswer, WindowsPromptButton,
-    WindowsPromptPlan, WindowsScenePlan, WindowsStatusBandPlan, WindowsVirtualKey,
-    WindowsWindowHousingPlan,
+    WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan, WindowsStatusBandPlan,
+    WindowsVirtualKey, WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -1163,6 +1163,62 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
         },
     },
     quit_with_jobs: None,
+    refusals: WindowsRefusalsPlan {
+        one: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{activity} “{archive}” has failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        same_operation: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{activity} has failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        other: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("This was not done"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        line: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("“{archive}”: {message}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        lines: 3u32,
+        more: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("And {count} more."),
+            },
+            shows_final_full_stop: true,
+        },
+        mistake: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        close: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Close"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("windows.refusal.prompt-frame"),
+            cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://learn.microsoft.com/windows/win32/uxguide/mess-error (\"Commit buttons\")",
+        },
+    },
     automation: WindowsAutomationPlan {
         prog_id: Cow::Borrowed("Diogenes.Application"),
         methods: Cow::Borrowed(

@@ -7,7 +7,7 @@ use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeCatalogActionPlan, KdeConsequencePlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
     KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeIconName, KdeJobEndingsPlan, KdeJobPasswordPlan, KdeJobQuestionsPlan,
-    KdeNameTakenPlan, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan,
+    KdeNameTakenPlan, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeRefusalsPlan,
     KdeMessageBoxPosition, KdeMessageBoxText, KdeQuestionPlan,
 };
 use diogenes_ui_hints::{OperationConsequence, QuestionChoiceRole, StandardActionRole};
@@ -17,7 +17,7 @@ use diogenes_ui_model::{
 };
 
 use super::{KdeResolver, is_offered, role_of};
-use crate::rules::{KdeAskedValue, KdeGatheringMeans, KdeJobQuestionRules, KdeRule};
+use crate::rules::{KdeAskedValue, KdeGatheringMeans, KdeJobQuestionRules, KdeRefusalsRule, KdeRule};
 use crate::wording::{self, words};
 
 /// The most buttons a `KMessageBox` has for going on, beside "Cancel".
@@ -304,6 +304,11 @@ impl<'a> KdeResolver<'a> {
     pub(super) fn job_endings(&self) -> KdeJobEndingsPlan {
         let rule = self.rules.job_endings;
         KdeJobEndingsPlan { left_out: wording::platform_tells(rule.left_out), because: rule.rule.because() }
+    }
+
+    pub(super) fn refusals(&self) -> KdeRefusalsPlan {
+        let KdeRefusalsRule { line, several, mistake, rule } = self.rules.refusals;
+        KdeRefusalsPlan { line: words(line), several: wording::platform_tells(several), mistake: wording::platform_tells(mistake), because: rule.because() }
     }
 
     /// Only for a caller whose rules let something end the process.

@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::macos::{
     MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFormControl, MacosHousing, MacosJobEndingWords, MacosJobNotificationPlan,
     MacosJobPasswordPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosProgressWindowPlan,
-    MacosQuitQuestionPlan, MacosToolbarStyle, MacosVisibilityPriority,
+    MacosQuitQuestionPlan, MacosRefusalsPlan, MacosToolbarStyle, MacosVisibilityPriority,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -164,6 +164,8 @@ pub struct MacosIdiomRules {
     pub job_questions: MacosJobQuestionRules,
     /// What is asked before the app ends with jobs undone.
     pub quit_with_jobs: MacosNodeRule<MacosQuitQuestionPlan>,
+    /// How it is said that something was not done.
+    pub refusals: MacosNodeRule<MacosRefusalsPlan>,
 
     /// The app's suite of the scripting dictionary.
     pub scripting_suite: MacosRule,
@@ -627,7 +629,7 @@ impl MacosIdiomRules {
             browser_window, fact_sheet_window, housing, start_with_open_panel, start_without_open,
             collection, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_without_window, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals,
             scripting_suite, scripting_command, scripting_standard_verbs, scripting_class, app_intents, document_types, runtime_classes: _,
         } = self;
 
@@ -642,7 +644,7 @@ impl MacosIdiomRules {
             *location, *filter, *detail_in_browser, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, *notice,
             *open_lists_documents, *question,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.progress_window.rule, jobs.notification.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, quit_with_jobs.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, refusals.rule, quit_with_jobs.rule,
             *scripting_suite, *scripting_command, scripting_standard_verbs.rule, *scripting_class, *app_intents, document_types.rule,
         ];
         every.extend(roles.iter().map(|row| row.rule));

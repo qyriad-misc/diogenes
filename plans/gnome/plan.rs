@@ -22,7 +22,7 @@ use diogenes_plan::gnome::{
     GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan,
     GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeMenuItem, GnomeMenuPlan,
     GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
-    GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom,
+    GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom,
     GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
     GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan,
     GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
@@ -1432,6 +1432,62 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         },
     },
     quit_with_jobs: None,
+    refusals: GnomeRefusalsPlan {
+        one: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{activity} “{archive}” Has Failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        same_operation: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{activity} Has Failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        other: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("This Was Not Done"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        line: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("“{archive}”: {message}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        lines: 3u32,
+        more: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("And {count} more."),
+            },
+            shows_final_full_stop: true,
+        },
+        mistake: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        close: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Close"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("gnome.refusal.alert"),
+            cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://developer.gnome.org/hig/patterns/feedback/dialogs.html (\"Error Dialogs\"), against the parent that it wants for every dialog",
+        },
+    },
     automation: GnomeAutomationPlan {
         interface: Cow::Borrowed("me.qyriad.Diogenes1"),
         object_path: Cow::Borrowed("/me/qyriad/Diogenes"),

@@ -75,6 +75,7 @@ impl<'a> KdeResolver<'a> {
             jobs: self.jobs().into(),
             job_questions: self.job_questions(),
             job_endings: self.job_endings(),
+            refusals: self.refusals(),
             quit_with_jobs: self.quit_with_jobs(&actions, &catalog_actions),
             quit_from_outside: KdeQuitFromOutsidePlan {
                 asks_before_closing_several: self.rules.quit_from_outside.asks_before_closing_several,

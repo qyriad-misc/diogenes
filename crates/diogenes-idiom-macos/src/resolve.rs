@@ -72,6 +72,7 @@ impl<'a> MacosResolver<'a> {
             job_presentation: self.job_presentation(),
             job_questions: self.job_questions(),
             quit_with_jobs: self.rules.quit_with_jobs.node.clone(),
+            refusals: self.rules.refusals.node.clone(),
             automation: self.automation(&actions),
             document_types: self.document_types().into(),
             runtime_classes: self.runtime_classes().into(),

@@ -54,6 +54,8 @@ pub struct KdePlan {
     pub quit_with_jobs: Option<KdeMessageBoxPlan>,
     /// What a request to quit does that nobody in front of the app has made.
     pub quit_from_outside: KdeQuitFromOutsidePlan,
+    /// How it is said that something was not done, to whoever has just asked for it (0030 item 4).
+    pub refusals: KdeRefusalsPlan,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: KdeAutomationPlan,
 }
@@ -1393,6 +1395,36 @@ pub struct KdeJobEndingsPlan {
     /// What is said of a job that left out `{count}` of what it was to do.
     pub left_out: PlanMessage,
     /// Why it is said at all, and like this.
+    pub because: Because,
+}
+
+/// How somebody is told that what they have just asked for was not done, and why: one box for each
+/// `StoreRefusalReport` of a turn, however much is in it (0030 item 4).
+///
+/// It is a `KMessageBox` of the error kind, over the window of the report's `beside`. If that is `None`, or has no window any
+/// more, it has no parent, as Ark's, and is never put over another window of ours; no window is opened for it, it asks for
+/// the focus as any window does that somebody's gesture opens, and the process stays until it has closed. But an app that was
+/// told to quit does not wait for it. It is shown and never `exec()`ed. It stays over the window in which the gesture was
+/// made, also if the tab goes to another meanwhile.
+///
+/// Its title is the [`activity`](KdeJobPlan::activity) of the operation, if all are of one that has it. Otherwise it is
+/// KDE's own for an error, which it gives a box without a title. One refusal is said in the box's text. Several are its
+/// list, as in `KMessageBox::errorList`: all of them, for a list scrolls.
+///
+/// It tells and does not ask: its one button is KDE's own "OK", which tells the store nothing, and Return and Escape both
+/// press it. All that comes from outside goes through `legible_text`, and is never read as HTML.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeRefusalsPlan {
+    /// What is said of each: the `{archive}` and the `{message}`. Of one too, since the title does not name it. What it was to
+    /// be done to may have no name to show; then the message alone.
+    pub line: PlanLabel,
+    /// What stands above the list, if there are several.
+    pub several: PlanMessage,
+    /// In place of the message of a refusal for the reason `Undeclared` or `BadArgument`, which was written for whoever
+    /// wrote the call.
+    pub mistake: PlanMessage,
+    /// Why so, and why there.
     pub because: Because,
 }
 

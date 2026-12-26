@@ -5,9 +5,9 @@ use std::fmt;
 
 use diogenes_plan::windows::{
     WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsJobAnswer, WindowsJobQuestionLeft, WindowsJobQuestionsPlan, WindowsJobSurface,
-    WindowsKeyChord, WindowsLabelPosition, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsScenePlan,
+    WindowsKeyChord, WindowsLabelPosition, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan,
 };
-use diogenes_plan::render_label;
+use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message};
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
@@ -59,6 +59,7 @@ pub fn windows_conformance(plan: &WindowsPlan, definition: &AppDefinition) -> Ve
     check.c12_every_question_can_be_answered();
     check.c13_every_window_of_documents_says_how_it_houses_them();
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
+    check.c16_a_refusal_is_told_and_asks_nothing();
     check.windows_no_key_is_given_twice();
     check.windows_text_fields_keep_their_keys();
     check.windows_no_access_key_is_given_twice();
@@ -389,6 +390,42 @@ impl<'a> Check<'a> {
         }
         if left == WindowsJobQuestionLeft::SetsAside && render_label(&self.plan.job_presentation.row.answer, self.definition.phrases).is_empty() {
             self.fail("C12", format!("Escape leaves the question about {whose}, and no button in the job's row brings it back"));
+        }
+    }
+
+    /// 0030 item 4. Its type has one button, whose answer nobody hears. That it does not look like a question, that it says what was
+    /// not done and why, and that one cause has one name, is for the words.
+    fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
+        let WindowsRefusalsPlan { one, same_operation, other, line, lines, more, mistake, close, because: _ } = &self.plan.refusals;
+        let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
+        let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
+        let texts = [
+            ("its heading for one thing", says(one), &["{activity}", "{archive}"][..]),
+            ("its heading for one operation", says(same_operation), &["{activity}"]),
+            ("its heading for anything else", says(other), &[]),
+            ("its line for each thing", says(line), &["{archive}", "{message}"]),
+            ("its line for the rest", tells(more), &["{count}"]),
+            ("what it says of a mistake", tells(mistake), &[]),
+            ("its button", says(close), &[]),
+        ];
+        let failed = says(&self.plan.job_presentation.ended.failed);
+        for (which, text, arguments) in &texts {
+            if text.is_empty() || text.contains('?') {
+                self.fail("C16", format!("what is said of a refusal tells and does not ask, and {which} says “{text}”"));
+            }
+            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
+                self.fail("C16", format!("what is said of a refusal does not say all: {which}, “{text}”, has no {argument}"));
+            }
+        }
+        let [(_, heading, _), .., (_, button, _)] = &texts;
+        if button == "Cancel" {
+            self.fail("C16", format!("the one button under a refusal says “{button}”, as if there were something left to call off"));
+        }
+        if *heading != failed {
+            self.fail("C16", format!("a refusal is headed “{heading}” and a job that failed “{failed}”: one cause would have two names"));
+        }
+        if *lines == 0 {
+            self.fail("C16", "of several things that were not done none is named".to_owned());
         }
     }
 

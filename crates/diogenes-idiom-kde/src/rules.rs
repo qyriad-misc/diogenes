@@ -182,6 +182,8 @@ pub struct KdeIdiomRules {
     pub job_questions: KdeJobQuestionRules,
     /// What is said when one has ended.
     pub job_endings: KdeJobEndingRule,
+    /// How it is said that something was not done.
+    pub refusals: KdeRefusalsRule,
     /// What is asked before the app ends with jobs undone, if some action ends it.
     pub quit_with_jobs: KdeQuitWithJobsRule,
     /// What is asked of whoever quits the app over D-Bus.
@@ -714,6 +716,19 @@ pub struct KdeJobEndingRule {
     pub rule: KdeRule,
 }
 
+/// The message box about what was not done.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeRefusalsRule {
+    /// What it says of each: `{archive}`, `{message}`.
+    pub line: &'static str,
+    /// What stands above several.
+    pub several: &'static str,
+    /// In place of a message that was written for a programmer.
+    pub mistake: &'static str,
+    /// Why.
+    pub rule: KdeRule,
+}
+
 /// The message box before the app ends with jobs undone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeQuitWithJobsRule {
@@ -750,7 +765,7 @@ impl KdeIdiomRules {
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
-            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, job_endings, quit_with_jobs, quit_from_outside, automation,
+            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, job_endings, refusals, quit_with_jobs, quit_from_outside, automation,
         } = self;
 
         let mut every = vec![
@@ -763,7 +778,7 @@ impl KdeIdiomRules {
             *collection, hierarchy.rule, activation.rule, *column_width,
             *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule,
-            job_endings.rule, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
+            job_endings.rule, refusals.rule, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(icons.iter().map(|row| row.rule));

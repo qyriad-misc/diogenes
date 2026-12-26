@@ -681,3 +681,38 @@ fn the_context_menu_begins_with_opening_even_if_only_a_double_click_names_it() {
     let without = resolve_macos(&AppDefinition { scenes, ..HERBARIUM_APP }, &MacosIdiomRules::STANDARD, &[]).plan;
     assert_eq!(table(&without).context_menu, table(&plan()).context_menu);
 }
+
+/// 0030 item 4: with the name that a job which failed has, one button that is no way back, and of many only some.
+#[test]
+fn a_refusal_is_told_in_the_words_of_a_failed_job() {
+    let plan = plan();
+    let told = &plan.refusals;
+    assert_eq!(told.one, plan.job_presentation.ended.failed);
+    assert_eq!((said(&told.one).as_str(), said(&told.close).as_str(), told.lines), ("{activity} “{archive}” Has Failed", "OK", 3));
+    assert!(matches!(told.because, Because::Rule { rule: IdiomRuleId(id), .. } if id.starts_with("macos.refusal.")), "{}", told.because);
+    let mut rules = MacosIdiomRules::STANDARD;
+    rules.refusals.node.lines = 7;
+    assert_eq!(resolve_macos(&HERBARIUM_APP, &rules, &[]).plan.refusals.lines, 7, "a caller who knows better may say so");
+}
+
+#[test]
+fn a_refusal_that_looks_like_a_question_does_not_conform() {
+    let failures = |change: &dyn Fn(&mut MacosRefusalsPlan)| {
+        let mut plan = plan();
+        change(&mut plan.refusals);
+        macos_conformance(&plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect::<Vec<_>>()
+    };
+    let words = PlanLabel::platform;
+    assert_eq!(failures(&|_| ()), [""; 0]);
+    // It asks, or offers to call off what is not going on.
+    assert_eq!(failures(&|told| told.other = words("Try Again?")), ["C16"]);
+    assert_eq!(failures(&|told| told.close = words("Cancel")), ["C16"]);
+    // It has no way out, or does not say what was not done, or why, or how much of it.
+    assert_eq!(failures(&|told| told.close = words("")), ["C16"]);
+    assert_eq!(failures(&|told| told.same_operation = words("It Has Failed")), ["C16"]);
+    assert_eq!(failures(&|told| told.line = words("“{archive}”")), ["C16"]);
+    assert_eq!(failures(&|told| told.more = told.mistake.clone()), ["C16"]);
+    assert_eq!(failures(&|told| told.lines = 0), ["C16"]);
+    // One cause with two names.
+    assert_eq!(failures(&|told| told.one = words("{activity} “{archive}” Was Not Possible")), ["C16"]);
+}

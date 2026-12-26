@@ -21,11 +21,11 @@ use diogenes_plan::kde::{
     KdeJobQuestionsPlan, KdeJobSurface, KdeKeySequence, KdeMenuEntry, KdeMenuItem,
     KdeMenuPlan, KdeMergePoint, KdeMessageType, KdeNameTakenPlan, KdePartPlan,
     KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile,
-    KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand,
-    KdeTabMenuItem, KdeTabsPlan, KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan,
-    KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan,
-    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
-    KdeXmlGuiPlan,
+    KdeRefusalsPlan, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut,
+    KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeToolBarEntry, KdeToolBarItem,
+    KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
+    KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan,
+    KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -1493,6 +1493,33 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         because: Because::Rule {
             rule: IdiomRuleId("kde.quit.nobody-to-ask-over-dbus"),
             cites: "docs/decisions/0027-jobs-outliving-windows.md item 5",
+        },
+    },
+    refusals: KdeRefusalsPlan {
+        line: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("“{archive}”: {message}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("These were not done:"),
+            },
+            shows_final_full_stop: true,
+        },
+        mistake: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("kde.refusal.message-box"),
+            cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; as Ark says it of a batch, https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/batchextract.cpp, and with a list as `errorList` has it, https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagebox.h",
         },
     },
     automation: KdeAutomationPlan {

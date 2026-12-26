@@ -79,6 +79,7 @@ impl<'a> GnomeResolver<'a> {
             job_presentation: self.job_presentation(),
             job_questions: self.job_questions(),
             quit_with_jobs: self.rules.quit_with_jobs.as_ref().map(|asks| asks.node.clone()),
+            refusals: self.rules.refusals.node.clone(),
             automation: self.automation(),
             actions: actions.into(),
             catalog_actions: catalog_actions.into(),
