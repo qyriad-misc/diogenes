@@ -86,6 +86,49 @@ fn a_cancelled_job_leaves_whole_files_and_nothing_else() {
     }
 }
 
+/// A write that never ends, on every system: into a pipe that is full. Where the system can
+/// interrupt it (rung 2, Windows alone) the thread comes back, before it would be given up
+/// on, and everything is cleaned up. Elsewhere it is given up on.
+#[test]
+fn a_write_that_is_stuck_is_interrupted_or_given_up_on() {
+    let (reader, writer) = std::io::pipe().unwrap();
+    #[cfg(unix)]
+    let pipe = std::fs::File::from(std::os::fd::OwnedFd::from(writer));
+    #[cfg(windows)]
+    let pipe = std::fs::File::from(std::os::windows::io::OwnedHandle::from(writer));
+    let pipe = std::sync::Mutex::new(Some(pipe));
+
+    let mut setting = Setting::new(&ToyArchive::independent().file("stuck", vec![b'x'; 4 << 20]).file("other", "1")).places(|places| {
+        places.interfering(move |what, _, path, _| if what == "create" && path.ends_with("stuck") { pipe.lock().unwrap().take().map(Ok) } else { None })
+    });
+    setting.tuning.stall_after = Duration::from_millis(100);
+    // Long where the thread is to come back in half of it, and nobody waits for the rest.
+    setting.tuning.cancel_grace = if cfg!(windows) { Duration::from_secs(10) } else { Duration::from_millis(500) };
+    let grace = setting.tuning.cancel_grace;
+    let mut cancelled = None;
+    let ran = setting.run_replying(|event| match event {
+        JobEvent::StateChanged(JobState::Stalled { site, .. }) => {
+            assert_eq!(site.call, JobSyscall::Write);
+            cancelled = Some(std::time::Instant::now());
+            vec![JobCommand::Cancel]
+        }
+        _ => vec![],
+    });
+
+    let took = cancelled.unwrap().elapsed();
+    let JobOutcome::Cancelled { committed, abandoned, debris } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+    assert_eq!(committed.entries, 1);
+    if cfg!(windows) {
+        assert_eq!((abandoned.len(), debris.len()), (0, 0), "after {took:?}: {:?}", ran.outcome);
+        assert!(took >= grace / 2, "{took:?}");
+    } else {
+        assert_eq!((abandoned.len(), debris.len()), (1, 1));
+        assert!(took >= grace, "{took:?}");
+    }
+    // Lets a thread that was given up on go.
+    drop(reader);
+}
+
 /// Real pipes: the one thing on this system that takes a system call and never gives it
 /// back, which a dead network mount does too.
 #[cfg(unix)]
