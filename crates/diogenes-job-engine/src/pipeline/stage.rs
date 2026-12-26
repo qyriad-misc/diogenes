@@ -117,8 +117,9 @@ impl JobStage {
     }
 
     /// The same stage, which no cancel and no pause stops: for removing what the job
-    /// made, which is what a cancelled job still has to do. The ladder goes on, so
-    /// this gets what is left of `cancel_grace`.
+    /// made, which is what a cancelled job still has to do. While the job is `CleaningUp` it
+    /// gets as long as it takes, unless a call does not come back within `cancel_grace`; so
+    /// each call has to be marked by itself (0036 §5).
     pub(crate) fn undisturbed(&self) -> Self {
         let control = Arc::new(UndisturbedStageControl(self.control.clone()));
         Self { cx: JobStageContext::new(self.counters.clone(), control), counters: self.counters.clone(), control: self.control.clone() }

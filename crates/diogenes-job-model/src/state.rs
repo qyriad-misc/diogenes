@@ -28,7 +28,9 @@ pub enum JobState {
     Cancelling,
     /// Moving finished work out of staging to its final names (0008 §5).
     Committing,
-    /// Removing what the job staged and did not commit.
+    /// Removing what the job staged and did not commit, and the folders it made that nothing
+    /// came of. A job that was told to stop says so too, when its threads have stopped; it has
+    /// as long as that takes (0036 §5).
     CleaningUp,
 }
 

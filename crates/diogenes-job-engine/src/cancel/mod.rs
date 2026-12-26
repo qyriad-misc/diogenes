@@ -7,6 +7,11 @@
 //!    ([`SyscallInterrupter`]).
 //! 3. At `cancel_grace`: whoever has still not come back is given up on, by name.
 //!
+//! **A job that is cleaning up** has done as it was told, and what is left to do can take
+//! minutes. From then on `cancel_grace` is how long nothing may be heard of it: each call
+//! that is begun or comes back starts it anew, and only a device that has stopped answering
+//! is given up on (0036 §5). None of its calls is interrupted.
+//!
 //! Rungs 4 and 5, ending the process and removing what it staged, are the host's
 //! (roadmap package M2.A). The engine only has to return without waiting for
 //! anybody, and does.
@@ -27,6 +32,9 @@ pub(crate) use interrupt::SyscallInterrupter;
 /// It is climbed by a job that is cancelled, and by one that fails while some of
 /// its threads are still at work: they too get `cancel_grace`, and no more, to
 /// come back.
+///
+/// It is for threads that work on. When they have come back and the job cleans up, it is
+/// [`gives_up_on_silence`](Self::gives_up_on_silence) that counts.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct JobCancelLadder {
     since: Instant,
@@ -51,6 +59,12 @@ impl JobCancelLadder {
 
     pub(crate) fn elapsed(&self) -> Duration {
         self.since.elapsed()
+    }
+
+    /// For a job that is cleaning up, of which nothing was heard for that long. If it had
+    /// been silent before anybody told it to stop, it has its time from then.
+    pub(crate) fn gives_up_on_silence(&self, silent_for: Duration) -> bool {
+        silent_for.min(self.elapsed()) >= self.grace
     }
 
     pub(crate) fn rung(&mut self) -> JobCancelRung {
@@ -79,6 +93,17 @@ mod tests {
         let rungs = [0, 1499, 1500, 1600, 2999, 3000].map(|millis| ladder.rung_after(Duration::from_millis(millis)));
         use JobCancelRung::*;
         assert_eq!(rungs, [Wait, Wait, Interrupt, Wait, Wait, GiveUp]);
+    }
+
+    #[test]
+    fn a_job_that_is_cleaning_up_is_given_up_on_for_its_silence_alone() {
+        let mut ladder = JobCancelLadder::from_now(Duration::ZERO);
+        assert!(ladder.gives_up_on_silence(Duration::ZERO));
+        ladder.grace = Duration::from_secs(3);
+        assert!(!ladder.gives_up_on_silence(Duration::from_secs(60)), "it was silent before it was told, and has its time from then");
+        ladder.since = Instant::now().checked_sub(Duration::from_secs(5)).expect("this machine has been up for five seconds");
+        assert!(!ladder.gives_up_on_silence(Duration::from_millis(2999)), "however long ago it was told");
+        assert!(ladder.gives_up_on_silence(Duration::from_secs(3)));
     }
 
     /// A control thread that was itself held up must not interrupt what it should

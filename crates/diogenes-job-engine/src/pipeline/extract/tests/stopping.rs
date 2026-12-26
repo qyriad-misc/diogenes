@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
+use diogenes_archive::JobStageContext;
 use diogenes_archive::testing::ToyArchive;
 use diogenes_job_model::{JobCommand, JobPauseOrigin};
 use diogenes_job_proto::JobOutcome;
@@ -117,6 +118,150 @@ fn a_job_that_fails_ends_when_its_threads_have() {
     // Nobody else has these places: each thread of the job had a share in them.
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!((made.load(Ordering::Relaxed), Arc::strong_count(&ran.places)), (made_then, 1), "its threads are gone");
+}
+
+/// What is told of a job from the moment that it cleans up.
+fn from_cleaning_up_on(ran: &Ran) -> impl Iterator<Item = &JobEvent> {
+    ran.events().skip_while(|event| !matches!(event, JobEvent::StateChanged(JobState::CleaningUp)))
+}
+
+/// With `cleaning` called while it cleans up; and slow enough to be cancelled before its end.
+fn cancelled_and_cleaning(cleaning: impl Fn(&JobStageContext, &JobSyscallSite) + Send + Sync + 'static) -> Setting {
+    let mut setting = Setting::new(&many(400)).places(|places| {
+        places.interfering(move |what, _, path, cx| {
+            match what {
+                "remove" => cleaning(cx, &JobSyscallSite { call: JobSyscall::Remove, path: wire(path) }),
+                _ => std::thread::sleep(Duration::from_millis(10)),
+            }
+            None
+        })
+    });
+    setting.tuning.cancel_grace = Duration::from_millis(600);
+    setting.tuning.stall_after = Duration::from_millis(400);
+    setting.tuning.progress_cadence = Duration::from_millis(20);
+    setting
+}
+
+fn cancel_when_it_runs(event: &JobEvent) -> Vec<JobCommand> {
+    if matches!(event, JobEvent::StateChanged(JobState::Running)) { vec![JobCommand::Cancel] } else { vec![] }
+}
+
+/// 0036 §5, 1 and 3: tens of thousands of folders were left among somebody's files, because
+/// `cancel_grace` was over while they were being removed. Each call takes a while here and all
+/// of them much longer than that.
+#[test]
+fn a_job_that_is_busy_cleaning_up_is_let_finish_and_is_not_called_stalled() {
+    for removes in [true, false] {
+        let setting = cancelled_and_cleaning(move |cx, site| {
+            for _ in 0..30 {
+                let marked = cx.entering(site.clone());
+                std::thread::sleep(Duration::from_millis(50));
+                drop(marked);
+                if removes {
+                    cx.add_removed();
+                }
+            }
+        });
+        let ran = setting.run_replying(cancel_when_it_runs);
+        let JobOutcome::Cancelled { abandoned, debris, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+        assert_eq!((abandoned.len(), debris.len()), (0, 0));
+        assert!(ran.took >= Duration::from_millis(1500), "{:?}", ran.took);
+        assert!(ran.states().ends_with(&[&JobState::Cancelling, &JobState::CleaningUp]), "{:?}", ran.states());
+
+        // 0036 §5, 2: the host goes by what it hears, also of a job that finds nothing it may
+        // remove.
+        let heard: Vec<u64> = from_cleaning_up_on(&ran).filter_map(|event| if let JobEvent::Progress(progress) = event { Some(progress.removed) } else { None }).collect();
+        assert!(heard.len() >= 10, "{heard:?}");
+        assert!(heard.is_sorted());
+        assert_eq!(heard.last(), Some(&if removes { 30 } else { 0 }));
+    }
+}
+
+/// 0036 §7, test 4: a device that does not answer is given up on `cancel_grace` after the last
+/// thing that it did, and not after the cancel.
+#[test]
+fn a_removal_that_does_not_return_is_given_up_on() {
+    let (let_go, held) = std::sync::mpsc::channel::<()>();
+    let (held, stuck_since) = (std::sync::Mutex::new(held), Arc::new(std::sync::Mutex::new(None)));
+    let setting = cancelled_and_cleaning({
+        let stuck_since = stuck_since.clone();
+        move |cx, site| {
+            for _ in 0..10 {
+                let marked = cx.entering(site.clone());
+                std::thread::sleep(Duration::from_millis(100));
+                drop(marked);
+            }
+            let _marked = cx.entering(site.clone());
+            *stuck_since.lock().unwrap() = Some(std::time::Instant::now());
+            let _ = held.lock().unwrap().recv();
+        }
+    });
+    let grace = setting.tuning.cancel_grace;
+    let ran = setting.run_replying(cancel_when_it_runs);
+    let silent_for = stuck_since.lock().unwrap().expect("it was not given up on before").elapsed();
+    let JobOutcome::Cancelled { abandoned, debris, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+    let [worker] = &abandoned[..] else { panic!("{abandoned:?}") };
+    assert_eq!((worker.site.call, debris.len()), (JobSyscall::Remove, 1));
+    assert!(worker.for_ >= grace.mul_f32(0.9) && silent_for >= grace, "{worker:?}, {silent_for:?}");
+    assert!(silent_for < grace + Duration::from_secs(10), "{silent_for:?}");
+    assert!(matches!(ran.states().last(), Some(JobState::Stalled { site, .. }) if site.call == JobSyscall::Remove), "{:?}", ran.states());
+    // It cannot be both.
+    drop(let_go);
+}
+
+/// Whoever is told things may take their time over it, and that is not the job's silence.
+#[test]
+fn a_job_is_not_given_up_on_because_whoever_listens_is_slow() {
+    let setting = cancelled_and_cleaning(|cx, site| {
+        for _ in 0..20 {
+            let _marked = cx.entering(site.clone());
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    });
+    let mut was_slow = false;
+    let ran = setting.run_replying(|event| {
+        if *event == JobEvent::StateChanged(JobState::CleaningUp) {
+            was_slow = true;
+            std::thread::sleep(Duration::from_millis(700));
+        }
+        cancel_when_it_runs(event)
+    });
+    assert!(was_slow);
+    let JobOutcome::Cancelled { abandoned, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+    assert_eq!(abandoned.len(), 0);
+}
+
+/// 0036 §5, 4, on the disk that is there, however the files get to their places.
+#[test]
+fn a_folder_that_was_only_made_for_what_was_left_out_goes_and_a_listed_one_stays() {
+    // They hold less than they say.
+    let lies = |record: &mut EntryRecord| {
+        if record.metadata.path.decoded.ends_with("damaged") {
+            record.metadata.size = diogenes_archive_model::ArchiveReported::Reported(99);
+        }
+    };
+    let fill = |archive: ToyArchive| {
+        archive
+            .file("top/only/for/damaged", "x")
+            .folder("top/listed/alone")
+            .folder("top/listed/before")
+            .file("top/listed/before/on/the/way/damaged", "x")
+            .file("top/both/for/damaged", "x")
+            .file("top/both/sound", "sound")
+    };
+    use JobCommitUnit::{InPlaceBestEffort, PerFile, StagedRoot};
+    for (archive, commit) in [(ToyArchive::independent(), StagedRoot), (ToyArchive::independent(), PerFile), (ToyArchive::independent(), InPlaceBestEffort), (ToyArchive::sequential(), PerFile)] {
+        let mut setting = Setting::new(&fill(archive)).through(AlteredBackend::altering(lies)).unattended();
+        setting.request.plan_overrides.commit = Some(commit);
+        // One that is the person's, empty, and in nobody's way.
+        std::fs::create_dir(setting.out().join("theirs")).unwrap();
+        let ran = setting.run_for_real();
+        assert_eq!((ran.counts(), ran.plan().commit), ((3, 3), commit));
+        let expected = files([("theirs/", ""), ("top/both/sound", "sound"), ("top/listed/alone/", ""), ("top/listed/before/", "")]);
+        assert_eq!(ran.tree(), expected, "{commit:?}");
+        let left = ran.diagnostics().into_iter().filter(|diagnostic| format!("{diagnostic:?}").contains("which this job made")).count();
+        assert_eq!(left, 0, "nobody wonders about these: {:?}", ran.diagnostics());
+    }
 }
 
 /// A write that never ends, on every system: into a pipe that is full. Where the system can

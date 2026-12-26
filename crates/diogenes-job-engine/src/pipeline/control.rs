@@ -2,7 +2,8 @@
 //! a thread of its own (0008 §1.1).
 //!
 //! It does no I/O, so whatever a disk does, commands are obeyed, events leave,
-//! and a cancelled job ends (0008 §3). It waits for the stage's next message at
+//! and a cancelled job ends (0008 §3): when it has taken back what it made, or when
+//! the disk does not let it (0036 §5). It waits for the stage's next message at
 //! most [`TICK`] at a time, since a `JobLink` can be polled and cannot wake
 //! anyone.
 //!
@@ -84,6 +85,7 @@ pub(crate) fn supervise(
         idle_since: None,
         told_state: None,
         told_progress: (now, nothing_done()),
+        told_calls: 0,
         rate: JobRate::default(),
         diagnostics: Vec::new(),
     };
@@ -152,6 +154,8 @@ struct JobControlLoop<'l> {
     idle_since: Option<Instant>,
     told_state: Option<JobState>,
     told_progress: (Instant, JobProgressSnapshot),
+    /// The calls that there had been then.
+    told_calls: u64,
     rate: JobRate,
     /// For the outcome, which repeats them.
     diagnostics: Vec<JobDiagnostic>,
@@ -183,10 +187,21 @@ impl JobControlLoop<'_> {
             if self.ladder.is_none() && self.stage.failing_since().is_some() {
                 self.ladder = Some(JobCancelLadder::from_now(self.tuning.cancel_grace));
             }
+            if self.is_cleaning_up() {
+                // What was heard since the look above, which may have been long ago if whoever
+                // is told things was slow.
+                self.notice_activity();
+                let silent_for = self.last_activity.0.elapsed();
+                if self.ladder.is_some_and(|ladder| ladder.gives_up_on_silence(silent_for)) {
+                    return self.give_up(silent_for);
+                }
+                self.tell_progress();
+                continue;
+            }
             match self.ladder.as_mut().map(|ladder| (ladder.rung(), ladder.elapsed())) {
                 Some((JobCancelRung::GiveUp, waited)) => return self.give_up(waited),
                 // Only what was under way before: what a stage began since, it began
-                // to clean up.
+                // to stop.
                 Some((JobCancelRung::Interrupt, waited)) => self.stage.threads.interrupt_calls_older_than(waited),
                 Some((JobCancelRung::Wait, _)) | None => {}
             }
@@ -241,7 +256,12 @@ impl JobControlLoop<'_> {
                 }
                 self.link.emit(*event);
             }
-            JobStageMessage::Phase(phase) => self.phase = phase,
+            JobStageMessage::Phase(phase) => {
+                self.phase = phase;
+                // However long the threads took to come back, that is over.
+                self.last_activity.0 = Instant::now();
+                self.stalled = None;
+            }
             JobStageMessage::Diagnostic { diagnostic, delivered } => {
                 self.diagnostics.push(diagnostic.clone());
                 self.link.emit(JobEvent::Diagnostic(diagnostic));
@@ -258,8 +278,15 @@ impl JobControlLoop<'_> {
         }
     }
 
+    fn is_cleaning_up(&self) -> bool {
+        self.phase == JobState::CleaningUp
+    }
+
     fn state(&self) -> JobState {
-        if self.is_cancelled {
+        if self.is_cleaning_up() {
+            // Whatever it was told: nothing keeps it from that, and nothing hurries it.
+            self.stalled.clone().unwrap_or(JobState::CleaningUp)
+        } else if self.is_cancelled {
             JobState::Cancelling
         } else if self.paused {
             JobState::Paused { by: JobPauseOrigin::Command }
@@ -294,20 +321,31 @@ impl JobControlLoop<'_> {
     /// 0008 §3, "Stall": nothing has moved, and a thread is inside a call that
     /// may never return. `stalled` is set once and kept, so it is told once.
     fn look_for_a_stall(&mut self) {
-        let now = (self.stage.threads.calls(), self.counters.entries.load(Ordering::Relaxed), self.counters.bytes.load(Ordering::Relaxed));
-        if now != self.last_activity.1 {
-            self.last_activity = (Instant::now(), now);
-            self.stalled = None;
-        } else if self.stalled.is_none() && self.last_activity.0.elapsed() >= self.tuning.stall_after {
+        if !self.notice_activity() && self.stalled.is_none() && self.last_activity.0.elapsed() >= self.tuning.stall_after {
             self.stalled = self.stage.threads.inside().first().map(|call| JobState::Stalled { site: call.site.clone(), stalled_for: call.elapsed() });
         }
     }
 
+    /// Whether something has moved since the last time.
+    fn notice_activity(&mut self) -> bool {
+        let now = (self.stage.threads.calls(), self.counters.entries.load(Ordering::Relaxed), self.counters.bytes.load(Ordering::Relaxed));
+        if now == self.last_activity.1 {
+            return false;
+        }
+        self.last_activity = (Instant::now(), now);
+        self.stalled = None;
+        true
+    }
+
     /// At most one in `progress_cadence`, and only if something changed (0008
-    /// §3).
+    /// §3). While the job cleans up that is also a call that came back and removed nothing:
+    /// the host counts from the last thing it hears, and in a tree full of other people's
+    /// files nothing may be removed for a long time (0036 §5).
     fn tell_progress(&mut self) {
         let (told_at, told) = &self.told_progress;
-        if told_at.elapsed() < self.tuning.progress_cadence {
+        // Whoever wants to hear of a job less often than that would take it for silent.
+        let at_most = if self.is_cleaning_up() { self.tuning.cancel_grace / 2 } else { Duration::MAX };
+        if told_at.elapsed() < self.tuning.progress_cadence.min(at_most) {
             return;
         }
 
@@ -322,16 +360,19 @@ impl JobControlLoop<'_> {
         // That time has passed is not a change, or a job that stands still would say so
         // ten times a second.
         let changed = snapshot != JobProgressSnapshot { bytes_per_second: snapshot.bytes_per_second, ..told.clone() };
-        if changed || (snapshot.bytes_per_second.is_none() && told.bytes_per_second.is_some()) {
+        let calls = self.last_activity.1.0;
+        let is_at_work = self.is_cleaning_up() && calls != self.told_calls;
+        if changed || is_at_work || (snapshot.bytes_per_second.is_none() && told.bytes_per_second.is_some()) {
             self.link.emit(JobEvent::Progress(snapshot.clone()));
             self.told_progress = (Instant::now(), snapshot);
+            self.told_calls = calls;
         }
     }
 
     fn progress(&self) -> JobProgressSnapshot {
         let (entries, bytes) =
             self.stage.ledger.amounts(self.counters.entries.load(Ordering::Relaxed), self.counters.bytes.load(Ordering::Relaxed));
-        JobProgressSnapshot { bytes, entries, current_entry: self.stage.ledger.sample_current_entry(), bytes_per_second: self.rate.per_second(), removed: 0 }
+        JobProgressSnapshot { bytes, entries, current_entry: self.stage.ledger.sample_current_entry(), bytes_per_second: self.rate.per_second(), removed: self.counters.removed.load(Ordering::Relaxed) }
     }
 
     /// # Panics

@@ -136,7 +136,9 @@ pub struct JobTuning {
     /// No progress for this long, inside a call that may never return, is
     /// `JobState::Stalled`.
     pub stall_after: Duration,
-    /// How long threads get to notice a cancel before they are given up on.
+    /// How long threads get to notice a cancel before they are given up on; and how long
+    /// nothing may be heard of a job that is `JobState::CleaningUp`, which otherwise takes as
+    /// long as there is something to remove (0036 §5).
     pub cancel_grace: Duration,
     /// How much finished work may wait on an unanswered conflict before the
     /// job parks instead of extracting more.
