@@ -1,7 +1,7 @@
-# application "kwin" pid=7267 toolkit=Qt 6.11.3
+# application "kwin" pid=15129 toolkit=Qt 6.11.3
 application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
 
-# application "diogenes" pid=7320 toolkit=Qt 6.12.1
+# application "diogenes" pid=15185 toolkit=Qt 6.12.1
 application "diogenes" desc='/home/user/diogenes/target/stage/kde-nix-x86_64/bin/diogenes' {Application}
   frame "backup.zip — Diogenes" @0,0 846x558
     filler @0,46 846x512
@@ -12,9 +12,9 @@ application "diogenes" desc='/home/user/diogenes/target/stage/kde-nix-x86_64/bin
               label [not-showing] @0,0 0x0
               label [focusable,not-showing] (Set Focus) @0,0 0x0
               button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
-            panel "Warning" [not-showing] @0,0 0x0
+            panel "Note" [not-showing] @0,0 0x0
               label [not-showing] @0,0 0x0
-              label "This archive describes its contents in more than one way. Other apps may show different files." [focusable,not-showing] (Set Focus) @0,0 0x0
+              label [focusable,not-showing] (Set Focus) @0,0 0x0
               button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
             layered pane @0,46 846x466
               filler [not-showing] @0,0 0x0
@@ -42,7 +42,7 @@ application "diogenes" desc='/home/user/diogenes/target/stage/kde-nix-x86_64/bin
                 table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,154 100x26
                 table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,154 150x26
         page tab list "backup.zip" [focusable,not-showing] (Set Focus) {Selection} @0,0 0x0
-          page tab "backup.zip" desc='/tmp/nix-shell.qSEnkh/diogenes-verify-jobs-1317/job-asks-for-names/backup.zip' [focused,selected,focusable,selectable,not-showing] (Press) @0,46 102x30
+          page tab "backup.zip" desc='/tmp/nix-shell.95WQ77/diogenes-verify-jobs-32573/job-asks/backup.zip' [focused,selected,focusable,selectable,not-showing] (Press) @0,46 102x30
           button "Scroll Left" [focusable,not-showing,insensitive] @0,0 0x0
           button "Scroll Right" [focusable,not-showing] (Press,Set Focus) @0,0 0x0
       filler @0,512 846x46
@@ -108,7 +108,7 @@ application "diogenes" desc='/home/user/diogenes/target/stage/kde-nix-x86_64/bin
       filler @344,6 462x34
       push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
     filler [not-showing] @0,0 0x0
-  dialog "File Already Exists — Diogenes" [active] @0,0 492x353
+  dialog "File Already Exists — Diogenes" @0,0 492x353
     button "Cancel" [focusable] (Press,Set Focus) @398,309 84x34
     check box "Apply to All" desc='When this is checked, the button pressed will be applied to all subsequent conflicts for the remainder of the current job.' [focusable] (Toggle,Press,Set Focus) @10,315 93x22
     button "Rename" [focusable,insensitive] @199,309 84x34
@@ -118,8 +118,8 @@ application "diogenes" desc='/home/user/diogenes/target/stage/kde-nix-x86_64/bin
     label "Would you like to overwrite the destination?" @10,10 472x18
     label "Source" @10,34 233x18
     label "Destination" @249,34 233x18
-    label "ark:/tmp/nix-shel…ackup.zip/two.bin" desc='ark:/tmp/nix-shell.qSEnkh/diogenes-verify-jobs-1317/job-asks-for-names/backup.zip/two.bin' @10,58 233x18
-    label "/tmp/nix-shell.qS…for-names/two.bin" desc='/tmp/nix-shell.qSEnkh/diogenes-verify-jobs-1317/job-asks-for-names/two.bin' @249,58 233x18
+    label "archive:/tmp/nix-…ackup.zip/two.bin" desc='archive:/tmp/nix-shell.95WQ77/diogenes-verify-jobs-32573/job-asks/backup.zip/two.bin' @10,58 233x18
+    label "/tmp/nix-shell.95…/job-asks/two.bin" desc='/tmp/nix-shell.95WQ77/diogenes-verify-jobs-32573/job-asks/two.bin' @249,58 233x18
     filler @10,82 233x90
       image @33,95 64x64
       label "Size: 976.6 KiB" @103,106 118x18
@@ -127,8 +127,25 @@ application "diogenes" desc='/home/user/diogenes/target/stage/kde-nix-x86_64/bin
     filler @249,82 233x90
       image @272,95 64x64
       label "Size: 9 B" @342,88 118x18
-      label "Date: Saturday, December 26, 2026 7:32:15 AM" @342,112 118x54
+      label "Date: Saturday, December 26, 2026 12:14:03 PM" @342,112 118x54
     label "The source is bigger by 976.6 KiB." @183,178 126x36
     label "Rename:" @10,235 472x18
-    text [focused,editable,focusable] (Set Focus) {EditableText,Text} @10,260 330x32
+    text [editable,focusable] (Set Focus) {EditableText,Text} @10,260 330x32
+  filler "Extracting (100% of 3.8 MiB) — Diogenes" [active] @0,0 344x181
+    label "Archive:" @10,10 74x18
+    label "/tmp/nix-shell.95…b-asks/backup.zip" desc='/tmp/nix-shell.95WQ77/diogenes-verify-jobs-32573/job-asks/backup.zip' [focusable] (Set Focus) @96,10 238x18
+    label "Destination:" @10,34 74x18
+    label "/tmp/nix-shell.95…bs-32573/job-asks" desc='/tmp/nix-shell.95WQ77/diogenes-verify-jobs-32573/job-asks' [focusable] (Set Focus) @96,34 238x18
+    progress bar (Increase,Decrease) {Value} @10,58 324x26
+    button desc='Click this to expand the dialog, to show details' [focused,focusable] (Press,Set Focus) @10,94 31x25
+    panel @10,130 324x1
+    label "3.8 MiB of 3.8 MiB complete" @60,90 170x34
+    label @236,90 8x34
+    button "Pause" [focusable] (Press,Set Focus) @250,90 84x34
+    label "Waiting for an answer" [not-showing] @0,0 0x0
+    label "4 items" [not-showing] @0,0 0x0
+    check box "Keep this window open after transfer is complete" [focusable,not-showing] (Toggle,Press,Set Focus) @0,0 0x0
+    button "Open File" [focusable,not-showing,insensitive] @0,0 0x0
+    button "Open Destination" [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+    button "Cancel" [focusable] (Press,Set Focus) @250,137 84x34
 

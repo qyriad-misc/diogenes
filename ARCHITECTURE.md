@@ -540,7 +540,8 @@ records they change have amendments. 0028 settles what a person can answer to a 
 that was to be done to several things: one answer, thing by thing, when all are over. 0030 settles who hears a refusal that nobody waits for: the
 person who made the gesture, in an alert, which GNOME and KDE show. 0031 settles where "Open Anyway" may end: in a reading of the backend
 that found the dispute, or it is not offered. What the second reader of the store found where the parts of M2 meet is settled by 0040: when the app
-has ended for the store, whose a refusal is after a job, and what a timing gate may assert. Two more want a motion: how foreign code
+has ended for the store, whose a refusal is after a job, and what a timing gate may assert. What the second reader of what M2 shows on GNOME and KDE found is
+settled by 0041. Two more want a motion: how foreign code
 is known before it is loaded (0022 "Referred", 4), and what a build host is (0023).
 
 ## Unresolved conflicts

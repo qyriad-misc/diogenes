@@ -464,3 +464,7 @@ Appended by the package that found what Files does. It narrows D4.5; nothing els
       What is at that position after a sort has nothing to do with what was there.
     - **Not a rule in the plan.** It says what the realiser does so that a toolkit's bookkeeping does not show, as D4.4 and D4.5 do, and there is no second outcome for anybody to choose.
       KDE's adapter keeps a list at its top as well, by the scroll position and not by the choice (`KdeListPlace::top`).
+
+### 2026-12-26: by 0041
+
+- **Amendment 7** holds on KDE as well. What it says there of KDE's adapter was not so: the list followed the first row, where Qt had put the keyboard's place, to wherever a sort took it.

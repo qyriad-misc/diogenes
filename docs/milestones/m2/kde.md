@@ -16,7 +16,7 @@ backend asks for one yet (its dialog is in the unit tests); a logout.
 |---|---|---|---|
 | Select All, then Extract Here: progress where the plan puts it | in `verify` | a row below the list with Stop, and KDE's own window, as there is no Plasma | `job.png`, `job-a11y.txt` |
 | the files are on disk; no `.diogenes-staging-*` remains | in `verify` | both files, with their sizes; nothing else | — |
-| extracting again shows the conflict | in `verify` | KDE's dialog, whose source is the place in the archive | `name-taken.png`, `-a11y.txt` |
+| extracting again shows the conflict | in `verify` | KDE's dialog, whose source is the place in the archive; with Plasma's list and `kio-extras`, as at home, `name-taken-with-plasma.png` | `name-taken.png`, `-a11y.txt` |
 | killing `diogenes-job` leaves the app running, and it says so | by hand | a message box says why, and what to do; the app stays | `worker-killed.png` |
 
 ## The last window closed during a job
@@ -94,3 +94,17 @@ A name with a `/` in it is not refused on KDE: KIO puts U+2044 in its place. At 
 own window for the job opens over the question and takes the keyboard.
 
 Without Plasma nothing says that an extraction is done, as with Ark: the row and the window go. Plasma's notification says it.
+
+## Used for a while, beside Ark (0041)
+
+2026-12-26, by the second reader. What was wrong and is mended: `docs/research/ui-side-looked-at.md`.
+
+| | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| the same conflict in Ark 26.12 | by hand | `zip:/…` as the source, and KDE's own window over the question, as here | `ark-name-taken.png` |
+| "Stop" in the window with keys alone | in `verify` | the row goes, and the list has the keyboard | — |
+| sorted by size twice, before anything is touched | by hand, and in `tests/collection.rs` | the largest, at the top | — |
+| a cancelled job of a hundred thousand folders | by hand | nothing shows it any more; some seconds later the folders have gone | — |
+| a job that ended badly, or left something out | by hand; in `verify` | which archive it was | `worker-killed.png`, `left-out.png` |
+| names that mean harm | by hand | shown, and not obeyed | `hostile-names.png` |
+| dark | by hand | everything can be read | `dark.png` |

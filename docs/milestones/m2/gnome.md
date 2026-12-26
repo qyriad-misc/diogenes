@@ -114,4 +114,16 @@ The paths in the texts are the app's (`name_of` in `apps/archiver/core/src/appli
 1. After a job in which a person has skipped something, the button for jobs stays in the header bar until the window closes, as planned (0013 C11). There is no way to put the row away.
 2. "No space left on device (os error 28)" is still Rust's (M1's finding 3).
 3. The app's keys do nothing while a dialog is open in the window: libadwaita stops them. So Ctrl+Q and Ctrl+W wait for the answer.
-4. Return in the field for a name does nothing, since 0028 wants no default response. In Files it renames.
+4. Return in the field for a name did nothing until 0041 item 3. It keeps both now, as in Files.
+
+## Used for a while (0041)
+
+2026-12-26, by the second reader. What was wrong and is mended: `docs/research/ui-side-looked-at.md`.
+
+| | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| Select, the Menu key, Extract Here, twice, with keys alone | in `verify` | the file; then the question | — |
+| a question while an empty window is in front | in `verify` | over the archive's window | — |
+| a job that is cancelled after a hundred thousand folders | by hand | "Cleaning up…", and a Cancel that cannot be pressed | `cleaning-up.png` |
+| a small window, 460×480 | by hand | names of one letter; and with "Keep Both" open the field is out of sight | `narrow.png`, `small-window.png` |
+| dark | by hand | everything can be read | `dark.png` |

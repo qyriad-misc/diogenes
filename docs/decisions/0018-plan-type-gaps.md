@@ -262,3 +262,8 @@ Appended after 0028 (answers to a job's question) was decided.
 
 13. **Amendments 4 and 7, and 5 as to a taken name,** are superseded, and 2 is settled: what Escape does is 0028 items 1 and 4, GNOME's dialog for a taken name is its item 5, and a name can be typed (item 6).
 14. **Amendment 1 stands, but for "with what is done staying done".** That is so where each file goes to its place by itself. A job that makes one new folder keeps nothing when it is stopped (0028 item 7).
+
+### 2026-12-26: by 0041
+
+15. **Amendment 10 changes.** The source is `zip:<archive>/<entry>`, by the scheme that KDE itself has for archives of the type, as in Ark; and `archive:` where there is none, or where the contents are in doubt. With `zip:` KDE finds the date by itself and
+    shows it on both sides, without the claims that amendment 10 feared: those come of times that are *given* (0041 item 1).

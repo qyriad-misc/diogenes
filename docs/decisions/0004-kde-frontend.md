@@ -776,3 +776,7 @@ Appended by the package that built KDE's job surface and dialogs. Each fills a g
 
 35. **"Revisit if", the toolkit's size.** 5,660 of its 6,000 lines now, by the same count: the box that tells something can have a list (`KMessageDialog::setListWidgetItems`). No new generated unit, and nothing in the
     supplement. What amendment 31 says of M3.H stands.
+
+### 2026-12-26: by 0041
+
+36. **D4, the supplement has S6**, `dio_kde_archive_scheme`: libqt6c has no `KProtocolManager`. 137 of 300 lines by `kde-check`'s count; `KF6KIOCore` is linked for it, which the units had already.

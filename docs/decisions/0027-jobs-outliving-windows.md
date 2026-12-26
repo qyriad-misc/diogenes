@@ -423,3 +423,7 @@ Confirms amendment 5, which changes what was ruled and is right.
 34. **Item 5.3 and amendment 5, "until then".** Also after `QuitDecided { ends: true }`: nothing is begun until the process has gone, and whoever asks for a quit then gets the same answer (0040 item 2).
 35. **Item 5.5, the jobs end while the question is open.** One that the app begins because everything closes then is waited for, as amendment 5 has it.
 36. **Item 2.3, the app's own questions.** One that is asked about a document that has closed is about none.
+
+### 2026-12-26: by 0041
+
+37. **Item 4, the row** of a job that is `CleaningUp` says so, "Cleaning up…", and its Cancel cannot be pressed (`cleaning_up`, on GNOME, macOS and Windows; 0041 item 13). KDE shows a cancelled job nowhere, as amendment 29 has it.

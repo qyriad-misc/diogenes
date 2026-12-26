@@ -324,3 +324,10 @@ Each fills a gap; none changes what was ruled. What was seen is in `docs/milesto
     the box again. A `/` is not refused on KDE, as KIO has put a look-alike in its place; ".." and a name that is too long are.
 16. **Item 9, two more in C12**: a button "Cancel" that Escape does not press fails, by item 1; and so do the words for keeping both if one of them is empty.
 17. **Item 1, "a title bar's close button".** On GNOME that of the window which asks is one: libadwaita closes the dialog for it and leaves the window (0027 amendment 25). So while a taken name is asked about, it stops the job.
+
+### 2026-12-26: by 0041
+
+Appended after the second reader of what M2 shows had used both apps. 18 changes what was ruled.
+
+18. **Item 5.1, "No default response".** While the expander is open "Keep Both" is the default, and the field activates it, as "Rename" is in Files. While it is closed there is none, as ruled (0041 item 3).
+19. **Amendment 9, the focus,** goes to the list again when the dialog has gone, as before it. That was so already; after the list's *menu* it was not (0041 item 14).
