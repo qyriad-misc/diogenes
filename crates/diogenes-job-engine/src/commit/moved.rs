@@ -7,7 +7,7 @@ use diogenes_job_model::JobSyscall;
 
 use super::held::NamedKind;
 use crate::destination_root::{failed, marked};
-use crate::{DestinationError, DestinationSlot};
+use crate::{DestinationAccess, DestinationError, DestinationSlot};
 
 const CHUNK: usize = 1024 * 1024;
 
@@ -27,7 +27,8 @@ pub(crate) fn move_across(staged: &DestinationSlot, to: &DestinationSlot, cx: &J
         }
         Some(NamedKind::File) => {
             let mut source = marked(cx, JobSyscall::Open, &path, || from.open_file(name))?;
-            let mut copy = to.create_file(cx)?;
+            // Until it has the access of the staged one, below.
+            let mut copy = to.create_file_for(DestinationAccess::OWNER_ALONE, cx)?;
             let copied = (|| {
                 let mut chunk = vec![0; CHUNK];
                 loop {

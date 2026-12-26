@@ -388,3 +388,26 @@ fn a_test_reads_everything_and_writes_nothing() {
     }
 }
 
+/// Read in order, a folder can be made for a file in it before the archive has said whose it
+/// is. It is closed then, and one that was the person's is not touched.
+#[cfg(unix)]
+#[test]
+fn a_folder_is_closed_when_the_archive_says_so_later() {
+    use diogenes_archive_model::{ArchiveReported, EntryUnixAttributes};
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let archive = ToyArchive::sequential().file("private/f", "x").folder("private").file("theirs/f", "x").folder("theirs");
+    let owners = |record: &mut EntryRecord| {
+        if !record.metadata.path.decoded.ends_with("/f") {
+            record.metadata.unix = ArchiveReported::Reported(EntryUnixAttributes { mode: Some(0o040_700), ..Default::default() });
+        }
+    };
+    let setting = Setting::new(&archive).through(AlteredBackend::altering(owners)).put("theirs/before", "old");
+    let mode = |folder: &str, out: &std::path::Path| out.join(folder).metadata().unwrap().permissions().mode() & 0o777;
+    let theirs = mode("theirs", &setting.out());
+    let ran = setting.run_for_real();
+    assert_eq!(ran.counts(), (4, 0));
+    let out = ran.scratch.0.join("out");
+    assert_eq!((mode("private", &out), mode("theirs", &out)), (0o700, theirs));
+    assert_ne!(theirs, 0o700, "or this shows nothing");
+}

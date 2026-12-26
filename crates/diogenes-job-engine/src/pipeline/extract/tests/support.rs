@@ -153,7 +153,7 @@ impl ExtractionPlaces for PlacesDouble {
         result(JobSyscall::CreateDirectory, &path, std::fs::create_dir(&path))
     }
 
-    fn create_file(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<File, DestinationError> {
+    fn create_file(&self, place: ExtractionPlace, name: &DestinationName, _access: DestinationAccess, cx: &JobStageContext) -> Result<File, DestinationError> {
         let path = self.at(place, name);
         let thread = std::thread::current().name().unwrap().rsplit('/').next().unwrap().to_owned();
         self.made_by.lock().unwrap().insert(name.relative_path().to_string_lossy().into_owned(), thread);
@@ -163,7 +163,7 @@ impl ExtractionPlaces for PlacesDouble {
         result(JobSyscall::Open, &path, self.make_parents(&path).and_then(|()| File::options().write(true).create_new(true).open(&path)))
     }
 
-    fn create_folder(&self, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
+    fn create_folder(&self, place: ExtractionPlace, name: &DestinationName, _access: DestinationAccess, _cx: &JobStageContext) -> Result<(), DestinationError> {
         let path = self.at(place, name);
         if path.is_dir() {
             return Ok(());

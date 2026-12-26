@@ -420,7 +420,10 @@ fn an_archive_keeps_its_permissions_and_a_link_to_it_stays_one() {
     let link = scratch.0.join("a.zip");
     link_to(Path::new("real/a.zip"), &link, false).unwrap();
     let job = JobArchivePlace::new(&wire(&link), &staging_in(&scratch.0)).unwrap();
-    write_staged(&job.begin(&cx).unwrap(), "new");
+    let staged = job.begin(&cx).unwrap();
+    // Until it is known whose it may be, also where it is staged as a file among others.
+    assert_eq!(fs::metadata(staged.os.to_os_string().unwrap()).unwrap().mode() & 0o7777, 0o600);
+    write_staged(&staged, "new");
     job.commit(JobArchiveCommit::Replace, JobDurability::None, &cx).unwrap();
     job.remove_what_is_not_kept(&cx);
     assert!(link.symlink_metadata().unwrap().is_symlink());

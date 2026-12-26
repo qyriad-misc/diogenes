@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use diogenes_archive::JobStageContext;
 use diogenes_job_model::JobWirePath;
 
-use crate::{DestinationError, DestinationName, DestinationNamingRules, JobDestination, JobDestinationFacts, JobDestinationTree, JobDeviceFacts};
+use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, JobDestination, JobDestinationFacts, JobDestinationTree, JobDeviceFacts};
 
 /// The two trees an extraction writes in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -48,10 +48,12 @@ pub(crate) trait ExtractionPlaces: Debug + Send + Sync {
     /// Makes the staging directory. Not called if the plan stages nothing.
     fn begin(&self, cx: &JobStageContext) -> Result<(), DestinationError>;
 
-    fn create_file(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<File, DestinationError>;
+    /// Open to nobody else than `access` says, from the start.
+    fn create_file(&self, place: ExtractionPlace, name: &DestinationName, access: DestinationAccess, cx: &JobStageContext) -> Result<File, DestinationError>;
 
-    /// `Ok` also if a folder, and not a link to one, is there.
-    fn create_folder(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError>;
+    /// `Ok` also if a folder, and not a link to one, is there. `access` as for a file, also
+    /// if the job made it earlier with a wider one.
+    fn create_folder(&self, place: ExtractionPlace, name: &DestinationName, access: DestinationAccess, cx: &JobStageContext) -> Result<(), DestinationError>;
 
     /// `target` from [`destination_link_target`](crate::destination_link_target).
     fn create_link(&self, place: ExtractionPlace, name: &DestinationName, target: &Path, cx: &JobStageContext) -> Result<(), DestinationError>;
@@ -121,12 +123,12 @@ impl ExtractionPlaces for JobDestination {
         self.begin(cx)
     }
 
-    fn create_file(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<File, DestinationError> {
-        self.create_file(place.into(), name, cx)
+    fn create_file(&self, place: ExtractionPlace, name: &DestinationName, access: DestinationAccess, cx: &JobStageContext) -> Result<File, DestinationError> {
+        self.create_file_for(place.into(), name, access, cx)
     }
 
-    fn create_folder(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
-        self.create_folder(place.into(), name, cx)
+    fn create_folder(&self, place: ExtractionPlace, name: &DestinationName, access: DestinationAccess, cx: &JobStageContext) -> Result<(), DestinationError> {
+        self.create_folder_for(place.into(), name, access, cx)
     }
 
     fn create_link(&self, place: ExtractionPlace, name: &DestinationName, target: &Path, cx: &JobStageContext) -> Result<(), DestinationError> {

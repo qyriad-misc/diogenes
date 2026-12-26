@@ -49,6 +49,7 @@ use windows_sys::Win32::System::Threading::{GetCurrentThread, OpenThreadToken};
 use windows_sys::Win32::Foundation::{ERROR_NO_MORE_FILES, ERROR_PRIVILEGE_NOT_HELD};
 
 use super::{FolderStep, NamedKind, NamedThing, RenamedHow};
+use crate::DestinationAccess;
 
 /// Enough to go through a folder and to see what is in it. Whether something may be made
 /// in it the system asks when that is done.
@@ -146,8 +147,14 @@ impl HeldFolder {
         Ok(information_of(&self.0)?.dwVolumeSerialNumber.into())
     }
 
-    pub(crate) fn make_folder(&self, name: &OsStr) -> io::Result<()> {
+    /// Who may use it is what the folder it is in hands down, whatever `_access` is: an
+    /// archive says that in Unix' terms, and nobody here is "the group".
+    pub(crate) fn make_folder(&self, name: &OsStr, _access: DestinationAccess) -> io::Result<()> {
         self.make_folder_with(name, FILE_ATTRIBUTE_NORMAL)
+    }
+
+    pub(crate) fn limit_folder(&self, _name: &OsStr, _access: DestinationAccess) -> io::Result<()> {
+        Ok(())
     }
 
     /// For what is nobody's to see until it is finished: hidden (0008 §5). Who may read it
@@ -160,7 +167,8 @@ impl HeldFolder {
         self.at(name, FILE_READ_ATTRIBUTES | SYNCHRONIZE, WITH_ANYBODY, FILE_CREATE, attributes, FILE_DIRECTORY_FILE).map(drop).map_err(error_of)
     }
 
-    pub(crate) fn create_file(&self, name: &OsStr) -> io::Result<File> {
+    /// `_access` as in [`make_folder`](Self::make_folder).
+    pub(crate) fn create_file(&self, name: &OsStr, _access: DestinationAccess) -> io::Result<File> {
         let access = FILE_GENERIC_READ | FILE_GENERIC_WRITE;
         self.at(name, access, FILE_SHARE_READ, FILE_CREATE, FILE_ATTRIBUTE_NORMAL, FILE_NON_DIRECTORY_FILE).map(File::from).map_err(error_of)
     }

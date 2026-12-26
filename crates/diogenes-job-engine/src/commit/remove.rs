@@ -146,6 +146,7 @@ mod tests {
     use std::os::unix::fs::PermissionsExt as _;
 
     use super::*;
+    use crate::DestinationAccess;
 
     /// A tree that nobody could remove by its paths: deeper than a path can say, and with
     /// folders that let nobody in.
@@ -155,23 +156,23 @@ mod tests {
         std::fs::create_dir_all(scratch.join("outside")).unwrap();
         std::fs::write(scratch.join("outside/file"), "kept").unwrap();
         let parent = HeldFolder::open(&scratch).unwrap();
-        parent.make_folder("tree".as_ref()).unwrap();
+        parent.make_folder("tree".as_ref(), DestinationAccess::AS_USUAL).unwrap();
         let enter = |folder: &HeldFolder, name: &str| match folder.step(name.as_ref()).unwrap() {
             FolderStep::Folder(folder) => folder,
             other => panic!("{other:?}"),
         };
         let tree = enter(&parent, "tree");
         tree.create_link("link".as_ref(), Path::new("../outside"), false).unwrap();
-        tree.make_folder(".diogenes-removing-1".as_ref()).unwrap();
-        tree.make_folder("closed".as_ref()).unwrap();
+        tree.make_folder(".diogenes-removing-1".as_ref(), DestinationAccess::AS_USUAL).unwrap();
+        tree.make_folder("closed".as_ref(), DestinationAccess::AS_USUAL).unwrap();
         let mut at = enter(&tree, "closed");
         for depth in 0..3000 {
-            at.create_file("file".as_ref()).unwrap();
-            at.make_folder("deeper-and-deeper".as_ref()).unwrap();
+            at.create_file("file".as_ref(), DestinationAccess::AS_USUAL).unwrap();
+            at.make_folder("deeper-and-deeper".as_ref(), DestinationAccess::AS_USUAL).unwrap();
             let next = enter(&at, "deeper-and-deeper");
             if depth == 0 {
-                next.make_folder("nobody".as_ref()).unwrap();
-                enter(&next, "nobody").create_file("file".as_ref()).unwrap();
+                next.make_folder("nobody".as_ref(), DestinationAccess::AS_USUAL).unwrap();
+                enter(&next, "nobody").create_file("file".as_ref(), DestinationAccess::AS_USUAL).unwrap();
             }
             at = next;
         }

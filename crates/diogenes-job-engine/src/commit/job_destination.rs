@@ -15,7 +15,7 @@ use super::probe::{NAMING_HERE, probe};
 use super::remove::remove_tree;
 use crate::destination_root::{failed, marked, wire};
 use crate::device::device_report;
-use crate::{DestinationError, DestinationName, DestinationNamingRules, DestinationRoot, DestinationSlot, JobDeviceAnswer, JobDeviceFacts};
+use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, DestinationRoot, DestinationSlot, JobDeviceAnswer, JobDeviceFacts};
 
 /// Which of the two trees that an extraction writes in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -119,7 +119,7 @@ impl JobDestination {
         match marked(cx, JobSyscall::CreateDirectory, &path, || Ok(folder.make_private_folder(name)))? {
             Ok(()) => {}
             Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
-                marked(cx, JobSyscall::Open, &path, || folder.create_file(name))?;
+                marked(cx, JobSyscall::Open, &path, || folder.create_file(name, DestinationAccess::OWNER_ALONE))?;
                 marked(cx, JobSyscall::Remove, &path, || folder.remove_file(name))?;
                 return Ok(cannot_stage);
             }
@@ -157,13 +157,31 @@ impl JobDestination {
 
     /// A new, empty file, with the folders it lies in.
     pub fn create_file(&self, tree: JobDestinationTree, name: &DestinationName, cx: &JobStageContext) -> Result<File, DestinationError> {
-        self.enter(tree, name, cx)?.create_file(cx)
+        self.create_file_for(tree, name, DestinationAccess::AS_USUAL, cx)
+    }
+
+    /// The same, open to nobody else than `access` says from the start.
+    pub fn create_file_for(&self, tree: JobDestinationTree, name: &DestinationName, access: DestinationAccess, cx: &JobStageContext) -> Result<File, DestinationError> {
+        self.enter(tree, name, cx)?.create_file_for(access, cx)
     }
 
     /// `Ok` also if a folder, and not a link to one, is there.
     pub fn create_folder(&self, tree: JobDestinationTree, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
-        if self.enter(tree, name, cx)?.create_folder_telling(cx)? && tree == JobDestinationTree::Destination {
-            self.made().insert(name.relative_path());
+        self.create_folder_for(tree, name, DestinationAccess::AS_USUAL, cx)
+    }
+
+    /// The same, open to nobody else than `access` says. If this job made it before, on the
+    /// way to something in it, it is closed to the others now; one that was there keeps the
+    /// access it has.
+    pub fn create_folder_for(&self, tree: JobDestinationTree, name: &DestinationName, access: DestinationAccess, cx: &JobStageContext) -> Result<(), DestinationError> {
+        let slot = self.enter(tree, name, cx)?;
+        let is_new = slot.create_folder_telling(access, cx)?;
+        if is_new {
+            if tree == JobDestinationTree::Destination {
+                self.made().insert(name.relative_path());
+            }
+        } else if access != DestinationAccess::AS_USUAL && (tree == JobDestinationTree::Staging || self.made().contains(&name.relative_path())) {
+            slot.limit_folder(access, cx)?;
         }
         Ok(())
     }

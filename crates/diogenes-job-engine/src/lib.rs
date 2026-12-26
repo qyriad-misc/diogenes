@@ -35,7 +35,7 @@ pub use destination_name::{
     DestinationCharacterRules, DestinationName, DestinationNameClaims, DestinationNameCollision, DestinationNameRefusal, DestinationNamingRules,
     destination_link_target, destination_name,
 };
-pub use destination_root::{DestinationError, DestinationRoot, DestinationSlot};
+pub use destination_root::{DestinationAccess, DestinationError, DestinationRoot, DestinationSlot};
 pub use device::{JobDeviceReport, device_report};
 pub use plan::{
     DefaultJobExecutionPlanner, JobDeviceAnswer, JobDeviceFacts, JobEntrySizeHistogram, JobExecutionPlanner, JobMachineFacts, JobOpenedArchiveFacts, JobOutputFacts,

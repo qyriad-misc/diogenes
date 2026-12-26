@@ -17,6 +17,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use diogenes_archive::{ArchiveError, JobStageContext};
+use diogenes_archive_model::{ArchiveReported, EntryMetadata, EntryUnixAttributes};
 use diogenes_job_model::{JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::JobDiagnostic;
 
@@ -26,6 +27,50 @@ use crate::{DestinationName, DestinationNameRefusal};
 
 /// How often a folder is made again that somebody removes as soon as it is there.
 const TRIES_TO_MAKE_A_FOLDER: u32 = 16;
+
+/// Who but its owner may use something that a job makes, at the most (0032 item 19).
+///
+/// It holds from the moment the thing is there, since what is closed to others afterwards
+/// was open to them until then. The person's `umask` can only take more away. It is about
+/// others alone: that the owner may read and write is needed to finish the file, and that
+/// something is read-only or can be run is an attribute, which appliers give it (0007 D6).
+///
+/// Where a file system or Windows knows no such modes, it says nothing: there a new file
+/// is for whoever its folder is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct DestinationAccess {
+    /// Of a Unix mode, the six bits for the group and everybody.
+    others: u32,
+}
+
+impl DestinationAccess {
+    /// As any program makes a file: what the `umask` leaves.
+    pub const AS_USUAL: Self = Self { others: 0o077 };
+    pub const OWNER_ALONE: Self = Self { others: 0 };
+
+    /// As the archive says of the entry. One that says nothing is made as usual.
+    pub fn listed(entry: &EntryMetadata) -> Self {
+        match &entry.unix {
+            ArchiveReported::Reported(EntryUnixAttributes { mode: Some(mode), .. }) => Self { others: mode & 0o077 },
+            _ => Self::AS_USUAL,
+        }
+    }
+
+    /// Only who may by both.
+    pub(crate) fn and(self, other: Self) -> Self {
+        Self { others: self.others & other.others }
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn file_mode(self) -> u32 {
+        0o600 | self.others & 0o066
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn folder_mode(self) -> u32 {
+        0o700 | self.others
+    }
+}
 
 /// A folder that a job writes in and never out of: the destination, or a
 /// staging directory.
@@ -149,7 +194,7 @@ impl DestinationRoot {
                     FolderStep::Missing => {}
                 }
                 tries += 1;
-                match marked(cx, JobSyscall::CreateDirectory, &path, || at.make_folder(folder)) {
+                match marked(cx, JobSyscall::CreateDirectory, &path, || at.make_folder(folder, DestinationAccess::AS_USUAL)) {
                     Ok(()) => made.iter_mut().for_each(|made| made(&below)),
                     // Another thread's, or anybody's. What it is, the next look says.
                     Err(DestinationError::Taken { .. }) => {}
@@ -253,17 +298,22 @@ impl DestinationSlot {
 
     /// A new, empty file.
     pub fn create_file(&self, cx: &JobStageContext) -> Result<File, DestinationError> {
-        marked(cx, JobSyscall::Open, &self.path(), || self.parent.create_file(&self.name))
+        self.create_file_for(DestinationAccess::AS_USUAL, cx)
+    }
+
+    /// The same, open to nobody else than `access` says from the start.
+    pub fn create_file_for(&self, access: DestinationAccess, cx: &JobStageContext) -> Result<File, DestinationError> {
+        marked(cx, JobSyscall::Open, &self.path(), || self.parent.create_file(&self.name, access))
     }
 
     /// `Ok` also if a folder, and not a link to one, is there: folders merge.
     pub fn create_folder(&self, cx: &JobStageContext) -> Result<(), DestinationError> {
-        self.create_folder_telling(cx).map(drop)
+        self.create_folder_telling(DestinationAccess::AS_USUAL, cx).map(drop)
     }
 
-    /// Whether it was this that made it.
-    pub(crate) fn create_folder_telling(&self, cx: &JobStageContext) -> Result<bool, DestinationError> {
-        match marked(cx, JobSyscall::CreateDirectory, &self.path(), || self.parent.make_folder(&self.name)) {
+    /// Whether it was this that made it. One that is there keeps the access it has.
+    pub(crate) fn create_folder_telling(&self, access: DestinationAccess, cx: &JobStageContext) -> Result<bool, DestinationError> {
+        match marked(cx, JobSyscall::CreateDirectory, &self.path(), || self.parent.make_folder(&self.name, access)) {
             Ok(()) => Ok(true),
             Err(DestinationError::Taken { path }) => match self.kind(cx)? {
                 Some(NamedKind::Folder) => Ok(false),
@@ -271,6 +321,11 @@ impl DestinationSlot {
             },
             Err(error) => Err(error),
         }
+    }
+
+    /// Closes a folder that this job made to whomever `access` leaves out.
+    pub(crate) fn limit_folder(&self, access: DestinationAccess, cx: &JobStageContext) -> Result<(), DestinationError> {
+        marked(cx, JobSyscall::CreateDirectory, &self.path(), || self.parent.limit_folder(&self.name, access))
     }
 
     /// `target` from [`destination_link_target`](crate::destination_link_target). Where

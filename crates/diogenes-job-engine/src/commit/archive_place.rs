@@ -17,7 +17,7 @@ use super::job_destination::{no_staging_named, path_here};
 use super::remove::remove_tree;
 use crate::destination_root::{failed, marked, wire};
 use crate::local_archive::timestamp;
-use crate::{DestinationError, DestinationName, DestinationRoot, DestinationSlot};
+use crate::{DestinationAccess, DestinationError, DestinationName, DestinationRoot, DestinationSlot};
 
 /// What the staged archive is called in the staging directory.
 const STAGED: &str = "archive";
@@ -107,6 +107,10 @@ impl JobArchivePlace {
     /// file will do, which is said in a diagnostic: G1 holds as before.
     pub fn begin(&self, cx: &JobStageContext) -> Result<JobWirePath, DestinationError> {
         let directory = slot_of(&self.staging, cx)?;
+        // One that is to replace another gets that one's access when it is complete. Until
+        // then nobody knows who may read it.
+        let is_there = marked(cx, JobSyscall::ReadMetadata, &self.archive, || Ok(self.archive.symlink_metadata().is_ok()))?;
+        let access = if is_there { DestinationAccess::OWNER_ALONE } else { DestinationAccess::AS_USUAL };
         let (folder, name) = directory.held();
         match marked(cx, JobSyscall::CreateDirectory, &self.staging, || Ok(folder.make_private_folder(name)))? {
             Ok(()) => {
@@ -114,11 +118,11 @@ impl JobArchivePlace {
                 let made = directory.open_folder(cx)?;
                 self.staged().directory = Some(made.clone());
                 let staged = slot_in(&made, STAGED.as_ref(), cx)?;
-                staged.create_file(cx)?;
+                staged.create_file_for(access, cx)?;
                 Ok(wire(&staged.path()))
             }
             Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
-                slot_of(&self.staging_file, cx)?.create_file(cx)?;
+                slot_of(&self.staging_file, cx)?.create_file_for(access, cx)?;
                 self.staged().place = Some(StagedAs::AsAFile);
                 let because = format!(
                     "no folder may be made beside “{}”, so the archive is written to a file there until it is complete: if the job is ended by force, “{}” can be left behind",

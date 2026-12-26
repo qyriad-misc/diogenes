@@ -11,6 +11,7 @@ use rustix::fs::{AtFlags, CWD, Dir, FileType, Mode, OFlags, RenameFlags, Stat};
 use rustix::io::Errno;
 
 use super::{FolderStep, NamedKind, NamedThing, RenamedHow};
+use crate::DestinationAccess;
 
 /// Enough to go through a folder and to make something in it. On Linux that takes no
 /// permission to list it, which macOS has no flag for.
@@ -18,10 +19,6 @@ use super::{FolderStep, NamedKind, NamedThing, RenamedHow};
 const FOLDER: OFlags = OFlags::PATH.union(OFlags::DIRECTORY).union(OFlags::CLOEXEC);
 #[cfg(not(target_os = "linux"))]
 const FOLDER: OFlags = OFlags::RDONLY.union(OFlags::DIRECTORY).union(OFlags::CLOEXEC);
-
-/// Less whatever the person's `umask` says, as for any file.
-const FILE_MODE: Mode = Mode::from_raw_mode(0o666);
-const FOLDER_MODE: Mode = Mode::from_raw_mode(0o777);
 
 #[derive(Debug)]
 pub(crate) struct HeldFolder(OwnedFd);
@@ -96,8 +93,16 @@ impl HeldFolder {
         Ok(rustix::fs::fstat(&self.0)?.st_dev as u64)
     }
 
-    pub(crate) fn make_folder(&self, name: &OsStr) -> io::Result<()> {
-        Ok(rustix::fs::mkdirat(&self.0, name, FOLDER_MODE)?)
+    /// Less whatever the person's `umask` says, as for any folder, and as for a file below.
+    pub(crate) fn make_folder(&self, name: &OsStr, access: DestinationAccess) -> io::Result<()> {
+        Ok(rustix::fs::mkdirat(&self.0, name, mode(access.folder_mode()))?)
+    }
+
+    /// Takes away from the folder `name` what `access` does not have, and gives it nothing.
+    pub(crate) fn limit_folder(&self, name: &OsStr, access: DestinationAccess) -> io::Result<()> {
+        let there = Mode::from_raw_mode(self.stat(name)?.st_mode);
+        let limited = there & mode(access.folder_mode());
+        if limited == there & Mode::from_raw_mode(0o777) { Ok(()) } else { self.set_folder_mode(name, limited) }
     }
 
     /// For what is nobody else's to see until it is finished.
@@ -107,9 +112,9 @@ impl HeldFolder {
 
     /// `O_EXCL`: "If O_EXCL and O_CREAT are set, and path names a symbolic link, open()
     /// shall fail", whatever the link points to.
-    pub(crate) fn create_file(&self, name: &OsStr) -> io::Result<File> {
+    pub(crate) fn create_file(&self, name: &OsStr, access: DestinationAccess) -> io::Result<File> {
         let flags = OFlags::RDWR | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
-        Ok(rustix::fs::openat(&self.0, name, flags, FILE_MODE)?.into())
+        Ok(rustix::fs::openat(&self.0, name, flags, mode(access.file_mode()))?.into())
     }
 
     /// For reading; and not if it is a link.
@@ -218,17 +223,21 @@ impl HeldFolder {
     /// So that what is in the folder `name` can be removed: an archive may hold folders
     /// that not even their owner may change. Not through a link.
     pub(crate) fn let_the_owner_into(&self, name: &OsStr) -> io::Result<()> {
+        self.set_folder_mode(name, Mode::RWXU)
+    }
+
+    fn set_folder_mode(&self, name: &OsStr, mode: Mode) -> io::Result<()> {
         // A descriptor that only holds has no `fchmod`, and `fchmodat` follows links on most
         // kernels. This is the descriptor's own name and not the folder's.
         #[cfg(target_os = "linux")]
         {
             use std::os::fd::AsRawFd as _;
             let FolderStep::Folder(folder) = self.step(name)? else { return Err(Errno::NOTDIR.into()) };
-            Ok(rustix::fs::chmod(format!("/proc/self/fd/{}", folder.0.as_raw_fd()), Mode::RWXU)?)
+            Ok(rustix::fs::chmod(format!("/proc/self/fd/{}", folder.0.as_raw_fd()), mode)?)
         }
         // There a folder that may not be read cannot be held either.
         #[cfg(not(target_os = "linux"))]
-        Ok(rustix::fs::chmodat(&self.0, name, Mode::RWXU, AtFlags::SYMLINK_NOFOLLOW)?)
+        Ok(rustix::fs::chmodat(&self.0, name, mode, AtFlags::SYMLINK_NOFOLLOW)?)
     }
 
     /// The names in it have reached the device when this returns.
@@ -239,6 +248,11 @@ impl HeldFolder {
     fn readable(&self) -> io::Result<OwnedFd> {
         Ok(rustix::fs::openat(self.0.as_fd(), ".", OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC, Mode::empty())?)
     }
+}
+
+#[allow(clippy::unnecessary_cast, reason = "its size differs by system")]
+fn mode(bits: u32) -> Mode {
+    Mode::from_raw_mode(bits as _)
 }
 
 fn kind_of(file_type: FileType) -> NamedKind {

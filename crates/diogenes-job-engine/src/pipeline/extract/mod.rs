@@ -34,7 +34,7 @@ mod tests;
 mod trouble;
 mod work_list;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io;
 use std::ops::ControlFlow;
@@ -70,7 +70,7 @@ use crate::plan::{
 };
 use crate::resolve::{ArchiveToOpen, open_archive};
 use crate::sniff::sniff_format;
-use crate::{DestinationError, DestinationName, destination_link_target, destination_name, device_report};
+use crate::{DestinationAccess, DestinationError, DestinationName, destination_link_target, destination_name, device_report};
 
 /// An `Extract` or `Test` job's own part of its specification.
 #[derive(Debug)]
@@ -470,23 +470,24 @@ fn extract_gathered(job: &Arc<Extraction>, gathered: GatheredEntries, mut sessio
 }
 
 /// "Skeleton created once, up front, sorted, by one thread" (0008 §4).
-fn make_folders(job: &Extraction, entries: Vec<(EntryPath, DestinationName)>, folders: BTreeSet<Vec<OsString>>, stage: &JobStage) -> Result<(), JobStop> {
-    for components in folders {
+fn make_folders(job: &Extraction, entries: Vec<(EntryPath, DestinationName)>, folders: BTreeMap<Vec<OsString>, DestinationAccess>, stage: &JobStage) -> Result<(), JobStop> {
+    for (components, access) in folders {
         stage.cx.checkpoint()?;
         // If it cannot be made, whatever belongs in it will say so, each by its name, and
         // so will its own entry below.
-        let _ = job.places().create_folder(job.final_place(), &DestinationName { components, changes: Vec::new() }, &stage.cx);
+        let _ = job.places().create_folder(job.final_place(), &DestinationName { components, changes: Vec::new() }, access, &stage.cx);
     }
     for (path, name) in entries {
-        make_folder(job, &path, &name, stage)?;
+        // They have the access they are to have.
+        make_folder(job, &path, &name, DestinationAccess::AS_USUAL, stage)?;
     }
     Ok(())
 }
 
-fn make_folder(job: &Extraction, path: &EntryPath, name: &DestinationName, stage: &JobStage) -> Result<(), JobStop> {
+fn make_folder(job: &Extraction, path: &EntryPath, name: &DestinationName, access: DestinationAccess, stage: &JobStage) -> Result<(), JobStop> {
     stage.cx.checkpoint()?;
     // The destination itself (`./`), which is there.
-    let made = if name.components.is_empty() { Ok(()) } else { job.places().create_folder(job.final_place(), name, &stage.cx) };
+    let made = if name.components.is_empty() { Ok(()) } else { job.places().create_folder(job.final_place(), name, access, &stage.cx) };
     match made {
         Ok(()) => job.is_there(0, stage),
         Err(error) => leave_out(job, EntryTrouble::of_destination(error, path, &job.archive), path, stage)?,
@@ -537,9 +538,9 @@ impl EntriesInOrder {
         match intake.take(record, &job.notes, stage)? {
             EntryTask::NotAsked => {}
             EntryTask::LeftOut(failure) => job.give_up(path, failure, None, stage),
-            EntryTask::Folder(name) if job.output.is_some() => make_folder(job, path, &name, stage)?,
+            EntryTask::Folder(name, access) if job.output.is_some() => make_folder(job, path, &name, access, stage)?,
             EntryTask::Link(link) if job.output.is_some() => links.push(*link),
-            EntryTask::Folder(_) | EntryTask::Link(_) => stage.cx.add_entry(),
+            EntryTask::Folder(..) | EntryTask::Link(_) => stage.cx.add_entry(),
             EntryTask::File { name: _, repeated } => return Ok(job.entry_to_write(record, repeated).ok()),
         }
         Ok(None)

@@ -4,7 +4,7 @@
 //! afterwards: which of two entries of one name is the first must not depend on which
 //! thread was faster.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 
 use diogenes_archive_model::{ArchiveReported, EntryKind, EntryPath, EntryRecord, EntryRef, EntryTimestamp};
@@ -17,7 +17,7 @@ use super::selection::ExtractionSelection;
 use super::trouble::EntryFailure;
 use crate::pipeline::stage::{JobStage, JobStop};
 use crate::plan::JobEntrySizeHistogram;
-use crate::{DestinationName, DestinationNameClaims, DestinationNamingRules, destination_name};
+use crate::{DestinationAccess, DestinationName, DestinationNameClaims, DestinationNamingRules, destination_name};
 
 /// An entry before this one has the name already.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,7 +47,7 @@ pub(crate) enum EntryTask {
     NotAsked,
     /// Nothing to do any more: it was refused, and that was said.
     LeftOut(EntryFailure),
-    Folder(DestinationName),
+    Folder(DestinationName, DestinationAccess),
     File { name: DestinationName, repeated: Option<RepeatedName> },
     Link(Box<LinkToMake>),
 }
@@ -111,7 +111,7 @@ impl ExtractionIntake {
             EntryTask::Link(Box::new(LinkToMake { ordinal: record.ordinal, path: path.clone(), modified: reported(record.metadata.modified), name, repeated, target, is_hard }))
         };
         Ok(match kind {
-            EntryKind::Directory => EntryTask::Folder(name),
+            EntryKind::Directory => EntryTask::Folder(name, DestinationAccess::listed(&record.metadata)),
             EntryKind::File => EntryTask::File { name, repeated },
             EntryKind::Symlink { target } => link(name, repeated, target, false),
             EntryKind::Hardlink { target } => link(name, repeated, target, true),
@@ -146,8 +146,9 @@ pub(crate) struct GatheredEntries {
     pub(crate) links: Vec<LinkToMake>,
     /// Of the folders the archive has an entry for.
     pub(crate) folder_entries: Vec<(EntryPath, DestinationName)>,
-    /// Those, and those that only a file's path names.
-    pub(crate) folders: BTreeSet<Vec<OsString>>,
+    /// Those, and those that only a file's path names; with who may use them, which is what
+    /// all their entries allow.
+    pub(crate) folders: BTreeMap<Vec<OsString>, DestinationAccess>,
     pub(crate) sizes: JobEntrySizeHistogram,
     /// Of all entries the job is about. Those that were refused were counted already.
     pub(crate) entries: u64,
@@ -173,7 +174,7 @@ impl GatheredEntries {
             repeated: Vec::new(),
             links: Vec::new(),
             folder_entries: Vec::new(),
-            folders: BTreeSet::new(),
+            folders: BTreeMap::new(),
             sizes: JobEntrySizeHistogram::EMPTY,
             entries: 0,
             bytes: Some(0),
@@ -186,9 +187,9 @@ impl GatheredEntries {
         let entry = || EntryRef { ordinal: record.ordinal, check: record.check.clone() };
         match task {
             EntryTask::NotAsked | EntryTask::LeftOut(_) => return,
-            EntryTask::Folder(name) => {
+            EntryTask::Folder(name, access) => {
                 self.top.add(&name, true, path);
-                self.folders.insert(name.components.clone());
+                self.folders.entry(name.components.clone()).and_modify(|before| *before = before.and(access)).or_insert(access);
                 self.folder_entries.push((path.clone(), name));
             }
             EntryTask::File { name, repeated } => {
@@ -216,9 +217,9 @@ impl GatheredEntries {
 
     fn add_parent(&mut self, name: &DestinationName) {
         if let Some((_, parent @ [_, ..])) = name.components.split_last()
-            && !self.folders.contains(parent)
+            && !self.folders.contains_key(parent)
         {
-            self.folders.insert(parent.to_vec());
+            self.folders.insert(parent.to_vec(), DestinationAccess::AS_USUAL);
         }
     }
 }

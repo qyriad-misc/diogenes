@@ -7,7 +7,7 @@
 use std::ffi::OsStr;
 
 use super::held::{HeldFolder, RenamedHow};
-use crate::{DestinationCharacterRules, DestinationNamingRules, JobDeviceAnswer};
+use crate::{DestinationAccess, DestinationCharacterRules, DestinationNamingRules, JobDeviceAnswer};
 
 /// What is found in `folder`, which is empty and is empty again afterwards.
 #[derive(Debug, Clone, Copy)]
@@ -27,7 +27,7 @@ pub(super) const NAMING_HERE: DestinationNamingRules = if cfg!(windows) {
 
 /// Whatever cannot be tried stays the platform's default, or unknown.
 pub(super) fn probe(folder: &HeldFolder) -> ProbedFolder {
-    let make = |name: &str| folder.create_file(OsStr::new(name)).map(drop);
+    let make = |name: &str| folder.create_file(OsStr::new(name), DestinationAccess::OWNER_ALONE).map(drop);
     let remove = |name: &str| drop(folder.remove_file(OsStr::new(name)));
     let is_there = |name: &str| folder.look_at(OsStr::new(name)).is_ok_and(|thing| thing.is_some());
 

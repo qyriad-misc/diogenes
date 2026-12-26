@@ -26,7 +26,7 @@ use super::trouble::{EntryFailure, EntryTrouble, label};
 use super::work_list::{ExtractionWork, ExtractionWorkList};
 use crate::pipeline::queue::JobQueue;
 use crate::pipeline::stage::{JobStage, JobStop};
-use crate::{DestinationError, DestinationName, DestinationNamingRules, destination_name};
+use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, destination_name};
 
 /// What all threads of one extraction share.
 #[derive(Debug)]
@@ -68,6 +68,7 @@ pub(crate) struct EntryToWrite {
     pub(crate) packed_size: Option<u64>,
     /// As the archive says, for whoever is asked about its name.
     pub(crate) modified: Option<EntryTimestamp>,
+    pub(crate) access: DestinationAccess,
     /// Empty if nothing is written.
     pub(crate) name: DestinationName,
     pub(crate) repeated: Option<RepeatedName>,
@@ -294,7 +295,7 @@ impl Extraction {
             None => DestinationName { components: Vec::new(), changes: Vec::new() },
         };
         let (size, packed_size, modified) = (reported(record.metadata.size), reported(record.metadata.packed_size), reported(record.metadata.modified));
-        Ok(EntryToWrite { ordinal: record.ordinal, path, size, packed_size, modified, name, repeated })
+        Ok(EntryToWrite { ordinal: record.ordinal, path, size, packed_size, modified, access: DestinationAccess::listed(&record.metadata), name, repeated })
     }
 
     /// The password to try, of those that somebody gave, and how many there were.
@@ -449,7 +450,7 @@ impl Extraction {
 
     /// The new file, and its name in staging.
     fn make_staged_file(&self, output: &ExtractionOutput, entry: &EntryToWrite, stage: &JobStage) -> Result<(File, DestinationName), EntryTrouble> {
-        let create = |name: DestinationName| output.places.create_file(ExtractionPlace::Staging, &name, &stage.cx).map(|file| (file, name));
+        let create = |name: DestinationName| output.places.create_file(ExtractionPlace::Staging, &name, entry.access, &stage.cx).map(|file| (file, name));
         let made = match entry.repeated {
             Some(_) => create(aside(entry.ordinal, &entry.name)),
             None => create(entry.name.clone()).or_else(|error| match error {
@@ -464,7 +465,7 @@ impl Extraction {
     /// The new file and its final name, where there is no staging.
     fn make_file_in_place(&self, output: &ExtractionOutput, entry: &EntryToWrite, work: &ExtractionWork, stage: &JobStage) -> Result<Made, EntryTrouble> {
         let place = ExtractionPlace::Destination;
-        let create = |name: &DestinationName| output.places.create_file(place, name, &stage.cx);
+        let create = |name: &DestinationName| output.places.create_file(place, name, entry.access, &stage.cx);
         let made = match create(&entry.name) {
             Ok(file) => Ok((file, entry.name.clone())),
             Err(DestinationError::Taken { .. }) => match work.decided.or(self.questions.standing_choice()) {
