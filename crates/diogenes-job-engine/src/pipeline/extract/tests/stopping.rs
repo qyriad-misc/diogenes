@@ -63,7 +63,7 @@ fn a_paused_job_stands_still_and_goes_on_where_it_was() {
 /// Rung 1, which is enough for a job that is only busy.
 #[test]
 fn a_cancelled_job_leaves_whole_files_and_nothing_else() {
-    for commit in [JobCommitUnit::PerFile, JobCommitUnit::StagedRoot] {
+    for commit in [JobCommitUnit::PerFile, JobCommitUnit::StagedRoot, JobCommitUnit::InPlaceBestEffort] {
         let archive = (0..400).fold(ToyArchive::independent(), |archive, number| archive.file(format!("top/d{}/f{number}", number % 200), "some contents"));
         let mut setting = slowly(Setting::new(&archive), Arc::default());
         setting.request.plan_overrides.commit = Some(commit);
