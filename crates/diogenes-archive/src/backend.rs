@@ -72,6 +72,14 @@ pub trait ArchiveBackend: Debug + Send + Sync {
     /// `false`, ignores `Undisputed` and `Preferred`, and refuses `At` with
     /// `Unsupported(Other(..))`: it would seal a wish that it did not grant.
     ///
+    /// A backend that has found a dispute returns a session, `Disputed`, `Io`,
+    /// `Cancelled` or `PasswordRequired`. It never returns `Refused`, whatever
+    /// `options.reading` says: a refusal invites the next candidate, and what was
+    /// agreed to is a reading of *yours* (0031 item 2). So
+    /// [`readings`](diogenes_archive_model::ArchiveDispute::readings) names only what
+    /// was tried and opens; if nothing does, `Preferred` is `Disputed` again.
+    /// `testing::assert_a_dispute_is_answered_by_whoever_found_it` holds you to it.
+    ///
     /// # An encrypted directory
     ///
     /// [`ask`](JobStageContext::ask) for the password (`for_entry: None`,

@@ -2,13 +2,15 @@
 
 use std::io;
 use std::io::{Cursor, Read, Seek, SeekFrom};
+use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::Arc;
 
 use diogenes_archive_model::{
-    ArchiveCreateOptions, ArchiveEncryptionScheme, ArchiveFeature, ArchiveOpenOptions, BackendBuildIdentity, BackendCodeKind,
+    ArchiveAnomaly, ArchiveCreateOptions, ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveOpenOptions, BackendBuildIdentity, BackendCodeKind,
     ArchiveReadingChoice, BackendCreateOffer, BackendFormatOffer, BackendFormatSelfTest, BackendId, BackendPresence, BackendReadOffer, BackendRefusal,
-    BackendSelfTestReport, BackendStoredNameOffer, EntryCompressionMethod, EntryMetadataFacet, EntryMetadataSurface, JobArchiveFingerprint,
+    BackendSelfTestReport, BackendStoredNameOffer, EntryCompressionMethod, EntryMetadataFacet, EntryMetadataSurface, JobArchiveCentralDirectory,
+    JobArchiveFingerprint,
 };
 use diogenes_job_model::{JobPromptAnswer, JobPromptQuestion, JobTimestamp, JobWireOsString, JobWirePath};
 
@@ -275,6 +277,44 @@ impl ArchiveSourceReader for ToySourceReader {
     fn reopen(&self) -> io::Result<Box<dyn ArchiveSourceReader>> {
         Ok(Box::new(Self(Cursor::new(self.0.get_ref().clone()))))
     }
+}
+
+/// Holds a backend with `compares_descriptions: true` to what
+/// [`ArchiveBackend::open`] says of an archive that says two things (0031 item 2): for
+/// its own tests to call, with every disputed fixture there is.
+///
+/// Opens `bytes` as `Undisputed`. If that is `Disputed`: each of `readings` opens by
+/// `At`; `Preferred` opens the first; with none, `Preferred` is `Disputed` again, and so
+/// is `At` with a place that is not among them. Never `Refused`. Returns the dispute, so
+/// that a caller can see that there was one.
+#[track_caller]
+pub fn assert_a_dispute_is_answered_by_whoever_found_it(backend: &dyn ArchiveBackend, bytes: &[u8]) -> Option<ArchiveDispute> {
+    let cx = JobStageContext::detached();
+    let source = ToyArchiveSource::new(bytes);
+    let open = |reading| backend.open(&source, &ArchiveOpenOptions { reading, ..Default::default() }, &cx);
+    let Err(BackendAttemptError::Disputed(dispute)) = open(ArchiveReadingChoice::Undisputed) else { return None };
+    let dispute = *dispute;
+    assert!(dispute.readings.len() <= 4, "{dispute:?}");
+
+    let first = dispute.readings.first().map(|reading| (ArchiveReadingChoice::Preferred, reading));
+    let each = dispute.readings.iter().map(|reading| (ArchiveReadingChoice::At(reading.directory), reading));
+    for (choice, reading) in first.into_iter().chain(each) {
+        let mut session = open(choice).unwrap_or_else(|error| panic!("{choice:?} was offered and ends in {error:?}: {dispute:?}"));
+        let facts = session.facts();
+        assert!(facts.compares_descriptions, "it found a dispute");
+        assert!(facts.anomalies.contains(&ArchiveAnomaly::Disputed(dispute.clone())), "{choice:?} says nothing of the dispute: {:?}", facts.anomalies);
+        let seal = session.list(&mut |_| ControlFlow::Continue(()), &cx).unwrap_or_else(|error| panic!("{choice:?} was offered and cannot be listed: {error}"));
+        assert_eq!((seal.archive.zip_central_directory, seal.entries), (Some(reading.directory), reading.entries), "{choice:?} opened another");
+    }
+
+    let nowhere = ArchiveReadingChoice::At(JobArchiveCentralDirectory { offset: source.len() + 1, len: 1 });
+    for choice in dispute.readings.is_empty().then_some(ArchiveReadingChoice::Preferred).into_iter().chain([nowhere]) {
+        match open(choice) {
+            Err(BackendAttemptError::Disputed(again)) => assert_eq!(*again, dispute, "{choice:?}"),
+            other => panic!("{choice:?} is not to be had, and that is `Disputed` again and not {other:?}: {dispute:?}"),
+        }
+    }
+    Some(dispute)
 }
 
 pub(super) fn wire_path(path: &Path) -> JobWirePath {

@@ -53,6 +53,6 @@ mod format;
 mod session;
 mod writer;
 
-pub use backend::{ToyArchiveBackend, ToyArchiveSource};
+pub use backend::{ToyArchiveBackend, ToyArchiveSource, assert_a_dispute_is_answered_by_whoever_found_it};
 pub use delegate::{ToyArchiveDelegate, ToyCompanionSource, ToyDestinationApplier};
 pub use format::{ToyArchive, toy_format};

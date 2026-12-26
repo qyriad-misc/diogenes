@@ -50,10 +50,12 @@ impl ArchiveSessionFacts {
 /// An archive that leads readers to different places (0024 items 1 and 2).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArchiveDispute {
-    /// What leads where, with offsets. For the log and for scripts, not for a page.
+    /// What leads where, with offsets, and why a reading that is whole cannot be opened.
+    /// For the log and for scripts, not for a page.
     pub what: String,
-    /// Those that can be opened, the preferred one first. At most 4; may be empty,
-    /// and then there is no way past.
+    /// Those that can be opened, the preferred one first. Each has been tried: its
+    /// directory is whole and it keeps the bound of 0022 item 1. At most 4. Empty: there
+    /// is no way past.
     pub readings: Vec<ArchiveReading>,
 }
 
