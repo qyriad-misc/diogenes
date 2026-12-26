@@ -1,16 +1,15 @@
 # Extraction: what several threads gain, what a job remembers, and what gets stuck
 
 As of 2026-12-26. rustc 1.97.0, Linux 6.18 in a virtual machine with 4 cores (Xeon, 2.1 GHz)
-and 16 GB, the pipeline of roadmap package M2.B at `675d1c4`. All of it verified by experiment
-unless it says otherwise.
+and 16 GB, the pipeline of roadmap package M2.B writing into the destination of M2.C, at
+`2ca6081`. All of it verified by experiment unless it says otherwise.
 
-**What these numbers are not.** No real archive was extracted and no real destination written:
-`rust-zip` could not read contents yet (M2.E), and what makes files was M2.C's to write. The
-archives are the toy format's, whose "decoding" is a checksum of one byte at a time, which is
-cheaper than inflating; the destination is the tests' double, which makes files by path. Other
-agents' builds ran all the while (load average 3 to 7 on 4 cores), so differences of less than
-a fifth mean nothing. The table in 0008 §4 is not refuted or confirmed by this. It has to be
-measured again with both real ends (roadmap package M7.E).
+**What these numbers are not.** No real archive was extracted: `rust-zip` could not read contents
+yet (M2.E). The archives are the toy format's, whose "decoding" is a checksum of one byte at a
+time, which is cheaper than inflating. Other agents' builds ran all the while (load average 3 to
+12 on 4 cores), so differences of less than a fifth mean nothing. The table in 0008 §4 is neither
+refuted nor confirmed by this. It has to be measured again with a real decoder, on more kinds of
+disk (roadmap package M7.E; 0008 Deferred 4).
 
 ## Throughput
 
@@ -22,43 +21,41 @@ directory. The median of three; page cache warm, nothing synced.
 
 | | ext4 | tmpfs |
 |---|---|---|
-| fan-out, 1 worker | 3.65 s | 2.20 s |
-| 2 workers | 3.04 s | 1.65 s |
-| 4 workers (what the plan takes on a local disk here) | 2.75 s | 1.68 s |
-| 8 workers | 2.31 s | 1.34 s |
-| read in order, 1 writer | 5.03 s | 2.74 s |
-| read in order, 4 writers | 4.30 s | 3.25 s |
-| no engine: the same files made, filled, closed and renamed, 1 thread | 1.60 s | 0.74 s |
-| no engine, 4 threads | 1.74 s | 0.72 s |
+| fan-out, 1 worker | 4.06 s | 2.46 s |
+| 2 workers | 4.31 s | 2.13 s |
+| 4 workers | 4.65 s | 1.57 s |
+| 8 workers | 4.69 s | 1.66 s |
+| read in order, 1 writer | 4.89 s | 3.24 s |
+| read in order, 4 writers | 6.29 s | 2.51 s |
+| no engine: the same files made, filled, closed and renamed, 1 thread | 2.10 s | 0.80 s |
+| no engine, 4 threads | 2.27 s | 0.73 s |
 
-- **Fan-out helps little here**: 1.3 times as fast with four workers as with one, and not more
-  because the file system itself gains nothing from more threads. That is what the last two rows
-  say: making, filling and renaming files is a queue in the kernel. What is gained is the part of
-  the work that is not that. With a real decoder that part is larger.
-- **8 workers were no worse than 4** on 4 cores. An earlier run, in which the tests' double held a
-  lock over each rename, had them half as slow again; that was the double.
-- **Writers behind one decoder gain little or lose.** Handing a small entry to another thread costs
-  about as much as making its file. Whether `min(W, 4)` is right for a solid archive should be
-  measured with a decoder that is slow, where the writers are there to keep it from waiting.
+- **On ext4 fan-out does not help here at all.** On tmpfs four workers are 1.6 times as fast as one.
+  The last two rows say why it is not more: the file system itself gains nothing from more threads.
+  Making and renaming files is a queue in the kernel, and what several threads can share is the
+  rest. With a decoder that has work to do the rest is larger; by how much is what M2.E's backend
+  will show. Two earlier runs with the tests' stand-in for the destination, which makes files by
+  path, had four workers 1.2 to 1.3 times as fast as one on ext4.
+- **What a plan takes on this machine** is 2 workers, because the disk does not say whether it seeks.
+- **Writers behind one decoder** gained a fifth on tmpfs and lost on ext4. Handing a small entry to
+  another thread costs about as much as making its file. `min(W, 4)` should be measured with a slow
+  decoder, where the writers are there to keep it from waiting.
 
 4 files of 256 MiB:
 
 | | ext4 | tmpfs |
 |---|---|---|
-| the stream lane | 1.60 s | 2.12 s |
-| no lane, 1 worker | 1.75 s | 2.08 s |
-| no lane, 2 workers | 1.62 s | 1.49 s |
-| no lane, 4 workers | 1.27 s | 1.42 s |
+| the stream lane | 1.65 s | 1.94 s |
+| no lane, 1 worker | 1.88 s | 2.30 s |
+| no lane, 2 workers | 1.15 s | 1.15 s |
+| no lane, 4 workers | 0.97 s | 0.58 s |
 
-- **The lane is hardly faster than one thread that does both**: by a tenth on ext4, in this run and
-  in an earlier one while less else ran (1.67 s against 1.78 s), and not at all on tmpfs. Writing into the page cache takes too little time to be
-  worth doing beside the decoding.
-- **Several large entries at once are faster than one after another**: in that quieter run on ext4,
-  0.53 s with four workers against 1.67 s through the lane; in the table, 1.27 s against 1.60 s, the
-  other cores being busy with other things. 0008 §4 has "one lane at a time per
-  job". On a disk that seeks that is right. On one that does not it leaves the other cores without
-  work, and more so the slower the decoder is. What the lane does give is memory that is bounded
-  and progress by the chunk, and a worker of the fan-out has both as well.
+- **The lane is a seventh faster than one thread that does both.** Writing into the page cache takes
+  too little time to gain more by doing it beside the decoding.
+- **Several large entries at once are up to three times as fast as one after another.** 0008 §4 has
+  "one lane at a time per job". On a disk that seeks that is right. On one that does not it leaves
+  the other cores without work, and more so the slower the decoder is. What the lane gives is
+  bounded memory and progress by the chunk, and a worker of the fan-out has both as well.
 
 ## Memory
 
@@ -67,13 +64,12 @@ which reads `VmHWM`. An archive of 1 000 000 empty files with names of 14:
 
 | | peak |
 |---|---|
-| `Test` | 400 MB |
-| `Extract`, every file by itself | 523 MB, 122 of them there before |
+| `Test` | 299 MB |
+| `Extract`, every file by itself | 401 MB, 112 of them there before |
 
 Most of it is the toy backend's own index and its checksums, which are two allocations for each
 entry. What the engine keeps of a file is its `EntryRef`, 96 bytes, and two hashes of its name (the
-claim and the name given, 16 to 40 bytes each in their tables). When this was measured the list was
-also copied once, which it is not any more. To be measured again with `rust-zip`.
+claim and the name given, 16 to 40 bytes each in their tables). To be measured again with `rust-zip`.
 
 Whatever an archive says its entries' sizes are, nothing is allocated by it. A lane that is stuck
 holds `chunk × depth` and reads no further:
