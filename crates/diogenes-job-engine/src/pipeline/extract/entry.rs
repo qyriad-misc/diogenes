@@ -14,11 +14,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use diogenes_archive::{ArchiveError, ArchiveIndexedReader, ArchiveSecrets, JobCancelled};
 use diogenes_archive_model::{ArchiveReported, EntryEncryption, EntryPath, EntryRecord, EntryTimestamp};
-use diogenes_job_model::{JobConflictChoice, JobRefusedName, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
+use diogenes_job_model::{JobAccountCause, JobConflictChoice, JobRefusedName, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitUnit, JobDiagnostic, JobDurability, JobExecutionPlan};
 
 use super::intake::RepeatedName;
 use super::lane::{LaneEntry, LanePiece};
+use super::names_told::{NameChosenBy, NamesTold};
 use super::notes::ExtractionNotes;
 use super::places::{ExtractionPlace, ExtractionPlaces};
 use super::questions::{AskedAbout, ConflictToDecide, ExtractionQuestions};
@@ -39,6 +40,7 @@ pub(crate) struct Extraction {
     pub(crate) plan: JobExecutionPlan,
     pub(crate) questions: ExtractionQuestions,
     pub(crate) notes: ExtractionNotes,
+    pub(crate) names_told: NamesTold,
     /// Second entries of a name, staged before the first may have been committed. Only
     /// where the archive cannot be read in another order.
     pub(crate) repeated: Mutex<Vec<StagedEntry>>,
@@ -88,6 +90,8 @@ pub(crate) struct StagedEntry {
     staged: DestinationName,
     /// What it is to be called: the archive's name for it, or the last that somebody typed.
     pub(crate) name: DestinationName,
+    /// If that is not the archive's.
+    name_chosen_by: NameChosenBy,
     /// The archive's, by which hard links ask for it.
     in_the_archive: DestinationName,
     pub(crate) repeated: Option<RepeatedName>,
@@ -195,13 +199,14 @@ enum Written {
 #[derive(Debug)]
 enum Made {
     /// Where it was made, and what it is to be called.
-    File { file: File, staged: DestinationName, name: DestinationName },
+    File { file: File, staged: DestinationName, name: DestinationName, chosen_by: NameChosenBy },
     Nothing(Written),
 }
 
 impl Extraction {
     pub(crate) fn new(archive: JobWirePath, output: Option<ExtractionOutput>, plan: JobExecutionPlan, questions: ExtractionQuestions, notes: ExtractionNotes) -> Self {
-        Self { archive, output, plan, questions, notes, repeated: Mutex::default(), staged_for_the_root: Default::default(), given: GivenNames::default() }
+        let names_told = NamesTold::new(output.as_ref().map_or(DestinationNamingRules::UNIX, |output| output.naming));
+        Self { archive, output, plan, questions, notes, names_told, repeated: Mutex::default(), staged_for_the_root: Default::default(), given: GivenNames::default() }
     }
 
     fn output(&self) -> &ExtractionOutput {
@@ -416,8 +421,8 @@ impl Extraction {
 
         let place = if self.writes_in_place() { ExtractionPlace::Destination } else { ExtractionPlace::Staging };
         let made = if self.writes_in_place() { self.make_file_in_place(output, entry, work, stage)? } else { self.make_staged_file(output, entry, stage)? };
-        let (mut file, staged, name) = match made {
-            Made::File { file, staged, name } => (file, staged, name),
+        let (mut file, staged, name, name_chosen_by) = match made {
+            Made::File { file, staged, name, chosen_by } => (file, staged, name, chosen_by),
             Made::Nothing(why) => return Ok(why),
         };
         let filled = (|| {
@@ -433,7 +438,7 @@ impl Extraction {
         if let Err(trouble) = filled {
             // Before it is removed: Windows would not.
             drop(file);
-            self.discard(place, &staged, stage);
+            self.discard(&entry.path, place, &staged, stage);
             return Err(trouble);
         }
 
@@ -443,6 +448,7 @@ impl Extraction {
             bytes: *written,
             modified: entry.modified,
             name,
+            name_chosen_by,
             in_the_archive: entry.name.clone(),
             staged,
             repeated: entry.repeated,
@@ -487,7 +493,7 @@ impl Extraction {
                 error => Err(error),
             }),
         };
-        let made = made.map(|(file, staged)| Made::File { file, staged, name: entry.name.clone() });
+        let made = made.map(|(file, staged)| Made::File { file, staged, name: entry.name.clone(), chosen_by: NameChosenBy::TheCaller });
         made.map_err(|error| EntryTrouble::of_destination(error, &entry.path, &self.archive))
     }
 
@@ -501,15 +507,19 @@ impl Extraction {
         let (name, choice, is_typed) = match &work.decided {
             Some(NameDecision::Under(typed)) => (typed, None, true),
             Some(NameDecision::Choice(choice)) => (asked_about, Some(*choice), false),
+            Some(NameDecision::WhateverIsFree) => (asked_about, Some(JobConflictChoice::KeepBoth), false),
             None => (asked_about, None, false),
         };
+        let chosen_by = NameChosenBy::TheCaller;
+        // Of a number that nobody asked for.
+        let numbered_by = if matches!(work.decided, Some(NameDecision::WhateverIsFree)) { NameChosenBy::TheJob } else { chosen_by };
         let made = match create(name) {
-            Ok(file) => Ok(Made::File { file, staged: name.clone(), name: name.clone() }),
+            Ok(file) => Ok(Made::File { file, staged: name.clone(), name: name.clone(), chosen_by }),
             Err(DestinationError::Taken { .. }) => match choice.or(self.questions.standing_choice()) {
                 None => return Ok(Made::Nothing(Written::NameTaken { name: name.clone(), refused: None })),
                 Some(JobConflictChoice::Skip) => return Ok(Made::Nothing(Written::Skipped)),
-                Some(JobConflictChoice::Overwrite) => self.beside(name, entry.ordinal, create).map(|(file, staged)| Made::File { file, staged, name: name.clone() }),
-                Some(JobConflictChoice::KeepBoth) => self.under_a_free_name(place, name, create).map(|(file, name)| Made::File { file, staged: name.clone(), name }),
+                Some(JobConflictChoice::Overwrite) => self.beside(name, entry.ordinal, create).map(|(file, staged)| Made::File { file, staged, name: name.clone(), chosen_by }),
+                Some(JobConflictChoice::KeepBoth) => self.under_a_free_name(place, name, create).map(|(file, name)| Made::File { file, staged: name.clone(), name, chosen_by: numbered_by }),
             },
             // The name that was asked about is taken as before.
             Err(DestinationError::NoSuchName { .. }) if is_typed => {
@@ -535,7 +545,7 @@ impl Extraction {
         let place = if self.writes_in_place() { ExtractionPlace::Destination } else { ExtractionPlace::Staging };
         let path = wire(&self.places().path(place, &staged.staged));
         if let Err(error) = close(file, self.plan.durability, &path, stage) {
-            self.discard(place, &staged.staged, stage);
+            self.discard(&staged.path, place, &staged.staged, stage);
             let trouble = EntryTrouble::of_archive(error, &staged.path, &self.archive);
             return self.not_done(trouble, &staged.path, size, ticket, staged.bytes, stage);
         }
@@ -563,7 +573,7 @@ impl Extraction {
         if self.writes_in_place() && staged.staged != staged.name {
             // Somebody has decided already.
             if let Err(error) = self.places().replace_from_beside(&staged.staged, &staged.name, &stage.cx) {
-                self.discard(ExtractionPlace::Destination, &staged.staged, stage);
+                self.discard(&staged.path, ExtractionPlace::Destination, &staged.staged, stage);
                 return Err(EntryTrouble::of_destination(error, &staged.path, &self.archive));
             }
         }
@@ -584,7 +594,7 @@ impl Extraction {
                 }
             },
             Err(error) => {
-                self.discard(ExtractionPlace::Staging, &staged.staged, stage);
+                self.discard(&staged.path, ExtractionPlace::Staging, &staged.staged, stage);
                 Err(EntryTrouble::of_destination(error, &staged.path, &self.archive))
             }
         }
@@ -598,7 +608,7 @@ impl Extraction {
                 self.has_its_place(&staged, &staged.name, stage);
                 Ok(())
             }
-            Err(_) => self.settle_as(JobConflictChoice::KeepBoth, staged, stage),
+            Err(_) => self.settle_as(JobConflictChoice::KeepBoth, StagedEntry { name_chosen_by: NameChosenBy::TheJob, ..staged }, stage),
         }
     }
 
@@ -617,7 +627,7 @@ impl Extraction {
             }
             Err(DestinationError::NoSuchName { .. }) => Ok(Some((staged, Some(refused_by_the_disk(&typed))))),
             Err(error) => {
-                self.discard(ExtractionPlace::Staging, &staged.staged, stage);
+                self.discard(&staged.path, ExtractionPlace::Staging, &staged.staged, stage);
                 Err(EntryTrouble::of_destination(error, &staged.path, &self.archive))
             }
         }
@@ -628,7 +638,7 @@ impl Extraction {
         let (places, place) = (self.places(), self.final_place());
         let settled = match choice {
             JobConflictChoice::Skip => {
-                self.discard(ExtractionPlace::Staging, &staged.staged, stage);
+                self.discard(&staged.path, ExtractionPlace::Staging, &staged.staged, stage);
                 self.skip(&staged.path, &staged.name, None, stage);
                 return Ok(());
             }
@@ -643,24 +653,26 @@ impl Extraction {
                 Ok(())
             }
             Err(error) => {
-                self.discard(ExtractionPlace::Staging, &staged.staged, stage);
+                self.discard(&staged.path, ExtractionPlace::Staging, &staged.staged, stage);
                 Err(EntryTrouble::of_destination(error, &staged.path, &self.archive))
             }
         }
     }
 
     fn has_its_place(&self, staged: &StagedEntry, name: &DestinationName, stage: &JobStage) {
-        self.is_called(&staged.path, &staged.in_the_archive, name, staged.repeated, stage);
+        self.is_called(&staged.path, &staged.in_the_archive, name, staged.name_chosen_by, staged.repeated, stage);
         self.is_there(staged.bytes, stage);
     }
 
-    /// The entry that the archive calls `wanted` has the name `given`. Hard links to it find it by
-    /// the first, and if they differ, whoever gave it the second, that is said.
-    pub(crate) fn is_called(&self, path: &EntryPath, wanted: &DestinationName, given: &DestinationName, repeated: Option<RepeatedName>, stage: &JobStage) {
+    /// The entry that the archive calls `wanted` is there, with the name `given`. Hard links to it
+    /// find it by the first, and if they differ, whoever gave it the second, the log says so. What a
+    /// person is told is another matter ([`NamesTold`]).
+    pub(crate) fn is_called(&self, path: &EntryPath, wanted: &DestinationName, given: &DestinationName, by: NameChosenBy, repeated: Option<RepeatedName>, stage: &JobStage) {
         self.given.remember(wanted, given);
         if wanted.components != given.components {
             self.note_new_name(path, given, repeated, stage);
         }
+        self.names_told.file_is_there(path, wanted, given, by, &self.notes, stage);
     }
 
     /// One more entry is where it belongs, or will be when the whole tree is.
@@ -707,18 +719,21 @@ impl Extraction {
             // Where it is, or will be once the whole tree is.
             let existing = wire(&self.places().path(ExtractionPlace::Destination, name));
             self.notes.note(path, || JobDiagnostic::ConflictSkipped { entry: path.clone(), existing }, stage);
+            stage.ledger().left_out(JobAccountCause::TakenAndNobodyAsked, || EntryFailure::taken_and_nobody_asked(path).into_item(path));
+        } else {
+            // By an answer, by one for all, by a question that was dismissed, or beforehand.
+            stage.ledger().kept_as_chosen();
         }
-        self.leave_out(not_written.unwrap_or(0), stage);
+        self.will_not_come(not_written.unwrap_or(0), stage);
     }
 
     pub(crate) fn give_up(&self, path: &EntryPath, failure: EntryFailure, size: Option<u64>, stage: &JobStage) {
-        self.notes.note(path, || JobDiagnostic::EntryFailed { entry: path.clone(), error: failure.failure, diagnosis: failure.diagnosis }, stage);
-        self.leave_out(size.unwrap_or(0), stage);
+        is_left_out(path, failure, &self.notes, stage);
+        self.will_not_come(size.unwrap_or(0), stage);
     }
 
-    fn leave_out(&self, not_coming: u64, stage: &JobStage) {
-        stage.ledger().will_not_come(not_coming);
-        stage.ledger().left_out(1);
+    fn will_not_come(&self, bytes: u64, stage: &JobStage) {
+        stage.ledger().will_not_come(bytes);
         stage.cx.add_entry();
     }
 
@@ -749,14 +764,16 @@ impl Extraction {
         Ok(())
     }
 
-    /// If that fails there is debris, in staging, which is removed as a whole; or, where
-    /// there is no staging, a half-written file, which the plan has warned of.
-    pub(crate) fn discard(&self, place: ExtractionPlace, name: &DestinationName, stage: &JobStage) {
+    /// What was made for the entry `path`. If that fails there is debris, in staging, which is
+    /// removed as a whole; or, where there is no staging, a half-written file, which the plan has
+    /// warned of and the account names.
+    pub(crate) fn discard(&self, path: &EntryPath, place: ExtractionPlace, name: &DestinationName, stage: &JobStage) {
         if let Err(error) = self.places().discard(place, name, &stage.undisturbed().cx)
             && place == ExtractionPlace::Destination
         {
-            let because = format!("“{}” is incomplete and could not be removed: {error:?}", self.places().path(place, name).display());
-            stage.cx.note(JobDiagnostic::GuaranteeDegraded { because });
+            let left = wire(&self.places().path(place, name));
+            self.notes.note(path, || JobDiagnostic::IncompleteFileLeft { entry: path.clone(), left, error: format!("{error:?}") }, stage);
+            self.names_told.incomplete_file_is_left(path, name, stage);
         }
     }
 
@@ -803,6 +820,12 @@ impl Extraction {
     }
 }
 
+/// It is given up on, and that is counted and said.
+pub(crate) fn is_left_out(path: &EntryPath, failure: EntryFailure, notes: &ExtractionNotes, stage: &JobStage) {
+    notes.note(path, || JobDiagnostic::EntryFailed { entry: path.clone(), error: failure.failure.clone(), diagnosis: failure.diagnosis.clone() }, stage);
+    stage.ledger().left_out(failure.cause, || failure.into_item(path));
+}
+
 impl ExtractionTicket {
     /// Nobody wants the entry again.
     pub(crate) fn end(self) {
@@ -814,7 +837,7 @@ impl ExtractionTicket {
 
 impl StagedEntry {
     pub(crate) fn of_link(ordinal: u64, path: EntryPath, modified: Option<EntryTimestamp>, staged: DestinationName, name: DestinationName, repeated: Option<RepeatedName>) -> Self {
-        Self { ordinal, path, bytes: 0, modified, staged, in_the_archive: name.clone(), name, repeated }
+        Self { ordinal, path, bytes: 0, modified, staged, in_the_archive: name.clone(), name, name_chosen_by: NameChosenBy::TheCaller, repeated }
     }
 
     pub(crate) fn staged(&self) -> &DestinationName {

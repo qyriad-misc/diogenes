@@ -21,7 +21,7 @@ use diogenes_archive_model::{
     ArchiveListing, ArchiveSessionFacts, BackendCandidate, BackendId, BackendPresence, BackendRefusal, BackendRule, BackendRuleId, BackendRuleOrigin,
     BackendRuleScope, BackendSelfTestReport, EntryIndependence, EntryRef,
 };
-use diogenes_job_model::{JobCommand, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId};
+use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountPart, JobCommand, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId};
 use diogenes_job_proto::{JobOutcome, JobStagingPlan, JobTuning};
 
 use super::super::*;
@@ -57,6 +57,11 @@ type Interfere = dyn Fn(&str, ExtractionPlace, &Path, &JobStageContext) -> Optio
 pub struct PlacesDouble {
     root: PathBuf,
     pub facts: ExtractionPlacesFacts,
+    /// It takes names that differ by ASCII case for one, whatever the disk below does, and keeps the
+    /// first.
+    pub folds_case: bool,
+    /// As if somebody had every file of the destination open.
+    pub keeps_what_is_discarded: bool,
     /// A look and a rename are one step to everybody else here, where the system has no
     /// such step or this does not know it.
     #[cfg(not(target_os = "linux"))]
@@ -82,6 +87,8 @@ impl PlacesDouble {
         Self {
             root: root.to_owned(),
             facts: ExtractionPlacesFacts { device, can_stage: true, naming: DestinationNamingRules::UNIX },
+            folds_case: false,
+            keeps_what_is_discarded: false,
             #[cfg(not(target_os = "linux"))]
             commit: Mutex::default(),
             folders_made: Mutex::default(),
@@ -95,10 +102,18 @@ impl PlacesDouble {
     }
 
     fn at(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf {
-        match place {
-            ExtractionPlace::Staging => self.root.join(STAGING).join(name.relative_path()),
-            ExtractionPlace::Destination => self.root.join(name.relative_path()),
+        let tree = match place {
+            ExtractionPlace::Staging => self.root.join(STAGING),
+            ExtractionPlace::Destination => self.root.clone(),
+        };
+        if !self.folds_case {
+            return tree.join(name.relative_path());
         }
+        name.components.iter().fold(tree, |folder, name| {
+            let there = std::fs::read_dir(&folder).into_iter().flatten().map(|entry| entry.unwrap().file_name());
+            let same = there.into_iter().find(|there| there.eq_ignore_ascii_case(name));
+            folder.join(same.as_ref().unwrap_or(name))
+        })
     }
 
     #[cfg(target_os = "linux")]
@@ -222,6 +237,9 @@ impl ExtractionPlaces for PlacesDouble {
 
     fn discard(&self, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
         let path = self.at(place, name);
+        if self.keeps_what_is_discarded && place == ExtractionPlace::Destination {
+            return result(JobSyscall::Remove, &path, Err(io::Error::other("it is in use")));
+        }
         match std::fs::remove_file(&path) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => result(JobSyscall::Remove, &path, Err(error)),
             _ => Ok(()),
@@ -501,6 +519,15 @@ impl Setting {
         self
     }
 
+    /// To a destination with Windows' rules for names, which differ by case for nobody.
+    pub fn to_windows(self) -> Self {
+        self.places(|mut places| {
+            places.facts.naming = DestinationNamingRules::WINDOWS;
+            places.folds_case = true;
+            places
+        })
+    }
+
     pub fn unattended(mut self) -> Self {
         self.request.prompts = JobPromptRoute::Unattended;
         self
@@ -543,7 +570,9 @@ impl Setting {
         let mut link = ReplyingLink { started, events: Vec::new(), commands: VecDeque::new(), reply };
         let outcome = supervise(job, &mut link, move |stage| extract_archive(request, stage));
         let took = started.elapsed();
-        Ran { outcome, took, events: link.events, places, scratch }
+        let ran = Ran { outcome, took, events: link.events, places, scratch };
+        ran.assert_the_account_is_true();
+        ran
     }
 }
 
@@ -575,6 +604,53 @@ impl Ran {
     pub fn counts(&self) -> (u64, u64) {
         let report = self.report();
         (report.entries, report.entries_left_out)
+    }
+
+    /// Of a job that ran to its end.
+    #[track_caller]
+    pub fn account(&self) -> &JobAccount {
+        match &self.outcome {
+            JobOutcome::Completed { account, .. } => account,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// How many of each cause, and what is named of it: with where it is, or nothing.
+    pub fn told(&self) -> Vec<(JobAccountCause, u64, Vec<(String, String)>)> {
+        let place = |fate: &JobAccountFate| match fate {
+            JobAccountFate::NotThere(_) => String::new(),
+            JobAccountFate::NowAt(place) => place.to_string_lossy().replace('\\', "/"),
+        };
+        let part = |part: &JobAccountPart| {
+            let mut named: Vec<_> = part.named.iter().map(|item| (item.item.0.clone(), place(&item.fate))).collect();
+            named.sort();
+            (part.cause, part.count, named)
+        };
+        self.account().parts().iter().map(part).collect()
+    }
+
+    /// Whatever a test is about: the numbers add up (0033 section 1), and what is told to be
+    /// somewhere is there, each once.
+    fn assert_the_account_is_true(&self) {
+        let JobOutcome::Completed { committed, account, .. } = &self.outcome else { return };
+        let counts = account.counts();
+        assert_eq!(committed.entries_left_out, counts.left_out + counts.kept_as_chosen, "{account:?}");
+        let mut places = std::collections::BTreeSet::new();
+        for part in account.parts() {
+            assert!(part.named.len() as u64 <= part.count && part.named.len() <= 500, "{part:?}");
+            for item in &part.named {
+                match (&item.fate, part.cause.class()) {
+                    (JobAccountFate::NotThere(because), JobAccountClass::LeftOut) => assert!(because.to.is_none() && !because.what.is_empty(), "{item:?}"),
+                    (JobAccountFate::NowAt(place), JobAccountClass::LeftIncomplete | JobAccountClass::CalledOtherwise) => {
+                        let there = self.scratch.0.join("out").join(place.to_os_string().unwrap());
+                        assert!(there.symlink_metadata().is_ok(), "{item:?} is not there: {:?}", self.tree());
+                        // Several folders of the archive can be one here.
+                        assert!(there.is_dir() || places.insert(there), "{item:?} is there twice");
+                    }
+                    _ => panic!("{item:?} of {:?}", part.cause),
+                }
+            }
+        }
     }
 
     pub fn plan(&self) -> &JobExecutionPlan {

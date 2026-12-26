@@ -25,6 +25,7 @@ mod entry;
 mod intake;
 mod lane;
 mod listed_time;
+mod names_told;
 mod notes;
 mod places;
 mod questions;
@@ -52,9 +53,10 @@ use diogenes_job_proto::{
     JobCommitReport, JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides, JobStagedLimit,
 };
 
-use self::entry::{Closers, EntryToWrite, Extraction, ExtractionOutput, ExtractionTicket, StagedEntry, aside, wire};
+use self::entry::{Closers, EntryToWrite, Extraction, ExtractionOutput, ExtractionTicket, StagedEntry, aside, is_left_out, wire};
 use self::intake::{EntryTask, ExtractionIntake, GatheredEntries, LinkToMake, RepeatedName, TopFolder};
 use self::lane::ExtractionLane;
+use self::names_told::NameChosenBy;
 use self::notes::ExtractionNotes;
 use self::places::{ExtractionPlace, ExtractionPlaces, ExtractionPlacesFacts};
 use self::questions::{AskedAbout, ExtractionQuestions};
@@ -115,7 +117,7 @@ pub(crate) fn extract_archive(request: ExtractionRequest, stage: &JobStage) -> R
         let _ = stage.enter_phase(JobState::CleaningUp);
         let ending = match &ended {
             Err(_) => JobDestinationEnding::Stopped,
-            Ok(()) if stage.ledger().report().entries_left_out > 0 => JobDestinationEnding::SomethingLeftOut,
+            Ok(()) if stage.ledger().has_left_something_out() => JobDestinationEnding::SomethingLeftOut,
             Ok(()) => JobDestinationEnding::Complete,
         };
         stage.ledger().staging_ends(output.places.remove_what_is_not_kept(ending, &undisturbed.cx));
@@ -191,7 +193,7 @@ fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Re
     stage.emit(JobEvent::Planned { plan: plan.clone(), resolution: resolution.clone() })?;
     say_what_is_not_promised(&plan, output_facts, stage);
 
-    let (left_out_already, expected) = (stage.ledger().report().entries_left_out, gathered.as_ref());
+    let (left_out_already, expected) = (stage.ledger().entries_left_out(), gathered.as_ref());
     stage.ledger().expect(JobExpected {
         entries: expected.map(|gathered| gathered.entries + left_out_already),
         bytes: expected.and_then(|gathered| gathered.bytes),
@@ -325,8 +327,7 @@ fn gather(
 
 /// Before there is anything to be undone.
 fn leave_out_at_once(path: &EntryPath, failure: EntryFailure, notes: &ExtractionNotes, stage: &JobStage) {
-    notes.note(path, || JobDiagnostic::EntryFailed { entry: path.clone(), error: failure.failure, diagnosis: failure.diagnosis }, stage);
-    stage.ledger().left_out(1);
+    is_left_out(path, failure, notes, stage);
     stage.cx.add_entry();
 }
 
@@ -484,6 +485,8 @@ fn extract_gathered(job: &Arc<Extraction>, gathered: GatheredEntries, mut sessio
 
 /// "Skeleton created once, up front, sorted, by one thread" (0008 §4).
 fn make_folders(job: &Extraction, entries: Vec<(EntryPath, DestinationName)>, folders: BTreeMap<Vec<OsString>, DestinationAccess>, stage: &JobStage) -> Result<(), JobStop> {
+    // Before any is made, since by the first of two spellings the disk calls the folder.
+    job.names_told.folders_will_be(folders.keys().map(|components| &components[..]));
     for (components, access) in folders {
         stage.cx.checkpoint()?;
         // If it cannot be made, whatever belongs in it will say so, each by its name, and
@@ -505,6 +508,7 @@ fn make_folder(job: &Extraction, path: &EntryPath, name: &DestinationName, acces
         Ok(()) => {
             job.places().keep_folder(job.final_place(), name);
             job.is_there(0, stage);
+            job.names_told.folder_is_there(path, name, &job.notes, stage);
         }
         Err(error) => leave_out(job, EntryTrouble::of_destination(error, path, &job.archive), path, stage)?,
     }
@@ -728,6 +732,7 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
         // The name that is taken, and one that somebody typed instead.
         let mut asked_about = name.clone();
         let mut typed: Option<DestinationName> = None;
+        let mut chosen_by = NameChosenBy::TheCaller;
         let given = loop {
             let refused = match make(place, typed.as_ref().unwrap_or(&name)) {
                 Ok(()) => break typed.unwrap_or_else(|| name.clone()),
@@ -750,15 +755,18 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
                 NameDecision::Choice(JobConflictChoice::Overwrite) => {
                     let ((), beside) = job.beside(&asked_about, ordinal, |beside| make(place, beside)).map_err(trouble)?;
                     let replaced = output.places.replace_from_beside(&beside, &asked_about, &stage.cx);
-                    replaced.inspect_err(|_| job.discard(place, &beside, stage)).map_err(trouble)?;
+                    replaced.inspect_err(|_| job.discard(&path, place, &beside, stage)).map_err(trouble)?;
                     break asked_about;
                 }
-                NameDecision::Choice(JobConflictChoice::KeepBoth) => {
+                decided @ (NameDecision::Choice(JobConflictChoice::KeepBoth) | NameDecision::WhateverIsFree) => {
+                    if matches!(decided, NameDecision::WhateverIsFree) {
+                        chosen_by = NameChosenBy::TheJob;
+                    }
                     break job.under_a_free_name(place, &asked_about, |name| make(place, name)).map_err(trouble)?.1;
                 }
             }
         };
-        job.is_called(&path, &name, &given, repeated, stage);
+        job.is_called(&path, &name, &given, chosen_by, repeated, stage);
         job.is_there(0, stage);
         return Ok(());
     }
@@ -791,13 +799,16 @@ fn commit_the_root(job: &Extraction, top: OsString, first: &EntryPath, stage: &J
     }
     stage.enter_phase(JobState::Committing)?;
     let (places, top) = (job.places(), named(top));
-    if stage.ledger().report().entries_left_out > 0 {
+    if stage.ledger().has_left_something_out() {
         places.drop_unlisted_folders_from_staging(&stage.cx).map_err(|error| stop_for_destination(error, &wire(&places.path(ExtractionPlace::Staging, &top))))?;
         stage.cx.checkpoint()?;
     }
     let commit = |name: &DestinationName| places.commit(&top, ExtractionPlace::Destination, name, &stage.cx);
     let committed = match commit(&top) {
-        Err(DestinationError::Taken { .. }) => job.under_a_free_name(ExtractionPlace::Destination, &top, commit).map(|((), name)| job.note_new_name(first, &name, None, stage)),
+        Err(DestinationError::Taken { .. }) => job.under_a_free_name(ExtractionPlace::Destination, &top, commit).map(|((), name)| {
+            job.note_new_name(first, &name, None, stage);
+            job.names_told.top_folder_is(first, &top.components[0], &name.components[0], stage);
+        }),
         committed => committed,
     };
     committed.map_err(|error| stop_for_destination(error, &wire(&places.path(ExtractionPlace::Destination, &top))))?;

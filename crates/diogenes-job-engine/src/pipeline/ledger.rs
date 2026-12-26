@@ -4,8 +4,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use diogenes_archive_model::{ArchiveOwnHeaders, EntryDisagreementCounts, OwnHeaderComparisonEnd};
-use diogenes_job_model::{JobAmount, JobItemLabel, JobTotal, JobWirePath};
+use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountClass, JobAccountItem, JobAmount, JobItemLabel, JobTotal, JobWirePath};
 use diogenes_job_proto::JobCommitReport;
+
+use super::accounting::JobAccounting;
 
 /// Written by the job's stages, read by its control thread, which must be able to
 /// say what was committed also when a stage will never answer again.
@@ -13,7 +15,8 @@ use diogenes_job_proto::JobCommitReport;
 pub(crate) struct JobLedger {
     committed_entries: AtomicU64,
     committed_bytes: AtomicU64,
-    left_out: AtomicU64,
+    /// What was left out is counted here and nowhere else, so that no two numbers have to agree.
+    account: Mutex<JobAccounting>,
     /// The control thread has shown the label there was and would like another.
     wants_a_label: AtomicBool,
     rest: Mutex<JobLedgerRest>,
@@ -44,7 +47,7 @@ impl JobLedger {
         Self {
             committed_entries: AtomicU64::new(0),
             committed_bytes: AtomicU64::new(0),
-            left_out: AtomicU64::new(0),
+            account: Mutex::default(),
             wants_a_label: AtomicBool::new(true),
             rest: Mutex::new(JobLedgerRest { current_entry: None, expected: JobExpected { entries: None, bytes: Some(0) }, staging: Vec::new(), own_headers: ArchiveOwnHeaders::NotCompared }),
         }
@@ -55,15 +58,41 @@ impl JobLedger {
         self.committed_bytes.fetch_add(bytes, Ordering::Relaxed);
     }
 
-    pub(crate) fn left_out(&self, entries: u64) {
-        self.left_out.fetch_add(entries, Ordering::Relaxed);
+    /// One entry that was asked for is not there, and nobody chose that. `item`: which, and why.
+    pub(crate) fn left_out(&self, cause: JobAccountCause, item: impl FnOnce() -> JobAccountItem) {
+        debug_assert_eq!(cause.class(), JobAccountClass::LeftOut);
+        self.account(|account| account.add(cause, item));
+    }
+
+    /// One entry that was asked for is not there, because somebody chose what has its name.
+    pub(crate) fn kept_as_chosen(&self) {
+        self.account(|account| account.add_unnamed(JobAccountCause::KeptExistingAsChosen));
+    }
+
+    /// For what is told of things that are there.
+    pub(crate) fn account(&self, change: impl FnOnce(&mut JobAccounting)) {
+        change(&mut self.account.lock().unwrap_or_else(PoisonError::into_inner));
+    }
+
+    /// Of a job that has run to its end. After [`report`](Self::report), which counts by it.
+    pub(crate) fn take_account(&self) -> JobAccount {
+        std::mem::take(&mut *self.account.lock().unwrap_or_else(PoisonError::into_inner)).finish()
+    }
+
+    /// Whether what was made is less than what was asked for.
+    pub(crate) fn has_left_something_out(&self) -> bool {
+        self.entries_left_out() > 0
+    }
+
+    pub(crate) fn entries_left_out(&self) -> u64 {
+        self.account.lock().unwrap_or_else(PoisonError::into_inner).counts().entries_left_out()
     }
 
     pub(crate) fn report(&self) -> JobCommitReport {
         JobCommitReport {
             entries: self.committed_entries.load(Ordering::Relaxed),
             bytes: self.committed_bytes.load(Ordering::Relaxed),
-            entries_left_out: self.left_out.load(Ordering::Relaxed),
+            entries_left_out: self.entries_left_out(),
             own_headers: self.rest().own_headers.clone(),
             ..JobCommitReport::default()
         }
@@ -149,5 +178,33 @@ impl JobLedger {
 
     fn rest(&self) -> MutexGuard<'_, JobLedgerRest> {
         self.rest.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use diogenes_job_model::{JobAccountFate, JobWireOsString};
+
+    use super::*;
+
+    /// 0033 section 1: `entries_left_out == left_out + kept_as_chosen`, whatever else there is to tell.
+    #[test]
+    fn what_was_left_out_is_what_the_account_has_of_it() {
+        let ledger = JobLedger::new();
+        let item = || JobAccountItem { item: JobItemLabel("a".to_owned()), fate: JobAccountFate::NowAt(JobWireOsString::Unix(vec![])) };
+        for (nth, cause) in JobAccountCause::ALL.into_iter().enumerate() {
+            for _ in 0..=nth {
+                match cause.class() {
+                    JobAccountClass::LeftOut => ledger.left_out(cause, item),
+                    JobAccountClass::KeptAsChosen => ledger.kept_as_chosen(),
+                    JobAccountClass::LeftIncomplete | JobAccountClass::CalledOtherwise => ledger.account(|account| account.add(cause, item)),
+                }
+            }
+        }
+        let report = ledger.report();
+        let account = ledger.take_account();
+        assert_eq!(account.parts().iter().map(|part| part.count).collect::<Vec<_>>(), (1..=12).collect::<Vec<_>>());
+        let counts = account.counts();
+        assert_eq!((report.entries_left_out, counts.left_out, counts.kept_as_chosen), (28 + 12, 28, 12));
     }
 }

@@ -248,6 +248,10 @@ impl ExtractionQuestions {
         let settled = loop {
             break match self.decision_about(extraction, &AskedAbout::of(&staged), refused.take(), stage)? {
                 Some(NameDecision::Choice(choice)) => extraction.settle_as(choice, staged, stage),
+                // If the name is free now, and taken again by the time it is used, that is
+                // a conflict of its own. Without a question, or two that fight over the
+                // name would have the person answer for ever.
+                Some(NameDecision::WhateverIsFree) | None => extraction.settle_or_number(staged, stage),
                 Some(NameDecision::Under(name)) => match extraction.settle_under(name, staged, stage) {
                     Ok(None) => Ok(()),
                     Ok(Some((again, why))) => {
@@ -256,10 +260,6 @@ impl ExtractionQuestions {
                     }
                     Err(trouble) => Err(trouble),
                 },
-                // If the name is free now, and taken again by the time it is used, that is
-                // a conflict of its own. Without a question, or two that fight over the
-                // name would have the person answer for ever.
-                None => extraction.settle_or_number(staged, stage),
             };
         };
         match settled {
@@ -277,7 +277,7 @@ impl ExtractionQuestions {
 
     /// For an entry that cannot be laid aside: the calling thread waits.
     pub(crate) fn ask_at_once(&self, extraction: &Extraction, conflict: AskedAbout<'_>, refused: Option<JobRefusedName>, stage: &JobStage) -> Result<NameDecision, JobCancelled> {
-        Ok(self.decision_about(extraction, &conflict, refused, stage)?.unwrap_or(NameDecision::Choice(JobConflictChoice::KeepBoth)))
+        Ok(self.decision_about(extraction, &conflict, refused, stage)?.unwrap_or(NameDecision::WhateverIsFree))
     }
 
     // ---- entries that are locked -----------------------------------------------------

@@ -2,6 +2,7 @@
 //! ([`support::PlacesDouble`]): what the pipeline does, whoever makes its files. With the
 //! one that ships, extractions are tested in `tests/extract.rs` and `tests/escape.rs`.
 
+mod account;
 mod asking;
 mod hostile;
 mod stopping;

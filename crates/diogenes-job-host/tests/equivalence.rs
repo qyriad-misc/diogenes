@@ -14,7 +14,8 @@
 //! - **`Progress`**, of which only the latest counts (0008 §3), so how many arrive is a matter
 //!   of time. The last one's amounts have to be the same; its speed is a clock's.
 //! - **Where one batch of a listing ends and the next begins**: after 4096 entries or 50 ms.
-//! - **The order of what is said about single entries by a job with several threads**, which
+//! - **The order of what is said about single entries by a job with several threads**, in the
+//!   account at its end as well, which
 //!   differs between two runs under one host as well. Every extraction is done once more by
 //!   one thread, and then the order counts.
 //! - **How far a job had come** that is cancelled in the middle of an entry; and whether one that is
@@ -33,7 +34,7 @@ mod scripted;
 #[path = "../../diogenes-job-engine/tests/shared/mod.rs"]
 mod shared;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
@@ -46,7 +47,7 @@ use diogenes_job_engine as the_real_engine;
 use diogenes_job_engine::JobLink;
 use diogenes_job_host::{InProcessJobHost, JobClassLimits, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
 use diogenes_job_model::{
-    JobAmount, JobConflictChoice, JobConflictPolicy, JobIsolation, JobIsolationReason, JobPassword, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobPromptQuestion,
+    JobAccount, JobAccountCause, JobAmount, JobConflictChoice, JobConflictPolicy, JobIsolation, JobIsolationReason, JobPassword, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobPromptQuestion,
     JobPromptRoute, JobPromptScope, JobQueueReason, JobState, JobTypedName, JobWireOsString,
 };
 use diogenes_job_proto::{
@@ -133,6 +134,12 @@ impl Ran {
     fn counts(&self) -> (u64, u64) {
         let JobOutcome::Completed { committed, .. } = self.outcome() else { panic!("{:?}", self.said.end) };
         (committed.entries, committed.entries_left_out)
+    }
+
+    /// Of a job that went to its end: how many of each cause.
+    fn causes(&self) -> Vec<(JobAccountCause, u64)> {
+        let JobOutcome::Completed { account, .. } = self.outcome() else { panic!("{:?}", self.said.end) };
+        account.parts().iter().map(|part| (part.cause, part.count)).collect()
     }
 
     fn states(&self) -> Vec<&JobState> {
@@ -312,18 +319,21 @@ impl WhatWasSaid {
                 some.sort_by_cached_key(|event| format!("{event:?}"));
             }
             for outcome in kept.iter_mut().filter_map(|event| if let JobEvent::Finished(outcome) = event { Some(outcome) } else { None }) {
-                sort_diagnostics(outcome);
+                sort_what_is_about_entries(outcome);
             }
             if let JobEnd::Reported(outcome) = &mut end {
-                sort_diagnostics(outcome);
+                sort_what_is_about_entries(outcome);
             }
         }
         Self { events: kept, end, amounts: last_progress.filter(|_| job.is_as_far).map(|last| (last.entries, last.bytes)) }
     }
 }
 
-fn sort_diagnostics(outcome: &mut JobOutcome) {
-    if let JobOutcome::Completed { diagnostics, .. } = outcome {
+fn sort_what_is_about_entries(outcome: &mut JobOutcome) {
+    if let JobOutcome::Completed { diagnostics, account, .. } = outcome {
+        let mut parts = account.parts().to_vec();
+        parts.iter_mut().for_each(|part| part.named.sort_by_cached_key(|item| format!("{item:?}")));
+        *account = JobAccount::of(parts);
         for some in diagnostics.chunk_by_mut(|one, next| is_about_an_entry(one) && is_about_an_entry(next)) {
             some.sort_by_cached_key(|what| format!("{what:?}"));
         }
@@ -484,6 +494,7 @@ fn both_ways<'j>(name: &str, spec: JobSpec) -> [Job<'j>; 2] {
 fn every_archive_of_the_corpus_is_the_same_job_under_both_hosts() {
     let hosts = BothHosts::new();
     let (mut listed, mut refused, mut whole, mut in_part, mut renamed) = (0, 0, 0, 0, 0);
+    let mut causes = BTreeSet::new();
     for folder in ["zip", "tar", "escape"] {
         for name in names_in(&corpus().join(folder)).iter().filter(|name| name.ends_with(".zip") || name.ends_with(".tar")) {
             let archive = corpus().join(folder).join(name);
@@ -494,6 +505,9 @@ fn every_archive_of_the_corpus_is_the_same_job_under_both_hosts() {
             for job in both_ways(&format!("extract {name}"), hosts.extract(&archive)) {
                 let ran = hosts.same(&job);
                 assert_eq!((ran.text("mine.txt"), ran.looks.contains_key(Path::new("theirs.txt"))), (Some("mine"), true));
+                if matches!(ran.outcome(), JobOutcome::Completed { .. }) {
+                    causes.extend(ran.causes().into_iter().map(|(cause, _)| cause));
+                }
                 match ran.outcome() {
                     JobOutcome::Completed { committed, .. } if committed.entries_left_out == 0 => whole += 1,
                     JobOutcome::Completed { .. } => in_part += 1,
@@ -509,7 +523,9 @@ fn every_archive_of_the_corpus_is_the_same_job_under_both_hosts() {
         }
     }
     // Two hosts that both do nothing are the same, too.
-    println!("{listed} archives listed; {whole} extractions of everything, {in_part} of a part, {refused} refused, {renamed} names changed");
+    println!("{listed} archives listed; {whole} extractions of everything, {in_part} of a part, {refused} refused, {renamed} names changed; told of {causes:?}");
+    // The others have a job of their own below, or in the engine's tests.
+    assert!(causes.is_superset(&BTreeSet::from([JobAccountCause::Damaged, JobAccountCause::NotSupported, JobAccountCause::NoPlaceForIt])), "{causes:?}");
     assert!(listed > 40 && whole > 20 && in_part > 20 && refused > 10 && renamed > 0);
 }
 
@@ -578,6 +594,12 @@ fn a_name_that_is_taken_is_dealt_with_alike_by_every_standing_policy() {
             assert_eq!(texts(&ran), left, "{conflicts:?}");
             let said = ran.said.events.iter().filter(|event| matches!(event, JobEvent::Diagnostic(JobDiagnostic::ConflictSkipped { .. })));
             assert_eq!(said.count(), if conflicts == Ask { 2 } else { 0 }, "{conflicts:?}");
+            let told = match conflicts {
+                Skip => vec![(JobAccountCause::KeptExistingAsChosen, 2)],
+                Overwrite | KeepBoth => vec![],
+                Ask => vec![(JobAccountCause::TakenAndNobodyAsked, 2)],
+            };
+            assert_eq!(ran.causes(), told, "{conflicts:?}");
         }
     }
 }
@@ -673,6 +695,7 @@ fn a_password_is_asked_for_and_arrives_alike() {
         };
         let ran = hosts.same(&Job { person: &person, ..Job::new(name, list(Path::new(scripted::ASKS))) });
         assert_eq!((ran.questions().len(), ran.counts()), (answers.len(), counts), "{name}");
+        assert_eq!(ran.causes().len(), if counts.1 > 0 { 3 } else { 0 }, "{name}: whatever is in an account arrives");
     }
 
     let person = |heard: &Heard, job: &JobHandle| {

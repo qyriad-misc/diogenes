@@ -2,7 +2,7 @@
 
 use diogenes_archive::{ArchiveError, JobCancelled};
 use diogenes_archive_model::{ArchiveFeature, EntryPath};
-use diogenes_job_model::{JobFailure, JobItemLabel, JobSyscall, JobSyscallSite, JobWirePath};
+use diogenes_job_model::{JobAccountCause, JobAccountFate, JobAccountItem, JobFailure, JobItemLabel, JobSyscall, JobSyscallSite, JobWirePath};
 use diogenes_job_proto::{JobEnd, JobError, JobOutcome};
 
 use crate::pipeline::stage::JobStop;
@@ -21,6 +21,8 @@ pub(crate) enum EntryTrouble {
 /// One entry could not be done; the rest can.
 #[derive(Debug, Clone)]
 pub(crate) struct EntryFailure {
+    /// Under what it is counted if it stays at that. None can be made without one.
+    pub(crate) cause: JobAccountCause,
     pub(crate) failure: JobFailure,
     /// The system refused something, and may not the next time: the disk can be
     /// emptied, the drive plugged back in. What is wrong with the archive stays wrong,
@@ -43,9 +45,14 @@ impl From<JobStop> for EntryTrouble {
 }
 
 impl EntryFailure {
-    fn of(entry: &EntryPath, what: impl Into<String>, remedy: Option<&str>) -> Self {
+    fn of(entry: &EntryPath, cause: JobAccountCause, what: impl Into<String>, remedy: Option<&str>) -> Self {
         let failure = JobFailure { what: what.into(), to: Some(label(entry)), remedy: remedy.map(str::to_owned), way_past: None };
-        Self { failure, worth_retrying: false, diagnosis: None }
+        Self { cause, failure, worth_retrying: false, diagnosis: None }
+    }
+
+    /// For the account: the reason as a question would have said it.
+    pub(crate) fn into_item(self, entry: &EntryPath) -> JobAccountItem {
+        JobAccountItem { item: label(entry), fate: JobAccountFate::NotThere(JobFailure { to: None, ..self.failure }) }
     }
 
     /// Nothing is made under that name: it is not a mistake to be put right (0007 D6).
@@ -59,37 +66,43 @@ impl EntryFailure {
                 "This entry is, or lies behind, a link that may lead outside the folder it is being extracted to, so it was not extracted."
             }
         };
-        Self::of(entry, what, None)
+        Self::of(entry, JobAccountCause::NoPlaceForIt, what, None)
     }
 
     pub(crate) fn special_file(entry: &EntryPath) -> Self {
-        Self::of(entry, "This entry is not a file with contents but a device, a pipe or a socket, which are not extracted.", None)
+        Self::of(entry, JobAccountCause::NotSupported, "This entry is not a file with contents but a device, a pipe or a socket, which are not extracted.", None)
     }
 
     pub(crate) fn link_to_nothing(entry: &EntryPath) -> Self {
-        Self::of(entry, "This entry is another name for a file that this job did not extract, so there was nothing to give the name to.", Some("Extract both together."))
+        Self::of(entry, JobAccountCause::NothingToLinkTo, "This entry is another name for a file that this job did not extract, so there was nothing to give the name to.", Some("Extract both together."))
     }
 
     pub(crate) fn name_taken_for_good(entry: &EntryPath) -> Self {
-        Self::of(entry, "Something of another kind has this name already, such as a folder where a file should be. It was left as it is.", Some("Move it away and try again, or extract to another folder."))
+        Self::of(entry, JobAccountCause::NoPlaceForIt, "Something of another kind has this name already, such as a folder where a file should be. It was left as it is.", Some("Move it away and try again, or extract to another folder."))
+    }
+
+    /// The name is taken, and the job was started with nobody there to ask (0033 section 4).
+    pub(crate) fn taken_and_nobody_asked(entry: &EntryPath) -> Self {
+        let what = "Something has this name already, and nobody was there to ask, so it was left as it is.";
+        Self::of(entry, JobAccountCause::TakenAndNobodyAsked, what, Some("Extract it again, and choose what to do."))
     }
 
     /// Whatever the disk is like the next time, it cannot have this name.
     fn no_such_name(entry: &EntryPath, error: String) -> Self {
         let what = "There can be no file of this name in the folder it is being extracted to: the name or the path to it is too long, or has a character that this disk does not take.";
-        Self { diagnosis: Some(error), ..Self::of(entry, what, Some("Extract it to a folder with a shorter path, or to another disk.")) }
+        Self { diagnosis: Some(error), ..Self::of(entry, JobAccountCause::NoPlaceForIt, what, Some("Extract it to a folder with a shorter path, or to another disk.")) }
     }
 
     /// As the error is worded for a whole job (0012 C5.2: composed once), about the
     /// entry.
-    fn worded(entry: &EntryPath, error: JobError) -> Self {
+    fn worded(entry: &EntryPath, cause: JobAccountCause, error: JobError) -> Self {
         let outcome = JobOutcome::Failed { error, committed: Default::default(), abandoned: Vec::new(), debris: Vec::new() };
         let failure = JobEnd::Reported(outcome).failure().expect("a failed job has a failure");
-        Self { failure: JobFailure { to: Some(label(entry)), ..failure }, worth_retrying: false, diagnosis: None }
+        Self { cause, failure: JobFailure { to: Some(label(entry)), ..failure }, worth_retrying: false, diagnosis: None }
     }
 
     pub(crate) fn needs_a_password(entry: &EntryPath, archive: &JobWirePath) -> Self {
-        Self::worded(entry, JobError::PasswordRequired { archive: archive.clone(), for_entry: Some(entry.clone()) })
+        Self::worded(entry, JobAccountCause::NeedsPassword, JobError::PasswordRequired { archive: archive.clone(), for_entry: Some(entry.clone()) })
     }
 }
 
@@ -106,21 +119,23 @@ impl EntryTrouble {
                 return Self::Stop(error.into());
             }
             ArchiveError::PasswordRequired { .. } => return Self::Locked,
-            ArchiveError::Io { site, error } => EntryFailure { worth_retrying: true, ..EntryFailure::worded(entry, JobError::Io { site, error }) },
+            ArchiveError::Io { site, error } => EntryFailure { worth_retrying: true, ..EntryFailure::worded(entry, JobAccountCause::SystemRefused, JobError::Io { site, error }) },
             // Not `ArchiveDamaged`'s words, which are about the whole archive: the other
             // entries may well be sound.
             ArchiveError::Damaged { .. } => EntryFailure::of(
                 entry,
+                JobAccountCause::Damaged,
                 "This entry is damaged in the archive: its contents are not what the archive says they are.",
                 Some("If the archive was downloaded or copied, get it again."),
             ),
             ArchiveError::Unsupported(ArchiveFeature::Method(_) | ArchiveFeature::Encryption(_)) => EntryFailure::of(
                 entry,
+                JobAccountCause::NotSupported,
                 "This entry is compressed or encrypted in a way that this app cannot read.",
                 Some("Another app may be able to extract it."),
             ),
-            ArchiveError::Unsupported(_) => EntryFailure::of(entry, "This entry needs something that this app cannot do.", Some("Another app may be able to extract it.")),
-            ArchiveError::FacilityFailed { .. } => EntryFailure::of(entry, "Reading this entry failed for a reason that has nothing to do with the archive.", Some("Try again.")),
+            ArchiveError::Unsupported(_) => EntryFailure::of(entry, JobAccountCause::NotSupported, "This entry needs something that this app cannot do.", Some("Another app may be able to extract it.")),
+            ArchiveError::FacilityFailed { .. } => EntryFailure::of(entry, JobAccountCause::SystemRefused, "Reading this entry failed for a reason that has nothing to do with the archive.", Some("Try again.")),
         };
         Self::Failed(EntryFailure { diagnosis, ..failure })
     }

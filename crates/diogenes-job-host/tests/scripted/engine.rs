@@ -21,7 +21,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use diogenes_archive_model::{ArchiveAnomaly, BackendCandidate, BackendId};
-use diogenes_job_model::{JobCommand, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobState, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
+use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobCommand, JobFailure, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobState, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobEvent, JobKind, JobOutcome, JobSpec};
 
 use super::{JobLink, the_real_engine};
@@ -85,11 +85,23 @@ fn ask(link: &mut dyn JobLink) -> JobOutcome {
             _ => {
                 let failed = JobDiagnostic::MoreEntriesNotNamed { count: 1 };
                 link.emit(JobEvent::Diagnostic(failed.clone()));
-                return JobOutcome::Completed { committed: JobCommitReport { entries_left_out: 1, ..Default::default() }, account: Default::default(), diagnostics: vec![failed] };
+                return JobOutcome::Completed { committed: JobCommitReport { entries_left_out: 1, ..Default::default() }, account: of_every_kind(), diagnostics: vec![failed] };
             }
         }
     }
     unreachable!("somebody answers")
+}
+
+/// The locked entry, and beside it what no shipped backend meets on every system: a thing that is there,
+/// under a name that no text is.
+fn of_every_kind() -> JobAccount {
+    let because = JobFailure { what: "It is locked.".to_owned(), to: None, remedy: Some("Give its password.".to_owned()), way_past: None };
+    let part = |cause, count, fate| JobAccountPart { cause, count, named: vec![JobAccountItem { item: JobItemLabel("a\u{fffd}\0".to_owned()), fate }] };
+    JobAccount::of(vec![
+        part(JobAccountCause::RenamedByRule, u64::MAX, JobAccountFate::NowAt(JobWireOsString::Windows(vec![0xd800]))),
+        part(JobAccountCause::FoldersMerged, 1, JobAccountFate::NowAt(JobWireOsString::Unix(vec![0xff]))),
+        part(JobAccountCause::NeedsPassword, 1, JobAccountFate::NotThere(because)),
+    ])
 }
 
 /// Passes everything on, and stands still when everything is listed.

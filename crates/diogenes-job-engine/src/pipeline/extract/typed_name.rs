@@ -15,6 +15,9 @@ use crate::{DestinationCharacterRules, DestinationName, DestinationNameRefusal, 
 pub(crate) enum NameDecision {
     /// About the name that is taken: the archive's, or one that was typed and was taken too.
     Choice(JobConflictChoice),
+    /// Nothing, by anybody: what had the name was gone when it was to be asked about. It is used if
+    /// it is still free, and otherwise the job chooses another.
+    WhateverIsFree,
     /// Keep both, this one under a name that somebody typed. The rules have nothing against it;
     /// whether it is free, and whether the disk takes it, only making the file shows.
     Under(DestinationName),
