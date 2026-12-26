@@ -47,7 +47,7 @@ impl Asked {
 
 /// These answers, one for each question.
 fn one_by_one(answers: &[JobPromptAnswer]) -> impl FnMut(&JobEvent) -> Vec<JobCommand> {
-    let mut answers = answers.to_vec().into_iter();
+    let mut answers = answers.iter().cloned();
     move |event| match event {
         JobEvent::PromptRaised(prompt) => {
             let next = answers.next().unwrap_or_else(|| panic!("nobody was to be asked this: {prompt:?}"));

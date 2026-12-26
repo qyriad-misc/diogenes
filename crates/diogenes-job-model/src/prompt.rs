@@ -19,6 +19,7 @@ pub struct JobPrompt {
 /// What a job can ask (0008 §3, as 0012 C5.2 amends it). Every operand is
 /// made for showing: no archive type reaches the realiser that asks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[expect(clippy::large_enum_variant, reason = "as 0028 item 6 writes it; a job has few questions open, and each waits for a person")]
 pub enum JobPromptQuestion {
     /// Something already has the name. It gates the *commit* of the entry and
     /// not its extraction, so `incoming` exists on disk by the time anyone is

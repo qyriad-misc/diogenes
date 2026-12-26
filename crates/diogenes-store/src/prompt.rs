@@ -26,6 +26,7 @@ pub struct PromptId(pub(crate) u64);
 /// question is [`PromptAnswer::Dismissed`], unless it is a job's that a person only leaves:
 /// that is [`Intent::JobQuestionSetAside`](crate::Intent::JobQuestionSetAside) (0028).
 #[derive(Debug, Clone, PartialEq)]
+#[expect(clippy::large_enum_variant, reason = "a job's question is the largest, and few are open at once: each waits for a person")]
 pub enum PromptQuestion {
     /// Parameters an invoked action bound `Ask`. Derived from the action.
     Gather {
