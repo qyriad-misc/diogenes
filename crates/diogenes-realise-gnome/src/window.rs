@@ -6,13 +6,13 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{
-    GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomePartRealisation, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomeInDoubtPlan, GnomePartRealisation, GnomeStatusPageButton, GnomeStatusPagePlan,
     GnomeUnreadablePlan, GnomeWindowPlan, GnomeWindowShape,
 };
 use diogenes_plan::PlanPlaceholderCondition;
 use diogenes_store::job::JobId;
 use diogenes_store::{DocumentId, DocumentListing, Intent, Store, StoreTurn, StoreView};
-use diogenes_ui_model::Observable;
+use diogenes_ui_model::{ContentsDoubt, Observable};
 use gtk::glib;
 
 use crate::actions::{GnomeExportedActions, export_catalog_actions, planned_action};
@@ -40,7 +40,7 @@ pub(crate) struct GnomeSceneWindow {
     /// What says that the document could not be read, if the plan has it.
     unreadable: Option<GnomeUnreadable>,
     /// What says that other programs may show other contents, if the plan has it.
-    in_doubt: Option<adw::Banner>,
+    in_doubt: Option<GnomeInDoubt>,
     document: Rc<Cell<Option<DocumentId>>>,
     /// The document's list. There is one as long as there is a document.
     collection: RefCell<Option<GnomeShownCollection>>,
@@ -124,12 +124,11 @@ impl GnomeSceneWindow {
             content.add_top_bar(&unreadable.banner);
         }
         let in_doubt = plan.parts.iter().find_map(|part| match &part.realised_as {
-            GnomePartRealisation::InDoubt(planned) => Some(shell.wording.message(&planned.described_in_more_than_one_way)),
+            GnomePartRealisation::InDoubt(planned) => Some(GnomeInDoubt { banner: hidden_banner(""), plan: planned }),
             _ => None,
         });
-        let in_doubt = in_doubt.map(|message| hidden_banner(&message));
-        if let Some(banner) = &in_doubt {
-            content.add_top_bar(banner);
+        if let Some(in_doubt) = &in_doubt {
+            content.add_top_bar(&in_doubt.banner);
         }
 
         Self { widget, plan, wording: shell.wording, header, content, actions, placeholders, unreadable, in_doubt, document, collection: RefCell::default() }
@@ -190,8 +189,8 @@ impl GnomeSceneWindow {
         let shown = self.document.get();
         let listing = shown.and_then(|document| view.listing(document));
         let unreadable = self.unreadable.as_ref().and_then(|unreadable| unreadable.show(listing, self.wording));
-        if let Some(banner) = &self.in_doubt {
-            reveal(banner, shown.is_some_and(|document| view.is_in_doubt(document)));
+        if let Some(in_doubt) = &self.in_doubt {
+            in_doubt.show(shown.and_then(|document| view.contents_doubt(document)), self.wording);
         }
         let holds = |condition: PlanPlaceholderCondition| match condition {
             PlanPlaceholderCondition::NoDocument => shown.is_none(),
@@ -281,6 +280,22 @@ impl GnomeUnreadable {
 }
 
 /// Its words are the app's, and not markup.
+/// What says that other programs may show other contents: a `GnomeInDoubtPlan`.
+#[derive(Debug)]
+struct GnomeInDoubt {
+    banner: adw::Banner,
+    plan: &'static GnomeInDoubtPlan,
+}
+
+impl GnomeInDoubt {
+    fn show(&self, doubt: Option<ContentsDoubt>, wording: GnomeWording) {
+        if let Some(doubt) = doubt {
+            self.banner.set_title(&wording.message(self.plan.message(doubt)));
+        }
+        reveal(&self.banner, doubt.is_some());
+    }
+}
+
 fn hidden_banner(title: &str) -> adw::Banner {
     let banner = adw::Banner::new(title);
     banner.set_use_markup(false);

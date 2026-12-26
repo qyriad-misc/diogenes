@@ -8,11 +8,11 @@ use std::fmt::Debug;
 use std::path::{Path, PathBuf};
 
 use diogenes_archive_model::{
-    ArchiveDocumentBackendState, ArchiveReadingChoice, ArchiveSessionFacts, BackendExclusion, BackendExclusionOrigin, BackendRuleScope,
+    ArchiveAnomaly, ArchiveDocumentBackendState, ArchiveReadingChoice, ArchiveSessionFacts, BackendExclusion, BackendExclusionOrigin, BackendRuleScope,
 };
 use diogenes_job_proto::JobEnd;
 use diogenes_ui_model::{
-    ActionAvailability, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, ParamDeclaration, ParamId, Platform,
+    ActionAvailability, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, ParamDeclaration, ParamId, Platform,
     QuestionId,
 };
 
@@ -686,15 +686,32 @@ impl<'a> StoreView<'a> {
         self.state.documents.get(&document)?.archive.facts.as_ref()
     }
 
-    /// Whether another program may show other files than are shown here (0024 item 3): what the
-    /// scene's [`ContentsInDoubtPart`](diogenes_ui_model::ContentsInDoubtPart) waits for.
-    /// Compare it in every turn, as [`listing`](Self::listing).
+    /// Whether another program may show other files than are shown here, and why (0024 item 3;
+    /// 0031 item 3.2): what the scene's
+    /// [`ContentsInDoubtPart`](diogenes_ui_model::ContentsInDoubtPart) waits for. Compare it in
+    /// every turn, as [`listing`](Self::listing).
     ///
-    /// `false` while nothing is known, and where nothing could be listed: that there may be
+    /// `None` while nothing is known, and where nothing could be listed: that there may be
     /// other contents is said over contents.
-    pub fn is_in_doubt(&self, document: DocumentId) -> bool {
-        let shows_nothing = matches!(self.listing(document), Some(DocumentListing::Failed { nothing_listed: true, .. }));
-        !shows_nothing && self.session_facts(document).is_some_and(ArchiveSessionFacts::others_may_show_different_files)
+    ///
+    /// If both reasons hold it is the first, which was seen in the archive; the other is only
+    /// somebody's judgement of it. `Some` exactly if
+    /// [`others_may_show_different_files`](ArchiveSessionFacts::others_may_show_different_files).
+    pub fn contents_doubt(&self, document: DocumentId) -> Option<ContentsDoubt> {
+        if let Some(DocumentListing::Failed { nothing_listed: true, .. }) = self.listing(document) {
+            return None;
+        }
+        let mut because = self.session_facts(document)?.anomalies.iter().filter_map(|anomaly| match anomaly {
+            ArchiveAnomaly::Disputed(_) | ArchiveAnomaly::EndRecordWrong { .. } => Some(ContentsDoubt::DescribedInMoreThanOneWay),
+            ArchiveAnomaly::OwnHeadersDisagree { name, .. } => (*name > 0).then_some(ContentsDoubt::DescribedInMoreThanOneWay),
+            ArchiveAnomaly::OpenedLeniently { .. } => Some(ContentsDoubt::OpenedThoughDamaged),
+            ArchiveAnomaly::DuplicateNames { .. }
+            | ArchiveAnomaly::PrependedData { .. }
+            | ArchiveAnomaly::TrailingData { .. }
+            | ArchiveAnomaly::EntriesShareData { .. } => None,
+        });
+        let first = because.next()?;
+        Some(because.find(|doubt| *doubt == ContentsDoubt::DescribedInMoreThanOneWay).unwrap_or(first))
     }
 
     /// What `choose_backend` needs to pin a job to the listing its entries are

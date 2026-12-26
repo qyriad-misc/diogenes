@@ -13,6 +13,7 @@ use archiver_core::{ArchiverBackendRules, LocalWallClock};
 use archiver_definition::ids::PARAM_ARCHIVE;
 use archiver_definition::{ArchiverAction, ArchiverOperation};
 use diogenes_archive_model::{BackendCandidate, BackendExclusion, BackendExclusionOrigin, BackendId, BackendRuleOrigin, BackendRuleScope};
+use diogenes_ui_model::ContentsDoubt;
 use diogenes_store::job::{JobFailure, JobFailureWayPast, JobTimestamp};
 use diogenes_store::{
     ActionContext, DocumentId, DocumentLocation, Intent, OpenedDocument, OperationCompletion, OperationItemCompletion, OperationItemEnd, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, StoreJobEnding,
@@ -382,8 +383,8 @@ fn an_archive_with_two_contents_opens_when_somebody_says_so_and_asks_again_the_n
         let offered = |store: &diogenes_store::Store, document| store.view().is_available(ArchiverAction::OpenAnyway.id(), document);
         session.store.with(|store| [Some(whole), Some(disputed), None].map(|document| offered(store, document)))
     };
-    let in_doubt = |session: &HeadlessSession| session.store.with(|store| [whole, disputed].map(|document| store.view().is_in_doubt(document)));
-    assert_eq!((is_offered(&session), in_doubt(&session)), ([false, true, false], [false, false]), "each window by its own archive");
+    let in_doubt = |session: &HeadlessSession| session.store.with(|store| [whole, disputed].map(|document| store.view().contents_doubt(document)));
+    assert_eq!((is_offered(&session), in_doubt(&session)), ([false, true, false], [None, None]), "each window by its own archive");
 
     let anyway = Intent::ActionInvoked { action: ArchiverAction::OpenAnyway.id(), context: ActionContext::of_document(disputed) };
     session.store.dispatch(anyway.clone());
@@ -392,12 +393,48 @@ fn an_archive_with_two_contents_opens_when_somebody_says_so_and_asks_again_the_n
     let overtaken = |store: &diogenes_store::Store| store.view().jobs().map(|(job, _)| store.view().is_overtaken_listing(job)).collect::<Vec<_>>();
     assert_eq!(session.store.with(overtaken), [false, false], "why it was refused is no longer to be told");
     assert!(!session.rows(disputed).is_empty());
-    assert_eq!((is_offered(&session), in_doubt(&session)), ([false; 3], [false, true]));
+    assert_eq!((is_offered(&session), in_doubt(&session)), ([false; 3], [None, Some(ContentsDoubt::DescribedInMoreThanOneWay)]));
 
     // Closed and opened anew.
     session.store.dispatch(Intent::CloseRequested { documents: vec![disputed] });
     let again = session.open(&path);
     session.failure(again, &path);
+}
+
+/// 0031: what the button promises, for each disputed archive of the corpus. It is there exactly
+/// if something opens, and then it ends in a listing and never in a second refusal; and the
+/// page that has none does not speak of it.
+#[test]
+fn open_anyway_is_offered_for_what_opens_and_opens_it() {
+    let fixtures = [
+        ("two-ends", Some(1)),
+        ("two-ends-one-split", Some(1)),
+        ("two-ends-last-piled-up", Some(3)),
+        ("two-ends-both-piled-up", None),
+        ("two-directories", Some(1)),
+        ("length-of-the-last-record", Some(2)),
+        ("zip64-and-old-directory", Some(2)),
+        ("cut-comment-after-another-end", Some(1)),
+    ];
+    for (name, entries) in fixtures {
+        let path = fixture(&format!("{name}.zip"));
+        let mut session = in_utc();
+        let document = session.open(&path);
+        let failure = session.failure(document, &path);
+        assert!(failure.what.contains("in more than one way"), "{name}: {failure:?}");
+        let is_offered = session.store.with(|store| store.view().is_available(ArchiverAction::OpenAnyway.id(), Some(document)));
+        let speaks_of_it = failure.remedy.as_deref().unwrap_or_default().contains("anyway");
+        assert_eq!((failure.way_past.is_some(), is_offered, speaks_of_it), (entries.is_some(), entries.is_some(), entries.is_some()), "{name}: {failure:?}");
+
+        let Some(entries) = entries else { continue };
+        session.store.dispatch(Intent::ActionInvoked { action: ArchiverAction::OpenAnyway.id(), context: ActionContext::of_document(document) });
+        session.wait_for(document);
+        assert!(matches!(session.ending(document), StoreJobEnding::Completed { .. }), "{name}: {:?}", session.ending(document));
+        let doubt = session.store.with(|store| store.view().contents_doubt(document));
+        assert_eq!(doubt, Some(ContentsDoubt::DescribedInMoreThanOneWay), "{name}");
+        let listed = session.store.with(|store| store.view().archive_state(document).unwrap().seal.entries);
+        assert_eq!(listed, entries, "{name}");
+    }
 }
 
 /// None of its contents is whole, so to open it anyway would be to be refused once more.
@@ -423,7 +460,7 @@ fn an_archive_with_a_false_statement_opens_at_once_and_is_in_doubt() {
         let mut session = in_utc();
         let document = session.open(&fixture(name));
         assert!(matches!(session.ending(document), StoreJobEnding::Completed { .. }), "{name}");
-        assert_eq!(session.store.with(|store| store.view().is_in_doubt(document)), is_in_doubt, "{name}");
+        assert_eq!(session.store.with(|store| store.view().contents_doubt(document)), is_in_doubt.then_some(ContentsDoubt::DescribedInMoreThanOneWay), "{name}");
     }
 }
 

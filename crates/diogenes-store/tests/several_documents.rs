@@ -5,7 +5,7 @@ mod common;
 
 use common::{Bench, facts, file, list_job, plan, progress, started};
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveEndStatement, ArchiveListingSeal, ArchiveSessionFacts, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution,
+    ArchiveAnomaly, ArchiveDispute, ArchiveEndStatement, ArchiveListingSeal, ArchiveSessionFacts, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution,
     JobArchiveFingerprint,
 };
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
@@ -18,7 +18,7 @@ use diogenes_store::{
     OperationOrigin, ParamValue, PromptAnswer, PromptQuestion, RequestAttendance, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoreInput, StoreState, update,
 };
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, AppDefinition, DocumentKindId, OperationDeclaration, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId,
+    ActionDeclaration, ActionEffect, ActionId, AppDefinition, ContentsDoubt, DocumentKindId, OperationDeclaration, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId,
     ParamType,
 };
 
@@ -41,7 +41,10 @@ fn list_again(bench: &mut Bench, document: DocumentId) -> JobId {
 
 /// By a backend of this name, which also says that others may show other files.
 fn planned(job: JobId, backend: &str) -> Message {
-    let anomalies = vec![ArchiveAnomaly::EndRecordWrong { about: ArchiveEndStatement::EntryCount, what: backend.to_owned() }];
+    planned_with(job, backend, vec![ArchiveAnomaly::EndRecordWrong { about: ArchiveEndStatement::EntryCount, what: backend.to_owned() }])
+}
+
+fn planned_with(job: JobId, backend: &str, anomalies: Vec<ArchiveAnomaly>) -> Message {
     let facts = ArchiveSessionFacts { anomalies, ..facts() };
     let resolution = BackendResolution {
         chosen: BackendCandidate::Backend(BackendId(backend.to_owned())),
@@ -93,7 +96,7 @@ fn everything_about(bench: &Bench, document: DocumentId) -> String {
         "{:?}",
         (
             (view.location(document), view.opening(document), view.reach(document), view.listing(document)),
-            (view.session_facts(document), view.is_in_doubt(document), sealed),
+            (view.session_facts(document), view.contents_doubt(document), sealed),
             (view.snapshot(document, COLLECTION), view.selection_summary(document, COLLECTION), view.collection_selection(document, COLLECTION)),
         )
     )
@@ -221,19 +224,48 @@ fn a_doubt_does_not_outlive_the_entries_it_is_about() {
     let mut bench = Bench::new(lister());
     let (document, job) = open_and_list(&mut bench, "/a.zip");
     bench.message(planned(job, "x"));
-    assert!(bench.view().is_in_doubt(document));
+    assert!(bench.view().contents_doubt(document).is_some());
     bench.message(failed(job));
-    assert!(!bench.view().is_in_doubt(document), "nothing is shown");
+    assert!(bench.view().contents_doubt(document).is_none(), "nothing is shown");
     let job = list_again(&mut bench, document);
-    assert!(!bench.view().is_in_doubt(document), "nothing is known yet");
+    assert!(bench.view().contents_doubt(document).is_none(), "nothing is known yet");
 
     // Where some of it is shown, it is about that until something else is.
     bench.message(planned(job, "x"));
     bench.message(entries(job, 3));
     bench.message(failed(job));
-    assert!(bench.view().is_in_doubt(document));
+    assert!(bench.view().contents_doubt(document).is_some());
     list_again(&mut bench, document);
-    assert!(bench.view().is_in_doubt(document));
+    assert!(bench.view().contents_doubt(document).is_some());
+}
+
+/// 0031 item 3.2's table, each alone and after an `OpenedLeniently`. There is a reason exactly
+/// where the facts say that others may show other files.
+#[test]
+fn what_is_doubtful_about_the_contents_is_told_apart() {
+    use ContentsDoubt::{DescribedInMoreThanOneWay, OpenedThoughDamaged};
+    let leniently = || ArchiveAnomaly::OpenedLeniently { refused_by: BackendCandidate::Backend(BackendId("x".to_owned())), text: "it is cut off".to_owned() };
+    let headers = |name, size| ArchiveAnomaly::OwnHeadersDisagree { name, size, method: 0, checksum: 0 };
+    let table = [
+        (ArchiveAnomaly::Disputed(ArchiveDispute { what: String::new(), readings: vec![] }), Some(DescribedInMoreThanOneWay)),
+        (ArchiveAnomaly::EndRecordWrong { about: ArchiveEndStatement::Zip64, what: String::new() }, Some(DescribedInMoreThanOneWay)),
+        (headers(1, 0), Some(DescribedInMoreThanOneWay)),
+        (headers(0, 1), None),
+        (leniently(), Some(OpenedThoughDamaged)),
+        (ArchiveAnomaly::DuplicateNames { count: 2 }, None),
+        (ArchiveAnomaly::PrependedData { bytes: 2 }, None),
+        (ArchiveAnomaly::TrailingData { bytes: 2 }, None),
+        (ArchiveAnomaly::EntriesShareData { entries: 2 }, None),
+    ];
+    for (anomaly, expected) in table {
+        for (anomalies, expected) in [(vec![anomaly.clone()], expected), (vec![leniently(), anomaly.clone()], expected.or(Some(OpenedThoughDamaged)))] {
+            let mut bench = Bench::new(lister());
+            let (document, job) = open_and_list(&mut bench, "/a.zip");
+            bench.message(planned_with(job, "y", anomalies.clone()));
+            assert_eq!(bench.view().contents_doubt(document), expected, "{anomalies:?}");
+            assert_eq!(bench.view().session_facts(document).unwrap().others_may_show_different_files(), expected.is_some(), "{anomalies:?}");
+        }
+    }
 }
 
 // ---- where a file is ------------------------------------------------------------------------

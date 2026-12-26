@@ -10,6 +10,7 @@ use diogenes_kde_toolkit::{
 use diogenes_plan::kde::{KdeActionName, KdeInDoubtPlan, KdeMessageType, KdeUnreadablePlan};
 use diogenes_store::job::JobId;
 use diogenes_store::{DocumentId, DocumentListing, StoreView};
+use diogenes_ui_model::ContentsDoubt;
 
 use crate::wording::{KdeWording, failure_in_words, report, report_not_written};
 
@@ -97,30 +98,43 @@ impl KdeUnreadable {
 
 /// What says that other programs may show other contents: a `KdeInDoubtPlan`.
 #[derive(Debug)]
-pub(crate) struct KdeInDoubt(KdeQtParented<qt::KMessageWidget>);
+pub(crate) struct KdeInDoubt {
+    message: KdeQtParented<qt::KMessageWidget>,
+    wording: KdeWording,
+    plan: &'static KdeInDoubtPlan,
+    /// Why, if it is shown.
+    said: Cell<Option<ContentsDoubt>>,
+}
 
 impl KdeInDoubt {
     /// The next row of `column`.
     pub(crate) fn new(
         ui: KdeUiThread,
         wording: KdeWording,
-        plan: &KdeInDoubtPlan,
+        plan: &'static KdeInDoubtPlan,
         column: &KdeQtParented<qt::QVBoxLayout>,
     ) -> Result<Self, KdeQtObjectGone> {
         if plan.closable {
             report_not_written("a message that can be closed");
         }
-        let kind = match plan.message_type {
+        let message = column.add_row(ui, new_message_widget(ui, KdeMessagePosition::Header), 0, KdeRowFill::FullWidth)?;
+        Ok(Self { message, wording, plan, said: Cell::new(None) })
+    }
+
+    pub(crate) fn show(&self, ui: KdeUiThread, view: StoreView<'_>, document: Option<DocumentId>) -> Result<(), KdeQtObjectGone> {
+        let doubt = document.and_then(|document| view.contents_doubt(document));
+        if self.said.replace(doubt) == doubt {
+            return Ok(());
+        }
+        let Some(doubt) = doubt else {
+            return self.message.set_visible(ui, false);
+        };
+        let kind = match self.plan.message_type {
             KdeMessageType::Information => KdeMessageKind::Information,
             KdeMessageType::Warning => KdeMessageKind::Warning,
             KdeMessageType::Error => KdeMessageKind::Error,
         };
-        let message = column.add_row(ui, new_message_widget(ui, KdeMessagePosition::Header), 0, KdeRowFill::FullWidth)?;
-        message.set_message(ui, kind, None, &wording.message(&plan.described_in_more_than_one_way))?;
-        Ok(Self(message))
-    }
-
-    pub(crate) fn show(&self, ui: KdeUiThread, view: StoreView<'_>, document: Option<DocumentId>) -> Result<(), KdeQtObjectGone> {
-        self.0.set_visible(ui, document.is_some_and(|document| view.is_in_doubt(document)))
+        self.message.set_message(ui, kind, None, &self.wording.message(self.plan.message(doubt)))?;
+        self.message.set_visible(ui, true)
     }
 }
