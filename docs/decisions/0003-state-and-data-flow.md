@@ -907,3 +907,9 @@ Each fills a gap, but for 64, which changes the default order for names that are
 68. **D5, a comparison of a million headers** (0037 item 4.7) makes a snapshot four times in a second in which nothing but some rows' marks differ. It shares the rows of the last one, and nothing is sorted.
     There is at most one covering span for each parent, also where D5.3 composes two steps: an archive with a doubt in each of 100,000 folders had the interface compare every span of the one with every span of the other.
 69. **D2.5, the scale session** filters, letter by letter and with everything selected, as the ruling lists; and it runs a second time with the entries in 20,000 folders, something selected in each.
+
+### 2026-12-26: by 0047, the second reading of these
+
+70. **Amendment 63** holds but for parts of a path that say nothing: `./` is found in a list of whole paths and not in folders. Whether case counts is a field of the filter's node in each plan (0047 item 9).
+71. **Amendment 64** is confirmed for letters with accents. **Changed:** a mark counts last only if it is of combining class 7, 8, 10 to 36, 107, 122, or 200 and more. The others are vowels, or join consonants (*u* and *uu* in Thai and Lao), and are letters in their place. Not built: M3.P.
+    Its last conclusion, that ours stays the default on GNOME and KDE because their file managers differ from each other, does not follow, since they are two platforms. Ours stays meanwhile because the owner approved it (0019 D12). Motion 36.

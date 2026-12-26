@@ -431,6 +431,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | Decision | What it will change | Package |
 |---|---|---|
 | 0037 items 4.5, 4.7 | a window shows how far own headers were compared, and marks the rows in doubt. Both are known | M3.G, M3.H |
+| 0047 | what the second reader of M3 changed: a folder that is listed late brings what is in it, an order of names that knows vowels, the size and date of an archive in its Properties, a setting for the order of names | M3.P |
 | 0002 D5, on GNOME and KDE | the filter, the pane of details, Properties, the settings and the notice are declared, and held back there until a realiser shows them; GNOME's list has no folders before it has a way out of one | M3.G, M3.H |
 | 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button | M3.D–H |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |

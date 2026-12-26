@@ -316,3 +316,8 @@ was shown. When the notice comes, what is selected and how far the list is scrol
 15. **Item 4.7 is built** (0024 amendment 43). The remarks go to the derivation worker as they come, and the rows are marked in its cadence. One about an earlier listing marks nothing.
 16. **"Deferred", 3, what the store can offer about the notice that moves the rows.** From the moment a backend has opened the archive, the store knows whether a notice can still come: `StoreView::own_headers` is `Compared { end: Underway, .. }` until it no longer can, and `contents_doubt` says when it has. A realiser can therefore keep its place from the
     start, or hold it back while a pointer is over the list, or say it somewhere that moves nothing. The marks on rows never move anything. Which of these, if any, is the realisers', and is not decided here.
+
+### 2026-12-26: by 0047, the second reading of these
+
+17. **Amendment 3:** an app has no moment in which it could look at the document. The first that wants to act on a listing adds `StoreNotice::DocumentListed`, given at `Listed` (0047 item 2).
+18. **Amendment 16, and "Deferred", 3, are ruled:** if the pointer is over the list when the notice comes, the list is scrolled by as much as it loses at its top, so that the row under the pointer stays there. No room is kept, and the notice is not held back (0047 item 1). M3.G and M3.H.

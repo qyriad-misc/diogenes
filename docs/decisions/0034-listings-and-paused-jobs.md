@@ -228,3 +228,7 @@ Everything in "Decision" is built, with the tests of item 7 under both hosts (`c
 8. **"Deferred", the third sentence, or item 6's fallback.** "Waiting for tasks that are paused or need attention" stays. In GNOME's popover it is one line, exactly as wide as the popover becomes for it, and wraps where there
    is less room; in KDE's row it takes 310 of 846 pixels, and the bar keeps as many (`docs/milestones/m3/`).
 9. **Item 6 without Plasma.** KDE's own window of a job hides `KJob::infoMessage` behind its arrow (`docs/research/kde.md`), so there only our row says why a job waits. That is so of "Waiting for an answer", too.
+
+### 2026-12-26: by 0047, the second reading of these
+
+10. **Amendment 5** is true of a disk of one's own. On a share a comparison can take 25 s, and up to 32 can run side by side there while somebody waits for the next listing. M7.E measures it with 0037 Deferred 1. If it hurts, comparisons wait for each other, and never a listing (0047).

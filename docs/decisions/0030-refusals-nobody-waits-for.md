@@ -337,3 +337,8 @@ Both correct section 3, from its own argument ("Why not `attendance()`") and fro
 
 18. **Item 2.1, `RefusalHearer::of`** knows `Setting { .. }`: the caller, or the person. Both alerts show its message, which is written for a person, but for `Undeclared`, which gets the plan's `mistake`.
 19. **Section 4, "This Was Not Done",** is false over a setting that is in force and could not be saved. It needs a heading of its own in GNOME's plan before M3.G has a page of settings (0045 amendment 12).
+
+### 2026-12-26: by 0047, the second reading of these
+
+20. **Section 4 and amendment 19.** The heading is false in the plans of GNOME, macOS and Windows, and on KDE so is "These were not done:", where one Apply changes several settings. Each plan gains `settings_not_saved`: "Settings Not Saved", "Settings not saved", and on KDE "These settings could not be saved:". It is used when all that is reported is about settings
+    and at least one is `NotKept` (0047 item 3). M3.D, E and F.

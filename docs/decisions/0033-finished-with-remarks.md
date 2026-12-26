@@ -318,3 +318,8 @@ Each fills a gap; none changes what was ruled. What it costs: `docs/research/sto
 12. **§1, a name that lost something in decoding** (`InvalidUtf8Replaced`: macOS and Windows) is `RenamedByRule`, by the letter of the rule. Its item and its place read the same, since both have the U+FFFD. Whether that is worth a person's attention is a question for whoever sees the report first.
 13. **§1, two entries of one name where nothing can be staged,** in an archive that is read in order, were written side by side, so that under "Replace" the first could end up in the place of the second. The account named whichever it was, and could have named the wrong one. The second
     waits now until everything before it has its place, which is what `pipeline/extract/mod.rs` ("The order things are made in") had promised for every archive. Found on the hosted Windows runner, and the same on any system: with the first writer held up it failed on Linux each time.
+
+### 2026-12-26: by 0047, the second reading of these
+
+14. **Amendment 12 is overturned.** `RenamedByRule` is told only if the name that a person read in the list is not the one they will read on the disk. A name that lost something in decoding reads the same in both, and is in the log alone (0047 item 6). Not built: M3.P.
+15. **Amendment 3:** with one count the ruled invariant holds by itself and shows nothing. In its place the engine's tests hold, for a job over an archive with an index that runs to its end, that `entries + entries_left_out` is `JobMakes::entries`. Not built: M3.P.

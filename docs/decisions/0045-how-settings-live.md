@@ -286,3 +286,10 @@ preference to override the sort order or to group folders first". Folders first 
     - **Not "as the file manager has it".** The two Linux file managers differ from each other more than ours does from either, and Qt gives nobody its key (`docs/research/order-of-names.md`), so the choice would mean something on one desktop of two. A composition root can still replace `Portable` by its platform's own.
     - **Not "case counts".** Dolphin has it as a third. Nobody has asked for it, and it can be added without a new meaning for the two.
     - The store has both. **The setting is not declared yet:** a `Choice`, on the page of `group-folders-first`, read in `ArchiverApplication::arrangement`. It belongs to whoever next changes the archiver's definition and its plans (M3.D is the first).
+
+### 2026-12-26: by 0047, the second reading of these
+
+14. **Amendment 2** is for `LockedByAdministrator` alone. A write that fails after the storage has said that it can store nothing is `NotKept`, and nobody is told of an administrator. Not built: M3.P (0047).
+15. **Amendment 11:** M3.G and M3.H each take their own platform's line out of what `xtask verify` excuses, and not the later of them both.
+16. **Amendment 12** is so of macOS and Windows too, and KDE *is* affected, where one Apply changes several settings. The words are in 0030 amendment 20.
+17. **Amendment 13:** the setting is declared by M3.P, before D, E and F: `order-of-names`, with `numbers-by-value` ("2 before 10") and `digit-by-digit` ("10 before 2"). Whether a default may be a platform's own is motion 36.

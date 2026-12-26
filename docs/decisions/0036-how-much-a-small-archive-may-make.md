@@ -327,3 +327,7 @@ Each fills a gap; none changes what was ruled. Numbers: `docs/research/store-col
     what is known without an index: "The first 6 items of “photos.tar.gz” alone make more than 10,000 folders that it does not list. …"
 28. **§4, the headings on macOS and Windows** are written as sentences are, as every other of theirs: "Make 380,000 folders?"
 29. **§2.4, a delegate,** has nothing built for it: none can be chosen yet (M6.L, M6.M). When one can, it is not to be started before `asks_whether_to_go_ahead` has returned.
+
+### 2026-12-26: by 0047, the second reading of these
+
+30. **Amendment 15 is overturned, and 18 answered.** The rows stay where they are. But a selected folder stands for every entry of the snapshot whose path leads through it, wherever its row is, for an extraction and for what is told of a selection. So `d` alone brings `d/x`, and also what is in a folder further down that has a row of its own (amendment 14). Not built: M3.P (0047 item 5).

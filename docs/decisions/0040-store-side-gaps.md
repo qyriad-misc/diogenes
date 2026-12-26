@@ -203,3 +203,7 @@ The message of the commit that built item 1 calls this record 0038, which was ta
    would be over without the wait is tried again, as any slow one.
 4. **An application that is slow on purpose** does a number of steps and not a time. What takes 6 ms on the clock may have been given one of them, and the gate rightly says nothing.
 5. **What the gates assert, then.** Linux: that no `update` works longer than 2 ms at the same place in five sessions, and that none waits its way over 2 ms even once. Windows and macOS: the first alone, by the clock on the wall, so that a wait is found only if it is always there.
+
+### 2026-12-26: by 0047
+
+6. **Amendment 3** let a wait escape: an `update` that worked for 2.1 ms and waited for 3 was tried again. One that is over its budget by its own doing fails at once also if the wait alone was longer than the budget. So amendment 5 is true. Not built: M3.P.

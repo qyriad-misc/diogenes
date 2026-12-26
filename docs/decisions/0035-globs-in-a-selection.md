@@ -274,3 +274,7 @@ From the *proposing* brief:
 
 1. **Section 4, where the folding is.** `letter_ignoring_case` in `diogenes-archive-model` is item 2, with `case_folded` beside it, which the engine's `destination_name` uses for its other question. Normal form C stays with whoever compares: the data crates have serde and std only (0012 E2), so the engine and the store each name `unicode-normalization`. A test in the store's filter has
    the cases of item 2 (`λογος` finds `ΛΟΓΟΣ`, `ß` is not `ss`); M4.I uses the same function for its matcher.
+
+### 2026-12-26: by 0047, the second reading of these
+
+2. **"Consequences", the Find filter.** That case does not count there is said by each plan, in the filter's node, and not by the store's default (0047 item 9).

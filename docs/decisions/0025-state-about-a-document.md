@@ -450,3 +450,9 @@ Each fills a gap.
 20. **Item 5.2, "whenever the document is published while watched".** Not if nothing that the facts could follow from has changed: a selection says nothing about the archive, nor the comparison of headers about a selection. Else an archive's sizes were added up once more for every arrow key.
 21. **Item 5.3.** Each part in view has a thread, and what is declared is a part and not a window's. A source that panics is heard of (`Message::FactsNotDerived`), and asked again at the next change.
 22. **Item 5.4, how a source goes through entries:** `FactBasis::visit`, each entry once. The document: all, hidden ones too. A folder that is selected: with what the snapshot has in it, as an extraction takes it. It panics on the UI thread, by 0003 D2.3.
+
+### 2026-12-26: by 0047, the second reading of these
+
+23. **Amendment 15 is overturned.** The job does say how large the archive file is and when it was changed: `ArchiveListingSeal::archive`. The publication gains it as `archive_file`, and both sheets gain the two facts. Not built: M3.P (0047).
+24. **Amendment 18:** a listing whose derivation has failed is `NotToItsEnd`, and not `Underway` for ever. Not built: M3.P.
+25. **Amendment 20:** where own headers differ, the rows that are marked are a new snapshot, and the facts of a selection are worked out again for it, at most four times in a second.
