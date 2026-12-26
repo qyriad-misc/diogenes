@@ -326,6 +326,23 @@ fn a_destination_is_found_out_about_without_leaving_a_trace() {
     assert_eq!(read(&file), "the person's");
 }
 
+/// A caller may name another place for the staging. From another disk nothing gets its name in
+/// one step, so that is no staging (0008 §5 G4), and nothing is left there either.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_staging_directory_on_another_disk_is_none() {
+    use std::os::unix::fs::MetadataExt as _;
+    let scratch = Scratch::new();
+    let other = Path::new("/dev/shm");
+    if !other.metadata().is_ok_and(|other| other.dev() != scratch.0.metadata().unwrap().dev()) {
+        return observed("there is no second disk here to try this on");
+    }
+    let staging = other.join(format!("{STAGING}-{}", std::process::id()));
+    let job = JobDestination::new(&wire(&scratch.0), &JobStagingPlan { directories: vec![wire(&staging)] }).unwrap();
+    assert!(!job.facts(&JobStageContext::detached()).unwrap().can_stage);
+    assert!(!staging.exists());
+}
+
 #[test]
 fn a_caller_who_knows_better_is_believed() {
     let scratch = Scratch::new();

@@ -305,6 +305,16 @@ fn a_password_that_is_not_given_is_asked_for_once() {
     }
 }
 
+/// One that is given for all is not asked for again, also where entries come by once.
+#[test]
+fn a_password_for_all_is_asked_for_once() {
+    for fill in [ToyArchive::independent, ToyArchive::sequential] {
+        let archive = (0..20).fold(fill(), |archive, number| archive.locked_file(format!("f{number}"), "x", "sesame"));
+        let ran = Setting::new(&archive).run_replying(always(password("sesame", AllOfThisKind)));
+        assert_eq!((ran.counts(), ran.prompts().len()), ((20, 0), 1));
+    }
+}
+
 // ---- entries that failed ---------------------------------------------------------------
 
 /// A disk that is full until `is_full` says otherwise.
