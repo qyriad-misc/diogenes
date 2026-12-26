@@ -1,5 +1,6 @@
-//! Which jobs run and which wait (0008 §3 "Host scheduling"; 0026 Deferred, "Starting hundreds
-//! of jobs"). With an engine that does what the test says, and in this process, which is what
+//! Which jobs run and which wait (0034; 0026 Deferred, "Starting hundreds
+//! of jobs"), of jobs that are at work from their beginning to their end; `places.rs` has those that stand
+//! still. With an engine that does what the test says, and in this process, which is what
 //! both hosts have in common.
 
 #[allow(dead_code, reason = "each test file uses some of it")]
@@ -162,7 +163,7 @@ fn one_job_writes_to_a_device_at_a_time_unless_the_caller_knows_better() {
 #[test]
 fn a_job_that_is_cancelled_in_the_line_never_begins() {
     let folder = Folder::new();
-    let (host, gate) = gated(&folder, |config| config.jobs_at_once = NonZeroU32::MIN);
+    let (host, gate) = gated(&folder, |config| config.listings.at_work = NonZeroU32::MIN);
     host.start(listing(1), Listener::new().0);
     let waiting = host.start(listing(2), Listener::new().0);
     let last = host.start(listing(3), Listener::new().0);
@@ -188,7 +189,7 @@ impl JobObserver for PanickingObserver {
 #[test]
 fn an_observer_that_panics_in_the_line_holds_up_nobody_else() {
     let folder = Folder::new();
-    let (host, gate) = gated(&folder, |config| config.jobs_at_once = NonZeroU32::MIN);
+    let (host, gate) = gated(&folder, |config| config.listings.at_work = NonZeroU32::MIN);
     host.start(listing(1), Listener::new().0);
     let broken = host.start(listing(2), Arc::new(PanickingObserver));
     let last = host.start(listing(3), Listener::new().0);
@@ -247,15 +248,17 @@ fn starting_a_thousand_jobs_costs_the_calling_thread_next_to_nothing() {
     assert!(gate.jobs.lock().unwrap().most_at_once <= 4);
 }
 
-/// The same with processes: there are never more than were allowed.
+/// The same with processes: there are never more than were allowed. Not of listings, of which one that
+/// has everything and compares headers leaves its place to the next (0037 item 6).
 #[test]
 fn a_gesture_of_many_files_starts_a_few_processes_at_a_time() {
     let folder = Folder::new();
     let worker = folder.link(worker(), "one of many workers");
     let host = WorkerProcessJobHost::with(folder.config(&worker));
-    let archive = corpus().join("zip/dup.zip");
+    let archive = corpus().join("zip/plain.zip");
+    let kind = JobKind::Test { archive: wire(&archive), fingerprint: None, selection: EntrySelection::All };
     let jobs: Vec<JobHandle> = (0..100)
-        .map(|id| host.start(JobSpec { id: JobId(id), ..list_spec(&archive, chain([backend("rust-zip")], vec![])) }, Listener::new().0))
+        .map(|id| host.start(JobSpec { id: JobId(id), kind: kind.clone(), ..list_spec(&archive, chain([backend("rust-zip")], vec![])) }, Listener::new().0))
         .collect();
 
     #[cfg(target_os = "linux")]

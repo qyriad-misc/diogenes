@@ -25,6 +25,7 @@ use crate::device::DeviceQuestions;
 use crate::handle::JobLine;
 use crate::in_process::{StuckThreads, run_in_process};
 use crate::journal::JobJournal;
+use crate::scheduling::JobPlace;
 use crate::shared::staging::{is_told_to_be_kept, name_staging, remove_staged, staged_places};
 use crate::worker_process::run_in_worker;
 use crate::{JobHostConfig, JobWorkerUnavailablePolicy};
@@ -88,11 +89,17 @@ pub(crate) struct JobTelling {
     /// The last that was announced (0007 D4.2).
     attempting: Option<BackendCandidate>,
     last_entry: Option<EntryPath>,
+    /// From when it begins.
+    place: Option<JobPlace>,
 }
 
 impl JobTelling {
     /// Has been told when this returns.
     pub(crate) fn tell(&mut self, event: &JobEvent) {
+        // First: whoever is told that a job is paused may start another at once.
+        if let Some(place) = &mut self.place {
+            place.hear(event);
+        }
         match event {
             JobEvent::Diagnostic(JobDiagnostic::BackendAttempting { candidate }) => self.attempting = Some(candidate.clone()),
             JobEvent::Entries(batch) => self.last_entry = batch.last().map(|record| record.metadata.path.clone()),
@@ -136,7 +143,7 @@ impl JobTelling {
 
 impl HostedJob {
     pub(crate) fn new(spec: JobSpec, observer: Arc<dyn JobObserver>, line: Arc<JobLine>) -> Self {
-        let told = JobTelling { line, observer, hosted: None, in_observer: false, attempting: None, last_entry: None };
+        let told = JobTelling { line, observer, hosted: None, in_observer: false, attempting: None, last_entry: None, place: None };
         Self { spec, told }
     }
 
@@ -173,8 +180,9 @@ impl HostedJob {
         self.told.line.end(end);
     }
 
-    /// Runs it to its end on this thread.
-    pub(crate) fn host(mut self, hosting: &JobHosting) {
+    /// Runs it to its end on this thread. `place` is given back when the end has been told.
+    pub(crate) fn host(mut self, hosting: &JobHosting, place: JobPlace) {
+        self.told.place = Some(place);
         // Looked at after a panic: nothing in `told` is ever half changed.
         let ended = catch_unwind(AssertUnwindSafe(|| host_to_its_end(&mut self.spec, hosting, &mut self.told)));
         let end = ended.unwrap_or_else(|panic| self.told.died(EXIT_AFTER_A_PANIC, panic_message(&*panic)));

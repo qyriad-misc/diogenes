@@ -1,4 +1,9 @@
-//! Which jobs run now and which wait (0008 §3 "Host scheduling").
+//! Which jobs may begin and which wait (0034).
+//!
+//! **A limit is asked when a job begins, and never when it goes on.** So nothing here holds a
+//! command back or looks at one: this module hears what the jobs that have begun are doing
+//! ([`JobPlace`]), and counts. What it hears late makes a count wrong for a moment, and all that
+//! depends on a count is when another job begins.
 //!
 //! `JobHost::start` puts the job into a channel and returns; it is this module's one
 //! thread that decides, and each job that is admitted gets a thread. So what a gesture that
@@ -6,22 +11,23 @@
 //! machine is what [`JobHostConfig`] allows at once.
 
 use std::collections::BTreeMap;
+use std::num::NonZeroU32;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use diogenes_job_engine::JobDeviceAnswer;
-use diogenes_job_model::{JobId, JobQueueReason, JobStartError, JobWireOsString, JobWirePath};
-use diogenes_job_proto::{JobEnd, JobObserver, JobSpec};
+use diogenes_job_model::{JobId, JobQueueReason, JobStartError, JobState, JobWireOsString, JobWirePath};
+use diogenes_job_proto::{JobEnd, JobEvent, JobKind, JobObserver, JobSpec};
 
-use crate::JobHandle;
+use crate::{JobClassLimits, JobHandle, JobHostConfig};
 use crate::device::{ANSWERS_WITHIN, DestinationDevice, KnownDevice, destination_of};
 use crate::handle::JobLine;
 use crate::hosting::{HostedJob, JobHosting, cancelled_before_it_began};
 
-/// How often it is looked whether a waiting job was cancelled. Nobody wakes the
-/// scheduler for that.
+/// How often it is looked whether a waiting job was cancelled, and whether one that asked
+/// has waited too long for its answer to count. Nobody wakes the scheduler for either.
 const TICK: Duration = Duration::from_millis(20);
 
 /// A host's queue, and the thread that serves it.
@@ -74,7 +80,113 @@ fn thread_name(job: JobId) -> String {
 enum SchedulerMessage {
     Arrived(Box<HostedJob>),
     DeviceFound { arrival: u64, device: KnownDevice },
-    Ended { device: Option<DestinationDevice> },
+    Activity { arrival: u64, activity: JobActivity },
+    Ended { arrival: u64 },
+}
+
+/// Which limits a job counts in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum JobClass {
+    /// Somebody is waiting to see an archive.
+    Listing,
+    Other,
+}
+
+impl JobClass {
+    fn of(kind: &JobKind) -> Self {
+        match kind {
+            JobKind::List { .. } => Self::Listing,
+            JobKind::Extract { .. } | JobKind::Add { .. } | JobKind::Delete { .. } | JobKind::Test { .. } | JobKind::ProbeBackends => Self::Other,
+        }
+    }
+
+    fn limits(self, config: &JobHostConfig) -> JobClassLimits {
+        match self {
+            Self::Listing => config.listings,
+            Self::Other => config.other_jobs,
+        }
+    }
+}
+
+/// What a job that has begun is doing, as far as it matters to others.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum JobActivity {
+    AtWork,
+    Paused,
+    AwaitingDecision { since: Instant },
+    Stalled,
+    /// A listing that has sent everything, of which nobody waits for the rest (0037 item 6).
+    ComparingHeaders,
+}
+
+impl JobActivity {
+    /// As of now.
+    fn of(state: &JobState) -> Self {
+        match state {
+            JobState::Paused { .. } => Self::Paused,
+            JobState::AwaitingDecision { .. } => Self::AwaitingDecision { since: Instant::now() },
+            JobState::Stalled { .. } => Self::Stalled,
+            // One that is told to stop is still busy with it.
+            JobState::Queued { .. } | JobState::Planning | JobState::Running | JobState::Cancelling | JobState::Committing | JobState::CleaningUp => Self::AtWork,
+        }
+    }
+}
+
+/// A job that has begun and not ended.
+#[derive(Debug)]
+struct BegunJob {
+    class: JobClass,
+    /// Where it writes, if it does.
+    device: Option<DestinationDevice>,
+    activity: JobActivity,
+}
+
+impl BegunJob {
+    /// `patience` is [`JobHostConfig::answer_expected_within`].
+    fn counts_as_at_work(&self, patience: Duration) -> bool {
+        match self.activity {
+            JobActivity::AtWork => true,
+            JobActivity::Paused | JobActivity::Stalled | JobActivity::ComparingHeaders => false,
+            JobActivity::AwaitingDecision { since } => since.elapsed() < patience,
+        }
+    }
+
+    /// As above, but a silent device is no better for a second writer.
+    fn counts_on_its_device(&self, patience: Duration) -> bool {
+        self.activity == JobActivity::Stalled || self.counts_as_at_work(patience)
+    }
+}
+
+/// What a job has while it is hosted: it tells here what it is doing, and when this is dropped it
+/// has ended, however it did.
+#[derive(Debug)]
+pub(crate) struct JobPlace {
+    scheduler: Sender<SchedulerMessage>,
+    arrival: u64,
+    has_listed_everything: bool,
+}
+
+impl JobPlace {
+    /// Everything that the job says goes by here. Neither it nor what it is told is changed.
+    pub(crate) fn hear(&mut self, event: &JobEvent) {
+        let activity = match event {
+            // Whatever state it says that it is in afterwards: it stalls, too, and goes on.
+            _ if self.has_listed_everything => return,
+            JobEvent::Listed(_) => {
+                self.has_listed_everything = true;
+                JobActivity::ComparingHeaders
+            }
+            JobEvent::StateChanged(state) => JobActivity::of(state),
+            _ => return,
+        };
+        let _ = self.scheduler.send(SchedulerMessage::Activity { arrival: self.arrival, activity });
+    }
+}
+
+impl Drop for JobPlace {
+    fn drop(&mut self) {
+        let _ = self.scheduler.send(SchedulerMessage::Ended { arrival: self.arrival });
+    }
 }
 
 /// What is known about where a waiting job will write.
@@ -104,9 +216,17 @@ struct JobScheduler {
     /// Oldest first.
     waiting: Vec<WaitingJob>,
     arrivals: u64,
-    running: u32,
-    /// How many of those that run write to each.
-    written_to: BTreeMap<DestinationDevice, u32>,
+    /// By arrival. All that is counted is counted here, when it is asked.
+    begun: BTreeMap<u64, BegunJob>,
+}
+
+/// Whether a job that waits may begin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MayBegin {
+    Yes,
+    /// Its device is about to be asked, which takes no time that anybody would notice.
+    NotKnown,
+    No(JobQueueReason),
 }
 
 impl JobScheduler {
@@ -119,8 +239,7 @@ impl JobScheduler {
                 own,
                 waiting: Vec::new(),
                 arrivals: 0,
-                running: 0,
-                written_to: BTreeMap::new(),
+                begun: BTreeMap::new(),
             };
             scheduler.run(&messages);
         };
@@ -168,17 +287,12 @@ impl JobScheduler {
                     waiting.writes_to = WritesTo::Device(device);
                 }
             }
-            SchedulerMessage::Ended { device } => {
-                self.running -= 1;
-                if let Some(device) = device
-                    && let Some(jobs) = self.written_to.get_mut(&device)
-                {
-                    *jobs -= 1;
-                    if *jobs == 0 {
-                        self.written_to.remove(&device);
-                    }
+            SchedulerMessage::Activity { arrival, activity } => {
+                if let Some(begun) = self.begun.get_mut(&arrival) {
+                    begun.activity = activity;
                 }
             }
+            SchedulerMessage::Ended { arrival } => drop(self.begun.remove(&arrival)),
         }
     }
 
@@ -203,72 +317,78 @@ impl JobScheduler {
     fn admit(&mut self) {
         let mut index = 0;
         while index < self.waiting.len() {
-            let waiting = &self.waiting[index];
-            let may_start = self.running < self.hosting.config().jobs_at_once.get()
-                && match &waiting.writes_to {
-                    WritesTo::Nothing => true,
-                    WritesTo::Unknown { .. } => false,
-                    WritesTo::Device(device) => self.is_free(device),
-                };
-            if may_start {
-                let WaitingJob { job, writes_to, .. } = self.waiting.remove(index);
-                self.run_job(job, if let WritesTo::Device(KnownDevice { device, .. }) = writes_to { Some(device) } else { None });
+            if self.may_begin(&self.waiting[index]) == MayBegin::Yes {
+                let waiting = self.waiting.remove(index);
+                self.begin(waiting);
             } else {
                 index += 1;
             }
         }
     }
 
-    fn is_free(&self, KnownDevice { device, seeks }: &KnownDevice) -> bool {
-        if *seeks == JobDeviceAnswer::No && self.hosting.config().believe_fast_devices {
-            return true;
+    /// The one place where a limit is asked. If several are in the way, the first is the one that is told
+    /// (0034 item 2).
+    fn may_begin(&self, waiting: &WaitingJob) -> MayBegin {
+        let config = self.hosting.config();
+        let class = JobClass::of(&waiting.job.spec().kind);
+        let limits = class.limits(config);
+        let of_its_class = || self.begun.values().filter(|begun| begun.class == class);
+        if is_reached(limits.at_work, of_its_class().filter(|begun| begun.counts_as_at_work(config.answer_expected_within))) {
+            return MayBegin::No(JobQueueReason::JobsAtOnce { limit: limits.at_work.get() });
         }
-        self.written_to.get(device).is_none_or(|jobs| *jobs < self.hosting.config().jobs_on_a_slow_device.get())
+        if is_reached(limits.unfinished, of_its_class()) {
+            return MayBegin::No(JobQueueReason::JobsUnfinished { limit: limits.unfinished.get() });
+        }
+        match &waiting.writes_to {
+            WritesTo::Nothing => MayBegin::Yes,
+            WritesTo::Unknown { .. } => MayBegin::NotKnown,
+            WritesTo::Device(device) if self.is_free(device) => MayBegin::Yes,
+            WritesTo::Device(_) => MayBegin::No(JobQueueReason::JobsOnDestinationDevice { limit: config.jobs_on_a_slow_device.get() }),
+        }
     }
 
-    fn run_job(&mut self, job: HostedJob, device: Option<DestinationDevice>) {
-        self.running += 1;
-        if let Some(device) = &device {
-            *self.written_to.entry(device.clone()).or_default() += 1;
+    fn is_free(&self, KnownDevice { device, seeks }: &KnownDevice) -> bool {
+        let config = self.hosting.config();
+        if *seeks == JobDeviceAnswer::No && config.believe_fast_devices {
+            return true;
         }
+        let writes_there = |begun: &&BegunJob| begun.device.as_ref() == Some(device) && begun.counts_on_its_device(config.answer_expected_within);
+        !is_reached(config.jobs_on_a_slow_device, self.begun.values().filter(writes_there))
+    }
+
+    fn begin(&mut self, WaitingJob { arrival, job, writes_to, .. }: WaitingJob) {
+        let device = if let WritesTo::Device(KnownDevice { device, .. }) = writes_to { Some(device) } else { None };
+        self.begun.insert(arrival, BegunJob { class: JobClass::of(&job.spec().kind), device, activity: JobActivity::AtWork });
+        let place = JobPlace { scheduler: self.own.clone(), arrival, has_listed_everything: false };
 
         // The job comes back out of here if there is no thread to give it to.
         let job = Arc::new(std::sync::Mutex::new(Some(job)));
         let id = lock(&job).as_ref().expect("just put in").id();
         let spawned = std::thread::Builder::new().name(thread_name(id)).spawn({
-            let (job, hosting, own, device) = (job.clone(), self.hosting.clone(), self.own.clone(), device.clone());
+            let (job, hosting) = (job.clone(), self.hosting.clone());
+            // Whatever goes wrong in there, or if there is no thread at all, `place` is dropped with it: the
+            // others are still waiting.
             move || {
-                // Also if a bug below panics: the others are still waiting.
-                let _place = PlaceAmongTheRunning { own, device };
                 let job = lock(&job).take().expect("nobody else takes it");
-                job.host(&hosting);
+                job.host(&hosting, place);
             }
         });
         if let Err(error) = spawned {
             let job = lock(&job).take().expect("its thread never was");
             without_a_thread(job, &error.to_string());
-            self.take(SchedulerMessage::Ended { device });
         }
     }
 
     /// Lets go of those that were cancelled meanwhile, and says to the others what they
     /// wait for, once for each reason.
     fn tell_those_who_wait(&mut self) {
-        let limit = self.hosting.config().jobs_at_once.get();
-        let is_full = self.running >= limit;
         for mut waiting in std::mem::take(&mut self.waiting) {
             if waiting.job.is_cancelled() {
                 waiting.job.tell_while_it_waits(&self.hosting, None);
                 waiting.job.end(cancelled_before_it_began());
                 continue;
             }
-            let reason = match &waiting.writes_to {
-                _ if is_full => Some(JobQueueReason::JobsAtOnce { limit }),
-                WritesTo::Device(_) => Some(JobQueueReason::JobsOnDestinationDevice { limit: self.hosting.config().jobs_on_a_slow_device.get() }),
-                // It is about to be asked, which takes no time that anybody would notice.
-                WritesTo::Nothing | WritesTo::Unknown { .. } => None,
-            };
-            if let Some(reason) = reason
+            if let MayBegin::No(reason) = self.may_begin(&waiting)
                 && waiting.told != Some(reason)
             {
                 waiting.job.tell_while_it_waits(&self.hosting, Some(reason));
@@ -279,21 +399,12 @@ impl JobScheduler {
     }
 }
 
+fn is_reached<'j>(limit: NonZeroU32, jobs: impl Iterator<Item = &'j BegunJob>) -> bool {
+    jobs.count() >= limit.get() as usize
+}
+
 fn lock<T>(shared: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     shared.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-/// Given back when a job has ended, however it did.
-#[derive(Debug)]
-struct PlaceAmongTheRunning {
-    own: Sender<SchedulerMessage>,
-    device: Option<DestinationDevice>,
-}
-
-impl Drop for PlaceAmongTheRunning {
-    fn drop(&mut self) {
-        let _ = self.own.send(SchedulerMessage::Ended { device: self.device.take() });
-    }
 }
 
 #[cfg(test)]
@@ -305,7 +416,6 @@ mod tests {
     use diogenes_job_proto::{JobEvent, JobKind, JobOnSupervisorLoss, JobOutcome, JobPlanOverrides, JobStagingPlan, JobTuning};
 
     use super::*;
-    use crate::JobHostConfig;
 
     #[derive(Debug)]
     struct Nobody;
@@ -326,7 +436,7 @@ mod tests {
         let run = |_: JobSpec, _: &mut dyn diogenes_job_engine::JobLink| -> JobOutcome { unreachable!("it has no journal") };
         let (own, _messages) = channel();
         let hosting = Arc::new(JobHosting::new(config, Arc::new(run), false));
-        let mut scheduler = JobScheduler { hosting, own, waiting: Vec::new(), arrivals: 0, running: 0, written_to: BTreeMap::new() };
+        let mut scheduler = JobScheduler { hosting, own, waiting: Vec::new(), arrivals: 0, begun: BTreeMap::new() };
         for id in 0..3 {
             let path = |name: &str| JobWirePath { os: JobWireOsString::from_os_str(Path::new(name).as_os_str()), access_grant: None };
             let spec = JobSpec {
@@ -347,7 +457,7 @@ mod tests {
             scheduler.take(SchedulerMessage::DeviceFound { arrival: id as u64, device });
         }
         scheduler.admit();
-        scheduler.running
+        scheduler.begun.len() as u32
     }
 
     /// 0008 §3: "at most 1 per destination device whose seek penalty is `Yes` or `Unknown`".
@@ -356,6 +466,26 @@ mod tests {
         use JobDeviceAnswer::{No, Unknown, Yes};
         assert_eq!([Yes, Unknown, No].map(|seeks| admitted(seeks, |_| ())), [1, 1, 3]);
         assert_eq!(admitted(No, |config| config.believe_fast_devices = false), 1);
-        assert_eq!(admitted(No, |config| config.jobs_at_once = 2.try_into().unwrap()), 2, "and no more than run at all");
+        assert_eq!(admitted(No, |config| config.other_jobs.at_work = 2.try_into().unwrap()), 2, "and no more than are at work at all");
+    }
+
+    const PATIENCE: Duration = Duration::from_secs(30);
+
+    /// 0034 item 3, the table: as at work, and on its device.
+    #[test]
+    fn what_stands_still_is_not_at_work_and_a_silent_device_is_taken_all_the_same() {
+        let now = Instant::now();
+        let long_ago = now.checked_sub(PATIENCE).expect("this machine has run for longer");
+        for (activity, counts) in [
+            (JobActivity::AtWork, (true, true)),
+            (JobActivity::Paused, (false, false)),
+            (JobActivity::AwaitingDecision { since: now }, (true, true)),
+            (JobActivity::AwaitingDecision { since: long_ago }, (false, false)),
+            (JobActivity::Stalled, (false, true)),
+            (JobActivity::ComparingHeaders, (false, false)),
+        ] {
+            let job = BegunJob { class: JobClass::Other, device: None, activity };
+            assert_eq!((job.counts_as_at_work(PATIENCE), job.counts_on_its_device(PATIENCE)), counts, "{activity:?}");
+        }
     }
 }

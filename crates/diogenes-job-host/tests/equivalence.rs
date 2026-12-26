@@ -44,7 +44,7 @@ use std::time::{Duration, SystemTime};
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendChoice, EntryPredicate, EntryRecord, EntryRef, EntrySelection, OwnHeaderComparisonEnd};
 use diogenes_job_engine as the_real_engine;
 use diogenes_job_engine::JobLink;
-use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
+use diogenes_job_host::{InProcessJobHost, JobClassLimits, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
 use diogenes_job_model::{
     JobAmount, JobConflictChoice, JobConflictPolicy, JobIsolation, JobIsolationReason, JobPassword, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobPromptQuestion,
     JobPromptRoute, JobPromptScope, JobQueueReason, JobState, JobTypedName, JobWireOsString,
@@ -83,7 +83,8 @@ impl BothHosts {
 
     fn with(worker: &Path, run: fn(JobSpec, &mut dyn JobLink) -> JobOutcome, at_once: NonZeroU32) -> Self {
         let folder = Folder::new();
-        let config = JobHostConfig { jobs_at_once: at_once, jobs_on_a_slow_device: at_once, ..folder.config(worker) };
+        let other_jobs = JobClassLimits { at_work: at_once, unfinished: at_once };
+        let config = JobHostConfig { other_jobs, jobs_on_a_slow_device: at_once, ..folder.config(worker) };
         Self { in_process: InProcessJobHost::running_with(run, config.clone()), worker: WorkerProcessJobHost::with(config), folder }
     }
 
@@ -259,7 +260,9 @@ impl InFront {
         }
         let ((is_here, here), (let_go, held)) = (channel(), channel());
         let nowhere = list_spec(Path::new("nowhere"), chain([], vec![]));
-        let job = host.start(JobSpec { id: diogenes_job_model::JobId(1), isolation: Some(JobIsolation::InProcess), ..nowhere }, Arc::new(HoldsUp(Mutex::new((is_here, held)))));
+        // Of the class of the jobs that wait behind it.
+        let kind = JobKind::Test { archive: wire(Path::new("nowhere")), fingerprint: None, selection: EntrySelection::All };
+        let job = host.start(JobSpec { id: diogenes_job_model::JobId(1), kind, isolation: Some(JobIsolation::InProcess), ..nowhere }, Arc::new(HoldsUp(Mutex::new((is_here, held)))));
         here.recv_timeout(LONG).unwrap();
         Self { job, let_go: Some(let_go) }
     }

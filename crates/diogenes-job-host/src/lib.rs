@@ -30,7 +30,7 @@ use std::sync::Arc;
 
 use diogenes_job_proto::{JobObserver, JobSpec};
 
-pub use config::{JobHostConfig, JobIsolationPolicy, JobWorkerLocation, JobWorkerUnavailablePolicy};
+pub use config::{JobClassLimits, JobHostConfig, JobIsolationPolicy, JobWorkerLocation, JobWorkerUnavailablePolicy};
 pub use handle::JobHandle;
 pub use in_process::InProcessJobHost;
 pub use journal::{JobSweepFinding, sweep, sweep_in_background};

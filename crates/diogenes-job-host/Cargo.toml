@@ -39,7 +39,7 @@ windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Stor
 # The tests' two workers hold their children together as the real one does, and
 # `tests/scripted/worker.rs` takes its pipes to itself as well.
 [target.'cfg(unix)'.dev-dependencies]
-rustix = { version = "1.1.7", features = ["process", "stdio"] }
+rustix = { version = "1.1.7", features = ["fs", "process", "stdio"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.101.0", features = ["Win32_Security", "Win32_System_Console", "Win32_System_JobObjects"] }

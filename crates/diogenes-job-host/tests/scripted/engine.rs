@@ -21,7 +21,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use diogenes_archive_model::{ArchiveAnomaly, BackendCandidate, BackendId};
-use diogenes_job_model::{JobCommand, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobState};
+use diogenes_job_model::{JobCommand, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobState, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobEvent, JobKind, JobOutcome, JobSpec};
 
 use super::{JobLink, the_real_engine};
@@ -33,6 +33,9 @@ pub const PASSWORD: &str = "sésame\0 öffne \u{1f980}\r\n";
 pub const ASKS: &str = "asks for a password";
 pub const DIES: &str = "dies";
 pub const OPENS_LENIENTLY: &str = "opened-leniently.zip";
+/// The real engine lists it, stalls after `Listed`, goes on, and compares headers until it is told to resume or
+/// to stop, as on a share that is slow.
+pub const COMPARES_SLOWLY: &str = "compares-slowly.zip";
 
 pub fn run(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
     let JobKind::List { archive, .. } = &spec.kind else { panic!("{spec:?}") };
@@ -40,6 +43,9 @@ pub fn run(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
     let script = Path::new(&archive).file_name().unwrap().to_str().unwrap();
     if script == OPENS_LENIENTLY {
         return the_real_engine::run_job(spec.clone(), &mut LenientLink(link));
+    }
+    if script == COMPARES_SLOWLY {
+        return the_real_engine::run_job(spec.clone(), &mut SlowLink(link));
     }
 
     link.emit(JobEvent::Diagnostic(JobDiagnostic::BackendAttempting { candidate: BackendCandidate::Backend(BackendId(script.to_owned())) }));
@@ -84,6 +90,34 @@ fn ask(link: &mut dyn JobLink) -> JobOutcome {
         }
     }
     unreachable!("somebody answers")
+}
+
+/// Passes everything on, and stands still when everything is listed.
+struct SlowLink<'l>(&'l mut dyn JobLink);
+
+impl fmt::Debug for SlowLink<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("SlowLink")
+    }
+}
+
+impl JobLink for SlowLink<'_> {
+    fn emit(&mut self, event: JobEvent) {
+        let has_everything = matches!(event, JobEvent::Listed(_));
+        self.0.emit(event);
+        if has_everything {
+            let site = JobSyscallSite { call: JobSyscall::Read, path: JobWirePath { os: JobWireOsString::from_os_str("the share".as_ref()), access_grant: None } };
+            self.0.emit(JobEvent::StateChanged(JobState::Stalled { site, stalled_for: Duration::from_secs(5) }));
+            self.0.emit(JobEvent::StateChanged(JobState::Running));
+            while !matches!(self.0.poll(), Some(JobCommand::Resume | JobCommand::Cancel)) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+    }
+
+    fn poll(&mut self) -> Option<JobCommand> {
+        self.0.poll()
+    }
 }
 
 /// Passes everything on, and says besides that an earlier candidate had called the archive

@@ -7,16 +7,30 @@ use std::time::Duration;
 
 use diogenes_job_model::{JobIsolation, JobIsolationReason};
 
-/// The limits and policies of a host (0008 §1.5, §3 "Host scheduling"; 0016 item 6).
+/// The limits and policies of a host (0008 §1.5; 0034; 0016 item 6).
+///
+/// **The limits decide whether a job may begin.** One that has begun is never made to wait for a
+/// place again: "Resume" and an answer take effect at once, even if that makes one too many for
+/// a while. While a job stands still it is not at work, so it keeps nobody else from beginning by
+/// that:
+///
+/// | The job | is at work | keeps its device | is unfinished |
+/// |---|---|---|---|
+/// | is paused | no | no | yes |
+/// | waits for an answer | for [`answer_expected_within`](Self::answer_expected_within) | as long | yes |
+/// | is stalled | no | yes: a silent device is no better for a second writer | yes |
+/// | is a listing that has everything and compares headers | no | it writes to none | yes |
+/// | does anything else | yes | yes | yes |
 ///
 /// Every field is a default with its reason, and none is a ceiling. A caller changes
 /// the ones it knows better about:
 ///
 /// ```
 /// use std::num::NonZeroU32;
-/// use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
+/// use diogenes_job_host::{JobClassLimits, JobHostConfig, WorkerProcessJobHost};
 ///
-/// let host = WorkerProcessJobHost::with(JobHostConfig { jobs_at_once: NonZeroU32::new(8).unwrap(), ..JobHostConfig::default() });
+/// let other_jobs = JobClassLimits { at_work: NonZeroU32::new(8).unwrap(), unfinished: NonZeroU32::new(16).unwrap() };
+/// let host = WorkerProcessJobHost::with(JobHostConfig { other_jobs, ..JobHostConfig::default() });
 /// ```
 #[derive(Debug, Clone)]
 pub struct JobHostConfig {
@@ -29,17 +43,25 @@ pub struct JobHostConfig {
     /// Where the worker program is.
     pub worker: JobWorkerLocation,
 
-    /// Jobs that run at the same time, whatever they do. The others wait in the order
-    /// they came, and say so.
+    /// How many jobs may list an archive. No job of another kind counts here, so to open an archive
+    /// never waits for an extraction. 4 at work, for the reason of `other_jobs`, and 32 unfinished: one that
+    /// stands still is a small process on a share that does not answer, and whoever opens many such
+    /// archives still wants to see the one on their own disk.
+    pub listings: JobClassLimits,
+
+    /// How many jobs of every other kind there may be: they extract, add, delete, test or probe. The others wait
+    /// in the order they came, and say so.
     ///
-    /// 4 (0008 §3). A job uses several threads of its own, so a few already keep a disk
+    /// 4 at work (0008 §3). A job uses several threads of its own, so a few already keep a disk
     /// and a processor busy, and each further one is a process, its memory and a share
-    /// of everybody's speed. One gesture can ask for hundreds.
-    pub jobs_at_once: NonZeroU32,
+    /// of everybody's speed. One gesture can ask for hundreds. 8 unfinished: what stands still may go on
+    /// all at once, so that is also the most that can ever be at work, and the most questions that one
+    /// gesture can put.
+    pub other_jobs: JobClassLimits,
 
     /// Jobs that write to one device at the same time, if it seeks slowly or does not
     /// say. 1 (0008 §3): two that write to one spinning disk take longer than one after
-    /// the other.
+    /// the other. It is asked when a job begins; two that somebody told to go on both do.
     ///
     /// Which devices say so, on which systems, is in `docs/research/device-facts.md`. A
     /// network share does not, and few virtual disks do.
@@ -50,6 +72,12 @@ pub struct JobHostConfig {
     /// fast: a disk behind a controller that hides what it is. Then `false`, and it is for
     /// every one.
     pub believe_fast_devices: bool,
+
+    /// How long a job that waits for an answer still counts as at work, from its last question. 30 s: somebody
+    /// may be reading, and the next question is milliseconds behind. If it is too long, another
+    /// job begins a little later. If it is too short, one begins under somebody who is comparing two
+    /// files, and both then write to one disk until one is done.
+    pub answer_expected_within: Duration,
 
     /// Threads of jobs in this process that may be stuck in a system call before another
     /// job is refused that would go where nothing answers. 4 (0008 §3): each is a thread
@@ -91,15 +119,27 @@ pub struct JobHostConfig {
     pub build_id: String,
 }
 
+/// How many jobs of one class there may be before no further one begins.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JobClassLimits {
+    /// Those at work. What it bounds is everybody's speed.
+    pub at_work: NonZeroU32,
+    /// Those that have begun and not ended, standing still or not. What it bounds is processes,
+    /// open files and what is staged.
+    pub unfinished: NonZeroU32,
+}
+
 impl Default for JobHostConfig {
     fn default() -> Self {
         Self {
             isolation: JobIsolationPolicy::here(),
             on_worker_unavailable: JobWorkerUnavailablePolicy::default(),
             worker: JobWorkerLocation::default(),
-            jobs_at_once: const { NonZeroU32::new(4).unwrap() },
+            listings: const { JobClassLimits { at_work: NonZeroU32::new(4).unwrap(), unfinished: NonZeroU32::new(32).unwrap() } },
+            other_jobs: const { JobClassLimits { at_work: NonZeroU32::new(4).unwrap(), unfinished: NonZeroU32::new(8).unwrap() } },
             jobs_on_a_slow_device: NonZeroU32::MIN,
             believe_fast_devices: true,
+            answer_expected_within: Duration::from_secs(30),
             stuck_threads_in_process: 4,
             kill_after: Duration::from_secs(2),
             hello_within: Duration::from_secs(10),
@@ -247,7 +287,10 @@ mod tests {
     #[test]
     fn the_numbers_are_the_ruling_s() {
         let config = JobHostConfig::default();
-        assert_eq!((config.jobs_at_once.get(), config.jobs_on_a_slow_device.get(), config.stuck_threads_in_process), (4, 1, 4));
+        let limits = |limits: JobClassLimits| (limits.at_work.get(), limits.unfinished.get());
+        assert_eq!((limits(config.listings), limits(config.other_jobs)), ((4, 32), (4, 8)));
+        assert_eq!((config.jobs_on_a_slow_device.get(), config.stuck_threads_in_process), (1, 4));
+        assert_eq!(config.answer_expected_within, Duration::from_secs(30));
         assert_eq!(config.kill_after, Duration::from_secs(2));
         assert_eq!(config.on_worker_unavailable, JobWorkerUnavailablePolicy::InProcessWithDiagnostic);
         assert!(config.state_directory.is_some_and(|directory| directory.is_absolute()), "this machine has a home");
