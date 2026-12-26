@@ -48,7 +48,7 @@ struct KdeAskedPrompt {
     /// What asks it, until it is answered. `None`: nobody could be asked.
     dialog: Option<KdeQtParented<qt::QFileDialog>>,
     /// The window it is asked in, which is not to be given a document meanwhile. The store does
-    /// not know it: a question that is about no document is put in the window in front.
+    /// not know it ([`KdeShell::window_for`]).
     window: Weak<KdeSceneWindow>,
 }
 
@@ -138,9 +138,11 @@ impl KdeShell {
         self.windows().into_iter().find(|window| window.page_of(document).is_some())
     }
 
-    /// The window of `document`; else the one in front.
-    fn window_for(&self, ui: KdeUiThread, document: Option<DocumentId>) -> Option<Rc<KdeSceneWindow>> {
-        document.and_then(|document| self.window_of(document)).or_else(|| self.front_window(ui))
+    /// Where a question is put: in the window of the document it is about, else in the one where
+    /// the action was invoked that asks, else in the one in front.
+    fn window_for(&self, ui: KdeUiThread, document: Option<DocumentId>, action: ActionId, invoked: &[KdeInvocation]) -> Option<Rc<KdeSceneWindow>> {
+        let of_the_gesture = || invoked.iter().rev().find(|gesture| gesture.action == action).and_then(|gesture| self.window(gesture.window));
+        document.and_then(|document| self.window_of(document)).or_else(of_the_gesture).or_else(|| self.front_window(ui))
     }
 
     pub(crate) fn planned_window(&self, scene: SceneId) -> Option<&'static KdeWindowPlan> {
@@ -211,7 +213,7 @@ impl KdeShell {
         }
     }
 
-    fn show_prompts(self: &Rc<Self>, ui: KdeUiThread, view: StoreView<'_>) {
+    fn show_prompts(self: &Rc<Self>, ui: KdeUiThread, view: StoreView<'_>, invoked: &[KdeInvocation]) {
         let gone: Vec<_> = {
             let mut asked = self.asked.borrow_mut();
             let ids: Vec<_> = asked.keys().copied().filter(|id| !view.prompts().any(|(open, _)| open == *id)).collect();
@@ -225,16 +227,16 @@ impl KdeShell {
             if self.asked.borrow().contains_key(&id) {
                 continue;
             }
-            let asked = self.ask(ui, id, question, view);
+            let asked = self.ask(ui, id, question, view, invoked);
             self.asked.borrow_mut().insert(id, asked);
         }
     }
 
-    fn ask(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId, question: &PromptQuestion, view: StoreView<'_>) -> KdeAskedPrompt {
+    fn ask(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId, question: &PromptQuestion, view: StoreView<'_>, invoked: &[KdeInvocation]) -> KdeAskedPrompt {
         let answer = match question {
             PromptQuestion::Gather { action, initial, .. } => {
                 let planned = self.plan.gathering.iter().find(|planned| planned.action == *action).map(|planned| &planned.dialog);
-                if let (Some(KdeGatheringDialog::FileDialog(plan)), Some(window)) = (planned, self.window_for(ui, view.prompt_document(prompt))) {
+                if let (Some(KdeGatheringDialog::FileDialog(plan)), Some(window)) = (planned, self.window_for(ui, view.prompt_document(prompt), *action, invoked)) {
                     match ask_for_file(ui, self, prompt, plan, initial, &window.widget) {
                         Ok(dialog) => return KdeAskedPrompt { dialog: Some(dialog), window: Rc::downgrade(&window) },
                         Err(gone) => report(format_args!("nobody could be asked for a file: {gone}")),
@@ -292,7 +294,7 @@ impl KdeShell {
         for window in took_documents {
             let _ = window.widget.bring_to_front(ui).and_then(|()| window.focus_content(ui));
         }
-        self.show_prompts(ui, view);
+        self.show_prompts(ui, view, &invoked);
 
         for request in &turn.platform_requests {
             match *request {

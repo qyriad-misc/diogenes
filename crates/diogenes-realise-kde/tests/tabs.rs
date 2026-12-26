@@ -218,11 +218,15 @@ mod linux {
         assert_eq!(windows.iter().map(|window| window.documents.clone()).collect::<Vec<_>>(), [vec![a, b], vec![c], vec![d, e], vec![]]);
         let shown = windows[1].list.clone();
 
+        // The one in front comes first, and a compositor may have put any there; then the newest.
+        // While the activation goes from one window to another Qt says of both that they are.
+        let is_active = |window: &KdeWindowAndTabs| window.widget.is_active_window(ui).unwrap();
+        let is_before = |older: &KdeWindowAndTabs, newer: &KdeWindowAndTabs| is_active(older) && !is_active(newer);
+        let expected = if is_before(&windows[0], &windows[2]) { [c, a, b, d, e] } else { [c, d, e, a, b] };
         choose(ui, &windows[1].widget, "merge_all_windows");
         settle(ui);
         let [merged, empty] = &app.windows_and_tabs()[..] else { panic!("the others have closed, but for the one without a document") };
-        // The other two are both behind the empty one, the newest first.
-        assert_eq!((merged.documents.clone(), empty.documents.len()), (vec![c, d, e, a, b], 0));
+        assert_eq!((merged.documents.clone(), empty.documents.len()), (expected.to_vec(), 0));
         assert_eq!(merged.current, Some(c), "what was shown there still is");
         assert!(Rc::ptr_eq(merged.list.as_ref().unwrap(), shown.as_ref().unwrap()));
         assert!(closed(&store).is_empty());
@@ -230,12 +234,15 @@ mod linux {
         // An empty window can take them too, and its page gives way.
         open_from_outside(ui, &store, &["/f.zip"]);
         choose(ui, &app.windows()[0], "new_window");
-        let empty = app.windows().pop().unwrap();
-        choose(ui, &empty, "merge_all_windows");
+        let windows = app.windows_and_tabs();
+        let mut taken = [windows[1].documents.clone(), windows[0].documents.clone()];
+        if is_before(&windows[0], &windows[1]) {
+            taken.reverse();
+        }
+        choose(ui, &windows[2].widget, "merge_all_windows");
         settle(ui);
         let window = the_only_window(&app);
-        let f = documents(&store)[5];
-        assert_eq!((window.documents.clone(), window.tabs.tab_count(ui).unwrap()), (vec![f, c, d, e, a, b], 6));
+        assert_eq!((window.documents.clone(), window.tabs.tab_count(ui).unwrap()), (taken.concat(), 6));
         assert!(!action(ui, &window.widget, "merge_all_windows").is_enabled(ui).unwrap());
         ExitCode::SUCCESS
     }
