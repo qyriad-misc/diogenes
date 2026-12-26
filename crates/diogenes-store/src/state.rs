@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use diogenes_ui_model::{
-    ActionEffect, ActionId, AppDefinition, CollectionId, ObservableScope, ObservableSource, OperationId, Platform, QuestionId, SettingDeclaration, SettingId,
+    ActionEffect, ActionId, AppDefinition, CollectionId, ObservableScope, ObservableSource, OperationId, Platform, QuestionId,
 };
 
 use crate::answering::{AskedItem, Audience, IntentOutcome, ParkedReplies, answer_lost, is_a_gesture};
@@ -19,11 +19,12 @@ use crate::job::{JobControl, JobId};
 use crate::job_flow::{EndedJobs, JobHasEnded, JobRecord, JobsStarted, QuitProgress, refused_while_quitting};
 use crate::observable::{initial_values, position_of};
 use crate::prompt::OpenPrompts;
+use crate::setting::SettingStates;
 use crate::{
     ActionContext, ChangeSet, CollectionTransition, DocumentListing, DocumentOpening, OpenRequestNumber, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, Intent, Message, ObservableWriter,
     NoticeAnswer, OpenDispositionPolicy, OperationCompletion, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationRefusal,
-    PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance,
+    OpenDispositionSetting, PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance, SettingChange, SettingTarget, SettingValue, SettingsWrite,
     SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreJobEnding, StoreNotice, StorePlatformRequest, StoreRefusalReport, StoreRefusedThing, StoreTuning, StoreUpdateScope, StoreView,
     StoredCellValue,
 };
@@ -47,10 +48,16 @@ pub struct StoreState {
     /// Which of the four this process is (0017 item 5).
     pub(crate) platform: Platform,
     pub(crate) instance: StoreInstanceNonce,
-    pub(crate) open_policy: OpenDispositionPolicy,
+    open_policy: OpenDispositionPolicy,
+    /// What the person has set wins over `open_policy`, whose caller has then said nothing.
+    open_policy_setting: Option<OpenDispositionSetting>,
+    pub(crate) settings: SettingStates,
     /// Boxed, because one is most of a kilobyte, and a map moves its values when others come
     /// and go: with five hundred that was a third of what closing them cost.
     pub(crate) documents: BTreeMap<DocumentId, Box<DocumentState>>,
+    /// Those that have been opened in this `update`, and of which nobody has said yet how their rows
+    /// are arranged.
+    pub(crate) not_arranged: Vec<DocumentId>,
     /// Where each of `documents` is; the same as their `location`s.
     pub(crate) locations: OpenLocations,
     pub(crate) jobs: BTreeMap<JobId, JobRecord>,
@@ -87,6 +94,8 @@ pub(crate) struct TurnOutbox {
     pub publish: BTreeSet<DocumentId>,
     /// What people are to be told of, one for each gesture.
     pub refusals: Vec<StoreRefusalReport>,
+    /// For the storage, which is handed them right after the `update`.
+    pub settings_writes: Vec<SettingsWrite>,
     /// Given only once `publish` has been seen to: whoever is told that
     /// something was done must find it done, on their own thread too.
     pub answers: Vec<(ReplySlot, Result<OperationCompletion, OperationRefusal>)>,
@@ -133,7 +142,10 @@ impl StoreState {
             platform,
             instance,
             open_policy: OpenDispositionPolicy::STANDARD,
+            open_policy_setting: None,
+            settings: SettingStates::new(definition, platform),
             documents: BTreeMap::new(),
+            not_arranged: Vec::new(),
             locations: OpenLocations::default(),
             jobs: BTreeMap::new(),
             ended_jobs: EndedJobs::default(),
@@ -155,7 +167,24 @@ impl StoreState {
     /// who knows better than [`OpenDispositionPolicy::STANDARD`] (0013).
     #[must_use]
     pub fn with_open_disposition_policy(self, policy: OpenDispositionPolicy) -> Self {
-        Self { open_policy: policy, ..self }
+        Self { open_policy: policy, open_policy_setting: None, ..self }
+    }
+
+    /// The same, but as the person has set it.
+    ///
+    /// # Panics
+    ///
+    /// If the setting is not declared as a choice, or one of its choices means nothing in `setting`.
+    /// Both are mistakes in the app's own code.
+    #[must_use]
+    pub fn with_open_disposition_setting(self, setting: OpenDispositionSetting) -> Self {
+        setting.assert_covers(self.definition);
+        Self { open_policy_setting: Some(setting), ..self }
+    }
+
+    /// What "open this" means now.
+    pub(crate) fn open_disposition_policy(&self) -> OpenDispositionPolicy {
+        self.open_policy_setting.map_or(self.open_policy, |setting| setting.policy(self.view()))
     }
 
     /// Everything that can be read.
@@ -196,6 +225,7 @@ impl StoreState {
         self.locations.add(location.clone(), id);
         let state = DocumentState { location, opening, reach: None, collections, archive: Default::default(), observables, jobs: BTreeSet::new() };
         self.documents.insert(id, Box::new(state));
+        self.not_arranged.push(id);
         self.outbox.publish.insert(id);
         id
     }
@@ -218,6 +248,7 @@ impl StoreState {
         match input {
             StoreInput::Intent(intent) | StoreInput::Remote { intent, .. } => is_a_gesture(intent),
             StoreInput::Message(Message::JobEnded { job, .. }) => self.jobs.get(job).is_some_and(|record| record.begun.follows_from_a_gesture),
+            StoreInput::Message(Message::SettingsKept { write, .. }) => self.settings.asked(*write).is_some_and(|asked| asked.is_a_gesture),
             StoreInput::Message(_) => false,
         }
     }
@@ -228,6 +259,7 @@ impl StoreState {
     fn made_in(&self, input: &StoreInput) -> Option<DocumentId> {
         match input {
             StoreInput::Message(Message::JobEnded { job, .. }) => self.jobs.get(job)?.begun.made_in,
+            StoreInput::Message(Message::SettingsKept { write, .. }) => self.settings.asked(*write)?.beside,
             StoreInput::Intent(Intent::OperationRequested { document, .. }) | StoreInput::Remote { intent: Intent::OperationRequested { document, .. }, .. } => *document,
             // A question of the app's own, which no invocation waits for.
             StoreInput::Intent(Intent::PromptAnswered { prompt, .. }) | StoreInput::Remote { intent: Intent::PromptAnswered { prompt, .. }, .. } => {
@@ -312,6 +344,7 @@ impl StoreState {
             collection,
             epoch: state.epoch,
             sort: state.sort,
+            arrangement: state.arrangement,
             filter: state.filter.clone(),
             from: std::sync::Arc::clone(&state.snapshot),
             selection: state.selection.clone(),
@@ -332,7 +365,7 @@ impl StoreState {
 
     /// Asks for the collection as it is now wanted. The old snapshot goes on
     /// answering until the new one is there (0003 D7.2).
-    fn present_anew(&mut self, document: DocumentId, collection: CollectionId, effects: &mut Vec<Effect>) {
+    pub(crate) fn present_anew(&mut self, document: DocumentId, collection: CollectionId, effects: &mut Vec<Effect>) {
         let epoch = DerivationEpoch(count(&mut self.counters.epoch));
         let Some(state) = self.documents.get_mut(&document).and_then(|document| document.collections.get_mut(&collection)) else { return };
         state.expects(epoch);
@@ -380,12 +413,6 @@ impl StoreState {
         self.outbox.publish.insert(document);
         Ok(())
     }
-
-    pub(crate) fn setting(&self, id: SettingId) -> Option<&'static SettingDeclaration> {
-        let settings = &self.definition.settings;
-        let on_pages = settings.pages.iter().flat_map(|page| page.groups).flat_map(|group| group.settings);
-        on_pages.chain(settings.without_page).find(|declared| declared.id == id)
-    }
 }
 
 /// Changes the state as one input says, and answers with what must be done
@@ -425,6 +452,7 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
     flow.dismiss_what_was_asked_of_nobody();
     let took_the_place = flow.give_up_a_failed_document();
     flow.quit_if_nothing_is_left();
+    flow.arrange_documents();
     // One gesture is one `update`, so whatever it asked for is told together.
     let refused = std::mem::take(&mut flow.refused);
     if !refused.is_empty() {
@@ -554,6 +582,7 @@ impl Flow<'_> {
             }
             Intent::JobQuestionSetAside { prompt } => self.store.set_job_question_aside(prompt)?,
             Intent::JobQuestionsBroughtBack { job } => self.store.bring_job_questions_back(job),
+            Intent::SettingsChangeRequested { changes, by: _ } => return Ok(self.change_settings(changes)),
         }
         Ok(IntentOutcome::Completed)
     }
@@ -613,6 +642,8 @@ impl Flow<'_> {
                     state.reach = Some(reach);
                 }
             }
+            Message::SettingsKept { write, outcomes } => self.settings_kept(write, outcomes)?,
+            Message::SettingsObserved { observed } => self.settings_observed(observed),
         }
         Ok(())
     }
@@ -705,8 +736,11 @@ impl Flow<'_> {
                 }
                 Ok(IntentOutcome::Completed)
             }
-            // The store holds no settings yet, so there is none that can be changed.
-            ActionEffect::TogglesSetting(_) => Err(StoreDiagnostic::ActionNotEnabled { action }),
+            // In the store it is the same change as a page's (0045 section 6).
+            ActionEffect::TogglesSetting(setting) => {
+                let to = SettingTarget::Value(SettingValue::Flag(!self.store.view().setting(setting)));
+                Ok(self.change_settings(vec![SettingChange { setting: setting.id(), to }]))
+            }
             // What a window, a panel or a standard role does is the toolkit's,
             // and which it is stands in the plan (0017 item 4).
             ActionEffect::Presents(_) | ActionEffect::RoleDefined => {

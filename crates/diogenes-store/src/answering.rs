@@ -13,7 +13,7 @@ use crate::job::JobId;
 use crate::state::Flow;
 use crate::{
     AwaitedJob, DocumentId, DocumentLocation, Intent, NoticeAnswer, OpenedDocument, OperationCall, OperationCompletion, OperationItemCompletion, OperationItemEnd,
-    OperationItemOutcome, OperationItemStep, OperationOutcome, OperationRefusal, OperationRefusalReason, RefusalHearer, ReplySlot, StoreDiagnostic,
+    OperationItemOutcome, OperationItemStep, OperationOutcome, OperationRefusal, OperationRefusalReason, RefusalHearer, ReplySlot, SettingsWriteNumber, StoreDiagnostic,
     StoreJobEnding, StoreRefusedThing, StoreState,
 };
 
@@ -22,6 +22,8 @@ use crate::{
 pub(crate) enum IntentOutcome {
     Completed,
     AwaitsJob(JobId),
+    /// Settings are in force, and are being remembered. The storage's answer is the caller's.
+    AwaitsSettings(SettingsWriteNumber),
     ForEach(Vec<AskedItem>),
     Refused(OperationRefusal),
 }
@@ -48,6 +50,7 @@ pub(crate) fn is_a_gesture(intent: &Intent) -> bool {
         Intent::OpenRequested { origin, .. } | Intent::OperationRequested { origin, .. } => origin.is_a_gesture(),
         // Only one that nobody attends is ever refused.
         Intent::QuitRequested { .. } => false,
+        Intent::SettingsChangeRequested { by, .. } => by.is_a_gesture(),
         Intent::ActionInvoked { .. }
         | Intent::PromptAnswered { .. }
         | Intent::SortRequested { .. }
@@ -247,6 +250,12 @@ impl Flow<'_> {
                     Err(refusal)
                 }
             },
+            Ok(IntentOutcome::AwaitsSettings(write)) => {
+                if let Some(reply) = reply {
+                    self.store.settings.wait_for(write, reply);
+                }
+                return;
+            }
             Ok(IntentOutcome::ForEach(items)) => {
                 let mut awaited = Vec::with_capacity(items.len());
                 let mut so_far = Vec::with_capacity(items.len());

@@ -9,8 +9,8 @@ use std::sync::Arc;
 use diogenes_ui_model::SortDirection;
 
 use super::{
-    ChildOrder, CollectionChange, CollectionSnapshot, DerivationBasis, DerivationEpoch, DerivedSnapshot, EntryId, EntryTable, FilterSpec,
-    SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
+    ChildOrder, CollectionArrangement, CollectionChange, CollectionSnapshot, DerivationBasis, DerivationEpoch, DerivedSnapshot, EntryId, EntryRowKind, EntryTable, FilterSpec,
+    NameOrder, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
 };
 use crate::CellValue;
 
@@ -24,7 +24,7 @@ pub(crate) type IsOvertaken<'a> = &'a dyn Fn() -> bool;
 /// Makes the snapshots of one collection, each from the one before.
 #[derive(Debug)]
 pub(crate) struct CollectionPresenter {
-    names: NameOrder,
+    names: ChildrenByName,
     /// The last one made, and what it was an answer to. The store may not have it
     /// yet.
     last: Option<(DerivationEpoch, Arc<CollectionSnapshot>)>,
@@ -42,7 +42,7 @@ pub(crate) struct Presented {
 
 impl CollectionPresenter {
     pub fn new(collation: Arc<dyn TextCollation>) -> Self {
-        Self { names: NameOrder::new(collation), last: None }
+        Self { names: ChildrenByName::new(collation), last: None }
     }
 
     /// The table as `basis` wants it. O(n), on a worker.
@@ -60,12 +60,12 @@ impl CollectionPresenter {
         self.names.extend(table, is_overtaken)?;
 
         let continues = table.continues(from.table());
-        let is_new_order = basis.sort != *from.sort();
+        let is_new_order = basis.sort != *from.sort() || basis.arrangement != from.arrangement();
         let shown_first = is_new_order && continues && from.table().entry_count() > 0;
         let table = if shown_first { Arc::clone(from.table()) } else { Arc::new(table.clone()) };
 
-        let children = self.names.sorted(&table, basis.sort, is_overtaken)?;
-        let to = CollectionSnapshot::build(SnapshotGeneration::next_derived(), table, basis.sort, FilterSpec::default(), &children);
+        let children = self.names.sorted(&table, basis.sort, basis.arrangement, is_overtaken)?;
+        let to = CollectionSnapshot::build(SnapshotGeneration::next_derived(), table, basis.sort, FilterSpec::default(), basis.arrangement, &children);
         drop(children);
         if is_overtaken() {
             return Err(Overtaken);
@@ -119,7 +119,7 @@ fn splices(from: &CollectionSnapshot, to: &CollectionSnapshot) -> Vec<Splice> {
 /// what is there already need not be sorted again, and every other order is this
 /// one, sorted again by something else.
 #[derive(Debug)]
-struct NameOrder {
+struct ChildrenByName {
     collation: Arc<dyn TextCollation>,
     /// How far it has got, as a table of no more than it covers.
     covers: Option<EntryTable>,
@@ -131,7 +131,7 @@ struct NameOrder {
 /// How many steps go by between two looks at whether it is still wanted.
 const STEPS_BETWEEN_LOOKS: usize = 8192;
 
-impl NameOrder {
+impl ChildrenByName {
     fn new(collation: Arc<dyn TextCollation>) -> Self {
         Self { collation, covers: None, children: ChildOrder::new(), unsorted: BTreeSet::new() }
     }
@@ -168,7 +168,8 @@ impl NameOrder {
     }
 
     /// The children of every parent of `table`, which this covers, in this order.
-    fn sorted(&self, table: &EntryTable, sort: SortSpec, is_overtaken: IsOvertaken<'_>) -> Result<ChildOrder, Overtaken> {
+    fn sorted(&self, table: &EntryTable, sort: SortSpec, arrangement: CollectionArrangement, is_overtaken: IsOvertaken<'_>) -> Result<ChildOrder, Overtaken> {
+        let CollectionArrangement { folders_first, names: NameOrder::Portable } = arrangement;
         let mut sorted = ChildOrder::new();
         for (parent, by_name) in &self.children {
             if is_overtaken() {
@@ -184,6 +185,11 @@ impl NameOrder {
                 }
             } else {
                 sort_by_value(&mut children, table, sort, &*self.collation, is_overtaken)?;
+            }
+            if folders_first {
+                let (mut folders, others): (Vec<_>, Vec<_>) = children.into_iter().partition(|entry| table.kind(*entry) == EntryRowKind::Directory);
+                folders.extend(others);
+                children = folders;
             }
             sorted.insert(*parent, children);
         }
@@ -304,6 +310,7 @@ mod tests {
                 epoch: DerivationEpoch(epoch),
                 sort: SortSpec { column: COLUMN_NAME, direction },
                 filter: FilterSpec::default(),
+                arrangement: CollectionArrangement::default(),
                 selection: CollectionSelection::none_of(from),
                 from: Arc::clone(from),
             }
@@ -314,6 +321,7 @@ mod tests {
             Arc::new(listing.table().clone()),
             SortSpec { column: COLUMN_NAME, direction: up },
             FilterSpec::default(),
+            CollectionArrangement::default(),
             &ChildOrder::new(),
         ));
 

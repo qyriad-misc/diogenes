@@ -17,7 +17,7 @@ use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
 use diogenes_store::job::{JobId, JobPromptRoute, JobTimestamp};
 use diogenes_store::testing::{
     job_has_listed,
-    ACTION_RESET_NAME, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingSink, SYNTHETIC_APP,
+    ACTION_FOLDERS_FIRST, ACTION_RESET_NAME, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingSink, SETTING_FOLDERS_FIRST, SYNTHETIC_APP,
     entry_record, entry_records,
 };
 use diogenes_store::{
@@ -75,9 +75,9 @@ impl Window {
         // store that has opened one document.
         let first = common::Bench::new(RecordingApplication::default()).open("/a.zip");
         let again = common::list_job(Some(first), JobPromptRoute::Interactive);
-        let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: [again].into(), ..Default::default() };
+        let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: [again].into(), folders_first: Some(SETTING_FOLDERS_FIRST), ..Default::default() };
         let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE), application };
-        let store = StoreHandle::new(Store::new(state, Box::new(executor.clone()), inbox, tuning));
+        let store = StoreHandle::new(Store::new(state, Box::new(executor.clone()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), inbox, tuning));
         store.dispatch(common::open("/a.zip", RequestOrigin::FileManager));
         let document = store.with(|store| store.view().document_at(&file("/a.zip"))).unwrap();
         Self { store, executor, document, sink: RecordingSink::default() }
@@ -301,6 +301,52 @@ fn a_column_nobody_fills_is_noticed_at_once() {
 fn a_column_filled_with_something_else_is_noticed_at_once() {
     let wrong = |(column, fact)| (column, if column == COLUMN_SIZE { EntryFact::Modified } else { fact });
     Window::new(EntryPresentation::new(FACTS.into_iter().map(wrong)), Duration::ZERO);
+}
+
+// ---- folders first (0045 section 6) -------------------------------------------------------
+
+#[test]
+fn folders_come_first_whichever_way_it_is_sorted_and_the_rows_that_were_shown_are_only_moved() {
+    let flip = Intent::ActionInvoked { action: ACTION_FOLDERS_FIRST, context: ActionContext::default() };
+    let folders_first = |_: StoreView<'_>, shown: &CollectionSnapshot| shown.arrangement().folders_first;
+    let mut window = Window::new(in_folders(), Duration::ZERO);
+    window.list(records(&["a.txt", "b/z", "b/c/", "c.txt", "d/"]));
+    assert_eq!(tree(&window.shown(), None), "a.txt b[c[] z] c.txt d[]");
+    window.select(None, 0..2);
+    let before = window.selected();
+
+    window.store.dispatch(flip.clone());
+    window.until("the folders first", folders_first);
+    assert_eq!(tree(&window.shown(), None), "b[c[] z] d[] a.txt c.txt", "in every folder");
+    assert_eq!((window.transitions().last().unwrap().change.clone(), window.selected()), (CollectionChange::Permuted, before));
+
+    window.sort(COLUMN_NAME, SortDirection::Descending);
+    assert_eq!(tree(&window.shown(), None), "d[] b[c[] z] c.txt a.txt", "at the top of a list that is turned around, too");
+    window.sort(COLUMN_SIZE, SortDirection::Descending);
+    assert_eq!(tree(&window.shown(), None).split(' ').next(), Some("b[c[]"), "of which nothing is known, and which would else be last");
+
+    window.store.dispatch(flip);
+    window.until("the folders where their names are", |view, shown| !folders_first(view, shown));
+    window.sort(COLUMN_NAME, SortDirection::Ascending);
+    assert_eq!(tree(&window.shown(), None), "a.txt b[c[] z] c.txt d[]");
+}
+
+/// What arrives while it changes, and what is read into a document that opens afterwards.
+#[test]
+fn a_listing_goes_on_with_its_folders_first() {
+    let mut window = Window::new(in_folders(), Duration::ZERO);
+    window.store.dispatch(Intent::ActionInvoked { action: ACTION_FOLDERS_FIRST, context: ActionContext::default() });
+    window.list(records(&["m.txt", "n/"]));
+    window.list(vec![entry_record(2, "a.txt"), entry_record(3, "z/"), entry_record(4, "o/p")]);
+    assert_eq!(tree(&window.shown(), None), "n[] o[p] z[] a.txt m.txt");
+    for transition in window.transitions() {
+        assert_ne!(transition.change, CollectionChange::Rebuilt);
+    }
+    // Where they lie side by side, a folder's own row goes before the files too.
+    let mut window = Window::new(EntryPresentation::new(FACTS), Duration::ZERO);
+    window.store.dispatch(Intent::ActionInvoked { action: ACTION_FOLDERS_FIRST, context: ActionContext::default() });
+    window.list(records(&["a/x", "a/", "z/", "b.txt"]));
+    assert_eq!(tree(&window.shown(), None), "a z a/x b.txt");
 }
 
 // ---- transitions -----------------------------------------------------------------------

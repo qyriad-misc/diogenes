@@ -227,6 +227,10 @@ fn a_question_of_the_apps_is_not_put_to_a_script_either() {
             self.0.push((scope.ask(QUESTION_KEEP, diogenes_store::PhraseArguments::NONE, None), None));
             diogenes_store::testing::answer_of_nothing_more(notice)
         }
+        fn arrangement(&self, _: diogenes_store::DocumentId, _: diogenes_ui_model::CollectionId, _: diogenes_store::StoreView<'_>) -> diogenes_store::CollectionArrangement {
+            Default::default()
+        }
+
         fn derive_observables(&self, _: &mut diogenes_store::ObservableWriter<'_>) {}
     }
 

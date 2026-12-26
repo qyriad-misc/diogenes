@@ -250,6 +250,10 @@ impl StoreApplication for Answering {
     fn notice(&mut self, notice: StoreNotice<'_>, _: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
         answer_of_nothing_more(notice)
     }
+    fn arrangement(&self, _: diogenes_store::DocumentId, _: diogenes_ui_model::CollectionId, _: StoreView<'_>) -> diogenes_store::CollectionArrangement {
+        Default::default()
+    }
+
     fn derive_observables(&self, _: &mut ObservableWriter<'_>) {}
 }
 

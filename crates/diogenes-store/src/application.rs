@@ -12,8 +12,8 @@ use diogenes_archive_model::{
 };
 use diogenes_job_proto::JobEnd;
 use diogenes_ui_model::{
-    ActionAvailability, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, ParamDeclaration, ParamId, Platform,
-    QuestionId,
+    ActionAvailability, ActionEffect, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, ParamDeclaration, ParamId, Platform,
+    QuestionId, Setting, SettingId,
 };
 
 use crate::collection::CollectionState;
@@ -22,9 +22,9 @@ use crate::job_flow::JobBegun;
 use crate::observable::{ObservableBits, position_of};
 use crate::prompt::{OpenPrompt, ParamValueInShort};
 use crate::{
-    ChangeSet, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentOpening, DocumentReach, Effect, EntryId,
+    ChangeSet, CollectionArrangement, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentOpening, DocumentReach, Effect, EntryId,
     FilterSpec, ObservableValue, OpenRequestNumber, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenResolution, OpenedDocument, ParamSecret,
-    ParamValue, PhraseArguments, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, SelectionRef, SelectionSummary, SortSpec,
+    ParamValue, PhraseArguments, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, SelectionRef, SelectionSummary, SettingHandleValue, SettingRefusalReason, SettingState, SettingValue, SortSpec,
     StoreDiagnostic, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState, StoredCellValue,
 };
 
@@ -37,8 +37,8 @@ use crate::{
 /// Called only from inside [`update`](crate::update), on the store's thread,
 /// inside its budget. The rules of `update` are the rules here: no I/O, no
 /// toolkit, no threads, no clock. In one `update` there are any number of
-/// `compute_param`, at most one `perform`, any number of `notice`, and exactly
-/// one `derive_observables`, last.
+/// `compute_param`, at most one `perform`, any number of `notice` and of `arrangement`, and
+/// exactly one `derive_observables`, last.
 ///
 /// `Send` keeps a door open: moving the writer off the UI thread (0003 "Revisit
 /// if"). No method has a default body, so that an app says what it does with
@@ -69,6 +69,15 @@ pub trait StoreApplication: Any + Debug + Send {
     /// request on: what it refuses then reaches whoever it concerns, and need not be kept or shown
     /// by the app (0030).
     fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) -> NoticeAnswer;
+
+    /// How the rows of a collection compare, whatever column it is sorted by (0045 section 6): what
+    /// the person has set for all documents, as a rule. Pure, so read settings here and nothing that
+    /// changes otherwise.
+    ///
+    /// Called when a document has opened, and for every open document after a setting has changed.
+    /// Where the answer is another than it was, its rows are derived anew, and the old ones stay
+    /// until those come.
+    fn arrangement(&self, document: DocumentId, collection: CollectionId, view: StoreView<'_>) -> CollectionArrangement;
 
     /// Restates every observable the app derives, from current state: its own with
     /// [`set`](ObservableWriter::set), and each open document's in
@@ -366,8 +375,17 @@ pub enum OperationRefusalReason {
     /// The app's state does not allow it.
     NotNow,
     /// It is not known what was done: the app went away, or made a mistake, after it had begun. The
-    /// one exception to "nothing was done" (0029 item 4.5).
+    /// first exception to "nothing was done" (0029 item 4.5).
     AnswerLost,
+    /// A setting was not changed. Or it was, and could not be saved, which is the second exception:
+    /// [`NotKept`](SettingRefusalReason::NotKept) (0045 section 2, rule 4). The refusal's
+    /// `operation` is empty.
+    Setting {
+        /// Which.
+        setting: SettingId,
+        /// Why.
+        because: SettingRefusalReason,
+    },
 }
 
 /// What `compute_param` is asked (0011 D3).
@@ -563,16 +581,48 @@ impl<'a> StoreView<'a> {
 
     /// Can this action be used here? The one answer, for the store's own check and for a
     /// realiser that shows it. `document` is as in [`get`](Self::get); an action that is
-    /// [`InADocument`](ActionAvailability::InADocument) wants one that is open. `false`
+    /// [`InADocument`](ActionAvailability::InADocument) wants one that is open, and one that flips a
+    /// setting wants one that can be changed. `false`
     /// too for an action that is not declared or not offered on this platform.
     pub fn is_available(&self, action: ActionId, document: Option<DocumentId>) -> bool {
         let Some(declared) = self.state.definition.actions.iter().find(|declared| declared.id == action) else { return false };
         declared.offered_on.contains(self.state.platform)
+            && match declared.effect {
+                ActionEffect::TogglesSetting(setting) => self.setting_state(setting.id()).is_some_and(SettingState::can_be_changed),
+                _ => true,
+            }
             && match declared.enabled {
                 ActionAvailability::Always => true,
                 ActionAvailability::InADocument => document.is_some_and(|document| self.state.documents.contains_key(&document)),
                 ActionAvailability::When(enabled) => self.get(enabled, document),
             }
+    }
+
+    /// What a setting is now: in force, whether or not the storage has it yet (0045). One that is
+    /// declared and not offered on this platform is what it is declared to be.
+    ///
+    /// # Panics
+    ///
+    /// As [`get`](Self::get), and for the same reason: if the definition does not declare the
+    /// setting, or declares it to be of another type than the handle says.
+    pub fn setting<T: SettingHandleValue>(&self, key: Setting<T>) -> T {
+        let declared = self.state.definition.settings.find(key.id()).unwrap_or_else(|| panic!("{key:?} is not declared; add it to `AppDefinition::settings`"));
+        let value = match self.setting_state(key.id()) {
+            Some(state) => T::from_setting(state.in_force()),
+            None => T::from_setting(&SettingValue::of_constant(declared.default)),
+        };
+        value.unwrap_or_else(|| panic!("{key:?} was read, and the setting `{}` is declared {:?}", key.id().0, declared.value))
+    }
+
+    /// Everything there is to know of a setting: what is in force, whether that is remembered, and
+    /// whether it can be changed. `None`: there is no such setting here.
+    pub fn setting_state(&self, id: SettingId) -> Option<&'a SettingState> {
+        self.state.settings.get(id)
+    }
+
+    /// The same of every setting that exists here, in the order declared.
+    pub fn setting_states(&self) -> impl Iterator<Item = &'a SettingState> + use<'a> {
+        self.state.settings.iter()
     }
 
     /// The open documents, oldest first.
@@ -903,7 +953,7 @@ impl StoreUpdateScope<'_> {
     /// when the input has been served (0021 item 3.4).
     pub fn open_document(&mut self, location: DocumentLocation, origin: OperationOrigin, asked: Option<OpenDisposition>) -> OpenResolution {
         let open = self.view().document_at(&location);
-        let choice = self.state.open_policy.choose(OpenDispositionCase { origin, asked, already_open: open.is_some() });
+        let choice = self.state.open_disposition_policy().choose(OpenDispositionCase { origin, asked, already_open: open.is_some() });
         if choice.because == OpenDispositionBecause::NobodyToAsk {
             self.state.diagnostics.write(StoreDiagnostic::NobodyToAsk { location: location.clone() });
         }

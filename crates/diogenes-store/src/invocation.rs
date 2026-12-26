@@ -9,7 +9,7 @@
 
 use diogenes_ui_model::{
     ActionId, OperationDeclaration, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault,
-    ParamId, ParamType, Platform,
+    ParamId, ParamType, Platform, Setting, SettingId,
 };
 
 use crate::answering::IntentOutcome;
@@ -18,7 +18,7 @@ use crate::prompt::{OpenPrompt, ParamValueInShort};
 use crate::state::Flow;
 use crate::{
     ActionContext, ComputedParamRequest, DocumentId, JobWorkEntries, OperationArguments, OperationCall, OperationOrigin, OperationOutcome,
-    OperationRefusal, OperationRefusalReason, ParamValue, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionSummary,
+    OperationRefusal, OperationRefusalReason, ParamValue, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionSummary, SettingValue,
     StoreDiagnostic, StoreUpdateScope,
 };
 
@@ -268,14 +268,23 @@ impl Flow<'_> {
                 return Err(bad_argument(operation, param.id, format!("Its parameter `{}` is required and was not given.", param.id.0)));
             }
             ParamDefault::Fixed(constant) => constant,
-            // Nothing can set a setting before roadmap package M3.B, so what it
-            // is declared to be is what it is. That package reads the value here
-            // instead (0017 item 7).
-            ParamDefault::FromSetting(setting) => {
-                self.store.setting(setting).map_or(ParamConstant::NoDirectoryChosen, |declared| declared.default)
-            }
+            ParamDefault::FromSetting(setting) => return self.set_value(operation, param, setting).map(Some),
         };
         self.constant(operation, param, constant).map(Some)
+    }
+
+    /// What the setting is now that the parameter is taken from. An invocation that waits for an
+    /// answer keeps what it was given, and so does a job (0045 section 6).
+    fn set_value(&self, operation: OperationId, param: &ParamDeclaration, setting: SettingId) -> Result<ParamValue, OperationRefusal> {
+        let constant = match self.store.view().setting(Setting::<SettingValue>::new(setting)) {
+            SettingValue::Directory(Some(folder)) => return self.if_it_fits(operation, param, ParamValue::Directory(folder)),
+            SettingValue::Text(text) => return self.if_it_fits(operation, param, ParamValue::Text(text)),
+            SettingValue::Directory(None) => ParamConstant::NoDirectoryChosen,
+            SettingValue::Flag(flag) => ParamConstant::Flag(flag),
+            SettingValue::Choice(choice) => ParamConstant::Choice(choice),
+            SettingValue::Number(number) => ParamConstant::Number(number),
+        };
+        self.constant(operation, param, constant)
     }
 
     fn constant(&self, operation: OperationId, param: &ParamDeclaration, constant: ParamConstant) -> Result<ParamValue, OperationRefusal> {
@@ -289,10 +298,15 @@ impl Flow<'_> {
                 return Err(bad_argument(operation, param.id, message));
             }
         };
+        self.if_it_fits(operation, param, value)
+    }
+
+    fn if_it_fits(&self, operation: OperationId, param: &ParamDeclaration, value: ParamValue) -> Result<ParamValue, OperationRefusal> {
         if value.fits(param.value) {
             Ok(value)
         } else {
-            let message = format!("The definition gives its parameter `{}` {value:?}, and it takes {:?}. Correct the definition.", param.id.0, param.value);
+            let value = ParamValueInShort(&value);
+            let message = format!("The definition gives its parameter `{}` {value}, and it takes {:?}. Correct the definition.", param.id.0, param.value);
             Err(bad_argument(operation, param.id, message))
         }
     }

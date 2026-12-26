@@ -8,7 +8,7 @@ use archiver_definition::ARCHIVER;
 use archiver_definition::ids::{COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE};
 use diogenes_job_host::JobHost;
 use diogenes_store::{
-    AppState, DerivationWorkers, EntryFact, EntryPresentation, OpenDispositionPolicy, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DerivationWorkers, EntryFact, EntryPresentation, NoSettingStorage, OpenDispositionPolicy, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
     UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
@@ -97,7 +97,7 @@ impl ArchiverComposition {
             store: StoreState::new(&ARCHIVER, platform, instance).with_open_disposition_policy(open_policy),
             application: ArchiverApplication::default(),
         };
-        StoreHandle::new(Store::new(state, Box::new(executor), inbox, tuning))
+        StoreHandle::new(Store::new(state, Box::new(executor), Box::new(NoSettingStorage::new("this app declares no settings")), inbox, tuning))
     }
 }
 

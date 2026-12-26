@@ -2,6 +2,30 @@
 
 use std::fmt;
 
+/// How the rows of a collection compare, whatever column they are sorted by (0045 section 6).
+///
+/// It holds for every open document, because it says what somebody is used to. By which column and in
+/// which direction is one document's, and is the [`SortSpec`](super::SortSpec).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CollectionArrangement {
+    /// Folders before everything else, in either direction of the sort, as file managers have it that
+    /// put them first at all.
+    pub folders_first: bool,
+    /// How two names compare.
+    pub names: NameOrder,
+}
+
+/// Which order of names. Which others there are to choose from is roadmap package M3.A's
+/// (0045 Deferred 2).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum NameOrder {
+    /// The one that the derivation workers were given
+    /// ([`EntryPresentation::collation`](super::EntryPresentation::collation)), which is
+    /// [`PortableNaturalOrder`] unless the program says otherwise.
+    #[default]
+    Portable,
+}
+
 /// A platform's own order of names, as a sort key (0003 Deferred 1).
 ///
 /// `key` is appended to; two keys compared byte by byte order as the platform's

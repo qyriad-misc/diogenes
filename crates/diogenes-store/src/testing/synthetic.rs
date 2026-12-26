@@ -8,7 +8,7 @@ use diogenes_ui_model::{CellValueType, CollectionDeclaration, CollectionId, Sort
 use crate::collection::{ChildOrder, EntryRow, EntryRowKind};
 use crate::job::JobTimestamp;
 use crate::{
-    CellSpan, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivedSnapshot, DocumentId,
+    CellSpan, CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivedSnapshot, DocumentId,
     EntryId, EntryTable, FilterSpec, Message, SnapshotGeneration, SnapshotRow, SortSpec, Splice, StoreView, StoredCellValue,
 };
 
@@ -64,7 +64,7 @@ impl SyntheticCollection {
             children.entry(parent).or_default().push(entry);
         }
         let (column, direction) = self.declaration.default_sort;
-        snapshot_of(table, SortSpec { column, direction }, FilterSpec::default(), &children)
+        snapshot_of(table, SortSpec { column, direction }, FilterSpec::default(), CollectionArrangement::default(), &children)
     }
 }
 
@@ -136,7 +136,7 @@ impl SyntheticStep {
                         (0..splice.inserted).map(|n| push(&mut table, declaration, begins + n, splice.parent, false)).collect();
                     children.entry(splice.parent).or_default().splice(removed, new);
                 }
-                let to = snapshot_of(table, sort, from.filter().clone(), &children);
+                let to = snapshot_of(table, sort, from.filter().clone(), from.arrangement(), &children);
                 let of_what_went = splices.iter().filter_map(|splice| splice.parent).find(|parent| to.locate(*parent).is_none());
                 assert!(of_what_went.is_none(), "{splices:?} has a splice under {of_what_went:?}, which another takes away");
                 (to, CollectionChange::Spliced(splices.clone()))
@@ -152,6 +152,7 @@ impl SyntheticStep {
                     Arc::clone(from.table()),
                     sort,
                     from.filter().clone(),
+                    from.arrangement(),
                     &children,
                 );
                 (Arc::new(to), CollectionChange::Permuted)
@@ -166,7 +167,7 @@ impl SyntheticStep {
                 let columns: ColumnSet =
                     declaration.columns.iter().filter(|column| !holds_the_name(column.value)).map(|column| column.id).collect();
                 let change = CollectionChange::CellsChanged(vec![CellSpan { parent: *parent, rows: span, columns }]);
-                (snapshot_of(table, sort, from.filter().clone(), &children), change)
+                (snapshot_of(table, sort, from.filter().clone(), from.arrangement(), &children), change)
             }
         }
     }
@@ -235,8 +236,8 @@ fn message(
     Message::SnapshotDerived { document, collection, epoch: state.epoch, derived }
 }
 
-fn snapshot_of(table: EntryTable, sort: SortSpec, filter: FilterSpec, children: &ChildOrder) -> Arc<CollectionSnapshot> {
-    Arc::new(CollectionSnapshot::build(SnapshotGeneration::next_derived(), Arc::new(table), sort, filter, children))
+fn snapshot_of(table: EntryTable, sort: SortSpec, filter: FilterSpec, arrangement: CollectionArrangement, children: &ChildOrder) -> Arc<CollectionSnapshot> {
+    Arc::new(CollectionSnapshot::build(SnapshotGeneration::next_derived(), Arc::new(table), sort, filter, arrangement, children))
 }
 
 /// The same entries under the same ids; the values of each are made from its

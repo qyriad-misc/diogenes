@@ -8,7 +8,7 @@ use diogenes_ui_model::CollectionDeclaration;
 
 use super::selection::RowsNotThere;
 use super::{
-    ChildOrder, CollectionChange, CollectionSelection, CollectionSnapshot, DerivationEpoch, DerivedSnapshot, EntryId, EntryTable, FilterSpec,
+    ChildOrder, CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, DerivationEpoch, DerivedSnapshot, EntryId, EntryTable, FilterSpec,
     SelectionEdit, SelectionRef, SnapshotGeneration, SortSpec,
 };
 
@@ -19,6 +19,7 @@ pub(crate) struct CollectionState {
     /// What was last asked for; the snapshot may not have it yet.
     pub sort: SortSpec,
     pub filter: FilterSpec,
+    pub arrangement: CollectionArrangement,
     pub epoch: DerivationEpoch,
     pub expanded: BTreeSet<EntryId>,
     /// The folder a folder-at-a-time view is in.
@@ -72,13 +73,15 @@ impl CollectionState {
     pub fn new(declaration: &CollectionDeclaration, generation: SnapshotGeneration, epoch: DerivationEpoch) -> Self {
         let (column, direction) = declaration.default_sort;
         let (sort, filter) = (SortSpec { column, direction }, FilterSpec::default());
+        let arrangement = CollectionArrangement::default();
         let table = Arc::new(EntryTable::new(declaration));
-        let snapshot = Arc::new(CollectionSnapshot::build(generation, table, sort, filter.clone(), &ChildOrder::new()));
+        let snapshot = Arc::new(CollectionSnapshot::build(generation, table, sort, filter.clone(), arrangement, &ChildOrder::new()));
         Self {
             selection: CollectionSelection::none_of(&snapshot),
             snapshot,
             sort,
             filter,
+            arrangement,
             epoch,
             expanded: BTreeSet::new(),
             folder: None,

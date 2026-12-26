@@ -9,7 +9,7 @@ use std::rc::{Rc, Weak};
 
 use diogenes_kde_toolkit::{KdeDialogMethods, KdeNoticeKind, KdeQtParented, KdeUiThread, new_notice_dialog, qt};
 use diogenes_plan::kde::KdePlan;
-use diogenes_store::{OperationRefusalReason, StoreRefusalReport, StoreRefusedThing, StoreTurn, legible_text};
+use diogenes_store::{OperationRefusalReason, SettingRefusalReason, StoreRefusalReport, StoreRefusedThing, StoreTurn, legible_text};
 
 use crate::page::KdePageTitle;
 use crate::shell::KdeShell;
@@ -110,8 +110,10 @@ impl KdeRefusalWords {
 
 fn line_of(plan: &'static KdePlan, wording: KdeWording, StoreRefusedThing { about, refusal }: &StoreRefusedThing) -> String {
     let message = match refusal.reason {
-        OperationRefusalReason::Undeclared | OperationRefusalReason::BadArgument { .. } => wording.message(&plan.refusals.mistake),
-        OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost => legible_text(&refusal.message).into_owned(),
+        OperationRefusalReason::Undeclared
+        | OperationRefusalReason::BadArgument { .. }
+        | OperationRefusalReason::Setting { because: SettingRefusalReason::Undeclared, .. } => wording.message(&plan.refusals.mistake),
+        OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost | OperationRefusalReason::Setting { .. } => legible_text(&refusal.message).into_owned(),
     };
     let archive = about.as_ref().map(|location| KdePageTitle::of(location).name).unwrap_or_default();
     wording.about_an_archive(&plan.refusals.line, &archive, message)

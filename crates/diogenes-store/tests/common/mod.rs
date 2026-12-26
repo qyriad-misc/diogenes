@@ -145,7 +145,7 @@ impl Rig {
         let waker = Arc::new(CountingWaker::default());
         let executor = RecordingExecutor::default();
         let state = AppState { store: StoreState::new(&SYNTHETIC_APP, PLATFORM, NONCE), application };
-        let store = Store::new(state, Box::new(executor.clone()), StoreInbox::new(waker.clone()), tuning);
+        let store = Store::new(state, Box::new(executor.clone()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), StoreInbox::new(waker.clone()), tuning);
         Self { store: StoreHandle::new(store), waker, executor }
     }
 

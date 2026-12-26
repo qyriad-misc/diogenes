@@ -86,7 +86,7 @@ mod linux {
     /// The first document that a store opens is always the same: here is what it is called.
     fn first_document() -> DocumentId {
         let state = AppState { store: StoreState::new(&DEFINITION, Platform::Kde, StoreInstanceNonce(0)), application: RecordingApplication::default() };
-        let store = Store::new(state, Box::new(RecordingExecutor::default()), StoreInbox::new(Arc::new(CountingWaker::default())), StoreTuning::default());
+        let store = Store::new(state, Box::new(RecordingExecutor::default()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), StoreInbox::new(Arc::new(CountingWaker::default())), StoreTuning::default());
         let store = StoreHandle::new(store);
         store.dispatch(Intent::OpenRequested { locations: vec![DocumentLocation::File("/shore/first.zip".into())], origin: RequestOrigin::FileManager, beside: None });
         documents(&store)[0]

@@ -10,12 +10,12 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use diogenes_ui_model::{ActionId, CollectionId, Observable};
+use diogenes_ui_model::{ActionId, CollectionId, Observable, SettingId};
 
 use crate::job::JobId;
 use crate::{
-    AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionTransition, ComputedParamRequest, DocumentId, EffectExecutor, Intent, Message, NoticeAnswer,
-    ObservableValue, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, StoreApplication, StoreDiagnostic,
+    AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionArrangement, CollectionTransition, ComputedParamRequest, DocumentId, EffectExecutor, Intent, Message, NoticeAnswer,
+    ObservableValue, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, SettingNotSaved, SettingStorage, StoreApplication, StoreDiagnostic,
     StoreInbox, StoreInput, StoreNotice, StoreRefusalReport, StoreUpdateScope, StoreView, update,
 };
 
@@ -64,6 +64,8 @@ pub struct Store {
     state: Box<AppState>,
     meter: ApplicationMeter,
     executor: Box<dyn EffectExecutor>,
+    /// `None`: it has been told to finish, and the process is about to end.
+    settings: Option<Box<dyn SettingStorage>>,
     inbox: StoreInbox,
     tuning: StoreTuning,
     /// Since the last turn.
@@ -83,7 +85,7 @@ pub struct Store {
 impl Store {
     /// Starts the store on this thread, which is from now on the UI thread. The
     /// observables are derived at once, so the first thing a realiser reads is
-    /// right.
+    /// right. So are the settings: `settings` is asked what it holds before anything else happens.
     ///
     /// `inbox` was made before, with the platform's waker: whoever has a clone of
     /// it may have posted already, and that is handled in the first turn. (0011
@@ -94,17 +96,24 @@ impl Store {
     /// # Panics
     ///
     /// If the inbox already belongs to a store.
-    pub fn new<A: StoreApplication>(state: AppState<A>, executor: Box<dyn EffectExecutor>, inbox: StoreInbox, tuning: StoreTuning) -> Self {
+    pub fn new<A: StoreApplication>(
+        state: AppState<A>,
+        executor: Box<dyn EffectExecutor>,
+        mut settings: Box<dyn SettingStorage>,
+        inbox: StoreInbox,
+        tuning: StoreTuning,
+    ) -> Self {
         inbox.belongs_to_this_thread();
         let meter = ApplicationMeter::default();
         let application = MeteredApplication { application: state.application, meter: meter.clone() };
         let mut state: Box<AppState> = Box::new(AppState { store: state.store, application });
         state.store.diagnostics.set_limit(tuning.diagnostics_kept);
         state.store.sync_projection_limit = tuning.sync_projection_limit;
+        state.store.begin_with_settings(settings.start(state.store.definition, inbox.clone()));
         let mut changed = ChangeSet::new(state.store.definition);
         crate::state::derive_observables(&mut state, &mut changed);
 
-        let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, measured: MeasuredUpdates::default(), progress_taken_last: None, thread_clock: None, not_send: PhantomData };
+        let mut store = Self { state, meter, executor, settings: Some(settings), inbox, tuning, changed, touched: true, measured: MeasuredUpdates::default(), progress_taken_last: None, thread_clock: None, not_send: PhantomData };
         store.publish();
         store.inbox.request_wake();
         store
@@ -162,6 +171,12 @@ impl Store {
         }
         for effect in effects {
             self.executor.execute(effect, self.state.store.view());
+        }
+        for write in std::mem::take(&mut self.state.store.outbox.settings_writes) {
+            match &self.settings {
+                Some(settings) => settings.keep(write),
+                None => self.inbox.post(write.failed("this app is closing")),
+            }
         }
         // The last publication goes here, and with it what may be the last hold on a
         // snapshot. The interface waits for that as it does for the `update`.
@@ -249,6 +264,7 @@ impl Store {
             selections_set_by_store: outbox.selections_set_by_store.into_iter().collect(),
             platform_requests: outbox.platform_requests,
             refusals: outbox.refusals,
+            settings_changed: self.state.store.settings.take_changed(),
         })
     }
 }
@@ -390,6 +406,10 @@ impl<A: StoreApplication> StoreApplication for MeteredApplication<A> {
         self.meter.time(ApplicationMethod::Notice(notice.name()), || self.application.notice(notice, scope))
     }
 
+    fn arrangement(&self, document: DocumentId, collection: CollectionId, view: StoreView<'_>) -> CollectionArrangement {
+        self.meter.time(ApplicationMethod::Arrangement, || self.application.arrangement(document, collection, view))
+    }
+
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
         self.meter.time(ApplicationMethod::DeriveObservables, || self.application.derive_observables(out));
     }
@@ -427,6 +447,10 @@ pub struct StoreTurn {
     /// What people asked for and is not done, one for each gesture that has any, in their order
     /// (0030 item 2). Each once: show it as the plan says, or it is never told.
     pub refusals: Vec<StoreRefusalReport>,
+    /// The settings of which the value, the lock or whether it is kept is another, in the order
+    /// declared: what the controls of a page follow, and the ticks and the availability of actions
+    /// that flip one (0045). Read each with [`StoreView::setting_state`].
+    pub settings_changed: Vec<SettingId>,
 }
 
 /// Something the store has agreed to and cannot do, because it is about windows or
@@ -568,6 +592,28 @@ impl StoreHandle {
     /// Where other threads post. Clone it.
     pub fn inbox(&self) -> &StoreInbox {
         &self.inbox
+    }
+
+    /// Has the storage of settings read everything again, for what a platform does not tell of by
+    /// itself. When a surface with settings opens; on KDE also when the app is activated (0045). What
+    /// is other than it was arrives in a later turn.
+    pub fn read_settings_again(&self) {
+        self.with(|store| {
+            if let Some(settings) = &store.settings {
+                settings.read_again();
+            }
+        });
+    }
+
+    /// Waits until what somebody has set is remembered, for 10 seconds at the most, and answers with
+    /// what is not: log it. **Call it after the loop has ended and the windows are gone**, on every
+    /// way out (0045 section 8): a setting that was changed just before Quit is lost otherwise. A
+    /// second call has nothing to wait for.
+    pub fn finish_settings(&self) -> Vec<SettingNotSaved> {
+        self.apply_deferred();
+        // The store is not borrowed while this waits.
+        let settings = self.store.borrow_mut().settings.take();
+        settings.map(SettingStorage::finish).unwrap_or_default()
     }
 
     /// One turn: takes what has arrived through `update`, then hands `sink` what

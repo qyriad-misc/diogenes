@@ -77,6 +77,10 @@ impl StoreApplication for ScopedApplication {
         self.recording.notice(notice, scope)
     }
 
+    fn arrangement(&self, _: diogenes_store::DocumentId, _: diogenes_ui_model::CollectionId, _: StoreView<'_>) -> diogenes_store::CollectionArrangement {
+        Default::default()
+    }
+
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
         let several = out.view().documents().nth(1).is_some();
         out.set(SEVERAL_ARE_OPEN, several);
@@ -288,6 +292,10 @@ impl StoreApplication for ForgetfulApplication {
 
     fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
         self.0.notice(notice, scope)
+    }
+
+    fn arrangement(&self, _: diogenes_store::DocumentId, _: diogenes_ui_model::CollectionId, _: StoreView<'_>) -> diogenes_store::CollectionArrangement {
+        Default::default()
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {

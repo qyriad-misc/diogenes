@@ -92,7 +92,7 @@ impl Stage {
         let inbox = StoreInbox::new(waker);
         let state = AppState { store: StoreState::new(&SYNTHETIC_APP, Platform::Kde, StoreInstanceNonce(0)), application: RecordingApplication::default() };
         let executor = RecordingExecutor::default();
-        let store = StoreHandle::new(Store::new(state, Box::new(executor.clone()), inbox, StoreTuning::default()));
+        let store = StoreHandle::new(Store::new(state, Box::new(executor.clone()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), inbox, StoreTuning::default()));
         store.dispatch(Intent::OpenRequested { locations: vec![DocumentLocation::File("/synthetic.zip".into())], origin: RequestOrigin::FileManager, beside: None });
         let document = store.with(|store| store.view().documents().next()).expect("the recording application opens what it is asked to");
 

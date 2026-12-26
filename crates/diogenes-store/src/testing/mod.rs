@@ -9,7 +9,7 @@
 //!
 //! ```
 //! use std::sync::Arc;
-//! use diogenes_store::testing::{self, CountingWaker, RecordingApplication, RecordingExecutor, SyntheticCollection, SyntheticStep};
+//! use diogenes_store::testing::{self, CountingWaker, RecordingApplication, RecordingExecutor, RecordingSettingStorage, SyntheticCollection, SyntheticStep};
 //! use diogenes_store::{
 //!     AppState, DocumentLocation, Intent, RequestOrigin, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
 //! };
@@ -21,7 +21,7 @@
 //!     store: StoreState::new(definition, platform, StoreInstanceNonce(0)),
 //!     application: RecordingApplication::default(),
 //! };
-//! let store = Store::new(state, Box::new(RecordingExecutor::default()), inbox, StoreTuning::default());
+//! let store = Store::new(state, Box::new(RecordingExecutor::default()), Box::new(RecordingSettingStorage::default()), inbox, StoreTuning::default());
 //! let store = StoreHandle::new(store);
 //!
 //! // A document, with an empty collection to begin with …
@@ -48,19 +48,21 @@ mod doubles;
 mod job_messages;
 mod records;
 mod scale;
+mod settings;
 mod synthetic;
 
 pub use application::{RecordedApplicationCall, RecordedCalls, RecordingApplication, answer_of_nothing_more};
 pub use definition::{
-    ACTION_ABOUT, ACTION_EXTRACT_SELECTED, ACTION_OPEN, ACTION_RESET_NAME, ACTION_SHOW_DETAILS, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, DETAILS_SHOWN, OPERATION_EXTRACT,
-    OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED,
-    QUESTION_KEEP, SUMMARY, SYNTHETIC_APP,
+    ACTION_ABOUT, ACTION_EXTRACT_SELECTED, ACTION_FILE_AWAY, ACTION_FOLDERS_FIRST, ACTION_OPEN, ACTION_RESET_NAME, ACTION_SHOW_DETAILS, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_FILE_AWAY,
+    OPERATION_OPEN, OPERATION_RENAME, PARAM_COPIES, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_FILE, PARAM_FOLDER, PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED,
+    QUESTION_KEEP, SETTING_COPIES, SETTING_FOLDER, SETTING_FOLDERS_FIRST, SETTING_NOTE, SETTING_OPENS_AS, SUMMARY, SYNTHETIC_APP,
 };
 pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn, answer_callers, platform_requests, refusals, remote};
 pub use job_messages::{job_asks, job_cancelled, job_completed, job_has_compared, job_has_listed, job_is, job_takes_back};
 pub use records::{entry_record, entry_records};
 pub use scale::{
     ManyDocumentsReport, ScaleSessionReport, assert_one_call_costs_the_same_for_each_file, assert_one_gesture_costs_the_same_for_each_file, run_many_documents_session,
-    run_one_call_session, run_one_gesture_session, run_scale_session,
+    run_one_call_session, run_one_gesture_session, run_scale_session, run_setting_flips_session,
 };
+pub use settings::{RecordingSettingStorage, settings_changed, settings_writes};
 pub use synthetic::{SyntheticCollection, SyntheticStep, derived, document_id, rebuilt, transition};

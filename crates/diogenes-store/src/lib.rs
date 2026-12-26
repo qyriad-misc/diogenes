@@ -24,6 +24,7 @@
 //! | a realiser | [`UiThreadWaker`], [`StoreHandle`], [`ChangeSink`]; for a list, the module [`collection`] |
 //! | an application | [`StoreApplication`], [`StoreUpdateScope`], [`EffectExecutor`]; to test it, [`update`] |
 //! | an automation endpoint on another thread | [`StoreInbox`], [`PendingOutcome`], [`DocumentPublication`] |
+//! | what remembers settings on a platform, or a page of them | [`SettingStorage`]; [`SettingsForm`] |
 //! | any of these, before the others exist | [`testing`] |
 //!
 //! # Threads
@@ -35,7 +36,7 @@
 //!
 //! # What is written, and what is not
 //!
-//! The types are 0003's, 0011's, 0012's, 0013's, 0017's, 0021's, 0029's and 0030's, as amended. The turn loop,
+//! The types are 0003's, 0011's, 0012's, 0013's, 0017's, 0021's, 0029's, 0030's and 0045's, as amended. The turn loop,
 //! opening and closing, actions and the questions they raise, operations requested
 //! by name, job state and controls, declared questions, and collections from a
 //! listing's records to a sorted snapshot work. The rest fails by name: a panic, an error or a
@@ -72,6 +73,7 @@ mod open;
 mod prompt;
 mod refusal;
 mod remote;
+mod setting;
 mod state;
 mod store;
 pub mod testing;
@@ -82,9 +84,9 @@ pub use application::{
     OperationItemOutcome, OperationItemOutcomes, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, StoreApplication, StoreNotice, StoreUpdateScope, StoreView,
 };
 pub use collection::{
-    ArchiveWallClock, CellSpan, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivationBasis,
+    ArchiveWallClock, CellSpan, CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivationBasis,
     DerivationEpoch, DerivationRequest, DerivationWorkers, DerivedSnapshot, EntryArrangement, EntryFact, EntryId, EntryPresentation, EntryTable,
-    FilterSpec, PortableNaturalOrder, PrefixSearch, PrefixSearchUnavailable, RangeSummary, RowRanges, SelectionEdit, SelectionRef,
+    FilterSpec, NameOrder, PortableNaturalOrder, PrefixSearch, PrefixSearchUnavailable, RangeSummary, RowRanges, SelectionEdit, SelectionRef,
     SelectionRevision, SelectionSummary, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation, WallClockInUtc,
 };
 pub use diagnostic::{ApplicationMethod, ApplicationShare, StoreDiagnostic};
@@ -97,11 +99,16 @@ pub use legible::legible_text;
 pub use observable::{ChangeSet, ObservableValue};
 pub use open::{
     DocumentFileEvent, DocumentLocation, DocumentReach, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenDispositionChoice,
-    OpenDispositionPolicy, OpenResolution, OpenedDocument, RequestAttendance, RequestOrigin,
+    OpenDispositionPolicy, OpenDispositionSetting, OpenResolution, OpenedDocument, RequestAttendance, RequestOrigin,
 };
 pub use prompt::{ParamSecret, ParamValue, PromptAnswer, PromptId, PromptQuestion};
 pub use refusal::{RefusalHearer, StoreRefusalReport, StoreRefusedThing};
 pub use remote::{AwaitedJob, DocumentPublication, PendingOutcome, ReplySlot};
+pub use setting::{
+    NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingChanger, SettingFormRow, SettingHandleValue, SettingKeeping, SettingNotKept,
+    SettingNotSaved, SettingRefusalReason, SettingState, SettingStorage, SettingTarget, SettingValue, SettingsForm, SettingsWrite, SettingsWriteNumber, StoredSetting,
+    judge_stored_setting,
+};
 pub use state::{AppState, StoreInstanceNonce, StoreState, update};
 pub use store::{ChangeSink, Store, StoreHandle, StorePlatformRequest, StoreTuning, StoreTurn};
 pub use value::{CellKind, CellValue, PhraseArguments, StoredCellKind, StoredCellValue};

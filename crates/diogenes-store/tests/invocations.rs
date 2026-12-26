@@ -283,6 +283,10 @@ impl StoreApplication for SlowApplication {
     fn notice(&mut self, notice: StoreNotice<'_>, _scope: &mut StoreUpdateScope<'_>) -> diogenes_store::NoticeAnswer {
         diogenes_store::testing::answer_of_nothing_more(notice)
     }
+    fn arrangement(&self, _: diogenes_store::DocumentId, _: diogenes_ui_model::CollectionId, _: StoreView<'_>) -> diogenes_store::CollectionArrangement {
+        Default::default()
+    }
+
     fn derive_observables(&self, _out: &mut ObservableWriter<'_>) {}
 }
 
@@ -291,7 +295,7 @@ fn an_update_over_budget_says_how_much_was_the_apps_and_where() {
     let state = diogenes_store::AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE), application: SlowApplication };
     let inbox = diogenes_store::StoreInbox::new(std::sync::Arc::new(diogenes_store::testing::CountingWaker::default()));
     let tuning = StoreTuning { update_budget: PAUSE / 2, ..Default::default() };
-    let store = diogenes_store::Store::new(state, Box::new(diogenes_store::testing::RecordingExecutor::default()), inbox, tuning);
+    let store = diogenes_store::Store::new(state, Box::new(diogenes_store::testing::RecordingExecutor::default()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), inbox, tuning);
     assert!(store.application::<SlowApplication>().is_some(), "the meter is not in the way");
     let store = diogenes_store::StoreHandle::new(store);
 

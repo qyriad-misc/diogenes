@@ -61,6 +61,10 @@ fn a_job_that_a_closing_begins_is_waited_for_also_if_the_others_ended_by_themsel
             }
             NoticeAnswer::Nothing
         }
+        fn arrangement(&self, _: diogenes_store::DocumentId, _: diogenes_ui_model::CollectionId, _: StoreView<'_>) -> diogenes_store::CollectionArrangement {
+            Default::default()
+        }
+
         fn derive_observables(&self, _: &mut ObservableWriter<'_>) {}
     }
     let Bench { state: AppState { store, application }, mut changed } = bench;
@@ -112,6 +116,10 @@ fn the_app_is_told_of_no_closing_of_what_it_has_closed_itself() {
             }
             answer_of_nothing_more(notice)
         }
+        fn arrangement(&self, _: diogenes_store::DocumentId, _: diogenes_ui_model::CollectionId, _: StoreView<'_>) -> diogenes_store::CollectionArrangement {
+            Default::default()
+        }
+
         fn derive_observables(&self, _: &mut ObservableWriter<'_>) {}
     }
     let mut state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE), application: ClosesAll::default() };

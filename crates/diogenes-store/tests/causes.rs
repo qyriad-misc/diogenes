@@ -39,6 +39,10 @@ impl StoreApplication for ScriptedApplication {
         answer_of_nothing_more(notice)
     }
 
+    fn arrangement(&self, _: diogenes_store::DocumentId, _: diogenes_ui_model::CollectionId, _: StoreView<'_>) -> diogenes_store::CollectionArrangement {
+        Default::default()
+    }
+
     fn derive_observables(&self, _: &mut ObservableWriter<'_>) {}
 }
 
@@ -240,7 +244,7 @@ fn a_slow_notice_is_named() {
     let script: Vec<Script> = vec![|_| std::thread::sleep(LONG), |_| {}, |_| std::thread::sleep(LONG)];
     let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE), application: ScriptedApplication { script } };
     let inbox = StoreInbox::new(std::sync::Arc::new(CountingWaker::default()));
-    let store = StoreHandle::new(Store::new(state, Box::new(RecordingExecutor::default()), inbox, StoreTuning { update_budget: LONG, ..Default::default() }));
+    let store = StoreHandle::new(Store::new(state, Box::new(RecordingExecutor::default()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), inbox, StoreTuning { update_budget: LONG, ..Default::default() }));
     store.dispatch(common::open("/a.zip", RequestOrigin::FileManager));
     let document = store.with(|store| store.view().documents().next()).unwrap();
     store.inbox().post(Message::DocumentFile { document, event: DocumentFileEvent::ContentsMayHaveChanged });

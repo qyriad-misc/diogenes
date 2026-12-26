@@ -1,10 +1,13 @@
 //! A definition to test with that belongs to no app.
 
+use std::path::PathBuf;
+
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, AutomationDeclaration, CellValueType, ChoiceId,
+    ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, AutomationDeclaration, CellValueType, ChoiceDeclaration, ChoiceId,
     CollectionDeclaration, CollectionId, ColumnDeclaration, ColumnId, ColumnSort, Observable, ObservableDeclaration, ObservableId,
     ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationJobServes, OperationRuns, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
-    PhraseKey, Presentable, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, SettingsDeclaration, SortDirection,
+    PhraseKey, Presentable, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, Setting, SettingDeclaration, SettingId,
+    SettingType, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration, SettingsPageId, PlatformSet, SortDirection,
 };
 
 use crate::StoredCellValue;
@@ -44,6 +47,26 @@ pub const DETAILS_SHOWN: Observable<bool> = Observable::new(ObservableId("detail
 pub const PROTECTED: Observable<bool> = Observable::new(ObservableId("protected"));
 /// Derived by the application, about itself, and text.
 pub const SUMMARY: Observable<StoredCellValue> = Observable::new(ObservableId("summary"));
+/// Performs [`OPERATION_FILE_AWAY`], and asks for nothing.
+pub const ACTION_FILE_AWAY: ActionId = ActionId("file-away");
+/// Flips [`SETTING_FOLDERS_FIRST`].
+pub const ACTION_FOLDERS_FIRST: ActionId = ActionId("folders-first");
+/// Is over at once. All of its parameters are taken from settings.
+pub const OPERATION_FILE_AWAY: OperationId = OperationId("file-away");
+/// Of `file-away`: a folder, from [`SETTING_FOLDER`].
+pub const PARAM_FOLDER: ParamId = ParamId("folder");
+/// Of `file-away`: a number, from [`SETTING_COPIES`].
+pub const PARAM_COPIES: ParamId = ParamId("copies");
+/// A yes-or-no; at first no.
+pub const SETTING_FOLDERS_FIRST: Setting<bool> = Setting::new(SettingId("folders-first"));
+/// A number from 1 to 9; at first 1.
+pub const SETTING_COPIES: Setting<i64> = Setting::new(SettingId("copies"));
+/// `show`, the default, or `extract`.
+pub const SETTING_OPENS_AS: Setting<ChoiceId> = Setting::new(SettingId("opens-as"));
+/// A folder; at first none.
+pub const SETTING_FOLDER: Setting<Option<PathBuf>> = Setting::new(SettingId("folder"));
+/// Text, on no page; at first `none`.
+pub const SETTING_NOTE: Setting<String> = Setting::new(SettingId("note"));
 /// Offers `keep` and `drop`; dismissed, it is `keep`.
 pub const QUESTION_KEEP: QuestionId = QuestionId("keep");
 /// The one collection.
@@ -122,6 +145,13 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
             ..OperationDeclaration::new(OPERATION_EXTRACT)
         },
         OperationDeclaration { params: &[ParamDeclaration::new(PARAM_NAME)], ..OperationDeclaration::new(OPERATION_RENAME) },
+        OperationDeclaration {
+            params: &[
+                ParamDeclaration { value: ParamType::DestinationDirectory, default: ParamDefault::FromSetting(SETTING_FOLDER.id()), ..ParamDeclaration::new(PARAM_FOLDER) },
+                ParamDeclaration { value: ParamType::Number { min: 1, max: 9 }, default: ParamDefault::FromSetting(SETTING_COPIES.id()), ..ParamDeclaration::new(PARAM_COPIES) },
+            ],
+            ..OperationDeclaration::new(OPERATION_FILE_AWAY)
+        },
     ],
     groups: &[],
     actions: &[
@@ -154,6 +184,11 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
             },
             ..ActionDeclaration::new(ACTION_RESET_NAME)
         },
+        ActionDeclaration {
+            effect: ActionEffect::Performs { operation: OPERATION_FILE_AWAY, bindings: &[] },
+            ..ActionDeclaration::new(ACTION_FILE_AWAY)
+        },
+        ActionDeclaration { effect: ActionEffect::TogglesSetting(SETTING_FOLDERS_FIRST), ..ActionDeclaration::new(ACTION_FOLDERS_FIRST) },
     ],
     app_actions: &[],
     scenes: &[],
@@ -162,6 +197,33 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
         if_dismissed: ChoiceId("keep"),
         ..QuestionDeclaration::new(QUESTION_KEEP)
     }],
-    settings: SettingsDeclaration { pages: &[], without_page: &[] },
+    settings: SettingsDeclaration {
+        pages: &[SettingsPageDeclaration {
+            groups: &[SettingsGroupDeclaration {
+                title: None,
+                settings: &[
+                    SettingDeclaration::new(SETTING_FOLDERS_FIRST.id()),
+                    SettingDeclaration {
+                        value: SettingType::Number { min: 1, max: 9 },
+                        default: ParamConstant::Number(1),
+                        ..SettingDeclaration::new(SETTING_COPIES.id())
+                    },
+                    SettingDeclaration {
+                        value: SettingType::Choice(&[ChoiceDeclaration::new(ChoiceId("show")), ChoiceDeclaration::new(ChoiceId("extract"))]),
+                        default: ParamConstant::Choice(ChoiceId("show")),
+                        ..SettingDeclaration::new(SETTING_OPENS_AS.id())
+                    },
+                    SettingDeclaration {
+                        value: SettingType::Directory,
+                        default: ParamConstant::NoDirectoryChosen,
+                        ..SettingDeclaration::new(SETTING_FOLDER.id())
+                    },
+                ],
+                offered_on: PlatformSet::ALL,
+            }],
+            ..SettingsPageDeclaration::new(SettingsPageId("general"))
+        }],
+        without_page: &[SettingDeclaration { value: SettingType::Text, default: ParamConstant::Text("none"), ..SettingDeclaration::new(SETTING_NOTE.id()) }],
+    },
     automation: AutomationDeclaration { classes: &[] },
 };

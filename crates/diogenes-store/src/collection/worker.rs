@@ -343,13 +343,14 @@ mod tests {
     fn basis_of(listing: &EntryListing, epoch: u64) -> DerivationBasis {
         let sort = SortSpec { column: COLUMN_NAME, direction: SortDirection::Ascending };
         let table = Arc::new(listing.table().clone());
-        let from = Arc::new(CollectionSnapshot::build(SnapshotGeneration::next_derived(), table, sort, FilterSpec::default(), &Default::default()));
+        let from = Arc::new(CollectionSnapshot::build(SnapshotGeneration::next_derived(), table, sort, FilterSpec::default(), Default::default(), &Default::default()));
         DerivationBasis {
             document: DocumentId(1),
             collection: COLLECTION,
             epoch: DerivationEpoch(epoch),
             sort,
             filter: FilterSpec::default(),
+            arrangement: Default::default(),
             selection: CollectionSelection::none_of(&from),
             from,
         }

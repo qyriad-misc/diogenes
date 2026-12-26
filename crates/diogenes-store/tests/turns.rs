@@ -476,7 +476,7 @@ impl UiThreadWaker for InlineWaker {
 fn a_waker_that_runs_the_turn_inline_is_caught() {
     let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, NONCE), application: RecordingApplication::default() };
     let inbox = StoreInbox::new(Arc::new(InlineWaker));
-    let store = StoreHandle::new(Store::new(state, Box::new(RecordingExecutor::default()), inbox, StoreTuning::default()));
+    let store = StoreHandle::new(Store::new(state, Box::new(RecordingExecutor::default()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), inbox, StoreTuning::default()));
     store.run_turn(&mut RecordingSink::default());
     WOKEN.set(Some(store.clone()));
     store.dispatch(toggle());
@@ -488,7 +488,7 @@ fn an_inbox_has_one_store() {
     let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
     let make = || {
         let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, NONCE), application: RecordingApplication::default() };
-        Store::new(state, Box::new(RecordingExecutor::default()), inbox.clone(), StoreTuning::default())
+        Store::new(state, Box::new(RecordingExecutor::default()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), inbox.clone(), StoreTuning::default())
     };
     let _first = make();
     let _second = make();
@@ -553,7 +553,7 @@ fn a_caller_is_answered_after_everything_else() {
     let executor = WatchingExecutor { pending: pending.clone(), answered: answered.clone() };
     let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, NONCE), application: RecordingApplication::default() };
     let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
-    let store = StoreHandle::new(Store::new(state, Box::new(executor), inbox.clone(), StoreTuning::default()));
+    let store = StoreHandle::new(Store::new(state, Box::new(executor), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), inbox.clone(), StoreTuning::default()));
     // Closing has an effect, and is done at once.
     store.dispatch(open("/0.zip", RequestOrigin::Automation));
     let closed = store.with(|store| store.view().documents().next()).unwrap();

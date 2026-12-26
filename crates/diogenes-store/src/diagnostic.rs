@@ -6,10 +6,10 @@ use std::time::Duration;
 
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate};
 use diogenes_job_proto::{JobDiagnostic, JobEnd};
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, Platform, QuestionId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, Platform, QuestionId, SettingId};
 
 use crate::job::{JobId, JobWirePath};
-use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SnapshotGeneration};
+use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SettingTarget, SettingsWriteNumber, SnapshotGeneration};
 
 /// Something the store did not do, or did otherwise than it was asked. The
 /// rulings say "writes a diagnostic" and "the diagnostic log" without a type or
@@ -289,6 +289,50 @@ pub enum StoreDiagnostic {
         /// What it takes.
         takes: ParamType,
     },
+    /// A storage of settings names one that the definition does not declare. Nothing came of it.
+    UnknownSetting {
+        /// Where it named it.
+        input: &'static str,
+        /// The setting.
+        setting: SettingId,
+    },
+    /// Something is stored that its setting cannot be, so what lies beneath it is used (0045 section
+    /// 2, rule 5). Once for each text that is found, and it is left as it is.
+    StoredSettingDoesNotFit {
+        /// The setting.
+        setting: SettingId,
+        /// What is stored, as text.
+        stored: String,
+        /// It is an administrator's, and not the person's own.
+        is_beneath: bool,
+        /// What the setting takes.
+        takes: String,
+    },
+    /// These settings stay at their defaults for as long as the app runs, since nothing can remember
+    /// them. Once, when the app starts.
+    NoSettingStorage {
+        /// Which.
+        settings: Vec<SettingId>,
+        /// Why.
+        because: String,
+    },
+    /// A setting was not saved, and nobody is told: it only went along with others, or somebody has
+    /// asked for something else since. What concerns whoever asked is in
+    /// [`OperationRefused`](Self::OperationRefused).
+    SettingNotKept {
+        /// The setting.
+        setting: SettingId,
+        /// What it was to be. `None`: that has been overtaken.
+        to: Option<SettingTarget>,
+        /// Why it is not.
+        because: String,
+    },
+    /// A storage of settings has answered a write that it was never handed, or answered one twice.
+    /// Nothing came of it.
+    SettingsAnswerNotExpected {
+        /// The write it names.
+        write: SettingsWriteNumber,
+    },
     /// A cancelled job left files behind (0014 Deferred 3).
     CancelledJobLeftFiles {
         /// The job.
@@ -362,6 +406,8 @@ pub enum ApplicationMethod {
     },
     /// `notice`, with this variant.
     Notice(&'static str),
+    /// `arrangement`, of one of the collections of one document.
+    Arrangement,
     /// `derive_observables`.
     DeriveObservables,
 }
@@ -372,6 +418,7 @@ impl fmt::Display for ApplicationMethod {
             Self::Perform(operation) => write!(f, "`perform` (`{}`)", operation.0),
             Self::ComputeParam { operation, param } => write!(f, "`compute_param` (`{}` of `{}`)", param.0, operation.0),
             Self::Notice(notice) => write!(f, "`notice` (`{notice}`)"),
+            Self::Arrangement => f.write_str("`arrangement`"),
             Self::DeriveObservables => f.write_str("`derive_observables`"),
         }
     }
@@ -523,6 +570,27 @@ impl fmt::Display for StoreDiagnostic {
                 f,
                 "the application computed {value} for the parameter `{}` of `{}`, which takes {takes:?}; correct `compute_param`",
                 param.0, operation.0
+            ),
+            Self::UnknownSetting { input, setting } => {
+                write!(f, "{input} names the setting `{}`, which is not declared; nothing came of it", setting.0)
+            }
+            Self::StoredSettingDoesNotFit { setting, stored, is_beneath, takes } => {
+                let whose = if *is_beneath { "the administrator's value of" } else { "what is stored for" };
+                write!(f, "{whose} the setting `{}` is “{stored}”, and it takes {takes}; it was left as it is, and is not used until somebody changes it", setting.0)
+            }
+            Self::NoSettingStorage { settings, because } => {
+                let settings: Vec<_> = settings.iter().map(|setting| format!("`{}`", setting.0)).collect();
+                write!(f, "no settings are remembered, because {because}; these are at their defaults and cannot be changed: {}", settings.join(", "))
+            }
+            Self::SettingNotKept { setting, to: Some(to), because } => {
+                write!(f, "the setting `{}` was to be {to}, and was not saved: {because}", setting.0)
+            }
+            Self::SettingNotKept { setting, to: None, because } => {
+                write!(f, "an earlier value of the setting `{}` was not saved, and it has been changed again since: {because}", setting.0)
+            }
+            Self::SettingsAnswerNotExpected { write } => write!(
+                f,
+                "the storage of settings answered {write:?}, which it was not handed or had answered before; it is to answer each write once"
             ),
             Self::CancelledJobLeftFiles { job, left } => {
                 let left: Vec<_> = left.iter().map(|path| path.os.to_string_lossy()).collect();

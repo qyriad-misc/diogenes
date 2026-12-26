@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use diogenes_ui_model::{ColumnId, SortDirection};
 
 use super::free::free_elsewhere;
-use super::{EntryRowKind, EntryTable};
+use super::{CollectionArrangement, EntryRowKind, EntryTable};
 use crate::{CellKind, CellValue};
 
 /// Who an entry *is*, for the life of one open document. Never reused within
@@ -155,6 +155,7 @@ pub struct CollectionSnapshot {
     table: Arc<EntryTable>,
     sort: SortSpec,
     filter: FilterSpec,
+    arrangement: CollectionArrangement,
     /// Every entry that is in this snapshot; siblings adjacent, in order.
     order: Vec<EntryId>,
     root: ChildSpan,
@@ -186,6 +187,7 @@ impl CollectionSnapshot {
         table: Arc<EntryTable>,
         sort: SortSpec,
         filter: FilterSpec,
+        arrangement: CollectionArrangement,
         children: &ChildOrder,
     ) -> Self {
         let entries = table.entry_count() as usize;
@@ -228,7 +230,7 @@ impl CollectionSnapshot {
             bytes_before.push(bytes);
         }
 
-        Self { generation, table, sort, filter, order, root, children: spans, places, directories_before, bytes_before }
+        Self { generation, table, sort, filter, arrangement, order, root, children: spans, places, directories_before, bytes_before }
     }
 
     /// Which snapshot this is.
@@ -246,6 +248,12 @@ impl CollectionSnapshot {
     /// What it is narrowed by.
     pub fn filter(&self) -> &FilterSpec {
         &self.filter
+    }
+
+    /// How its rows compare, beside the sort. As with the sort, what the person has asked for may be
+    /// ahead of it.
+    pub fn arrangement(&self) -> CollectionArrangement {
+        self.arrangement
     }
 
     /// How many children `parent` has here; `None` asks about the root. 0 for a

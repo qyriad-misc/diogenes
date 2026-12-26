@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::GnomePlan;
-use diogenes_store::{OperationRefusalReason, StoreRefusalReport, StoreRefusedThing, StoreTurn, legible_text};
+use diogenes_store::{OperationRefusalReason, SettingRefusalReason, StoreRefusalReport, StoreRefusedThing, StoreTurn, legible_text};
 use gtk::gio;
 
 use crate::job::count;
@@ -107,8 +107,10 @@ impl GnomeRefusalWords {
             (Some(activity), _) => fill(&wording.plain(&words.same_operation), &[("activity", activity)]),
         };
         let message = |thing: &StoreRefusedThing| match thing.refusal.reason {
-            OperationRefusalReason::Undeclared | OperationRefusalReason::BadArgument { .. } => wording.message(&words.mistake),
-            OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost => legible_text(&thing.refusal.message).into_owned(),
+            OperationRefusalReason::Undeclared
+            | OperationRefusalReason::BadArgument { .. }
+            | OperationRefusalReason::Setting { because: SettingRefusalReason::Undeclared, .. } => wording.message(&words.mistake),
+            OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost | OperationRefusalReason::Setting { .. } => legible_text(&thing.refusal.message).into_owned(),
         };
         let line = |thing: &StoreRefusedThing| match name(thing) {
             Some(archive) => fill(&wording.plain(&words.line), &[("archive", &archive), ("message", &message(thing))]),

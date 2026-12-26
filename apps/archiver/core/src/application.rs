@@ -15,9 +15,10 @@ use std::path::{Path, PathBuf};
 use archiver_definition::ArchiverOperation;
 use archiver_definition::ids::{ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES};
 use diogenes_archive_model::ArchiveReadingChoice;
+use diogenes_ui_model::CollectionId;
 use diogenes_store::job::{JobConflictPolicy, JobFailureWayPast, JobId, JobWireOsString, JobWirePath};
 use diogenes_store::{
-    ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, NoticeAnswer, ObservableWriter, OpenDisposition,
+    CollectionArrangement, ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, NoticeAnswer, ObservableWriter, OpenDisposition,
     OpenResolution, OpenedDocument,
     OperationCall, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
     StoreUpdateScope, StoreView,
@@ -115,6 +116,11 @@ impl StoreApplication for ArchiverApplication {
             // The definition declares no question.
             StoreNotice::QuestionChosen { prompt: _, question: _, choice: _ } => NoticeAnswer::Nothing,
         }
+    }
+
+    /// As every list is that nobody has set anything about.
+    fn arrangement(&self, _document: DocumentId, _collection: CollectionId, _view: StoreView<'_>) -> CollectionArrangement {
+        CollectionArrangement::default()
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {

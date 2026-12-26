@@ -7,12 +7,12 @@ use std::sync::Arc;
 use diogenes_job_proto::JobEntryBatch;
 use diogenes_ui_model::CollectionId;
 
-use super::{CollectionChange, CollectionSelection, CollectionSnapshot, FilterSpec, SelectionRevision, SortSpec};
+use super::{CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, FilterSpec, SelectionRevision, SortSpec};
 use crate::DocumentId;
 use crate::job::JobId;
 
 /// Which request a derived snapshot answers. A new one with every change of
-/// sort or filter; an answer to an older one is dropped (0003 D7.2).
+/// sort, filter or arrangement; an answer to an older one is dropped (0003 D7.2).
 ///
 /// Unique over all documents of a store. No ruling fixes this shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -42,7 +42,7 @@ pub enum DerivationRequest {
         /// dropped.
         batch: JobEntryBatch,
     },
-    /// Present the collection by this sort and filter from now on.
+    /// Present the collection by this sort, filter and arrangement from now on.
     Present(DerivationBasis),
     /// Project a newer selection onto a snapshot that is ready but was derived
     /// with an older one (0003 D6.4). Answered with `derived`, its selection
@@ -77,6 +77,8 @@ pub struct DerivationBasis {
     pub sort: SortSpec,
     /// The narrowing wanted.
     pub filter: FilterSpec,
+    /// How the rows are to compare.
+    pub arrangement: CollectionArrangement,
     /// What the store shows now. The worker's own last snapshot may be ahead of
     /// it.
     pub from: Arc<CollectionSnapshot>,
@@ -93,6 +95,7 @@ impl fmt::Debug for DerivationBasis {
             .field("epoch", &self.epoch)
             .field("sort", &self.sort)
             .field("filter", &self.filter)
+            .field("arrangement", &self.arrangement)
             .field("from", &self.from.generation())
             .field("selected", &self.selection.summary)
             .finish()

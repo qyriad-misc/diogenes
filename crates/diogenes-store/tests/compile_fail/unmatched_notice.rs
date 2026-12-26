@@ -24,6 +24,10 @@ impl StoreApplication for Shelf {
         }
     }
 
+    fn arrangement(&self, _: diogenes_store::DocumentId, _: diogenes_ui_model::CollectionId, _: StoreView<'_>) -> diogenes_store::CollectionArrangement {
+        Default::default()
+    }
+
     fn derive_observables(&self, _: &mut ObservableWriter<'_>) {}
 }
 

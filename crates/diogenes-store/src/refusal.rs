@@ -35,7 +35,9 @@ impl RefusalHearer {
                 OperationRefusalReason::Undeclared
                 | OperationRefusalReason::BadArgument { .. }
                 | OperationRefusalReason::NoComputedValue { .. }
-                | OperationRefusalReason::NotNow,
+                | OperationRefusalReason::NotNow
+                // Also of one that was changed and could not be saved: they would find it gone.
+                | OperationRefusalReason::Setting { .. },
             ) => Self::Person,
         }
     }
@@ -62,9 +64,15 @@ pub struct StoreRefusedThing {
     /// What it was to be done to. Filled in by the library, never by the app.
     pub about: Option<DocumentLocation>,
     /// Why not. Show its `message` for [`NotNow`](OperationRefusalReason::NotNow) and
-    /// [`NoComputedValue`](OperationRefusalReason::NoComputedValue), through
+    /// [`NoComputedValue`](OperationRefusalReason::NoComputedValue), and for a
+    /// [`Setting`](OperationRefusalReason::Setting) unless it is
+    /// [`Undeclared`](crate::SettingRefusalReason::Undeclared), through
     /// [`legible_text`](crate::legible_text). For the others it was written for whoever wrote the
     /// call, and the plan has words for a person (0030 item 3).
+    ///
+    /// Of a setting that was [`NotKept`](crate::SettingRefusalReason::NotKept) do not say that it
+    /// was not done: it was, and it is about a setting and not about what is open, so if the
+    /// settings are on the screen it belongs over them.
     pub refusal: OperationRefusal,
 }
 

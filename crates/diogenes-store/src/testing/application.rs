@@ -4,11 +4,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use diogenes_job_proto::JobEnd;
-use diogenes_ui_model::{ChoiceId, Observable, OperationAnswers, OperationId, ParamId, QuestionId};
+use diogenes_ui_model::{ChoiceId, CollectionId, Observable, OperationAnswers, OperationId, ParamId, QuestionId, Setting};
 
 use crate::job::JobId;
 use crate::{
-    ComputedParamRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, JobWork, JobWorkKind, NoticeAnswer, ObservableWriter, OpenResolution, OpenedDocument, OperationArguments,
+    CollectionArrangement, ComputedParamRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, JobWork, JobWorkKind, NoticeAnswer, ObservableWriter, OpenResolution, OpenedDocument, OperationArguments,
     OperationCall, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, PromptId, RequestOrigin,
     StoreApplication, StoreNotice, StoreUpdateScope, StoreView, StoredCellValue,
 };
@@ -17,7 +17,8 @@ use crate::{
 /// a list of them with what it expects (0011 D7.2).
 ///
 /// `derive_observables` is not here: it follows every input, and would be every
-/// other element. [`RecordedCalls::derivations`] counts it.
+/// other element. [`RecordedCalls::derivations`] counts it. Nor is `arrangement`, whose answer the
+/// store shows.
 #[derive(Debug, Clone, PartialEq)]
 #[expect(missing_docs, reason = "each is the call of the same name in `StoreApplication` or `StoreNotice`, field for field")]
 #[expect(clippy::large_enum_variant, reason = "a test holds a handful")]
@@ -61,6 +62,8 @@ pub struct RecordingApplication {
     pub computed: Vec<(ParamId, ParamValue)>,
     /// What `derive_observables` sets, every time.
     pub derived: Vec<(Observable<StoredCellValue>, StoredCellValue)>,
+    /// The setting that says whether folders come first. `None`: they do not.
+    pub folders_first: Option<Setting<bool>>,
     /// What it sets of every open document, every time.
     pub derived_of_each_document: Vec<(Observable<StoredCellValue>, StoredCellValue)>,
 }
@@ -165,6 +168,10 @@ impl StoreApplication for RecordingApplication {
             }
             answer
         })
+    }
+
+    fn arrangement(&self, _document: DocumentId, _collection: CollectionId, view: StoreView<'_>) -> CollectionArrangement {
+        CollectionArrangement { folders_first: self.folders_first.is_some_and(|setting| view.setting(setting)), ..Default::default() }
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {

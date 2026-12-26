@@ -3,8 +3,10 @@
 
 use std::path::PathBuf;
 
+use diogenes_ui_model::{AppDefinition, ChoiceId, Setting, SettingType};
+
 use crate::job::JobPromptRoute;
-use crate::{DocumentId, EntryId, OperationOrigin};
+use crate::{DocumentId, EntryId, OperationOrigin, StoreView};
 
 /// Where an open document lives. Not every document has a file a user can point
 /// at (0006 D1.2).
@@ -240,6 +242,37 @@ impl OpenDispositionPolicy {
             }
             _ => OpenDispositionChoice { disposition, because },
         }
+    }
+}
+
+/// The setting in which a person says what "open this" means when the file manager says it (0013;
+/// 0045 section 6), and what each of its choices comes to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OpenDispositionSetting {
+    /// Which setting.
+    pub from_file_manager: Setting<ChoiceId>,
+    /// Every one of its choices, whichever platform offers it.
+    pub means: &'static [(ChoiceId, OpenDisposition)],
+}
+
+impl OpenDispositionSetting {
+    pub(crate) fn assert_covers(&self, definition: &AppDefinition) {
+        let setting = self.from_file_manager;
+        let choices = match definition.settings.find(setting.id()).map(|declared| declared.value) {
+            Some(SettingType::Choice(choices)) => choices,
+            other => panic!("{setting:?} is to say what opening from a file manager means, and is declared {other:?} and not as a choice"),
+        };
+        let missing = choices.iter().find(|choice| self.meaning(choice.id).is_none());
+        assert!(missing.is_none(), "{setting:?} offers {missing:?}, and nothing says what opening an archive means then");
+    }
+
+    fn meaning(&self, choice: ChoiceId) -> Option<OpenDisposition> {
+        self.means.iter().find(|(known, _)| *known == choice).map(|(_, disposition)| *disposition)
+    }
+
+    pub(crate) fn policy(&self, view: StoreView<'_>) -> OpenDispositionPolicy {
+        let chosen = self.meaning(view.setting(self.from_file_manager));
+        OpenDispositionPolicy { from_file_manager: chosen.unwrap_or(OpenDispositionPolicy::STANDARD.from_file_manager) }
     }
 }
 

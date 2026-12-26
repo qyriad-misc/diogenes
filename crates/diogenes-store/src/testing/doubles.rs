@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use diogenes_ui_model::{CollectionId, ObservableId};
+use diogenes_ui_model::{CollectionId, ObservableId, SettingId};
 
 use crate::inbox::operation_of;
 use crate::remote::reply_pair;
@@ -70,6 +70,8 @@ pub struct RecordedTurn {
     pub platform_requests: Vec<StorePlatformRequest>,
     /// What people are to be told was refused.
     pub refusals: Vec<StoreRefusalReport>,
+    /// The settings that changed.
+    pub settings_changed: Vec<SettingId>,
 }
 
 impl ChangeSink for RecordingSink {
@@ -80,6 +82,7 @@ impl ChangeSink for RecordingSink {
             selections_set_by_store: turn.selections_set_by_store.clone(),
             platform_requests: turn.platform_requests.clone(),
             refusals: turn.refusals.clone(),
+            settings_changed: turn.settings_changed.clone(),
         });
     }
 }

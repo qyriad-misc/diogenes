@@ -9,17 +9,17 @@ use std::time::Duration;
 
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
 use diogenes_ui_model::{
-    ActionEffect, AppDefinition, CellValueType, CollectionDeclaration, CollectionId, ColumnSort, OperationId, ParamId, ParamType, Platform, SortDirection,
+    ActionEffect, AppDefinition, CellValueType, CollectionDeclaration, CollectionId, ColumnSort, OperationId, ParamId, ParamType, Platform, Setting, SortDirection,
 };
 
-use super::{CountingWaker, RecordingExecutor, RecordingSink, entry_records, job_has_compared, job_has_listed};
+use super::{CountingWaker, RecordingExecutor, RecordingSettingStorage, RecordingSink, entry_records, job_has_compared, job_has_listed};
 use crate::collection::{CollectionPresenter, EntryFact, EntryListing, EntryPresentation, carried_over};
 use crate::job::JobId;
 use crate::store::{MeasuredUpdate, MeasuredUpdates, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
 use crate::{
     ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, DocumentReach, Effect, Intent, JobWorkEntries,
-    JobWorkKind, Message, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, RowRanges, SelectionEdit, SnapshotGeneration, SnapshotRow,
-    SortSpec, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    JobWorkKind, Message, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, RowRanges, SelectionEdit, SettingChange, SettingChanger, SettingTarget, SettingValue, SnapshotGeneration,
+    SnapshotRow, SortSpec, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
 };
 
 /// How many entries the scale session lists: 10⁶ (0003 D2.5).
@@ -247,6 +247,42 @@ fn many_documents_session<A: StoreApplication>(
     many_documents_report(&none_over_budget(tuning.update_budget, &format!("{documents} documents"), run), clock)
 }
 
+/// Opens `documents` documents and then flips `setting`, `flips` times, each time as a page does, by
+/// which every document's rows are to be arranged anew (0045 section 6). `application` is to answer
+/// [`arrangement`](StoreApplication::arrangement) by it.
+///
+/// What counts against the budget is what counts in [`run_scale_session`]. Put the test in a test
+/// binary of its own.
+///
+/// # Panics
+///
+/// If an `update` is over budget, with every one that was; or if a flip does not reach every document.
+pub fn run_setting_flips_session<A: StoreApplication>(
+    definition: &'static AppDefinition,
+    application: impl Fn() -> A,
+    tuning: StoreTuning,
+    (documents, flips): (usize, usize),
+    setting: Setting<bool>,
+) -> ManyDocumentsReport {
+    let clock = clock_of_this_system();
+    let run = || {
+        let effects = RecordingExecutor::default();
+        let store = store_that_is_measured(definition, application(), tuning.clone(), effects.clone(), clock);
+        open_many_documents(&store, documents, 0);
+        for _ in 0..flips {
+            effects.take();
+            let to = SettingTarget::Value(SettingValue::Flag(!store.with(|store| store.view().setting(setting))));
+            let changes = vec![SettingChange { setting: setting.id(), to }];
+            store.dispatch(Intent::SettingsChangeRequested { changes, by: SettingChanger::SettingsPage });
+            let presented = effects.take().iter().filter(|effect| matches!(effect, Effect::Derive(DerivationRequest::Present(_)))).count();
+            assert_eq!(presented, documents, "every document's rows are to be arranged anew");
+            store.run_turn(&mut RecordingSink::default());
+        }
+        store.with(|store| store.measured().clone())
+    };
+    many_documents_report(&none_over_budget(tuning.update_budget, &format!("{documents} documents and a setting that flips"), run), clock)
+}
+
 fn open_many_documents(store: &StoreHandle, documents: usize, inputs: usize) {
     for document in 0..documents {
         let locations = vec![DocumentLocation::File(format!("/{document}.zip").into())];
@@ -386,7 +422,7 @@ fn store_that_is_measured<A: StoreApplication>(
     let tuning = StoreTuning { diagnostics_kept: 100_000, turn_budget: Duration::MAX, ..tuning };
     let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
     let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
-    let mut store = Store::new(state, Box::new(effects), inbox, tuning);
+    let mut store = Store::new(state, Box::new(effects), Box::new(RecordingSettingStorage::default()), inbox, tuning);
     let says_nothing = StoreThreadClock { start: no_thread_times, share: |_, _| StoreThreadShare::default() };
     store.measure_what_is_taken_away(clock.unwrap_or(says_nothing));
     StoreHandle::new(store)
@@ -730,6 +766,10 @@ mod tests {
 
         fn notice(&mut self, notice: StoreNotice<'_>, _: &mut StoreUpdateScope<'_>) -> crate::NoticeAnswer {
             super::super::answer_of_nothing_more(notice)
+        }
+
+        fn arrangement(&self, _: crate::DocumentId, _: diogenes_ui_model::CollectionId, _: StoreView<'_>) -> crate::CollectionArrangement {
+            Default::default()
         }
 
         fn derive_observables(&self, _: &mut ObservableWriter<'_>) {

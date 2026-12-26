@@ -5,12 +5,13 @@ use std::fmt;
 use std::path::PathBuf;
 
 use diogenes_job_proto::{JobEnd, JobEvent};
-use diogenes_ui_model::{ActionId, CollectionId, OperationId, ParamId};
+use diogenes_ui_model::{ActionId, CollectionId, OperationId, ParamId, SettingId};
 
 use crate::job::{JobControl, JobId, JobProgressSnapshot};
 use crate::{
-    DerivationEpoch, DerivedSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, EntryId, FilterSpec, ParamValue,
-    PromptAnswer, PromptId, ReplySlot, RequestAttendance, RequestOrigin, SelectionEdit, SnapshotGeneration, SortSpec,
+    DerivationEpoch, DerivedSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, EntryId, FilterSpec, ObservedSetting, ParamValue,
+    PromptAnswer, PromptId, ReplySlot, RequestAttendance, RequestOrigin, SelectionEdit, SettingChange, SettingChanger, SettingNotKept, SettingsWriteNumber,
+    SnapshotGeneration, SortSpec,
 };
 
 /// Anything [`update`](crate::update) can be given (0003 D1.2).
@@ -46,6 +47,8 @@ impl StoreInput {
                 Message::DerivationFailed { .. } => "Message::DerivationFailed",
                 Message::DocumentFile { .. } => "Message::DocumentFile",
                 Message::DocumentReach { .. } => "Message::DocumentReach",
+                Message::SettingsKept { .. } => "Message::SettingsKept",
+                Message::SettingsObserved { .. } => "Message::SettingsObserved",
             },
         }
     }
@@ -209,6 +212,19 @@ pub enum Intent {
         /// Which job.
         job: JobId,
     },
+    /// Settings are to be changed, or put back to their defaults (0045 section 2, rule 1). One
+    /// Apply of a dialog is one of these, and a switch that acts at once is one with a list of one.
+    ///
+    /// All of them or none: one that cannot be done refuses the others too, and the refusal names
+    /// it. If they are done, they are in force before
+    /// [`dispatch`](crate::StoreHandle::dispatch) returns. Whoever waits for the answer gets it
+    /// when the storage has given its own, or at once if it has them so already.
+    SettingsChangeRequested {
+        /// Which, and to what. Of two for the same setting the later holds.
+        changes: Vec<SettingChange>,
+        /// Who asks.
+        by: SettingChanger,
+    },
 }
 
 impl Intent {
@@ -229,6 +245,7 @@ impl Intent {
             Self::JobControlRequested { .. } => "Intent::JobControlRequested",
             Self::JobQuestionSetAside { .. } => "Intent::JobQuestionSetAside",
             Self::JobQuestionsBroughtBack { .. } => "Intent::JobQuestionsBroughtBack",
+            Self::SettingsChangeRequested { .. } => "Intent::SettingsChangeRequested",
         }
     }
 }
@@ -319,6 +336,22 @@ pub enum Message {
         /// How much.
         reach: DocumentReach,
     },
+    /// What became of a [`SettingsWrite`](crate::SettingsWrite) (0045 section 2, rule 2). Exactly
+    /// one for each, from the [`SettingStorage`](crate::SettingStorage) that was handed it, in the
+    /// order in which it was.
+    SettingsKept {
+        /// Which write.
+        write: SettingsWriteNumber,
+        /// Of every setting in it: what was read back, or why it was not kept.
+        outcomes: Vec<(SettingId, Result<ObservedSetting, SettingNotKept>)>,
+    },
+    /// What the storage holds now, because somebody else has changed it, or because it was asked to
+    /// read again (0045 section 2, rule 3). What is as it was before is no news, so everything may
+    /// be in it. Of what is news, it wins.
+    SettingsObserved {
+        /// Of these settings.
+        observed: Vec<(SettingId, ObservedSetting)>,
+    },
 }
 
 /// A batch of listed entries shows as their number: thousands of records are
@@ -355,6 +388,8 @@ impl fmt::Debug for Message {
             Self::DocumentReach { document, reach } => {
                 f.debug_struct("DocumentReach").field("document", document).field("reach", reach).finish()
             }
+            Self::SettingsKept { write, outcomes } => f.debug_struct("SettingsKept").field("write", write).field("outcomes", outcomes).finish(),
+            Self::SettingsObserved { observed } => f.debug_struct("SettingsObserved").field("observed", observed).finish(),
         }
     }
 }

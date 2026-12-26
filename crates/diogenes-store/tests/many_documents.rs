@@ -54,6 +54,10 @@ impl StoreApplication for ManyDocumentsApplication {
         answer_of_nothing_more(notice)
     }
 
+    fn arrangement(&self, _: diogenes_store::DocumentId, _: diogenes_ui_model::CollectionId, _: StoreView<'_>) -> diogenes_store::CollectionArrangement {
+        Default::default()
+    }
+
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
         let input = self.derivations.fetch_add(1, Ordering::Relaxed);
         let value = self.all_change && input % 2 == 1;
