@@ -104,22 +104,22 @@ On Windows a rename or removal fails while a virus scanner has the new file open
 
 ## What the runners said
 
-Read on 2026-12-26 from run 51885585070 (commit dcf4ee3): the whole corpus, in every way the test has, and by whole jobs. Nothing outside changed on either.
+Read on 2026-12-26 from runs 51885585070 (commit dcf4ee3) and, for Windows again, 51892095490 (4ee13b3): the whole corpus, in every way the test has, and by whole jobs. Nothing outside changed on either.
 
 | | Windows Server 2025 | macOS 26 | Wine 11.0 |
 |---|---|---|---|
 | Rename only if the name is free | yes | yes | yes |
 | Renaming a folder that is held | refused, error 32 | done; the file goes along | refused, error 32 |
 | Renaming the folder that one is in | refused, error 5 | done; the file goes along | done; the file goes along |
-| Swapping a folder for a link while files are made in it | never came about | 765 times, nothing got out | 179 times, nothing got out |
+| Swapping a folder for a link while files are made in it | 63 times, nothing got out | 765 times, nothing got out | 179 times, nothing got out |
 | The short name of `a rather long name.txt` | `ARATHE~1.TXT`; an entry called so is a conflict | - | `A_RA~DVQ.TXT`; likewise |
 | A share of its own (`\\localhost\C$`), NTFS behind it | everything as on the disk itself | - | not there |
 
-So on NTFS nobody can swap a folder that is in use here, and on the others it does not matter. The share shows that an SMB client takes a name in a held folder for a rename and for a hard link, or that the full path does;
+So on NTFS nobody can swap a folder while it is held, only between two files, and on the others it does not matter when. The share shows that an SMB client takes a name in a held folder for a rename and for a hard link, or that the full path does;
 which of the two was used was not looked at. Wine 11.0 finds nothing behind some relative links that begin with `..`, so there the links of the archives' own lead nowhere, and the full ones of the person's and the junction
 are what is tried.
 
-The first of these runs took twenty minutes for the swapping on Windows, because a program that asks to rename a folder all the time and one that holds it without `FILE_SHARE_DELETE` keep each other waiting. The engine asks for a folder again for 31 ms and then gives the entry up.
+In the first of these runs the swapping took twenty minutes on Windows and never came about, because a program that asks to rename a folder all the time and one that holds it without `FILE_SHARE_DELETE` keep each other waiting. The engine asks for a folder again for 31 ms and then gives the entry up.
 
 ## Not known
 

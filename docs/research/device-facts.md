@@ -41,4 +41,4 @@ Printed by the tests ("observed:"), read on 2026-12-26. All three are virtual ma
 |---|---|---|---|
 | Linux (ubuntu) | said 1, "rotational", of a Hyper-V disk; unknown since that is not believed | no | yes |
 | macOS 26 | no: `Solid State` | no | yes |
-| Windows Server 2025 | unknown: the disk did not answer | no; of `\\localhost\C$`, yes | yes, on both |
+| Windows Server 2025 | no, on an NVMe bus (run 51892095490); in run 51885585070 the disk did not answer, and why is not known | no; of `\\localhost\C$`, yes | yes, on both |
