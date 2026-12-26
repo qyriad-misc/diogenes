@@ -459,7 +459,7 @@ no phrase (`gnome.md` §9.1 found the same).
 | | Finder, copying | Diogenes |
 |---|---|---|
 | A name is taken | "Keep Both", "Stop", "Replace"; with several items "Skip" in place of "Keep Both", or while Option is held; "Apply to All" | Skip, Keep Both, Replace (marked); "Apply to All" |
-| Escape | not found; "Stop", from memory | Skip |
+| Escape | not found; "Stop", from memory | leaves the question for later: it stays open, the job goes on, and "Answer…" in its row brings it back (0028) |
 
 Finder's words are from reports of its users, not from Apple
 ([1](https://discussions.apple.com/thread/255040709), [2](https://discussions.apple.com/thread/4500304), [3](https://discussions.apple.com/thread/6337486), as a search
@@ -467,7 +467,8 @@ engine quoted them; the third is gone). Not seen.
 
 - "Up to three buttons"; "always use 'Cancel' to title a button that cancels the alert's action"; Escape or ⌘. are ways "to cancel an onscreen alert"
   ([alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)). None of the three alerts of a job has a "Cancel", because none of their buttons
-  cancels the action. Escape presses "Skip" or "Keep Locked".
+  cancels the action. Escape presses "Keep Locked", and in the other two nothing: the plan says `SetsAside`, for which the realiser has to catch the key and end the sheet. **Whether that can be done
+  is not known** (0028 Deferred 1); if not, the key does nothing there.
 - `NSAlert` offers a sheet or an app-modal dialog and nothing else
   ([`NSAlert`](https://developer.apple.com/documentation/appkit/nsalert)). **A question without a window that does not stop the rest of the app** (0027 item 4.5) is
   therefore something it does not offer. Not tried. Candidates: a sheet on the progress window, which is there exactly then; or a window of ours that looks like an alert.

@@ -510,20 +510,21 @@ fn a_job_shows_in_its_frame_or_else_in_one_of_its_own() {
     }
 }
 
-/// Neither Enter nor Escape may cost a file or the job.
+/// Enter does what costs least, and Escape does not decide about a file (0028).
 #[test]
 fn a_running_job_asks_with_few_buttons_and_enter_and_escape_cost_nothing() {
     let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = plan().job_questions;
-    for (prompt, enter, escape) in [
-        (&name_taken.prompt, WindowsJobAnswer::Skip, WindowsJobAnswer::Skip),
-        (&password.prompt, WindowsJobAnswer::Unlock, WindowsJobAnswer::KeepLocked),
-        (&entry_failed.prompt, WindowsJobAnswer::Skip, WindowsJobAnswer::Skip),
+    for (prompt, left, enter, escape) in [
+        (&name_taken.prompt, name_taken.left, WindowsJobAnswer::Skip, None),
+        (&password.prompt, password.left, WindowsJobAnswer::Unlock, Some(WindowsJobAnswer::KeepLocked)),
+        (&entry_failed.prompt, entry_failed.left, WindowsJobAnswer::Skip, None),
     ] {
         assert!((1..=3).contains(&prompt.buttons.len()));
         let default: Vec<_> = prompt.buttons.iter().filter(|button| button.is_default).map(|button| button.answer).collect();
         let cancel: Vec<_> = prompt.buttons.iter().filter(|button| button.is_cancel).map(|button| button.answer).collect();
-        assert_eq!((default, cancel), (vec![WindowsPromptAnswer::AnswerJob(enter)], vec![WindowsPromptAnswer::AnswerJob(escape)]));
-        assert_eq!(prompt.buttons.last().map(|button| button.answer), Some(WindowsPromptAnswer::AnswerJob(escape)), "what is safe is on the right");
+        assert_eq!((default, cancel), (vec![WindowsPromptAnswer::AnswerJob(enter)], escape.map(WindowsPromptAnswer::AnswerJob).into_iter().collect::<Vec<_>>()));
+        assert_eq!(prompt.buttons.last().map(|button| button.answer), Some(WindowsPromptAnswer::AnswerJob(escape.unwrap_or(enter))), "what is safe is on the right");
+        assert_eq!(left == WindowsJobQuestionLeft::SetsAside, escape.is_none());
     }
 }
 
@@ -549,6 +550,55 @@ fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
     let mut one_letter_twice = plan();
     one_letter_twice.job_questions.name_taken.for_all.access_key = Some('S');
     assert_eq!(failed_properties(&one_letter_twice), ["WINDOWS"]);
+}
+
+/// 0028 item 9, each part broken once.
+#[test]
+fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
+    let failures = |change: &dyn Fn(&mut WindowsPlan)| {
+        let mut plan = plan();
+        change(&mut plan);
+        failed_properties(&plan)
+    };
+    fn buttons(plan: &mut WindowsPlan, which: usize) -> &mut Vec<WindowsPromptButton> {
+        let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &mut plan.job_questions;
+        [&mut name_taken.prompt, &mut password.prompt, &mut entry_failed.prompt].into_iter().nth(which).unwrap().buttons.to_mut()
+    }
+    fn button(plan: &mut WindowsPlan, which: usize, answer: WindowsJobAnswer) -> &mut WindowsPromptButton {
+        buttons(plan, which).iter_mut().find(|button| button.answer == WindowsPromptAnswer::AnswerJob(answer)).unwrap()
+    }
+    // Escape on what decides about a file, said by the field as well.
+    for (which, answer) in [
+        (0, WindowsJobAnswer::Skip),
+        (0, WindowsJobAnswer::KeepBoth),
+        (0, WindowsJobAnswer::Replace),
+        (2, WindowsJobAnswer::Skip),
+        (2, WindowsJobAnswer::TryAgain),
+        // And on what stops the job without saying "Cancel".
+        (2, WindowsJobAnswer::StopJob),
+    ] {
+        let failed = failures(&|plan| {
+            let WindowsJobQuestionsPlan { name_taken, entry_failed, .. } = &mut plan.job_questions;
+            *[&mut name_taken.left, &mut entry_failed.left][which / 2] = WindowsJobQuestionLeft::PressesItsButton;
+            button(plan, which, answer).is_cancel = true;
+        });
+        assert_eq!(failed, ["C12"], "{answer:?}");
+    }
+    // With that word it may, if an override wants it so.
+    let stops = |plan: &mut WindowsPlan| {
+        plan.job_questions.entry_failed.left = WindowsJobQuestionLeft::PressesItsButton;
+        let stop = button(plan, 2, WindowsJobAnswer::StopJob);
+        stop.is_cancel = true;
+        stop.label = PlanLabel::platform("Cancel");
+    };
+    assert_eq!(failures(&stops), [""; 0]);
+    // But not with a "Cancel" that Escape does not press.
+    assert_eq!(failures(&|plan| button(plan, 2, WindowsJobAnswer::StopJob).label = PlanLabel::platform("Cancel")), ["C12"]);
+    // The field and the buttons say different things, either way.
+    assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = WindowsJobQuestionLeft::PressesItsButton), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.password.left = WindowsJobQuestionLeft::SetsAside), ["C12"]);
+    // Two can be left, and would never be seen again.
+    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12"]);
 }
 
 // ---- asking for a folder, keys, and what one glyph says ------------------------------------------

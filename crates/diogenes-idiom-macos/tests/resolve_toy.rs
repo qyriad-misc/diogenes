@@ -531,20 +531,21 @@ fn a_job_shows_in_its_window_or_else_in_one_of_its_own() {
     }
 }
 
-/// Up to three buttons, by the guidelines. Return must not replace a file, and Escape is always the
-/// answer that costs least: `NSAlert` knows no way to be left without a button.
+/// Up to three buttons, by the guidelines. Return must not replace a file, and Escape does not
+/// decide about one (0028).
 #[test]
 fn a_running_job_asks_with_few_buttons_and_escape_costs_nothing() {
     let MacosJobQuestionsPlan { name_taken, password, entry_failed } = plan().job_questions;
     let pressed_by = |alert: &MacosAlertPlan, key| alert.buttons.iter().filter(|button| button.key == key).map(|button| button.answer).collect::<Vec<_>>();
-    for (alert, escape, enter) in [
-        (&name_taken.alert, MacosJobAnswer::Skip, None),
-        (&password.alert, MacosJobAnswer::KeepLocked, Some(MacosJobAnswer::Unlock)),
-        (&entry_failed.alert, MacosJobAnswer::Skip, None),
+    for (alert, left, escape, enter) in [
+        (&name_taken.alert, name_taken.left, None, None),
+        (&password.alert, password.left, Some(MacosJobAnswer::KeepLocked), Some(MacosJobAnswer::Unlock)),
+        (&entry_failed.alert, entry_failed.left, None, None),
     ] {
         assert!((1..=3).contains(&alert.buttons.len()));
         assert_eq!(alert.presented, MacosPresentation::Sheet);
-        assert_eq!(pressed_by(alert, MacosAlertKey::Escape), [MacosAlertAnswer::AnswerJob(escape)]);
+        assert_eq!(pressed_by(alert, MacosAlertKey::Escape), escape.map(MacosAlertAnswer::AnswerJob).into_iter().collect::<Vec<_>>());
+        assert_eq!(left == MacosJobQuestionLeft::SetsAside, escape.is_none());
         assert_eq!(pressed_by(alert, MacosAlertKey::Return), enter.map(MacosAlertAnswer::AnswerJob).into_iter().collect::<Vec<_>>());
     }
     let destructive: Vec<_> = name_taken.alert.buttons.iter().filter(|button| button.is_destructive).map(|button| button.answer).collect();
@@ -572,6 +573,55 @@ fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
         buttons.iter_mut().find(|other| other.answer == MacosAlertAnswer::AnswerJob(button)).unwrap().key = MacosAlertKey::Return;
         assert_eq!(failed_properties(&plan), ["C4"], "{button:?}");
     }
+}
+
+/// 0028 item 9, each part broken once.
+#[test]
+fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
+    let failures = |change: &dyn Fn(&mut MacosPlan)| {
+        let mut plan = plan();
+        change(&mut plan);
+        failed_properties(&plan)
+    };
+    fn buttons(plan: &mut MacosPlan, which: usize) -> &mut Vec<MacosAlertButton> {
+        let MacosJobQuestionsPlan { name_taken, password, entry_failed } = &mut plan.job_questions;
+        [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert].into_iter().nth(which).unwrap().buttons.to_mut()
+    }
+    fn button(plan: &mut MacosPlan, which: usize, answer: MacosJobAnswer) -> &mut MacosAlertButton {
+        buttons(plan, which).iter_mut().find(|button| button.answer == MacosAlertAnswer::AnswerJob(answer)).unwrap()
+    }
+    // Escape on what decides about a file, said by the field as well.
+    for (which, answer) in [
+        (0, MacosJobAnswer::Skip),
+        (0, MacosJobAnswer::KeepBoth),
+        (0, MacosJobAnswer::Replace),
+        (2, MacosJobAnswer::Skip),
+        (2, MacosJobAnswer::TryAgain),
+        // And on what stops the job without saying "Cancel".
+        (2, MacosJobAnswer::StopJob),
+    ] {
+        let failed = failures(&|plan| {
+            let MacosJobQuestionsPlan { name_taken, entry_failed, .. } = &mut plan.job_questions;
+            *[&mut name_taken.left, &mut entry_failed.left][which / 2] = MacosJobQuestionLeft::PressesItsButton;
+            button(plan, which, answer).key = MacosAlertKey::Escape;
+        });
+        assert_eq!(failed, ["C12"], "{answer:?}");
+    }
+    // With that word it may, if an override wants it so.
+    let stops = |plan: &mut MacosPlan| {
+        plan.job_questions.entry_failed.left = MacosJobQuestionLeft::PressesItsButton;
+        let stop = button(plan, 2, MacosJobAnswer::StopJob);
+        stop.key = MacosAlertKey::Escape;
+        stop.label = PlanLabel::platform("Cancel");
+    };
+    assert_eq!(failures(&stops), [""; 0]);
+    // But not with a "Cancel" that Escape does not press.
+    assert_eq!(failures(&|plan| button(plan, 2, MacosJobAnswer::StopJob).label = PlanLabel::platform("Cancel")), ["C12"]);
+    // The field and the buttons say different things, either way.
+    assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = MacosJobQuestionLeft::PressesItsButton), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.password.left = MacosJobQuestionLeft::SetsAside), ["C12"]);
+    // Two can be left, and would never be seen again.
+    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12"]);
 }
 
 // ---- asking for a folder, and what one symbol says ------------------------------------------

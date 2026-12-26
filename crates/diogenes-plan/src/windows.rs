@@ -818,7 +818,8 @@ pub struct WindowsPromptButton {
     /// Whether it is accented and Enter presses it. At most one, and never a
     /// destructive one (0001 D3.6).
     pub is_default: bool,
-    /// Whether Escape, and closing the frame, press it. Exactly one.
+    /// Whether Escape, and closing the frame, press it. Exactly one, but in a question of a job
+    /// whose [`WindowsJobQuestionLeft`] is `SetsAside`, which has none.
     pub is_cancel: bool,
 }
 
@@ -886,7 +887,8 @@ pub struct WindowsJobPresentationPlan {
     pub one: PlanLabel,
     /// What several are called together, where there is one line for them all.
     pub several: PlanLabel,
-    /// What is said of a job while a question of its is open, in place of its row's line.
+    /// What is said of a job while a question of its is open, set aside or not, in place of its
+    /// row's line: `StoreView::is_waiting_for_an_answer`.
     pub waiting: PlanLabel,
     /// How it is said that one has ended.
     pub ended: WindowsJobEndingWords,
@@ -920,7 +922,8 @@ pub struct WindowsJobEndingWords {
 }
 
 /// The row of one job: its name, under it a `ProgressBar` and a line in the secondary text
-/// colour, and at the right a button that cancels it, beside the bar.
+/// colour, and at the right a button that cancels it, beside the bar. To the left of that one there is
+/// a button with the words [`answer`](Self::answer) while a question of the job is set aside.
 ///
 /// Once it has ended with something to tell, the line of [`WindowsJobEndingWords`] stands in place of
 /// the name and the rest in the line, and there is neither bar nor button. In a document's frame that
@@ -939,6 +942,9 @@ pub struct WindowsJobRowPlan {
     pub cancel_glyph: WindowsGlyph,
     /// Its tooltip and UI Automation name.
     pub cancel: PlanLabel,
+    /// The words of the button that is there while `StoreView::has_questions_set_aside`. It
+    /// dispatches `Intent::JobQuestionsBroughtBack`, and each such question is put again.
+    pub answer: PlanLabel,
     /// Why such a row.
     pub because: Because,
 }
@@ -985,7 +991,8 @@ pub struct WindowsJobNotificationPlan {
 /// Each is a prompt frame, owned by a frame of the job's document while there is one, which is
 /// disabled meanwhile. Otherwise it has no owner, is shown at once, and with `SW_SHOWNOACTIVATE`:
 /// nobody may be expecting it. If its owner closes, it is not answered but put again without one (0027
-/// items 2, 4). If the store withdraws the question, it is taken down and answers nothing.
+/// items 2, 4). If the store withdraws the question, it is taken down and answers nothing. What Escape
+/// does is [`WindowsJobQuestionLeft`]'s to say, and is the same whatever is checked (0028).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsJobQuestionsPlan {
@@ -997,7 +1004,22 @@ pub struct WindowsJobQuestionsPlan {
     pub entry_failed: WindowsEntryFailedPlan,
 }
 
+/// What Escape does to a job's question, and closing the prompt frame with it. One that the program
+/// takes down says nothing to the store (0028 items 1, 4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsJobQuestionLeft {
+    /// The button that has the key: [`is_cancel`](WindowsPromptButton::is_cancel).
+    PressesItsButton,
+    /// `Intent::JobQuestionSetAside`: the question stays open, and the job goes on. No button has
+    /// the key.
+    SetsAside,
+}
+
 /// Something already has the name of an entry.
+///
+/// If the question has `refused`, which only an override that offers a name can bring about, its
+/// `what` and `remedy` are the text.
 ///
 /// Between the prompt's text and its buttons are two columns, one for each of the two files, the one that
 /// is there first, and under them a `CheckBox`. A column has a line for each fact that is known, and of two
@@ -1007,6 +1029,8 @@ pub struct WindowsJobQuestionsPlan {
 pub struct WindowsNameTakenPlan {
     /// The prompt. `{name}` in its heading is the name that is taken.
     pub prompt: WindowsPromptPlan,
+    /// What Escape does.
+    pub left: WindowsJobQuestionLeft,
     /// The heading of the file that is there.
     pub existing: PlanLabel,
     /// That of the one that would take its place.
@@ -1033,6 +1057,8 @@ pub struct WindowsJobPasswordPlan {
     /// The prompt, whose heading names the `{locked}` entry, or else the archive. Its button
     /// [`Unlock`](WindowsJobAnswer::Unlock) is disabled while the box is empty.
     pub prompt: WindowsPromptPlan,
+    /// What Escape does.
+    pub left: WindowsJobQuestionLeft,
     /// The text from the second attempt on; before that there is none.
     pub after_a_wrong_one: PlanMessage,
     /// The box's `Header`.
@@ -1050,6 +1076,8 @@ pub struct WindowsEntryFailedPlan {
     /// The prompt. `{entry}` in its heading is the entry. It has no text of its own: that is the
     /// failure's `what` and, in a paragraph of its own, its `remedy`.
     pub prompt: WindowsPromptPlan,
+    /// What Escape does.
+    pub left: WindowsJobQuestionLeft,
     /// The checkbox, off at first: with it the answer is `JobPromptScope::AllOfThisKind`. It
     /// says nothing about [`StopJob`](WindowsJobAnswer::StopJob).
     pub for_all: PlanLabel,

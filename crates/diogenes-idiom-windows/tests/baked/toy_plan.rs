@@ -1643,6 +1643,13 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 ellipsis: false,
                 access_key: None,
             },
+            answer: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Answer"),
+                },
+                ellipsis: true,
+                access_key: None,
+            },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("windows.job.row"),
                 cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
@@ -1740,11 +1747,12 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                 access_key: Some('S'),
                             },
                             is_default: true,
-                            is_cancel: true,
+                            is_cancel: false,
                         },
                     ],
                 ),
             },
+            left: diogenes_plan::windows::WindowsJobQuestionLeft::SetsAside,
             existing: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Already there"),
@@ -1828,6 +1836,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                     ],
                 ),
             },
+            left: diogenes_plan::windows::WindowsJobQuestionLeft::PressesItsButton,
             after_a_wrong_one: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed("That password was not right."),
@@ -1886,7 +1895,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                 access_key: Some('S'),
                             },
                             is_default: true,
-                            is_cancel: true,
+                            is_cancel: false,
                         },
                         diogenes_plan::windows::WindowsPromptButton {
                             answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
@@ -1905,6 +1914,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                     ],
                 ),
             },
+            left: diogenes_plan::windows::WindowsJobQuestionLeft::SetsAside,
             for_all: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Do this for all"),

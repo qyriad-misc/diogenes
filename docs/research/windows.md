@@ -695,7 +695,8 @@ All from [dialog boxes](https://learn.microsoft.com/windows/win32/uxguide/win-di
   checkbox, since a job asks as it goes and does not know all collisions beforehand.
 - "Risky action confirmations: don't proceed (or the safe choice)" is the default ([confirmations](https://learn.microsoft.com/windows/win32/uxguide/mess-confirm)): Enter skips.
 - "If users just need to cancel the dialog but not the task, use a button with a specific, negative response …, and don't have a Cancel button": "Skip", "Keep locked". "Label the button that
-  cancels the entire task with Cancel": ours says "Stop", because Escape would have to press a "Cancel", and leaving a question may not end the job (0002 D7.3).
+  cancels the entire task with Cancel": ours says "Stop", because Escape would have to press a "Cancel", and stopping can cost all that the job has done. Escape presses "Keep locked", and in the
+  other two nothing: the question is left for later, and "Answer…" in the job's row brings it back (0028). What Explorer's Escape does was not found.
 
 ### 7.5 Exit
 

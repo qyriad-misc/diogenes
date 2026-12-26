@@ -4,9 +4,10 @@
 use std::fmt;
 
 use diogenes_plan::macos::{
-    MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosJobAnswer, MacosJobQuestionsPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
+    MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosJobAnswer, MacosJobQuestionLeft, MacosJobQuestionsPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
     MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosPartRealisation, MacosPlan, MacosToolbarControl, MacosToolbarItemIdentifier,
 };
+use diogenes_plan::render_label;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
     ParamDefault, ParamId, PartId, SceneDeclaration,
@@ -376,6 +377,29 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// 0028 items 1 and 9: Escape presses the button called "Cancel" if there is one, and else leaves the
+    /// question, or goes on without a password. It never decides about a file.
+    fn c12_escape_costs_nothing(&mut self, whose: &str, alert: &MacosAlertPlan, left: MacosJobQuestionLeft) {
+        const CANCEL: &str = "Cancel";
+        for button in alert.buttons.iter() {
+            let says = render_label(&button.label, self.definition.phrases);
+            if button.key == MacosAlertKey::Escape {
+                match button.answer {
+                    MacosAlertAnswer::AnswerJob(MacosJobAnswer::StopJob) if says != CANCEL => {
+                        self.fail("C12", format!("Escape stops the job that asks about {whose}, by a button that says “{says}” and not “{CANCEL}”"));
+                    }
+                    MacosAlertAnswer::AnswerJob(MacosJobAnswer::StopJob | MacosJobAnswer::KeepLocked) => {}
+                    other => self.fail("C12", format!("Escape answers {other:?} to a job that asks about {whose}, and may only stop it or go on without a password")),
+                }
+            } else if says == CANCEL {
+                self.fail("C12", format!("a job asks about {whose} with a button “{CANCEL}”, which Escape does not press"));
+            }
+        }
+        if left == MacosJobQuestionLeft::SetsAside && render_label(&self.plan.job_presentation.row.answer, self.definition.phrases).is_empty() {
+            self.fail("C12", format!("Escape leaves the question about {whose}, and no button in the job's row brings it back"));
+        }
+    }
+
     fn c12_every_question_can_be_answered(&mut self) {
         for question in self.definition.questions.iter().filter(|question| is_offered(question.offered_on)) {
             let Some(planned) = self.plan.questions.iter().find(|planned| planned.question == question.id) else {
@@ -390,11 +414,12 @@ impl<'a> Check<'a> {
         }
         let MacosJobQuestionsPlan { name_taken, password, entry_failed } = &self.plan.job_questions;
         let of_jobs = [
-            ("a name that is taken", &name_taken.alert, &[MacosJobAnswer::Skip, MacosJobAnswer::KeepBoth, MacosJobAnswer::Replace][..]),
-            ("a password", &password.alert, &[MacosJobAnswer::KeepLocked, MacosJobAnswer::Unlock]),
-            ("an entry that failed", &entry_failed.alert, &[MacosJobAnswer::Skip, MacosJobAnswer::TryAgain, MacosJobAnswer::StopJob]),
+            ("a name that is taken", &name_taken.alert, name_taken.left, &[MacosJobAnswer::Skip, MacosJobAnswer::KeepBoth, MacosJobAnswer::Replace][..]),
+            ("a password", &password.alert, password.left, &[MacosJobAnswer::KeepLocked, MacosJobAnswer::Unlock]),
+            ("an entry that failed", &entry_failed.alert, entry_failed.left, &[MacosJobAnswer::Skip, MacosJobAnswer::TryAgain, MacosJobAnswer::StopJob]),
         ];
-        for (whose, alert, answers) in of_jobs {
+        for (whose, alert, left, answers) in of_jobs {
+            self.c12_escape_costs_nothing(whose, alert, left);
             for answer in answers {
                 if !alert.buttons.iter().any(|button| button.answer == MacosAlertAnswer::AnswerJob(*answer)) {
                     self.fail("C12", format!("a running job asks about {whose}, and no button answers {answer:?}"));
@@ -404,7 +429,8 @@ impl<'a> Check<'a> {
         for (whose, alert) in alerts_of(self.plan) {
             let with_key = |key| alert.buttons.iter().filter(|button| button.key == key).count();
             let (closing, default) = (with_key(MacosAlertKey::Escape), with_key(MacosAlertKey::Return));
-            if closing != 1 || default > 1 {
+            let is_left = of_jobs.iter().any(|(_, other, left, _)| std::ptr::eq(*other, alert) && *left == MacosJobQuestionLeft::SetsAside);
+            if closing != usize::from(!is_left) || default > 1 {
                 self.fail("C12", format!("in the alert for `{whose}`, Escape chooses {closing} buttons and Return {default}"));
             }
         }

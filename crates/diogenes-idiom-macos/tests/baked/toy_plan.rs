@@ -2151,6 +2151,13 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 ellipsis: false,
                 access_key: None,
             },
+            answer: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Answer"),
+                },
+                ellipsis: true,
+                access_key: None,
+            },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("macos.job.row"),
                 cites: "docs/research/macos.md §1.3",
@@ -2242,12 +2249,13 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 access_key: None,
                             },
                             is_destructive: false,
-                            key: diogenes_plan::macos::MacosAlertKey::Escape,
+                            key: diogenes_plan::macos::MacosAlertKey::None,
                         },
                     ],
                 ),
                 presented: diogenes_plan::macos::MacosPresentation::Sheet,
             },
+            left: diogenes_plan::macos::MacosJobQuestionLeft::SetsAside,
             existing: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Already There"),
@@ -2333,6 +2341,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 ),
                 presented: diogenes_plan::macos::MacosPresentation::Sheet,
             },
+            left: diogenes_plan::macos::MacosJobQuestionLeft::PressesItsButton,
             after_a_wrong_one: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed("That password was not right."),
@@ -2392,7 +2401,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 access_key: None,
                             },
                             is_destructive: false,
-                            key: diogenes_plan::macos::MacosAlertKey::Escape,
+                            key: diogenes_plan::macos::MacosAlertKey::None,
                         },
                         diogenes_plan::macos::MacosAlertButton {
                             answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
@@ -2412,6 +2421,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 ),
                 presented: diogenes_plan::macos::MacosPresentation::Sheet,
             },
+            left: diogenes_plan::macos::MacosJobQuestionLeft::SetsAside,
             for_all: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Apply to all"),

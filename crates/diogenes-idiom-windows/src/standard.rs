@@ -14,7 +14,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::windows::{
     WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsFileDialogMode, WindowsFormControl, WindowsGlyph,
-    WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobRowPlan,
+    WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobQuestionLeft, WindowsJobRowPlan,
     WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
     WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsVirtualKey,
 };
@@ -38,7 +38,6 @@ const LIST_VIEWS: &str = "https://learn.microsoft.com/windows/win32/uxguide/ctrl
 const COMMON_DIALOGS: &str = "https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg";
 const SYSTEM_KEYS: &str = "https://support.microsoft.com/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec";
 const PROGRESS_DIALOGS: &str = "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs";
-const CONFIRMATIONS: &str = "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm";
 const PROMPTS: &str = "docs/decisions/0005-windows-frontend.md D6.2";
 
 /// A limitation, and it says so (0021 Deferred 1).
@@ -383,6 +382,7 @@ impl WindowsIdiomRules {
                 cancelling: PlanLabel::platform("Cancelling…"),
                 cancel_glyph: WindowsGlyph('\u{E711}'), // Cancel
                 cancel: PlanLabel::platform("Cancel"),
+                answer: PlanLabel::platform("Answer").with_ellipsis(),
                 because: JOB_ROW.because(),
             } },
             progress_frame: WindowsNodeRule { rule: PROGRESS_FRAME, node: WindowsProgressFramePlan {
@@ -401,9 +401,10 @@ impl WindowsIdiomRules {
                     buttons: Cow::Borrowed(&[
                         answers_job(WindowsJobAnswer::Replace, "Replace", 'R', PressedBy::Nothing),
                         answers_job(WindowsJobAnswer::KeepBoth, "Keep both", 'K', PressedBy::Nothing),
-                        answers_job(WindowsJobAnswer::Skip, "Skip", 'S', PressedBy::EnterAndEscape),
+                        answers_job(WindowsJobAnswer::Skip, "Skip", 'S', PressedBy::Enter),
                     ]),
                 },
+                left: WindowsJobQuestionLeft::SetsAside,
                 existing: PlanLabel::platform("Already there"),
                 incoming: PlanLabel::platform("New"),
                 size: PlanLabel::platform("Size: {size}"),
@@ -421,6 +422,7 @@ impl WindowsIdiomRules {
                         answers_job(WindowsJobAnswer::KeepLocked, "Keep locked", 'K', PressedBy::Escape),
                     ]),
                 },
+                left: WindowsJobQuestionLeft::PressesItsButton,
                 after_a_wrong_one: tells("The last password didn't open it. Try another one."),
                 field: PlanLabel::platform("Password").with_access_key('P'),
                 because: PASSWORD.because(),
@@ -432,9 +434,10 @@ impl WindowsIdiomRules {
                     buttons: Cow::Borrowed(&[
                         answers_job(WindowsJobAnswer::TryAgain, "Try again", 'T', PressedBy::Nothing),
                         answers_job(WindowsJobAnswer::StopJob, "Stop", 'O', PressedBy::Nothing),
-                        answers_job(WindowsJobAnswer::Skip, "Skip", 'S', PressedBy::EnterAndEscape),
+                        answers_job(WindowsJobAnswer::Skip, "Skip", 'S', PressedBy::Enter),
                     ]),
                 },
+                left: WindowsJobQuestionLeft::SetsAside,
                 for_all: PlanLabel::platform("Do this for every later problem").with_access_key('D'),
                 because: ENTRY_FAILED.because(),
             } },
@@ -1201,7 +1204,7 @@ const CHOICES: &[WindowsChoiceRule] = &[
 /// "Along with a command to cancel or stop the operation."
 const JOB_ROW: WindowsRule = WindowsRule::new(
     "windows.job.row",
-    "A running job has a row with its name, a bar, how much is done, and a button that cancels it.",
+    "A running job has a row with its name, a bar, how much is done, a button that cancels it, and one that brings back what it asked.",
     PROGRESS_DIALOGS,
 );
 /// "Implement modeless progress dialogs so that they continue to run even if the owner window
@@ -1227,22 +1230,24 @@ const JOB_NOTIFICATION: WindowsRule = WindowsRule::new(
 /// (<https://learn.microsoft.com/archive/blogs/b8/designing-the-windows-8-file-name-collision-experience>).
 const NAME_TAKEN: WindowsRule = WindowsRule::new(
     "windows.job.asks-before-replacing",
-    "Before a file is replaced, a dialog shows both and offers to replace it, to keep both, or to skip it, which Enter and Escape do.",
-    CONFIRMATIONS,
+    "Before a file is replaced, a dialog shows both and offers to replace it, to keep both, or to skip it, which Enter does; Escape leaves it for later.",
+    "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm; that Escape answers nothing is \
+     docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Explorer does was not found",
 );
 const PASSWORD: WindowsRule = WindowsRule::new(
     "windows.job.asks-for-password",
-    "A password is asked for in a dialog with one field, and Enter unlocks.",
+    "A password is asked for in a dialog with one field; Enter unlocks, and Escape goes on without it.",
     PROMPTS,
 );
 /// "If users just need to cancel the dialog but not the task, use a button with a specific,
 /// negative response …, and don't have a Cancel button": "Skip". The same page would call "Stop",
-/// which ends the whole job, "Cancel". But Escape would then have to press it, and a question that
-/// is left unanswered may cost no more than one file (0002 D7.3).
+/// which ends the whole job, "Cancel". But Escape would then have to press it, and stopping can cost
+/// all that the job has done. So Escape presses nothing, and the question is left for later (0028).
 const ENTRY_FAILED: WindowsRule = WindowsRule::new(
     "windows.job.asks-after-a-failure",
-    "When one file fails, a dialog says why and offers to try again, to stop, or to skip it, which Enter and Escape do.",
-    "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box",
+    "When one file fails, a dialog says why and offers to try again, to stop, or to skip it, which Enter does; Escape leaves it for later.",
+    "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box; that Escape answers nothing is \
+     docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4",
 );
 const QUIT_WITH_JOBS: WindowsRule = WindowsRule::new(
     "windows.question.quit-with-jobs",
@@ -1259,7 +1264,6 @@ const fn tells(text: &'static str) -> PlanMessage {
 enum PressedBy {
     Enter,
     Escape,
-    EnterAndEscape,
     Nothing,
 }
 
@@ -1267,7 +1271,7 @@ const fn answers_job(answer: WindowsJobAnswer, label: &'static str, access_key: 
     WindowsPromptButton {
         answer: WindowsPromptAnswer::AnswerJob(answer),
         label: PlanLabel::platform(label).with_access_key(access_key),
-        is_default: matches!(pressed_by, PressedBy::Enter | PressedBy::EnterAndEscape),
-        is_cancel: matches!(pressed_by, PressedBy::Escape | PressedBy::EnterAndEscape),
+        is_default: matches!(pressed_by, PressedBy::Enter),
+        is_cancel: matches!(pressed_by, PressedBy::Escape),
     }
 }

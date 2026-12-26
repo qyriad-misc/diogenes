@@ -904,7 +904,8 @@ pub struct MacosJobPresentationPlan {
     /// What a job is called, wherever it shows: "{activity} “{archive}”". Also the title of a
     /// question of the job that is put without a parent.
     pub one: PlanLabel,
-    /// What is said of a job while a question of its is open, in place of its row's line.
+    /// What is said of a job while a question of its is open, set aside or not, in place of its
+    /// row's line: `StoreView::is_waiting_for_an_answer`.
     pub waiting: PlanLabel,
     /// How it is said that one has ended.
     pub ended: MacosJobEndingWords,
@@ -938,7 +939,9 @@ pub struct MacosJobEndingWords {
 }
 
 /// The row of one job: its name, a bar `NSProgressIndicator`, a small line in the secondary label
-/// colour under that, and at the trailing end a borderless button that cancels it.
+/// colour under that, and at the trailing end a borderless button that cancels it. Before that one
+/// there is a push button with the title [`answer`](Self::answer) while a question of the job is set
+/// aside.
 ///
 /// Once it has ended with something to tell, the title of [`MacosJobEndingWords`] stands in place of
 /// the name and the rest in the line, and there is neither bar nor button. In a document's window
@@ -957,6 +960,9 @@ pub struct MacosJobRowPlan {
     pub cancel_symbol: MacosSymbolName,
     /// Its tool tip and accessibility label.
     pub cancel: PlanLabel,
+    /// The title of the button that is there while `StoreView::has_questions_set_aside`. It
+    /// dispatches `Intent::JobQuestionsBroughtBack`, and each such question is put again.
+    pub answer: PlanLabel,
     /// Why such a row.
     pub because: Because,
 }
@@ -1001,7 +1007,8 @@ pub struct MacosJobNotificationPlan {
 /// Each is an `NSAlert`, as a sheet on a window of the job's document while there is one. Otherwise it
 /// is a window without a parent, shown at once and not asking for the focus. If its window closes, it is
 /// not answered but put again without one (0027 items 2, 4). If the store withdraws the question, it
-/// is taken down and answers nothing.
+/// is taken down and answers nothing. What Escape does is [`MacosJobQuestionLeft`]'s to say, and is
+/// the same whatever is checked (0028).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosJobQuestionsPlan {
@@ -1013,7 +1020,24 @@ pub struct MacosJobQuestionsPlan {
     pub entry_failed: MacosEntryFailedPlan,
 }
 
+/// What Escape does to a job's question, and ⌘. with it. An alert that the program takes down says
+/// nothing to the store (0028 items 1, 4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosJobQuestionLeft {
+    /// The button that has the key: [`MacosAlertKey::Escape`].
+    PressesItsButton,
+    /// `Intent::JobQuestionSetAside`: the question stays open, and the job goes on. No button has
+    /// the key, so the realiser catches it and ends the sheet itself. That is unproved (0028
+    /// Deferred 1). **If it cannot be done well, Escape does nothing here. It never presses
+    /// "Skip".**
+    SetsAside,
+}
+
 /// Something already has the name of an entry.
+///
+/// If the question has `refused`, which only an override that offers a name can bring about, its
+/// `what` and `remedy` are the informative text.
 ///
 /// The alert's accessory view is an `NSGridView` with a column for each of the two files, the one that is
 /// there first, and under it a checkbox. A column has a line for each fact that is known.
@@ -1022,6 +1046,8 @@ pub struct MacosJobQuestionsPlan {
 pub struct MacosNameTakenPlan {
     /// The alert. `{name}` in its message text is the name that is taken.
     pub alert: MacosAlertPlan,
+    /// What Escape does.
+    pub left: MacosJobQuestionLeft,
     /// The heading of the file that is there.
     pub existing: PlanLabel,
     /// That of the one that would take its place.
@@ -1048,6 +1074,8 @@ pub struct MacosJobPasswordPlan {
     /// The alert, whose message text names the `{locked}` entry, or else the archive. Its button
     /// [`Unlock`](MacosJobAnswer::Unlock) is disabled while the field is empty.
     pub alert: MacosAlertPlan,
+    /// What Escape does.
+    pub left: MacosJobQuestionLeft,
     /// The informative text from the second attempt on; before that there is none.
     pub after_a_wrong_one: PlanMessage,
     /// The field's placeholder and accessibility label.
@@ -1065,6 +1093,8 @@ pub struct MacosEntryFailedPlan {
     /// The alert. `{entry}` in its message text is the entry. It has no informative text of its
     /// own: that is the failure's `what` and, in a paragraph of its own, its `remedy`.
     pub alert: MacosAlertPlan,
+    /// What Escape does.
+    pub left: MacosJobQuestionLeft,
     /// The checkbox, off at first: with it the answer is `JobPromptScope::AllOfThisKind`. It
     /// says nothing about [`StopJob`](MacosJobAnswer::StopJob).
     pub for_all: PlanLabel,

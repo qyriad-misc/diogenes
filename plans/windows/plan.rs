@@ -19,9 +19,9 @@ use diogenes_plan::windows::{
     WindowsGatheringPlan, WindowsGatheringStep, WindowsGlyph, WindowsHousing,
     WindowsInitialFolder, WindowsJobAnswer, WindowsJobEndingWords,
     WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobPlan,
-    WindowsJobPresentationPlan, WindowsJobQuestionsPlan, WindowsJobRowPlan,
-    WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsNameTakenPlan,
-    WindowsPartPlan, WindowsPartRealisation, WindowsPlacedAction,
+    WindowsJobPresentationPlan, WindowsJobQuestionLeft, WindowsJobQuestionsPlan,
+    WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
+    WindowsNameTakenPlan, WindowsPartPlan, WindowsPartRealisation, WindowsPlacedAction,
     WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan,
     WindowsProgressFramePlan, WindowsPromptAnswer, WindowsPromptButton,
     WindowsPromptPlan, WindowsScenePlan, WindowsStatusBandPlan, WindowsVirtualKey,
@@ -877,6 +877,13 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 ellipsis: false,
                 access_key: None,
             },
+            answer: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Answer"),
+                },
+                ellipsis: true,
+                access_key: None,
+            },
             because: Because::Rule {
                 rule: IdiomRuleId("windows.job.row"),
                 cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
@@ -974,11 +981,12 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 access_key: Some('S'),
                             },
                             is_default: true,
-                            is_cancel: true,
+                            is_cancel: false,
                         },
                     ],
                 ),
             },
+            left: WindowsJobQuestionLeft::SetsAside,
             existing: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Already there"),
@@ -1016,7 +1024,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             },
             because: Because::Rule {
                 rule: IdiomRuleId("windows.job.asks-before-replacing"),
-                cites: "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm",
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm; that Escape answers nothing is docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Explorer does was not found",
             },
         },
         password: WindowsJobPasswordPlan {
@@ -1062,6 +1070,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ],
                 ),
             },
+            left: WindowsJobQuestionLeft::PressesItsButton,
             after_a_wrong_one: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
@@ -1134,11 +1143,12 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 access_key: Some('S'),
                             },
                             is_default: true,
-                            is_cancel: true,
+                            is_cancel: false,
                         },
                     ],
                 ),
             },
+            left: WindowsJobQuestionLeft::SetsAside,
             for_all: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Do this for every later problem"),
@@ -1148,7 +1158,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             },
             because: Because::Rule {
                 rule: IdiomRuleId("windows.job.asks-after-a-failure"),
-                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box",
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box; that Escape answers nothing is docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4",
             },
         },
     },

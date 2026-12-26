@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::macos::{
     MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFormControl,
-    MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
+    MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
     MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
 };
@@ -333,6 +333,7 @@ impl MacosIdiomRules {
                 cancelling: PlanLabel::platform("Cancelling…"),
                 cancel_symbol: MacosSymbolName(Cow::Borrowed("xmark.circle.fill")),
                 cancel: PlanLabel::platform("Cancel"),
+                answer: PlanLabel::platform("Answer").with_ellipsis(),
                 because: JOB_ROW.because(),
             } },
             progress_window: MacosNodeRule { rule: PROGRESS_WINDOW, node: MacosProgressWindowPlan {
@@ -357,10 +358,11 @@ impl MacosIdiomRules {
                             key: MacosAlertKey::None,
                         },
                         answers_job(MacosJobAnswer::KeepBoth, "Keep Both", MacosAlertKey::None),
-                        answers_job(MacosJobAnswer::Skip, "Skip", MacosAlertKey::Escape),
+                        answers_job(MacosJobAnswer::Skip, "Skip", MacosAlertKey::None),
                     ]),
                     presented: MacosPresentation::Sheet,
                 },
+                left: MacosJobQuestionLeft::SetsAside,
                 existing: PlanLabel::platform("Already There"),
                 incoming: PlanLabel::platform("New"),
                 size: PlanLabel::platform("Size: {size}"),
@@ -380,6 +382,7 @@ impl MacosIdiomRules {
                     ]),
                     presented: MacosPresentation::Sheet,
                 },
+                left: MacosJobQuestionLeft::PressesItsButton,
                 after_a_wrong_one: tells("The last password did not open it. Try another one."),
                 field: PlanLabel::platform("Password"),
                 because: PASSWORD.because(),
@@ -391,11 +394,12 @@ impl MacosIdiomRules {
                     informative_text: None,
                     buttons: Cow::Borrowed(&[
                         answers_job(MacosJobAnswer::TryAgain, "Try Again", MacosAlertKey::None),
-                        answers_job(MacosJobAnswer::Skip, "Skip", MacosAlertKey::Escape),
+                        answers_job(MacosJobAnswer::Skip, "Skip", MacosAlertKey::None),
                         answers_job(MacosJobAnswer::StopJob, "Stop", MacosAlertKey::None),
                     ]),
                     presented: MacosPresentation::Sheet,
                 },
+                left: MacosJobQuestionLeft::SetsAside,
                 for_all: PlanLabel::platform("Apply to All Later Problems"),
                 because: ENTRY_FAILED.because(),
             } },
@@ -1358,10 +1362,15 @@ const CHOICES: &[MacosChoiceRule] = &[
 // ---- jobs ------------------------------------------------------------------------------
 
 /// "When it's feasible, let people halt processing … include a Cancel button."
+/// "Up to three buttons", and "always use 'Cancel' to title a button that cancels the alert's action":
+/// neither of the two alerts has one, so Escape presses none.
+const LEFT_BY_ESCAPE: &str = "https://developer.apple.com/design/human-interface-guidelines/alerts; that Escape answers nothing is \
+     docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Finder does was not found";
 const JOB_ROW: MacosRule = MacosRule::new(
     "macos.job.row",
-    "A running job has a row with its name, a bar, how much is done, and a round button that cancels it.",
-    "https://developer.apple.com/design/human-interface-guidelines/progress-indicators",
+    "A running job has a row with its name, a bar, how much is done, a round button that cancels it, and one that brings back what it asked.",
+    "https://developer.apple.com/design/human-interface-guidelines/progress-indicators; what brings a question back is \
+     docs/decisions/0028-answers-to-a-jobs-question.md item 3",
 );
 const PROGRESS_WINDOW: MacosRule = MacosRule::new(
     "macos.job.window-without-close-button",
@@ -1379,19 +1388,19 @@ const JOB_NOTIFICATION: MacosRule = MacosRule::new(
 /// many files one is more often skipped than the whole given up.
 const NAME_TAKEN: MacosRule = MacosRule::new(
     "macos.job.asks-before-replacing",
-    "Before a file is replaced, an alert shows both and offers to skip it, to keep both, or to replace it, which is marked and has no key.",
-    ALERTS,
+    "Before a file is replaced, an alert shows both and offers to skip it, to keep both, or to replace it; Escape leaves the question for later.",
+    LEFT_BY_ESCAPE,
 );
 /// "You might need to present a secure text field to receive a password."
 const PASSWORD: MacosRule = MacosRule::new(
     "macos.job.asks-for-password",
-    "A password is asked for in an alert with one field, and Return unlocks.",
+    "A password is asked for in an alert with one field; Return unlocks, and Escape goes on without it.",
     ALERTS,
 );
 const ENTRY_FAILED: MacosRule = MacosRule::new(
     "macos.job.asks-after-a-failure",
-    "When one file fails, an alert says why and offers to try again, to skip it, or to stop.",
-    ALERTS,
+    "When one file fails, an alert says why and offers to try again, to skip it, or to stop; Escape leaves the question for later.",
+    LEFT_BY_ESCAPE,
 );
 /// "If there's a destructive action, include a Cancel button"; "if you want to encourage
 /// people to read an alert …, avoid making any button the default button."

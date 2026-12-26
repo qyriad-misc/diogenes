@@ -4,9 +4,10 @@
 use std::fmt;
 
 use diogenes_plan::windows::{
-    WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsJobAnswer, WindowsJobQuestionsPlan, WindowsJobSurface,
-    WindowsKeyChord, WindowsLabelPosition, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsScenePlan,
+    WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsJobAnswer, WindowsJobQuestionLeft, WindowsJobQuestionsPlan, WindowsJobSurface,
+    WindowsKeyChord, WindowsLabelPosition, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsScenePlan,
 };
+use diogenes_plan::render_label;
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
@@ -368,6 +369,29 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// 0028 items 1 and 9: Escape presses the button called "Cancel" if there is one, and else leaves the
+    /// question, or goes on without a password. It never decides about a file.
+    fn c12_escape_costs_nothing(&mut self, whose: &str, prompt: &WindowsPromptPlan, left: WindowsJobQuestionLeft) {
+        const CANCEL: &str = "Cancel";
+        for button in prompt.buttons.iter() {
+            let says = render_label(&button.label, self.definition.phrases);
+            if button.is_cancel {
+                match button.answer {
+                    WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::StopJob) if says != CANCEL => {
+                        self.fail("C12", format!("Escape stops the job that asks about {whose}, by a button that says “{says}” and not “{CANCEL}”"));
+                    }
+                    WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::StopJob | WindowsJobAnswer::KeepLocked) => {}
+                    other => self.fail("C12", format!("Escape answers {other:?} to a job that asks about {whose}, and may only stop it or go on without a password")),
+                }
+            } else if says == CANCEL {
+                self.fail("C12", format!("a job asks about {whose} with a button “{CANCEL}”, which Escape does not press"));
+            }
+        }
+        if left == WindowsJobQuestionLeft::SetsAside && render_label(&self.plan.job_presentation.row.answer, self.definition.phrases).is_empty() {
+            self.fail("C12", format!("Escape leaves the question about {whose}, and no button in the job's row brings it back"));
+        }
+    }
+
     fn c12_every_question_can_be_answered(&mut self) {
         for question in self.definition.questions.iter().filter(|question| is_offered(question.offered_on)) {
             let Some(planned) = self.plan.questions.iter().find(|planned| planned.question == question.id) else {
@@ -382,11 +406,12 @@ impl<'a> Check<'a> {
         }
         let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &self.plan.job_questions;
         let of_jobs = [
-            ("a name that is taken", &name_taken.prompt, &[WindowsJobAnswer::Skip, WindowsJobAnswer::KeepBoth, WindowsJobAnswer::Replace][..]),
-            ("a password", &password.prompt, &[WindowsJobAnswer::KeepLocked, WindowsJobAnswer::Unlock]),
-            ("an entry that failed", &entry_failed.prompt, &[WindowsJobAnswer::Skip, WindowsJobAnswer::TryAgain, WindowsJobAnswer::StopJob]),
+            ("a name that is taken", &name_taken.prompt, name_taken.left, &[WindowsJobAnswer::Skip, WindowsJobAnswer::KeepBoth, WindowsJobAnswer::Replace][..]),
+            ("a password", &password.prompt, password.left, &[WindowsJobAnswer::KeepLocked, WindowsJobAnswer::Unlock]),
+            ("an entry that failed", &entry_failed.prompt, entry_failed.left, &[WindowsJobAnswer::Skip, WindowsJobAnswer::TryAgain, WindowsJobAnswer::StopJob]),
         ];
-        for (whose, prompt, answers) in of_jobs {
+        for (whose, prompt, left, answers) in of_jobs {
+            self.c12_escape_costs_nothing(whose, prompt, left);
             for answer in answers {
                 if !prompt.buttons.iter().any(|button| button.answer == WindowsPromptAnswer::AnswerJob(*answer)) {
                     self.fail("C12", format!("a running job asks about {whose}, and no button answers {answer:?}"));
@@ -396,7 +421,8 @@ impl<'a> Check<'a> {
         for (whose, prompt) in prompts_of(self.plan) {
             let closing = prompt.buttons.iter().filter(|button| button.is_cancel).count();
             let default = prompt.buttons.iter().filter(|button| button.is_default).count();
-            if closing != 1 || default > 1 {
+            let is_left = of_jobs.iter().any(|(_, other, left, _)| std::ptr::eq(*other, prompt) && *left == WindowsJobQuestionLeft::SetsAside);
+            if closing != usize::from(!is_left) || default > 1 {
                 self.fail("C12", format!("in the prompt for `{whose}`, Escape presses {closing} buttons and Enter {default}"));
             }
         }

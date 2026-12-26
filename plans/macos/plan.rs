@@ -16,15 +16,16 @@ use diogenes_plan::macos::{
     MacosEmptyStart, MacosEmptyStartPlan, MacosEntryFailedPlan, MacosGatheringPanel,
     MacosGatheringPlan, MacosHousing, MacosJobAnswer, MacosJobEndingWords,
     MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobPlan,
-    MacosJobPresentationPlan, MacosJobQuestionsPlan, MacosJobRowPlan, MacosJobSurface,
-    MacosKeyEquivalent, MacosMenuBarPlan, MacosMenuItem, MacosMenuItemMaker,
-    MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosNameTakenPlan, MacosPartPlan,
-    MacosPartRealisation, MacosPlan, MacosPlanCondition, MacosPresentation,
-    MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRuntimeClassPlan,
-    MacosScriptClassPlan, MacosScriptCommandPlan, MacosScriptingDictionary,
-    MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
-    MacosToolbarItemPlan, MacosToolbarPlan, MacosToolbarStyle, MacosVisibilityPriority,
-    MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
+    MacosJobPresentationPlan, MacosJobQuestionLeft, MacosJobQuestionsPlan,
+    MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuBarPlan,
+    MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
+    MacosNameTakenPlan, MacosPartPlan, MacosPartRealisation, MacosPlan,
+    MacosPlanCondition, MacosPresentation, MacosProgressWindowPlan,
+    MacosQuitQuestionPlan, MacosRuntimeClassPlan, MacosScriptClassPlan,
+    MacosScriptCommandPlan, MacosScriptingDictionary, MacosSymbolName, MacosTablePlan,
+    MacosToolbarControl, MacosToolbarItemIdentifier, MacosToolbarItemPlan,
+    MacosToolbarPlan, MacosToolbarStyle, MacosVisibilityPriority, MacosWindowHousingPlan,
+    MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
 };
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationSubject, CollectionId, ColumnId, DocumentKindId,
@@ -1437,9 +1438,16 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 ellipsis: false,
                 access_key: None,
             },
+            answer: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Answer"),
+                },
+                ellipsis: true,
+                access_key: None,
+            },
             because: Because::Rule {
                 rule: IdiomRuleId("macos.job.row"),
-                cites: "https://developer.apple.com/design/human-interface-guidelines/progress-indicators",
+                cites: "https://developer.apple.com/design/human-interface-guidelines/progress-indicators; what brings a question back is docs/decisions/0028-answers-to-a-jobs-question.md item 3",
             },
         },
         progress_window: MacosProgressWindowPlan {
@@ -1524,12 +1532,13 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                 access_key: None,
                             },
                             is_destructive: false,
-                            key: MacosAlertKey::Escape,
+                            key: MacosAlertKey::None,
                         },
                     ],
                 ),
                 presented: MacosPresentation::Sheet,
             },
+            left: MacosJobQuestionLeft::SetsAside,
             existing: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Already There"),
@@ -1567,7 +1576,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             },
             because: Because::Rule {
                 rule: IdiomRuleId("macos.job.asks-before-replacing"),
-                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts; that Escape answers nothing is docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Finder does was not found",
             },
         },
         password: MacosJobPasswordPlan {
@@ -1613,6 +1622,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 ),
                 presented: MacosPresentation::Sheet,
             },
+            left: MacosJobQuestionLeft::PressesItsButton,
             after_a_wrong_one: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
@@ -1670,7 +1680,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                 access_key: None,
                             },
                             is_destructive: false,
-                            key: MacosAlertKey::Escape,
+                            key: MacosAlertKey::None,
                         },
                         MacosAlertButton {
                             answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::StopJob),
@@ -1688,6 +1698,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 ),
                 presented: MacosPresentation::Sheet,
             },
+            left: MacosJobQuestionLeft::SetsAside,
             for_all: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Apply to All Later Problems"),
@@ -1697,7 +1708,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             },
             because: Because::Rule {
                 rule: IdiomRuleId("macos.job.asks-after-a-failure"),
-                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts; that Escape answers nothing is docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Finder does was not found",
             },
         },
     },

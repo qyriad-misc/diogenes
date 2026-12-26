@@ -80,7 +80,7 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     let MacosJobPresentationPlan { one, waiting, ended, row, progress_window, notification: _, because: _ } = &plan.job_presentation;
     let MacosJobEndingWords { completed, left_out_one, left_out_many, cancelled, failed } = ended;
     labels.extend([one, waiting, completed, cancelled, failed, &progress_window.title]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cancel]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cancel, &row.answer]);
     messages.extend([left_out_one, left_out_many]);
 
     let MacosJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;

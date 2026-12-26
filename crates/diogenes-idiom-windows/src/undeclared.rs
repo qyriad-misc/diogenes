@@ -86,7 +86,7 @@ fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     let WindowsJobPresentationPlan { one, several, waiting, ended, row, progress_frame, notification: _, because: _ } = &plan.job_presentation;
     let WindowsJobEndingWords { completed, left_out_one, left_out_many, cancelled, failed } = ended;
     labels.extend([one, several, waiting, completed, cancelled, failed, &progress_frame.caption_of_a_known_total, &progress_frame.close]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cancel]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cancel, &row.answer]);
     messages.extend([left_out_one, left_out_many]);
 
     let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
