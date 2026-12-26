@@ -7,16 +7,16 @@ mod processes;
 #[path = "../../diogenes-job-engine/tests/shared/mod.rs"]
 mod shared;
 
-use std::io::{BufRead as _, BufReader};
+use std::io::{BufRead as _, BufReader, Read as _};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
 
 use diogenes_archive_model::EntrySelection;
 use diogenes_job_host::{JobSweepFinding, sweep};
-use diogenes_job_model::{JobId, JobPromptRoute};
+use diogenes_job_model::{JobId, JobIsolation, JobPromptRoute, JobWirePath};
 use diogenes_job_proto::{JobKind, JobSpec, JobStagingPlan};
 
-use processes::{Folder, example, names_in, until, worker};
+use processes::{Folder, example, names_in, one_large_entry, until, worker};
 use shared::{backend, chain, corpus, list_spec, wire};
 
 const JOURNAL: &str = "00000000000000000123456789abcdef.journal";
@@ -121,32 +121,88 @@ fn a_worker_whose_app_was_killed_cleans_up_and_ends() {
     assert_eq!(findings(&folder), [], "there is nothing for the next app to do");
 }
 
-/// The same with a job that writes, in the middle of it: it has asked what to do with a name
-/// that is taken, and holds the new file in its staging meanwhile.
-#[test]
-fn an_extraction_whose_app_was_killed_leaves_whole_files_and_nothing_else() {
-    let folder = Folder::new();
+/// An app with an extraction in the middle: it has asked what to do with a name that is
+/// taken, and holds the new file in its staging meanwhile.
+fn extracting(folder: &Folder, isolation: Option<JobIsolation>) -> (App, PathBuf) {
+    let (mut app, destination) = extract(folder, &corpus().join("zip/plain.zip"), isolation);
+    app.says("PromptRaised");
+    // Nothing else goes on by then, so what follows is not a matter of speed.
+    app.says("AwaitingDecision");
+    assert_eq!(std::fs::read_to_string(app.staging.join("deflated.txt")).unwrap(), "deflated\n", "the new file is staged");
+    assert_eq!(folder.journals(), [JOURNAL]);
+    (app, destination)
+}
+
+/// The destination has a `deflated.txt` already.
+fn extract(folder: &Folder, archive: &Path, isolation: Option<JobIsolation>) -> (App, PathBuf) {
     let destination = folder.join("destination");
     std::fs::create_dir(&destination).unwrap();
     std::fs::write(destination.join("deflated.txt"), "was here before").unwrap();
-    let mut spec = list_spec(&corpus().join("zip/plain.zip"), chain([backend("rust-zip")], vec![]));
+    let mut spec = list_spec(archive, chain([backend("rust-zip")], vec![]));
     spec.kind = JobKind::Extract {
-        archive: wire(&corpus().join("zip/plain.zip")),
+        archive: wire(archive),
         fingerprint: None,
         selection: EntrySelection::All,
         destination: wire(&destination),
     };
     spec.prompts = JobPromptRoute::Interactive;
+    spec.isolation = isolation;
     let staging = destination.join(format!(".diogenes-staging-{:032x}", spec.id.0));
-    let mut app = App::run("run", &folder, worker(), &spec, staging);
-    app.says("PromptRaised");
-    until("the new file is staged", || app.staging.is_dir());
-    assert_eq!(folder.journals(), [JOURNAL]);
+    (App::run("run", folder, worker(), &spec, staging), destination)
+}
 
+fn assert_whole_files_and_nothing_else(destination: &Path) {
+    assert_eq!(names_in(destination), ["deflated.txt", "folder"]);
+    assert_eq!(std::fs::read_to_string(destination.join("deflated.txt")).unwrap(), "was here before");
+    assert_eq!(std::fs::read_to_string(destination.join("folder/stored.txt")).unwrap(), "stored\n");
+}
+
+/// The same with a job that writes.
+#[test]
+fn an_extraction_whose_app_was_killed_leaves_whole_files_and_nothing_else() {
+    let folder = Folder::new();
+    let (mut app, destination) = extracting(&folder, None);
     app.die();
     until("the worker has cleaned up", || app.is_staging_gone() && folder.journals().is_empty());
-    assert_eq!(std::fs::read_to_string(destination.join("deflated.txt")).unwrap(), "was here before");
-    assert!(names_in(&destination).iter().all(|name| name == "deflated.txt" || name == "folder"), "{:?}", names_in(&destination));
+    assert_whole_files_and_nothing_else(&destination);
+}
+
+/// And in the middle of a file.
+#[test]
+fn half_a_file_goes_with_the_app_that_was_extracting_it() {
+    let folder = Folder::new();
+    let (mut app, destination) = extract(&folder, &one_large_entry(&folder), None);
+    until("some of it is there", || std::fs::metadata(app.staging.join("large")).is_ok_and(|file| file.len() > 0));
+    app.die();
+    let mut said = String::new();
+    app.says.read_to_string(&mut said).unwrap();
+    assert!(said.contains("Running") && !said.contains("Finished"), "it was still at work: {said}");
+    until("the worker has cleaned up", || app.is_staging_gone() && folder.journals().is_empty());
+    assert_eq!(names_in(&destination), ["deflated.txt"]);
+}
+
+/// The other host's job dies with its app, so nobody cleans up until the next app starts,
+/// and that one finds in the journal what to remove.
+#[test]
+fn an_extraction_that_was_killed_with_its_app_is_cleaned_up_by_the_next_one() {
+    let folder = Folder::new();
+    let (mut app, destination) = extracting(&folder, Some(JobIsolation::InProcess));
+    app.die();
+    assert!(app.staging.join("deflated.txt").is_file(), "nobody is left who could remove it");
+    assert_eq!(folder.journals(), [JOURNAL]);
+    assert_the_next_app_removes(&folder, vec![wire(&app.staging)]);
+    assert_whole_files_and_nothing_else(&destination);
+}
+
+/// Once the system has let go of the locks of whoever is dead.
+fn assert_the_next_app_removes(folder: &Folder, removed: Vec<JobWirePath>) {
+    let finding = std::cell::RefCell::new(Vec::new());
+    until("nobody holds the journal", || {
+        *finding.borrow_mut() = findings(folder);
+        *finding.borrow() != [JobSweepFinding::InUse { job: THE_JOB }]
+    });
+    assert_eq!(finding.into_inner(), [JobSweepFinding::Cleaned { job: THE_JOB, removed }]);
+    assert_eq!(folder.journals(), [""; 0]);
 }
 
 #[cfg(target_os = "linux")]
@@ -185,15 +241,8 @@ fn what_nobody_is_left_to_remove_is_swept_and_not_before() {
     assert!(app.is_staging_whole());
 
     end_every(&worker);
-    let finding = std::cell::RefCell::new(Vec::new());
-    until("the worker has let go of the journal", || {
-        *finding.borrow_mut() = findings(&folder);
-        *finding.borrow() != [JobSweepFinding::InUse { job: THE_JOB }]
-    });
-    let removed = vec![wire(&app.staging), wire(&part_of(&app.staging))];
-    assert_eq!(finding.into_inner(), [JobSweepFinding::Cleaned { job: THE_JOB, removed }]);
+    assert_the_next_app_removes(&folder, vec![wire(&app.staging), wire(&part_of(&app.staging))]);
     assert!(app.is_staging_gone());
-    assert_eq!(folder.journals(), [""; 0]);
 }
 
 /// "Cancelling or the host's death takes its children too": with the worker's own code for it
