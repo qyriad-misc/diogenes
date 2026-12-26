@@ -282,7 +282,7 @@ fn a_declared_question_is_asked_answered_and_goes_with_its_document() {
     let mut changed = ChangeSet::new(&SYNTHETIC_APP);
     let mut feed = |state: &mut AppState<AskingApplication>, intent| update(state, StoreInput::Intent(intent), &mut changed);
     for path in ["/a.zip", "/b.zip", "/c.zip"] {
-        feed(&mut state, open(path, RequestOrigin::Automation));
+        feed(&mut state, open(path, RequestOrigin::FileManager));
     }
     let [first, second, third] = state.application.asked[..] else { panic!("{:?}", state.application) };
     assert_eq!(state.store.view().prompts().map(|(prompt, _)| prompt).collect::<Vec<_>>(), [first, second, third]);

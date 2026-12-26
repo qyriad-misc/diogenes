@@ -872,3 +872,15 @@ Appended by the package that wrote the extraction. Both fill gaps.
     There is no way yet to write a `*` that is meant as one.
 48. **D5, `Refs` are looked up** (`ArchiveIndexedReader::record`) and the archive is not listed for them. Every other selection lists it. The same entry named twice
     is one entry, and named with two different checks it is `ListingNoLongerMatches`.
+
+### 2026-12-26: by M2.G
+
+Appended by the package that wrote the store's share of item 6. Both fill gaps.
+
+49. **D4.6, who lists again.** The store, in the `update` that hears of the death, and after the application has been told: if that
+    has started a listing itself, or the document has closed, or somebody had told the job to stop, nothing more is started. "Bounded by the chain's length" is
+    kept without knowing the chain: a candidate that has killed a worker is left out, and if a worker dies of it all the same, that was the last attempt.
+    What an archive's workers have died of is in the document's small state, and an executor adds it to its exclusions for every job of that document
+    (`StoreView::deadly_backends`). A listing that the *application* starts forgets it: somebody asked, and is told what is so now. The ledger over all archives stays M6.C's.
+50. **D4.6, what is said when nothing is left to try:** that the part of the app that could do this is not used for this archive, because it stopped
+    unexpectedly. "Turned off" is said only of what somebody forbade.

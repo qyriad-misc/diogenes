@@ -12,7 +12,7 @@
 //! error, which is for a script.
 
 use diogenes_archive_model::{
-    ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveVerb, BackendCandidate, BackendRefusal, EntryCompressionMethod, EntryPath,
+    ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveVerb, BackendCandidate, BackendExclusionOrigin, BackendRefusal, EntryCompressionMethod, EntryPath,
 };
 use diogenes_job_model::{JobFailure, JobFailureWayPast, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWirePath};
 
@@ -258,6 +258,12 @@ fn of_refusals(passed_over: &[(BackendCandidate, BackendRefusal)]) -> (String, O
         ("This archive is damaged, or was cut short.".to_owned(), Some("If it was downloaded or copied, get it again."))
     } else if let Some(lacks) = lacks {
         (format!("This archive {lacks}, which this app does not support."), Some(ANOTHER_APP))
+    } else if let Some(because) = passed_over.iter().find_map(|(_, refusal)| match refusal {
+        // It crashed. Nobody turned it off, and nobody here can turn it on.
+        BackendRefusal::Excluded(exclusion) if exclusion.origin == BackendExclusionOrigin::HealthLedger => Some(&exclusion.because),
+        _ => None,
+    }) {
+        (closed(format!("The part of this app that could do this is not used for this archive: {because}")), Some(ANOTHER_APP))
     } else if let Some(because) = passed_over.iter().find_map(|(_, refusal)| match refusal {
         // Words of whoever forbade it, a person among them, and not of a backend.
         BackendRefusal::Excluded(exclusion) => Some(&exclusion.because),

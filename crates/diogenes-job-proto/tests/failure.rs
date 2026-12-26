@@ -8,8 +8,8 @@ mod samples;
 use std::time::Duration;
 
 use diogenes_archive_model::{
-    ArchiveDelegateId, ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveReading, ArchiveReadingChoice, ArchiveVerb, BackendRefusal,
-    EntryCompressionMethod, JobArchiveCentralDirectory,
+    ArchiveDelegateId, ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveReading, ArchiveReadingChoice, ArchiveVerb,
+    BackendExclusion, BackendExclusionOrigin, BackendRefusal, EntryCompressionMethod, JobArchiveCentralDirectory,
 };
 use diogenes_job_model::{JobFailure, JobFailureWayPast, JobId, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
@@ -212,7 +212,12 @@ fn when_nothing_opens_it_the_advice_fits_the_refusals() {
     // What only the backend has words for is not repeated.
     let of_its_own = refused(vec![BackendRefusal::Unsupported(ArchiveFeature::Other("what libarchive lacks".to_owned()))]);
     assert_eq!(of_its_own.remedy, None, "{of_its_own:?}");
-    assert!(refused(vec![BackendRefusal::Excluded(samples::exclusion())]).what.contains("it crashed twice"));
+    let crashed = refused(vec![BackendRefusal::Excluded(samples::exclusion())]);
+    assert!(crashed.what.contains("it crashed twice") && !crashed.what.contains("turned off"), "{crashed:?}");
+    assert!(crashed.remedy.unwrap().contains("Another app"));
+    let forbidden = BackendExclusion { origin: BackendExclusionOrigin::Distribution, ..samples::exclusion() };
+    let forbidden = refused(vec![BackendRefusal::Excluded(forbidden)]);
+    assert!(forbidden.what.contains("turned off"), "{forbidden:?}");
     // It opened, and is of a kind that can.
     let cannot_change_it = refused(vec![not_offered(ArchiveVerb::Rewrite)]);
     assert!(!cannot_change_it.what.contains("this kind of archive"), "{cannot_change_it:?}");

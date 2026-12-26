@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::time::Duration;
 
+use diogenes_archive_model::BackendCandidate;
 use diogenes_job_proto::{JobDiagnostic, JobEnd};
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationId, ParamId, Platform, QuestionId};
 
@@ -187,6 +188,41 @@ pub enum StoreDiagnostic {
         /// The operation.
         operation: OperationId,
     },
+    /// A job was started for whoever looks at a document that is not open. It was cancelled at
+    /// once: nobody wants what it makes (0027 item 1).
+    JobForClosedDocument {
+        /// The job.
+        job: JobId,
+        /// The document.
+        document: DocumentId,
+    },
+    /// A job that was started as one that may not ask has asked. It was told that nobody chose,
+    /// which is the least destructive answer.
+    UnattendedJobAsked {
+        /// The job.
+        job: JobId,
+    },
+    /// An answer that does not fit what a job asked. The question stays open.
+    JobAnswerDoesNotFit {
+        /// The prompt.
+        prompt: PromptId,
+    },
+    /// The app asked a question for a request nobody attends. Nobody was asked, and the app was
+    /// told that it was dismissed.
+    QuestionNobodyAttends {
+        /// The question.
+        question: QuestionId,
+    },
+    /// A worker died while it listed a document's archive. Another listing was started that does
+    /// without the backend it died of (0007 D4.6).
+    ListedAgainWithout {
+        /// The new listing.
+        job: JobId,
+        /// The one whose worker died.
+        after: JobId,
+        /// What it died of.
+        candidate: BackendCandidate,
+    },
     /// "Ask what to do" was resolved to showing the archive, because nobody is
     /// there (0012 C7.3).
     NobodyToAsk {
@@ -366,6 +402,27 @@ impl fmt::Display for StoreDiagnostic {
                  declare it `AsJob`",
                 operation.0
             ),
+            Self::JobForClosedDocument { job, document } => write!(
+                f,
+                "{job:?} was started for whoever looks at {document:?}, which is not open, and was cancelled at once; \
+                 start it before the document closes, or declare that its operation serves `ThePerson`"
+            ),
+            Self::UnattendedJobAsked { job } => write!(
+                f,
+                "{job:?} asked a question, and was started as one that may not; it was told that nobody chose. Look for the \
+                 backend that asks without looking at the job's prompt route"
+            ),
+            Self::JobAnswerDoesNotFit { prompt } => {
+                write!(f, "{prompt:?} is a job's question, and was given the answer to another kind of question; it stays open")
+            }
+            Self::QuestionNobodyAttends { question } => write!(
+                f,
+                "the application asked `{}` for a request nobody attends; nobody was asked, and it was told that the question was dismissed",
+                question.0
+            ),
+            Self::ListedAgainWithout { job, after, candidate } => {
+                write!(f, "the worker of {after:?} died while it listed an archive with {candidate:?}; {job:?} lists it again without that")
+            }
             Self::NobodyToAsk { location } => {
                 write!(f, "opening {location:?} should have asked what to do; nobody is there to ask, so it is shown")
             }
@@ -409,6 +466,10 @@ impl DiagnosticLog {
     pub fn write(&mut self, diagnostic: StoreDiagnostic) {
         self.kept.push_back(diagnostic);
         self.trim();
+    }
+
+    pub fn extend(&mut self, diagnostics: impl IntoIterator<Item = StoreDiagnostic>) {
+        diagnostics.into_iter().for_each(|diagnostic| self.write(diagnostic));
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &StoreDiagnostic> {

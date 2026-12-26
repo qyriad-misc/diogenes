@@ -458,3 +458,13 @@ Appended after 0021 (documents may share a window) was decided. Nothing above wa
 7. **C10.2, `open_document`** keeps its signature. What a document was asked for with and beside, the
    library records from the input it serves (`DocumentOpening`), as it takes the attendance (0021
    item 3.3).
+
+### 2026-12-26: by M2.G
+
+Appended by the package that wrote what jobs ask. Both fill gaps.
+
+8. **C9.3, the cap, for a question of the app's own.** `StoreUpdateScope::ask` in a scope that nobody attends asks nobody: "a script is never asked
+   anything" (0002 D2.3). The app hears `QuestionChosen` with the question's `if_dismissed` in the same `update`, in an `Unattended` scope and not in the
+   `Attended` one that the table has for an answer a person gave; and a diagnostic says so. If it asks again because of that, it gets no answer, or it could go on for ever.
+9. **C9.3, a job that asks although it was started `Unattended`.** The engine sees to it that none does. If one does all the same, the store
+   answers `Dismissed` at once, with a diagnostic: it would wait for ever.

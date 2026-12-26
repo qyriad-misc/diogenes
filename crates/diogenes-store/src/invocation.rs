@@ -12,7 +12,8 @@ use diogenes_ui_model::{
     ParamId, ParamType, Platform,
 };
 
-use crate::state::{Flow, OpenPrompt};
+use crate::prompt::OpenPrompt;
+use crate::state::Flow;
 use crate::{
     ActionContext, ComputedParamRequest, DocumentId, JobWorkEntries, OperationArguments, OperationCall, OperationOrigin, OperationOutcome,
     OperationRefusal, OperationRefusalReason, ParamValue, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionSummary,
@@ -124,7 +125,7 @@ impl Flow<'_> {
     /// The answer to a question an invocation waits for. `Err`: it does not fit,
     /// and the question stays open.
     pub(crate) fn invocation_answered(&mut self, prompt: PromptId, answer: PromptAnswer) -> Result<OperationOutcome, StoreDiagnostic> {
-        let open = self.store.prompts.remove(&prompt).ok_or(StoreDiagnostic::UnknownPrompt { prompt })?;
+        let open = self.store.prompts.remove(prompt).ok_or(StoreDiagnostic::UnknownPrompt { prompt })?;
 
         let (open, because) = match (open, answer) {
             // Nothing is gathered, the thing is not done, the app is not called.

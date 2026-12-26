@@ -1,17 +1,26 @@
 //! What the store does with what a job says, and with what is said to it.
 //!
-//! Written here: the job's state, progress, controls and end, and the seal of a
-//! listing. A job's prompts, and re-listing after a worker has died, are roadmap
-//! package M2.G.
+//! Here: the job's start, state, progress, controls and end, and the seal of a
+//! listing. Beside it: what a job asks (`questions`), and listing again after a
+//! worker has died (`relisting`).
+//!
+//! Every input is about one job, and nothing here goes through the others (0026 item 1).
 
+mod questions;
+mod relisting;
+
+use std::collections::BTreeMap;
+
+use diogenes_archive_model::{ArchiveReadingChoice, BackendCandidate};
 use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
+use diogenes_ui_model::{OperationJobServes, OperationRuns};
 
 use crate::collection::free_records;
 use crate::document::DocumentState;
-use crate::job::{JobCommand, JobControl, JobId, JobProgressSnapshot, JobState};
+use crate::job::{JobCommand, JobControl, JobId, JobProgressSnapshot, JobPromptId, JobPromptRoute, JobState};
 use crate::{
-    DerivationRequest, DocumentId, Effect, JobWork, JobWorkKind, RequestAttendance, StoreDiagnostic, StoreJobEnding, StoreJobState,
-    StoreState,
+    DerivationRequest, DocumentId, Effect, JobRequest, JobWork, JobWorkKind, PromptId, RequestAttendance, StoreDiagnostic, StoreJobEnding,
+    StoreJobState, StoreState,
 };
 
 /// A job, and what is nobody's business but the store's.
@@ -21,20 +30,92 @@ pub(crate) struct JobRecord {
     /// Of the scope that started it; whatever is started when it ends inherits
     /// it (0013 C9.3).
     attendance: RequestAttendance,
+    /// What it reads, if it is a listing.
+    lists: Option<JobListing>,
+    serves: OperationJobServes,
+    prompts: JobPromptRoute,
+    /// Its questions that are open, by its own number for each.
+    asks: BTreeMap<JobPromptId, PromptId>,
+}
+
+/// The entries of which document, and how: to be able to do it again.
+#[derive(Debug, Clone, Copy)]
+struct JobListing {
+    document: DocumentId,
+    reading: ArchiveReadingChoice,
+}
+
+/// What an end comes to, for those who are told of it.
+#[derive(Debug)]
+pub(crate) struct JobHasEnded {
+    /// Of whoever caused the job.
+    pub attendance: RequestAttendance,
+    pub ending: StoreJobEnding,
+    /// It was a listing nobody had told to stop, and its worker died of this.
+    pub listing_died_of: Option<BackendCandidate>,
+}
+
+impl JobRecord {
     /// The document whose entries it reads, if it is a listing.
-    pub lists: Option<DocumentId>,
+    pub(crate) fn lists_for(&self) -> Option<DocumentId> {
+        self.lists.map(|lists| lists.document)
+    }
+
+    fn was_told_to_stop(&self) -> bool {
+        self.view.control_pending == Some(JobControl::Cancel) || confirms(&self.view.state, JobControl::Cancel)
+    }
 }
 
 impl StoreState {
-    pub(crate) fn record_job(&mut self, job: JobId, work: &JobWork, attendance: RequestAttendance) {
+    /// The one place where a job begins.
+    pub(crate) fn start_job(&mut self, mut work: JobWork, attendance: RequestAttendance, effects: &mut Vec<Effect>) -> JobId {
+        let job = self.next_job_id();
+
+        if attendance == RequestAttendance::Unattended && work.prompts == JobPromptRoute::Interactive {
+            work.prompts = JobPromptRoute::Unattended;
+            self.diagnostics.write(StoreDiagnostic::PromptRouteCorrected { job, operation: work.operation });
+        }
+        let declared = self.definition.operations.iter().find(|declared| declared.id == work.operation);
+        let serves = match declared.map(|declared| declared.runs) {
+            // Without a document there is none whose closing could stop it.
+            Some(OperationRuns::AsJob { serves, .. }) if work.document.is_some() => serves,
+            Some(OperationRuns::AsJob { .. }) => OperationJobServes::ThePerson,
+            // The mistake that loses nothing (0027 item 1.3).
+            Some(OperationRuns::InUpdate) | None => {
+                self.diagnostics.write(StoreDiagnostic::JobWithoutActivity { job, operation: work.operation });
+                OperationJobServes::ThePerson
+            }
+        };
+
+        self.record_job(job, &work, attendance, serves);
+        let document = work.document;
+        effects.push(Effect::StartJob(JobRequest { id: job, work }));
+
+        let wanted_by = match serves {
+            OperationJobServes::ThePerson => Some(&mut self.jobs_for_the_person),
+            OperationJobServes::TheDocument => document.and_then(|document| self.documents.get_mut(&document)).map(|document| &mut document.jobs),
+        };
+        match (wanted_by, document) {
+            (Some(jobs), _) => drop(jobs.insert(job)),
+            (None, document) => {
+                // It is started all the same, so that whoever waits for its end hears of one.
+                self.diagnostics.extend(document.map(|document| StoreDiagnostic::JobForClosedDocument { job, document }));
+                effects.extend(self.control_job(job, JobControl::Cancel));
+            }
+        }
+        job
+    }
+
+    fn record_job(&mut self, job: JobId, work: &JobWork, attendance: RequestAttendance, serves: OperationJobServes) {
         let (lists, destination) = match &work.kind {
-            JobWorkKind::List { .. } => (work.document, None),
+            JobWorkKind::List { reading } => (work.document.map(|document| JobListing { document, reading: *reading }), None),
             JobWorkKind::Extract { destination, .. } => (None, Some(destination.clone())),
         };
         // Until the archive is listed to its end again, nothing says what its
         // entries' numbers mean.
-        if let Some(document) = lists.and_then(|document| self.documents.get_mut(&document)) {
+        if let Some(document) = lists.and_then(|lists| self.documents.get_mut(&lists.document)) {
             let archive = &mut document.archive;
+            archive.deadly.clear();
             archive.seal = None;
             archive.listing = Some(job);
             // What was observed is about entries. Where none are shown, it is about nothing.
@@ -51,18 +132,23 @@ impl StoreState {
             control_pending: None,
             ending: None,
         };
-        self.jobs.insert(job, JobRecord { view, attendance, lists });
+        self.jobs.insert(job, JobRecord { view, attendance, lists, serves, prompts: work.prompts, asks: BTreeMap::new() });
     }
 
     /// The three rules of 0012 C8. Nothing for a job that has ended or was never
     /// there: the click was in flight. A pending cancel absorbs whatever comes
     /// after it; what is pending already is not asked for twice.
+    ///
+    /// What a cancelled job has asked goes at once: no answer makes a difference any more.
     pub(crate) fn control_job(&mut self, job: JobId, control: JobControl) -> Option<Effect> {
         let view = &mut self.jobs.get_mut(&job)?.view;
         if view.ending.is_some() || view.control_pending == Some(JobControl::Cancel) || view.control_pending == Some(control) {
             return None;
         }
         view.control_pending = Some(control);
+        if control == JobControl::Cancel {
+            self.withdraw_questions_of(job);
+        }
         Some(Effect::CommandJob { job, command: control.into() })
     }
 
@@ -71,9 +157,10 @@ impl StoreState {
             JobCommand::Pause => self.control_job(job, JobControl::Pause),
             JobCommand::Resume => self.control_job(job, JobControl::Resume),
             JobCommand::Cancel => self.control_job(job, JobControl::Cancel),
-            command @ JobCommand::Answer { .. } => {
+            JobCommand::Answer { prompt, answer } => {
                 self.jobs.get(&job).filter(|record| record.view.ending.is_none())?;
-                Some(Effect::CommandJob { job, command })
+                self.withdraw_job_question(job, prompt);
+                Some(Effect::CommandJob { job, command: JobCommand::Answer { prompt, answer } })
             }
         }
     }
@@ -120,9 +207,8 @@ impl StoreState {
             JobEvent::Hosted { .. } => {}
             // The host reports the end itself, and may know better: `JobEnded`.
             JobEvent::Finished(_) => {}
-            event @ (JobEvent::PromptRaised(_) | JobEvent::PromptWithdrawn(_)) => {
-                unimplemented!("{job:?} sent {event:?}; a job's prompts are roadmap package M2.G")
-            }
+            JobEvent::PromptRaised(prompt) => return Ok(self.job_asks(job, prompt)),
+            JobEvent::PromptWithdrawn(prompt) => self.withdraw_job_question(job, prompt),
             event @ JobEvent::BackendProbed(_) => unimplemented!("{job:?} sent {event:?}; probe results are roadmap package M6.C"),
         }
         Ok(None)
@@ -133,9 +219,8 @@ impl StoreState {
         Ok(())
     }
 
-    /// Records the end. Answers with who was there when the job was started, and
-    /// with what a view is told.
-    pub(crate) fn job_ended(&mut self, job: JobId, end: &JobEnd, effects: &mut Vec<Effect>) -> Result<(RequestAttendance, StoreJobEnding), StoreDiagnostic> {
+    /// Records the end.
+    pub(crate) fn job_ended(&mut self, job: JobId, end: &JobEnd, effects: &mut Vec<Effect>) -> Result<JobHasEnded, StoreDiagnostic> {
         let record = running(&mut self.jobs, "Message::JobEnded", job)?;
         let ending = match (end, end.failure()) {
             (_, Some(failure)) => StoreJobEnding::Failed(failure),
@@ -145,9 +230,14 @@ impl StoreState {
             // `failure` is `None` for these two outcomes only.
             (_, None) => StoreJobEnding::Cancelled,
         };
+        let listing_died_of = match end {
+            JobEnd::WorkerDied { candidate, .. } if record.lists.is_some() && !record.was_told_to_stop() => candidate.clone(),
+            _ => None,
+        };
         record.view.control_pending = None;
         record.view.ending = Some(ending.clone());
         let attendance = record.attendance;
+        let serves_document = record.view.document.filter(|_| record.serves == OperationJobServes::TheDocument);
 
         match end {
             JobEnd::Reported(JobOutcome::Completed { committed, .. }) => {
@@ -167,7 +257,14 @@ impl StoreState {
             }
             JobEnd::Reported(_) | JobEnd::NotStarted { .. } | JobEnd::WorkerDied { .. } | JobEnd::Killed { .. } => {}
         }
-        Ok((attendance, ending))
+
+        match serves_document {
+            Some(document) => drop(self.documents.get_mut(&document).map(|document| document.jobs.remove(&job))),
+            None => drop(self.jobs_for_the_person.remove(&job)),
+        }
+        // A worker that died has withdrawn nothing.
+        self.withdraw_questions_of(job);
+        Ok(JobHasEnded { attendance, ending, listing_died_of })
     }
 }
 
@@ -183,7 +280,7 @@ fn running<'a>(jobs: &'a mut Jobs, input: &'static str, job: JobId) -> Result<&'
 /// started to read them since. What an overtaken listing still says is about an archive as it
 /// was, and must not be taken for what is being read now.
 fn being_read_by<'a>(documents: &'a mut Documents, record: &JobRecord, job: JobId) -> Option<(DocumentId, &'a mut DocumentState)> {
-    let id = record.lists?;
+    let id = record.lists_for()?;
     documents.get_mut(&id).filter(|document| document.archive.listing == Some(job)).map(|document| (id, &mut **document))
 }
 

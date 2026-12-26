@@ -1,13 +1,15 @@
 //! Questions as store state, their answers, and the values parameters take
 //! (0002 D7).
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::PathBuf;
 
 use diogenes_ui_model::{ActionId, ChoiceId, OperationId, ParamId, ParamType, QuestionId};
 
 use crate::job::{JobId, JobPromptAnswer, JobPromptId, JobPromptQuestion};
-use crate::{JobWorkEntries, PhraseArguments, SelectionSummary};
+use crate::invocation::PendingInvocation;
+use crate::{DocumentId, JobWorkEntries, PhraseArguments, SelectionSummary};
 
 /// Which prompt. Assigned by the store and never reused, so an answer to one
 /// that has gone cannot land on another. No ruling fixes this shape.
@@ -63,6 +65,64 @@ pub enum PromptQuestion {
         /// What fills the names in its heading and body.
         arguments: PhraseArguments,
     },
+}
+
+/// A prompt, and whose window it belongs in.
+#[derive(Debug)]
+pub(crate) struct OpenPrompt {
+    pub question: PromptQuestion,
+    /// `None` too if that document has closed and the question stands all the same, as a job's
+    /// does.
+    pub about: Option<DocumentId>,
+    /// What goes on when it is answered: with `Gather` and `Consequence`, and with
+    /// no other.
+    pub invocation: Option<PendingInvocation>,
+}
+
+/// Every question that waits, and which are about which document: closing one of hundreds of
+/// documents must not go through the questions of all the others (0026 item 1).
+#[derive(Debug, Default)]
+pub(crate) struct OpenPrompts {
+    open: BTreeMap<PromptId, OpenPrompt>,
+    of_documents: BTreeSet<(DocumentId, PromptId)>,
+}
+
+impl OpenPrompts {
+    pub fn get(&self, prompt: PromptId) -> Option<&OpenPrompt> {
+        self.open.get(&prompt)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (PromptId, &OpenPrompt)> {
+        self.open.iter().map(|(id, open)| (*id, open))
+    }
+
+    pub fn insert(&mut self, prompt: PromptId, open: OpenPrompt) {
+        self.of_documents.extend(open.about.map(|document| (document, prompt)));
+        self.open.insert(prompt, open);
+    }
+
+    pub fn remove(&mut self, prompt: PromptId) -> Option<OpenPrompt> {
+        let open = self.open.remove(&prompt)?;
+        if let Some(document) = open.about {
+            self.of_documents.remove(&(document, prompt));
+        }
+        Some(open)
+    }
+
+    /// Its questions go with it, but for those of the jobs that go on: somebody has to answer
+    /// them, or the job waits for ever (0027 item 2.3). Those of the jobs that do not were
+    /// removed when the jobs were cancelled.
+    pub fn document_has_closed(&mut self, document: DocumentId) {
+        let about_it: Vec<_> = self.of_documents.range((document, PromptId(0))..=(document, PromptId(u64::MAX))).copied().collect();
+        for of_document in about_it {
+            self.of_documents.remove(&of_document);
+            let (_, prompt) = of_document;
+            match self.open.get_mut(&prompt) {
+                Some(open) if matches!(open.question, PromptQuestion::Job { .. }) => open.about = None,
+                _ => drop(self.open.remove(&prompt)),
+            }
+        }
+    }
 }
 
 /// What a person answered (0002 D7). One that does not fit its question is

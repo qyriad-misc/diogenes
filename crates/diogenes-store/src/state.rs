@@ -7,17 +7,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use diogenes_ui_model::{
-    ActionEffect, ActionId, AppDefinition, CollectionId, ObservableScope, ObservableSource, OperationId, Platform, SettingDeclaration, SettingId,
+    ActionEffect, ActionId, AppDefinition, CollectionId, ObservableScope, ObservableSource, OperationId, Platform, QuestionId, SettingDeclaration, SettingId,
 };
 
 use crate::application::OpenAsked;
 use crate::collection::{CollectionState, EditRefusal, InstallRefusal, Installation};
 use crate::diagnostic::DiagnosticLog;
 use crate::document::{DocumentState, OpenLocations};
-use crate::job::JobId;
-use crate::invocation::PendingInvocation;
-use crate::job_flow::JobRecord;
+use crate::job::{JobControl, JobId};
+use crate::job_flow::{JobHasEnded, JobRecord};
 use crate::observable::{initial_values, position_of};
+use crate::prompt::OpenPrompts;
 use crate::{
     ActionContext, ChangeSet, CollectionTransition, DocumentListing, DocumentOpening, OpenRequestNumber, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, Intent, Message, ObservableWriter,
@@ -53,7 +53,12 @@ pub struct StoreState {
     /// Where each of `documents` is; the same as their `location`s.
     pub(crate) locations: OpenLocations,
     pub(crate) jobs: BTreeMap<JobId, JobRecord>,
-    pub(crate) prompts: BTreeMap<PromptId, OpenPrompt>,
+    /// Of `jobs`, those that run and that closing a document does not stop (0027 item 1).
+    pub(crate) jobs_for_the_person: BTreeSet<JobId>,
+    pub(crate) prompts: OpenPrompts,
+    /// Questions of the application's that nobody was there to be asked. It is told, in the same
+    /// `update`, that they were dismissed.
+    pub(crate) asked_of_nobody: Vec<(PromptId, QuestionId)>,
     /// One for each declared observable, in the order declared. A document's are not kept
     /// here and stay as they began, which is what one is where there is no document.
     pub(crate) observables: Vec<StoredCellValue>,
@@ -66,16 +71,6 @@ pub struct StoreState {
     pub(crate) sync_projection_limit: u32,
     pub(crate) outbox: TurnOutbox,
     counters: Counters,
-}
-
-/// A prompt, and whose window it belongs in.
-#[derive(Debug)]
-pub(crate) struct OpenPrompt {
-    pub question: PromptQuestion,
-    pub about: Option<DocumentId>,
-    /// What goes on when it is answered: with `Gather` and `Consequence`, and with
-    /// no other.
-    pub invocation: Option<PendingInvocation>,
 }
 
 /// What `update` leaves for the turn.
@@ -134,7 +129,9 @@ impl StoreState {
             documents: BTreeMap::new(),
             locations: OpenLocations::default(),
             jobs: BTreeMap::new(),
-            prompts: BTreeMap::new(),
+            jobs_for_the_person: BTreeSet::new(),
+            prompts: OpenPrompts::default(),
+            asked_of_nobody: Vec::new(),
             observables: initial_values(definition),
             said_not_derived: false,
             parked: BTreeMap::new(),
@@ -182,7 +179,7 @@ impl StoreState {
         let opening = DocumentOpening { request: asked.request, asked_beside: asked.beside, instead_of: None };
         let observables = initial_values(self.definition);
         self.locations.add(location.clone(), id);
-        let state = DocumentState { location, opening, reach: None, collections, archive: Default::default(), observables };
+        let state = DocumentState { location, opening, reach: None, collections, archive: Default::default(), observables, jobs: BTreeSet::new() };
         self.documents.insert(id, Box::new(state));
         self.outbox.publish.insert(id);
         id
@@ -195,19 +192,23 @@ impl StoreState {
         match intent {
             Intent::OpenRequested { beside, .. } => *beside,
             Intent::ActionInvoked { context, .. } => context.document,
-            Intent::PromptAnswered { prompt, .. } => self.prompts.get(prompt)?.invocation.as_ref()?.document(),
+            Intent::PromptAnswered { prompt, .. } => self.prompts.get(*prompt)?.invocation.as_ref()?.document(),
             _ => None,
         }
     }
 
-    /// `false`: it was not open.
+    /// With it go the jobs that serve only whoever looks at it, and the questions about it
+    /// (0027 item 2). `false`: it was not open.
     pub(crate) fn drop_document(&mut self, document: DocumentId, effects: &mut Vec<Effect>) -> bool {
         let closed = self.documents.remove(&document);
         let was_open = closed.is_some();
         if let Some(closed) = closed {
             self.locations.remove(&closed.location, document);
+            for job in closed.jobs {
+                effects.extend(self.control_job(job, JobControl::Cancel));
+            }
         }
-        self.prompts.retain(|_, open| open.about != Some(document));
+        self.prompts.document_has_closed(document);
         self.outbox.transitions.retain(|(of, _), _| *of != document);
         self.outbox.selections_set_by_store.retain(|(of, _)| *of != document);
         self.outbox.platform_requests.retain(|request| *request != StorePlatformRequest::BringForward { document });
@@ -357,8 +358,8 @@ impl StoreState {
 ///
 /// # Panics
 ///
-/// For what is not written yet, naming the roadmap package that writes it: a
-/// job's prompts (M2.G) and probe results (M6.C).
+/// For what is not written yet, naming the roadmap package that writes it: probe
+/// results (M6.C).
 pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) -> Vec<Effect> {
     let mut effects = Vec::new();
     let beside = state.store.asked_beside(&input);
@@ -382,6 +383,7 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
         }
     }
 
+    flow.dismiss_what_was_asked_of_nobody();
     flow.give_up_a_failed_document();
 
     changed.keep_only(|document| state.store.documents.contains_key(&document));
@@ -487,12 +489,20 @@ impl Flow<'_> {
             }
             Message::JobProgressed { job, progress } => self.store.job_progressed(job, progress)?,
             Message::JobEnded { job, end } => {
-                let (attendance, ending) = self.store.job_ended(job, &end, self.effects)?;
+                let JobHasEnded { attendance, ending, listing_died_of } = self.store.job_ended(job, &end, self.effects)?;
                 self.notice(attendance, StoreNotice::JobEnded { job, end: &end });
+                let instead = listing_died_of.and_then(|candidate| self.store.list_again_without(job, candidate, self.effects));
                 // After the notice, so that whoever is answered finds the app's
                 // reaction applied (0011 D4.4).
                 if let Some(reply) = self.store.parked.remove(&job) {
-                    self.store.outbox.answers.push((reply, Ok(OperationCompletion::JobEnded(ending.clone()))));
+                    match instead {
+                        // What was asked for is still being done.
+                        Some(instead) => {
+                            reply.awaits(instead);
+                            self.store.parked.insert(instead, reply);
+                        }
+                        None => self.store.outbox.answers.push((reply, Ok(OperationCompletion::JobEnded(ending.clone())))),
+                    }
                 }
                 if let StoreJobEnding::Failed(_) = ending {
                     self.store.diagnostics.write(StoreDiagnostic::JobFailed { job, end: Box::new(end) });
@@ -545,6 +555,19 @@ impl Flow<'_> {
             }
         }
         refusal.map_or(Ok(()), Err)
+    }
+
+    /// The least destructive answer to a question that a script may not be asked (0002 D2.3,
+    /// D7.3). Once: what the application asks because of it is recorded, and gets no answer, or
+    /// an application that asks again would do so for ever.
+    fn dismiss_what_was_asked_of_nobody(&mut self) {
+        for (prompt, question) in std::mem::take(&mut self.store.asked_of_nobody) {
+            let declared = self.store.definition.questions.iter().find(|declared| declared.id == question);
+            if let Some(choice) = declared.map(|declared| declared.if_dismissed) {
+                self.notice(RequestAttendance::Unattended, StoreNotice::QuestionChosen { prompt, question, choice });
+            }
+        }
+        self.store.asked_of_nobody.clear();
     }
 
     /// 0021 item 3.4: a document of which nothing could be read is given up for the first
@@ -606,12 +629,14 @@ impl Flow<'_> {
     }
 
     fn prompt_answered(&mut self, prompt: PromptId, answer: PromptAnswer) -> Result<OperationOutcome, StoreDiagnostic> {
-        let open = self.store.prompts.get(&prompt).ok_or(StoreDiagnostic::UnknownPrompt { prompt })?;
+        let open = self.store.prompts.get(prompt).ok_or(StoreDiagnostic::UnknownPrompt { prompt })?;
         let question = match &open.question {
             PromptQuestion::Declared { question, .. } => question,
             PromptQuestion::Gather { .. } | PromptQuestion::Consequence { .. } => return self.invocation_answered(prompt, answer),
             PromptQuestion::Job { .. } => {
-                unimplemented!("{prompt:?} is {:?}, and what is done with its answer is roadmap package M2.G", open.question)
+                let effect = self.store.job_question_answered(prompt, answer)?;
+                self.effects.extend(effect);
+                return Ok(OperationOutcome::Completed);
             }
         };
         let question = *question;
@@ -625,7 +650,7 @@ impl Flow<'_> {
         };
         let choice = choice.map_err(|chosen| StoreDiagnostic::AnswerDoesNotFit { prompt, question, chosen })?;
 
-        self.store.prompts.remove(&prompt);
+        self.store.prompts.remove(prompt);
         self.notice(RequestAttendance::Attended, StoreNotice::QuestionChosen { prompt, question, choice });
         Ok(OperationOutcome::Completed)
     }

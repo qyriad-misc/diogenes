@@ -7,17 +7,19 @@ use std::fmt;
 use std::fmt::Debug;
 use std::path::{Path, PathBuf};
 
-use diogenes_archive_model::{ArchiveDocumentBackendState, ArchiveReadingChoice, ArchiveSessionFacts};
+use diogenes_archive_model::{
+    ArchiveDocumentBackendState, ArchiveReadingChoice, ArchiveSessionFacts, BackendExclusion, BackendExclusionOrigin, BackendRuleScope,
+};
 use diogenes_job_proto::JobEnd;
 use diogenes_ui_model::{
-    ActionAvailability, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, OperationRuns, ParamDeclaration, ParamId, Platform,
+    ActionAvailability, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, ParamDeclaration, ParamId, Platform,
     QuestionId,
 };
 
 use crate::collection::CollectionState;
 use crate::job::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWirePath};
 use crate::observable::{ObservableBits, position_of};
-use crate::state::OpenPrompt;
+use crate::prompt::OpenPrompt;
 use crate::{
     ChangeSet, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentOpening, DocumentReach, Effect, EntryId,
     FilterSpec, ObservableValue, OpenRequestNumber, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenResolution, OpenedDocument, ParamSecret,
@@ -572,7 +574,7 @@ impl<'a> StoreView<'a> {
     /// Whether this job read a document's contents and another has been started to read them
     /// since. What it came to, a failure above all, is then no longer so.
     pub fn is_overtaken_listing(&self, job: JobId) -> bool {
-        let lists = self.state.jobs.get(&job).and_then(|record| record.lists);
+        let lists = self.state.jobs.get(&job).and_then(|record| record.lists_for());
         lists.and_then(|document| self.state.documents.get(&document)).is_some_and(|document| document.archive.listing != Some(job))
     }
 
@@ -606,6 +608,20 @@ impl<'a> StoreView<'a> {
         })
     }
 
+    /// Which backends this document's archive must not be read by, and why: a worker has died of
+    /// each while it listed it. For an executor to add to the exclusions it has, for every job of
+    /// this document (0007 D4.6). Without that the next worker dies as the last one did, and the
+    /// listing is given up.
+    pub fn deadly_backends(&self, document: DocumentId) -> impl Iterator<Item = BackendExclusion> + use<'a> {
+        let deadly = self.state.documents.get(&document).into_iter().flat_map(|document| &document.archive.deadly);
+        deadly.map(|candidate| BackendExclusion {
+            candidate: candidate.clone(),
+            scope: BackendRuleScope::default(),
+            because: "it stopped unexpectedly while it read this archive".to_owned(),
+            origin: BackendExclusionOrigin::HealthLedger,
+        })
+    }
+
     /// A job, running or ended.
     pub fn job(&self, job: JobId) -> Option<&'a StoreJobState> {
         self.state.jobs.get(&job).map(|record| &record.view)
@@ -616,14 +632,24 @@ impl<'a> StoreView<'a> {
         self.state.jobs.iter().map(|(id, record)| (*id, &record.view))
     }
 
-    /// The questions waiting for a person, oldest first.
-    pub fn prompts(&self) -> impl Iterator<Item = (PromptId, &'a PromptQuestion)> + use<'a> {
-        self.state.prompts.iter().map(|(id, open)| (*id, &open.question))
+    /// Those that have not ended and that closing windows does not stop, oldest first. **The only
+    /// list for which a realiser may keep the process alive or hold up a logout** (0027 item 1):
+    /// among [`jobs`](Self::jobs) there may be a listing of a dead network drive, which never ends.
+    pub fn jobs_that_outlive_windows(&self) -> impl Iterator<Item = (JobId, &'a StoreJobState)> + use<'a> {
+        self.state.jobs_for_the_person.iter().filter_map(|job| Some((*job, &self.state.jobs.get(job)?.view)))
     }
 
-    /// Which document a prompt is about, and so whose window asks it.
+    /// The questions waiting for a person, oldest first.
+    pub fn prompts(&self) -> impl Iterator<Item = (PromptId, &'a PromptQuestion)> + use<'a> {
+        self.state.prompts.iter().map(|(id, open)| (id, &open.question))
+    }
+
+    /// Which open document a prompt is about, and so whose window asks it. `None` for a job's
+    /// question whose document has closed: that window is gone and the question stands, so it
+    /// is asked in a window without a parent (0027 item 4.5). It can become `None` while the
+    /// question is on the screen; put it again then.
     pub fn prompt_document(&self, prompt: PromptId) -> Option<DocumentId> {
-        self.state.prompts.get(&prompt)?.about
+        self.state.prompts.get(prompt)?.about
     }
 
     fn collection(&self, document: DocumentId, collection: CollectionId) -> Option<&'a CollectionState> {
@@ -674,21 +700,12 @@ impl StoreUpdateScope<'_> {
     /// If nobody attends the request being served, the job may not ask either,
     /// whatever `work` says, and a diagnostic records the correction. The other
     /// way round nothing is changed: an app may choose silence (0013 C9.3).
-    pub fn start_job(&mut self, mut work: JobWork) -> JobId {
-        let job = self.state.next_job_id();
-
-        if self.attendance == RequestAttendance::Unattended && work.prompts == JobPromptRoute::Interactive {
-            work.prompts = JobPromptRoute::Unattended;
-            self.state.diagnostics.write(StoreDiagnostic::PromptRouteCorrected { job, operation: work.operation });
-        }
-        let runs = self.state.definition.operations.iter().find(|declared| declared.id == work.operation).map(|declared| declared.runs);
-        if !matches!(runs, Some(OperationRuns::AsJob { .. })) {
-            self.state.diagnostics.write(StoreDiagnostic::JobWithoutActivity { job, operation: work.operation });
-        }
-
-        self.state.record_job(job, &work, self.attendance);
-        self.effects.push(Effect::StartJob(JobRequest { id: job, work }));
-        job
+    ///
+    /// If its operation serves [`TheDocument`](diogenes_ui_model::OperationJobServes::TheDocument)
+    /// and `work.document` has closed, nobody wants what it makes: it is cancelled at once, with a
+    /// diagnostic, and ends as any other does.
+    pub fn start_job(&mut self, work: JobWork) -> JobId {
+        self.state.start_job(work, self.attendance, self.effects)
     }
 
     /// Tells a job something. Pause, resume and cancel follow the same rules as
@@ -736,8 +753,9 @@ impl StoreUpdateScope<'_> {
         OpenResolution { disposition: choice.disposition, document }
     }
 
-    /// Closes a document: its state goes, and with it the questions about it.
-    /// Its jobs go on. The app is not told of what it did itself, so no
+    /// Closes a document: its state goes, and with it the questions about it and the jobs that
+    /// serve only whoever looks at it. Those that serve the person go on, and so do their
+    /// questions (0027 item 2). The app is not told of what it did itself, so no
     /// [`DocumentClosing`](StoreNotice::DocumentClosing) follows.
     pub fn close_document(&mut self, document: DocumentId) {
         if !self.state.drop_document(document, self.effects) {
@@ -748,9 +766,16 @@ impl StoreUpdateScope<'_> {
     /// Asks a declared question, in the window of the document it is about. The
     /// answer arrives as [`StoreNotice::QuestionChosen`]. If the definition does
     /// not declare it nobody is asked, and a diagnostic says so.
+    ///
+    /// If nobody attends the request being served, nobody is asked either: the answer is the
+    /// question's `if_dismissed`, and arrives in this same `update` (0002 D2.3).
     pub fn ask(&mut self, question: QuestionId, arguments: PhraseArguments, about: Option<DocumentId>) -> PromptId {
         let prompt = self.state.next_prompt_id();
-        if self.state.definition.questions.iter().any(|declared| declared.id == question) {
+        let is_declared = self.state.definition.questions.iter().any(|declared| declared.id == question);
+        if is_declared && self.attendance == RequestAttendance::Unattended {
+            self.state.diagnostics.write(StoreDiagnostic::QuestionNobodyAttends { question });
+            self.state.asked_of_nobody.push((prompt, question));
+        } else if is_declared {
             let question = PromptQuestion::Declared { question, arguments };
             self.state.prompts.insert(prompt, OpenPrompt { question, about, invocation: None });
         } else {
@@ -762,7 +787,8 @@ impl StoreUpdateScope<'_> {
     /// Takes a question back that no longer needs an answer. Does nothing if it
     /// has been answered.
     pub fn withdraw(&mut self, prompt: PromptId) {
-        self.state.prompts.remove(&prompt);
+        self.state.prompts.remove(prompt);
+        self.state.asked_of_nobody.retain(|(asked, _)| *asked != prompt);
     }
 }
 

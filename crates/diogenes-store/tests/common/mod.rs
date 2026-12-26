@@ -9,11 +9,11 @@ use diogenes_archive_model::{
     EntryMetadataSurface,
 };
 use diogenes_job_proto::{JobCommitUnit, JobDurability, JobExecutionPlan, JobPipelineShape};
-use diogenes_store::job::{JobAmount, JobId, JobProgressSnapshot, JobPromptRoute, JobTotal};
+use diogenes_store::job::{JobAmount, JobConflictPolicy, JobId, JobProgressSnapshot, JobPromptRoute, JobTotal, JobWireOsString, JobWirePath};
 use diogenes_ui_model::Platform;
-use diogenes_store::testing::{CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingExecutor, SYNTHETIC_APP};
+use diogenes_store::testing::{CountingWaker, OPERATION_EXTRACT, OPERATION_OPEN, RecordingApplication, RecordingExecutor, SYNTHETIC_APP};
 use diogenes_store::{
-    AppState, ChangeSet, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkKind, RequestOrigin, Store, StoreDiagnostic,
+    AppState, ChangeSet, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkEntries, JobWorkKind, RequestOrigin, Store, StoreDiagnostic,
     StoreHandle, StoreInbox, StoreInput, StoreInstanceNonce, StoreState, StoreTuning, StoreView, update,
 };
 
@@ -72,6 +72,13 @@ pub fn open(path: &str, origin: RequestOrigin) -> Intent {
 
 pub fn list_job(document: Option<DocumentId>, prompts: JobPromptRoute) -> JobWork {
     JobWork { operation: OPERATION_OPEN, document, archive: file("/a.zip"), kind: JobWorkKind::List { reading: Default::default() }, prompts }
+}
+
+/// Everything in `/a.zip`, to `/out`: a job for the person, whatever becomes of the document.
+pub fn extract_job(document: Option<DocumentId>, prompts: JobPromptRoute) -> JobWork {
+    let destination = JobWirePath { os: JobWireOsString::Unix(b"/out".to_vec()), access_grant: None };
+    let kind = JobWorkKind::Extract { entries: JobWorkEntries::All, destination, conflicts: JobConflictPolicy::Ask };
+    JobWork { operation: OPERATION_EXTRACT, document, archive: file("/a.zip"), kind, prompts }
 }
 
 /// The jobs these effects start, and how each may ask.

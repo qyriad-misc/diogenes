@@ -9,15 +9,18 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::{NONCE, Rig, list_job, open, progress};
-use diogenes_job_proto::{JobEnd, JobObserver as _, JobOutcome};
-use diogenes_store::job::{JobControl, JobId, JobPromptRoute, JobState};
+use diogenes_archive_model::{BackendCandidate, BackendId};
+use diogenes_job_proto::{JobEnd, JobEvent, JobObserver as _, JobOutcome, JobWorkerExit};
+use diogenes_store::job::{
+    JobCommand, JobControl, JobId, JobPassword, JobPauseOrigin, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState,
+};
 use diogenes_store::testing::{
     ACTION_ABOUT, ACTION_SHOW_DETAILS, COLLECTION, CountingWaker, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PARAM_NAME, PROTECTED,
     RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, derived, rebuilt,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
-    OperationRefusalReason, ParamValue, PendingOutcome, RequestOrigin, SelectionEdit, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState,
+    OperationRefusalReason, ParamValue, PendingOutcome, PromptAnswer, RequestOrigin, SelectionEdit, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState,
     StoreTuning, StoreTurn, StoreView, StoredCellValue, UiThreadWaker,
 };
 
@@ -364,6 +367,75 @@ fn a_request_that_starts_a_job_names_it_before_the_job_ends() {
     assert!(matches!(rig.executor.take()[..], [Effect::CommandJob { job: told, .. }] if told == job));
     let ending = OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 2 });
     assert_eq!(waiting.join().unwrap(), Ok(ending));
+}
+
+/// All the way round: from a platform's button or a dialog, by the executor, to the job, and back
+/// by the observer that the job's host was given (0012 C8; 0008 §3).
+#[test]
+fn a_question_and_a_control_go_to_the_job_and_what_it_does_comes_back() {
+    let rig = Rig::new(RecordingApplication { jobs_on_notice: [list_job(None, JobPromptRoute::Interactive)].into(), ..Default::default() }, StoreTuning::default());
+    rig.open("/a.zip");
+    let job = rig.store.with(|store| store.view().jobs().next().unwrap().0);
+    let observer = rig.store.inbox().observer(job);
+    let turn = |rig: &Rig| rig.store.run_turn(&mut RecordingSink::default());
+    let told = |rig: &Rig| -> Vec<_> {
+        let command = |effect| if let Effect::CommandJob { job: told, command } = effect { assert_eq!(told, job); Some(command) } else { None };
+        rig.executor.take().into_iter().filter_map(command).collect()
+    };
+    turn(&rig);
+
+    let question = JobPromptQuestion::Password { for_entry: None, attempt: 1 };
+    observer.event(&JobEvent::PromptRaised(JobPrompt { id: JobPromptId(7), question }));
+    assert_eq!(rig.store.with(|store| store.view().prompts().count()), 0, "not before its turn");
+    turn(&rig);
+    let prompt = rig.store.with(|store| store.view().prompts().next().unwrap().0);
+    let password = JobPromptAnswer::Password { password: JobPassword("open sesame".to_owned()), scope: JobPromptScope::ThisOne };
+    rig.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Job(password.clone()) });
+    assert_eq!(told(&rig), [JobCommand::Answer { prompt: JobPromptId(7), answer: password }]);
+
+    let state = |rig: &Rig| rig.store.with(|store| store.view().job(job).map(|job| (job.state.clone(), job.control_pending, job.ending.clone()))).unwrap();
+    for (control, reached) in [
+        (JobControl::Pause, JobState::Paused { by: JobPauseOrigin::Command }),
+        (JobControl::Resume, JobState::Running),
+        (JobControl::Cancel, JobState::Cancelling),
+    ] {
+        let before = state(&rig).0;
+        rig.store.dispatch(Intent::JobControlRequested { job, control });
+        assert_eq!(state(&rig), (before, Some(control), None), "shown as asked for, and not as done");
+        assert_eq!(told(&rig), [JobCommand::from(control)]);
+        observer.event(&JobEvent::StateChanged(reached.clone()));
+        turn(&rig);
+        assert_eq!(state(&rig), (reached, None, None));
+    }
+    observer.ended(&JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }));
+    turn(&rig);
+    assert_eq!(state(&rig).2, Some(StoreJobEnding::Cancelled));
+}
+
+/// 0007 D4.6: what a script waits for is that the archive is listed, not that the first worker
+/// survives it.
+#[test]
+fn whoever_waits_for_a_listing_waits_for_the_one_that_takes_its_place() {
+    // Ids are counted up from 1, so the document that is about to open is known.
+    let document = common::Bench::new(RecordingApplication::default()).open("/a.zip");
+    let work = list_job(Some(document), JobPromptRoute::Interactive);
+    let rig = Rig::new(RecordingApplication { jobs_on_perform: [work].into(), ..Default::default() }, StoreTuning::default());
+    assert_eq!(rig.open("/a.zip"), document);
+    let store = &rig.store;
+    let pending = store.inbox().request(rename(RequestOrigin::Automation));
+    store.run_turn(&mut RecordingSink::default());
+    let first = pending.job().unwrap();
+
+    let candidate = Some(BackendCandidate::Backend(BackendId("x".to_owned())));
+    let end = JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() };
+    store.inbox().post(Message::JobEnded { job: first, end });
+    store.run_turn(&mut RecordingSink::default());
+    assert_eq!(pending.outcome(), None, "it is still being done");
+    let second = pending.job().unwrap();
+    assert_ne!(first, second, "a caller that has lost interest cancels this one");
+    store.inbox().post(Message::JobEnded { job: second, end: completed(0) });
+    store.run_turn(&mut RecordingSink::default());
+    assert_eq!(pending.outcome(), Some(Ok(OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 0 }))));
 }
 
 #[test]

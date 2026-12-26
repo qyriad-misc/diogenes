@@ -70,6 +70,7 @@ impl ArchiverEffectExecutor {
         };
         let preparation = JobPreparation {
             known,
+            deadly: request.work.document.into_iter().flat_map(|document| view.deadly_backends(document)).collect(),
             platform: backend_rule_platform(view.platform()),
             backends: Arc::clone(&self.backends),
             jobs: Arc::clone(&self.jobs),

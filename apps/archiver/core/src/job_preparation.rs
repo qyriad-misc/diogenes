@@ -10,7 +10,7 @@ use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use diogenes_archive_model::{
-    ArchiveDocumentBackendState, ArchiveOpenOptions, ArchiveVerb, BackendChoiceRequest, BackendRulePlatform, EntryRef, EntrySelection, choose_backend,
+    ArchiveDocumentBackendState, ArchiveOpenOptions, ArchiveVerb, BackendChoiceRequest, BackendExclusion, BackendRulePlatform, EntryRef, EntrySelection, choose_backend,
 };
 use diogenes_job_host::{JobHandle, JobHost};
 use diogenes_job_proto::{
@@ -32,6 +32,8 @@ pub(crate) struct JobPreparation {
     /// What is known of the open document's archive, the seal of its listing above all: what the
     /// job is pinned to, however long its preparation takes. `None`: nobody has listed the archive to its end.
     pub known: Option<ArchiveDocumentBackendState>,
+    /// What a worker has died of with this document's archive (0007 D4.6).
+    pub deadly: Vec<BackendExclusion>,
     pub platform: BackendRulePlatform,
     pub backends: Arc<ArchiverBackendRules>,
     pub jobs: Arc<dyn JobHost>,
@@ -80,7 +82,8 @@ impl JobPreparation {
         // 0024 item 2.4). Without one, the archive is opened as anybody would open it, and if it leads
         // to several contents the job ends by saying so (0024 item 2.6).
         let request = BackendChoiceRequest { platform: self.platform, verb, format: None };
-        let backend = choose_backend(&request, &self.backends.rules, &self.backends.exclusions, self.known.as_ref());
+        let exclusions = [&self.backends.exclusions[..], &self.deadly].concat();
+        let backend = choose_backend(&request, &self.backends.rules, &exclusions, self.known.as_ref());
 
         JobSpec {
             id: *id,

@@ -1,8 +1,8 @@
 //! What the store keeps for one open document.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use diogenes_archive_model::{ArchiveListingSeal, ArchiveSessionFacts, BackendResolution};
+use diogenes_archive_model::{ArchiveListingSeal, ArchiveSessionFacts, BackendCandidate, BackendResolution};
 use diogenes_ui_model::CollectionId;
 
 use crate::collection::CollectionState;
@@ -80,6 +80,8 @@ pub(crate) struct DocumentState {
     /// document holds which, nor a location which kind it is.
     pub collections: BTreeMap<CollectionId, CollectionState>,
     pub archive: DocumentArchiveState,
+    /// Those that run and serve only whoever looks at this document: they are cancelled with it.
+    pub jobs: BTreeSet<JobId>,
     /// One for each declared observable, in the order declared; the app's, which are not
     /// kept here, stay as they began.
     pub observables: Vec<StoredCellValue>,
@@ -102,6 +104,9 @@ pub(crate) struct DocumentArchiveState {
     pub facts: Option<ArchiveSessionFacts>,
     /// Of the latest job, whichever it was.
     pub resolution: Option<BackendResolution>,
+    /// What a worker has died of while it listed this archive (0007 D4.6). Forgotten when the
+    /// application has it listed anew: somebody wants it tried once more.
+    pub deadly: Vec<BackendCandidate>,
 }
 
 /// Which document is where: what an open asks of every file it names. Going through the
