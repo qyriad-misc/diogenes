@@ -156,3 +156,4 @@ Nothing above this heading was changed.
 1. **Item 7, "M3.A, which changes the vocabulary anyway".** In the roadmap M3.A is the store's derivations and changes no vocabulary. The phrase goes with **M3.C**, the definition. 0040 "Referred" 2 has put the same thing to litigation, as a part of
    what a definition may say without the app's code: motion 29. If that is ruled first, M3.C does what it says.
 2. **"Referred", 1, "Files drops columns".** It does not. Files 51.1, run in its list view at 460 and at 360 pixels, keeps all three, as wide as what is in them, and cuts the name in its middle (motion 30; `docs/research/gnome.md`, §12).
+3. **"Consequences", Ctrl+E.** The owner has answered: as in Ark (0019 D16). It is a rule of KDE's resolver alone.

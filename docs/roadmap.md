@@ -249,11 +249,12 @@ host for the same spec.
 | **M2.T Where "Open Anyway" may end** (done on 2026-12-26) | `crates/diogenes-backend-rust-zip`, the contract in `crates/diogenes-archive`, store, definition, the plans and realisers for GNOME and KDE | 0031 section 5 | M2.E | 0031 section 5's fixtures and tests; both notices in `verify gnome` and `kde` | M |
 | **M2.U A cancelled job takes back what it made** (done on 2026-12-26) | `crates/diogenes-job-engine/src/{cancel,commit}/`, the host's `worker_process.rs` | 0036 section 5; the rest of 0036 is M3.O and M3.R | M2.B, M2.C | 0036's tests 3 and 4, under both hosts | M |
 | **M2.V Three second readers** (done on 2026-12-26) | what each found wrong | 0032 (the job side), 0040 (the store and the core), 0041 (what is seen on GNOME and KDE) | all of the above | each fault has a test that failed before, or a run in `verify`; what was not theirs to rule is in motions 21 to 25 and 28 to 32 | L |
+| **M2.X Ctrl+E on KDE as in Ark** (being built on 2026-12-26) | `crates/diogenes-idiom-kde`, `crates/diogenes-plan/src/kde.rs`, `plans/kde/`, `crates/diogenes-realise-kde`, a run in `xtask/src/verify/` | 0019 D16, the owner's direction | M2.J, M2.M | on KDE the key extracts the selection where there is one, and everything where there is none; what Ark does in full is cited in `docs/research/kde.md`; the other three plans are as they were | S |
 | **M2.W Closing** (done on 2026-12-26; last) | `docs/milestones/m2/`, this file, `ARCHITECTURE.md` | – | everything | the run-and-look at the head of this section, on a clean clone, with what was seen written down | M |
 
 **Order.** A–E, G and H start together, and the three idiom packages when H's definition stands. F follows A
 and B. H's last step, `serves`, waits for G's. L and M follow G and their idiom package. N needs nothing of M2's and comes before M,
-because M builds prompts and job surfaces for each window (0021 section 7). R to W were added while M2 was built.
+because M builds prompts and job surfaces for each window (0021 section 7). R to X were added while M2 was built; X is the owner's answer to a question that 0041 had left them, and came after the closing run.
 
 **What M2 taught about working side by side.** What cost the most was two agents in one file; the packages met above all in the four plan modules, in `diogenes-store/src/job_flow/` and in `pipeline/extract/`. So
 M3 says for each pair which files they share, and a package is not started beside one with which it shares any.
@@ -523,7 +524,6 @@ Where the rulings leave a gap that would block M0 or M1.
 | "Cancel" or "Stop" for a running extraction on Windows (0041 "Referred", 3) | "Cancel". Motion 32 | M8.Win-e |
 | Whether a taken name can be answered by the files' dates (KDE's "Overwrite older files") | no; KDE's dialog is given no times, so it does not offer it, and Ark gives it none either. Motion 33 | M3.E, M4.B |
 | Who reads the encrypted entries of a zip | nobody yet: `rust-zip` lists them, and each fails with its reason. The question for a password is there, in the engine and in both realisers, and no backend asks it. M6.B may, where `libarchive` is; Windows has nobody. Needs a package | nothing; the first password dialog that anybody sees |
-| What Ctrl+E does on KDE when something is selected (0041 "Consequences") | it extracts all. In Ark it extracts what is selected. The owner's word | M3.E |
 | Absent and dependent parameters (0015 Deferred 2) | `Computed`, with the absence written down in the app. Candidate for a motion | M5.D |
 | The shape of the designed D-Bus interface; the command line's crate (G6) | undecided; needs rulings before M4.C–F. The first must say how a caller gets a job handle, since ordinary D-Bus callers give up after 25 s, and must page entry listings (0010 "Consequences") | M4 |
 

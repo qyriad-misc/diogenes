@@ -86,7 +86,7 @@ Each of the fourteen packages had reported "done", with tests. Then one reader f
 | Encrypted entries of a zip cannot be extracted | **nobody**: no package has them for `rust-zip`, and on Windows no other backend is planned that asks for a password. It is in the roadmap's "Provisional choices" now |
 | Entries of method Deflate64 cannot be extracted | M6.N |
 | Without Plasma, KDE's own window for a job covers the question | stays, as in Ark (0041 item 2) |
-| Ctrl+E extracts everything on KDE, whatever is selected | the owner's word |
+| Ctrl+E extracts everything on KDE, whatever is selected | to be as in Ark, by the owner's direction (0019 D16): M2.X, being built. The run above is of before it |
 | `headless-run` was once seen to leave a `sway` behind | nobody; not seen again in this pass |
 
 ## Not checked
