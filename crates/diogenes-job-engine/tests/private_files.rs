@@ -37,7 +37,10 @@ fn modes_below(folder: &Path) -> BTreeMap<String, u32> {
     let mut to_do = vec![folder.to_owned()];
     while let Some(next) = to_do.pop() {
         for entry in std::fs::read_dir(next).into_iter().flatten() {
-            let path = entry.unwrap().path();
+            // The job makes and removes things while this looks: what has gone
+            // meanwhile is no longer there to be too open.
+            let Ok(entry) = entry else { continue };
+            let path = entry.path();
             let Ok(metadata) = path.symlink_metadata() else { continue };
             found.insert(path.strip_prefix(folder).unwrap().to_string_lossy().into_owned(), metadata.permissions().mode() & 0o7777);
             if metadata.is_dir() {
