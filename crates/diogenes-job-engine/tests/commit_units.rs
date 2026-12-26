@@ -613,6 +613,26 @@ mod where_something_is_refused {
         assert_eq!(read(&scratch.0.join("folder/file")), "the person's");
     }
 
+    /// What cannot be removed is said, or the journal would be forgotten and nobody would ever
+    /// look for it again (0008 §5 G2).
+    #[test]
+    fn staging_that_cannot_be_removed_is_not_taken_for_gone() {
+        let scratch = Scratch::new();
+        let staging = scratch.0.join(STAGING);
+        while_refusing(&[refused(libc::SYS_unlinkat, libc::EBUSY)], || {
+            let (cx, _told) = Told::context();
+            let job = begun(&scratch.0, &cx);
+            stage(&job, "folder/f", "x", &cx);
+            assert_eq!(job.remove_what_is_not_kept(true, &cx), [wire(&staging)]);
+            assert!(diogenes_job_engine::remove_staged(&staging).is_err());
+        });
+        assert!(staging.join("folder/f").exists());
+        assert!(diogenes_job_engine::remove_staged(&staging).unwrap());
+        assert!(!staging.exists());
+        assert!(!diogenes_job_engine::remove_staged(&staging).unwrap(), "there is nothing any more");
+        assert!(!diogenes_job_engine::remove_staged(&scratch.0.join("no such folder").join(STAGING)).unwrap());
+    }
+
     /// Whatever goes wrong with putting a new file in the place of an old one, the old one is
     /// there. A rename that is refused is no other disk, and a copy that does not fit is no copy.
     #[test]

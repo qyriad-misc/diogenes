@@ -37,6 +37,29 @@ M2.F; the rulings are 0032. Everything here was run, unless it says otherwise. W
 
 Short runs. M2.E's 20 minutes on two processes with a like target for zips are in `zip-reading.md`.
 
+## What the tests did not notice
+
+`cargo mutants` 27.1.0, one change at a time, with the quick tests of the engine and the host (not the escape corpus by whole jobs, the races, the 24 kills or `tests/scheduling.rs`). As root, so that what a missing permission does
+was not tried here; the hosted runners are no root. A change that never ends counts as noticed.
+
+| Where | Tried | Noticed | Not noticed |
+|---|---|---|---|
+| `destination_root.rs` | 86 | 72 | 14 |
+| `commit/` (but `archive_place.rs`) | 124 | 69 | 55 |
+| `pipeline/extract/`: conflicts, commits, questions; `stage.rs` | 141 | 126 | 15 |
+| `diogenes-job-host`: `journal.rs`, `hosting.rs`, and part of `scheduling.rs` | 98 | 64 | 34 |
+
+`destination_name/`, `frame.rs`, `control.rs` and `archive_place.rs` were not run, for want of time. Those that would have cost somebody a file, or its containment, have tests now: a rename that is refused for any reason was taken for "another
+disk", for which the old file was removed first; a removal that failed could be taken for done, and the journal forgotten; a journal could be given up on after a minute; staging on another volume;
+what a listed archive is known by; the access of a folder that a stream closes late; a name that is free again; a password for all. Known to survive:
+
+- flags that are joined with `^` where they were with `|`, and other changes that change nothing;
+- the fast way into a folder (`openat2`), without which the slow way does the same, and `O_NOFOLLOW` on a staged file that is copied, whose kind was looked at before;
+- the answer that NFS loses (`rename_if_free`): nothing here can lose one;
+- `fsync` of a folder: only a power cut would tell;
+- what is said if staging stays behind after a job that ended well (`clean_up_after`), and if there can be no thread (`without_a_thread`);
+- how often something is tried again, and how much is read at once.
+
 ## Folders by the hundred thousand
 
 A zip of 1.5 MB, 200 empty files each 1900 folders deep, below 200 different names. Extracted by the target `extract` on tmpfs: 380 000 folders in 3.7 s, 72 MB of memory. On ext4 each takes 4 KiB (reckoned, not run: 1.5 GB). Outside

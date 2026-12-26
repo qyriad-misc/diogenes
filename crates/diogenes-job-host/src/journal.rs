@@ -424,7 +424,10 @@ mod tests {
         let folder = Folder::new("away");
         folder.abandoned();
         std::fs::rename(folder.0.join("destination"), folder.0.join("in a drawer")).unwrap();
-        assert!(matches!(&folder.sweep()[..], [JobSweepFinding::CouldNotRemove { left, .. }] if left.len() == 2));
+        for days in [0, 59] {
+            folder.age(&folder.journal(), Duration::from_secs(days * 24 * 60 * 60));
+            assert!(matches!(&folder.sweep()[..], [JobSweepFinding::CouldNotRemove { left, .. }] if left.len() == 2), "after {days} days");
+        }
         folder.age(&folder.journal(), KEPT_FOR);
         assert!(matches!(&folder.sweep()[..], [JobSweepFinding::GivenUp { places, .. }] if places.len() == 2));
         assert!(!folder.journal().exists());
@@ -441,6 +444,31 @@ mod tests {
         folder.age(&unfinished, Duration::from_secs(60 * 60));
         assert_eq!(folder.sweep(), []);
         assert!(!unfinished.exists());
+    }
+
+    /// As an app does it when it starts.
+    #[test]
+    fn the_sweep_in_the_background_does_what_the_other_does() {
+        let folder = Folder::new("background");
+        let staging = folder.abandoned();
+        let (tell, told) = std::sync::mpsc::channel();
+        let config = JobHostConfig { state_directory: Some(folder.0.clone()), ..JobHostConfig::default() };
+        sweep_in_background(&config, move |finding| tell.send(finding).unwrap());
+        assert_eq!(told.recv_timeout(Duration::from_secs(60)), Ok(JobSweepFinding::Cleaned { job: JOB, removed: vec![wire(&staging)] }));
+        assert!(!staging.exists());
+    }
+
+    #[test]
+    fn what_needs_nobody_is_not_worth_telling() {
+        let place = wire(Path::new("/mnt/nas/.diogenes-staging-abc"));
+        for (finding, is_worth_telling) in [
+            (JobSweepFinding::Cleaned { job: JOB, removed: vec![place.clone()] }, true),
+            (JobSweepFinding::Cleaned { job: JOB, removed: vec![] }, false),
+            (JobSweepFinding::InUse { job: JOB }, false),
+            (JobSweepFinding::GivenUp { job: JOB, places: vec![place] }, true),
+        ] {
+            assert_eq!(finding.is_worth_telling(), is_worth_telling, "{finding:?}");
+        }
     }
 
     #[test]
