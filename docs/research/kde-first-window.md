@@ -288,3 +288,34 @@ Quit is `activateAction file_quit` of `org.kde.KMainWindow` on one `/diogenes/Ma
 
 **Not looked at:** the tool tip itself over the open menu, and Ctrl+Q from a keyboard (KWin opens no popup without a real
 click, and `wtype` is of no use here, as above); Quit with a job running, of which there is none before M2.
+
+## A size that the compositor takes back
+
+As of 2026-12-26; Qt 6.12.1, KDE Frameworks 6.33.0, under `tools/headless-run --desktop kde` (KWin inside sway) and with
+`--no-kwin` (sway alone). Verified by experiment: `crates/diogenes-realise-kde/tests/collection.rs` with `WAYLAND_DEBUG=1`.
+
+`QWidget::resize` on a window that is shown is a request that can be lost, though it takes effect at once. The events, in
+the order in which Qt's log has them:
+
+1. The window is shown with 1000 × 700, and drawn.
+2. The app resizes it. `width()` is 700 now, the layout follows, and Qt sends `set_window_geometry(0, 0, 700, 500)`.
+3. A `configure(1000, 700, [activated])` arrives. The compositor sent it because the window became the active one, and
+   put in the size that it knew when it did.
+4. Qt acknowledges it and makes the window 1000 × 700 again, as the protocol has it.
+
+So a program, or a test, that reads the size after one round of events reads the old one, and nothing in Qt is wrong. It is
+not that the resizing has not been delivered yet; it was, and was undone. Waiting for the window to be active is a cure under
+KWin and not under sway, which also sends each size back that a client took (`configure(700, 500)` after the resizing to 700),
+and this one crosses with the *next* resizing. What helps is to ask again when the size is not the one asked for.
+
+| `tests/collection.rs`, one after another | with one resizing | asked until it holds |
+|---|---|---|
+| `--desktop kde` | 0 of 6 passed | 20 of 20 |
+| `--desktop kde --no-kwin` | 1 of 5 | 20 of 20 |
+| Qt's `offscreen` platform, which `cargo test` takes in a shell without a display | 20 of 20 | 20 of 20 |
+
+The app is not concerned: it gives a window its size before it shows it, and never after. A user's own dragging is the compositor's
+to decide, and has nothing to cross with. Anything in it that will resize a window that is shown (a pane that opens and wants
+room) has to reckon with this.
+
+**To falsify:** put one `window.resize` and one `settle` in `Stage::resize`, and run the test under both.

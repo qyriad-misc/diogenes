@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use diogenes_kde_toolkit::{
     KdeApplication, KdeApplicationIdentity, KdeMainWindowMethods, KdeQtParented, KdeRowId, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods,
@@ -112,6 +113,26 @@ impl Stage {
     /// Lays out and paints, as the event loop would.
     pub fn settle(&self) {
         KdeApplication::process_events(self.ui);
+    }
+
+    /// Gives the window another size, and lays out.
+    ///
+    /// On Wayland the compositor has a say. What it sends when it makes the window the active
+    /// one, or confirms an earlier size, holds the size it knew then; if that crosses with our
+    /// resizing it undoes it, and the window rightly has its old size again
+    /// (`docs/research/kde-first-window.md`, "A size that the compositor takes back"). So this asks
+    /// again until the window has the size, and whoever calls it can say what follows from that.
+    pub fn resize(&self, width: i32, height: i32) {
+        let started = Instant::now();
+        loop {
+            self.window.resize(self.ui, width, height).expect("the window is open");
+            self.settle();
+            let has = self.window.width(self.ui).expect("the window is open");
+            if has == width {
+                return;
+            }
+            assert!(started.elapsed() < Duration::from_secs(10), "the window was asked to be {width} wide and is {has} wide each time");
+        }
     }
 
     pub fn view<R>(&self, read: impl FnOnce(StoreView<'_>) -> R) -> R {

@@ -82,6 +82,14 @@ jobs:
         if: matrix.desktop == 'gnome' && !cancelled()
         run: nix develop --command tools/headless-run --desktop gnome -- cargo test --locked -p diogenes-realise-gnome -p archiver-gnome
 
+      # The same for KDE, on the Qt of this shell and in a real Wayland session. The floor job
+      # below runs them on Qt 6.11 and Qt's `offscreen` platform, where no compositor has a say
+      # about a window's size: a test that had not reckoned with one failed here only, and
+      # nobody ran it here.
+      - name: The KDE toolkit's, the realiser's and the app's tests
+        if: matrix.desktop == 'kde' && !cancelled()
+        run: nix develop --command tools/headless-run --desktop kde -- cargo test --locked -p diogenes-kde-toolkit -p diogenes-realise-kde -p archiver-kde
+
       - name: What it took
         if: always()
         run: |

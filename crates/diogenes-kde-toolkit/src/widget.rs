@@ -70,6 +70,12 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         Ok(())
     }
 
+    /// `QWidget::width()`, in device-independent pixels, without a window's frame.
+    fn width(&self, ui: KdeUiThread) -> Result<i32, KdeQtObjectGone> {
+        // SAFETY: as for `show`.
+        Ok(unsafe { sys::QWidget_Width(self.raw(ui)?.as_ptr().cast()) })
+    }
+
     /// `QWidget::setWindowTitle(const QString&)`
     fn set_window_title(&self, ui: KdeUiThread, title: &str) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as for `show`; the title is copied.

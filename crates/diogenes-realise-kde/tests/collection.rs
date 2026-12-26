@@ -19,7 +19,7 @@ mod linux {
     use std::sync::Arc;
 
     use diogenes_kde_toolkit::{
-        KdeApplication, KdeRowId, KdeSelectedRows, KdeSortOrder, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods,
+        KdeApplication, KdeRowId, KdeSelectedRows, KdeSortOrder, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread,
     };
     use diogenes_plan::kde::KdeCollectionExtent;
     use diogenes_realise_kde::collection::{KdeCellFormat, KdeCollectionAdapter};
@@ -297,15 +297,15 @@ mod linux {
         let room = || view.viewport_width(ui).unwrap();
         assert_eq!(widths(), [room() - 330, 100, 150, 80]);
 
-        stage.window.resize(ui, 700, 500).unwrap();
-        stage.settle();
+        stage.resize(700, 500);
         assert!(room() < 700);
         assert_eq!(widths(), [room() - 330, 100, 150, 80]);
 
         view.set_column_width(ui, 1, 200).unwrap();
         let chosen = widths();
-        stage.window.resize(ui, 900, 500).unwrap();
-        stage.settle();
+        let before = room();
+        stage.resize(900, 500);
+        assert!(room() > before, "there is more to share out");
         assert_eq!(widths(), chosen, "whoever has changed one keeps them all");
     }
 
