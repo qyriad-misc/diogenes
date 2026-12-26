@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
 
 use diogenes_archive_model::EntrySelection;
-use diogenes_job_host::{JobSweepFinding, sweep};
-use diogenes_job_model::{JobId, JobIsolation, JobPromptRoute, JobWirePath};
+use diogenes_job_host::sweep;
+use diogenes_job_model::{JobId, JobIsolation, JobPromptRoute, JobSweepFinding, JobWirePath};
 use diogenes_job_proto::{JobKind, JobSpec, JobStagingPlan};
 
 use processes::{Folder, example, names_in, one_large_entry, until, worker};

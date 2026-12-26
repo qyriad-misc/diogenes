@@ -38,11 +38,7 @@ fn main() -> ExitCode {
     let jobs = JobHostConfig::default();
     // What jobs of an earlier run have left behind and nobody was there to remove (0008 §5 G2).
     // The log is all there is to tell it to, until an automation verb lists it.
-    sweep_in_background(&jobs, |finding| {
-        if finding.is_worth_telling() {
-            eprintln!("{}: {finding}", ARCHIVER.component);
-        }
-    });
+    sweep_in_background(&jobs, |finding| eprintln!("{}: {finding}", ARCHIVER.component));
     // Until roadmap package M3.H writes the storage: every setting is at its default, and the log says so.
     let settings = NoSettingStorage::new("this version of the app cannot remember them on KDE Plasma yet");
     let store = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs)), Box::new(settings)).start();

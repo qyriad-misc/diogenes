@@ -38,6 +38,7 @@ mod path;
 mod progress;
 mod prompt;
 mod state;
+mod sweep;
 mod unlisted_folders;
 
 pub use account::{JobAccount, JobAccountCause, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobAccountPart, JobEndStanding};
@@ -51,4 +52,5 @@ pub use prompt::{
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobRefusedName, JobTimestamp, JobTypedName,
 };
 pub use state::{JobPauseOrigin, JobQueueReason, JobState, JobSyscall, JobSyscallSite};
+pub use sweep::JobSweepFinding;
 pub use unlisted_folders::JobUnlistedFolderLimit;

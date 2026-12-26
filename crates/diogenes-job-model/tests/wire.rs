@@ -163,6 +163,14 @@ fn every_type_round_trips() {
     wire.samples(&[JobPromptRoute::Interactive, JobPromptRoute::Unattended]);
     wire.samples(&[JobUnlistedFolderLimit::AtMost { always: 0, for_each_entry: u64::MAX }, JobUnlistedFolderLimit::Unlimited]);
 
+    wire.samples(&[
+        JobSweepFinding::Cleaned { job: JobId(1), removed: vec![path()] },
+        JobSweepFinding::InUse { job: JobId(1) },
+        JobSweepFinding::CouldNotRemove { job: JobId(1), left: vec![(path(), "EACCES".to_owned())] },
+        JobSweepFinding::GivenUp { job: JobId(1), places: vec![path()] },
+        JobSweepFinding::NotUnderstood { journal: path(), error: "no JSON".to_owned() },
+    ]);
+
     let fates = [JobAccountFate::NotThere(failure()), JobAccountFate::NowAt(ill_formed_unix()), JobAccountFate::NowAt(ill_formed_windows())];
     let items = fates.clone().map(|fate| JobAccountItem { item: label(), fate });
     let parts = JobAccountCause::ALL.map(|cause| JobAccountPart { cause, count: u64::MAX, named: items.to_vec() });

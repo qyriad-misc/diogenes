@@ -33,7 +33,7 @@ use diogenes_job_proto::{JobObserver, JobSpec};
 pub use config::{JobClassLimits, JobHostConfig, JobIsolationPolicy, JobWorkerLocation, JobWorkerUnavailablePolicy};
 pub use handle::JobHandle;
 pub use in_process::InProcessJobHost;
-pub use journal::{JobSweepFinding, sweep, sweep_in_background};
+pub use journal::{sweep, sweep_in_background};
 pub use worker_process::WorkerProcessJobHost;
 
 /// What starts and supervises jobs (0008 §3).
