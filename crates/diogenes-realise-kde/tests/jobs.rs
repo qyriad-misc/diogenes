@@ -151,7 +151,7 @@ mod linux {
             size: Some(1),
             modified: None,
         };
-        JobPromptQuestion::Conflict { existing: facts("/dev/null"), incoming: facts("/shore/.diogenes-staging-1/shell.txt") }
+        JobPromptQuestion::Conflict { existing: facts("/dev/null"), incoming: facts("/shore/.diogenes-staging-1/shell.txt"), refused: None }
     }
 
     fn entry_failed() -> JobPromptQuestion {

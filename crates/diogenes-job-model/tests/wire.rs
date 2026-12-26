@@ -46,9 +46,19 @@ fn facts() -> JobFileFacts {
     }
 }
 
+/// Whatever was typed gets to the engine as it was, and is refused there.
+fn typed() -> JobTypedName {
+    JobTypedName("../nul\0 é\u{301}\n".to_owned())
+}
+
+fn refused() -> JobRefusedName {
+    JobRefusedName { typed: typed(), because: failure() }
+}
+
 fn questions() -> Vec<JobPromptQuestion> {
     vec![
-        JobPromptQuestion::Conflict { existing: facts(), incoming: JobFileFacts { label: label(), path: None, size: None, modified: None } },
+        JobPromptQuestion::Conflict { existing: facts(), incoming: JobFileFacts { label: label(), path: None, size: None, modified: None }, refused: None },
+        JobPromptQuestion::Conflict { existing: facts(), incoming: facts(), refused: Some(refused()) },
         JobPromptQuestion::Password { for_entry: None, attempt: 1 },
         JobPromptQuestion::EntryFailed { entry: label(), error: failure() },
     ]
@@ -59,6 +69,7 @@ fn answers() -> Vec<JobPromptAnswer> {
         JobPromptAnswer::Conflict { choice: JobConflictChoice::KeepBoth, scope: JobPromptScope::AllOfThisKind },
         JobPromptAnswer::Password { password: JobPassword("hunter2 é".to_owned()), scope: JobPromptScope::ThisOne },
         JobPromptAnswer::EntryFailed { choice: JobEntryFailedChoice::Retry, scope: JobPromptScope::ThisOne },
+        JobPromptAnswer::KeepBothAs { name: typed() },
         JobPromptAnswer::Dismissed,
     ]
 }
@@ -141,6 +152,8 @@ fn every_type_round_trips() {
     wire.samples(&[JobConflictChoice::Skip, JobConflictChoice::Overwrite, JobConflictChoice::KeepBoth]);
     wire.samples(&[JobEntryFailedChoice::Skip, JobEntryFailedChoice::Retry]);
     wire.samples(&[JobPassword("pässword\0".to_owned())]);
+    wire.samples(&[typed(), JobTypedName(String::new())]);
+    wire.samples(&[refused()]);
     wire.samples(&[facts()]);
     wire.samples(&[JobTimestamp { seconds: i64::MIN, nanos: 0 }, JobTimestamp { seconds: i64::MAX, nanos: 999_999_999 }]);
     wire.samples(&[failure(), JobFailure { what: "It broke.".to_owned(), to: None, remedy: None, way_past: None }]);

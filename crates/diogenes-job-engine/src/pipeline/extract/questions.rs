@@ -17,8 +17,8 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use diogenes_archive::{ArchiveSecrets, JobCancelled};
 use diogenes_archive_model::{EntryPath, EntryTimestamp};
 use diogenes_job_model::{
-    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptRoute,
-    JobPromptScope, JobSyscall, JobSyscallSite,
+    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptRoute,
+    JobPromptScope, JobRefusedName, JobSyscall, JobSyscallSite,
 };
 use diogenes_job_proto::JobStagedLimit;
 
@@ -214,16 +214,31 @@ impl ExtractionQuestions {
         // the answer.
         incoming.modified = modified.map(instant_of);
 
-        let answer = stage.cx.ask(JobPromptQuestion::Conflict { existing, incoming })?;
-        Ok(Some(match answer {
-            JobPromptAnswer::Conflict { choice, scope } => {
-                if scope == JobPromptScope::AllOfThisKind {
-                    self.change(|state| state.standing_choice = Some(choice));
+        let mut refused = None;
+        loop {
+            let answer = stage.cx.ask(JobPromptQuestion::Conflict { existing: existing.clone(), incoming: incoming.clone(), refused: refused.take() })?;
+            return Ok(Some(match answer {
+                JobPromptAnswer::Conflict { choice, scope } => {
+                    if scope == JobPromptScope::AllOfThisKind {
+                        self.change(|state| state.standing_choice = Some(choice));
+                    }
+                    choice
                 }
-                choice
-            }
-            _ => JobConflictChoice::Skip,
-        }))
+                // The engine cannot use one yet, and says so: it is not to be read as "skip".
+                JobPromptAnswer::KeepBothAs { name } => {
+                    let because = JobFailure {
+                        what: "This app cannot use a name that somebody types yet.".to_owned(),
+                        to: None,
+                        remedy: Some("Keep both, and a free name is found for the new one.".to_owned()),
+                        way_past: None,
+                    };
+                    refused = Some(JobRefusedName { typed: name, because });
+                    continue;
+                }
+                JobPromptAnswer::Dismissed => JobConflictChoice::Skip,
+                JobPromptAnswer::Password { .. } | JobPromptAnswer::EntryFailed { .. } => unreachable!("the control thread lets no answer to another question through"),
+            }));
+        }
     }
 
     fn carry_out(&self, choice: Option<JobConflictChoice>, conflict: ConflictToDecide, extraction: &Extraction, stage: &JobStage) -> Result<(), JobStop> {
@@ -402,7 +417,10 @@ impl ExtractionQuestions {
                             }
                             choice
                         }
-                        _ => JobEntryFailedChoice::Skip,
+                        JobPromptAnswer::Dismissed => JobEntryFailedChoice::Skip,
+                        JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } | JobPromptAnswer::Password { .. } => {
+                            unreachable!("the control thread lets no answer to another question through")
+                        }
                     }
                 }
             };

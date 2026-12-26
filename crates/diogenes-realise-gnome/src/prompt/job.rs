@@ -55,7 +55,7 @@ impl GnomeJobQuestion<'_> {
     pub(super) fn put(self, parent: Option<&adw::ApplicationWindow>, replied: impl Fn(GnomeJobReply) + 'static) -> GnomeShownAlert {
         let replied: GnomeJobReplied = Box::new(replied);
         match self.question {
-            JobPromptQuestion::Conflict { existing, incoming } => self.name_taken(&self.plan.name_taken, existing, incoming, parent, replied),
+            JobPromptQuestion::Conflict { existing, incoming, refused: _ } => self.name_taken(&self.plan.name_taken, existing, incoming, parent, replied),
             JobPromptQuestion::Password { for_entry, attempt } => self.password(&self.plan.password, for_entry.as_ref(), *attempt, parent, replied),
             JobPromptQuestion::EntryFailed { entry, error } => self.entry_failed(&self.plan.entry_failed, entry, error, parent, replied),
         }
@@ -272,7 +272,7 @@ mod tests {
 
     #[gtk::test]
     fn a_name_that_is_taken_is_asked_about_with_both_files() {
-        let asked = Asked::new(&JobPromptQuestion::Conflict { existing: facts("<b>R&D</b>\u{202E}_x", Some(1000)), incoming: facts("other", None) });
+        let asked = Asked::new(&JobPromptQuestion::Conflict { existing: facts("<b>R&D</b>\u{202E}_x", Some(1000)), incoming: facts("other", None), refused: None });
         let texts = asked.texts();
         assert!(texts.contains(&"Replace “<b>R&D</b>\u{FFFD}_x”?".to_owned()), "{texts:?}");
         let subtitle = texts.iter().find(|text| text.contains("1.0\u{a0}kB")).expect("the size");
@@ -288,7 +288,7 @@ mod tests {
     #[gtk::test]
     fn without_a_window_the_first_response_has_the_focus_too() {
         adw::init().unwrap();
-        let question = JobPromptQuestion::Conflict { existing: facts("a", Some(1)), incoming: facts("a", Some(1)) };
+        let question = JobPromptQuestion::Conflict { existing: facts("a", Some(1)), incoming: facts("a", Some(1)), refused: None };
         let wording = GnomeWording { phrases: &[], messages: &[] };
         let known: Vec<_> = gtk::Window::list_toplevels();
         let _alert = GnomeJobQuestion { question: &question, called: "Extracting “a.zip”".to_owned(), archive: None, plan: PLAN, wording }.put(None, |_| {});
@@ -305,7 +305,7 @@ mod tests {
 
     #[gtk::test]
     fn closing_is_no_choice_and_taking_it_down_no_answer() {
-        let question = JobPromptQuestion::Conflict { existing: facts("a", None), incoming: facts("a", None) };
+        let question = JobPromptQuestion::Conflict { existing: facts("a", None), incoming: facts("a", None), refused: None };
         let mut asked = Asked::new(&question);
         // As Escape does.
         assert!(asked.dialog().unwrap().close());

@@ -23,7 +23,11 @@ pub enum JobPromptQuestion {
     /// Something already has the name. It gates the *commit* of the entry and
     /// not its extraction, so `incoming` exists on disk by the time anyone is
     /// asked, and the job goes on with other entries meanwhile.
-    Conflict { existing: JobFileFacts, incoming: JobFileFacts },
+    ///
+    /// `refused`: the name that somebody typed last time ([`JobPromptAnswer::KeepBothAs`]), and
+    /// why there can be no such file. `None` the first time, and when a typed name is taken,
+    /// which is a new question, about that name (0028 item 6).
+    Conflict { existing: JobFileFacts, incoming: JobFileFacts, refused: Option<JobRefusedName> },
     /// `for_entry` is `None` when it is the archive as a whole that needs one.
     /// `attempt` counts from 1, so that a second asking can say the first
     /// password was wrong. (No ruling says either; both are readings.)
@@ -40,12 +44,31 @@ pub enum JobPromptQuestion {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum JobPromptAnswer {
     Conflict { choice: JobConflictChoice, scope: JobPromptScope },
+    /// To a [`JobPromptQuestion::Conflict`]: keep both, the incoming one under this name, in
+    /// the same folder (0028 item 6). No scope: one name cannot serve two files.
+    KeepBothAs { name: JobTypedName },
     Password { password: JobPassword, scope: JobPromptScope },
     EntryFailed { choice: JobEntryFailedChoice, scope: JobPromptScope },
     /// Nobody chose. Always the least destructive answer, which is to skip
     /// (0008 §3; 0002 D7.3). Distinct from choosing to skip, which can be for
     /// all; closing a dialog says nothing about the next question.
     Dismissed,
+}
+
+/// One file name as somebody typed it, unchecked: whoever takes it from a person passes it on
+/// as it is, and the engine, which alone knows the destination's rules, uses it exactly or
+/// refuses it. It is never repaired, for whoever wrote it is there to write another (0028
+/// item 6). Not a [`JobItemLabel`], which is for showing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobTypedName(pub String);
+
+/// A name that somebody typed and that no file can have there (0028 item 6).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobRefusedName {
+    /// As it was typed, so that it need not be typed again.
+    pub typed: JobTypedName,
+    /// Names the character or the reserved word.
+    pub because: JobFailure,
 }
 
 /// How far an answer reaches (0008 §3, which gives the two variants and not

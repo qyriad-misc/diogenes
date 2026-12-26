@@ -70,7 +70,7 @@ fn password() -> JobPromptQuestion {
 
 fn conflict() -> JobPromptQuestion {
     let facts = JobFileFacts { label: JobItemLabel("a.txt".to_owned()), path: None, size: Some(1), modified: None };
-    JobPromptQuestion::Conflict { existing: facts.clone(), incoming: facts }
+    JobPromptQuestion::Conflict { existing: facts.clone(), incoming: facts, refused: None }
 }
 
 fn entry_failed() -> JobPromptQuestion {

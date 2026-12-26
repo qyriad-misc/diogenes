@@ -61,7 +61,7 @@ impl StoreState {
 /// has just decided.
 fn answers(answer: &JobPromptAnswer, question: &JobPromptQuestion) -> bool {
     match answer {
-        JobPromptAnswer::Conflict { .. } => matches!(question, JobPromptQuestion::Conflict { .. }),
+        JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } => matches!(question, JobPromptQuestion::Conflict { .. }),
         JobPromptAnswer::Password { .. } => matches!(question, JobPromptQuestion::Password { .. }),
         JobPromptAnswer::EntryFailed { .. } => matches!(question, JobPromptQuestion::EntryFailed { .. }),
         JobPromptAnswer::Dismissed => true,

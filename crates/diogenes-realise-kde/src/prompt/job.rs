@@ -81,7 +81,7 @@ impl KdeJobAsking<'_> {
     /// The dialog, not shown yet. `replied` runs once.
     pub(super) fn dialog(&self, question: &JobPromptQuestion, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
         match question {
-            JobPromptQuestion::Conflict { existing, incoming } => self.name_taken(existing, incoming, replied),
+            JobPromptQuestion::Conflict { existing, incoming, refused: _ } => self.name_taken(existing, incoming, replied),
             JobPromptQuestion::Password { for_entry, attempt } => self.password(for_entry.as_ref(), *attempt, replied),
             JobPromptQuestion::EntryFailed { entry, error } => {
                 let cancel = self.plan.entry_failed.cancel;

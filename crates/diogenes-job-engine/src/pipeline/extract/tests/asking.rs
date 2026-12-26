@@ -82,7 +82,7 @@ fn conflict_shows_both_files(listed: diogenes_archive_model::ArchiveReported<dio
     setting.request.plan_overrides.commit = Some(commit);
     let ran = setting.run_replying(|event| {
         let JobEvent::PromptRaised(prompt) = event else { return vec![] };
-        let JobPromptQuestion::Conflict { existing, incoming } = &prompt.question else { panic!("{prompt:?}") };
+        let JobPromptQuestion::Conflict { existing, incoming, .. } = &prompt.question else { panic!("{prompt:?}") };
         for (facts, size) in [(existing, 3), (incoming, 5)] {
             assert_eq!((facts.label.0.replace('\\', "/").as_str(), facts.size), ("d/a.txt", Some(size)));
             let is_somewhere = commit == JobCommitUnit::PerFile || size == 3;

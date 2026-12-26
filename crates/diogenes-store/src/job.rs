@@ -10,7 +10,7 @@ pub use diogenes_job_model::{JobAmount, JobItemLabel, JobProgressSnapshot, JobTo
 pub use diogenes_job_model::{JobCommand, JobControl};
 pub use diogenes_job_model::{
     JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFailureWayPast, JobFileFacts, JobPassword, JobPrompt, JobPromptAnswer,
-    JobPromptQuestion, JobPromptRoute, JobPromptScope, JobTimestamp,
+    JobPromptQuestion, JobPromptRoute, JobPromptScope, JobRefusedName, JobTimestamp, JobTypedName,
 };
 pub use diogenes_job_model::{JobId, JobPromptId};
 pub use diogenes_job_model::{JobIsolation, JobIsolationReason, JobStartError};
