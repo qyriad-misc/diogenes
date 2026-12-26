@@ -235,7 +235,9 @@ impl ZipContentsProgress {
             let (read_before, written_before) = (inflate.total_in(), inflate.total_out());
             let status = match inflate.decompress(&packed[*used..], buffer, FlushDecompress::None) {
                 Ok(status) => status,
-                Err(_) => return Err(self.is_not_what_was_listed(&format!("its compressed data makes no sense after {} bytes", self.done))),
+                // Not after how many bytes: some may have been written before this, and how
+                // many depends on the size of `buffer`.
+                Err(_) => return Err(self.is_not_what_was_listed("its compressed data makes no sense")),
             };
             let (read, written) = ((inflate.total_in() - read_before) as usize, (inflate.total_out() - written_before) as usize);
             *used += read;
@@ -249,7 +251,7 @@ impl ZipContentsProgress {
                 return Ok(ZipDecoded::End);
             }
             if read == 0 && *used < packed.len() {
-                return Err(self.is_not_what_was_listed(&format!("its compressed data leads nowhere after {} bytes", self.done)));
+                return Err(self.is_not_what_was_listed("its compressed data leads nowhere"));
             }
         }
     }

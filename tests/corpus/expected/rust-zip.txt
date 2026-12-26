@@ -392,7 +392,7 @@ zip/contents-not-as-listed.zip
       File; size 21 packed 9 at 366; Deflate; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-      contents: the archive is damaged: “nonsense.txt” is not what the archive's directory says it is, which is 21 bytes with the checksum f3d75623, in 9 bytes of Deflate: its compressed data makes no sense after 0 bytes
+      contents: the archive is damaged: “nonsense.txt” is not what the archive's directory says it is, which is 21 bytes with the checksum f3d75623, in 9 bytes of Deflate: its compressed data makes no sense
   6 "wrong-checksum.txt" (CP437 FormatMandates)
       File; size 21 packed 12 at 423; Deflate; CRC 0c28a9dc; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -

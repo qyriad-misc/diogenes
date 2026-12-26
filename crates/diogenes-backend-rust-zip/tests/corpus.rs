@@ -457,6 +457,33 @@ fn contents_that_are_not_as_listed_never_look_like_an_end() {
     }
 }
 
+/// What is wrong with an entry is wrong with it however it is read: a job that fails with
+/// one buffer must not say something else with another. Fuzzing found that it did.
+#[test]
+fn what_is_wrong_does_not_depend_on_how_much_is_read_at_a_time() {
+    let mut bytes = read("zip/deflate.zip");
+    // After the first of the two blocks and the empty one behind it, 1000 bytes in: the kind
+    // of block that there is not.
+    let empty_block = bytes.windows(4).position(|bytes| bytes == b"\0\0\xff\xff").unwrap();
+    bytes[empty_block + 4] = 7;
+    let mut session = try_open(&bytes, &ArchiveOpenOptions::default()).unwrap();
+    let record = list(&mut *session).0.swap_remove(1);
+    let wanted = EntryRef { ordinal: 1, check: record.check };
+    let mut found = Vec::new();
+    for len in [1, 700, 4096] {
+        let mut data = session.indexed().unwrap().open_entry(&wanted, &ArchiveSecrets::NotAsked).unwrap();
+        let mut buffer = vec![0; len];
+        found.push(loop {
+            match data.read(&mut buffer) {
+                Ok(count) => assert_ne!(count, 0),
+                Err(error) => break ArchiveError::from_read_error(error),
+            }
+        });
+    }
+    assert!(matches!(&found[0], ArchiveError::Damaged { what } if what.contains("makes no sense")), "{found:?}");
+    assert!(found.iter().all(|error| *error == found[0]), "{found:?}");
+}
+
 /// Not `PasswordRequired`: the person would be asked for something that is of no use.
 #[test]
 fn what_cannot_be_read_here_says_which_method_or_encryption_it_is() {
