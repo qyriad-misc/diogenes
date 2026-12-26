@@ -22,6 +22,7 @@
 //! | `job` | a job where KDE shows jobs, what keeps the process for one, and what is said of its end |
 //! | `context_menu` | the menu of a right click |
 //! | `failure` | what is said of an archive that could not be read |
+//! | `unwritten` | what the plan has and no code here does yet |
 //! | `rc_file` | whether the installed `.rc` is this program's |
 //! | [`collection`] | the list |
 //!
@@ -46,6 +47,7 @@ mod rc_file;
 mod refusal;
 mod shell;
 mod started;
+mod unwritten;
 mod window;
 mod wording;
 
@@ -88,6 +90,7 @@ pub fn realise_kde(
             rc_file::check_installed(definition.component, &gui.xml_file, xmlgui_rc_digest);
         }
     }
+    unwritten::report_what_is_not_written(plan);
     let shell = KdeShell::new(plan, definition, store);
     application.shell.set(shell.weak()).expect("an application is realised once");
     let asked_to_quit = shell.weak();

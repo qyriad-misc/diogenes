@@ -19,6 +19,7 @@
 //! | `prompt`, `gather` | what asks |
 //! | `refusal` | what was not done, told to whoever asked for it |
 //! | `dialogs` | what only shows |
+//! | `unwritten` | what the plan has and no code here does yet |
 //! | [`waker`](GnomeUiThreadWaker) | how a worker's thread has the loop run a turn |
 //! | [`collection`] | the list (roadmap M1.L) |
 //!
@@ -39,6 +40,7 @@ mod job;
 mod prompt;
 mod refusal;
 mod shell;
+mod unwritten;
 mod waker;
 mod window;
 mod wording;
@@ -70,6 +72,7 @@ use waker::GnomeTurnRegistration;
 ///
 /// If this thread has a [`GnomeRealisedApp`] already.
 pub fn realise_gnome(plan: &'static GnomePlan, definition: &'static AppDefinition, store: StoreHandle) -> GnomeRealisedApp {
+    unwritten::warn_what_is_not_written(plan);
     let shell = GnomeShell::new(plan, definition, store);
     let for_turns = Rc::downgrade(&shell);
     let turns = GnomeTurnRegistration::new(move || {
