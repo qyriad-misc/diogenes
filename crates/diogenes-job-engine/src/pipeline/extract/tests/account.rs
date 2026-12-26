@@ -13,14 +13,12 @@ use super::support::*;
 use super::writing::with_hard_links;
 use JobConflictChoice::{KeepBoth, Overwrite, Skip};
 
-type Told = Vec<(JobAccountCause, u64, Vec<(String, String)>)>;
-
 /// One cause with all its items named: what the archive calls each, and where it is.
-fn told<const N: usize>(cause: JobAccountCause, named: [(&str, &str); N]) -> (JobAccountCause, u64, Vec<(String, String)>) {
+fn told<const N: usize>(cause: JobAccountCause, named: [(&str, &str); N]) -> Told {
     (cause, N as u64, named.map(|(item, place)| (item.to_owned(), place.to_owned())).to_vec())
 }
 
-fn chosen(count: u64) -> (JobAccountCause, u64, Vec<(String, String)>) {
+fn chosen(count: u64) -> Told {
     (KeptExistingAsChosen, count, vec![])
 }
 
@@ -79,7 +77,7 @@ fn what_is_missing_is_named_beside_any_number_of_renames() {
         let damaged = |archive: ToyArchive| archive.file("bad1", "x").file("bad2", "x");
         let mail = |archive| (0..1400).fold(archive, |archive: ToyArchive, number| archive.file(format!("{number}:2,S"), "x"));
         let archive = if bad_first { mail(damaged(ToyArchive::independent())) } else { damaged(mail(ToyArchive::independent())) };
-        let ran = Setting::new(&archive).through(with_damage()).to_windows().run();
+        let ran = Setting::new(&archive).through(with_damage()).with_names_as_on_windows().run();
         assert_eq!(ran.counts(), (1400, 2));
         let [missing, renamed] = &ran.told()[..] else { panic!("{:?}", ran.told()) };
         assert_eq!(*missing, told(Damaged, [("bad1", ""), ("bad2", "")]));
@@ -94,7 +92,7 @@ fn a_folder_that_was_renamed_is_told_once_whatever_is_in_it() {
     // Whether the archive lists the folder or not, and in whichever order.
     for fill in [|archive: ToyArchive| archive, |archive: ToyArchive| archive.folder("in/aux")] {
         by_every_route(|archive| fill(files(fill(archive))), |setting, route| {
-            let ran = setting.to_windows().run();
+            let ran = setting.with_names_as_on_windows().run();
             assert_eq!(ran.told(), [told(RenamedByRule, [("in/aux", "in/_aux")])], "{route}");
         });
     }
@@ -103,7 +101,7 @@ fn a_folder_that_was_renamed_is_told_once_whatever_is_in_it() {
 /// The judge's case: today's diagnostic says that `ab:c` is called `ab_c`, which is the person's own.
 #[test]
 fn a_name_is_told_only_of_what_is_there() {
-    let cases: [(JobPromptAnswer, Told); 5] = [
+    let cases: [(JobPromptAnswer, Vec<Told>); 5] = [
         (conflict(Skip, ThisOne), vec![chosen(1)]),
         (JobPromptAnswer::Dismissed, vec![chosen(1)]),
         (conflict(KeepBoth, ThisOne), vec![told(RenamedByRule, [("ab:c", "ab_c (2)")])]),
@@ -112,7 +110,7 @@ fn a_name_is_told_only_of_what_is_there() {
     ];
     for (answer, expected) in cases {
         by_every_route(|archive| archive.file("ab:c", "new"), |setting, route| {
-            let ran = setting.to_windows().put("ab_c", "old").run_replying(always(answer.clone()));
+            let ran = setting.with_names_as_on_windows().put("ab_c", "old").run_replying(always(answer.clone()));
             assert_eq!(ran.told(), expected, "{route}, {answer:?}");
         });
     }
@@ -129,7 +127,7 @@ fn every_cause_is_told_of_what_it_is() {
     };
     let one = ToyArchive::independent;
     let run = |archive: ToyArchive| Setting::new(&archive).through(with_damage()).unattended().run();
-    let cases: Vec<(Ran, Told)> = vec![
+    let cases: Vec<(Ran, Vec<Told>)> = vec![
         (run(one().file("bad", "x").file("good", "x")), vec![told(Damaged, [("bad", "")])]),
         (run(one().locked_file("a", "x", "sesame").file("b", "x")), vec![told(NeedsPassword, [("a", "")])]),
         (run(one().file("device", "").file("b", "x")), vec![told(NotSupported, [("device", "")])]),
@@ -149,8 +147,8 @@ fn every_cause_is_told_of_what_it_is() {
         ),
         (Setting::new(&one().file("a", "x").file("b", "x")).places(|places| places.interfering(refusing("create", "a"))).unattended().run(), vec![told(SystemRefused, [("a", "")])]),
         (Setting::new(&one().file("a", "x").file("b", "x")).put("a", "old").unattended().run(), vec![told(TakenAndNobodyAsked, [("a", "")])]),
-        (Setting::new(&one().file("aa:", "x")).to_windows().unattended().run(), vec![told(RenamedByRule, [("aa:", "aa_")])]),
-        (Setting::new(&one().file("Docs/a", "x").file("docs/b", "x")).to_windows().unattended().run(), vec![told(FoldersMerged, [("docs", "Docs")])]),
+        (Setting::new(&one().file("aa:", "x")).with_names_as_on_windows().unattended().run(), vec![told(RenamedByRule, [("aa:", "aa_")])]),
+        (Setting::new(&one().file("Docs/a", "x").file("docs/b", "x")).with_names_as_on_windows().unattended().run(), vec![told(FoldersMerged, [("docs", "Docs")])]),
         (
             {
                 let mut setting = Setting::new(&one().file("a", "x")).put("a", "old").unattended();
@@ -221,7 +219,7 @@ fn a_name_that_somebody_chose_is_not_told() {
 fn a_link_is_told_of_as_a_file_is() {
     for answer in [conflict(KeepBoth, ThisOne), conflict(Skip, ThisOne)] {
         by_every_route(|archive| archive.file("f", "f").link("so:", "f").link("ha:", "=f").link("other:", "f"), |setting, route| {
-            let ran = setting.to_windows().put("so_", "old").put("ha_", "old").through(with_hard_links()).run_replying(always(answer.clone()));
+            let ran = setting.with_names_as_on_windows().put("so_", "old").put("ha_", "old").through(with_hard_links()).run_replying(always(answer.clone()));
             let expected = match answer {
                 JobPromptAnswer::Conflict { choice: Skip, .. } => vec![told(RenamedByRule, [("other:", "other_")]), chosen(2)],
                 _ => vec![told(RenamedByRule, [("ha:", "ha_ (2)"), ("other:", "other_"), ("so:", "so_ (2)")])],
@@ -243,7 +241,7 @@ fn a_name_that_the_job_chose_by_itself_is_told() {
             (is_it && commits.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 2).then(|| Err(DestinationError::Taken { path: wire(path) }))
         })
     });
-    let ran = setting.run_replying(|event| panic_on_questions(event));
+    let ran = setting.run_replying(panic_on_questions);
     assert_eq!((ran.tree(), ran.told()), (files([("a (2)", "new")]), vec![told(RenamedBecauseTaken, [("a", "a (2)")])]));
 }
 
@@ -258,7 +256,7 @@ fn panic_on_questions(event: &JobEvent) -> Vec<diogenes_job_model::JobCommand> {
 fn a_new_folder_that_gets_another_name_takes_what_is_in_it_along() {
     for (top, called, with_it) in [("top", "top (2)", RenamedBecauseTaken), ("aux", "_aux (2)", RenamedByRule)] {
         let archive = ToyArchive::independent().file(format!("{top}/a:b"), "1").file(format!("{top}/sub/c"), "2");
-        let setting = Setting::new(&archive).to_windows().places(|places| {
+        let setting = Setting::new(&archive).with_names_as_on_windows().places(|places| {
             places.interfering(|what, place, path, _| {
                 if what == "commit" && place == ExtractionPlace::Destination && !path.to_string_lossy().ends_with(')') {
                     let _ = std::fs::create_dir(path);
@@ -282,7 +280,7 @@ fn a_new_folder_that_gets_another_name_takes_what_is_in_it_along() {
 fn an_entry_that_another_replaced_is_not_told_any_more() {
     by_every_route(|archive| archive.file("aa:b", "1").file("aa?b", "2").file("c", "3"), |mut setting, route| {
         setting.request.conflicts = JobConflictPolicy::Overwrite;
-        let ran = setting.to_windows().run();
+        let ran = setting.with_names_as_on_windows().run();
         assert_eq!((ran.tree()["aa_b"].as_str(), ran.told()), ("2", vec![told(RenamedByRule, [("aa?b", "aa_b")])]), "{route}");
     });
 }
@@ -295,7 +293,7 @@ fn folders_that_are_one_here_are_told_once_each() {
     by_every_route(
         |archive| archive.file("Docs/Sub/a", "1").file("docs/Sub/b", "2").file("docs/c", "3").file("DOCS/sub/d:", "4").file("Docs/e", "5"),
         |setting, route| {
-            let ran = setting.to_windows().run();
+            let ran = setting.with_names_as_on_windows().run();
             assert_eq!(ran.counts(), (5, 0), "{route}");
             let one_folder = ran.tree().keys().map(|name| name.split('/').next().unwrap().to_owned()).collect::<std::collections::BTreeSet<_>>();
             assert_eq!(one_folder.len(), 1, "{route}: {:?}", ran.tree());
@@ -333,7 +331,7 @@ fn the_real_disk_calls_a_folder_what_is_told_of_it() {
 #[test]
 fn a_folder_is_told_only_if_it_stays() {
     by_every_route(|archive| archive.file("aux/bad", "x").file("Con/bad", "x").folder("Con").file("Docs/a", "1").file("docs/bad", "2"), |setting, route| {
-        let ran = setting.to_windows().through(with_damage()).run();
+        let ran = setting.with_names_as_on_windows().through(with_damage()).run();
         assert_eq!(ran.told(), [told(Damaged, [("Con/bad", ""), ("aux/bad", ""), ("docs/bad", "")]), told(RenamedByRule, [("Con", "_Con")])], "{route}");
     });
 }
@@ -393,7 +391,7 @@ fn keeping_what_is_discarded(mut places: PlacesDouble) -> PlacesDouble {
 #[test]
 fn a_cancelled_job_counts_what_it_left_out_once() {
     let archive = ToyArchive::independent().file("aux/bad", "x").file("aux/good", "1").file("aux/taken", "2");
-    let mut setting = Setting::new(&archive).to_windows().through(with_damage()).put("_aux/taken", "old");
+    let mut setting = Setting::new(&archive).with_names_as_on_windows().through(with_damage()).put("_aux/taken", "old");
     setting.request.plan_overrides.shape = Some(JobPipelineShape::PerEntryFanOut { workers: 1, closers: 0 });
     let ran = setting.run_replying(|event| match event {
         JobEvent::PromptRaised(_) => vec![diogenes_job_model::JobCommand::Cancel],

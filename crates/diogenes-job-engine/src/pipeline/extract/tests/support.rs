@@ -520,7 +520,7 @@ impl Setting {
     }
 
     /// To a destination with Windows' rules for names, which differ by case for nobody.
-    pub fn to_windows(self) -> Self {
+    pub fn with_names_as_on_windows(self) -> Self {
         self.places(|mut places| {
             places.facts.naming = DestinationNamingRules::WINDOWS;
             places.folds_case = true;
@@ -576,6 +576,9 @@ impl Setting {
     }
 }
 
+/// How many there are of one cause, and what is named of it: with where it is, or nothing.
+pub type Told = (JobAccountCause, u64, Vec<(String, String)>);
+
 /// How a job ended, and what it said, when.
 #[derive(Debug)]
 pub struct Ran {
@@ -615,8 +618,7 @@ impl Ran {
         }
     }
 
-    /// How many of each cause, and what is named of it: with where it is, or nothing.
-    pub fn told(&self) -> Vec<(JobAccountCause, u64, Vec<(String, String)>)> {
+    pub fn told(&self) -> Vec<Told> {
         let place = |fate: &JobAccountFate| match fate {
             JobAccountFate::NotThere(_) => String::new(),
             JobAccountFate::NowAt(place) => place.to_string_lossy().replace('\\', "/"),
