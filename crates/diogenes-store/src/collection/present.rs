@@ -318,6 +318,10 @@ fn sort_by_value(
     collation: &dyn TextCollation,
     is_overtaken: IsOvertaken<'_>,
 ) -> Result<(), Overtaken> {
+    if let Some(sorted) = sorted_by_number(by_name, table, sort, is_overtaken)? {
+        by_name.copy_from_slice(&sorted);
+        return Ok(());
+    }
     let mut decorated = Vec::with_capacity(by_name.len());
     let mut keys = Vec::new();
     for (nth, entry) in by_name.iter().enumerate() {
@@ -350,6 +354,32 @@ fn sort_by_value(
         *place = entry;
     }
     Ok(())
+}
+
+/// The same where every value is one whole number, as sizes and times are: a third of the time that
+/// comparing cells takes. `None`: it is not.
+fn sorted_by_number(by_name: &[EntryId], table: &EntryTable, sort: SortSpec, is_overtaken: IsOvertaken<'_>) -> Result<Option<Vec<EntryId>>, Overtaken> {
+    let mut numbered = Vec::with_capacity(by_name.len());
+    let mut absent = Vec::new();
+    for (nth, entry) in by_name.iter().enumerate() {
+        if nth % STEPS_BETWEEN_LOOKS == 0 && is_overtaken() {
+            return Err(Overtaken);
+        }
+        let number = match table.cell(*entry, sort.column) {
+            CellValue::ByteCount(number) | CellValue::Count(number) => u128::from(number),
+            CellValue::Flag(flag) => u128::from(flag),
+            // The time before 1970 is negative. Moved up by as much as there can be of it.
+            CellValue::Timestamp(time) => (time.seconds.wrapping_sub(i64::MIN) as u64 as u128) << 32 | u128::from(time.nanos),
+            CellValue::Absent => {
+                absent.push(*entry);
+                continue;
+            }
+            CellValue::Text(_) | CellValue::Kind(_) | CellValue::Ratio { .. } => return Ok(None),
+        };
+        numbered.push((if sort.direction == SortDirection::Descending { !number } else { number }, *entry));
+    }
+    sort_in_runs(&mut numbered, |(one, _), (other, _)| one.cmp(other), is_overtaken)?;
+    Ok(Some(numbered.into_iter().map(|(_, entry)| entry).chain(absent).collect()))
 }
 
 /// How many are sorted at once, without a look at whether it is still wanted: some milliseconds.

@@ -7,23 +7,26 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
+use diogenes_archive_model::EntryRecord;
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
 use diogenes_ui_model::{
     ActionEffect, AppDefinition, CellValueType, CollectionDeclaration, CollectionId, ColumnSort, OperationId, ParamId, ParamType, Platform, Setting, SortDirection,
 };
 
-use super::{CountingWaker, RecordingExecutor, RecordingSettingStorage, RecordingSink, entry_records, job_has_compared, job_has_listed};
-use crate::collection::{CollectionPresenter, EntryFact, EntryListing, EntryPresentation, carried_over};
+use super::{CountingWaker, RecordingExecutor, RecordingSettingStorage, RecordingSink, entry_record, entry_records, job_has_compared, job_has_listed};
+use crate::collection::{CollectionPresenter, EntryArrangement, EntryFact, EntryListing, EntryPresentation, carried_over};
 use crate::job::JobId;
 use crate::store::{MeasuredUpdate, MeasuredUpdates, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
 use crate::{
-    ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, DocumentReach, Effect, Intent, JobWorkEntries,
+    ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent, JobWorkEntries,
     JobWorkKind, Message, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, RowRanges, SelectionEdit, SettingChange, SettingChanger, SettingTarget, SettingValue, SnapshotGeneration,
     SnapshotRow, SortSpec, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
 };
 
 /// How many entries the scale session lists: 10⁶ (0003 D2.5).
 const ENTRIES: u32 = 1_000_000;
+/// Of the session in folders: so many that a copy of something for each, in one `update`, is over the budget.
+const FOLDERS: u32 = 20_000;
 /// Of a listing's batch, at most (0008).
 const BATCH: u32 = 4096;
 /// The session has no clock. A listing of this size takes about a second
@@ -60,11 +63,15 @@ pub struct ScaleSessionReport {
 /// document of 10⁶ entries, which fails if any `update` goes over
 /// `tuning.update_budget`, the application's share included.
 ///
-/// The script: open; a listing, with the selection changed while it runs; its end;
-/// select all, and sort both ways; sort by every sortable column, both ways, with
-/// half the rows selected in a thousand ranges; change a large selection while a sort is under way;
+/// The script: open; a listing, with the selection changed while it runs; its end, and that some entries
+/// are in doubt; select all, and sort both ways; sort by every sortable column, both ways, with
+/// half the rows selected in a thousand ranges; change a large selection while a sort is under way; with everything
+/// selected, type a text that narrows the list letter by letter, one that finds nothing, and none again, and
+/// change what is selected while a filter is under way;
 /// invoke every action that performs something, and answer what it asks; close.
-/// Filtering joins it with roadmap package M3.A.
+///
+/// Twice: with the entries side by side, whatever the definition says, and with each in its folder, of which there are
+/// 20,000. There something is selected in every folder, one folder at a time, as in an outline.
 ///
 /// # What counts against the budget
 ///
@@ -126,17 +133,29 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
     let clock = clock_of_this_system();
     let mut bytes = (0, 0);
     let run = || {
-        let mut session = Session::new(definition, application(), tuning.clone(), clock);
+        let mut session = Session::new(definition, application(), tuning.clone(), clock, EntryArrangement::SideBySide);
         session.open_and_list();
         bytes = session.bytes_per_entry();
         session.sort_every_way();
         session.edit_during_a_sort();
+        session.filter_as_it_is_typed();
         session.invoke_every_action();
-        session.dispatch(Intent::CloseRequested { documents: vec![session.document] });
-        session.settle();
-        session.store.with(|store| store.measured().clone())
+        session.close()
     };
-    let measured = none_over_budget(tuning.update_budget, &format!("{ENTRIES} entries"), run);
+    let side_by_side = none_over_budget(tuning.update_budget, &format!("{ENTRIES} entries"), run);
+    let run = || {
+        let mut session = Session::new(definition, application(), tuning.clone(), clock, EntryArrangement::InFolders);
+        session.open_and_list();
+        session.select_in_every_folder();
+        session.sort_with_that();
+        session.sort_every_way();
+        session.select_in_every_folder();
+        session.filter_as_it_is_typed();
+        session.invoke_every_action();
+        session.close()
+    };
+    let in_folders = none_over_budget(tuning.update_budget, &format!("{ENTRIES} entries in {FOLDERS} folders"), run);
+    let measured = if in_folders.slowest().its_own() > side_by_side.slowest().its_own() { &in_folders } else { &side_by_side };
 
     let slowest = measured.slowest();
     ScaleSessionReport {
@@ -144,8 +163,8 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
         took: slowest.its_own(),
         taken_away: slowest.taken_away,
         application: slowest.application,
-        updates: measured.updates,
-        excused: measured.over_budget.len(),
+        updates: side_by_side.updates + in_folders.updates,
+        excused: side_by_side.over_budget.len() + in_folders.over_budget.len(),
         knows_what_is_taken_away: clock.is_some(),
         table_bytes_per_entry: bytes.0,
         snapshot_bytes_per_entry: bytes.1,
@@ -432,6 +451,7 @@ fn store_that_is_measured<A: StoreApplication>(
 struct Session {
     definition: &'static AppDefinition,
     collection: &'static CollectionDeclaration,
+    arrangement: EntryArrangement,
     store: StoreHandle,
     effects: RecordingExecutor,
     document: DocumentId,
@@ -517,9 +537,9 @@ fn the_thread_clock_is_prompt() -> bool {
 }
 
 impl Session {
-    fn new<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning, clock: Option<StoreThreadClock>) -> Self {
+    fn new<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning, clock: Option<StoreThreadClock>, arrangement: EntryArrangement) -> Self {
         let collection = definition.collections.first().expect("a scale session needs a definition with a collection");
-        let presentation = EntryPresentation::new(collection.columns.iter().filter_map(|column| {
+        let facts = collection.columns.iter().filter_map(|column| {
             let fact = match column.value {
                 CellValueType::Text => EntryFact::Name,
                 CellValueType::ByteCount => EntryFact::Size,
@@ -530,7 +550,8 @@ impl Session {
                 CellValueType::Count => return None,
             };
             Some((column.id, fact))
-        }));
+        });
+        let presentation = EntryPresentation { arrangement, ..EntryPresentation::new(facts) };
         presentation.assert_covers(collection);
 
         let effects = RecordingExecutor::default();
@@ -550,7 +571,7 @@ impl Session {
         let document = store.with(|store| store.view().document_at(&location)).expect("the application's policy shows what is opened");
         let presenter = CollectionPresenter::new(Arc::clone(&presentation.collation));
         let elsewhere = Elsewhere::new(Derivations { listing: EntryListing::new(collection, presentation, unlisted_folder_rows), presenter });
-        Self { definition, collection, store, effects, document, elsewhere }
+        Self { definition, collection, arrangement, store, effects, document, elsewhere }
     }
 
     fn dispatch(&self, intent: Intent) {
@@ -610,7 +631,8 @@ impl Session {
         for of_a_cadence in batches.chunks(BATCHES_IN_A_CADENCE) {
             for begins in of_a_cadence {
                 let records = u64::from(*begins)..u64::from((begins + BATCH).min(ENTRIES));
-                let batch = self.elsewhere.run(move |_| entry_records(records));
+                let is_in_folders = self.arrangement == EntryArrangement::InFolders;
+                let batch = self.elsewhere.run(move |_| if is_in_folders { records.map(record_in_a_folder).collect() } else { entry_records(records) });
                 self.post(Message::JobEvent { job, event: JobEvent::Entries(batch) });
                 self.turn();
             }
@@ -643,6 +665,58 @@ impl Session {
             self.sort(sort);
             self.add_and_remove_one();
         }
+    }
+
+    /// The first rows of each folder, one folder after the other: an outline tells of one at a time.
+    fn select_in_every_folder(&self) {
+        let (generation, folders) = self.store.with(|store| {
+            let shown = store.view().snapshot(self.document, self.collection.id).expect("the document is open");
+            let folders: Vec<_> = (0..shown.child_count(None)).map(|row| shown.child_at(None, SnapshotRow::new(row))).collect();
+            (shown.generation(), folders)
+        });
+        assert_eq!(folders.len(), FOLDERS as usize);
+        let first = SnapshotRow::new(0)..SnapshotRow::new(5);
+        for folder in &folders {
+            self.edit(generation, SelectionEdit::Add { parent: Some(*folder), rows: first.clone() });
+        }
+        for folder in folders.iter().step_by(100) {
+            self.edit(generation, SelectionEdit::Remove { parent: Some(*folder), rows: first.clone() });
+        }
+    }
+
+    /// Letter by letter, each before the last was answered, and then some that are waited for.
+    fn filter_as_it_is_typed(&mut self) {
+        if self.arrangement == EntryArrangement::SideBySide {
+            self.select(|rows| rows_of(std::iter::once(0..rows)));
+        }
+        let (document, collection) = (self.document, self.collection.id);
+        let filter = |text: &str| Intent::FilterEdited { document, collection, filter: FilterSpec { text: text.to_owned(), ignoring_case: true } };
+        for typed in ["f", "fi", "fil", "file 00"] {
+            self.dispatch(filter(typed));
+        }
+        self.settle();
+        for text in ["file 0099", "no file is called this", "", "7", "77"] {
+            self.dispatch(filter(text));
+            self.settle();
+            assert_eq!(self.store.with(|store| store.view().snapshot(document, collection).map(|shown| shown.filter().text == text)), Some(true));
+        }
+        self.select(|rows| rows_of(std::iter::once(0..rows)));
+        self.dispatch(filter(""));
+        self.select(|rows| rows_of(std::iter::once(0..rows / 2)));
+        self.settle();
+    }
+
+    fn close(&mut self) -> MeasuredUpdates {
+        self.dispatch(Intent::CloseRequested { documents: vec![self.document] });
+        self.settle();
+        self.store.with(|store| store.measured().clone())
+    }
+
+    /// What is selected goes along, and is changed afterwards.
+    fn sort_with_that(&mut self) {
+        let (column, _) = self.collection.default_sort;
+        self.sort(SortSpec { column, direction: SortDirection::Descending });
+        self.add_and_remove_one();
     }
 
     /// The user goes on selecting while a snapshot is on its way (0003 D6.4).
@@ -721,6 +795,11 @@ impl Session {
             (shown.table().heap_bytes() / ENTRIES as usize, shown.heap_bytes() / ENTRIES as usize)
         })
     }
+}
+
+/// As [`entry_records`] has them, but fewer to a folder, and the folders at the root.
+fn record_in_a_folder(ordinal: u64) -> EntryRecord {
+    entry_record(ordinal, &format!("folder {:05}/some file {ordinal:07}.txt", ordinal % u64::from(FOLDERS)))
 }
 
 fn rows_of(ranges: impl IntoIterator<Item = std::ops::Range<u32>>) -> RowRanges {

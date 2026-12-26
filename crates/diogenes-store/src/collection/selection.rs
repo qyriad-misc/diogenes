@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 use std::sync::Arc;
 
-use super::{CollectionSnapshot, EntryId, RangeSummary, RowRanges, SnapshotGeneration, SnapshotRow};
+use super::{CollectionSnapshot, EntryId, RangeSummary, RowRanges, SelectedRows, SnapshotGeneration, SnapshotRow};
 
 /// Which state of a selection. Changes with every edit of the user's, so that a
 /// worker's projection of an older one is recognised (0003 D6.3–D6.4); not when
@@ -47,7 +47,7 @@ pub struct CollectionSelection {
     pub generation: SnapshotGeneration,
     /// The selected rows under each parent. A parent without any is not a key.
     /// Shared until edited.
-    pub by_parent: Arc<BTreeMap<Option<EntryId>, RowRanges>>,
+    pub by_parent: Arc<SelectedRows>,
     /// Which state of the selection this is.
     pub revision: SelectionRevision,
     /// What it amounts to.
@@ -76,7 +76,7 @@ impl CollectionSelection {
     pub(crate) fn projected(&self, from: &CollectionSnapshot, to: &CollectionSnapshot) -> Self {
         debug_assert_eq!(self.generation, from.generation(), "the selection is one of another snapshot");
         let mut by_parent: BTreeMap<Option<EntryId>, Vec<Range<SnapshotRow>>> = BTreeMap::new();
-        for (parent, ranges) in &*self.by_parent {
+        for (parent, ranges) in self.by_parent.iter() {
             for row in ranges.iter().flat_map(|range| range.start.get()..range.end.get()) {
                 if let Some((parent, row)) = to.locate(from.child_at(*parent, SnapshotRow::new(row))) {
                     by_parent.entry(parent).or_default().push(row..SnapshotRow::new(row.get() + 1));
@@ -98,9 +98,9 @@ impl CollectionSelection {
         };
 
         match edit {
-            SelectionEdit::ReplaceAll(mut by_parent) => {
-                by_parent.retain(|_, rows| !rows.is_empty());
-                for (parent, rows) in &by_parent {
+            SelectionEdit::ReplaceAll(by_parent) => {
+                let by_parent = SelectedRows::from(by_parent);
+                for (parent, rows) in by_parent.iter() {
                     check(*parent, rows.iter().next_back().map_or(SnapshotRow::new(0), |last| last.end))?;
                 }
                 self.summary = summary_of(&by_parent, snapshot);
@@ -111,21 +111,13 @@ impl CollectionSelection {
                 let by_parent = Arc::make_mut(&mut self.by_parent);
                 self.summary = without(self.summary, by_parent.get(&parent), parent, &rows, snapshot);
                 self.summary.add(snapshot.summarise(parent, rows.clone()));
-                // A parent without any is not a key.
-                if rows.start < rows.end {
-                    by_parent.entry(parent).or_default().insert(rows);
-                }
+                by_parent.edit(parent, |selected| selected.insert(rows));
             }
             SelectionEdit::Remove { parent, rows } => {
                 check(parent, rows.end)?;
                 let by_parent = Arc::make_mut(&mut self.by_parent);
                 self.summary = without(self.summary, by_parent.get(&parent), parent, &rows, snapshot);
-                if let Some(selected) = by_parent.get_mut(&parent) {
-                    selected.remove(rows);
-                    if selected.is_empty() {
-                        by_parent.remove(&parent);
-                    }
-                }
+                by_parent.edit(parent, |selected| selected.remove(rows));
             }
         }
         self.revision = SelectionRevision(self.revision.0 + 1);
@@ -150,9 +142,9 @@ fn without(
     summary
 }
 
-fn summary_of(by_parent: &BTreeMap<Option<EntryId>, RowRanges>, snapshot: &CollectionSnapshot) -> SelectionSummary {
+fn summary_of(by_parent: &SelectedRows, snapshot: &CollectionSnapshot) -> SelectionSummary {
     let mut summary = SelectionSummary::default();
-    for (parent, rows) in by_parent {
+    for (parent, rows) in by_parent.iter() {
         rows.iter().for_each(|range| summary.add(snapshot.summarise(*parent, range)));
     }
     summary
@@ -196,7 +188,7 @@ pub struct SelectionRef {
     /// The snapshot the rows index.
     pub snapshot: Arc<CollectionSnapshot>,
     /// The selected rows under each parent.
-    pub by_parent: Arc<BTreeMap<Option<EntryId>, RowRanges>>,
+    pub by_parent: Arc<SelectedRows>,
 }
 
 /// The same rows of the same snapshot. Compares ranges and never entries: two

@@ -140,7 +140,7 @@ fn entries_of(selection: &SelectionRef) -> Vec<EntryRef> {
             entries.push(entry);
         }
     };
-    for (parent, rows) in &*selection.by_parent {
+    for (parent, rows) in selection.by_parent.iter() {
         let siblings = snapshot.children_of(*parent);
         for range in rows.iter() {
             siblings[range.start.get() as usize..range.end.get() as usize].iter().for_each(|entry| take(*entry, &mut entries));

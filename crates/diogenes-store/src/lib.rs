@@ -86,7 +86,7 @@ pub use application::{
 pub use collection::{
     ArchiveWallClock, CellSpan, CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivationBasis,
     DerivationEpoch, DerivationRequest, DerivationWorkers, DerivedSnapshot, EntryArrangement, EntryFact, EntryId, EntryPresentation, EntryTable,
-    FilterSpec, NameOrder, PortableNaturalOrder, PrefixSearch, PrefixSearchUnavailable, RangeSummary, RowRanges, SelectionEdit, SelectionRef,
+    FilterSpec, NameOrder, PortableNaturalOrder, PrefixSearch, PrefixSearchUnavailable, RangeSummary, RowRanges, SelectedRows, SelectionEdit, SelectionRef,
     SelectionRevision, SelectionSummary, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation, WallClockInUtc,
 };
 pub use diagnostic::{ApplicationMethod, ApplicationShare, StoreDiagnostic};

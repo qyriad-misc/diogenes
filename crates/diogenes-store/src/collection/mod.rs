@@ -87,6 +87,7 @@ mod listing;
 mod order;
 mod present;
 mod ranges;
+mod selected_rows;
 mod selection;
 mod snapshot;
 mod state;
@@ -98,6 +99,7 @@ pub use derivation::{DerivationBasis, DerivationEpoch, DerivationRequest, Derive
 pub use listing::{ArchiveWallClock, EntryArrangement, EntryFact, EntryPresentation, WallClockInUtc};
 pub use order::{CollectionArrangement, NameOrder, PortableNaturalOrder, TextCollation};
 pub use ranges::RowRanges;
+pub use selected_rows::SelectedRows;
 pub use selection::{CollectionSelection, SelectionEdit, SelectionRef, SelectionRevision, SelectionSummary};
 pub use snapshot::{
     CollectionSnapshot, EntryId, FilterSpec, PrefixSearch, PrefixSearchUnavailable, RangeSummary, SnapshotGeneration, SnapshotRow, SortSpec,

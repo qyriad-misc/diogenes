@@ -533,7 +533,7 @@ fn the_summary_follows_every_edit() {
         let selection = view.collection_selection(document, COLLECTION).unwrap();
         let snapshot = view.snapshot(document, COLLECTION).unwrap();
         let mut counted = diogenes_store::SelectionSummary::default();
-        for (parent, rows) in &*selection.by_parent {
+        for (parent, rows) in selection.by_parent.iter() {
             assert!(!rows.is_empty());
             for range in rows.iter() {
                 let sum = snapshot.summarise(*parent, range);
