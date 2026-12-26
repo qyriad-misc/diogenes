@@ -357,3 +357,5 @@ What Ark does, with its lines, is in `docs/research/kde.md`, "Ctrl+E in Ark".
 6. **The one item that changes its name** was built, and taken out again with
    the owner's answer. It had cost a label in the plan, an exception from two
    conformance checks (C2 and C3) and a place in the menus of its own.
+7. **Later on that day, by 0042 section 5:** in item 3 the button of both
+   dialogs says "Extract", as Ark's does. The title says which it is, as before.

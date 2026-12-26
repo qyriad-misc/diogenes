@@ -235,3 +235,26 @@ No app was run, and no store test.
 - A second app with documents writes the same three sentences for `NoFolderBeside`. Then the library words them, with the declared noun of the kind.
 - Something other than a gathering dialog needs the bare verb. Then it is required.
 - M5.B is dropped, and beside the archive is the destination for good.
+
+## Amendments
+
+Nothing above this heading was changed. "Not built" in the status is no longer so, but for section 8's second point, which is M4.C's.
+
+### 2026-12-26: what was built (M3.T), and what the text had left open
+
+All of these fill gaps. None changes what was ruled.
+
+1. **Section 4, a question's `initial`.** A parameter that is `Absent` by default is asked for and has no entry there: an empty field has nothing to begin with.
+2. **Section 4.6, who turns an empty field into `NotGiven`.** `ParamValue::of_field(param, typed)` in the store, so that the rule is written once and tested on any host, and `AppDefinition::param_of(action, param)`, which finds the declaration that it
+   needs: an id alone does not say whose parameter it is. KDE's password dialog uses both. It is the only field that any realiser has today; M3.H's and M8's forms are to do the same.
+3. **Section 4.3, `NotGiven` for a parameter that may not be absent** is refused as `BadArgument`, also where the definition has another default. Whoever wants the default leaves the parameter out.
+4. **Section 4.5.** What a typed getter says of `NotGiven`: "The parameter `name` of `rename` was left out, and text is needed here." An app that did not expect it so refuses the call, and does not panic.
+5. **Section 3, `VerbMissing` and `AskedMayBeAbsent`** look at what is asked for on some platform where the action exists. A parameter that is offered on none of those is not asked for. An operation that nothing gathers for may have a verb: that is true of
+   it, and nothing reads it.
+6. **Section 3, an empty sentence.** No new problem: a message without text is `MessageBreach::NotWritten`, and a key that is not stated is an `UnresolvedReference`, for `described` and `means` as for any other.
+7. **A setting that is `Everything` by default** does not compile, by `ConstantDoesNotFit`. A store that is given a definition which nobody has checked panics when it reads that default, and says so. There is no value that would stand for it.
+8. **Section 5 on KDE.** `KdeOverrideChange::RelabelDialog` gives the title alone. The archiver's "Extract Selection" is such a one, so 0019 D16 is still told, in the title.
+9. **Section 6.2** compares every *other* parameter as before, by where it is bound: an action that binds a constant and one that leaves the same constant to the default count as different. No declared action does that.
+10. **Section 8, `plan --explain`** says it for each operation that has a parameter of that id and is offered there: "of `extract`: everything".
+11. **The definition that the store's tests use:** the entries and the destination of `extract` are `Computed`, and its password is `Absent`.
+12. **"What was checked", KDE, which the judge had not tried:** both buttons change and nothing else does. The four outlines differ in the two dialogs alone. On macOS every open panel says `message`, which is `none` for "Open".

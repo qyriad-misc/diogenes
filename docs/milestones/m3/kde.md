@@ -21,3 +21,20 @@ Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `
 **Found, and not of this package:** each row makes the window higher. With nine jobs and a screen of 800 pixels the last row is below its edge.
 
 **Not checked:** a Plasma session, and so what its list makes of the message; `nix develop .#kde-floor` by hand (CI runs `verify kde` there); a disk that spins.
+
+## The folder dialogs have the operation's verb (M3.T; 0042)
+
+2026-12-26. All of it in `verify`, which also accepts each dialog by its button and looks at the disk.
+
+| Selected | Keys | Seen | Out came | Capture `kde-…` |
+|---|---|---|---|---|
+| nothing | Ctrl+E | titled "Extract All"; its button says "Extract" | all three files | `extract-all-dialog.png` |
+| one row | Ctrl+E | titled "Extract Selection"; the same button | that file | `extract-selection-dialog.png` |
+| two rows | Ctrl+E | the same | these two | – |
+| one row | Ctrl+Shift+E | titled "Extract All"; the same button | all three | – |
+
+"Extract Here" where only the file itself was shared with the app (`refusing_kde`): "Only “photos-01.zip” itself was shared with this app, and not the folder it is in. Choose where to extract to." (`no-folder-beside.png`)
+
+`cargo xtask verify kde`: 132 pass on Qt 6.12, and 132 in `nix develop .#kde-floor` (Qt 6.11).
+
+**Not checked:** a password dialog that is left empty. No action of the archiver asks for a password that may be absent, so what KDE's dialog answers then is tested without a window (`ParamValue::of_field`).

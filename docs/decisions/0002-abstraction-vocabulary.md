@@ -974,3 +974,10 @@ Appended after 0028 (answers to a job's question) was decided. Nothing above was
 ### 2026-12-26: by 0030
 
 39. **D10.4** gains C16: what is said of a refusal tells and does not ask, says what was not done and why, and is headed as a job that failed (0030 section 4 and amendment 6).
+
+### 2026-12-26: by 0042
+
+40. **D2, `ParamDefault`.** `Computed` has a required field, `described`: a sentence that says what whoever leaves the parameter out will get. New: `Absent { means }`, for a parameter whose absence is a complete answer.
+41. **D2, `ParamConstant`** (amendment G3's) gains `Everything`, for `Entries`. It is the one exception to "files, folders, items and secrets cannot".
+42. **D2, `OperationDeclaration`** gains `verb`, for the accepting button of a dialog that gathers for an action with a name of its own.
+43. **D10.5** gains `VerbMissing`, `EverythingByDefaultDestroys`, `AbsentDoesNotFit`, `AskedMayBeAbsent` and `DescriptionHasArguments`. Built by M3.T.

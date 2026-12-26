@@ -435,8 +435,9 @@ As of 2026-12-26. **Read, not run:** nobody has looked at a Mac for this. Apple'
 - "You could also provide a way to add new subdirectories" (file management): `canCreateDirectories`. That an open panel has it off by default is from memory.
 - Archive Utility asks nothing: where it expands to is a setting (§1.4). So there is no first-party panel for this to copy.
 
-So the button is "Extract All" or "Extract To", the action's own words. "Extract" would be better, and is the operation's name, for which a definition has
-no phrase (`gnome.md` §9.1 found the same).
+So the button is "Extract", the operation's verb (since 2026-12-26, 0042 section 5). That loses "all" and "selected", and a sheet shows no title. So the panel's
+[`message`](https://developer.apple.com/documentation/appkit/nssavepanel/message), "the message text displayed in the panel", is the action's name: "Extract All", "Extract To". **Nobody has seen how that looks on a sheet**, nor
+whether a name serves where Apple may expect a sentence (0042 Deferred 3).
 
 ### 9.2 ⌘E, and one symbol for three actions
 

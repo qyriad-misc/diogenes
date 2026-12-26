@@ -157,3 +157,4 @@ Nothing above this heading was changed.
    what a definition may say without the app's code: motion 29. If that is ruled first, M3.C does what it says.
 2. **"Referred", 1, "Files drops columns".** It does not. Files 51.1, run in its list view at 460 and at 360 pixels, keeps all three, as wide as what is in them, and cuts the name in its middle (motion 30; `docs/research/gnome.md`, §12).
 3. **"Consequences", Ctrl+E.** The owner has answered: as in Ark (0019 D16). It is a rule of KDE's resolver alone.
+4. **Item 7** is done, by M3.T and as 0042 section 5 rules it: the button says "Extract" for every named action that asks, whatever its name ends in.

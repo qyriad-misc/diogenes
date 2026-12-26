@@ -290,3 +290,7 @@ Strains met in writing the full archive manager. None is decided here. The first
 
 1. **Deferred 3** is settled: whether a pane is shown is never an observable, a setting or a fact (0025 item 4.4). Its interim rule is the rule.
 2. `AutomationPropertySource` is unchanged. An observable is read by a class of its own scope, which is checked (0025 item 1).
+
+### 2026-12-26: by 0042
+
+3. **Deferred 2**, its first half, is settled: absence is declared, by `ParamDefault::Absent { means }`, and reaches the app as `ParamValue::NotGiven`. That one parameter depends on another is not declared, and the interim rule stands for it.

@@ -25,3 +25,16 @@ Nobody can pause a job on GNOME, so the four beside which an archive opens are a
 `crates/diogenes-job-host/tests/places.rs`.
 
 **Not checked:** the lines in "Operations", the window for jobs without one, which has the same rows; a disk that spins.
+
+## The folder dialogs have the operation's verb (M3.T; 0042)
+
+2026-12-26. "By hand" is the staged app with a copy of `tests/corpus/zip/plain.zip`, driven with `tools/headless/keyboard.py`. The dialog is the desktop portal's.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| Ctrl+E | by hand | titled "Extract All"; its blue button says "Extract"; it begins in the archive's folder | `extract-all-dialog.png` |
+| "Extract To…" from the list's menu, with the first row selected | by hand | titled "Extract To"; the same button and folder | `extract-to-dialog.png` |
+| Alt+E in that dialog | by hand | it is accepted, and the selected file alone is beside the archive | – |
+| "Extract Here" where only the file itself was shared with the app | in `verify` (`refusing_gnome`) | "Only “photos-01.zip” itself was shared with this app, and not the folder it is in. Choose where to extract to." | `no-folder-beside.png` |
+
+`cargo xtask verify gnome`: 97 pass.

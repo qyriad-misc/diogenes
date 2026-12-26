@@ -660,10 +660,10 @@ The deferred items that most threaten the design, with what settles each.
 9. **The worker on real packaging**: the macOS sandbox hand-off and per-job
    spawn cost (0008 Deferred 1, 3). Settled on a Mac and by measurement.
 10. **The vocabulary cannot say that something happened** (a test that found an
-    archive intact), nor that a parameter is absent or depends on another
-    (0015 Deferred 1–2). Both are candidates for a litigated motion; the first
-    is wanted by whichever package declares `test` (no milestone does yet), the
-    second by M5.D.
+    archive intact), which is a candidate for a litigated motion and wanted by
+    whichever package declares `test` (no milestone does yet); nor that a
+    parameter depends on another, which a refusal says instead (0015 Deferred
+    1–2; 0042 section 9). That one may be absent it can say (0042).
 11. **No design exists** for translation (0002 Deferred 3), for the backends
     page (0002 Deferred 8), or for how a per-platform presentation choice
     such as hiding `__MACOSX/` (0007 D6) enters the store when a realiser may

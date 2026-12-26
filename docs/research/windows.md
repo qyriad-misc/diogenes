@@ -645,7 +645,7 @@ ha[ve] not been updated". What Diogenes makes of it is in `plans/windows/outline
   ([common dialogs](https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg)).
 - "Start commit button labels with a verb"; "use specific commit button labels that make sense on their own"
   ([dialog boxes](https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box)). The dialog's own word is "Select Folder" (from memory). So
-  `SetOkButtonLabel` gets "Extract all" or "Extract to".
+  `SetOkButtonLabel` gets "Extract", the operation's verb, and the title says which files ("Extract all", "Extract to"; since 2026-12-26, 0042 section 5).
 - **Which API.** 0005 D6.5 ruled `IFileOpenDialog`. Since 1.8 the Windows App SDK has `Microsoft.Windows.Storage.Pickers.FolderPicker`, which could do the same:
   `CommitButtonText`, a `SuggestedFolder` that the last choice does not override, which is what the plan calls `Imposed`
   ([reference](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.windows.storage.pickers.folderpicker.suggestedfolder?view=windows-app-sdk-2.0)), and

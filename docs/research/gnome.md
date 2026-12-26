@@ -1322,6 +1322,7 @@ context menus begin with "Open" too.
 
 **A gap in the vocabulary.** The button of that dialog says "Extract All" or "Extract To", which are the names of the *actions*. "Extract", as in File
 Roller, is the name of the *operation*, and an operation has no phrase for itself; it has one for its activity, "Extracting".
+**Closed on 2026-12-26** (0042): an operation has a `verb`, and the button says "Extract". The title still says which command it was.
 
 ### 9.2 While there is no window
 

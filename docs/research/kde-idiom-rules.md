@@ -366,8 +366,8 @@ Archive          Extract All…                            Ctrl+Shift+E
 mainToolBar      Open | Extract All… | Extract Here v    <- space ->  hamburger button
                                        Extract…
 context menu     Extract Here, Extract…
-Extract…         QFileDialog, whose title and button say "Extract Selection"; with nothing selected, "Extract All"
+Extract…         QFileDialog, titled "Extract Selection"; with nothing selected, "Extract All". Its button says "Extract"
 ```
 
-The rule: where the same operation is done to everything and to what is selected, and the author gave the first some keys and the second none, the second has them and does the first while nothing is selected; the first has them with Shift. The names are
+The rule: where the same operation is done to everything and to what is selected, and the author gave the first some keys and the second none, the second has them and does the first while nothing is selected; the first has them with Shift. "Everything" is the constant `ParamConstant::Everything`, bound or by default, and no other default is taken for it (0042 section 6). The names are
 the archiver's own, in `apps/archiver/idiom/src/kde.rs`: the definition's "Extract To" is every platform's.

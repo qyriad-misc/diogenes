@@ -1315,7 +1315,7 @@ something else, keeps a button with words.
 use `QFileDialog`, titled "Extract To" or "Extract All". **A gap:** its button has KDE's word for choosing a folder. `QFileDialog::setLabelText` could change
 that, but there is nothing to write: the definition has "Extract All", "Extract Here" and "Extract To", and no bare "Extract". What is
 wanted is a word for the verb by itself, on the action or the operation, and then a field for it in `KdeFileDialogPlan`. When M3 adds
-options, the dialog is `FileWidgetWithOptions`, which has the same gap.
+options, the dialog is `FileWidgetWithOptions`, which has the same gap. **Closed on 2026-12-26** (0042): an operation has a `verb`, and the button says "Extract", as Ark's does. The title is "Extract Selection" or "Extract All".
 
 **A job.** [high] Ark registers each job with two trackers, `KIO::getJobTracker()` and its own strip in the status bar (`Part::registerJob`). It
 describes it with a title and two labelled values, "Archive" and "Destination"
@@ -1360,7 +1360,7 @@ As of 2026-12-26, for 0019 D16. Ark 26.12.0, tag `v26.12.0` (commit `5ff6bfcc`),
 
 | Ark | Ours | Why |
 |---|---|---|
-| The dialog offers "Selected files only" and "All files" | no choice: with a selection it is that. The folder dialog's title and button say "Extract Selection", or "Extract All" | the plan's file dialog has a title and a button and no options that change what is worked on. Everything is Ctrl+Shift+E |
+| The dialog offers "Selected files only" and "All files" | no choice: with a selection it is that. The folder dialog's title says "Extract Selection", or "Extract All", and its button "Extract" | the plan's file dialog has a title and a button and no options that change what is worked on. Everything is Ctrl+Shift+E |
 | "Extract All" clears the selection | it stays, and is not looked at | Ark's dialog reads the selection whoever opens it. Ours is a command whose parameter is "everything" |
 | Neither name has "…" | both do | the guidelines: whatever always needs an answer (`kde.wording.ellipsis`) |
 | Nothing while the archive is being read | with nothing selected, everything, as "Extract All…" does then. With rows selected nothing, as in Ark | our list fills while it is read, and a job for everything needs no list (0025 no. 10, for the selection) |
