@@ -19,7 +19,9 @@ use archiver_definition::{ArchiverAction, ArchiverOperation};
 use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReadingChoice, BackendChoice, EntryRef, EntrySelection};
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost};
 use diogenes_job_proto::{JobEnd, JobError, JobEvent, JobKind, JobObserver, JobOutcome, JobSpec};
-use diogenes_store::job::{JobConflictPolicy, JobControl, JobId, JobProgressSnapshot, JobPromptRoute};
+use diogenes_store::job::{
+    JobCommand, JobConflictPolicy, JobControl, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute,
+};
 use diogenes_store::{
     ActionContext, DocumentId, DocumentLocation, DocumentReach, Intent, JobWorkEntries, Message, OpenDisposition, OpenDispositionPolicy, OperationRefusalReason,
     ParamValue, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoreJobEnding,
@@ -440,6 +442,43 @@ fn an_extraction_outlives_its_window_and_can_be_cancelled_before_it_begins() {
     let end = bench.wait_for_end(second);
     assert!(matches!(end, StoreJobEnding::Cancelled { .. }), "{end:?}");
     assert_eq!(bench.host.noted.lock().unwrap().len(), 1, "the host never heard of it");
+}
+
+/// Whatever a job is told reaches it, in the order said: also what is said while its specification is being
+/// made, when there is no host yet to say it to.
+#[test]
+fn a_job_hears_what_it_is_told_before_it_begins_and_after() {
+    let heard = Arc::new(Mutex::new(Vec::new()));
+    let (hears, began) = (Arc::clone(&heard), std::time::Instant::now());
+    let extracts = InProcessJobHost::running(move |_, link| {
+        let question = JobPromptQuestion::Password { for_entry: None, attempt: 1 };
+        link.emit(JobEvent::PromptRaised(JobPrompt { id: JobPromptId(1), question }));
+        while began.elapsed() < PATIENCE {
+            let Some(command) = link.poll() else { std::thread::sleep(Duration::from_millis(1)); continue };
+            hears.lock().unwrap().push(command.clone());
+            if command == JobCommand::Cancel {
+                break;
+            }
+        }
+        JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }
+    });
+    let (open_gate, gate) = channel();
+    let mut bench = Bench::with(NotingJobHost { extracts, gate: Mutex::new(Some(gate)), ..NotingJobHost::new() }, OpenDispositionPolicy::STANDARD);
+    let document = bench.open(&fixture("plain.zip"));
+    bench.request(document, vec![], RequestOrigin::FileManager);
+    let [job] = bench.extractions()[..] else { panic!() };
+    let tell = |bench: &Bench, control| bench.intent(Intent::JobControlRequested { job, control });
+
+    tell(&bench, JobControl::Pause);
+    open_gate.send(()).unwrap();
+    assert!(bench.session.run_until(PATIENCE, |store, _| store.view().prompts().next().is_some()));
+    tell(&bench, JobControl::Resume);
+    let (prompt, _) = bench.question().unwrap();
+    bench.intent(Intent::PromptAnswered { prompt, answer: PromptAnswer::Dismissed });
+    tell(&bench, JobControl::Cancel);
+    assert!(matches!(bench.wait_for_end(job), StoreJobEnding::Cancelled { .. }));
+    let answer = JobCommand::Answer { prompt: JobPromptId(1), answer: JobPromptAnswer::Dismissed };
+    assert_eq!(*heard.lock().unwrap(), [JobCommand::Pause, JobCommand::Resume, answer, JobCommand::Cancel]);
 }
 
 /// The store waits for the end of every job, and a window for as long.
