@@ -7,10 +7,11 @@
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 
-use diogenes_archive_model::{ArchiveReported, EntryKind, EntryPath, EntryRecord, EntryRef};
+use diogenes_archive_model::{ArchiveReported, EntryKind, EntryPath, EntryRecord, EntryRef, EntryTimestamp};
 use diogenes_job_model::JobWireOsString;
 use diogenes_job_proto::{DestinationNameChange, JobDiagnostic};
 
+use super::entry::reported;
 use super::notes::ExtractionNotes;
 use super::selection::ExtractionSelection;
 use super::trouble::EntryFailure;
@@ -31,6 +32,7 @@ pub(crate) struct RepeatedName {
 pub(crate) struct LinkToMake {
     pub(crate) ordinal: u64,
     pub(crate) path: EntryPath,
+    pub(crate) modified: Option<EntryTimestamp>,
     pub(crate) name: DestinationName,
     pub(crate) repeated: Option<RepeatedName>,
     pub(crate) target: EntryPath,
@@ -106,7 +108,7 @@ impl ExtractionIntake {
         }
 
         let link = |name, repeated, target, is_hard| {
-            EntryTask::Link(Box::new(LinkToMake { ordinal: record.ordinal, path: path.clone(), name, repeated, target, is_hard }))
+            EntryTask::Link(Box::new(LinkToMake { ordinal: record.ordinal, path: path.clone(), modified: reported(record.metadata.modified), name, repeated, target, is_hard }))
         };
         Ok(match kind {
             EntryKind::Directory => EntryTask::Folder(name),

@@ -61,17 +61,38 @@ fn everything_else_goes_on_while_a_question_is_open_and_nothing_is_replaced() {
     }
 }
 
-/// The question has both files as they are on disk (0012 C5.2).
+/// The question has the file that is there as it is on disk, and the incoming one as the
+/// archive says (0012 C5.2, amended by 0032): a person decides by the two dates, and the staged file was
+/// made a moment ago.
 #[test]
 fn a_conflict_shows_both_files() {
-    let ran = Setting::new(&ToyArchive::independent().file("d/a.txt", "newer")).put("d/a.txt", "old").run_replying(|event| {
+    use diogenes_archive_model::{ArchiveReported, EntryTimestamp, EntryTimestampPrecision, EntryTimestampZone};
+
+    let in_1980 = EntryTimestamp { seconds: 315_532_800, nanos: 0, precision: EntryTimestampPrecision::TwoSeconds, zone: EntryTimestampZone::Utc };
+    for modified in [ArchiveReported::Reported(in_1980), ArchiveReported::NotStored] {
+        for commit in [JobCommitUnit::PerFile, JobCommitUnit::InPlaceBestEffort] {
+            conflict_shows_both_files(modified, commit);
+        }
+    }
+}
+
+fn conflict_shows_both_files(listed: diogenes_archive_model::ArchiveReported<diogenes_archive_model::EntryTimestamp>, commit: JobCommitUnit) {
+    let mut setting = Setting::new(&ToyArchive::independent().file("d/a.txt", "newer")).put("d/a.txt", "old");
+    setting = setting.through(AlteredBackend::altering(move |record| record.metadata.modified = listed));
+    setting.request.plan_overrides.commit = Some(commit);
+    let ran = setting.run_replying(|event| {
         let JobEvent::PromptRaised(prompt) = event else { return vec![] };
         let JobPromptQuestion::Conflict { existing, incoming } = &prompt.question else { panic!("{prompt:?}") };
         for (facts, size) in [(existing, 3), (incoming, 5)] {
-            assert_eq!((facts.label.0.replace('\\', "/").as_str(), facts.size, facts.modified.is_some()), ("d/a.txt", Some(size), true));
-            let path = facts.path.as_ref().unwrap().os.to_os_string().unwrap();
-            assert_eq!(std::fs::metadata(path).unwrap().len(), size);
+            assert_eq!((facts.label.0.replace('\\', "/").as_str(), facts.size), ("d/a.txt", Some(size)));
+            let is_somewhere = commit == JobCommitUnit::PerFile || size == 3;
+            assert_eq!(facts.path.is_some(), is_somewhere);
+            if let Some(path) = &facts.path {
+                assert_eq!(std::fs::metadata(path.os.to_os_string().unwrap()).unwrap().len(), size);
+            }
         }
+        assert!(existing.modified.is_some_and(|there| there.seconds > 1_700_000_000));
+        assert_eq!(incoming.modified.map(|there| there.seconds), entry::reported(listed).map(|listed| listed.seconds));
         vec![answered(prompt.id, JobPromptAnswer::Dismissed)]
     });
     assert_eq!(ran.tree(), files([("d/a.txt", "old")]));

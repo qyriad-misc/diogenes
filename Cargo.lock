@@ -588,6 +588,7 @@ dependencies = [
  "diogenes-archive-model",
  "diogenes-job-model",
  "diogenes-job-proto",
+ "jiff",
  "libc",
  "postcard",
  "rustix",

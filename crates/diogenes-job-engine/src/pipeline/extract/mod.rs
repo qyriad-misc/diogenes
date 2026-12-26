@@ -24,6 +24,7 @@
 mod entry;
 mod intake;
 mod lane;
+mod listed_time;
 mod notes;
 mod places;
 mod questions;
@@ -54,7 +55,7 @@ use self::intake::{EntryTask, ExtractionIntake, GatheredEntries, LinkToMake, Rep
 use self::lane::ExtractionLane;
 use self::notes::ExtractionNotes;
 use self::places::{ExtractionPlace, ExtractionPlaces, ExtractionPlacesFacts};
-use self::questions::ExtractionQuestions;
+use self::questions::{AskedAbout, ExtractionQuestions};
 use self::selection::ExtractionSelection;
 use self::trouble::{EntryFailure, EntryTrouble, label, stop_for_destination};
 use self::work_list::{ExtractionWork, ExtractionWorkList};
@@ -674,7 +675,7 @@ enum LinkTo {
 }
 
 fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(), EntryTrouble> {
-    let LinkToMake { ordinal, path, name, repeated, target, is_hard } = link;
+    let LinkToMake { ordinal, path, modified, name, repeated, target, is_hard } = link;
     let output = job.output.as_ref().expect("a test makes no links");
     let refused = |refusal| EntryTrouble::Failed(EntryFailure::refused_name(&path, refusal));
     let to = if is_hard {
@@ -700,7 +701,7 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
                 let choice = match job.questions.standing_choice() {
                     Some(choice) => choice,
                     // Every file has been done, so there is nothing else to go on with.
-                    None => job.questions.ask_at_once(job, &path, &name, None, stage)?,
+                    None => job.questions.ask_at_once(job, AskedAbout { path: &path, name: &name, size: None, modified, staged: None }, stage)?,
                 };
                 match choice {
                     JobConflictChoice::Skip => {
@@ -728,7 +729,7 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
         }
         Err(Some(error)) => return Err(trouble(error)),
     };
-    job.settle(StagedEntry::of_link(ordinal, path, staged, name, repeated), stage)
+    job.settle(StagedEntry::of_link(ordinal, path, modified, staged, name, repeated), stage)
 }
 
 // ---- the end -------------------------------------------------------------------------------

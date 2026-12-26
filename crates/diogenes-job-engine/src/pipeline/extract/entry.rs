@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use diogenes_archive::{ArchiveError, ArchiveIndexedReader, ArchiveSecrets, JobCancelled};
-use diogenes_archive_model::{ArchiveReported, EntryEncryption, EntryPath, EntryRecord};
+use diogenes_archive_model::{ArchiveReported, EntryEncryption, EntryPath, EntryRecord, EntryTimestamp};
 use diogenes_job_model::{JobConflictChoice, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitUnit, JobDiagnostic, JobDurability, JobExecutionPlan};
 
@@ -21,7 +21,7 @@ use super::intake::RepeatedName;
 use super::lane::{LaneEntry, LanePiece};
 use super::notes::ExtractionNotes;
 use super::places::{ExtractionPlace, ExtractionPlaces};
-use super::questions::{ConflictToDecide, ExtractionQuestions};
+use super::questions::{AskedAbout, ConflictToDecide, ExtractionQuestions};
 use super::trouble::{EntryFailure, EntryTrouble, label};
 use super::work_list::{ExtractionWork, ExtractionWorkList};
 use crate::pipeline::queue::JobQueue;
@@ -66,6 +66,8 @@ pub(crate) struct EntryToWrite {
     /// As the archive says. It is held to it, and nothing is allocated by it.
     pub(crate) size: Option<u64>,
     pub(crate) packed_size: Option<u64>,
+    /// As the archive says, for whoever is asked about its name.
+    pub(crate) modified: Option<EntryTimestamp>,
     /// Empty if nothing is written.
     pub(crate) name: DestinationName,
     pub(crate) repeated: Option<RepeatedName>,
@@ -77,6 +79,7 @@ pub(crate) struct StagedEntry {
     pub(crate) ordinal: u64,
     pub(crate) path: EntryPath,
     pub(crate) bytes: u64,
+    pub(crate) modified: Option<EntryTimestamp>,
     /// Below the staging directory, unless it was written in place.
     staged: DestinationName,
     pub(crate) name: DestinationName,
@@ -290,8 +293,8 @@ impl Extraction {
             Some(output) => destination_name(&path, &output.naming).map_err(|refusal| EntryFailure::refused_name(&path, refusal))?,
             None => DestinationName { components: Vec::new(), changes: Vec::new() },
         };
-        let (size, packed_size) = (reported(record.metadata.size), reported(record.metadata.packed_size));
-        Ok(EntryToWrite { ordinal: record.ordinal, path, size, packed_size, name, repeated })
+        let (size, packed_size, modified) = (reported(record.metadata.size), reported(record.metadata.packed_size), reported(record.metadata.modified));
+        Ok(EntryToWrite { ordinal: record.ordinal, path, size, packed_size, modified, name, repeated })
     }
 
     /// The password to try, of those that somebody gave, and how many there were.
@@ -356,13 +359,13 @@ impl Extraction {
                 Ok(Written::NameTaken) => match &ticket.list {
                     Some(list) => {
                         list.set_aside();
-                        self.questions.decide(ConflictToDecide::BeforeWriting { path: entry.path, name: entry.name, size: entry.size, ticket });
+                        self.questions.decide(ConflictToDecide::BeforeWriting { path: entry.path, name: entry.name, size: entry.size, modified: entry.modified, ticket });
                         Ok(())
                     }
                     // It comes by once, in a stream, and there is no staging to keep it
                     // in. So the stream waits, with none of the entry read yet.
                     None => {
-                        let choice = self.questions.ask_at_once(self, &entry.path, &entry.name, entry.size, stage)?;
+                        let choice = self.questions.ask_at_once(self, AskedAbout { path: &entry.path, name: &entry.name, size: entry.size, modified: entry.modified, staged: None }, stage)?;
                         ticket.work.decided = Some(choice);
                         continue;
                     }
@@ -410,6 +413,7 @@ impl Extraction {
             ordinal: entry.ordinal,
             path: entry.path.clone(),
             bytes: *written,
+            modified: entry.modified,
             name: if self.writes_in_place() { staged.clone() } else { entry.name.clone() },
             staged,
             repeated: entry.repeated,
@@ -723,8 +727,8 @@ impl ExtractionTicket {
 }
 
 impl StagedEntry {
-    pub(crate) fn of_link(ordinal: u64, path: EntryPath, staged: DestinationName, name: DestinationName, repeated: Option<RepeatedName>) -> Self {
-        Self { ordinal, path, bytes: 0, staged, name, repeated }
+    pub(crate) fn of_link(ordinal: u64, path: EntryPath, modified: Option<EntryTimestamp>, staged: DestinationName, name: DestinationName, repeated: Option<RepeatedName>) -> Self {
+        Self { ordinal, path, bytes: 0, modified, staged, name, repeated }
     }
 
     pub(crate) fn staged(&self) -> &DestinationName {
@@ -803,9 +807,9 @@ pub(crate) fn wire(path: &Path) -> JobWirePath {
     JobWirePath { os: JobWireOsString::from_os_str(path.as_os_str()), access_grant: None }
 }
 
-pub(crate) fn reported(size: ArchiveReported<u64>) -> Option<u64> {
-    match size {
-        ArchiveReported::Reported(size) => Some(size),
+pub(crate) fn reported<T>(fact: ArchiveReported<T>) -> Option<T> {
+    match fact {
+        ArchiveReported::Reported(fact) => Some(fact),
         ArchiveReported::NotStored | ArchiveReported::NotReportedByBackend => None,
     }
 }

@@ -93,12 +93,14 @@ impl fmt::Debug for JobPassword {
     }
 }
 
-/// A file as it is on disk, for a person comparing two of them (0012 C5.2).
+/// One of two files that want one name, for a person comparing them (0012 C5.2).
 ///
-/// `incoming` is the staged file (0008 §3: a conflict gates the commit, so it
-/// exists), after the appliers ran: its size and time are what the
-/// destination will hold. No archive timestamp, zone or precision reaches a
-/// realiser. The fields are a minimal shape (0012 C5.2).
+/// `existing` is what is on disk. `incoming` is what the archive says of the
+/// entry: which of two versions is the newer is what a person decides by, and
+/// the staged file was made a moment ago whatever is in it (0032 item 27). Its
+/// time is an instant all the same, and `None` if the archive has none; no
+/// archive timestamp, zone or precision reaches a realiser. `path` is the staged
+/// file, where there is one. The fields are a minimal shape (0012 C5.2).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobFileFacts {
     pub label: JobItemLabel,
@@ -109,8 +111,8 @@ pub struct JobFileFacts {
     pub modified: Option<JobTimestamp>,
 }
 
-/// An instant: since the Unix epoch, UTC (0012 C5.2). A file system's time,
-/// already converted, so no realiser ever converts a zone. An archive's own
+/// An instant: since the Unix epoch, UTC (0012 C5.2). A file system's time, or an
+/// archive's, already converted, so no realiser ever converts a zone. An archive's own
 /// idea of a time, which may have no zone, is `diogenes-archive-model`'s
 /// `EntryTimestamp`. A minimal shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

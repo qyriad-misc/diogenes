@@ -28,6 +28,9 @@ serde = { workspace = true }
 # (0007 D6: "computed case- and normalisation-insensitively"). The tables are
 # Unicode's and the standard library has none for this.
 unicode-normalization = "0.1.26"
+# What a time without a zone means here, for a question about two versions of a file. As
+# `archiver-core` has it for the list.
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform"] }
 
 # Ending a child process with its job, on Unix (0008 A3), and hearing what `close`
 # has to say, which on a network file system can be that the disk is full.

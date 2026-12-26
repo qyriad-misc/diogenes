@@ -15,7 +15,7 @@ use std::path::Path;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 use diogenes_archive::{ArchiveSecrets, JobCancelled};
-use diogenes_archive_model::EntryPath;
+use diogenes_archive_model::{EntryPath, EntryTimestamp};
 use diogenes_job_model::{
     JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptRoute,
     JobPromptScope, JobSyscall, JobSyscallSite,
@@ -23,6 +23,7 @@ use diogenes_job_model::{
 use diogenes_job_proto::JobStagedLimit;
 
 use super::entry::{Extraction, ExtractionTicket, StagedEntry, wire};
+use super::listed_time::instant_of;
 use super::places::ExtractionPlace;
 use super::trouble::{EntryFailure, EntryTrouble, label};
 use super::work_list::{ExtractionWork, ExtractionWorkList};
@@ -77,24 +78,26 @@ pub(crate) enum ConflictToDecide {
     /// The usual case (0008 §3): it is extracted, and only its commit waits.
     Staged(StagedEntry),
     /// Where nothing can be staged, the file cannot be written before it is known where.
-    BeforeWriting { path: EntryPath, name: DestinationName, size: Option<u64>, ticket: ExtractionTicket },
+    BeforeWriting { path: EntryPath, name: DestinationName, size: Option<u64>, modified: Option<EntryTimestamp>, ticket: ExtractionTicket },
 }
 
 /// What of a conflict makes the question.
 #[derive(Debug, Clone, Copy)]
-struct AskedAbout<'c> {
-    path: &'c EntryPath,
-    name: &'c DestinationName,
-    size: Option<u64>,
+pub(crate) struct AskedAbout<'c> {
+    pub(crate) path: &'c EntryPath,
+    pub(crate) name: &'c DestinationName,
+    pub(crate) size: Option<u64>,
+    /// As the archive says.
+    pub(crate) modified: Option<EntryTimestamp>,
     /// Its name in staging, if it is there.
-    staged: Option<&'c DestinationName>,
+    pub(crate) staged: Option<&'c DestinationName>,
 }
 
 impl<'c> AskedAbout<'c> {
     fn of(conflict: &'c ConflictToDecide) -> Self {
         match conflict {
-            ConflictToDecide::Staged(staged) => Self { path: &staged.path, name: &staged.name, size: Some(staged.bytes), staged: Some(staged.staged()) },
-            ConflictToDecide::BeforeWriting { path, name, size, .. } => Self { path, name, size: *size, staged: None },
+            ConflictToDecide::Staged(staged) => Self { path: &staged.path, name: &staged.name, size: Some(staged.bytes), modified: staged.modified, staged: Some(staged.staged()) },
+            ConflictToDecide::BeforeWriting { path, name, size, modified, .. } => Self { path, name, size: *size, modified: *modified, staged: None },
         }
     }
 }
@@ -198,14 +201,18 @@ impl ExtractionQuestions {
 
     /// `None`: what had the name is gone, so there is nothing to decide.
     fn ask_about(&self, extraction: &Extraction, conflict: &AskedAbout<'_>, stage: &JobStage) -> Result<Option<JobConflictChoice>, JobCancelled> {
-        let AskedAbout { path, name, size, staged } = *conflict;
+        let AskedAbout { path, name, size, modified, staged } = *conflict;
         let places = extraction.places();
         let existing = places.path(extraction.final_place(), name);
         let Some(existing) = facts_of(JobItemLabel(name.relative_path().to_string_lossy().into_owned()), &existing, stage) else {
             return Ok(None);
         };
         let incoming = staged.and_then(|staged| facts_of(label(path), &places.path(ExtractionPlace::Staging, staged), stage));
-        let incoming = incoming.unwrap_or_else(|| JobFileFacts { label: label(path), path: None, size, modified: None });
+        let mut incoming = incoming.unwrap_or_else(|| JobFileFacts { label: label(path), path: None, size, modified: None });
+        // Which of two versions is the newer is what a person decides by, and the staged
+        // file was made a moment ago whatever is in it. If the archive says nothing, that is
+        // the answer.
+        incoming.modified = modified.map(instant_of);
 
         let answer = stage.cx.ask(JobPromptQuestion::Conflict { existing, incoming })?;
         Ok(Some(match answer {
@@ -241,7 +248,7 @@ impl ExtractionQuestions {
                     }
                 }
             }
-            ConflictToDecide::BeforeWriting { path, name, size, ticket: ExtractionTicket { mut work, list } } => {
+            ConflictToDecide::BeforeWriting { path, name, size, modified: _, ticket: ExtractionTicket { mut work, list } } => {
                 let list = list.expect("what comes by once is asked about at once");
                 if choice == Some(JobConflictChoice::Skip) {
                     extraction.skip(&path, &name, size, stage);
@@ -256,8 +263,7 @@ impl ExtractionQuestions {
     }
 
     /// For an entry that cannot be laid aside: the calling thread waits.
-    pub(crate) fn ask_at_once(&self, extraction: &Extraction, path: &EntryPath, name: &DestinationName, size: Option<u64>, stage: &JobStage) -> Result<JobConflictChoice, JobCancelled> {
-        let conflict = AskedAbout { path, name, size, staged: None };
+    pub(crate) fn ask_at_once(&self, extraction: &Extraction, conflict: AskedAbout<'_>, stage: &JobStage) -> Result<JobConflictChoice, JobCancelled> {
         Ok(self.ask_about(extraction, &conflict, stage)?.unwrap_or(JobConflictChoice::KeepBoth))
     }
 
