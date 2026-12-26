@@ -329,3 +329,16 @@ Appended after 0024 (contradictory archives) was decided. Nothing above was chan
   if", its second point, is thereby answered.
 - **Deferred 1.** The own headers are still read when an archive is opened, and three more points are compared
   while they are there. What they come to no longer grows with the number of entries.
+
+### 2026-12-26: by M2.C
+
+Appended by the package that wrote `DestinationRoot`. Nothing above was changed.
+
+- **Item 3, "None replaces".** `DestinationSlot::replace` does, for when somebody has decided so about one conflict (0008 §3). It replaces a link and not what it leads to, and never a folder.
+- **Item 3.1, what `enter` refuses** (gap): on Windows also a name with a `:`, which names a stream of another file or a drive, and one that ends in a dot or a space, which every function that takes a path drops; and everywhere a path
+  longer than the system can open. The system would refuse that itself, but is given one name at a time and never sees the whole.
+- **Item 3.2 and Deferred 4, whether held handles suffice.** On the hosted Windows runner (NTFS) neither a folder that is held nor the one it is in can be renamed from another thread; under Wine 11.0 the second can. So they would suffice there. The engine
+  does not rest on it: everything is opened, made and renamed relative to the folder's handle (`NtCreateFile`, `NtSetInformationFile`), which holds on any file system and in Wine. Settled.
+- **Item 3.6, `LongPathPrefixed`** is reported by nobody: no path is formed, so none needs the prefix. The variant stays for backends and delegates that work by path.
+- **Item 3.1, `vet`** (gap) refuses pipes as it does devices and sockets, and says `SymlinkEscape` of all it refuses, there being no other word.
+- **Item 3.8.** The engine passes the corpus by whole jobs on a toy backend, until a backend here offers extraction; a tar's hard links are given to `DestinationRoot` by the test.

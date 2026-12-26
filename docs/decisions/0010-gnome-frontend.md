@@ -440,3 +440,11 @@ Appended after 0027 (jobs that outlive their windows) was decided. Nothing above
 5. **Deferred 5** is settled. The application is held for the jobs that serve the person and not for listings; a
     notification shows them, or a small window where notifications do not last; and **Quit does not ask**: it closes every
     window and is no longer `g_application_quit`, which ignores the hold (0027 items 3–5).
+
+### 2026-12-26: by M2.C
+
+Appended by the package that wrote the commit of a whole archive. Nothing above was changed.
+
+6. **Deferred 4, the sibling-file commit,** works on a real document portal (xdg-desktop-portal 1.22.1): `mkdir` beside the document is refused with `EPERM`, the file beside it is made, and renaming it over the document replaces the
+   file on the host. Run outside Flatpak, on the portal's own mount. And what that item feared is so: on the host the unfinished file is called `.xdp-.diogenes-staging-<id>.part-XXXXXX`, and stays when the portal ends. The journal then names a path that is not there,
+   and nobody finds the file. Still owed: the run from the Flatpak, with the worker killed midway, and what to do about such a file.

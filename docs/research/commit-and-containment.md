@@ -1,0 +1,129 @@
+# Making a file inside a folder and nowhere else, and giving it its name in one step
+
+As of 2026-12-26. What `diogenes-job-engine`'s `commit/` and `destination_root.rs` rest on (0008 §5;
+0016 item 3). "Read" is a page or source file read that day; "run" says what was run. Hosted runners
+are described in `hosted-runners.md`.
+
+## Staying inside
+
+The attack is that a name is checked and, by the time it is used, a folder on the way is a link. So no
+path is given to the system at all: a folder is held, and one name in it is opened, made or renamed.
+
+| System | How | Evidence |
+|---|---|---|
+| Linux 5.6 and later | `openat2` with `RESOLVE_BENEATH`, `RESOLVE_NO_SYMLINKS` for all folders on the way in one call. The second alone would do, since `..` is refused before | read: <https://man7.org/linux/man-pages/man2/openat2.2.html> |
+| Any Linux; whenever `openat2` says no | `openat` with `O_PATH`, `O_DIRECTORY`, `O_NOFOLLOW`, folder by folder. An older kernel, or a sandbox whose filter forbids the call, is no different from a link in the way: this finds out which | run: the corpus with `openat2` refused by seccomp, as `ENOSYS` and as `EPERM` |
+| macOS | the same with `O_RDONLY` for `O_PATH`, which it lacks. `O_NOFOLLOW_ANY` and `O_RESOLVE_BENEATH` exist and are not used: they would save calls and not make anything safer | read: xnu `main`, `bsd/man/man2/open.2` |
+| Windows | `NtCreateFile` with the folder's handle as `RootDirectory` and `FILE_OPEN_REPARSE_POINT`; what was opened is then asked whether it is a link. No Win32 function takes a folder's handle and a name. Go's `os.Root` does it so too | read: Go `master`, `src/internal/syscall/windows/at_windows.go`; run: hosted runner, Wine 11.0 |
+
+- **What a link is on Windows:** a reparse point whose tag has bit 0x20000000, "represents another named entity"
+  (read: <https://learn.microsoft.com/en-us/windows/win32/fileio/reparse-point-tags>): symbolic links and junctions, and
+  so also a disk that is mounted in a folder. `IO_REPARSE_TAG_CLOUD…` (OneDrive), dedup and others have not. `OBJ_DONT_REPARSE`
+  would refuse links all the way by itself, and presumably those too; hence not used. Not tried on a OneDrive folder.
+- **`O_EXCL`** makes nothing where a link is, dangling or not (POSIX, `open`). `FILE_CREATE` with `FILE_OPEN_REPARSE_POINT` likewise.
+- **`linkat` without `AT_SYMLINK_FOLLOW`** gives a *link* a second name and not what it points to. The engine asks for a file first all the same.
+- **What is held is used.** After a folder was renamed, a file made in it goes along. (Run, below.)
+- **Names on Windows.** To `NtCreateFile` a name is what it is: no device names, no dots that vanish, no 260 characters. So
+  `\\?\` is never needed, and nothing reports `LongPathPrefixed`. A `:` still separates a stream. A name that ends in a dot or a space can be made and
+  not be reached by any function that takes a path, so it is refused.
+- **Deeper than a path can say** (4096 bytes on Linux, 1024 on macOS, 32,767 units on Windows) a file could be made, name by name, and
+  no program could open it. The engine refuses. Without that limit a zip with 64 KiB names makes a tree that `std::fs::remove_dir_all` cannot
+  remove for want of descriptors.
+
+### Which check each archive needs
+
+Run on Linux, and what is said of Windows under Wine 11.0: one check taken out at a time, and which archives of `tests/corpus/escape/` then changed something
+outside, when their names were given to `DestinationRoot` as they are.
+
+| Taken out | Got out | Also red |
+|---|---|---|
+| The check of components in `enter` | `absolute`, `absolute-link`, `chain`, `hard-link-outside`, `hard-link-through-a-link`, `link-then-through`, `own-links`, `parent`, `through-then-link` | its own test |
+| `RESOLVE_NO_SYMLINKS` and `RESOLVE_BENEATH` of `openat2` | `absolute-link`, `chain`, `hard-link-through-a-link`, `link-then-through`, `own-links`, `through-then-link` | whole jobs; the tree that is changed meanwhile |
+| `RESOLVE_NO_SYMLINKS` alone | none: `BENEATH` holds | the test that links which stay inside are refused too |
+| `O_NOFOLLOW` of the step | those six, and `case` | as above; the kernel without `openat2` |
+| `O_EXCL` and `O_NOFOLLOW` where a file is made | `name-is-a-link`, `own-links` | |
+| "Only if it is free" in the rename | `own-links`: the person's own links were replaced | whole jobs; each commit unit |
+| That a hard link is asked for a file, and `linkat` told to follow | `hard-link-to-a-link` | |
+| Either of these two alone | none: the other holds | the first: `a_second_name_is_only_given_to_a_file`. The second: nothing |
+| Windows: the refusal of `:` | `stream`: the text went into a stream of the person's file | its own test |
+| Windows: the refusal of `\` | `backslash`, through the person's own link: to `NtCreateFile` a `\` in a name separates | its own test |
+| Windows: the look for name surrogates; `FILE_OPEN_REPARSE_POINT` | red, but stopped at the first archive, so which others is not known | whole jobs; the vetting of a tree; second names |
+
+`drive`, `server`, `vanishing` and, on Linux, `case` and `link-with-a-mode` need no check of the engine's that was found by this: a handle and one name lead to no drive and no server, and there is no applier yet
+that could follow a link. They stand there for backends, delegates and appliers that write by path.
+
+What the rules for names refuse before (`destination_name`) is a second line in front of this one: with them alone in place, only
+the archives with links get out.
+
+### What it costs
+
+30 000 files of 4 KiB, four folders deep, each made in staging and given its name, one thread, release build, ext4 on this machine (run, two runs each): 20 and 21 µs for a file, and 17 for `std::fs` with paths that
+it trusts and folders that are there. Removing the empty staging tree: 6 and 14 ms.
+
+## Giving a name only if it is free
+
+| System | Call | Where it is missing |
+|---|---|---|
+| Linux | `renameat2(RENAME_NOREPLACE)`: ext4 since 3.15, btrfs, tmpfs and cifs 3.17, xfs 4.0, vfat and others 4.9 (read: <https://man7.org/linux/man-pages/man2/rename.2.html>) | `EINVAL`: NFS, for any flag (read: `fs/nfs/dir.c`, `nfs_rename`); FUSE, if the program behind it does not know `FUSE_RENAME2` (read: `fs/fuse/dir.c`) |
+| macOS | `renameatx_np(RENAME_EXCL)`, on volumes with `VOL_CAP_INT_RENAME_EXCL` (read: xnu, `bsd/man/man2/rename.2`) | `ENOTSUP`. Which file systems of macOS lack it is not known |
+| Windows | `FileRenameInformation` with `ReplaceIfExists` false: "the rename operation will fail" if the target exists (read: <https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information>) | nowhere known |
+
+1. **Without it, a second name:** `link` fails if the name is taken, and `unlink` takes the first away. As good: the name is given in
+   one step. On NFS an answer can be lost and the call repeated, which then finds its own work; so a name that is taken by the very same file counts as done.
+2. **Folders have no second names.** Looking first and then `rename` is all there is. What can be lost in between is an *empty* folder: `rename` replaces no other.
+3. **Files where links are refused too** (FAT through an old kernel, some FUSE): the same, and there a file can be lost. The job
+   says so once (`GuaranteeDegraded`), or the plan does, if it was found out before.
+
+Whether it works is found out by doing it in the staging directory, which is removed again, and not from a table. Run on ext4, tmpfs and overlayfs (kernel 6.18): yes on each.
+NFS, FUSE and FAT were not at hand: what happens there was run with the calls refused by seccomp.
+
+**8.3 names.** An entry called like the short name of another file is a taken name to the commit. Run under Wine and on the Windows runner, see below.
+
+## Replacing
+
+- Of one file, because somebody decided so: `rename`; on Windows `FileRenameInformationEx` with POSIX semantics, which also replaces a file that others have open, and else `ReplaceIfExists`.
+  A link is replaced and not what it leads to. On Windows one that leads to a folder has to be removed first, so its name is free for a moment.
+- **Of an archive on Unix** `rename` gives the name to another file, so mode and owner are copied before. *Extended attributes and access control lists are not.*
+- **Of an archive on Windows** `ReplaceFileW` keeps creation time, access lists and streams (read: <https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew>).
+  With a backup name its error 1176 leaves everything as it was, and without one "the replaced file no longer exists". So the engine gives one, in the staging directory. Under Wine 11.0 it also "replaces" a
+  *folder*, by moving it to the backup's name, where it would then have been removed; the engine looks first. Not tried on Windows.
+
+## A document portal
+
+Run: `xdg-document-portal` 1.22.1 on this machine, as root and not in a Flatpak, with one file given to it through `Documents.Add`; then
+`DIOGENES_TEST_ARCHIVE=<its path> cargo test -p diogenes-job-engine --test commit_units that_was_named`.
+
+- `mkdir` beside the document: `EPERM`. So the archive is staged as `.diogenes-staging-<id>.part`, and renamed over the document. On the host the file has the new contents and nothing is beside it.
+- While it is unfinished it is called `.xdp-.diogenes-staging-<id>.part-XXXXXX` on the host. If the portal ends then (a logout), it stays there under that name. After the portal was started again the document's folder was not there, although it was
+  added as persistent; why was not looked into.
+
+## Another program has it open
+
+On Windows a rename or removal fails while a virus scanner has the new file open. The engine tries again for 1.3 s. That this happens is common knowledge
+(cargo and rustup do the same) and was not measured here.
+
+## What the runners said
+
+Read on 2026-12-26 from run 51885585070 (commit dcf4ee3): the whole corpus, in every way the test has, and by whole jobs. Nothing outside changed on either.
+
+| | Windows Server 2025 | macOS 26 | Wine 11.0 |
+|---|---|---|---|
+| Rename only if the name is free | yes | yes | yes |
+| Renaming a folder that is held | refused, error 32 | done; the file goes along | refused, error 32 |
+| Renaming the folder that one is in | refused, error 5 | done; the file goes along | done; the file goes along |
+| Swapping a folder for a link while files are made in it | never came about | 765 times, nothing got out | 179 times, nothing got out |
+| The short name of `a rather long name.txt` | `ARATHE~1.TXT`; an entry called so is a conflict | - | `A_RA~DVQ.TXT`; likewise |
+| A share of its own (`\\localhost\C$`), NTFS behind it | everything as on the disk itself | - | not there |
+
+So on NTFS nobody can swap a folder that is in use here, and on the others it does not matter. The share shows that an SMB client takes a name in a held folder for a rename and for a hard link, or that the full path does;
+which of the two was used was not looked at. Wine 11.0 finds nothing behind some relative links that begin with `..`, so there the links of the archives' own lead nowhere, and the full ones of the person's and the junction
+are what is tried.
+
+The first of these runs took twenty minutes for the swapping on Windows, because a program that asks to rename a folder all the time and one that holds it without `FILE_SHARE_DELETE` keep each other waiting. The engine asks for a folder again for 31 ms and then gives the entry up.
+
+## Not known
+
+- OneDrive's folders. A document portal from inside a Flatpak.
+- Whether every SMB client takes a folder's handle in a rename. The protocol does not ("MUST always be zero", [MS-FSCC] 2.4.42.2); on `STATUS_INVALID_PARAMETER` the engine gives
+  the full path, asked of the handle.
+- A disk mounted in a folder of the destination: on Unix a commit copies there (run with `EXDEV` by seccomp); on Windows that folder is a link, and refused.

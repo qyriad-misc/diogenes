@@ -885,3 +885,24 @@ Appended by the package that wrote the pipeline. Numbering continues. (gap) and 
 62. **"Revisit if", traffic that follows the number of entries** (gap). Of diagnostics about single entries a job sends 1000, or 4 MiB of names, and then one
     `MoreEntriesNotNamed` with the number of the others.
 63. **§5 G3, `SyncOnCommit` for an extraction** (gap) is the same as `SyncEveryFile`: each file has a commit of its own.
+
+### 2026-12-26: by M2.C
+
+Appended by the package that wrote `commit/`, `device/` and `destination_root.rs`. "(gap)" fills one; "(change)" departs from the text above. What
+the systems promise, and what was run, is in `docs/research/commit-and-containment.md` and `device-facts.md`.
+
+64. **§5, "Windows `MoveFileExW` without `MOVEFILE_REPLACE_EXISTING`"** (change) is `NtSetInformationFile` with `FileRenameInformation` and `ReplaceIfExists` false. The
+    first takes paths, which are resolved anew each time; the second takes the folder that is held (0016 item 3.1). It is the same operation of the file system.
+65. **§5, the no-replace fallback** (gap). A folder can have no second name, so where the rename is missing somebody looks first, for a folder always and for a file if `link` is refused too. For a
+    folder nothing can be lost by that but an empty one. It is said once for a job, by the plan or by the commit.
+66. **§5 G4, "staging would cross volumes"** (gap), found at a commit: another disk is mounted in a folder of the destination. The file is copied there under its final name, so G1 does not hold for it,
+    and a diagnostic says so. An archive is never copied over the old one. On Windows such a folder is a link, and refused (0016 item 3.2).
+67. **§4, `can_stage` and `atomic_no_replace`** (gap) are found out by trying, in the staging directory, which is then removed again; so are the rules for names (0007 D6, "refined by the device probe"). `EPERM` and `EACCES` mean that nothing can be
+    staged, if a *file* can be made there. If not, or for any other error, the job fails before it begins.
+68. **§3, a destination that is not there** (gap) is made, with the folders on the way, and removed again with a job that stops, if it is empty.
+69. **§5, `WholeArchive` on Unix** (gap): a rename gives the name to another file, so the old one's mode and owner are copied first. Extended attributes and access lists are not. If the archive is
+    a link, what it leads to is replaced and the link stays; if that is on another disk than the staging, the job fails with `ReplaceLeftOriginal`.
+70. **§5, `ReplaceFileW`** (gap) is given a name to put the old archive aside under, in the staging directory. Then its error 1176 leaves both files as they were. With a sibling file for staging there is no such place, and 1176 is
+    `ReplaceLeftNameVacant`. Whatever has the archive's name and is no file is not replaced: the function would move a folder aside too.
+71. **§5, the staging directory** (gap) can be entered by its owner alone, on Unix. What is in it has the modes it will have.
+72. **§4, "seek penalty"** (gap): a virtual disk that says it is slow to seek is `Unknown`. That is what one says that was not told otherwise.

@@ -626,8 +626,10 @@ The deferred items that most threaten the design, with what settles each.
 17. **Drag and paste out of GNOME windows** under Mutter, and from inside Flatpak
     (0010 Deferred 1–2). Offered until a run there fails; then the plan says
     `NotOffered`.
-18. **The sibling-file commit on a real document portal** (0010 Deferred 4). Settled
-    by adding a file from the Flatpak and killing the worker midway.
+18. **What the sibling-file commit leaves on a document portal** if the worker is killed (0010
+    Deferred 4). The commit works there (0010 A6). On the host the unfinished file has another
+    name, which the journal does not know. Settled by a run from the Flatpak, with the worker
+    killed midway.
 19. **What a job without a window can rely on**: whether KDE's logout can be held up, whether a notification from inside
     Flatpak lasts, and how macOS tells a script's quit from a person's (0027 Deferred 1–3). Settled by a real Plasma session, by the first
     Flatpak, and by M8 on the hosted runner.
