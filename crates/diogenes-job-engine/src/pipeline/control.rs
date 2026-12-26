@@ -67,18 +67,8 @@ pub(crate) fn supervise(
     let stage_control = Arc::new(EngineStageControl::new(job.id, sender, job.prompts));
     let stage = JobStage::new(counters.clone(), stage_control.clone());
 
-    let spawned = std::thread::Builder::new().name(format!("job-{:032x}/read", job.id.0)).spawn(move || stage.run(work));
-    let thread = match spawned {
-        Ok(thread) => thread,
-        Err(error) => {
-            let site = JobSyscallSite { call: JobSyscall::Open, path: job.archive };
-            let error = JobError::Io { site, error: format!("there could be no thread to read it on: {error}") };
-            return finish(link, nothing_done(), failed(error));
-        }
-    };
-
     let now = Instant::now();
-    JobControlLoop {
+    let mut control = JobControlLoop {
         archive: job.archive,
         tuning: job.tuning,
         link,
@@ -96,8 +86,21 @@ pub(crate) fn supervise(
         told_progress: (now, nothing_done()),
         rate: JobRate::default(),
         diagnostics: Vec::new(),
+    };
+    // Before there is a thread that could be quicker: a job that was paused while it
+    // waited for its turn begins paused, and one that was cancelled does nothing.
+    while let Some(command) = control.link.poll() {
+        control.obey(command);
     }
-    .run(messages, thread)
+
+    match std::thread::Builder::new().name(format!("job-{:032x}/read", job.id.0)).spawn(move || stage.run(work)) {
+        Ok(thread) => control.run(messages, thread),
+        Err(error) => {
+            let site = JobSyscallSite { call: JobSyscall::Open, path: control.archive };
+            let error = JobError::Io { site, error: format!("there could be no thread to read it on: {error}") };
+            finish(control.link, nothing_done(), failed(error))
+        }
+    }
 }
 
 /// Of a job that never got to look at its archive.
@@ -401,5 +404,47 @@ mod tests {
         let entry_failed = JobPromptAnswer::EntryFailed { choice: JobEntryFailedChoice::Skip, scope };
         let question = JobPromptQuestion::Password { for_entry: None, attempt: 1 };
         assert_eq!([&conflict, &password, &entry_failed, &JobPromptAnswer::Dismissed].map(|answer| answers(answer, &question)), [false, true, false, true]);
+    }
+
+    /// Slow to give its first command, as a control thread is on a machine with other work.
+    #[derive(Debug)]
+    struct SlowLink {
+        commands: std::collections::VecDeque<JobCommand>,
+        outcome: Option<JobOutcome>,
+    }
+
+    impl JobLink for SlowLink {
+        fn emit(&mut self, event: JobEvent) {
+            if let JobEvent::Finished(outcome) = event {
+                self.outcome = Some(outcome);
+            }
+        }
+
+        fn poll(&mut self) -> Option<JobCommand> {
+            std::thread::sleep(Duration::from_millis(50));
+            self.commands.pop_front()
+        }
+    }
+
+    /// Which of the two threads is the faster must not decide whether anything is done.
+    #[test]
+    fn what_a_job_was_told_before_it_began_holds_from_its_first_step() {
+        use std::sync::atomic::AtomicBool;
+
+        let went_on = Arc::new(AtomicBool::new(false));
+        let archive = JobWirePath { os: diogenes_job_model::JobWireOsString::from_os_str("a.zip".as_ref()), access_grant: None };
+        let job = JobSupervision { id: JobId(1), archive, prompts: JobPromptRoute::Unattended, tuning: JobTuning::default() };
+        let mut link = SlowLink { commands: [JobCommand::Pause, JobCommand::Cancel].into(), outcome: None };
+        let outcome = supervise(job, &mut link, {
+            let went_on = went_on.clone();
+            move |stage| {
+                stage.cx.checkpoint()?;
+                went_on.store(true, Ordering::Relaxed);
+                Ok(JobCommitReport::default())
+            }
+        });
+        assert!(!went_on.load(Ordering::Relaxed));
+        assert!(matches!(outcome, JobOutcome::Cancelled { .. }), "{outcome:?}");
+        assert_eq!(link.outcome, Some(outcome));
     }
 }
