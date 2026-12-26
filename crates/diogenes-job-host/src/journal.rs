@@ -83,7 +83,7 @@ impl JobJournal {
         let path = folder.join(format!("{hex}.{ENDING}"));
         let failed = |error| (path.clone(), error);
 
-        let places = staged_places(staging).into_iter().map(|place| JournalledPlace { shown: place.os.to_string_lossy(), os: place.os }).collect();
+        let places = staged_places(staging).into_iter().map(|place| from_everywhere(place.os)).map(|os| JournalledPlace { shown: os.to_string_lossy(), os }).collect();
         let record = JournalRecord { job: hex.clone(), app_process: std::process::id(), build_id: build_id.to_owned(), places };
         let text = serde_json::to_vec_pretty(&record).map_err(io::Error::other).map_err(failed)?;
 
@@ -112,6 +112,13 @@ impl JobJournal {
     pub(crate) fn forget(self) -> io::Result<()> {
         std::fs::remove_file(&self.path)
     }
+}
+
+/// The same place whatever the current folder is of whoever reads it: the next launch is
+/// started from somewhere else.
+fn from_everywhere(place: JobWireOsString) -> JobWireOsString {
+    let absolute = place.to_os_string().and_then(|path| std::path::absolute(path).ok());
+    absolute.map_or(place, |path| JobWireOsString::from_os_str(path.as_os_str()))
 }
 
 /// Whoever reads these learns what somebody extracted, and where.
@@ -368,6 +375,17 @@ mod tests {
         assert_eq!(folder.sweep(), [JobSweepFinding::InUse { job: JOB }]);
         journal.forget().unwrap();
         assert_eq!(folder.sweep(), []);
+    }
+
+    /// A command line may be given a folder without saying where that is.
+    #[test]
+    fn a_journal_says_in_full_where_a_job_stages() {
+        let folder = Folder::new("relative");
+        let staging = Path::new("out").join(staging_name(JOB));
+        let journal = JobJournal::write(&folder.0, JOB, &JobStagingPlan { directories: vec![wire(&staging)] }, "a build").unwrap();
+        let record: JournalRecord = serde_json::from_slice(&std::fs::read(journal.path()).unwrap()).unwrap();
+        assert_eq!(record.places[0].os, wire(&std::path::absolute(&staging).unwrap()).os);
+        assert!(record.places.iter().all(|place| Path::new(&place.shown).is_absolute()));
     }
 
     /// Whoever can write to the folder of journals must not be able to have anything removed.
