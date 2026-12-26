@@ -307,3 +307,20 @@ that is to be reported to them and not decided for them.
 One thing this leaves to whoever builds it, to be answered by what Ark does
 and reported: where "extract everything" is reached while something is
 selected, so that no command is lost when the item says "selection".
+
+Ark's source was then read (Ark 26.12, `part.cpp`; the building package cites
+the lines in `docs/research/kde.md`): Ctrl+E is "Extract", which always opens
+Ark's dialog and offers "selected files only" if something is selected;
+Ctrl+Shift+E is a separate "Extract All", which clears the selection first.
+Ark has two fixed commands and changes no label. Shown that, and asked to
+choose between Ark's two fixed items and the one item whose label follows the
+selection, the owner answered:
+
+> Let's go with the two items; we agree with your lean
+
+So, on KDE: **"Extract…" on Ctrl+E**, which takes the selection where there is
+one and everything where there is none, and **"Extract All…" on
+Ctrl+Shift+E**, as in Ark. The one changing item is withdrawn. What Ark tells
+inside its dialog, that only the selection is being extracted, we have no
+dialog for yet: until there is one, the folder dialog says it (its title or
+its button), so that nobody learns it from what landed on disk.
