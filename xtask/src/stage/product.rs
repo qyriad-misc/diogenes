@@ -116,6 +116,14 @@ impl InstalledPath {
     }
 }
 
+/// Where the app looks for its worker, from the directory it is in itself (0009 D7.6). The
+/// app is compiled with it: see `JobWorkerLocation` in `crates/diogenes-job-host/src/config.rs`.
+pub fn from_app_to_worker(platform: Platform) -> PathBuf {
+    let directory_of = |file: InstalledPath| file.under_prefix(platform).parent().expect("it is in a directory").to_owned();
+    let up: PathBuf = directory_of(InstalledPath::Bin("diogenes")).components().map(|_| "..").collect();
+    up.join(directory_of(InstalledPath::Libexec("diogenes-job")))
+}
+
 const GNOME: &[Platform] = &[Platform::Gnome];
 const KDE: &[Platform] = &[Platform::Kde];
 const LINUX: &[Platform] = &[Platform::Kde, Platform::Gnome];
@@ -170,15 +178,17 @@ pub static ARCHIVER_PRODUCT: Product = Product {
             cargo_features: &[],
             installed_as: InstalledPath::Libexec("diogenes-job"),
             may_load: LinkedLibraryRule { links: &[], never_loads: GUI_LIBRARIES, never_links: OPENED_BACKENDS },
-            not_written_yet: Some("M2.A"),
+            not_written_yet: None,
         },
         ProductBinary {
             platforms: KDE,
             cargo_package: "diogenes-job",
             cargo_features: &["kde-kio-archive"],
             installed_as: InstalledPath::Libexec("diogenes-job"),
-            may_load: LinkedLibraryRule { links: &["libQt6Core.so"], never_loads: GUI_LIBRARIES, never_links: OPENED_BACKENDS },
-            not_written_yet: Some("M2.A"),
+            // Roadmap package M6.F, which writes the backend that needs it, adds
+            // `libQt6Core.so` to what it `links`.
+            may_load: LinkedLibraryRule { links: &[], never_loads: GUI_LIBRARIES, never_links: OPENED_BACKENDS },
+            not_written_yet: None,
         },
     ],
 
@@ -251,6 +261,20 @@ mod tests {
                 ],
                 "{platform:?}"
             );
+        }
+    }
+
+    #[test]
+    fn the_app_looks_for_its_worker_where_it_is_installed() {
+        for (platform, way) in [(Platform::Gnome, "../libexec"), (Platform::Kde, "../lib/libexec")] {
+            assert_eq!(from_app_to_worker(platform), std::path::Path::new(way), "{platform:?}");
+            let installed: Vec<_> = ARCHIVER_PRODUCT
+                .binaries
+                .iter()
+                .filter(|binary| binary.platforms.contains(&platform) && binary.cargo_package == "diogenes-job" && binary.not_written_yet.is_none())
+                .map(|binary| std::path::Path::new("bin").join("..").join(binary.installed_as.under_prefix(platform)))
+                .collect();
+            assert_eq!(installed, [std::path::Path::new("bin").join(way).join("diogenes-job")], "{platform:?}");
         }
     }
 

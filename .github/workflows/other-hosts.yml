@@ -65,6 +65,12 @@ jobs:
       - name: cargo test (the default members; 0009 D4.6)
         run: cargo test --locked --no-fail-fast
 
+      # The worker is a product binary, so no default member. How it gets on with its host is
+      # among those.
+      - name: cargo test -p diogenes-job (the worker by itself)
+        if: "!cancelled()"
+        run: cargo test --locked -p diogenes-job --no-fail-fast
+
       - name: cargo clippy (the whole workspace, warnings are errors; 0009 D4.5)
         if: "!cancelled()"
         run: cargo clippy --locked --workspace --all-targets -- -D warnings

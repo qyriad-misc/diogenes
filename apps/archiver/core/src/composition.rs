@@ -52,8 +52,8 @@ pub struct ArchiverComposition {
     pub platform: Platform,
     /// Has the platform's loop call `StoreHandle::run_turn`.
     pub waker: Arc<dyn UiThreadWaker>,
-    /// Where jobs run. A process of their own, once roadmap package M2.A has written
-    /// that host; until then in this one, with `InProcessJobHost`.
+    /// Where jobs run: in a process of their own, with `WorkerProcessJobHost`, unless a
+    /// platform forbids it or this is a test.
     pub jobs: Arc<dyn JobHost>,
     /// Which backend opens which archive.
     pub backends: ArchiverBackendRules,

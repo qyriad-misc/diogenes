@@ -134,6 +134,11 @@ jobs:
       - name: cargo test -p archiver-plans (the stale-plan verifier)
         run: cargo test --locked -p archiver-plans
 
+      # The worker is a product binary, so no default member. How it gets on with its host is
+      # among those: `diogenes-job-host`'s tests have Cargo build it.
+      - name: cargo test -p diogenes-job (the worker by itself)
+        run: cargo test --locked -p diogenes-job
+
       # One Cargo invocation per product binary, always (0009 D7.2).
       - name: Product binaries built for the wrong OS say so and exit 2 (0009 D4.5)
         run: |

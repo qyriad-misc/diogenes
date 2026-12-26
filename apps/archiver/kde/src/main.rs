@@ -19,7 +19,7 @@ fn main() -> ExitCode {
     use archiver_core::ArchiverComposition;
     use archiver_definition::ARCHIVER;
     use archiver_plans::{KDE_PLAN, KDE_XMLGUI_RC_DIGEST};
-    use diogenes_job_host::InProcessJobHost;
+    use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost, sweep_in_background};
     use diogenes_realise_kde::{realise_kde, start_kde};
     use diogenes_ui_model::Platform;
 
@@ -31,7 +31,15 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let store = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(InProcessJobHost::new())).start();
+    let jobs = JobHostConfig::default();
+    // What jobs of an earlier run have left behind and nobody was there to remove (0008 §5 G2).
+    // The log is all there is to tell it to, until an automation verb lists it.
+    sweep_in_background(&jobs, |finding| {
+        if finding.is_worth_telling() {
+            eprintln!("{}: {finding}", ARCHIVER.component);
+        }
+    });
+    let store = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs))).start();
     realise_kde(&KDE_PLAN, &ARCHIVER, store, application, &KDE_XMLGUI_RC_DIGEST).run()
 }
 

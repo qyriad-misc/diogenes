@@ -19,11 +19,19 @@ fn main() -> ExitCode {
     use archiver_core::ArchiverComposition;
     use archiver_definition::ARCHIVER;
     use archiver_plans::GNOME_PLAN;
-    use diogenes_job_host::InProcessJobHost;
+    use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost, sweep_in_background};
     use diogenes_realise_gnome::{GnomeUiThreadWaker, realise_gnome};
     use diogenes_ui_model::Platform;
 
-    let store = ArchiverComposition::new(Platform::Gnome, Arc::new(GnomeUiThreadWaker), Arc::new(InProcessJobHost::new())).start();
+    let jobs = JobHostConfig::default();
+    // What jobs of an earlier run have left behind and nobody was there to remove (0008 §5 G2).
+    // The log is all there is to tell it to, until an automation verb lists it.
+    sweep_in_background(&jobs, |finding| {
+        if finding.is_worth_telling() {
+            eprintln!("{}: {finding}", ARCHIVER.component);
+        }
+    });
+    let store = ArchiverComposition::new(Platform::Gnome, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(jobs))).start();
     realise_gnome(&GNOME_PLAN, &ARCHIVER, store).run()
 }
 

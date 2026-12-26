@@ -22,7 +22,7 @@ use crate::failure::{CommandFailure, CommandResult};
 
 mod product;
 
-use product::{ARCHIVER_PRODUCT, ProductBinary, ProductDataSource};
+use product::{ARCHIVER_PRODUCT, ProductBinary, ProductDataSource, from_app_to_worker};
 
 #[derive(Debug, Clone, clap::Args)]
 pub struct StageArgs {
@@ -288,7 +288,8 @@ impl Staging<'_> {
             .stdout(Stdio::piped())
             .args(["build", "--message-format", "json-render-diagnostics", "--locked", "--package", binary.cargo_package, "--profile", &self.args.profile, "--target-dir"])
             .arg(self.build_directory())
-            .env("DIOGENES_BUILD_PROVENANCE", &provenance);
+            .env("DIOGENES_BUILD_PROVENANCE", &provenance)
+            .env("DIOGENES_FROM_APP_TO_WORKER", from_app_to_worker(self.target.platform));
         if !binary.cargo_features.is_empty() {
             cargo.args(["--features", &binary.cargo_features.join(",")]);
         }
