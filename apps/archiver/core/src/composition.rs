@@ -8,7 +8,7 @@ use archiver_definition::ARCHIVER;
 use archiver_definition::ids::{COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE};
 use diogenes_job_host::JobHost;
 use diogenes_store::{
-    AppState, DerivationWorkers, EntryFact, EntryPresentation, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DerivationWorkers, EntryFact, EntryPresentation, OpenDispositionPolicy, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
     UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
@@ -57,6 +57,9 @@ pub struct ArchiverComposition {
     pub jobs: Arc<dyn JobHost>,
     /// Which backend opens which archive.
     pub backends: ArchiverBackendRules,
+    /// What "open this" means when a file manager says it and does not say more: to show it, or to
+    /// extract it.
+    pub open_policy: OpenDispositionPolicy,
     /// How entries become rows. A platform with an order of names of its own sets
     /// `collation`.
     pub presentation: EntryPresentation,
@@ -75,6 +78,7 @@ impl ArchiverComposition {
             waker,
             jobs,
             backends: ArchiverBackendRules::default(),
+            open_policy: OpenDispositionPolicy::STANDARD,
             presentation: archiver_presentation(),
             tuning: StoreTuning::default(),
             // `RandomState` is seeded from the system's randomness, and is the only
@@ -85,11 +89,14 @@ impl ArchiverComposition {
 
     /// Starts the store on this thread, which is from now on the UI thread.
     pub fn start(self) -> StoreHandle {
-        let Self { platform, waker, jobs, backends, presentation, tuning, instance } = self;
+        let Self { platform, waker, jobs, backends, open_policy, presentation, tuning, instance } = self;
         let inbox = StoreInbox::new(waker);
         let derivations = DerivationWorkers::new(&ARCHIVER, presentation, inbox.clone(), &tuning);
         let executor = ArchiverEffectExecutor::new(jobs, derivations, inbox.clone(), backends);
-        let state = AppState { store: StoreState::new(&ARCHIVER, platform, instance), application: ArchiverApplication::default() };
+        let state = AppState {
+            store: StoreState::new(&ARCHIVER, platform, instance).with_open_disposition_policy(open_policy),
+            application: ArchiverApplication::default(),
+        };
         StoreHandle::new(Store::new(state, Box::new(executor), inbox, tuning))
     }
 }
