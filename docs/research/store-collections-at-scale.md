@@ -250,6 +250,12 @@ What the hosted runners said once it could fail (run 51859507020, an unoptimised
 So there the rule is now that more than half of the like inputs must be over (0026 item 5), and the sessions open one document before the one
 they measure.
 
+**As of 2026-12-26 it has failed there without a cause, once**, which is what 0026 names under "Revisit if" (run 51877919208, macOS job,
+commit b09b14b, which changed no code that the session runs): `Intent::OpenRequested` took 40.9 ms, of which 18.5 in the application,
+and 7.6 ms, of which 0.02. "More than half of those with the same input" is weak where an input comes twice in a session, as this one
+does: the archive is opened at the very start, two times, and both were held up. An input that comes some hundred times is
+judged well by it. What a remedy would be is not decided here (a fewest number of like inputs; or opening more often).
+
 ## Many documents open at once
 
 As of 2026-12-25, the same machine. Since 0025 every input restates the observables of every open document.
