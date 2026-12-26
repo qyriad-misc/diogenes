@@ -20,7 +20,7 @@ use diogenes_store::testing::{
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
-    OperationRefusalReason, PendingOutcome, PromptAnswer, RequestOrigin, SelectionEdit, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState,
+    OperationRefusalReason, PendingOutcome, PromptAnswer, RequestOrigin, SelectionEdit, SnapshotRow, Splice, Store, StoreDiagnostic, StoreHandle, StoreInbox, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState,
     StoreTuning, StoreTurn, StoreView, StoredCellValue, UiThreadWaker,
 };
 
