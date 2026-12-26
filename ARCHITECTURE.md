@@ -1,15 +1,14 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0027 in
+Read `VISION.md` first. This file maps what decisions 0001–0041 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
 [Unresolved conflicts](#unresolved-conflicts).
 
-As of 2026-12-26 milestones M0 and M1 of `docs/roadmap.md` are built: the definition, four plans, the store, listing a zip
-in the app's own process, and a window on GNOME and KDE that shows it (`docs/milestones/m1/README.md`). There is no
-macOS or Windows frontend. Of M2 the worker process is built, and the engine that extracts a zip in it.
-Where a section describes more, it says what is decided, and the roadmap says who builds it.
+As of 2026-12-26 milestones M0 to M2 of `docs/roadmap.md` are built: the definition, four plans, the store, and a window on GNOME and on KDE that lists a zip and extracts from it, in a
+worker process, with progress, questions and refusals where each desktop has them (`docs/milestones/m2/README.md`). There is no macOS or Windows frontend.
+Where a section describes more, it says what is decided, and the roadmap says who builds it. Several rulings of that day are not built yet: see [Decided and not built](#decided-and-not-built).
 
 ## The shape
 
@@ -221,7 +220,7 @@ toolkit (0009 D8). Three of its nine are not written, and it fails and names the
    { seal }` from the pure `choose_backend`, and calls `JobHost::start`. The
    host names the staging directory and writes its journal first
    (0003 D1.3; 0007 D4.3, D5; 0008 §3, §5).
-7. **Worker process.** The host's scheduler lets a few jobs run and queues the rest.
+7. **Worker process.** The host's scheduler lets a few jobs begin and queues the rest (0008 §3; what counts changes with 0034).
    `WorkerProcessJobHost` spawns `diogenes-job` for each and exchanges
    length-prefixed `postcard` frames over its stdin and stdout, after each has said
    which build it is. The first event is `JobEvent::Hosted` (0008 §1.3, §2, §3). If the app
@@ -246,7 +245,7 @@ toolkit (0009 D8). Three of its nine are not written, and it fails and names the
    (0012 C8). A name conflict arrives as `JobEvent::PromptRaised`, becomes
    `PromptQuestion::Job` over two `JobFileFacts` (0012 C5.2), is shown as the
    stock dialog the plan names, and is answered through `Effect::CommandJob`
-   (0008 §3; 0003 D4; 0004 D5.3–D5.4; 0002 D7).
+   (0008 §3; 0003 D4; 0004 D5.3–D5.4; 0002 D7; 0028).
 10. **Commit, and the UI.** Each file leaves staging by a no-replace rename
     according to the `JobCommitUnit`. `JobOutcome::Completed` reaches the
     store as `Message::JobEnded`; `update` applies it, then tells the app with
@@ -340,13 +339,12 @@ An observable is small state that enables, shows or is read by a script. What on
 
 ## Jobs that outlive their windows
 
-Ruled by 0027. The store's share is built (`crates/diogenes-store/src/job_flow/`), and the shells' is not: roadmap M2.I–M and M8. Until
-then KDE's shell does as it did, and cannot put a job's question: it dismisses it. GNOME's puts it.
+Ruled by 0027, and built in the store and on GNOME and KDE. macOS and Windows have it in their plans.
 
 - **Whom a job serves** is declared with its operation (`OperationJobServes`). `TheDocument`: closing the document cancels
   the job, as with a listing. `ThePerson`: it outlives every window, and ends by itself or by being cancelled (0027 item 1).
 - **Closing never asks** because of a job, on any platform (0027 item 2). A job's question outlives the document, and
-  is put in a window without a parent if there is no other.
+  is put in a window without a parent if there is no other. On macOS that is a window of ours and no alert (0039).
 - **The process lives** while `StoreView::jobs_that_outlive_windows` is not empty, and shows them where the plan's
   `without_window` or `without_frame` says. On GNOME that is a notification, or a small window where
   notifications do not last. Conformance C15 sees that there is always a place (0027 items 3, 4).
@@ -359,6 +357,16 @@ then KDE's shell does as it did, and cannot put a job's question: it dismisses i
   (0027 item 6, Deferred 1).
 - **A job that has ended** is forgotten some time later, and never before a sink was shown its end (0026, amendment by M2.G;
   `StoreTuning::ended_jobs_kept`).
+
+## What a person is asked and told
+
+- **A job's question** is state in the store, and a dialog on the screen. *Leaving* it is no answer: it stays open, the job goes on, and the job's row has "Answer…" (`Intent::JobQuestionSetAside`; 0028 items 1, 3).
+  Escape presses the button called "Cancel" if there is one. Which it is, each question's plan says. Stopping a job is a command and never an answer.
+- **A call over several things is answered thing by thing**, once, when all are over (`OperationDeclaration::answers`, `OperationCompletion::ForEach`; 0029). `Refused` means that nothing was done.
+- **A refusal is heard in one place**, `Flow::hear`: by the caller if one waits, by the person if a gesture led to it, and by the log always (`RefusalHearer`; 0030; how the job *began* decides, 0040 item 3). The person gets one alert for each gesture,
+  by the plan's node `refusals`. Nothing in the shipped app refuses a person anything yet.
+- **How a job ended** is a row, a notification or a box, by the plan. That an extraction left something out is told by a number; which, and why, is ruled and not built (0033).
+- **A job that stops** cleans up first, for as long as that takes, and says so where there are rows (0036 section 5; 0041 item 13). What it made it takes back, unless each file goes to its place by itself: those stay.
 
 ## The GNOME realiser
 
@@ -390,6 +398,20 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
   `--filesystem=host`, and the app must be correct without it: the realiser
   reports each document's `DocumentReach` (0010 D7).
 
+## Decided and not built
+
+Each is a package of the roadmap. Until it is done the code does the older thing, and the sections above say that.
+
+| Decision | What it will change | Package |
+|---|---|---|
+| 0037 | a zip is opened from its directory; entries' own headers are compared after the listing is complete; the seal comes in `Listed` | M3.N |
+| 0034 | listings have places of their own; a paused job counts as unfinished and not as at work; "Resume" never waits | M3.L |
+| 0033 | the engine keeps an account of what did not come out as asked; the end says how many, a report says which | M3.M, M3.D–H |
+| 0036, sections 1 to 4 and 6 | a job asks before it makes folders in bulk that nobody listed, or more than there is room for | M3.O, M3.R |
+| 0038 | what holds the KDE binding in check, in place of a size | M3.S |
+| 0035 | a script's selection: names in one list, patterns in another | M4.I |
+| 0039 | the window for a question on macOS | M8.Mac-g, M8.Mac-d |
+
 ## The life of a definition change
 
 1. Edit the definition (`apps/archiver/definition`), a rule table
@@ -403,7 +425,7 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
 3. Otherwise the build fails in `archiver-plans`' build script, naming the
    stale plan and the command to run (0001 D3.5).
 4. `cargo xtask plan --write` resolves all four platforms on this host, runs
-   the conformance properties C1–C14 on each plan, and rewrites
+   the conformance properties C1–C16 on each plan, and rewrites
    `plans/<platform>/plan.rs` and that platform's artifacts (0001 D3.3–D3.6;
    0002 D10.4). A failed property, an override that did not apply or changed
    nothing, or a purity violation fails here (0001 D5.2).
@@ -444,11 +466,11 @@ something other than our own process reads it (0010 D1.2, D6.2, D8).
 | Any host (in CI: Linux, Windows and macOS) | `cargo test` over the default members: pure crates, engine, and the store's scripted 10⁶-entry scale session. What runs inside `update` is optimised there, as its budget wants (0040 item 1). `archiver-core`, a default member by name, runs the same session with `ArchiverApplication` | 0009 D4.6; 0003 D2.5; 0011 D8.4; 0013 |
 | Any host | `cargo xtask check`: all four plans current and conformant; layout; build matrix; platform-source list; KDE vendor and binding checks | 0009 D8 |
 | Any host | The engine without a UI: `diogenes-job --spec-json … --events json-lines`; both hosts against the same transcripts; the per-backend fixture corpus | 0008 §1.3, §2; 0007 D8 |
-| Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump; held against the plan, the picture against the tree, and what the app prints against nothing; Open and Quit are done over the bus, and the exported actions are compared with the plan (0023 item 1). The KDE and GNOME realisers' own tests run there too. A pointer can click and scroll (`tools/headless/pointer.py`), and `verify` does not use it yet. *Later:* the KDE gallery (M3.I); on GNOME, a query answered while the UI thread is blocked (M4.E), and a drag to Files with a slow job (M5.F) | 0009 D1.4, D11.1; 0004 D7; 0010 "Consequences"; `docs/research/linux-dev-environment.md`; `docs/research/plan-against-accessibility.md` |
+| Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump; held against the plan, the picture against the tree, and what the app prints against nothing; Open and Quit are done over the bus, and the exported actions are compared with the plan (0023 item 1). The KDE and GNOME realisers' own tests run there too. A pointer can click (`tools/headless/pointer.py`) and keys can be pressed (`keyboard.py`); a few of `verify`'s runs use them, and the rest go over the bus. *Later:* the KDE gallery (M3.I); on GNOME, a query answered while the UI thread is blocked (M4.E), and a drag to Files with a slow job (M5.F) | 0009 D1.4, D11.1; 0004 D7; 0010 "Consequences"; `docs/research/linux-dev-environment.md`; `docs/research/plan-against-accessibility.md` |
 | Sandbox | Windows tier 1: cross-checked for `x86_64-pc-windows-gnullvm`; classic chrome under Wine. Evidence about our logic, never about Windows | 0005 D10 |
 | Hosted runner | The bare-host suite on Windows and macOS, for each push. The spikes W0–W5 and S1–S3, which have run. *With M8:* Windows tier 2 on `windows-2025-vs2026`: the UI Automation tree against `WINDOWS_PLAN`, screenshots, the scale test | 0005 D10; 0006 D7; `docs/research/hosted-runners.md` |
 | The owner's machines | Windows tier 3; a real Mac; a real Plasma session | 0005 D10; 0006 Deferred 2–4; 0004 Deferred 8 |
-| Not yet anywhere | GNOME under Mutter or inside Flatpak: 0010's runs were under sway | 0010 "What was checked", Deferred 1–2 |
+| Not yet anywhere | GNOME Shell and Mutter, a Plasma session, anything inside Flatpak, a screen reader, the end of a session, a right-to-left language: `docs/milestones/m2/README.md`, "Not checked" | 0010 "What was checked", Deferred 1–2 |
 
 A build-matrix cell is "promised" only when `targets/evidence.toml` records
 that someone ran it; until then it is "expected" (0009 D10). A commit says
@@ -540,8 +562,10 @@ records they change have amendments. 0028 settles what a person can answer to a 
 that was to be done to several things: one answer, thing by thing, when all are over. 0030 settles who hears a refusal that nobody waits for: the
 person who made the gesture, in an alert, which GNOME and KDE show. 0031 settles where "Open Anyway" may end: in a reading of the backend
 that found the dispute, or it is not offered. What the second reader of the store found where the parts of M2 meet is settled by 0040: when the app
-has ended for the store, whose a refusal is after a job, and what a timing gate may assert. What the second reader of what M2 shows on GNOME and KDE found is
-settled by 0041. Two more want a motion: how foreign code
+has ended for the store, whose a refusal is after a job, and what a timing gate may assert. 0032 is the same for the job side: what an archive keeps private, whose date a question shows, when an old file may go. What the second reader of what M2 shows on GNOME and KDE found is
+settled by 0041. 0033 to 0039 settle seven questions that those readers and the packages had referred; the table [Decided and not built](#decided-and-not-built) has them.
+In `docs/decisions/motions/`, 28 to 33 wait for a judge: how somebody outside asks to extract an archive that is not open; what a definition may say without the app's code; what gives way in a narrow window on GNOME; "Cancel" or "Stop",
+on macOS and on Windows; and whether a taken name can be answered by the files' dates. Two more want a motion: how foreign code
 is known before it is loaded (0022 "Referred", 4), and what a build host is (0023).
 
 ## Unresolved conflicts
@@ -643,6 +667,6 @@ The deferred items that most threaten the design, with what settles each.
 19. **What a job without a window can rely on**: whether KDE's logout can be held up, whether a notification from inside
     Flatpak lasts, and how macOS tells a script's quit from a person's (0027 Deferred 1–3). Settled by a real Plasma session, by the first
     Flatpak, and by M8 on the hosted runner.
-20. **Which facts about an archive are known when it is opened.** All of them, as
-    ruled, which costs a compressed tar a full decode in every job (0016 Deferred 1).
-    A candidate for a litigated motion, wanted before M6.A.
+20. **What two writers cost on a disk that seeks**, and a comparison of headers beside an extraction, on such a disk or a share. "Resume" and an answer can bring the first about (0034 Deferred 2; 0037 Deferred 1). Settled
+    by M7.E, on real disks.
+21. **Whether a second reader finds as much in M3** as in M2, where most faults were where two packages meet. Settled by having one.
