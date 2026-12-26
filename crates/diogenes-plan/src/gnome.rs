@@ -1094,14 +1094,18 @@ pub struct GnomeJobEndingWords {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeJobRowPlan {
-    /// The line, when it is known how much there is to do: "{done} of {total}", both amounts
+    /// The line, when it is known how much there is to do, and that is not nothing: "{done} of {total}", both amounts
     /// of bytes as `g_format_size` writes them.
     pub of_a_known_total: PlanLabel,
     /// The line, while it is not known or still grows: "{done}".
     pub of_an_unknown_total: PlanLabel,
-    /// The line, from when the job was told to cancel until it has. The button is insensitive
+    /// The line, from when the job was told to cancel until it says that it has stopped working. The button is insensitive
     /// then.
     pub cancelling: PlanLabel,
+    /// The line, while the job is `CleaningUp`, cancelled or done: it takes back what it has made and nothing came
+    /// of, for minutes if that is much (0036 section 5). There is nothing left to cancel, so the button is as above, and the bar
+    /// is indeterminate: what it showed was how much had been made.
+    pub cleaning_up: PlanLabel,
     /// The button's icon. It has the style class `circular`.
     pub cancel_icon: GnomeIconName,
     /// Its tooltip and accessible name.

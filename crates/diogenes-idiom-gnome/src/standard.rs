@@ -431,6 +431,7 @@ impl GnomeIdiomRules {
                 of_a_known_total: PlanLabel::platform("{done} of {total}"),
                 of_an_unknown_total: PlanLabel::platform("{done}"),
                 cancelling: PlanLabel::platform("Cancelling…"),
+                cleaning_up: PlanLabel::platform("Cleaning up…"),
                 // Files brings a cross of its own. This is the theme's.
                 cancel_icon: GnomeIconName(Cow::Borrowed("process-stop-symbolic")),
                 cancel: PlanLabel::platform("Cancel"),

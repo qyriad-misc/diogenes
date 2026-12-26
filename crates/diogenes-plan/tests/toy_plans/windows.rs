@@ -509,6 +509,7 @@
                 of_a_known_total: words("{done} of {total}"),
                 of_an_unknown_total: words("{done}"),
                 cancelling: words("Cancelling…"),
+                cleaning_up: words("Cleaning up…"),
                 cancel_glyph: WindowsGlyph('\u{E711}'),
                 cancel: words("Cancel"),
                 answer: words("Answer").with_ellipsis(),

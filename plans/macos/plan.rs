@@ -1431,6 +1431,13 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 ellipsis: false,
                 access_key: None,
             },
+            cleaning_up: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Cleaning up…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancel_symbol: MacosSymbolName(Cow::Borrowed("xmark.circle.fill")),
             cancel: PlanLabel {
                 text: PlanLabelText::Platform {

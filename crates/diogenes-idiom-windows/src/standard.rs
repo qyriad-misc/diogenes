@@ -380,6 +380,7 @@ impl WindowsIdiomRules {
                 of_a_known_total: PlanLabel::platform("{done} of {total}"),
                 of_an_unknown_total: PlanLabel::platform("{done}"),
                 cancelling: PlanLabel::platform("Cancelling…"),
+                cleaning_up: PlanLabel::platform("Cleaning up…"),
                 cancel_glyph: WindowsGlyph('\u{E711}'), // Cancel
                 cancel: PlanLabel::platform("Cancel"),
                 answer: PlanLabel::platform("Answer").with_ellipsis(),

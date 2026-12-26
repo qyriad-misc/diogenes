@@ -1090,6 +1090,13 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 ellipsis: false,
                 access_key: None,
             },
+            cleaning_up: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Cleaning up…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancel_icon: GnomeIconName(Cow::Borrowed("process-stop-symbolic")),
             cancel: PlanLabel {
                 text: PlanLabelText::Platform {

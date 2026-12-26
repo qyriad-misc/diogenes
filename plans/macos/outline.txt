@@ -109,7 +109,7 @@ jobs:
   - operation: extract, activity: “Extracting”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
 
 job_presentation: one: “{activity} “{archive}””, waiting: “Waiting for an answer”, ended: { completed: “{activity} “{archive}” Has Finished”, left_out_one: “One item was left out.”, left_out_many: “{count} items were left out.”, cancelled: “{activity} “{archive}” Was Cancelled”, failed: “{activity} “{archive}” Has Failed” }  [macos.job.says-what-and-of-what]
-  row: of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, cancelling: “Cancelling…”, cancel_symbol: xmark.circle.fill, cancel: “Cancel”, answer: “Answer…”  [macos.job.row]
+  row: of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, cancelling: “Cancelling…”, cleaning_up: “Cleaning up…”, cancel_symbol: xmark.circle.fill, cancel: “Cancel”, answer: “Answer…”  [macos.job.row]
   progress_window: title: “Activity”, width: 400  [macos.job.window-without-close-button]
   notification:  [macos.job.notification-when-it-ends]
 

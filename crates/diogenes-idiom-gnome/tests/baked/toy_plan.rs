@@ -1770,6 +1770,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 ellipsis: false,
                 access_key: None,
             },
+            cleaning_up: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Cleaning up…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancel_icon: diogenes_plan::gnome::GnomeIconName(
                 alloc::borrow::Cow::Borrowed("process-stop-symbolic"),
             ),

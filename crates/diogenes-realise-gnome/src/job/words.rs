@@ -2,7 +2,7 @@
 
 use diogenes_plan::PlanLabel;
 use diogenes_plan::gnome::{GnomeJobPlan, GnomeJobSurface, GnomePlan};
-use diogenes_store::job::{JobControl, JobProgressSnapshot, JobTotal};
+use diogenes_store::job::{JobControl, JobProgressSnapshot, JobState, JobTotal};
 use diogenes_store::{CellValue, StoreJobEnding, StoreJobState, legible_text};
 use gtk::glib;
 
@@ -25,6 +25,15 @@ pub(super) struct GnomeJobEnded {
     /// What there is to tell besides. `None` of a plain success, and of a cancelled job that
     /// left nothing.
     pub(super) more: Option<String>,
+}
+
+/// Why a job that has not ended can no longer be cancelled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum GnomeJobStopping {
+    /// It has been.
+    Cancelling,
+    /// It takes back what it has made, after it was cancelled or done.
+    CleaningUp,
 }
 
 impl GnomeJobWords {
@@ -71,12 +80,23 @@ impl GnomeJobWords {
         Some(GnomeJobEnded { sentence: self.of(sentence, job), more })
     }
 
+    /// `None`: it is at work, or waits.
+    pub(super) fn stopping(job: &StoreJobState) -> Option<GnomeJobStopping> {
+        match (&job.state, job.control_pending) {
+            (JobState::CleaningUp, _) => Some(GnomeJobStopping::CleaningUp),
+            (JobState::Cancelling, _) | (_, Some(JobControl::Cancel)) => Some(GnomeJobStopping::Cancelling),
+            _ => None,
+        }
+    }
+
     /// The line of a job that runs: what it waits for, or how far it is. `None` before it has said
     /// anything.
     pub(super) fn line(&self, job: &StoreJobState, is_waiting: bool) -> Option<String> {
         let presentation = &self.plan.job_presentation;
-        if job.control_pending == Some(JobControl::Cancel) {
-            return Some(self.wording.plain(&presentation.row.cancelling));
+        match Self::stopping(job) {
+            Some(GnomeJobStopping::Cancelling) => return Some(self.wording.plain(&presentation.row.cancelling)),
+            Some(GnomeJobStopping::CleaningUp) => return Some(self.wording.plain(&presentation.row.cleaning_up)),
+            None => {}
         }
         if is_waiting {
             return Some(self.wording.plain(&presentation.waiting));
@@ -84,6 +104,8 @@ impl GnomeJobWords {
         let JobProgressSnapshot { bytes, .. } = job.progress.as_ref()?;
         let size = |bytes| glib::format_size(bytes).to_string();
         Some(match bytes.total {
+            // Of empty files alone. "0 bytes of 0 bytes" tells nobody anything, and the bar goes by their number.
+            JobTotal::Known(0) => return None,
             JobTotal::Known(total) => fill(&self.wording.plain(&presentation.row.of_a_known_total), &[("done", &size(bytes.done)), ("total", &size(total))]),
             JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&self.wording.plain(&presentation.row.of_an_unknown_total), &[("done", &size(bytes.done))]),
         })
@@ -108,7 +130,7 @@ pub(crate) fn count(of: u64) -> String {
 #[cfg(test)]
 mod tests {
     use diogenes_store::DocumentLocation;
-    use diogenes_store::job::{JobAmount, JobFailure, JobId, JobState};
+    use diogenes_store::job::{JobAmount, JobFailure, JobId};
 
     use super::*;
     use crate::toy_plans;
@@ -163,8 +185,12 @@ mod tests {
         assert!(line.contains("1.0\u{a0}kB") && line.contains("2.0\u{a0}kB"), "{line}");
         let growing = WORDS.line(&StoreJobState { progress: bytes(JobTotal::AtLeast(2000)), ..job("a.zip") }, false).unwrap();
         assert!(growing.contains("1.0\u{a0}kB") && !growing.contains("2.0"), "{growing}");
+        assert_eq!(WORDS.line(&StoreJobState { progress: bytes(JobTotal::Known(0)), ..job("a.zip") }, false), None);
         assert_eq!(WORDS.line(&known, true), Some(WORDS.wording.plain(&presentation.waiting)));
-        let cancelling = StoreJobState { control_pending: Some(JobControl::Cancel), ..known };
-        assert_eq!(WORDS.line(&cancelling, true), Some(WORDS.wording.plain(&presentation.row.cancelling)));
+        let cancelling = Some(WORDS.wording.plain(&presentation.row.cancelling));
+        assert_eq!(WORDS.line(&StoreJobState { control_pending: Some(JobControl::Cancel), ..known.clone() }, true), cancelling);
+        // Confirmed, nothing is pending any more, and it still has not ended.
+        assert_eq!(WORDS.line(&StoreJobState { state: JobState::Cancelling, ..known.clone() }, true), cancelling);
+        assert_eq!(WORDS.line(&StoreJobState { state: JobState::CleaningUp, ..known }, false), Some(WORDS.wording.plain(&presentation.row.cleaning_up)));
     }
 }

@@ -1635,6 +1635,13 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 ellipsis: false,
                 access_key: None,
             },
+            cleaning_up: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Cleaning up…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancel_glyph: diogenes_plan::windows::WindowsGlyph('\u{e711}'),
             cancel: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {

@@ -2141,6 +2141,13 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 ellipsis: false,
                 access_key: None,
             },
+            cleaning_up: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Cleaning up…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancel_symbol: diogenes_plan::macos::MacosSymbolName(
                 alloc::borrow::Cow::Borrowed("xmark.circle.fill"),
             ),

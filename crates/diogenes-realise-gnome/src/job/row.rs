@@ -8,6 +8,7 @@ use diogenes_store::{Intent, StoreHandle, StoreJobState, StoreView};
 use gtk::pango;
 use gtk::prelude::*;
 
+use super::words::GnomeJobStopping;
 use super::{GnomeJobWords, ShownJob};
 
 /// The space between and around rows. The plan says that there is a row and not what
@@ -146,9 +147,11 @@ impl GnomeJobRow {
         for button in [&self.answer, &self.cancel] {
             button.update_property(&[gtk::accessible::Property::Description(&name)]);
         }
-        self.cancel.set_sensitive(job.control_pending != Some(JobControl::Cancel));
+        let stopping = GnomeJobWords::stopping(job);
+        self.cancel.set_sensitive(stopping.is_none());
 
-        match job.progress.as_ref().and_then(|progress| fraction(progress.bytes).or_else(|| fraction(progress.entries))) {
+        let progress = job.progress.as_ref().filter(|_| stopping != Some(GnomeJobStopping::CleaningUp));
+        match progress.and_then(|progress| fraction(progress.bytes).or_else(|| fraction(progress.entries))) {
             Some(fraction) => self.progress.set_fraction(fraction),
             None => self.progress.pulse(),
         }

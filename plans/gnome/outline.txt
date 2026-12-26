@@ -88,7 +88,7 @@ jobs:
   - operation: extract, activity: “Extracting”, with_window: [JobsPopover], without_window: [Notification, JobsWindow { shown: WhileNotificationsDoNotPersist }]  [gnome.job.popover-else-notification-else-window]
 
 job_presentation: one: “{activity} “{archive}””, several: “{count} Operations in Progress”, waiting: “Waiting for an answer”, ended: { completed: “{activity} “{archive}” Has Finished”, left_out_one: “One item was left out”, left_out_many: “{count} items were left out”, cancelled: “{activity} “{archive}” Was Cancelled”, failed: “{activity} “{archive}” Has Failed” }  [gnome.job.says-what-and-of-what]
-  row: of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, cancelling: “Cancelling…”, cancel_icon: process-stop-symbolic, cancel: “Cancel”, answer: “Answer…”  [gnome.job.row]
+  row: of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, cancelling: “Cancelling…”, cleaning_up: “Cleaning up…”, cancel_icon: process-stop-symbolic, cancel: “Cancel”, answer: “Answer…”  [gnome.job.row]
   notification: waiting_line: “{job}: waiting for an answer”, button: “Show Details”, invokes: ShowOperations  [gnome.job.notification]
   window: title: “Operations”, width: 400  [gnome.job.window-without-close-button]
   inhibit: flags: [Logout, Suspend]  [gnome.job.holds-up-logout]

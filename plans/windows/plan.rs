@@ -869,6 +869,13 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 ellipsis: false,
                 access_key: None,
             },
+            cleaning_up: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Cleaning up…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancel_glyph: WindowsGlyph('\u{e711}'),
             cancel: PlanLabel {
                 text: PlanLabelText::Platform {
