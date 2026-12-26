@@ -32,10 +32,10 @@ M2.F; the rulings are 0032. Everything here was run, unless it says otherwise. W
 | Target | Time | Inputs | Edges covered | Found |
 |---|---|---|---|---|
 | `wire` | 11 min | 50.1 million | 6581 | nothing |
-| `zip` | 11 min | 3.6 million | 2374 | nothing. How much of damaged data comes before it is found damaged depends on how much is read at a time, which the target at first took for a fault |
-| `extract`, whole jobs | 12 min | 168 000 | 5377 | nothing |
+| `zip` | 18 min | 5.3 million | 2374 | nothing. How much of damaged data comes before it is found damaged depends on how much is read at a time, which the target at first took for a fault |
+| `extract`, whole jobs | 19 min | 269 000 | 5377 | nothing |
 
-Short runs. M2.E's 20 minutes on two processes with a like target for zips are in `zip-reading.md`.
+The last seven minutes of `zip` and `extract` were on the code as it stands after all that is told here. Short runs. M2.E's 20 minutes on two processes with a like target for zips are in `zip-reading.md`.
 
 ## What the tests did not notice
 
