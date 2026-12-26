@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use archiver_definition::ArchiverOperation;
 use archiver_definition::ids::{ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES};
 use diogenes_archive_model::ArchiveReadingChoice;
-use diogenes_store::job::{JobCommand, JobConflictPolicy, JobFailureWayPast, JobId, JobPromptRoute, JobWireOsString, JobWirePath};
+use diogenes_store::job::{JobConflictPolicy, JobFailureWayPast, JobId, JobWireOsString, JobWirePath};
 use diogenes_store::{
     ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, ObservableWriter, OpenDisposition,
     OpenResolution, OpenedDocument,
@@ -72,7 +72,7 @@ impl StoreApplication for ArchiverApplication {
                 let refused = call.document.filter(|document| can_be_opened_anyway(scope.view(), *document));
                 let location = refused.and_then(|document| Some((document, scope.view().location(document)?.clone())));
                 location
-                    .map(|(document, location)| OperationOutcome::AwaitsJob(list(document, &location, ArchiveReadingChoice::Preferred, scope)))
+                    .map(|(document, location)| OperationOutcome::AwaitsJob(list(document, &location, ArchiveReadingChoice::Preferred, call.origin, scope)))
                     .ok_or_else(|| not_now(operation, "This archive was not refused for having several contents, so there is nothing to open anyway.".to_owned()))
             }
 
@@ -110,10 +110,10 @@ impl StoreApplication for ArchiverApplication {
                 }
             }
 
-            // Nobody will see the rest of its entries. Whatever else is being done
-            // with the archive goes on: closing a window is not a way to stop an
-            // extraction.
-            StoreNotice::DocumentClosing { document } => stop_listing(document, scope),
+            // The store stops its listing, which only this window wanted, and lets an
+            // extraction go on, which somebody wants all the same: each operation is declared to
+            // serve the one or the other (0027 item 1). Nothing else is kept about a document here.
+            StoreNotice::DocumentClosing { document: _ } => {}
 
             // Only a hint that listing again would be worth it, and nothing asks for
             // that yet. What is shown stays what was listed, and a job on an archive
@@ -181,12 +181,12 @@ fn open(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<Ope
 /// somebody stopped that: whoever opens the same file once more has put it right, or wants to
 /// know whether it still is as it was (0020 item 1), or wants the rest after all (0026 item 3).
 ///
-/// `origin` is what an extracting open takes its questions' route from (0013 C9).
+/// `origin` is what the job takes its questions' route from (0013 C9).
 fn opened(location: &DocumentLocation, origin: OperationOrigin, resolution: OpenResolution, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome {
     let OpenResolution { disposition, document } = resolution;
     match (disposition, document) {
         (OpenDisposition::Browse, OpenedDocument::Created(document)) => match location {
-            DocumentLocation::File(_) => OperationOutcome::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, scope)),
+            DocumentLocation::File(_) => OperationOutcome::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, origin, scope)),
             // Its bytes are inside another archive, and nothing takes them out yet. A
             // window that stayed empty would look like an archive with nothing in it.
             DocumentLocation::Nested { .. } => {
@@ -197,7 +197,7 @@ fn opened(location: &DocumentLocation, origin: OperationOrigin, resolution: Open
         },
         // The store has the platform bring it forward.
         (OpenDisposition::Browse, OpenedDocument::AlreadyOpen(document)) => match scope.view().listing(document) {
-            Some(DocumentListing::Failed { .. } | DocumentListing::Stopped) => OperationOutcome::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, scope)),
+            Some(DocumentListing::Failed { .. } | DocumentListing::Stopped) => OperationOutcome::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, origin, scope)),
             Some(DocumentListing::Underway { .. } | DocumentListing::Complete) | None => OperationOutcome::Completed,
         },
         // The archive it was in has been closed, and the store has recorded that.
@@ -226,18 +226,15 @@ fn opened(location: &DocumentLocation, origin: OperationOrigin, resolution: Open
 }
 
 /// Reads what is in an archive into its document.
-fn list(document: DocumentId, archive: &DocumentLocation, reading: ArchiveReadingChoice, scope: &mut StoreUpdateScope<'_>) -> JobId {
+fn list(document: DocumentId, archive: &DocumentLocation, reading: ArchiveReadingChoice, origin: OperationOrigin, scope: &mut StoreUpdateScope<'_>) -> JobId {
     scope.start_job(JobWork {
         // Every listing is shown as an opening, this one and any later one (0013 C12.3).
         operation: ArchiverOperation::Open.id(),
         document: Some(document),
         archive: archive.clone(),
         kind: JobWorkKind::List { reading },
-        // Whoever asked, the job asks nothing: the store cannot pass a job's
-        // question on before roadmap package M2.G. Then this is `origin`'s route, and
-        // an archive whose very names are encrypted asks for its password instead of
-        // failing for want of one.
-        prompts: JobPromptRoute::Unattended,
+        // An archive whose very names are encrypted asks for its password, if there is anybody to ask.
+        prompts: origin.prompt_route(),
     })
 }
 
@@ -321,14 +318,6 @@ fn can_be_opened_anyway(view: StoreView<'_>, document: DocumentId) -> bool {
     match view.listing(document) {
         Some(DocumentListing::Failed { failure, nothing_listed: true, .. }) => failure.way_past == Some(JobFailureWayPast::OpenPreferredReading),
         _ => false,
-    }
-}
-
-/// The store knows which job it is. Nothing here looks through the jobs for it: there is one for
-/// every archive opened since the app was started, and a gesture can close hundreds.
-fn stop_listing(document: DocumentId, scope: &mut StoreUpdateScope<'_>) {
-    if let Some(DocumentListing::Underway { job }) = scope.view().listing(document) {
-        scope.command_job(job, JobCommand::Cancel);
     }
 }
 

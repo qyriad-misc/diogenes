@@ -96,8 +96,7 @@ fn opening_lists_the_archive_into_its_document() {
         document: Some(document),
         archive: file("/a.zip"),
         kind: JobWorkKind::List { reading: Default::default() },
-        // Until roadmap package M2.G, whoever asks.
-        prompts: JobPromptRoute::Unattended,
+        prompts: JobPromptRoute::Interactive,
     };
     assert_eq!(started(&effects).work, work);
     assert_eq!(bench.diagnostics(), Vec::<&StoreDiagnostic>::new(), "the operation is declared to run as a job");
