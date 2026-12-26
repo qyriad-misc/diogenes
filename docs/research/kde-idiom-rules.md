@@ -338,3 +338,20 @@ say" (that fact is not wanted any more: KDE's rule is one for all apps, until an
 "Quit ends every window" in the review.
 
 To falsify: connect to the action named in a newer tag; or open two Okular windows from one, and quit one.
+
+## 2026-12-26: with Extract (M2.J)
+
+As of 2026-12-26. What the definition's `extract` came to, beside what stands above. What was read for it is in `kde.md`, "Extracting on KDE".
+
+```text
+mainToolBar      Open | Extract All… | Extract Here v    <- space ->  hamburger button
+                                       Extract To…
+context menu     Extract Here, Extract To…               in the definition's order; the hamburger menu first, if nothing else shows it
+could not open   [Open…], or if there is a way past: [Open Anyway]
+Extract To, All  QFileDialog for a folder, titled like the command
+a job            Plasma's notifications or KDE's window; and the bottom of its window
+its questions    KIO::RenameDialog, KPasswordDialog, KIO::SkipDialog
+```
+
+What opens an item is still not in the context menu, because the archiver does not name it among the selection's actions; Ark's begins with Preview and Open. It
+can do nothing until M5, and a dead entry at the head of the menu would be no gain. **Whoever builds M5 should name it there**; the rule `kde.context-menu.activation-first` puts it first.

@@ -1289,3 +1289,70 @@ current tab or window", Ctrl+Q "Closes the app, including all its windows"
 
 To falsify: find a HIG page, or a KDE policy on community.kde.org newer than
 2020, that says what Quit ends.
+
+## Extracting on KDE: the button, the folder, the job, its questions
+
+As of 2026-12-26, for roadmap package M2.J. Read, not run, but where it says so: Ark 26.12.0, KIO, KJobWidgets,
+KWidgetsAddons and KConfigWidgets 6.33.0. The rules drawn from it are in `crates/diogenes-idiom-kde/src/standard.rs`.
+
+**One button for one icon.** [high] Ark's toolbar has one action to extract, `extract`
+([ark_part.rc](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc)), and a menu drops from it: "Extract To…",
+then the folders used lately (`Part::updateQuickExtractMenu`,
+[part.cpp](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp)). "Extract All" has the same icon and is in the menu bar alone. Ark
+gives the `QAction` a menu with `setMenu`, and so its entry in the menu *bar* is a submenu too.
+
+`KToolBarPopupAction` does without that. "menu() is null on this action by default and using setMenu() will effectively turn this action into
+a regular action with a submenu"
+([ktoolbarpopupaction.h](https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/ktoolbarpopupaction.h)): its `popupMenu()` is on the button
+only, and its default mode, `MenuButtonPopup`, is a button with an arrow beside it. No `.rc` can write such a menu.
+
+Our three share an icon by the definition. The rule: what would be on the toolbar as an icon alone, and whose icon another button in the
+same section has with its text, drops down from that one. So "Extract Here" has "Extract To…" under its arrow, and "Extract All…", which acts on
+something else, keeps a button with words.
+
+**The folder dialog.** [high] Ark's is its own: a `KFileWidget` in a `QDialog` with its options beside it, titled "Extract", its button
+"Extract" ([extractiondialog.cpp](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/extractiondialog.cpp)). We have no options yet and
+use `QFileDialog`, titled "Extract To" or "Extract All". **A gap:** its button has KDE's word for choosing a folder. `QFileDialog::setLabelText` could change
+that, but there is nothing to write: the definition has "Extract All", "Extract Here" and "Extract To", and no bare "Extract". What is
+wanted is a word for the verb by itself, on the action or the operation, and then a field for it in `KdeFileDialogPlan`. When M3 adds
+options, the dialog is `FileWidgetWithOptions`, which has the same gap.
+
+**A job.** [high] Ark registers each job with two trackers, `KIO::getJobTracker()` and its own strip in the status bar (`Part::registerJob`). It
+describes it with a title and two labelled values, "Archive" and "Destination"
+([jobs.cpp](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/jobs.cpp), line 558). `KDynamicJobTracker::registerJob` decides *for each job as it is registered*
+whether Plasma's job view or `KWidgetJobTracker`'s window shows it
+([source](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/kdynamicjobtracker.cpp)). Both wait 500 ms before
+they show anything. The job's property `immediateProgressReporting` ends that wait for Plasma's; the window's has no such way out.
+
+**How it ended.** [high] `KWidgetJobTracker`'s window closes when the job is done, failed or not, unless the user ticked "keep open" (`ProgressWidget::deref`,
+[source](https://invent.kde.org/frameworks/kjobwidgets/-/blob/v6.33.0/src/kwidgetjobtracker.cpp)). So without Plasma a failure would leave no trace. Ark shows a
+`KMessageBox::error` (`slotExtractionDone`), beside what Plasma says; so does the plan. KDE has no way to say that a job was
+done but for some things, and nothing was found that does. The sentence and the box for that are ours.
+
+### The questions of a job
+
+KIO has a dialog for two of the three, and they fit nearly:
+
+| | The dialog | What fits | What does not |
+|---|---|---|---|
+| a name is taken | [`KIO::RenameDialog`](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/renamedialog.cpp), as Ark's `OverwriteQuery` | Skip, Overwrite, and "Apply to All" for either | **Rename** asks for a name, and `JobConflictChoice` has none to put it in; it has `KeepBoth`, which finds one itself. With "Apply to All" Rename means exactly that (`Result_AutoRename`), and without it not. **"Overwrite older files"** (`Result_OverwriteWhenOlder`) is there whenever two modification times are given |
+| a password | `KPasswordDialog`, as Ark's `PasswordNeededQuery` | the prompt, and `showErrorMessage` after a wrong one | |
+| an entry failed | [`KIO::SkipDialog`](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/skipdialog.cpp) | Retry, Skip, Skip All | it is documented as `\internal`, though exported and with a header; no "Retry All" |
+
+So the plan has the first with `RenameDialog_NoRename`, and gives it no times. **On KDE nobody can keep both** until a job can be told a name.
+
+*Cancel.* All three have it, and both of KIO's have it beside "Skip". There it stops the whole copy: `cancelPressed()` is `done(Result_Cancel)`, and 0 is also what
+`QDialog::reject()` returns, so Escape and Cancel cannot be told apart from outside. The plan has Cancel stop the job in those two, and in the password dialog skip
+what is locked, because there it is the only way to say "I do not know it" (0018 amendment 1).
+
+*What is shown as the source.* The dialog writes the path of `src` over the preview. For a file that is staged, that is its place in the staging folder and not in the
+archive. Ark passes a URL of the KIO worker `ark` for this reason, and then has no size and no date. The plan prefers the facts. M2.M should look at it.
+
+*Trust.* `SkipDialog` and the paths of `RenameDialog` are `Qt::PlainText`. The prompt of `KPasswordDialog` is `Qt::RichText`
+([kpassworddialog.ui](https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kpassworddialog.ui)), and an archive names its entries as it likes: escape what goes in.
+
+**The context menu** of Ark begins with the hamburger menu (`Part::slotShowContextMenu`: `insertIntoMenuBefore`), "only … visible in the menu if both the menu bar and all of
+this QWidgetAction's createdWidgets() are invisible"
+([khamburgermenu.h](https://invent.kde.org/frameworks/kconfigwidgets/-/blob/v6.33.0/src/khamburgermenu.h)). It is the way back for somebody who has hidden both.
+
+To falsify: open an encrypted zip in Ark and press Escape in each dialog; extract twice into one folder; and hide Ark's toolbar and menu bar and right-click.
