@@ -4,14 +4,38 @@ As of 2026-12-26. rustc 1.97.0, Linux 6.18 in a virtual machine with 4 cores (Xe
 and 16 GB, the pipeline of roadmap package M2.B writing into the destination of M2.C, at
 `2ca6081`. All of it verified by experiment unless it says otherwise.
 
-**What these numbers are not.** No real archive was extracted: `rust-zip` could not read contents
-yet (M2.E). The archives are the toy format's, whose "decoding" is a checksum of one byte at a
-time, which is cheaper than inflating. Other agents' builds ran all the while (load average 3 to
-12 on 4 cores), so differences of less than a fifth mean nothing. The table in 0008 §4 is neither
-refuted nor confirmed by this. It has to be measured again with a real decoder, on more kinds of
-disk (roadmap package M7.E; 0008 Deferred 4).
+**What these numbers are not.** They are one virtual disk and one tmpfs. Other agents' builds ran all
+the while (load average 3 to 12 on 4 cores), so differences of less than a fifth mean nothing. The
+table in 0008 §4 has to be measured on more kinds of disk (roadmap package M7.E; 0008 Deferred 4).
 
-## Throughput
+## Two real zips
+
+*Run* at `3530425` (M2.E's reading), with the test added after it: `DIOGENES_MEASURE_ARCHIVE=<zip>
+TMPDIR=<disk> cargo test --release -p diogenes-job-engine --lib throughput_of_the_archive --
+--ignored --nocapture`. Whole jobs, the median of three. Deflated, by Python's `zipfile`, from random
+words: 100 000 files of 4 KiB in 100 folders (257 MB), and 4 files of 256 MiB (499 MB). The archives
+lay on tmpfs.
+
+| | small, to ext4 | small, to tmpfs | large, to tmpfs, by the lane | large, to tmpfs, no lane |
+|---|---|---|---|---|
+| fan-out, 1 worker | 5.28 s | 4.10 s | 3.24 s | 3.77 s |
+| 2 workers | 4.42 s | 2.60 s | 3.02 s | 1.71 s |
+| 4 workers | 4.66 s | 2.92 s | 2.98 s | 2.28 s |
+| 8 workers | 2.76 s | 3.04 s | 3.58 s | 3.09 s |
+| in order, 1 writer | 3.88 s | 4.59 s | 3.87 s | |
+| in order, 4 writers | 4.51 s | 5.32 s | 4.04 s | |
+
+- **Fan-out helps with small files, by a factor of 1.2 to 1.9**, and two workers have most of it. The
+  other cores were busy with other things.
+- **"One lane at a time per job" (0008 §4) costs nearly half**: large entries, two at once and without
+  the lane, take 1.71 s against 3.02 s. The lane by itself gains a seventh over one thread that does
+  both. On a disk that seeks one at a time is right.
+- **Four writers behind one decoder are no faster than one.**
+
+What follows was measured before a zip could be read, with the toy format, whose "decoding" is a
+checksum of one byte at a time and cheaper than inflating.
+
+## Throughput with the toy format
 
 *Run:* `TMPDIR=<disk> cargo test --release -p diogenes-job-engine --lib throughput -- --ignored
 --nocapture --test-threads=1`. Whole jobs, from opening the archive to the removal of the staging
@@ -33,8 +57,7 @@ directory. The median of three; page cache warm, nothing synced.
 - **On ext4 fan-out does not help here at all.** On tmpfs four workers are 1.6 times as fast as one.
   The last two rows say why it is not more: the file system itself gains nothing from more threads.
   Making and renaming files is a queue in the kernel, and what several threads can share is the
-  rest. With a decoder that has work to do the rest is larger; by how much is what M2.E's backend
-  will show. Two earlier runs with the tests' stand-in for the destination, which makes files by
+  rest. With a decoder that has work to do the rest is larger (above). Two earlier runs with the tests' stand-in for the destination, which makes files by
   path, had four workers 1.2 to 1.3 times as fast as one on ext4.
 - **What a plan takes on this machine** is 2 workers, because the disk does not say whether it seeks.
 - **Writers behind one decoder** gained a fifth on tmpfs and lost on ext4. Handing a small entry to
@@ -84,20 +107,24 @@ the process then exits with status 0 although that thread never comes back
 (`the_process_can_exit_with_a_thread_that_is_stuck` runs itself again to see it). On macOS the same tests run
 on the hosted runner, if there is one.
 
-*Windows, from the documentation, not run*: the likenesses of a full FIFO are a write to a named pipe
+*Windows, from the documentation unless it says that it was run*: the likenesses of a full FIFO are a write to a named pipe
 whose buffer is full, which "will block until the data is read"
 (<https://learn.microsoft.com/en-us/windows/win32/devnotes/nt-create-named-pipe-file>), and any call
 on a network path whose server has gone.
 
 - Every call the engine marks is covered by what the ladder is made of, whatever it waits for: rung 3
   does not need the system's help. That much is the same code as on Linux.
-- Rung 2, `CancelSynchronousIo`, is type-checked for `x86_64-pc-windows-msvc` and has never run. "There
+- Rung 2, `CancelSynchronousIo`, **works on the hosted runner** (`windows-latest`, 2026-12-26, run
+  51887154817): a job that writes into an anonymous pipe that is full gets its thread back at half the
+  grace period, abandons nothing and leaves nothing
+  (`a_write_that_is_stuck_is_interrupted_or_given_up_on`). On a network path it has not been tried. "There
   is no guarantee that underlying drivers correctly support cancellation"; SMB 3 does
   (<https://learn.microsoft.com/en-us/windows/win32/fileio/canceling-pending-i-o-operations>,
   <https://learn.microsoft.com/en-us/windows/win32/api/ioapiset/nf-ioapiset-cancelsynchronousio>).
-- **It does not reach a rename.** The same page lists `MoveFileEx` and `ReplaceFile` among the functions
-  that cannot be cancelled. So a commit that is stuck on a dead share is given up on at rung 3, and its
-  thread stays until the call returns or the process ends.
+- **It may not reach a rename.** The same page lists `MoveFileEx` and `ReplaceFile` among the functions
+  that cannot be cancelled. An archive is replaced with the second. A file is committed with
+  `NtSetInformationFile` (0008 A64), of which the page says nothing. So a commit that is stuck on a dead
+  share may be given up on at rung 3 only, and its thread stays until the call returns or the process ends.
 - To falsify any of this: a share on a machine that is unplugged while a job writes to it (0008
   Deferred 2).
 

@@ -874,8 +874,8 @@ Appended by the package that wrote the pipeline. Numbering continues. (gap) and 
 56. **§3, `AwaitingDecision`** (gap): a question is open and for 40 ms no thread has been at work.
 57. **§3, the ladder** (gap) is climbed by a job that *fails*, too, while others of its threads are at work: it ends as `Failed`, with those that did not come
     back in `abandoned`. Only threads that are stuck are named, and none that waits for one of them.
-58. **§3, rung 2** (gap) interrupts only calls that began before the cancel, so that it does not interrupt the cleaning up. It cannot reach `MoveFileExW` and
-    `ReplaceFileW`, which cannot be cancelled: a commit that is stuck goes to rung 3.
+58. **§3, rung 2** (gap) interrupts only calls that began before the cancel, so that it does not interrupt the cleaning up. It cannot reach
+    `ReplaceFileW`, which Microsoft lists as not cancellable, and whether it reaches the rename of item 64 is not known: a commit that is stuck may go to rung 3.
 59. **§5, `StagedRoot`, if the folder's name is taken meanwhile** (gap). The folder gets the next free name, `x (2)`, whatever the policy, and that is said. A folder is never
     replaced, and what is finished is not thrown away.
 60. **§3, `KeepBoth`** (gap) puts the number before the last ending: `report (2).txt`. A file never replaces a folder, nor the other way round, whatever was

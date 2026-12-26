@@ -8,8 +8,8 @@ their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 
 As of 2026-12-26 milestones M0 and M1 of `docs/roadmap.md` are built: the definition, four plans, the store, listing a zip
 in the app's own process, and a window on GNOME and KDE that shows it (`docs/milestones/m1/README.md`). There is no
-macOS or Windows frontend, no worker process, and nothing yet that changes a file. Where a section describes more, it says what is
-decided, and the roadmap says who builds it.
+macOS or Windows frontend. Of M2 the worker process is built, and the engine that extracts a zip in it.
+Where a section describes more, it says what is decided, and the roadmap says who builds it.
 
 ## The shape
 
