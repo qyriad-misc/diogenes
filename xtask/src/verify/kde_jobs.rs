@@ -146,7 +146,6 @@ pub(super) fn compare_jobs(checks: &KdeChecks, staged: &StagedProduct, captures:
         });
     }
     let _ = fs::remove_dir_all(&scratch);
-    super::kde_waits::compare_waits(checks, staged, captures, settle_seconds, report);
 }
 
 /// A job that serves only the document keeps nothing (0027 item 3.5): its window closes, and the app ends.

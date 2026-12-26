@@ -171,7 +171,7 @@ impl RefusalRuns<'_> {
             captures: self.captures.join(scenario),
             settle_seconds: self.settle_seconds,
             worker: Some(self.staged.worker()),
-            instead: Some(ProgramInstead { program: self.program.to_owned(), environment: ("DIOGENES_REFUSES", arranged) }),
+            instead: Some(ProgramInstead { program: self.program.to_owned(), environment: Some(("DIOGENES_REFUSES", arranged)) }),
         };
         match AppSession::start(&request) {
             Ok(mut session) => {

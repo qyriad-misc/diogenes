@@ -106,7 +106,6 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
         report.compared(scenario, "quitting", quit(session, checks));
     });
     let _ = fs::remove_dir_all(&scratch);
-    super::gnome_waits::compare_waits(checks, staged, captures, settle_seconds, report);
 }
 
 /// Selects everything and extracts it from the list's menu; and once more, which needs the list to have the

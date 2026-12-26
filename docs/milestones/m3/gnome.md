@@ -7,8 +7,9 @@ GTK 4.24.1, libadwaita 1.10.0, sway 1.12, a debug build staged by `cargo xtask v
 
 ## Jobs that wait, and an archive beside them (M3.L; 0034)
 
-2026-12-26. Which limit an extraction meets depends on what its disk says of itself (`docs/research/device-facts.md`), and nothing outside the host can answer for the disk. `/tmp` here is on a virtual disk that
-does not say whether it seeks, as the CI runner's is, so one job writes there at a time. `/dev/shm` says that it does not seek, so there four are at work. On a machine whose `/tmp` says that it is fast the first run is NOT CHECKED, with that reason.
+2026-12-26. Which limit an extraction meets depends on what its disk says of itself (`docs/research/device-facts.md`), and that differs between machines: `/tmp` here does not say whether it seeks, and that of a CI runner said on the same day that
+it does not. So where one is to wait for another's disk, `verify` runs an example that takes every disk for one that seeks (`apps/archiver/gnome/examples/seeking_gnome.rs`, `JobHostConfig::believe_fast_devices`). Four at work are the staged app in
+`/dev/shm`, which says everywhere that it does not seek. What was done by hand was the staged app on this machine's disk.
 
 | What | Run | Seen | Capture `gnome-…` |
 |---|---|---|---|

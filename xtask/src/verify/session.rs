@@ -40,8 +40,8 @@ pub struct SessionRequest<'a> {
 #[derive(Debug)]
 pub struct ProgramInstead {
     pub program: PathBuf,
-    /// A variable that tells it how.
-    pub environment: (&'static str, &'static str),
+    /// A variable that tells it how, if it needs to be told.
+    pub environment: Option<(&'static str, &'static str)>,
 }
 
 impl SessionRequest<'_> {
@@ -49,7 +49,7 @@ impl SessionRequest<'_> {
     fn command_line(&self) -> String {
         let arguments: String = self.arguments.iter().map(|argument| format!(" {}", argument.display())).collect();
         let worker = self.worker.iter().map(|worker| format!("DIOGENES_JOB_WORKER={} ", worker.display())).collect::<String>();
-        let environment = self.instead.iter().map(|instead| format!("{}={} ", instead.environment.0, instead.environment.1)).collect::<String>();
+        let environment = self.instead.iter().filter_map(|instead| instead.environment).map(|(name, value)| format!("{name}={value} ")).collect::<String>();
         format!("{environment}{worker}XDG_DATA_DIRS={}:$XDG_DATA_DIRS {}{arguments}", self.staged.root.join("share").display(), self.program().display())
     }
 
@@ -114,7 +114,7 @@ impl AppSession {
             .args(&request.arguments)
             // What is installed is found through the prefix, as on a real system (0004 D1.3).
             .env("XDG_DATA_DIRS", with_staged_data(request.staged))
-            .envs(request.instead.as_ref().map(|instead| instead.environment))
+            .envs(request.instead.as_ref().and_then(|instead| instead.environment))
             // `cargo run` adds its own library directories. The staged app has to start without.
             .env_remove("LD_LIBRARY_PATH")
             .stdin(Stdio::null())

@@ -42,3 +42,7 @@ Printed by the tests ("observed:"), read on 2026-12-26. All three are virtual ma
 | Linux (ubuntu) | said 1, "rotational", of a Hyper-V disk; unknown since that is not believed | no | yes |
 | macOS 26 | no: `Solid State` | no | yes |
 | Windows Server 2025 | no, on an NVMe bus (run 51892095490); in run 51885585070 the disk did not answer, and why is not known | no; of `\\localhost\C$`, yes | yes, on both |
+
+**One runner is not like the next** (2026-12-26, a few hours after the table). On the same image, the engine's test printed `seek_penalty: No` (run 51990409803), and in run 51990409729 the host let two extractions write to the disk of
+the runner's temporary folder at once. What kind of disk that was is not known. So a test that needs either answer has to bring it: by `JobHostConfig::believe_fast_devices`, or by a place whose answer does not
+depend on the machine, such as a tmpfs.

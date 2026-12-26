@@ -5,7 +5,7 @@ Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `
 
 ## Jobs that wait, and an archive beside them (M3.L; 0034)
 
-2026-12-26. `gnome.md` says what a slow job is here and what the disk has to do with it. `tools/headless/job-view-server.py` stands in for Plasma's list of jobs, and its buttons were pressed over the bus.
+2026-12-26. `gnome.md` says what a slow job is here and what the disk has to do with it. In `verify` it is `apps/archiver/kde/examples/seeking_kde.rs`, by hand the staged app. `tools/headless/job-view-server.py` stands in for Plasma's list of jobs, and its buttons were pressed over the bus.
 
 | What | Run | Seen | Capture `kde-…` |
 |---|---|---|---|

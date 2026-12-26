@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::report::{ComparisonOutcome, VerifyReport};
-use super::session::{AppSession, SessionRequest};
+use super::session::{AppSession, ProgramInstead, SessionRequest};
 use super::{BusObject, DesktopChecks, call, compare_printed};
 use crate::stage::{StagedProduct, repository_root};
 
@@ -41,14 +41,32 @@ pub(super) fn with_session(
     files: &[(&str, u64)],
     compare: impl FnOnce(&mut AppSession, &mut VerifyReport),
 ) {
+    with_session_of(None, checks, staged, captures, settle_seconds, report, scenario, folder, files, compare);
+}
+
+/// The same with a program in place of the staged one, whose worker it still uses.
+#[expect(clippy::too_many_arguments, reason = "as above")]
+pub(super) fn with_session_of(
+    instead: Option<&Path>,
+    checks: &dyn DesktopChecks,
+    staged: &StagedProduct,
+    captures: &Path,
+    settle_seconds: u32,
+    report: &mut VerifyReport,
+    scenario: &'static str,
+    folder: &Path,
+    files: &[(&str, u64)],
+    compare: impl FnOnce(&mut AppSession, &mut VerifyReport),
+) {
     let made = if files.is_empty() { make_dead_drive(folder) } else { make_archive(folder, files) };
     let archive = match made {
         Ok(archive) => archive,
         Err(problem) => return report.compared(scenario, "everything", Err(problem)),
     };
-    println!("run: {} {}, with a job", staged.program().display(), archive.display());
+    println!("run: {} {}, with a job", instead.map_or_else(|| staged.program(), Path::to_owned).display(), archive.display());
     let request =
-        SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: vec![archive], captures: captures.join(scenario), settle_seconds, worker: None, instead: None };
+        SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: vec![archive], captures: captures.join(scenario), settle_seconds,
+            worker: instead.map(|_| staged.worker()), instead: instead.map(|program| ProgramInstead { program: program.to_owned(), environment: None }) };
     match AppSession::start(&request) {
         Ok(mut session) => {
             compare(&mut session, report);

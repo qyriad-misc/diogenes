@@ -1,10 +1,9 @@
 //! Runs of the GNOME app with more extractions than may be at work: what the row of one that waits
 //! says, and that an archive opens beside them all the same (0034).
 //!
-//! Which limit the app meets is a matter of the disk. One that does not say whether it seeks has one
-//! writer at a time, as most virtual disks here do; `/dev/shm` says that it does not seek, and takes as many as may be at
-//! work anywhere. The host cannot be told otherwise from outside, so on a machine whose
-//! disk says that it is fast the first run ends in NOT CHECKED.
+//! Which limit the app meets is a matter of the disk, and what a disk says of itself differs from one
+//! machine to the next, and from one CI runner to the next. So where one job is to wait for another's disk, it is an example that takes every disk for one
+//! that seeks. Where four are to be at work it is the staged app, in `/dev/shm`, which says everywhere that it does not.
 
 use std::path::Path;
 use std::time::Duration;
@@ -15,7 +14,7 @@ use diogenes_plan::PlanLabel;
 use super::BusObject;
 use super::gnome::GnomeChecks;
 use super::gnome_jobs::{extract, extract_and_hold, is_shown, show_jobs, words};
-use super::job_runs::{LARGE, SMALL, ask_helper, compare_opens_beside, wait_until, windows, with_session};
+use super::job_runs::{LARGE, SMALL, ask_helper, compare_opens_beside, wait_until, windows, with_session_of};
 use super::report::{ComparisonOutcome, VerifyReport};
 use super::session::AppSession;
 use crate::stage::StagedProduct;
@@ -23,17 +22,17 @@ use crate::stage::StagedProduct;
 /// Those that may be at work at once (`JobHostConfig::other_jobs`).
 const AT_WORK: usize = 4;
 
-pub(super) fn compare_waits(checks: &GnomeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
+pub(super) fn compare_waits(checks: &GnomeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, where_disks_seek: &Path, report: &mut VerifyReport) {
     let queued = &checks.plan().job_presentation.row.queued;
     let runs = [
-        ("job-waits-for-the-disk", std::env::temp_dir(), 1, &queued.same_device),
-        ("job-waits-for-others", "/dev/shm".into(), AT_WORK, &queued.at_once),
+        ("job-waits-for-the-disk", std::env::temp_dir(), Some(where_disks_seek), 1, &queued.same_device),
+        ("job-waits-for-others", "/dev/shm".into(), None, AT_WORK, &queued.at_once),
     ];
-    for (scenario, place, in_front, says) in runs {
+    for (scenario, place, instead, in_front, says) in runs {
         // Of several, all but the first would soon ask about the small one, and be at work for 30 s more only.
         let files = if in_front == 1 { &[LARGE, SMALL][..] } else { &[LARGE] };
         let folder = place.join(format!("diogenes-verify-waits-{}-{scenario}", std::process::id()));
-        with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, files, |session, report| {
+        with_session_of(instead, checks, staged, captures, settle_seconds, report, scenario, &folder, files, |session, report| {
             compare(checks, scenario, &folder, session, in_front, says, report);
         });
     }
@@ -56,11 +55,11 @@ fn compare(checks: &GnomeChecks, scenario: &'static str, folder: &Path, session:
 
     let waits = || -> Result<ComparisonOutcome, String> {
         let shown = show_jobs(checks, session, "waiting")?;
+        let mut differences = if is_shown(&shown, &words(says)) { Vec::new() } else { vec![format!("no row says “{}”", words(says))] };
         let workers = ask_helper(session, &["hold", &folder.to_string_lossy()])?.split_whitespace().count();
-        if workers > in_front {
-            return Err(format!("the disk of {} says that it does not seek, so {workers} extractions write to it at once and none waits", folder.display()));
+        if workers != in_front {
+            differences.push(format!("{in_front} should be at work, and there are {workers} workers"));
         }
-        let differences = if is_shown(&shown, &words(says)) { Vec::new() } else { vec![format!("no row says “{}”", words(says))] };
         Ok(ComparisonOutcome::of(differences, || format!("behind {in_front}, its row says “{}”", words(says))))
     };
     report.compared(scenario, "the row of an extraction that waits", waits());

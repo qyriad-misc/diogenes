@@ -2,7 +2,7 @@
 //! button for that: what is said of one that waits, and that an archive opens beside them all the
 //! same (0034).
 //!
-//! `gnome_waits` says what the disk has to do with it. A session has no Plasma, and
+//! `gnome_waits` says what the disk has to do with it: here it is always the example that takes every one for one that seeks. A session has no Plasma, and
 //! `tools/headless/job-view-server.py` stands in for its list of jobs.
 
 use std::path::Path;
@@ -12,7 +12,7 @@ use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::KdeJobQueuedWords;
 
 use super::BusObject;
-use super::job_runs::{LARGE, SMALL, ask_helper, compare_opens_beside, wait_until, windows, with_session};
+use super::job_runs::{LARGE, SMALL, ask_helper, compare_opens_beside, wait_until, windows, with_session_of};
 use super::kde::KdeChecks;
 use super::kde_jobs::{JobViewEvent, events, extract, label, path_of_the_app, press_in_the_list, start_job_view_server};
 use super::report::{ComparisonOutcome, VerifyReport};
@@ -22,10 +22,10 @@ use crate::stage::StagedProduct;
 /// Those that may have begun and not ended (`JobHostConfig::other_jobs`).
 const UNFINISHED: u32 = 8;
 
-pub(super) fn compare_waits(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
+pub(super) fn compare_waits(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, where_disks_seek: &Path, report: &mut VerifyReport) {
     for (scenario, compare) in [("job-waits-for-the-disk", compare_disk as fn(&JobsRun<'_>, &mut VerifyReport)), ("jobs-paused", compare_paused)] {
         let folder = std::env::temp_dir().join(format!("diogenes-verify-waits-{}-{scenario}", std::process::id()));
-        with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &[LARGE, SMALL], |session, report| {
+        with_session_of(Some(where_disks_seek), checks, staged, captures, settle_seconds, report, scenario, &folder, &[LARGE, SMALL], |session, report| {
             let run = JobsRun { checks, scenario, folder: &folder, session };
             match start_job_view_server(session, &session.capture(LOG)) {
                 Ok(()) => compare(&run, report),
@@ -113,7 +113,7 @@ fn compare_disk(run: &JobsRun<'_>, report: &mut VerifyReport) {
     };
     let waits = run.hold().and_then(|workers| match workers.len() {
         1 => run.compare_waiting(2, &run.words().same_device, "waiting"),
-        many => Err(format!("the disk of {} says that it does not seek, so {many} extractions write to it at once and none waits", run.folder.display())),
+        many => Ok(ComparisonOutcome::Differs(vec![format!("one should be at work, and there are {many} workers")])),
     });
     report.compared(run.scenario, "an extraction that waits", waits);
 

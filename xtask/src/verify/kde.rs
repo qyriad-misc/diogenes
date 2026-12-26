@@ -438,6 +438,14 @@ impl DesktopChecks for KdeChecks {
         ("archiver-kde", "refusing_kde")
     }
 
+    fn example_where_disks_seek(&self) -> (&'static str, &'static str) {
+        ("archiver-kde", "seeking_kde")
+    }
+
+    fn compare_waits(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, where_disks_seek: &Path, report: &mut VerifyReport) {
+        super::kde_waits::compare_waits(self, staged, captures, settle_seconds, where_disks_seek, report);
+    }
+
     fn extract_selection_here(&self, session: &AppSession) -> Result<(), String> {
         super::kde_jobs::extract(self, session)
     }

@@ -120,6 +120,14 @@ trait DesktopChecks: std::fmt::Debug {
     /// The example that puts this desktop's app together so that it refuses things: its package, and its name.
     fn example_that_refuses(&self) -> (&'static str, &'static str);
 
+    /// The example that puts this desktop's app together so that one job at a time writes to a disk, whatever the
+    /// disk says: its package, and its name.
+    fn example_where_disks_seek(&self) -> (&'static str, &'static str);
+
+    /// Starts the app with more jobs than may be at work, and holds against the plan what is said of those
+    /// that wait. `where_disks_seek` is that example.
+    fn compare_waits(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, where_disks_seek: &Path, report: &mut VerifyReport);
+
     /// Selects everything in the list, and activates the plan's action that extracts it beside the archive.
     fn extract_selection_here(&self, session: &AppSession) -> Result<(), String>;
 
@@ -216,6 +224,11 @@ pub fn run(args: VerifyArgs) -> CommandResult {
         Err(failure) => report.compared("refused", "everything", Err(failure.to_string())),
     }
     checks.compare_jobs(&staged, &captures, args.settle_seconds, &mut report);
+    let (package, example) = checks.example_where_disks_seek();
+    match build_example(&staged, &args.stage, package, example) {
+        Ok(program) => checks.compare_waits(&staged, &captures, args.settle_seconds, &program, &mut report),
+        Err(failure) => report.compared("job-waits", "everything", Err(failure.to_string())),
+    }
 
     let said = report.to_string();
     println!("\n{said}\nCaptures: {}", captures.display());
