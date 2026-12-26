@@ -4,10 +4,11 @@ mod common;
 
 use std::sync::Mutex;
 
+use diogenes_store::job::{JobControl, JobId};
 use diogenes_store::testing::{COLLECTION, RecordingApplication, SYNTHETIC_APP, SyntheticCollection, rebuilt};
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentId, DocumentLocation, Effect, Intent, NoticeAnswer, ObservableWriter, OperationCall, OperationOutcome,
-    OperationRefusal, ParamValue, RequestAttendance, RequestOrigin, SelectionEdit, SnapshotRow, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StoreState,
+    OperationRefusal, ParamValue, RequestOrigin, SelectionEdit, SnapshotRow, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StoreState,
     StoreUpdateScope, StoreView, update,
 };
 use diogenes_ui_model::{
@@ -299,7 +300,8 @@ fn documents_that_are_forgotten_are_reported_once() {
     let said = |definition: &'static AppDefinition| {
         let store = StoreState::new(definition, common::PLATFORM, common::NONCE);
         let (mut state, mut changed) = (AppState { store, application: ForgetfulApplication::default() }, ChangeSet::new(definition));
-        update(&mut state, StoreInput::Intent(Intent::QuitRequested { attendance: RequestAttendance::Attended }), &mut changed);
+        // An input that does nothing.
+        update(&mut state, StoreInput::Intent(Intent::JobControlRequested { job: JobId(1), control: JobControl::Pause }), &mut changed);
         let before = state.store.diagnostics().count();
         for path in ["/a.zip", "/b.zip"] {
             update(&mut state, StoreInput::Intent(common::open(path, RequestOrigin::FileManager)), &mut changed);

@@ -227,7 +227,8 @@ fn a_control_equal_to_the_pending_one_does_nothing_until_the_job_confirms() {
     assert_eq!(control(&mut bench, job, JobControl::Cancel), [JobCommand::Cancel]);
     assert_eq!(state(&mut bench, JobState::Cancelling), None);
 
-    assert_eq!(control(&mut bench, job, JobControl::Cancel), [JobCommand::Cancel]);
+    let (mut bench, job) = bench_with_job();
+    assert_eq!(control(&mut bench, job, JobControl::Pause), [JobCommand::Pause]);
     bench.message(Message::JobEnded { job, end: JobEnd::NotStarted { error: start_error() } });
     let view = bench.view().job(job).unwrap();
     assert_eq!(view.control_pending, None, "or on the end");
