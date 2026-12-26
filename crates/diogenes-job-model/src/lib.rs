@@ -37,6 +37,7 @@ mod path;
 mod progress;
 mod prompt;
 mod state;
+mod unlisted_folders;
 
 pub use control::{JobCommand, JobControl};
 pub use id::{JobId, JobPromptId};
@@ -48,3 +49,4 @@ pub use prompt::{
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobRefusedName, JobTimestamp, JobTypedName,
 };
 pub use state::{JobPauseOrigin, JobQueueReason, JobState, JobSyscall, JobSyscallSite};
+pub use unlisted_folders::JobUnlistedFolderLimit;

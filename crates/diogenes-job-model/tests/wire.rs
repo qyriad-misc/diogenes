@@ -161,6 +161,7 @@ fn every_type_round_trips() {
     wire.samples(&[JobFailureWayPast::OpenPreferredReading]);
     wire.samples(&[JobConflictPolicy::Ask, JobConflictPolicy::Skip, JobConflictPolicy::Overwrite, JobConflictPolicy::KeepBoth]);
     wire.samples(&[JobPromptRoute::Interactive, JobPromptRoute::Unattended]);
+    wire.samples(&[JobUnlistedFolderLimit::AtMost { always: 0, for_each_entry: u64::MAX }, JobUnlistedFolderLimit::Unlimited]);
 
     wire.assert_complete(env!("CARGO_MANIFEST_DIR"));
 }
