@@ -11,12 +11,12 @@ use archiver_definition::ids::{
 };
 use diogenes_job_host::JobHost;
 use diogenes_store::{
-    AppState, DerivationWorkers, EntryArrangement, EntryFact, EntryPresentation, NoFactSource, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DerivationWorkers, EntryArrangement, EntryFact, EntryPresentation, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
     UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
 
-use crate::{ArchiverApplication, ArchiverBackendRules, ArchiverEffectExecutor, LocalWallClock};
+use crate::{ArchiverApplication, ArchiverBackendRules, ArchiverEffectExecutor, ArchiverFactSource, LocalWallClock};
 
 /// Everything the running archiver is made of that a platform's program supplies or
 /// may want otherwise. It names no toolkit: what a platform has to give is a
@@ -102,8 +102,7 @@ impl ArchiverComposition {
     pub fn start(self) -> StoreHandle {
         let Self { platform, waker, jobs, settings, backends, open_policy, presentation, tuning, instance } = self;
         let inbox = StoreInbox::new(waker);
-        // The sheets are declared and nothing is known of any: `ArchiverFactSource` comes next.
-        let derivations = DerivationWorkers::new(&ARCHIVER, presentation, Arc::new(NoFactSource), inbox.clone(), &tuning);
+        let derivations = DerivationWorkers::new(&ARCHIVER, presentation, Arc::new(ArchiverFactSource::default()), inbox.clone(), &tuning);
         let executor = ArchiverEffectExecutor::new(jobs, derivations, inbox.clone(), backends);
         let state = AppState {
             store: match open_policy {
