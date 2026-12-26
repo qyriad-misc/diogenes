@@ -840,3 +840,10 @@ Appended by the package that wrote the worker's closure check. "(gap)": the text
 18. **D7.4, "the worker may not load a GUI library"** (gap), how far that is followed. On Linux through every library, on Windows through the program and the DLLs beside
     it, on macOS through the program alone: what the system's own libraries load there is in no file that can be read on any host. On Windows `shell32.dll` and `ole32.dll` are
     allowed, although each loads `user32.dll` for itself, since they are also the way to services that are no window.
+
+### 2026-12-26: by 0032
+
+Appended after 0032 (gaps of the job side) was decided. Numbering continues.
+
+19. **Item 18** is confirmed. `stage` and the closure check have one list of what the worker may not load on Linux (0032 item 21).
+20. **D12.2.** `tools/fuzz` compiles C++. It is no part of the workspace or of any product (0032 item 18).

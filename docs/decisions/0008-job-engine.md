@@ -915,3 +915,17 @@ Appended by the package that holds the two hosts to being the same (`crates/diog
     amounts. Where one batch of entries ends is a matter of 50 ms. A job with several threads says what it has to say about single entries in the order in which they
     are done, and how much a job says before it notices that it was paused from the start is a race: both differ between two runs under one host, too. A job of one
     thread says everything in one order. All else is the same, `Queued` and every state among it, and so are the files that are left, with their modes.
+
+### 2026-12-26: by 0032
+
+Appended after 0032 (gaps of the job side) was decided. Numbering continues.
+
+74. **Items 34, 42, 46, 53 and 64** are confirmed. **Item 43** has ended: the host asks the engine's probe what a disk is like, and several jobs write at once to one that
+    does not seek, as §3 has it.
+75. **§2, `diogenes-job-host`: "engine only for `InProcessJobHost`"** is widened by two functions, `device_facts` and `remove_staged` (0032 items 6, 20).
+76. **§4, modes.** Nothing is made that is open to more people than its entry says, from the moment it is there (0032 item 19). Everything else about modes is M6.G's.
+77. **§3 and §5, "Overwrite" where one rename out of staging cannot do it** (items 61 and 66): the new file is written beside the old one, as `.diogenes-replacing-<number>`, and then renamed over it (0032 item 28).
+78. **§5, "Not promised"** also has what a document portal calls an unfinished file on the host (0032 item 14).
+79. **Item 39, commands given to a job while it waited,** hold from its first step (0032 item 24). With item 73: how much a job says before it notices that it was paused from the start is no race any more.
+80. **A job that fails** ends when its threads have, or `cancel_grace` after, as one that is cancelled does; also if it was the first stage that failed (item 57).
+81. **§3, "at most 4 jobs run at once",** and what a listing and a paused job have to do with it: referred to litigation (0032 "Referred", 1).

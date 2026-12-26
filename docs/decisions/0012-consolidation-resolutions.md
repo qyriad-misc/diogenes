@@ -673,3 +673,10 @@ Appended after 0016 (gaps in the archive traits) was decided. Numbering continue
 Appended after 0027 (jobs that outlive their windows) was decided. Nothing above was changed.
 
 13. **C7.** `Intent::QuitRequested` joins the intents that say whether anybody is there: it gains `attendance: RequestAttendance` (0027 item 5).
+
+### 2026-12-26: by 0032
+
+Appended after 0032 (gaps of the job side) was decided. Nothing above was changed.
+
+14. **C5.2 and "For other areas", `incoming`** is what the archive says of the entry, and not what the staged file has: its `modified` is the entry's, or `None`. `path` is the staged file as before
+    (0032 item 27). No realiser converts a time zone, as ruled: the engine does, as the list does.

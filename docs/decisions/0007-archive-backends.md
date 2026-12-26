@@ -901,3 +901,12 @@ Appended by the package that wrote `rust-zip`'s reading. It fills a gap.
 
 53. **D3, `into_sequential`, "in archive order"**, is for a zip the directory's order, which is the listing's, and not that of the data. The reader goes to each
     entry's place, so an entry that is passed over costs nothing.
+
+### 2026-12-26: by 0032
+
+Appended after 0032 (gaps of the job side) was decided. Nothing above was changed.
+
+54. **Items 40 and 41** are confirmed. **Item 47** is a language and not a gap: referred to litigation (0032 "Referred", 5), before scripts can write one.
+55. **Item 44, what no rule changes,** is `DestinationError::NoSuchName`: said, with what can be done, and never asked about (0032 item 1).
+56. **Item 45, folders that differ by case,** merge without a question, and that one of them is spelt otherwise is to be said once for each folder (0032 item 2). Not built: nobody would see it yet.
+57. **Deferred 1, the floor's codecs.** `rust-zip` gains Deflate64 before the Windows app ships (0032 item 15).

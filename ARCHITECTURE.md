@@ -70,8 +70,8 @@ Library crates are `crates/diogenes-*`; this app's crates are
 | `xtask` | build | The only orchestrator; app-specific (0009 D1, D4) |
 
 Also at the root: `targets/` (one TOML per build target, and `evidence.toml`;
-0009 D5, D6.4), `packaging/` (0009 D9; not there before M9), `tools/` (the headless session, and
-a pointer for it), `tests/` (the corpus), `nix/` (the dev shells), `spikes/`, `docs/`.
+0009 D5, D6.4), `packaging/` (0009 D9; not there before M9), `tools/` (the headless session,
+a pointer for it, and fuzz targets), `tests/` (the corpus), `nix/` (the dev shells), `spikes/`, `docs/`.
 
 ```mermaid
 flowchart TD
@@ -89,7 +89,7 @@ flowchart TD
     cands[diogenes-archive-candidates] --> archive & backends & amodel
     jengine[diogenes-job-engine] --> archive & cands & proto & amodel & jmodel
     host[diogenes-job-host] --> proto & jmodel
-    host -. "InProcessJobHost only" .-> jengine
+    host -. "InProcessJobHost, device_facts, remove_staged (0032)" .-> jengine
     worker(["diogenes-job"]) --> jengine & proto
     worker -. "forwards its one feature" .-> cands
   end

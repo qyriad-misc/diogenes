@@ -342,3 +342,13 @@ Appended by the package that wrote `DestinationRoot`. Nothing above was changed.
 - **Item 3.6, `LongPathPrefixed`** is reported by nobody: no path is formed, so none needs the prefix. The variant stays for backends and delegates that work by path.
 - **Item 3.1, `vet`** (gap) refuses pipes as it does devices and sockets, and says `SymlinkEscape` of all it refuses, there being no other word.
 - **Item 3.8.** The engine passes the corpus by whole jobs, on `rust-zip` and on a toy backend that reads in both ways. Until a backend reads a tar, hard links are given to `DestinationRoot` by the test.
+
+### 2026-12-26: by 0032
+
+Appended after 0032 (gaps of the job side) was decided. Nothing above was changed.
+
+- **Item 3, `DestinationSlot::replace`** is confirmed. It is a change and not a gap: 0008 §3 has `Overwrite`.
+- **Item 3, `DestinationError`** gains `NoSuchName { path, error }`; there is `DestinationAccess`, and `create_file_for` takes it (0032 items 1, 19).
+- **Item 3.1.** The staging directory is opened by its name in the folder that is held, too. It had been opened by its path, and could be swapped for a link before that.
+- **Item 3.2.** A disk that is mounted in a folder of the destination is refused on Windows and written to on Unix: right as it is (0032 item 11).
+- **Deferred 1** is referred to litigation with numbers (0032 "Referred", 2).

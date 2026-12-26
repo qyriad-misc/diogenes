@@ -483,3 +483,8 @@ Appended by the package that wrote item 4, in `rust-zip`. 27 and 32 fill in what
     the bound, and does not mean that others may show different files.
 33. **An archive over 4 GiB of Archive Utility's**, whose offsets are cut to 32 bits, was still not to be had. By the code, its entries behind the first 4 GiB, or
     before the last, have no header where the directory says, and fail one by one.
+
+### 2026-12-26: by 0032
+
+34. **Amendment 27** is confirmed: `OwnHeadersDisagree` in the job's `Planned` is item 4's "a diagnostic".
+35. **Amendment 28** is settled: `JobDiagnostic::EntryFailed` has a `diagnosis`, which holds both claims, for the log (0032 item 17).
