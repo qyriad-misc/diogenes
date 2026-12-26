@@ -499,6 +499,22 @@ fn an_impossible_size_does_not_use_up_what_others_may_unpack_to() {
     assert_eq!(read(), Ok(b"data".to_vec()));
 }
 
+/// The compressed data says itself where it ends, and what the archive counts to it beyond
+/// that is not looked at, however much it is.
+#[test]
+fn what_comes_after_the_end_of_compressed_data_is_not_read() {
+    let contents = b"what there is";
+    let packed = [deflated(contents), vec![0xff; 10 << 20]].concat();
+    let archive = zip([local_header(b"f", b""), packed.clone()].concat(), std::iter::once(deflated_record(b"f", 0, contents, packed.len(), 0)));
+    let source = CountingSource { bytes: Arc::new(archive), read: Arc::default(), reads: Arc::default() };
+    let session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap();
+    let mut reader = session.into_sequential().unwrap();
+    let mut read = Vec::new();
+    reader.next_entry(&ArchiveSecrets::NotAsked).unwrap().unwrap().1.read_to_end(&mut read).unwrap();
+    assert_eq!(read, contents);
+    assert!(source.read.load(Ordering::Relaxed) < 1 << 20, "{source:?}", source = source.read);
+}
+
 /// Links whose targets are compressed: 64 KiB of one letter are 80 bytes, and a listing
 /// reports the target.
 #[test]
