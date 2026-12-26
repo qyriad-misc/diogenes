@@ -361,6 +361,18 @@ fn a_script_hears_of_its_own_write_and_not_of_the_next() {
     assert_eq!(kept.count(|said| matches!(said, StoreDiagnostic::SettingNotKept { setting: COPIES, to: None, .. })), 1);
 }
 
+/// Two were changed at once, and one of them again since: they are told of the other.
+#[test]
+fn of_a_write_that_is_overtaken_in_part_the_rest_is_told() {
+    let mut kept = Kept::new();
+    kept.page(vec![folders(true), copies(3)]);
+    kept.page(vec![copies(4)]);
+    kept.fails();
+    assert_eq!(kept.told(), ["“folders-first” is on until you close this app. It could not be saved: the disk is full."]);
+    kept.is_kept();
+    assert_eq!((kept.copies(), kept.told().len()), (4, 1));
+}
+
 #[test]
 fn somebody_else_was_quicker() {
     let mut kept = Kept::new();
@@ -483,6 +495,14 @@ fn a_notice_of_a_lock_greys_what_flips_it() {
     assert!(!kept.bench.view().is_available(ACTION_FOLDERS_FIRST, None));
     kept.feed(StoreInput::Intent(Intent::ActionInvoked { action: ACTION_FOLDERS_FIRST, context: ActionContext::default() }));
     assert!(kept.folders_first() && kept.storage.underway().is_empty());
+
+    // What the person had chosen is still stored, and does not count.
+    let over_their_own = ObservedSetting { stored: StoredSetting::Value(SettingValue::Flag(false)), ..locked(SettingValue::Flag(true)) };
+    kept.changed_outside(FOLDERS, over_their_own.clone());
+    assert!(kept.folders_first());
+    // And counts again once the lock has gone.
+    kept.changed_outside(FOLDERS, ObservedSetting { changeable: SettingChangeable::Yes, ..over_their_own });
+    assert!(!kept.folders_first());
 
     // The lock alone is a change, with the same value.
     kept.changed_outside(COPIES, locked(SettingValue::Number(1)));
@@ -769,6 +789,11 @@ fn a_form_asks_for_what_was_edited_and_for_nothing_else() {
     let row = |setting| form.rows().iter().find(|row| row.setting == setting).unwrap().clone();
     assert_eq!((row(COPIES).default, row(COPIES).can_be_changed), (SettingValue::Number(7), true), "not the declared one");
     assert_eq!((row(FOLDERS).default, row(FOLDERS).can_be_changed), (SettingValue::Flag(true), false), "so that \"Defaults\" does not move it");
+
+    // Also where nothing can be remembered and something else is stored than declared.
+    let nowhere = ObservedSetting { changeable: SettingChangeable::NoStorage { because: "it is read-only".to_owned() }, ..flag(true) };
+    let greyed = SettingsForm::filled_from(Kept::holding([(FOLDERS, nowhere)]).bench.view());
+    assert_eq!((greyed.rows()[0].setting, greyed.rows()[0].default.clone()), (FOLDERS, SettingValue::Flag(true)));
 
     // Somebody else changes a row that nobody has touched here: it is not put back.
     kept.changed_outside(SETTING_NOTE.id(), holds(SettingValue::Text("theirs".to_owned())));
