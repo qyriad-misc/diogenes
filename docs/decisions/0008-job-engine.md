@@ -944,3 +944,13 @@ Appended after 0028 (answers to a job's question) was decided and its engine hal
     A hard link to a link whose own name is being asked about waits for that answer.
 87. **A name with which the entry is not called what the archive calls it** is said by one `DestinationNameChanged`, whoever chose it, when the entry has the name and not before.
 88. **Where nothing is staged, what was decided about one file holds** when all others are skipped afterwards. It did not: an entry that went back to be read again was then skipped with them.
+
+### 2026-12-26: by 0036
+
+Appended after 0036 (how much a small archive may make) was decided and its section 5 built. Items 89 to 92 say what was ruled. How it was built, and what filled a gap, is in 0036's own amendments.
+
+89. **§3, rung 3.** `cancel_grace` is counted from the cancel until the job's threads have stopped. From then on, while the job is `CleaningUp`, it is how long nothing may be heard of it: every call that is begun or
+    comes back starts it anew. There is no other upper bound. With item 80: of a job that failed likewise. The same count decides `Stalled`.
+90. **§3, rung 4.** The host counts `cancel_grace + kill_after` from the last thing it heard of the job while that was `CleaningUp`, and else from the cancel. `JobEnd::Killed::waited` is still the time since the cancel.
+91. **§3, states.** A job that was cancelled says `Cancelling` until its threads have stopped, and then `CleaningUp`, which it never said before. Neither a pause nor an open question hides `CleaningUp`.
+92. **§4, "Directories",** gains: "After a job that ran to its end and left entries out, the empty folders that it made and that no entry stands for go too." `JobProgressSnapshot::removed` counts whatever is taken back.

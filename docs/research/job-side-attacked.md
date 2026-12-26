@@ -64,3 +64,4 @@ what a listed archive is known by; the access of a folder that a stream closes l
 
 A zip of 1.5 MB, 200 empty files each 1900 folders deep, below 200 different names. Extracted by the target `extract` on tmpfs: 380 000 folders in 3.7 s, 72 MB of memory. On ext4 each takes 4 KiB (reckoned, not run: 1.5 GB). Outside
 a zip's own compression, since names are not compressed in it. Nothing bounds this (0032 "Referred", 3).
+Since 0036: a job that is cancelled takes all of them back, and holds 52 MB for them; before, 725 MB, and it left most of them (`commit-and-containment.md`, "Taking folders back"). Nothing asks beforehand yet.

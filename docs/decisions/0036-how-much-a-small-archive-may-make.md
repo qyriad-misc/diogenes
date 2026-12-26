@@ -259,3 +259,25 @@ The strongest objection was a fourth question on four platforms. Room needs that
 - Somebody meets an archive that fills a disk with *listed* things and was not warned.
 - "Extract Anyway" after "Not enough space" usually succeeds.
 - People report a cancel that seems to hang because it removes for minutes. Then the row needs words, or the person a way to leave the rest.
+
+## Amendments
+
+### 2026-12-26: by the building of section 5
+
+Section 5 was built before the rest, as section 7 allows. Each fills a gap; none changes what was ruled.
+
+1. **§5.2, when a snapshot is sent.** Also if calls came back and nothing was removed. In a tree in which other people have put something into every folder `removed` stands still while the worker is at work, and the host would end it.
+   While the job cleans up, one is sent at least every `cancel_grace / 2`, whatever `progress_cadence` says.
+2. **§5.1, a job that is told to stop when it has long been silent** has `cancel_grace` from then. What is counted is a call that is begun, too, and not only a removal that returns: most of the calls of a removal open, list or rename.
+3. **§5.4, a job that commits one new folder as a whole** (`StagedRoot`) has made its folders in staging. Those that no entry stands for are removed there, before the commit, so that they never appear. A cancel in between is heeded.
+4. **§5.4, the destination itself,** if the job had to make it, stays after `Completed` even if nothing is in it. The person named it.
+5. **§5.5, how a way is held** that is deeper than a process may hold open (a path can name 2000 folders, and macOS gives a program 256 descriptors): the last 32 folders, and above them every 32nd. One that was let go of is
+   gone into again, from the next one above it that is held, one name at a time and through no link.
+6. **What others did to the folder meanwhile.** One with something in it stays; so does whatever has the name of one and is no folder, a link among it; and one that was moved is where they want it. The first two are said, in one `GuaranteeDegraded` with the
+   first of them and the number, unless what is in it is the job's own committed file. The same if the system refuses. **What cannot be told is an empty folder that somebody made in the very place of one that they had removed: it goes.** A folder has nothing to
+   know it by: its number is given to the next one at once (ext4), or changes while it is there (FAT).
+7. **`JobStageCounters::removed`** and `JobStageContext::add_removed` carry the count from whoever removes to the snapshot. What is removed from staging is counted with the rest.
+8. **What had to be mended for it.** A job asks on its way down, for each folder, whether to go on: one name can have two thousand made, which took six seconds on NTFS, so the threads of a cancelled job had not stopped within the grace.
+   And on Windows an empty folder's removal took a junction to be one; it is refused now.
+9. **"Deferred", 4, is answered:** taking back 99,939 folders took 18.8 s on the hosted macOS runner, and 7,708 took 8.7 s on the Windows one, so 100,000 would be some two minutes there (reckoned). Debug builds.
+10. **Not built:** `JobProgressSnapshot::folders`, `JobCommitReport::folders`, `JobMakes`, and all of sections 2 to 4 and 6. Test 6 (memory) runs without `Unlimited`, since there is no limit yet, and with a quarter of the folders; the whole of it was run by hand (`docs/research/commit-and-containment.md`, "Taking folders back").

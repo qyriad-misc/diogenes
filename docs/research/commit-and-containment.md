@@ -60,6 +60,28 @@ the archives with links get out.
 30 000 files of 4 KiB, four folders deep, each made in staging and given its name, one thread, release build, ext4 on this machine (run, two runs each): 20 and 21 µs for a file, and 17 for `std::fs` with paths that
 it trusts and folders that are there. Removing the empty staging tree: 6 and 14 ms.
 
+## Taking folders back
+
+As of 2026-12-26 (0036 §5). The zip is 0036's: 200 empty files, each 1900 folders deep, 1,536,422 bytes, 380,000 folders. The worker alone, release build, a fresh ext4 volume in a file with 1.5 million inodes, Linux 6.18, 4 cores with other builds on them. "Before" is commit 80b2003.
+To falsify: `diogenes-job --spec-json` with that zip, `SIGINT` after so many seconds, and `find` afterwards.
+
+| Run | Before | After |
+|---|---|---|
+| cancelled after 12 s | gave up 3.0 s later, 229,796 folders left | 364,564 things taken back in 7.2 s, none left |
+| cancelled after 8 s | 3.0 s, 173,412 left | 238,009 in 3.9 s, none left |
+| 98,852 folders for 52 entries, cancelled after 1 s | 3.0 s, 4,825 and 6,869 left | 0.7 s, none left |
+| to the end | peak memory 725 MB; `Stalled` while it cleaned up | 52 MB; never `Stalled` |
+| 98,852 folders, to the end | 195 MB | 22 MB (debug build) |
+
+- **How long it takes elsewhere** (hosted runners, debug build, run 51935584163, a worker cancelled when nearly all were made): macOS 26, APFS, 380 deep, 99,939 folders in 18.8 s, 0.19 ms each. Windows Server 2025, NTFS, 1901 deep, 7,708 folders in 8.7 s, 1.1 ms each;
+  making them took 3.3 ms each. Linux, tmpfs: 100,754 in 1.5 s.
+- **A disk can be far slower at removing than at making.** On the root disk of the machine this was written on (ext4, `discard`, over 90% full) `mkdir` of 1000 folders took 0.03 s and `rmdir` of them 3.5 s, for `rm -r` and Python as well. Why was not looked into. Within the old three seconds that is 900 folders.
+- **Holding the way down.** One descriptor for each level is more than macOS lets a program have (256) at the 500 levels that its paths allow. With the last 32 and every 32nd above them, 64 descriptors do for a way of 300 folders (`a_way_down_that_is_deeper_than_a_process_may_hold_open_is_taken_back`).
+- **Windows removes no folder that is held** by whoever removes it (error 32), so it is let go of first. Linux and macOS do not mind, so only the Windows runner shows that mistake.
+- **An empty folder and a junction are removed by the same call on Windows**, `FileDispositionInfoEx` on a handle that was opened with `FILE_DIRECTORY_FILE` and `FILE_OPEN_REPARSE_POINT`; `rmdir` elsewhere refuses a link. (Links are removed in just that way by `remove_file`; the runner's test, with a junction in a folder's place, was not run without the look.) The engine looks at what it has opened.
+- **A folder cannot be known again by its number.** `mkdir`, `rmdir`, `mkdir` of one name gave the same number 49 times of 50 on ext4, and never on tmpfs (run). FAT gives a folder a new one each time that it is read in (read: Linux `master`, `fs/fat/inode.c`, `iunique` in `fat_build_inode`).
+  So an empty folder that somebody made in the place of one of the job's is taken for that.
+
 ## Giving a name only if it is free
 
 | System | Call | Where it is missing |
