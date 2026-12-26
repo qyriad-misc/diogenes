@@ -220,6 +220,45 @@ fn a_worker_that_does_not_stop_is_ended_with_all_it_started() {
     assert_eq!(folder.journals(), [""; 0]);
 }
 
+/// Cancelled as soon as it has begun, by a host that waits for a second in all.
+fn cancelled_unruly(how: &str) -> (JobEnd, Duration, Vec<JobEvent>) {
+    let folder = Folder::new();
+    let unruly = example("unruly_worker");
+    folder.link(&unruly, "child");
+    let config = JobHostConfig { kill_after: Duration::from_millis(800), ..folder.config(&folder.link(&unruly, how)) };
+    let (observer, heard) = Listener::new();
+    let handle = WorkerProcessJobHost::with(config).start(unruly_job(&folder), observer);
+    assert!(heard.iter().any(|heard| matches!(heard, Heard::Event(JobEvent::Diagnostic(_)))));
+    let cancelled = Instant::now();
+    handle.cancel();
+    let end = handle.wait();
+    let took = cancelled.elapsed();
+    assert_eq!(folder.journals(), [""; 0]);
+    (end, took, events(&heard))
+}
+
+/// 0036 §5, 2. The host counts from the last thing that it heard of a worker that is cleaning up,
+/// and not from the cancel: else it would end it in the middle of tens of thousands of folders,
+/// of which nobody else knows.
+#[test]
+fn a_worker_that_is_busy_cleaning_up_is_let_finish_and_a_silent_one_is_ended() {
+    let (end, took, _) = cancelled_unruly("takes-long-to-clean-up");
+    assert!(matches!(end, JobEnd::Reported(JobOutcome::Cancelled { .. })), "{end:?}");
+    assert!(took >= Duration::from_millis(2500), "{took:?}");
+
+    let (end, took, told) = cancelled_unruly("falls-silent-while-it-cleans-up");
+    let JobEnd::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left: None } = end else { panic!("{end:?}") };
+    assert!(told.contains(&JobEvent::StateChanged(JobState::CleaningUp)));
+    // A second and a half of removing, and one of silence. All of it is what somebody waited.
+    assert!(waited >= Duration::from_millis(2450) && took >= waited, "{waited:?} of {took:?}");
+    assert!(took < Duration::from_secs(20), "{took:?}");
+
+    // What it says while it does anything else buys it no time.
+    let (end, ..) = cancelled_unruly("has-cleaned-up-before");
+    let JobEnd::Killed { waited, .. } = end else { panic!("{end:?}") };
+    assert!((Duration::from_secs(1)..Duration::from_secs(10)).contains(&waited), "{waited:?}");
+}
+
 #[test]
 fn a_worker_that_talks_nonsense_is_ended_and_it_is_said_why() {
     let folder = Folder::new();

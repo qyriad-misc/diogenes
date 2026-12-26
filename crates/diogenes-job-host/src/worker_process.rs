@@ -28,7 +28,8 @@ use crate::{JobHandle, JobHost, JobHostConfig};
 /// - Its worker goes away without a word: [`JobEnd::WorkerDied`], with its last lines on
 ///   standard error, and this host removes what it staged.
 /// - Its worker was told to stop and did not in time: this host ends it, and all that it
-///   started ([`JobEnd::Killed`]; 0008 §3, rung 4).
+///   started ([`JobEnd::Killed`]; 0008 §3, rung 4). One that says that it is cleaning up has
+///   the time it takes, as long as it is heard of (0036 §5).
 /// - There is no worker, or it is of another build. By default the job then runs in this
 ///   process and says so; see [`JobHostConfig::on_worker_unavailable`].
 ///
@@ -151,11 +152,11 @@ fn supervise(mut worker: RunningWorker, cancel_grace: Duration, mut cancelled: C
             worker.send(&command);
         }
 
-        match (cancelled.running_for(), killed) {
+        match (cancelled.silent_for(), killed) {
             // Rung 4: rung 3 was due at `cancel_grace`.
-            (Some(waited), None) if waited >= cancel_grace + config.kill_after => {
+            (Some(silent_for), None) if silent_for >= cancel_grace + config.kill_after => {
                 worker.kill();
-                killed = Some((Instant::now(), waited));
+                killed = Some((Instant::now(), cancelled.running_for().unwrap_or(silent_for)));
             }
             // Stuck in the kernel, where no signal reaches it.
             (_, Some((at, _))) if at.elapsed() >= config.kill_after => break,
@@ -165,6 +166,7 @@ fn supervise(mut worker: RunningWorker, cancel_grace: Duration, mut cancelled: C
         match worker.said.recv_timeout(TICK) {
             Ok(WorkerSaid::Event(event)) => {
                 told.tell(&event);
+                cancelled.heard(&event);
                 if let JobEvent::Finished(finished) = *event {
                     outcome = Some(finished);
                     break;

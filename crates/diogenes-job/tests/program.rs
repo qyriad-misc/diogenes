@@ -5,6 +5,10 @@
 #[allow(dead_code, unused_imports, reason = "shared with diogenes-job-engine's tests")]
 #[path = "../../diogenes-job-engine/tests/shared/mod.rs"]
 mod shared;
+#[cfg(target_os = "linux")]
+#[allow(dead_code, reason = "shared with everybody who makes a zip")]
+#[path = "../../../tests/corpus/generate/fixtures/zip.rs"]
+mod zip;
 
 use std::io::{Read as _, Write as _};
 use std::path::Path;
@@ -140,6 +144,47 @@ fn a_command_line_that_is_not_understood_is_said_so() {
 
     let output = worker().arg("--help").output().unwrap();
     assert!(output.status.success() && String::from_utf8(output.stdout).unwrap().contains("--spec-json"));
+}
+
+/// 0036 §7, test 6, with a quarter of its folders: 98,852 of them, 1901 deep, for 52 entries. With
+/// a whole path for each that was 195 MB, and is 22 in this build.
+#[cfg(target_os = "linux")]
+#[test]
+fn what_is_remembered_of_a_folder_is_not_its_path() {
+    use diogenes_archive_model::EntrySelection;
+    use diogenes_job_proto::JobKind;
+
+    let entries: Vec<_> = (0..52).map(|number| zip::Entry::file(format!("{number:03}{}/f", "/d".repeat(1900)), "")).collect();
+    let archive = TemporaryFile::holding(&zip::Zip::of(entries).bytes());
+    // In memory if there is such a place: some disks take minutes to remove so many.
+    let beside = [Path::new("/dev/shm"), &std::env::temp_dir()].into_iter().find(|folder| folder.is_dir()).unwrap().to_owned();
+    let destination = beside.join(format!("diogenes-remembered-{}", std::process::id()));
+    std::fs::create_dir(&destination).unwrap();
+    let kind = JobKind::Extract { archive: wire(&archive.0), fingerprint: None, selection: EntrySelection::All, destination: wire(&destination) };
+    let spec = serde_json::to_vec(&JobSpec { kind, ..zip_spec(&archive.0) }).unwrap();
+
+    let mut command = worker();
+    let mut worker = command.args(["--spec-json", "-", "--events", "json-lines"]).spawn().unwrap();
+    worker.stdin.take().unwrap().write_all(&spec).unwrap();
+    let mut output = worker.stdout.take().unwrap();
+    let reading = std::thread::spawn(move || {
+        let mut said = Vec::new();
+        output.read_to_end(&mut said).unwrap();
+        said
+    });
+    // It only grows, and is gone with the process.
+    let mut peak = 0;
+    while worker.try_wait().unwrap().is_none() {
+        let status = std::fs::read_to_string(format!("/proc/{}/status", worker.id())).unwrap_or_default();
+        let now = status.lines().find_map(|line| line.strip_prefix("VmHWM:")).and_then(|size| size.trim().strip_suffix("kB")?.trim().parse::<u64>().ok());
+        peak = now.unwrap_or(peak);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let end = events(&reading.join().unwrap()).pop();
+    let _ = std::process::Command::new("rm").arg("-rf").arg(&destination).status();
+    assert!(matches!(&end, Some(JobEvent::Finished(JobOutcome::Completed { committed, .. })) if committed.entries == 52), "{end:?}");
+    println!("at most {} MB", peak / 1024);
+    assert!((1..60 * 1024).contains(&peak), "{peak} kB");
 }
 
 #[cfg(unix)]

@@ -58,7 +58,8 @@ pub struct JobHostConfig {
     pub stuck_threads_in_process: u32,
 
     /// How long after a cancelled job should have given up on its own threads
-    /// (`JobTuning::cancel_grace`) its process is ended. 2 s (0008 §3, rung 4).
+    /// (`JobTuning::cancel_grace`) its process is ended. 2 s (0008 §3, rung 4). While it is
+    /// cleaning up both are counted from the last thing that was heard of it (0036 §5).
     pub kill_after: Duration,
 
     /// How long a worker may take to say who it is. 10 s, where 2 ms are usual: the first

@@ -14,11 +14,11 @@ use std::fs::File;
 use std::io::{Read as _, Write as _, stdin, stdout};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use diogenes_archive_model::{BackendCandidate, BackendId};
-use diogenes_job_model::JobCommand;
-use diogenes_job_proto::{JobDiagnostic, JobEvent, JobHello, JobKind, JobSpec};
+use diogenes_job_model::{JobAmount, JobCommand, JobProgressSnapshot, JobState, JobTotal};
+use diogenes_job_proto::{JobDiagnostic, JobEvent, JobHello, JobKind, JobOutcome, JobSpec};
 use serde::Serialize;
 use shared::frame::{LONGEST_MESSAGE, encoded, read_message};
 
@@ -50,6 +50,31 @@ fn main() {
         "does-not-stop" => {
             let _job = begin(arguments.nth(1).map(PathBuf::from));
             sleep()
+        }
+        // Well-behaved, and slow: longer at cleaning up than its host would wait for one that
+        // is silent.
+        "takes-long-to-clean-up" => {
+            let _job = begin(arguments.nth(1).map(PathBuf::from));
+            hear_the_cancel();
+            clean_up_for(Duration::from_millis(2500));
+            let nothing = JobOutcome::Cancelled { committed: Default::default(), abandoned: Vec::new(), debris: Vec::new() };
+            say(&JobEvent::Finished(nothing))
+        }
+        "falls-silent-while-it-cleans-up" => {
+            let _job = begin(arguments.nth(1).map(PathBuf::from));
+            hear_the_cancel();
+            clean_up_for(Duration::from_millis(1500));
+            sleep()
+        }
+        // It has said so, and then does something else and is told to stop.
+        "has-cleaned-up-before" => {
+            let _job = begin(arguments.nth(1).map(PathBuf::from));
+            say(&JobEvent::StateChanged(JobState::CleaningUp));
+            say(&JobEvent::StateChanged(JobState::Running));
+            hear_the_cancel();
+            loop {
+                say_what_is_removed(0);
+            }
         }
         // Well-behaved, but for what it has started and lets go on.
         "hears-that-its-app-is-gone" => {
@@ -106,6 +131,29 @@ fn begin(journal: Option<PathBuf>) -> Begun {
     let candidate = BackendCandidate::Backend(BackendId("faulty".to_owned()));
     say(&JobEvent::Diagnostic(JobDiagnostic::BackendAttempting { candidate }));
     Begun { children, _journal: journal }
+}
+
+fn hear_the_cancel() {
+    let mut input = stdin().lock();
+    while read_message::<JobCommand>(&mut input, LONGEST_MESSAGE).unwrap() != Some(JobCommand::Cancel) {}
+    say(&JobEvent::StateChanged(JobState::Cancelling));
+}
+
+fn clean_up_for(time: Duration) {
+    let since = Instant::now();
+    say(&JobEvent::StateChanged(JobState::CleaningUp));
+    let mut removed = 0;
+    while since.elapsed() < time {
+        removed += 1;
+        say_what_is_removed(removed);
+    }
+}
+
+/// As often as a real one does.
+fn say_what_is_removed(removed: u64) {
+    std::thread::sleep(Duration::from_millis(100));
+    let nothing = JobAmount { done: 0, total: JobTotal::Known(0) };
+    say(&JobEvent::Progress(JobProgressSnapshot { bytes: nothing, entries: nothing, current_entry: None, bytes_per_second: None, removed }));
 }
 
 fn say(message: &impl Serialize) {

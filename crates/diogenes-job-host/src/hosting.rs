@@ -340,18 +340,47 @@ pub(crate) fn panic_message(panic: &(dyn Any + Send)) -> String {
     message.unwrap_or("a panic without a message").to_owned()
 }
 
-/// When a job was told to stop, if it was.
+/// When a job was told to stop, if it was, and since when it has been silent.
+///
+/// A job that is stopped has so long to stop. Once it says that it is cleaning up it has as
+/// long as it takes, as long as it is heard of (0036 §5): it may have hundreds of thousands of
+/// folders to take back, and nobody else knows which they are.
 #[derive(Debug, Default)]
-pub(crate) struct CancelClock(Option<Instant>);
+pub(crate) struct CancelClock {
+    told: Option<Instant>,
+    is_cleaning_up: bool,
+    /// While it cleaned up.
+    last_heard: Option<Instant>,
+}
 
 impl CancelClock {
     pub(crate) fn note(&mut self, command: &JobCommand) {
-        if *command == JobCommand::Cancel && self.0.is_none() {
-            self.0 = Some(Instant::now());
+        if *command == JobCommand::Cancel && self.told.is_none() {
+            self.told = Some(Instant::now());
         }
     }
 
+    /// To be called when `event` has been told: how long that took is not the job's silence.
+    pub(crate) fn heard(&mut self, event: &JobEvent) {
+        match event {
+            // It is still at it, and does not get on.
+            JobEvent::StateChanged(JobState::Stalled { .. }) => {}
+            JobEvent::StateChanged(state) => self.is_cleaning_up = *state == JobState::CleaningUp,
+            _ => {}
+        }
+        if self.is_cleaning_up {
+            self.last_heard = Some(Instant::now());
+        }
+    }
+
+    /// Since it was told.
     pub(crate) fn running_for(&self) -> Option<Duration> {
-        self.0.map(|since| since.elapsed())
+        self.told.map(|since| since.elapsed())
+    }
+
+    /// How long it has been doing nothing that anybody knows of, though it was told to stop.
+    pub(crate) fn silent_for(&self) -> Option<Duration> {
+        let last_heard = self.last_heard.filter(|_| self.is_cleaning_up);
+        self.told.map(|told| last_heard.map_or(told, |heard| heard.max(told)).elapsed())
     }
 }
