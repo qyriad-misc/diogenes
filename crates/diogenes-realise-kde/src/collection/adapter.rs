@@ -311,10 +311,14 @@ impl KdeAdapterState {
             }
             CollectionChange::Permuted => {
                 let place = self.place(ui, &shown)?;
+                let is_untouched = self.is_untouched(store, place, &shown);
                 if self.is_slow_for_qt_to_carry(store, to) {
                     self.view.select_only_rows(ui, &self.model, &[])?;
                 }
                 self.model.permute_rows(ui, || self.rows.show(Arc::clone(to)));
+                if is_untouched {
+                    return self.show_the_beginning(ui, to);
+                }
                 // Sorted anew, the row that was at the top means nothing any more; the
                 // one the keyboard is on does.
                 self.return_to(ui, KdeListPlace { top: None, ..place }, to)
@@ -325,6 +329,23 @@ impl KdeAdapterState {
                 self.return_to(ui, place, to)
             }
         }
+    }
+
+    /// Whether nobody has put the keyboard's place anywhere: nothing is selected, and it is at the first row, where Qt
+    /// puts it by itself. To follow that row through a sort would lead to wherever it goes, the far end for one, and hide what
+    /// the person has sorted for. Ark's list stays at its beginning, too (as GNOME's: 0010 amendment 7).
+    fn is_untouched(&self, store: &Store, place: KdeListPlace, shown: &CollectionSnapshot) -> bool {
+        let is_first = place.current.is_none_or(|current| shown.locate(current) == Some((None, SnapshotRow::new(0))));
+        is_first && store.view().collection_selection(self.document, self.declaration.id).is_none_or(|selection| selection.summary.rows == 0)
+    }
+
+    fn show_the_beginning(&self, ui: KdeUiThread, shown: &CollectionSnapshot) -> Result<(), KdeQtObjectGone> {
+        if shown.child_count(None) == 0 {
+            return Ok(());
+        }
+        let first = row_id(Some(shown.child_at(None, SnapshotRow::new(0))));
+        self.view.set_current_row(ui, &self.model, first)?;
+        self.view.scroll_row_to_top(ui, &self.model, first)
     }
 
     /// Qt carries a selection through a sort one row at a time, by making a persistent

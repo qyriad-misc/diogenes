@@ -46,6 +46,7 @@ mod linux {
             ("a large selection goes through a sort, and is not an edit", a_large_selection_goes_through_a_sort),
             ("a header asks the store to sort, and sorts nothing", a_header_asks_the_store_to_sort),
             ("opening a row selects it and invokes the planned action", opening_a_row_selects_it_and_invokes_the_planned_action),
+            ("a list that nobody has touched stays at its beginning", a_list_that_nobody_has_touched_stays_at_its_beginning),
             ("the current row and the place stay with their entries", the_current_row_and_the_place_stay_with_their_entries),
             ("the first column takes what is left until a width is changed", the_first_column_takes_what_is_left),
             ("an adapter made late replays nothing", an_adapter_made_late_replays_nothing),
@@ -288,6 +289,28 @@ mod linux {
         view.set_current_row(ui, model, at_the_root(&stage, 0)).unwrap();
         stage.step(&SyntheticStep::Splice(splice(None, 1, 0, 40)));
         assert_eq!(view.row_at_top(ui).unwrap(), Some(at_the_root(&stage, 0)));
+    }
+
+    /// Who opens an archive and sorts it by size, the largest first, wants to see those.
+    fn a_list_that_nobody_has_touched_stays_at_its_beginning(ui: KdeUiThread) {
+        let stage = stage(ui, 5000);
+        let (view, model) = (stage.adapter.view(), stage.adapter.model());
+        // As Qt has it, once the list has the keyboard.
+        view.set_current_row(ui, model, at_the_root(&stage, 0)).unwrap();
+        for _ in 0..2 {
+            stage.step(&SyntheticStep::Reverse);
+            stage.settle();
+            let first = Some(at_the_root(&stage, 0));
+            assert_eq!((view.row_at_top(ui).unwrap(), view.current_row(ui).unwrap()), (first, first));
+        }
+
+        // A selected row was chosen, also the first.
+        let chosen = at_the_root(&stage, 0);
+        view.select_row(ui, model, chosen, false).unwrap();
+        stage.step(&SyntheticStep::Reverse);
+        stage.settle();
+        assert_eq!(view.current_row(ui).unwrap(), Some(chosen));
+        assert_ne!(view.row_at_top(ui).unwrap(), Some(at_the_root(&stage, 0)));
     }
 
     fn the_first_column_takes_what_is_left(ui: KdeUiThread) {
