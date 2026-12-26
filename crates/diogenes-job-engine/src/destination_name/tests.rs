@@ -512,7 +512,7 @@ fn folding_leaves_a_name_decomposed() {
     let mut folded_ones = 0;
     for character in (char::MIN..=char::MAX).filter(|c| [*c].into_iter().nfd().eq([*c])) {
         assert!(class_of(character) <= class_of('\u{345}'), "{character:?}");
-        let folded: String = same_name::case_folded(character).collect();
+        let folded: String = diogenes_archive_model::case_folded(character).collect();
         if folded.chars().eq([character]) {
             continue;
         }

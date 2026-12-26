@@ -5,6 +5,7 @@
 //! closest rules that can be stated once. They were compared with the tables
 //! themselves, every character: `docs/research/destination-names.md`.
 
+use diogenes_archive_model::case_folded;
 use unicode_normalization::UnicodeNormalization as _;
 
 use super::{DestinationCharacterRules, DestinationNamingRules};
@@ -77,15 +78,6 @@ impl NameDifferencesIgnored {
         };
         form.extend_from_slice(mapped.as_bytes());
     }
-}
-
-/// Unicode's full case folding, out of the mappings the standard library has.
-/// Small, capital, small again reaches it for every character but one: `ı` has
-/// the capital `I`, and is not folded to `i`.
-pub(super) fn case_folded(character: char) -> impl Iterator<Item = char> {
-    let through_capitals = (character != 'ı').then(|| character.to_lowercase().flat_map(char::to_uppercase).flat_map(char::to_lowercase));
-    let as_it_is = (character == 'ı').then_some(character);
-    through_capitals.into_iter().flatten().chain(as_it_is)
 }
 
 /// The capital that Windows' tables have for a character. They pair a capital

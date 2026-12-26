@@ -29,6 +29,7 @@
 mod backend;
 mod delegate;
 mod entry;
+mod entry_name;
 mod entry_path;
 mod format;
 mod identity;
@@ -45,6 +46,7 @@ pub use entry::{
     ArchiveReported, EntryChecksum, EntryEncryption, EntryKind, EntryMetadata, EntrySpecialKind, EntryTimestamp, EntryTimestampPrecision,
     EntryTimestampZone, EntryUnixAttributes,
 };
+pub use entry_name::{case_folded, letter_ignoring_case};
 pub use entry_path::{
     EntryAlternateName, EntryAlternateNameSource, EntryCompanionRole, EntryNameDeclaration, EntryNameDecoding, EntryNameDecodingBasis,
     EntryNameEncoding, EntryNameEncodingGuess, EntryNameUnits, EntryPath, EntryPathHazard, EntryStoredName, classify_entry_companion, decode_entry_name,
