@@ -11,7 +11,7 @@ use diogenes_store::testing::{assert_one_gesture_costs_the_same_for_each_file, r
 
 #[test]
 fn many_archives_cost_the_archiver_no_update_its_budget() {
-    let report = run_many_documents_session(&ARCHIVER, ArchiverApplication::default(), StoreTuning::default(), 100, 200);
+    let report = run_many_documents_session(&ARCHIVER, ArchiverApplication::default, StoreTuning::default(), 100, 200);
     println!("{report:#?}");
     assert_one_gesture_costs_the_same_for_each_file(&ARCHIVER, ArchiverApplication::default);
 }

@@ -19,6 +19,6 @@ use diogenes_store::testing::run_scale_session;
 
 #[test]
 fn a_million_entries_cost_the_archiver_no_update_its_budget() {
-    let report = run_scale_session(&ARCHIVER, ArchiverApplication::default(), StoreTuning::default());
+    let report = run_scale_session(&ARCHIVER, ArchiverApplication::default, StoreTuning::default());
     println!("{report:#?}");
 }

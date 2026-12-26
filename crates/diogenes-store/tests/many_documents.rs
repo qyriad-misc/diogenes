@@ -68,7 +68,7 @@ impl StoreApplication for ManyDocumentsApplication {
 fn a_hundred_documents_cost_no_update_its_budget() {
     a_session_that_should_fail_does();
     for all_change in [true, false] {
-        let application = ManyDocumentsApplication { all_change, derivations: AtomicU64::new(0), waits: Duration::ZERO };
+        let application = || ManyDocumentsApplication { all_change, derivations: AtomicU64::new(0), waits: Duration::ZERO };
         let report = run_many_documents_session(&DEFINITION, application, StoreTuning::default(), DOCUMENTS, INPUTS);
         println!("every value changes: {all_change}. {report:#?}");
         assert_eq!(report.updates, (DOCUMENTS + INPUTS) as u64);
@@ -78,10 +78,10 @@ fn a_hundred_documents_cost_no_update_its_budget() {
 
 /// What every session rests on, and could not do on Windows and macOS until 0026: an application
 /// that waits is found out, by name and with how long. On Linux in every input that waited; elsewhere
-/// because more than half did.
+/// because more than half did, in each of five sessions, since either input is rare here.
 fn a_session_that_should_fail_does() {
     let session = |waits| {
-        let application = ManyDocumentsApplication { all_change: false, derivations: AtomicU64::new(0), waits };
+        let application = || ManyDocumentsApplication { all_change: false, derivations: AtomicU64::new(0), waits };
         run_many_documents_session(&DEFINITION, application, StoreTuning::default(), 3, 3)
     };
     let failed = std::panic::catch_unwind(|| session(Duration::from_millis(3))).expect_err("it waited, and was not found out");

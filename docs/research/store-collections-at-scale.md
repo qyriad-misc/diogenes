@@ -254,7 +254,8 @@ they measure.
 commit b09b14b, which changed no code that the session runs): `Intent::OpenRequested` took 40.9 ms, of which 18.5 in the application,
 and 7.6 ms, of which 0.02. "More than half of those with the same input" is weak where an input comes twice in a session, as this one
 does: the archive is opened at the very start, two times, and both were held up. An input that comes some hundred times is
-judged well by it. What a remedy would be is not decided here (a fewest number of like inputs; or opening more often).
+judged well by it. **Since then** an input that comes less than ten times in a session is over only if it was in each of five sessions
+(0026, the amendment on rare inputs). If a run with that rule fails as well, it is evidence, and this note is to be corrected.
 
 ## Many documents open at once
 

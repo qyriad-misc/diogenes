@@ -277,6 +277,12 @@ pub(crate) struct MeasuredUpdates {
     pub of_each: BTreeMap<&'static str, usize>,
 }
 
+impl MeasuredUpdates {
+    pub fn slowest(&self) -> MeasuredUpdate {
+        self.slowest.unwrap_or_else(|| unreachable!("a session has updates"))
+    }
+}
+
 /// Knows how much of a stretch of time the machine did not let this thread run, though
 /// it was ready to. The store reads no such thing itself: the scale session hands it one.
 #[derive(Debug, Clone, Copy)]

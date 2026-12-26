@@ -3,6 +3,7 @@
     reason = "a test session: it waits for its other thread and reads `/proc` between the updates, and nothing here is called by `update`"
 )]
 
+use std::collections::BTreeSet;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
@@ -91,6 +92,13 @@ pub struct ScaleSessionReport {
 /// does, which is slow every time, and not a wait that comes and goes: hosted macOS runners
 /// take a thread's processor away for up to 50 ms, and nothing tells that from a lock.
 ///
+/// More than half of two is both, which such a runner has held up. So of an input that comes
+/// less than ten times in a session, one session decides nothing: there **the whole session is
+/// run again, up to five times, and it fails if the same input was over in each**. The script is
+/// the same, so what is slow by nature is slow each time, at the same size of document. For this, `application`
+/// makes a new one for each session. Where the system says what it takes away, none of this
+/// applies, and one session decides.
+///
 /// # Who allocates
 ///
 /// The records and the derivations are made on another thread, as job hosts and
@@ -111,56 +119,84 @@ pub struct ScaleSessionReport {
 /// If an `update` is over budget, with every one that was. Also if the application
 /// starts no listing, and if the definition's first collection has a column of a
 /// type that no archive entry can fill (a count).
-pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning) -> ScaleSessionReport {
-    let budget = tuning.update_budget;
-    let mut session = Session::new(definition, application, tuning);
+pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition, application: impl Fn() -> A, tuning: StoreTuning) -> ScaleSessionReport {
+    let clock = clock_of_this_system();
+    let mut bytes = (0, 0);
+    let run = || {
+        let mut session = Session::new(definition, application(), tuning.clone(), clock);
+        session.open_and_list();
+        bytes = session.bytes_per_entry();
+        session.sort_every_way();
+        session.edit_during_a_sort();
+        session.invoke_every_action();
+        session.dispatch(Intent::CloseRequested { documents: vec![session.document] });
+        session.settle();
+        session.store.with(|store| store.measured().clone())
+    };
+    let measured = none_over_budget(tuning.update_budget, &format!("{ENTRIES} entries"), clock.is_some(), run);
 
-    session.open_and_list();
-    let bytes = session.bytes_per_entry();
-    session.sort_every_way();
-    session.edit_during_a_sort();
-    session.invoke_every_action();
-    session.dispatch(Intent::CloseRequested { documents: vec![session.document] });
-    session.settle();
-
-    session.store.with(|store| {
-        let measured = store.measured();
-        let (slowest, excused) = none_over_budget(measured, budget, &format!("{ENTRIES} entries"), session.knows_what_is_taken_away);
-        ScaleSessionReport {
-            slowest: slowest.input,
-            took: slowest.its_own(),
-            taken_away: slowest.taken_away,
-            application: slowest.application,
-            updates: measured.updates,
-            excused,
-            knows_what_is_taken_away: session.knows_what_is_taken_away,
-            table_bytes_per_entry: bytes.0,
-            snapshot_bytes_per_entry: bytes.1,
-        }
-    })
+    let slowest = measured.slowest();
+    ScaleSessionReport {
+        slowest: slowest.input,
+        took: slowest.its_own(),
+        taken_away: slowest.taken_away,
+        application: slowest.application,
+        updates: measured.updates,
+        excused: measured.over_budget.len(),
+        knows_what_is_taken_away: clock.is_some(),
+        table_bytes_per_entry: bytes.0,
+        snapshot_bytes_per_entry: bytes.1,
+    }
 }
 
-/// The slowest, and how many went over the budget by the clock on the wall alone.
+/// Of an input that comes fewer times in a session, that most of them were slow may be chance.
+const FEWEST_TO_JUDGE_BY: usize = 10;
+/// How often it has to be so, then, to be believed.
+const SESSIONS_TO_JUDGE_BY: usize = 5;
+
+/// Runs a session, and again where [`run_scale_session`] says so. The last one, in which
+/// whatever went over the budget did so by the clock on the wall alone.
 ///
 /// # Panics
 ///
 /// If any went over by its own doing, with every one that did.
-fn none_over_budget(measured: &MeasuredUpdates, budget: Duration, with: &str, knows_what_is_taken_away: bool) -> (MeasuredUpdate, usize) {
-    let is_mostly_over = |input| {
-        let over = measured.over_budget.iter().filter(|update| update.input == input).count();
-        2 * over > measured.of_each.get(input).copied().unwrap_or_default()
-    };
-    let (over, excused): (Vec<_>, Vec<_>) =
-        measured.over_budget.iter().partition(|update| update.its_own() > budget && (knows_what_is_taken_away || is_mostly_over(update.input)));
+fn none_over_budget(budget: Duration, with: &str, knows_what_is_taken_away: bool, mut run: impl FnMut() -> MeasuredUpdates) -> MeasuredUpdates {
+    // Inputs that were over in every session so far.
+    let mut always_over: Option<BTreeSet<&'static str>> = None;
+    for sessions in 1.. {
+        let measured = run();
+        let how_many = |input| measured.of_each.get(input).copied().unwrap_or_default();
+        let is_mostly_over = |input| 2 * measured.over_budget.iter().filter(|update| update.input == input).count() > how_many(input);
+        let is_over = |update: &&MeasuredUpdate| update.its_own() > budget && (knows_what_is_taken_away || is_mostly_over(update.input));
+        let over: Vec<_> = measured.over_budget.iter().filter(is_over).collect();
+
+        let is_beyond_doubt = |update: &&MeasuredUpdate| knows_what_is_taken_away || how_many(update.input) >= FEWEST_TO_JUDGE_BY;
+        if over.iter().any(is_beyond_doubt) {
+            fail(&over, budget, with);
+        }
+        let inputs = over.iter().map(|update| update.input).filter(|input| always_over.as_ref().is_none_or(|always| always.contains(input)));
+        let inputs: BTreeSet<_> = inputs.collect();
+        if inputs.is_empty() {
+            return measured;
+        }
+        if sessions == SESSIONS_TO_JUDGE_BY {
+            let over: Vec<_> = over.into_iter().filter(|update| inputs.contains(update.input)).collect();
+            fail(&over, budget, &format!("{with}, in each of {sessions} sessions"));
+        }
+        always_over = Some(inputs);
+    }
+    unreachable!("a session has an end")
+}
+
+fn fail(over: &[&MeasuredUpdate], budget: Duration, with: &str) -> ! {
     let over: Vec<_> = over
-        .into_iter()
-        .map(|&MeasuredUpdate { input, took, taken_away, waits, application }| {
+        .iter()
+        .map(|&&MeasuredUpdate { input, took, taken_away, waits, application }| {
             let said = StoreDiagnostic::UpdateOverBudget { input, took, application, budget };
             format!("{said} (for {taken_away:?} of it the machine ran something else, which is not counted; it stopped {waits} times to wait for something, such as a lock)")
         })
         .collect();
-    assert!(over.is_empty(), "over the budget of {budget:?} with {with}:\n{}", over.join("\n"));
-    (measured.slowest.unwrap_or_else(|| unreachable!("a session has updates")), excused.len())
+    panic!("over the budget of {budget:?} with {with}:\n{}", over.join("\n"))
 }
 
 /// What a session of many documents measured. No ruling fixes this shape.
@@ -190,14 +226,31 @@ pub struct ManyDocumentsReport {
 /// If an `update` is over budget, with every one that was.
 pub fn run_many_documents_session<A: StoreApplication>(
     definition: &'static AppDefinition,
-    application: A,
+    application: impl Fn() -> A,
     tuning: StoreTuning,
     documents: usize,
     inputs: usize,
 ) -> ManyDocumentsReport {
-    let budget = tuning.update_budget;
-    let (store, knows_what_is_taken_away) = store_that_is_measured(definition, application, tuning, RecordingExecutor::default());
+    many_documents_session(definition, application, &tuning, documents, inputs, clock_of_this_system())
+}
 
+fn many_documents_session<A: StoreApplication>(
+    definition: &'static AppDefinition,
+    application: impl Fn() -> A,
+    tuning: &StoreTuning,
+    documents: usize,
+    inputs: usize,
+    clock: Option<StoreThreadClock>,
+) -> ManyDocumentsReport {
+    let run = || {
+        let store = store_that_is_measured(definition, application(), tuning.clone(), RecordingExecutor::default(), clock);
+        open_many_documents(&store, documents, inputs);
+        store.with(|store| store.measured().clone())
+    };
+    many_documents_report(&none_over_budget(tuning.update_budget, &format!("{documents} documents"), clock.is_some(), run), clock)
+}
+
+fn open_many_documents(store: &StoreHandle, documents: usize, inputs: usize) {
     for document in 0..documents {
         let locations = vec![DocumentLocation::File(format!("/{document}.zip").into())];
         store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
@@ -213,8 +266,6 @@ pub fn run_many_documents_session<A: StoreApplication>(
         store.inbox().post(Message::DocumentReach { document, reach });
         store.run_turn(&mut RecordingSink::default());
     }
-
-    many_documents_report(&store, budget, &format!("{documents} documents"), knows_what_is_taken_away)
 }
 
 /// Opens `files` files in one gesture, which is one `update` (0021 item 3.1), and closes them
@@ -229,17 +280,18 @@ pub fn run_many_documents_session<A: StoreApplication>(
 /// # Panics
 ///
 /// If anything is over `tuning.update_budget`, with all that was.
-pub fn run_one_gesture_session<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning, files: usize) -> ManyDocumentsReport {
-    let budget = tuning.update_budget;
-    let (store, knows_what_is_taken_away) = store_that_is_measured(definition, application, tuning, RecordingExecutor::default());
-
-    let locations = (0..files).map(|file| DocumentLocation::File(format!("/home/somebody/Downloads/{file}.zip").into())).collect();
-    store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
-    let documents: Vec<_> = store.with(|store| store.view().documents().collect());
-    assert_eq!(documents.len(), files, "the application's policy shows what is opened");
-    store.dispatch(Intent::CloseRequested { documents });
-
-    many_documents_report(&store, budget, &format!("{files} files in one gesture"), knows_what_is_taken_away)
+pub fn run_one_gesture_session<A: StoreApplication>(definition: &'static AppDefinition, application: impl Fn() -> A, tuning: StoreTuning, files: usize) -> ManyDocumentsReport {
+    let clock = clock_of_this_system();
+    let run = || {
+        let store = store_that_is_measured(definition, application(), tuning.clone(), RecordingExecutor::default(), clock);
+        let locations = (0..files).map(|file| DocumentLocation::File(format!("/home/somebody/Downloads/{file}.zip").into())).collect();
+        store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
+        let documents: Vec<_> = store.with(|store| store.view().documents().collect());
+        assert_eq!(documents.len(), files, "the application's policy shows what is opened");
+        store.dispatch(Intent::CloseRequested { documents });
+        store.with(|store| store.measured().clone())
+    };
+    many_documents_report(&none_over_budget(tuning.update_budget, &format!("{files} files in one gesture"), clock.is_some(), run), clock)
 }
 
 /// That nothing which is done for each file of a gesture goes through all of them, in the store or
@@ -255,7 +307,7 @@ pub fn assert_one_gesture_costs_the_same_for_each_file<A: StoreApplication>(defi
     let unbounded = StoreTuning { update_budget: Duration::MAX, ..Default::default() };
     // The quickest of some: whatever else the machine does only ever adds to one.
     let for_each_of = |files: u32| {
-        let runs = (0..5).map(|_| run_one_gesture_session(definition, application(), unbounded.clone(), files as usize).took);
+        let runs = (0..5).map(|_| run_one_gesture_session(definition, &application, unbounded.clone(), files as usize).took);
         runs.min().unwrap_or_default() / files
     };
     let (of_few, of_many) = (for_each_of(FEW), for_each_of(16 * FEW));
@@ -264,32 +316,36 @@ pub fn assert_one_gesture_costs_the_same_for_each_file<A: StoreApplication>(defi
     assert!(of_many < 4 * of_few, "each of {FEW} files took {of_few:?} and each of {} took {of_many:?}: something goes through all of them for each", 16 * FEW);
 }
 
-fn many_documents_report(store: &StoreHandle, budget: Duration, with: &str, knows_what_is_taken_away: bool) -> ManyDocumentsReport {
-    store.with(|store| {
-        let measured = store.measured();
-        let (slowest, excused) = none_over_budget(measured, budget, with, knows_what_is_taken_away);
-        ManyDocumentsReport { took: slowest.its_own(), application: slowest.application, updates: measured.updates, excused, knows_what_is_taken_away }
-    })
+fn many_documents_report(measured: &MeasuredUpdates, clock: Option<StoreThreadClock>) -> ManyDocumentsReport {
+    let slowest = measured.slowest();
+    ManyDocumentsReport {
+        took: slowest.its_own(),
+        application: slowest.application,
+        updates: measured.updates,
+        excused: measured.over_budget.len(),
+        knows_what_is_taken_away: clock.is_some(),
+    }
 }
 
-/// Whether this system says what the machine takes away comes with it.
+/// `None`: this system does not say what it takes from a thread, or says it late.
+fn clock_of_this_system() -> Option<StoreThreadClock> {
+    the_thread_clock_is_prompt().then_some(StoreThreadClock { start: thread_times, share: thread_share })
+}
+
 fn store_that_is_measured<A: StoreApplication>(
     definition: &'static AppDefinition,
     application: A,
     tuning: StoreTuning,
     effects: RecordingExecutor,
-) -> (StoreHandle, bool) {
+    clock: Option<StoreThreadClock>,
+) -> StoreHandle {
     let tuning = StoreTuning { diagnostics_kept: 100_000, ..tuning };
     let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
     let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
     let mut store = Store::new(state, Box::new(effects), inbox, tuning);
-    let knows_what_is_taken_away = the_thread_clock_is_prompt();
-    if knows_what_is_taken_away {
-        store.measure_what_is_taken_away(StoreThreadClock { start: thread_times, share: thread_share });
-    } else {
-        store.measure_what_is_taken_away(StoreThreadClock { start: no_thread_times, share: |_, _| StoreThreadShare::default() });
-    }
-    (StoreHandle::new(store), knows_what_is_taken_away)
+    let says_nothing = StoreThreadClock { start: no_thread_times, share: |_, _| StoreThreadShare::default() };
+    store.measure_what_is_taken_away(clock.unwrap_or(says_nothing));
+    StoreHandle::new(store)
 }
 
 #[derive(Debug)]
@@ -300,7 +356,6 @@ struct Session {
     effects: RecordingExecutor,
     document: DocumentId,
     elsewhere: Elsewhere,
-    knows_what_is_taken_away: bool,
 }
 
 /// What the derivation workers of the app keep between requests.
@@ -382,7 +437,7 @@ fn the_thread_clock_is_prompt() -> bool {
 }
 
 impl Session {
-    fn new<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning) -> Self {
+    fn new<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning, clock: Option<StoreThreadClock>) -> Self {
         let collection = definition.collections.first().expect("a scale session needs a definition with a collection");
         let presentation = EntryPresentation::new(collection.columns.iter().filter_map(|column| {
             let fact = match column.value {
@@ -399,7 +454,7 @@ impl Session {
         presentation.assert_covers(collection);
 
         let effects = RecordingExecutor::default();
-        let (store, knows_what_is_taken_away) = store_that_is_measured(definition, application, tuning, effects.clone());
+        let store = store_that_is_measured(definition, application, tuning, effects.clone(), clock);
 
         // Once, so that the first of what is measured is not alone of its kind, with what only
         // the first ever costs: its code and its memory come from the system then.
@@ -414,7 +469,7 @@ impl Session {
         let document = store.with(|store| store.view().document_at(&location)).expect("the application's policy shows what is opened");
         let presenter = CollectionPresenter::new(Arc::clone(&presentation.collation));
         let elsewhere = Elsewhere::new(Derivations { listing: EntryListing::new(collection, presentation), presenter });
-        Self { definition, collection, store, effects, document, elsewhere, knows_what_is_taken_away }
+        Self { definition, collection, store, effects, document, elsewhere }
     }
 
     fn dispatch(&self, intent: Intent) {
@@ -603,5 +658,90 @@ fn some_value(param: ParamType) -> ParamValue {
         ParamType::Number { min, .. } => ParamValue::Number(min),
         ParamType::Text(_) => ParamValue::Text("a name".to_owned()),
         ParamType::Secret => ParamValue::Secret(None),
+    }
+}
+
+/// The rule for a system that says nothing of what it takes away, on any: what fails there must be
+/// seen to fail by whoever has no such system.
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use super::*;
+    use crate::testing::SYNTHETIC_APP;
+    use crate::{ComputedParamRequest, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, StoreNotice, StoreUpdateScope, StoreView};
+
+    /// Takes too long wherever it is told to.
+    #[derive(Debug)]
+    struct Waiting {
+        session: usize,
+        /// For the nth of a session and its input, counted from 1 and from 0. The first `derive_observables` is before any.
+        waits: fn(usize, usize) -> bool,
+        inputs: std::sync::atomic::AtomicUsize,
+    }
+
+    impl StoreApplication for Waiting {
+        fn perform(&mut self, _: OperationCall<'_>, _: &mut StoreUpdateScope<'_>) -> OperationOutcome {
+            OperationOutcome::Completed
+        }
+
+        fn compute_param(&self, request: ComputedParamRequest<'_>, _: StoreView<'_>) -> Result<ParamValue, OperationRefusal> {
+            panic!("{request:?}")
+        }
+
+        fn notice(&mut self, _: StoreNotice<'_>, _: &mut StoreUpdateScope<'_>) {}
+
+        fn derive_observables(&self, _: &mut ObservableWriter<'_>) {
+            let called = self.inputs.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if called > 0 && (self.waits)(self.session, called - 1) {
+                std::thread::sleep(PATIENCE + Duration::from_millis(10));
+            }
+        }
+    }
+
+    /// Longer than what this machine takes from anybody, as far as can be hoped.
+    const PATIENCE: Duration = Duration::from_millis(40);
+
+    /// Two documents, and so two opens, with `inputs` of another kind after them. How many sessions it took, and
+    /// what was said if the last of them failed.
+    fn judged(inputs: usize, waits: fn(usize, usize) -> bool) -> (usize, Option<String>) {
+        let sessions = Cell::new(0);
+        let application = || {
+            sessions.set(sessions.get() + 1);
+            Waiting { session: sessions.get(), waits, inputs: Default::default() }
+        };
+        let tuning = StoreTuning { update_budget: PATIENCE, ..Default::default() };
+        let run = std::panic::AssertUnwindSafe(|| many_documents_session(&SYNTHETIC_APP, application, &tuning, 2, inputs, None));
+        let failed = std::panic::catch_unwind(run).err();
+        (sessions.get(), failed.map(|said| *said.downcast::<String>().expect("a failed session says why")))
+    }
+
+    /// As it was on the hosted macOS runner: both opens of a session, and nothing was wrong.
+    #[test]
+    fn a_rare_input_that_was_held_up_is_tried_again() {
+        assert_eq!(judged(4, |session, input| session == 1 && input < 2), (2, None));
+        // Another one each time: no input is slow by nature.
+        assert_eq!(judged(4, |session, input| if session % 2 == 1 { input < 2 } else { input >= 2 }), (2, None));
+        assert_eq!(judged(4, |_, input| input == 0 || input >= 4), (1, None), "half of each is not most of any");
+    }
+
+    #[test]
+    fn a_rare_input_that_is_slow_by_nature_is_found() {
+        let (sessions, said) = judged(4, |session, input| input < 2 || (session == SESSIONS_TO_JUDGE_BY && input >= 2));
+        let said = said.expect("it was slow in every session");
+        assert_eq!(sessions, SESSIONS_TO_JUDGE_BY);
+        assert_eq!(said.matches("for Intent::OpenRequested").count(), 2, "{said}");
+        assert!(!said.contains("Message::DocumentReach"), "that was slow once: {said}");
+        assert!(said.contains("in each of 5 sessions"), "{said}");
+    }
+
+    /// More of them would say the same.
+    #[test]
+    fn an_input_that_comes_often_is_judged_by_one_session() {
+        const OFTEN: usize = FEWEST_TO_JUDGE_BY;
+        let (sessions, said) = judged(OFTEN, |_, input| input >= 2 + OFTEN / 2 - 1);
+        assert_eq!(sessions, 1);
+        assert_eq!(said.expect("six of ten were slow").matches("for Message::DocumentReach").count(), 6);
+        assert_eq!(judged(OFTEN, |_, input| input >= 2 + OFTEN / 2), (1, None));
     }
 }

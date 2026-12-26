@@ -8,7 +8,7 @@ use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, SYNTHETIC_AP
 
 #[test]
 fn a_million_entries_cost_no_update_its_budget() {
-    let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() };
+    let application = || RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() };
     let report = run_scale_session(&SYNTHETIC_APP, application, StoreTuning::default());
     println!("{report:#?}");
     // An `EntryRecord` is 720 bytes and more, which is what must not be kept.

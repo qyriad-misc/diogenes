@@ -169,3 +169,22 @@ A gap filled alone, without advocates.
   in one turn. What still arrives about a forgotten job is treated as about one that has ended, by its number.
 - A sink still goes through the jobs that run and one listing for each open document. Both are what a person has caused and not yet let go of.
 - **Item 1.1** has a test for what one job says, among 500 others and among 8000 (`crates/diogenes-store/tests/many_jobs.rs`).
+
+### 2026-12-26: by M2.G, on what the scale session makes of an input that is rare
+
+**Ruled alone, by the implementer, without advocates**: item 5.3 did not see the case, and its "Revisit if" has come true
+(`docs/research/store-collections-at-scale.md`, run 51877919208 on the hosted macOS runner). An open comes twice in a session, the machine held up both, and
+"more than half" was met by chance. The end of the listing comes once, so there a single stall was enough.
+
+- **Item 5.3, where the system says nothing of what it takes away.** An input that comes ten times or more is judged by one session, as ruled. For a rarer one,
+  a session that finds it over budget decides nothing: the whole session is run again, up to five times, and fails if *the same* input was mostly over in
+  *each*. Every session begins with a new store and a new application, so the sessions take the application as a function that makes one.
+- **Why the session, and not the input.** Repeating the rare inputs within one session would need others that are like them, on a small document or with
+  nothing open, and an input that is slow because the document is large would hide behind those. The same script meets the same input in the same state.
+- **What it still finds:** all that is slow by what it does, for it is slow five times. That is shown on any system, by a store whose clock knows nothing
+  (the tests in `testing/scale.rs`), beside the session that has to fail in `tests/many_documents.rs`, which runs under this rule on Windows and macOS.
+- **What it finds less of:** a rare input that waits now and then, for a lock say. Where item 5.3 found it by luck, this does not. Linux does: there one session decides and
+  nothing is tried again, and that has not changed.
+- **What it costs:** nothing where the first session passes. One that fails for a rare input takes up to five times as long to say so.
+
+"Revisit if" stands, for five sessions in a row.
