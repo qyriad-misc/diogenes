@@ -42,8 +42,15 @@ one checks it against the source):
 | Keep both | offered; the engine picks the name | not offered: KDE's dialog asks the person for a name, and `JobConflictChoice` cannot carry one |
 | What the platform's file manager does | Files: Escape in the same dialog ends the whole operation (M2.I's reading) | Dolphin, through KIO: Cancel and Escape end it |
 
+Added after M2.K reported, the same day (`0018` Amendments 7–9): on macOS
+and Windows the plans have Escape **press "Skip"** (for a password, "Keep
+Locked"), which is a third answer: with "Apply to All" checked it skips for
+all, where `Dismissed` never reaches past one question. M2.K's sources for
+Finder's and Explorer's own dialogs are third-party reports or memory, and
+are marked so in `docs/research/macos.md` §9 and `windows.md` §7.
+
 So the same key, in the same situation, loses the rest of an extraction on
-one desktop and skips one file on the other; and on GNOME it does what
+one desktop, skips one file on another, and may skip every file on two more; and on GNOME it does what
 GNOME's own file manager does not.
 
 Fixed and not to be reargued: the realiser holds no rules, and what a button
