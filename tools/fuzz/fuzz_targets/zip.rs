@@ -3,7 +3,7 @@
 
 use std::ops::ControlFlow;
 
-use diogenes_archive::testing::ToyArchiveSource;
+use diogenes_archive::testing::{ToyArchiveSource, assert_a_dispute_is_answered_by_whoever_found_it};
 use diogenes_archive::{ArchiveBackend as _, ArchiveError, ArchiveSecrets, BackendAttemptError, JobStageContext};
 use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReadingChoice, ArchiveReported, EntryKind, EntryRecord, EntryRef};
 use diogenes_backend_rust_zip::RustZipBackend;
@@ -38,13 +38,21 @@ fuzz_target!(|bytes: &[u8]| {
     let cx = JobStageContext::detached();
     let source = ToyArchiveSource::new(bytes.to_vec());
     let backend = RustZipBackend;
-    let mut choices = vec![ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred];
-    if let Err(BackendAttemptError::Disputed(dispute)) = backend.open(&source, &ArchiveOpenOptions::default(), &cx) {
-        assert!(dispute.readings.len() <= 4);
-        choices.extend(dispute.readings.iter().map(|reading| ArchiveReadingChoice::At(reading.directory)));
-    }
+    // What is offered of a disputed archive opens, and nothing that is asked of one is refused
+    // (0031 item 2).
+    let dispute = assert_a_dispute_is_answered_by_whoever_found_it(&backend, bytes);
+    let choices = match &dispute {
+        None => vec![ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred],
+        Some(dispute) => dispute.readings.iter().map(|reading| ArchiveReadingChoice::At(reading.directory)).collect(),
+    };
     for reading in choices {
-        let Ok(mut session) = backend.open(&source, &ArchiveOpenOptions { reading, ..Default::default() }, &cx) else { continue };
+        let mut session = match backend.open(&source, &ArchiveOpenOptions { reading, ..Default::default() }, &cx) {
+            Ok(session) => session,
+            Err(BackendAttemptError::Refused(_)) if dispute.is_none() => continue,
+            // Nothing here fails or is cancelled, and no dispute is found by one choice and
+            // not by another.
+            Err(other) => panic!("{reading:?}: {other:?}"),
+        };
         let mut listed = Vec::new();
         let seal = session
             .list(
