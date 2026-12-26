@@ -11,11 +11,12 @@ use std::io::{BufRead as _, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
 
+use diogenes_archive_model::EntrySelection;
 use diogenes_job_host::{JobSweepFinding, sweep};
-use diogenes_job_model::JobId;
-use diogenes_job_proto::{JobSpec, JobStagingPlan};
+use diogenes_job_model::{JobId, JobPromptRoute};
+use diogenes_job_proto::{JobKind, JobSpec, JobStagingPlan};
 
-use processes::{Folder, example, until, worker};
+use processes::{Folder, example, names_in, until, worker};
 use shared::{backend, chain, corpus, list_spec, wire};
 
 const JOURNAL: &str = "00000000000000000123456789abcdef.journal";
@@ -37,18 +38,18 @@ impl App {
         spec.staging = JobStagingPlan { directories: vec![wire(&staging)] };
         // Patience with a thread that is stuck, in which a test can look.
         spec.tuning.cancel_grace = std::time::Duration::from_secs(2);
-        Self::run(folder, worker, &spec, staging)
-    }
-
-    fn run(folder: &Folder, worker: &Path, spec: &JobSpec, staging: PathBuf) -> Self {
-        let written = folder.join("spec.json");
-        std::fs::write(&written, serde_json::to_string(spec).unwrap()).unwrap();
         std::fs::create_dir_all(staging.join("folder")).unwrap();
         std::fs::write(staging.join("folder/half a file"), "hal").unwrap();
         std::fs::write(part_of(&staging), "hal").unwrap();
+        Self::run("run-paused", folder, worker, &spec, staging)
+    }
+
+    fn run(verb: &str, folder: &Folder, worker: &Path, spec: &JobSpec, staging: PathBuf) -> Self {
+        let written = folder.join("spec.json");
+        std::fs::write(&written, serde_json::to_string(spec).unwrap()).unwrap();
 
         let mut app = Command::new(example("host_process"));
-        app.arg("run").args([&folder.join("state"), worker, &written]).stdin(Stdio::null()).stdout(Stdio::piped());
+        app.arg(verb).args([&folder.join("state"), worker, &written]).stdin(Stdio::null()).stdout(Stdio::piped());
         let mut process = app.spawn().unwrap();
         let says = BufReader::new(process.stdout.take().unwrap());
         Self { process, says, staging }
@@ -118,6 +119,35 @@ fn a_worker_whose_app_was_killed_cleans_up_and_ends() {
     #[cfg(target_os = "linux")]
     until("the worker has ended", || !is_running(&worker));
     assert_eq!(findings(&folder), [], "there is nothing for the next app to do");
+}
+
+/// The same with a job that writes, in the middle of it: it has asked what to do with a name
+/// that is taken, and holds the new file in its staging meanwhile.
+#[test]
+#[ignore = "the zip backend reads no entries yet: roadmap package M2.E; M2.F is to let it run"]
+fn an_extraction_whose_app_was_killed_leaves_whole_files_and_nothing_else() {
+    let folder = Folder::new();
+    let destination = folder.join("destination");
+    std::fs::create_dir(&destination).unwrap();
+    std::fs::write(destination.join("deflated.txt"), "was here before").unwrap();
+    let mut spec = list_spec(&corpus().join("zip/plain.zip"), chain([backend("rust-zip")], vec![]));
+    spec.kind = JobKind::Extract {
+        archive: wire(&corpus().join("zip/plain.zip")),
+        fingerprint: None,
+        selection: EntrySelection::All,
+        destination: wire(&destination),
+    };
+    spec.prompts = JobPromptRoute::Interactive;
+    let staging = destination.join(format!(".diogenes-staging-{:032x}", spec.id.0));
+    let mut app = App::run("run", &folder, worker(), &spec, staging);
+    app.says("PromptRaised");
+    until("the new file is staged", || app.staging.is_dir());
+    assert_eq!(folder.journals(), [JOURNAL]);
+
+    app.die();
+    until("the worker has cleaned up", || app.is_staging_gone() && folder.journals().is_empty());
+    assert_eq!(std::fs::read_to_string(destination.join("deflated.txt")).unwrap(), "was here before");
+    assert!(names_in(&destination).iter().all(|name| name == "deflated.txt" || name == "folder"), "{:?}", names_in(&destination));
 }
 
 #[cfg(target_os = "linux")]
