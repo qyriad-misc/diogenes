@@ -187,6 +187,8 @@ pub struct KdeIdiomRules {
     pub job_questions: KdeJobQuestionRules,
     /// What one says that has to wait before it begins.
     pub queued: KdeJobQueuedRule,
+    /// What one says that makes its folders.
+    pub making_folders: KdeJobMakingFoldersRule,
     /// What is said when one has ended.
     pub job_endings: KdeJobEndingRule,
     /// How it is said that something was not done.
@@ -673,6 +675,8 @@ pub struct KdeJobQuestionRules {
     pub password: KdeJobPasswordRule,
     /// An entry could not be done.
     pub entry_failed: KdeEntryFailedRule,
+    /// So much would be made that somebody should agree first.
+    pub go_ahead: KdeGoAheadRule,
     /// What the job says of itself meanwhile.
     pub while_unanswered: &'static str,
 }
@@ -723,6 +727,36 @@ pub struct KdeEntryFailedRule {
     pub cancel: KdeJobQuestionCancel,
     /// Why.
     pub rule: KdeRule,
+}
+
+/// So much would be made that somebody should agree first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeGoAheadRule {
+    /// The title and the text about folders that are all counted: `{archive}`, `{entries}`, `{folders}`.
+    pub many_folders: (&'static str, &'static str),
+    /// Those about folders that are counted as they come.
+    pub so_far: (&'static str, &'static str),
+    /// Those about too few bytes: `{archive}`, `{destination}`, `{needed}`, `{free}`.
+    pub lacks_bytes: (&'static str, &'static str),
+    /// Those about too few files.
+    pub lacks_files: (&'static str, &'static str),
+    /// The button that goes ahead.
+    pub proceed: &'static str,
+    /// Its icon.
+    pub icon: &'static str,
+    /// What "Cancel" does.
+    pub cancel: KdeJobQuestionCancel,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What is said while folders are made, and nothing else yet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeJobMakingFoldersRule {
+    /// `{done}` of `{total}`.
+    pub of_a_known_total: &'static str,
+    /// `{done}`.
+    pub of_an_unknown_total: &'static str,
 }
 
 /// What is said of a job's end.
@@ -785,7 +819,7 @@ impl KdeIdiomRules {
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
-            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, queued: _, job_endings, refusals, quit_with_jobs, quit_from_outside, automation,
+            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, queued: _, making_folders: _, job_endings, refusals, quit_with_jobs, quit_from_outside, automation,
         } = self;
 
         let mut every = vec![
@@ -797,7 +831,7 @@ impl KdeIdiomRules {
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *empty_start,
             *collection, hierarchy.rule, activation.rule, *column_width,
             *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
-            *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule,
+            *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
             job_endings.rule, refusals.rule, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];
         every.extend(selection_else_everything.iter().copied());

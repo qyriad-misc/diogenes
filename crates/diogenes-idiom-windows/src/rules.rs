@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::windows::{
-    WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsFileDialogMode, WindowsFormControl, WindowsHousing,
+    WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsGoAheadPlan, WindowsFileDialogMode, WindowsFormControl, WindowsHousing,
     WindowsInfoBarSeverity, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord,
     WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan,
 };
@@ -549,6 +549,8 @@ pub struct WindowsJobQuestionRules {
     pub password: WindowsNodeRule<WindowsJobPasswordPlan>,
     /// About an entry that could not be done.
     pub entry_failed: WindowsNodeRule<WindowsEntryFailedPlan>,
+    /// About doing it at all.
+    pub go_ahead: WindowsNodeRule<WindowsGoAheadPlan>,
 }
 
 /// A piece of the plan that nothing in a definition has a say in, as it goes there.
@@ -586,7 +588,7 @@ impl WindowsIdiomRules {
             *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, notice.rule,
             *open_lists_documents, *question, *automation,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.progress_frame.rule, jobs.notification.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, refusals.rule, quit_with_jobs.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, quit_with_jobs.rule,
         ];
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(glyphs.iter().map(|row| row.rule));

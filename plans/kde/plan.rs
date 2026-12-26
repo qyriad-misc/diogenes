@@ -15,11 +15,13 @@ use diogenes_plan::kde::{
     KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCloseSeveralPlan,
     KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCustomAction, KdeDbusMethod,
     KdeEmptyStartPlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
-    KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem,
-    KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeIconName, KdeInDoubtPlan,
-    KdeJobEndingsPlan, KdeJobPasswordPlan, KdeJobPlan, KdeJobQuestionCancel,
-    KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobSurface, KdeKeySequence, KdeMenuEntry,
-    KdeMenuItem, KdeMenuPlan, KdeMergePoint, KdeMessageType, KdeNameTakenPlan,
+    KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords,
+    KdeGuiItem, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeIconName,
+    KdeInDoubtPlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan,
+    KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords,
+    KdeJobSurface, KdeKeySequence, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMergePoint,
+    KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan,
+    KdeMessageBoxPosition, KdeMessageBoxText, KdeMessageType, KdeNameTakenPlan,
     KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan,
     KdeRcFile, KdeRefusalsPlan, KdeSetupGuiOptions, KdeStandardAction,
     KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeToolBarEntry,
@@ -1507,6 +1509,106 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 cites: "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/skipdialog.cpp",
             },
         },
+        go_ahead: KdeGoAheadPlan {
+            message_box: KdeMessageBoxPlan {
+                kind: KdeMessageBoxKind::Warning,
+                title: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Make {folders} Folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                text: KdeMessageBoxText::Message(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                dangerous: true,
+                buttons: Cow::Borrowed(
+                    &[
+                        KdeMessageBoxButton {
+                            position: KdeMessageBoxPosition::Primary,
+                            answer: KdeMessageBoxAnswer::Proceed,
+                            gui_item: KdeGuiItem::Custom {
+                                label: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Extract Anyway"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                icon: Some(KdeIconName(Cow::Borrowed("archive-extract"))),
+                            },
+                        },
+                        KdeMessageBoxButton {
+                            position: KdeMessageBoxPosition::Cancel,
+                            answer: KdeMessageBoxAnswer::Dismiss,
+                            gui_item: KdeGuiItem::StandardCancel,
+                        },
+                    ],
+                ),
+            },
+            so_far: KdeGoAheadWords {
+                title: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Make More Than {folders} Folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                text: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_bytes: KdeGoAheadWords {
+                title: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Extract Without Enough Space?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                text: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_files: KdeGoAheadWords {
+                title: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Extract Without Enough Space?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                text: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            cancel: KdeJobQuestionCancel::StopJob,
+            because: Because::Rule {
+                rule: IdiomRuleId("kde.job.asks-before-too-much"),
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, against Ark, which refuses (https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/jobs.cpp): a disk that compresses can hold more than it says",
+            },
+        },
         while_unanswered: PlanLabel {
             text: PlanLabelText::Platform {
                 text: Cow::Borrowed("Waiting for an answer"),
@@ -1535,6 +1637,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 text: Cow::Borrowed(
                     "Waiting for tasks that are paused or need attention",
                 ),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+    },
+    making_folders: KdeJobMakingFoldersWords {
+        of_a_known_total: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Making folders: {done} of {total}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        of_an_unknown_total: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Making folders: {done}"),
             },
             ellipsis: false,
             access_key: None,

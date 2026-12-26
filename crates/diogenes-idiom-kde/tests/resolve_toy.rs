@@ -1013,13 +1013,36 @@ fn a_job_is_kdes_to_show_and_names_what_it_works_on() {
 /// "Cancel" beside "Skip" means stop. By itself it means that one does not know the password.
 #[test]
 fn a_question_of_a_job_can_be_answered_without_guessing_what_cancel_does() {
-    let KdeJobQuestionsPlan { name_taken, password, entry_failed, .. } = plan().job_questions;
-    let cancels = [name_taken.cancel, entry_failed.cancel, password.cancel];
-    assert_eq!(cancels, [KdeJobQuestionCancel::StopJob, KdeJobQuestionCancel::StopJob, KdeJobQuestionCancel::Dismiss]);
+    let KdeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, .. } = plan().job_questions;
+    let cancels = [name_taken.cancel, entry_failed.cancel, go_ahead.cancel, password.cancel];
+    assert_eq!(cancels, [KdeJobQuestionCancel::StopJob, KdeJobQuestionCancel::StopJob, KdeJobQuestionCancel::StopJob, KdeJobQuestionCancel::Dismiss]);
 
     let mut rules = KdeIdiomRules::STANDARD;
     rules.job_questions.name_taken.cancel = KdeJobQuestionCancel::Dismiss;
     assert_eq!(resolve_kde(&HERBARIUM_APP, &rules, &[]).plan.job_questions.name_taken.cancel, KdeJobQuestionCancel::Dismiss);
+}
+
+/// 0036 section 4: a warning, whose Return and Escape both press "Cancel", with the numbers in it. Each part broken once.
+#[test]
+fn whether_to_go_ahead_is_asked_with_numbers_and_never_by_return() {
+    let box_of = plan().job_questions.go_ahead.message_box;
+    assert_eq!((box_of.kind, box_of.dangerous), (KdeMessageBoxKind::Warning, true));
+    let failures = |change: &dyn Fn(&mut KdePlan)| {
+        let mut plan = plan();
+        change(&mut plan);
+        kde_conformance(&plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect::<Vec<_>>()
+    };
+    assert_eq!(failures(&|_| ()), [""; 0]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.message_box.dangerous = false), ["C4"]);
+    for button in 0..2 {
+        assert!(failures(&|plan| drop(plan.job_questions.go_ahead.message_box.buttons.to_mut().remove(button))).contains(&"C12"), "without button {button}");
+    }
+    let unsaid = |text: &str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.to_owned().into() }, shows_final_full_stop: true };
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.message_box.text = KdeMessageBoxText::Message(unsaid("{archive} {entries}"))), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.so_far.text = unsaid("{entries} {folders}")), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.lacks_bytes.text = unsaid("{archive} {destination} {needed}")), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.go_ahead.lacks_files.text = unsaid("{archive} {needed} {free}")), ["C12"]);
+    assert_eq!(failures(&|plan| plan.making_folders.of_a_known_total = diogenes_plan::PlanLabel::platform("Making folders: {done}")), ["C12"]);
 }
 
 /// C15 (0027 item 3.4). A strip at the bottom of a window is no place without the window.

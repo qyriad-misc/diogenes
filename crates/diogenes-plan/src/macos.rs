@@ -978,6 +978,11 @@ pub struct MacosJobRowPlan {
     pub of_a_known_total: PlanLabel,
     /// The line, while it is not known or still grows: "{done}". The bar is then indeterminate.
     pub of_an_unknown_total: PlanLabel,
+    /// The line, while making folders is all that there is to see of the job (`JobProgressSnapshot::folders_being_made`):
+    /// "{done}" and "{total}", both numbers of folders (0036 section 1). The bar shows the same.
+    pub making_folders: PlanLabel,
+    /// The same if nobody knows how many it will be: "{done}". The bar is indeterminate.
+    pub making_folders_of_an_unknown_total: PlanLabel,
     /// The line, from when the job was told to cancel until it says that it has stopped working. The button is disabled then.
     pub cancelling: PlanLabel,
     /// The line, while the job is `CleaningUp`, cancelled or done: it takes back what it has made and nothing came
@@ -1046,6 +1051,8 @@ pub struct MacosJobQuestionsPlan {
     pub password: MacosJobPasswordPlan,
     /// `JobPromptQuestion::EntryFailed`.
     pub entry_failed: MacosEntryFailedPlan,
+    /// `JobPromptQuestion::GoAhead`.
+    pub go_ahead: MacosGoAheadPlan,
 }
 
 /// What Escape does to a job's question, and ⌘. with it. An alert that the program takes down says
@@ -1130,6 +1137,46 @@ pub struct MacosEntryFailedPlan {
     pub because: Because,
 }
 
+/// A job would make so much that somebody should agree to it first (0036 section 4). One alert
+/// with four texts, two for each doubt; nothing is above its buttons but these.
+///
+/// | `JobDoubt` | Its words | Arguments |
+/// |---|---|---|
+/// | `ManyUnlistedFolders`, all of them counted | those of [`alert`](Self::alert) | `{archive}`, `{entries}`, `{folders}` |
+/// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
+/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{archive}`, `{destination}`, `{needed}`, `{free}` |
+/// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
+///
+/// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
+/// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
+/// part of the archive: so no text says that the archive *is* so much.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosGoAheadPlan {
+    /// The alert.
+    pub alert: MacosAlertPlan,
+    /// What Escape does.
+    pub left: MacosJobQuestionLeft,
+    /// If there is no end of them in sight.
+    pub so_far: MacosGoAheadWords,
+    /// If the disk has too few bytes free. Both are sizes.
+    pub lacks_bytes: MacosGoAheadWords,
+    /// If it can take too few more files. Both are numbers.
+    pub lacks_files: MacosGoAheadWords,
+    /// Why it asks at all, and so.
+    pub because: Because,
+}
+
+/// What the alert of a [`MacosGoAheadPlan`] says in place of its own words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosGoAheadWords {
+    /// In place of its message text.
+    pub message_text: PlanLabel,
+    /// In place of its informative text.
+    pub informative_text: PlanMessage,
+}
+
 /// What a button of a job's question tells the store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
@@ -1146,6 +1193,8 @@ pub enum MacosJobAnswer {
     Unlock,
     /// `JobEntryFailedChoice::Retry`.
     TryAgain,
+    /// `JobPromptAnswer::GoAhead`.
+    GoAhead,
     /// `Intent::JobControlRequested` with `JobControl::Cancel`, which takes the question away.
     StopJob,
 }

@@ -15,18 +15,18 @@ use diogenes_plan::gnome::{
     GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth,
     GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeEntryFailedPlan,
     GnomeFileDialogMode, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan,
-    GnomeGatheringStep, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace,
-    GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeInhibitFlag,
-    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan,
-    GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionLeft,
-    GnomeJobQuestionsPlan, GnomeJobQueuedWords, GnomeJobRowPlan, GnomeJobSurface,
-    GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeMenuItem,
-    GnomeMenuPlan, GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan,
-    GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeRefusalsPlan,
-    GnomeResponseAppearance, GnomeSelectionIdiom, GnomeShortcutsDialogPlan,
-    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
-    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan,
-    GnomeWindowShape, GnomeWindowTitle,
+    GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeHeaderBarPlan,
+    GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeHousing, GnomeIconName,
+    GnomeInDoubtPlan, GnomeInhibitFlag, GnomeJobAnswer, GnomeJobEndingWords,
+    GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobPlan,
+    GnomeJobPresentationPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan,
+    GnomeJobQueuedWords, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan,
+    GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeMenuItem, GnomeMenuPlan,
+    GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
+    GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom,
+    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
+    GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan,
+    GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -1207,6 +1207,20 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 ellipsis: false,
                 access_key: None,
             },
+            making_folders: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Making folders: {done} of {total}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            making_folders_of_an_unknown_total: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Making folders: {done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancelling: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Cancelling…"),
@@ -1559,6 +1573,111 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.asks-after-a-failure"),
                 cites: "docs/decisions/0028-answers-to-a-jobs-question.md item 1, against Files, where Escape stops (https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/nautilus-file-operations.c): its finished files stay, and ours may not",
+            },
+        },
+        go_ahead: GnomeGoAheadPlan {
+            dialog: GnomeAlertDialogPlan {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Make {folders} Folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                responses: Cow::Borrowed(
+                    &[
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::StopJob),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Cancel"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('c'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: true,
+                        },
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::GoAhead),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Extract Anyway"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('e'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                    ],
+                ),
+            },
+            left: GnomeJobQuestionLeft::PressesItsButton,
+            so_far: GnomeGoAheadWords {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Make More Than {folders} Folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_bytes: GnomeGoAheadWords {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Extract Without Enough Space?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                        ),
+                    },
+                    shows_final_full_stop: false,
+                },
+            },
+            lacks_files: GnomeGoAheadWords {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Extract Without Enough Space?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: false,
+                },
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.asks-before-too-much"),
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, against Files, which says \"Not Enough Free Space to Extract\" and gives up (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c): a disk that compresses can hold more than it says",
             },
         },
     },

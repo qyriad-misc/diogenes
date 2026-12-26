@@ -85,13 +85,17 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     let MacosJobPresentationPlan { one, waiting, ended, row, progress_window, notification: _, because: _ } = &plan.job_presentation;
     let MacosJobEndingWords { completed, left_out_one, left_out_many, cancelled, failed } = ended;
     labels.extend([one, waiting, completed, cancelled, failed, &progress_window.title]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
     messages.extend([left_out_one, left_out_many]);
 
-    let MacosJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
+    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
     labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
     labels.extend([&password.field, &entry_failed.for_all, &plan.quit_with_jobs.of_several]);
     messages.push(&password.after_a_wrong_one);
+    for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
+        labels.push(&words.message_text);
+        messages.push(&words.informative_text);
+    }
 
     let MacosRefusalsPlan { one, same_operation, other, line, lines: _, more, mistake, close, sheet_prevents_termination: _, without_window: _, because: _ } = &plan.refusals;
     labels.extend([one, same_operation, other, line, close]);
@@ -119,7 +123,7 @@ pub(crate) fn alerts_of(plan: &MacosPlan) -> Vec<(&'static str, &MacosAlertPlan)
         MacosBeforeConsequence::Ask(alert) => Some((consequence.action.0, alert)),
         MacosBeforeConsequence::ProceedWithoutAsking => None,
     });
-    let MacosJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
-    let of_jobs = [("a name that is taken", &name_taken.alert), ("a password", &password.alert), ("an entry that failed", &entry_failed.alert)];
+    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
+    let of_jobs = [("a name that is taken", &name_taken.alert), ("a password", &password.alert), ("an entry that failed", &entry_failed.alert), ("going ahead", &go_ahead.alert)];
     questions.chain(consequences).chain(of_jobs).chain([("quitting", &plan.quit_with_jobs.alert)]).collect()
 }

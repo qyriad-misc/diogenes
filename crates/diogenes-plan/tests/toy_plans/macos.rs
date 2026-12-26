@@ -583,6 +583,8 @@
                 },
                 of_a_known_total: words("{done} of {total}"),
                 of_an_unknown_total: words("{done}"),
+                making_folders: words("Making folders: {done} of {total}"),
+                making_folders_of_an_unknown_total: words("Making folders: {done}"),
                 cancelling: words("Cancelling…"),
                 cleaning_up: words("Cleaning up…"),
                 cancel_symbol: MacosSymbolName(text!("xmark.circle.fill")),
@@ -646,6 +648,23 @@
                 left: MacosJobQuestionLeft::SetsAside,
                 for_all: words("Apply to all"),
                 because: rule("macos.job.asks-after-a-failure", ALERTS),
+            },
+            go_ahead: MacosGoAheadPlan {
+                alert: MacosAlertPlan {
+                    critical: false,
+                    message_text: words("Make {folders} folders?"),
+                    informative_text: Some(platform_says("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    buttons: list![
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::GoAhead), "Extract Anyway", false, MacosAlertKey::None),
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::StopJob), "Cancel", false, MacosAlertKey::Escape),
+                    ],
+                    presented: MacosPresentation::Sheet,
+                },
+                left: MacosJobQuestionLeft::PressesItsButton,
+                so_far: MacosGoAheadWords { message_text: words("Make more than {folders} folders?"), informative_text: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.") },
+                lacks_bytes: MacosGoAheadWords { message_text: words("Extract without enough space?"), informative_text: platform_says("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.") },
+                lacks_files: MacosGoAheadWords { message_text: words("Extract without enough space?"), informative_text: platform_says("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.") },
+                because: rule("macos.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
             },
         },
         quit_with_jobs: MacosQuitQuestionPlan {

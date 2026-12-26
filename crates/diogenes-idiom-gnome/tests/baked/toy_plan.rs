@@ -1790,6 +1790,22 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 ellipsis: false,
                 access_key: None,
             },
+            making_folders: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Making folders: {done} of {total}",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            making_folders_of_an_unknown_total: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Making folders: {done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancelling: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Cancelling…"),
@@ -2160,6 +2176,121 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("gnome.job.asks-after-a-failure"),
                 cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
+            },
+        },
+        go_ahead: diogenes_plan::gnome::GnomeGoAheadPlan {
+            dialog: diogenes_plan::gnome::GnomeAlertDialogPlan {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Make {folders} Folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                responses: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::StopJob,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Cancel"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: true,
+                        },
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::GoAhead,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Extract Anyway"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                    ],
+                ),
+            },
+            left: diogenes_plan::gnome::GnomeJobQuestionLeft::PressesItsButton,
+            so_far: diogenes_plan::gnome::GnomeGoAheadWords {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Make More Than {folders} Folders?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_bytes: diogenes_plan::gnome::GnomeGoAheadWords {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extract Without Enough Space?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_files: diogenes_plan::gnome::GnomeGoAheadWords {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extract Without Enough Space?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.asks-before-too-much"),
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4",
             },
         },
     },

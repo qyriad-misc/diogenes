@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::macos::{
-    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFormControl, MacosHousing, MacosJobEndingWords, MacosJobNotificationPlan,
+    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosGoAheadPlan, MacosFormControl, MacosHousing, MacosJobEndingWords, MacosJobNotificationPlan,
     MacosJobPasswordPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosProgressWindowPlan,
     MacosQuitQuestionPlan, MacosRefusalsPlan, MacosToolbarStyle, MacosVisibilityPriority,
 };
@@ -552,6 +552,8 @@ pub struct MacosJobQuestionRules {
     pub password: MacosNodeRule<MacosJobPasswordPlan>,
     /// About an entry that could not be done.
     pub entry_failed: MacosNodeRule<MacosEntryFailedPlan>,
+    /// About doing it at all.
+    pub go_ahead: MacosNodeRule<MacosGoAheadPlan>,
 }
 
 /// A piece of the plan that nothing in a definition has a say in, as it goes there.
@@ -646,7 +648,7 @@ impl MacosIdiomRules {
             *location, *filter, *detail_in_browser, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, *notice,
             *open_lists_documents, *question,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.progress_window.rule, jobs.notification.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, refusals.rule, *refusal_without_window, quit_with_jobs.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, *refusal_without_window, quit_with_jobs.rule,
             *scripting_suite, *scripting_command, scripting_standard_verbs.rule, *scripting_class, *app_intents, document_types.rule,
         ];
         every.extend(roles.iter().map(|row| row.rule));

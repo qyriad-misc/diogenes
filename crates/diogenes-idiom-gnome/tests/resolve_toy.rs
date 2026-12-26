@@ -605,11 +605,12 @@ fn a_folder_is_asked_for_by_what_is_then_done_there() {
 /// is 0028's table.
 #[test]
 fn a_running_job_asks_with_few_buttons_and_nothing_red_by_default() {
-    let GnomeJobQuestionsPlan { name_taken, password, entry_failed } = plan().job_questions;
+    let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = plan().job_questions;
     for (dialog, left, closing) in [
         (&name_taken.dialog, name_taken.left, Some((GnomeJobAnswer::StopJob, "Cancel"))),
         (&password.dialog, password.left, Some((GnomeJobAnswer::KeepLocked, "Keep Locked"))),
         (&entry_failed.dialog, entry_failed.left, None),
+        (&go_ahead.dialog, go_ahead.left, Some((GnomeJobAnswer::StopJob, "Cancel"))),
     ] {
         assert!((1..=3).contains(&dialog.responses.len()));
         let pressed: Vec<_> = dialog.responses.iter().filter(|response| response.is_close).map(|response| (response.answer, said(&response.label))).collect();
@@ -624,6 +625,9 @@ fn a_running_job_asks_with_few_buttons_and_nothing_red_by_default() {
     let of_role = |appearance| name_taken.dialog.responses.iter().filter(move |response| response.appearance == appearance).map(|response| response.answer);
     assert!(of_role(GnomeResponseAppearance::Destructive).eq([GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace)]));
     assert!(name_taken.dialog.responses.iter().all(|response| !response.is_default));
+    // 0036 section 4: no default, and the focus, which is on the first, on what costs nothing.
+    let says: Vec<_> = go_ahead.dialog.responses.iter().map(|response| (response.answer, said(&response.label), response.is_default)).collect();
+    assert_eq!(says, [(GnomeJobAnswer::StopJob, "Cancel"), (GnomeJobAnswer::GoAhead, "Extract Anyway")].map(|(answer, says)| (GnomeAlertAnswer::AnswerJob(answer), says.to_owned(), false)));
 }
 
 /// 0028 item 9, each part broken once.
@@ -635,7 +639,8 @@ fn a_question_of_a_job_that_cannot_be_answered_or_left_does_not_conform() {
         change(&mut plan);
         gnome_conformance(&plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect::<Vec<_>>()
     };
-    let dialogs: [fn(&mut Questions) -> &mut GnomeAlertDialogPlan; 3] = [|asks| &mut asks.name_taken.dialog, |asks| &mut asks.password.dialog, |asks| &mut asks.entry_failed.dialog];
+    let dialogs: [fn(&mut Questions) -> &mut GnomeAlertDialogPlan; 4] =
+        [|asks| &mut asks.name_taken.dialog, |asks| &mut asks.password.dialog, |asks| &mut asks.entry_failed.dialog, |asks| &mut asks.go_ahead.dialog];
     fn response(dialog: &mut GnomeAlertDialogPlan, answer: GnomeJobAnswer) -> &mut GnomeAlertResponse {
         dialog.responses.to_mut().iter_mut().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(answer)).unwrap()
     }
@@ -650,6 +655,8 @@ fn a_question_of_a_job_that_cannot_be_answered_or_left_does_not_conform() {
         (dialogs[1], GnomeJobAnswer::Unlock),
         (dialogs[2], GnomeJobAnswer::Skip),
         (dialogs[2], GnomeJobAnswer::TryAgain),
+        (dialogs[3], GnomeJobAnswer::StopJob),
+        (dialogs[3], GnomeJobAnswer::GoAhead),
     ] {
         let mut plan = plan();
         dialog(&mut plan.job_questions).responses.to_mut().retain(|response| response.answer != GnomeAlertAnswer::AnswerJob(answer));
@@ -682,6 +689,20 @@ fn a_question_of_a_job_that_cannot_be_answered_or_left_does_not_conform() {
     for focus in [GnomeJobAnswer::StopJob, GnomeJobAnswer::Replace, GnomeJobAnswer::Unlock] {
         assert_eq!(failures(&|plan| plan.job_questions.name_taken.focus = focus), ["C12"], "{focus:?}");
     }
+    // A doubt without one of its numbers, and Escape that goes ahead or leaves it.
+    let unsaid = |text: &str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.to_owned().into() }, shows_final_full_stop: true };
+    let words: [fn(&mut Questions) -> &mut diogenes_plan::PlanMessage; 4] =
+        [|asks| asks.go_ahead.dialog.body.as_mut().unwrap(), |asks| &mut asks.go_ahead.so_far.body, |asks| &mut asks.go_ahead.lacks_bytes.body, |asks| &mut asks.go_ahead.lacks_files.body];
+    for (body, says) in words.into_iter().zip(["{archive} {entries}", "{entries} {folders}", "{archive} {destination} {needed}", "{archive} {needed} {free}"]) {
+        assert_eq!(failures(&|plan| *body(&mut plan.job_questions) = unsaid(says)), ["C12"], "{says}");
+    }
+    assert!(failures(&|plan| plan.job_questions.go_ahead.left = GnomeJobQuestionLeft::SetsAside).contains(&"C12"));
+    let goes_ahead = failures(&|plan| {
+        response(&mut plan.job_questions.go_ahead.dialog, GnomeJobAnswer::StopJob).is_close = false;
+        response(&mut plan.job_questions.go_ahead.dialog, GnomeJobAnswer::GoAhead).is_close = true;
+    });
+    assert!(goes_ahead.contains(&"C12"));
+    assert_eq!(failures(&|plan| plan.job_presentation.row.making_folders = PlanLabel::platform("Making folders: {done}")), ["C12"]);
     // The letter of "Skip".
     assert_eq!(failures(&|plan| plan.job_questions.name_taken.keep_both.expander.access_key = Some('s')), ["GNOME"]);
 }

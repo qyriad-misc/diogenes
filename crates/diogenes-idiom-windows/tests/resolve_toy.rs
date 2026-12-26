@@ -516,11 +516,13 @@ fn a_job_shows_in_its_frame_or_else_in_one_of_its_own() {
 /// Enter does what costs least, and Escape does not decide about a file (0028).
 #[test]
 fn a_running_job_asks_with_few_buttons_and_enter_and_escape_cost_nothing() {
-    let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = plan().job_questions;
+    let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = plan().job_questions;
     for (prompt, left, enter, escape) in [
         (&name_taken.prompt, name_taken.left, WindowsJobAnswer::Skip, None),
         (&password.prompt, password.left, WindowsJobAnswer::Unlock, Some(WindowsJobAnswer::KeepLocked)),
         (&entry_failed.prompt, entry_failed.left, WindowsJobAnswer::Skip, None),
+        // Nothing is done yet that stopping would cost (0036 section 4).
+        (&go_ahead.prompt, go_ahead.left, WindowsJobAnswer::StopJob, Some(WindowsJobAnswer::StopJob)),
     ] {
         assert!((1..=3).contains(&prompt.buttons.len()));
         let default: Vec<_> = prompt.buttons.iter().filter(|button| button.is_default).map(|button| button.answer).collect();
@@ -535,10 +537,10 @@ fn a_running_job_asks_with_few_buttons_and_enter_and_escape_cost_nothing() {
 #[test]
 fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
     fn prompt(plan: &mut WindowsPlan, which: usize) -> &mut WindowsPromptPlan {
-        let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &mut plan.job_questions;
-        [&mut name_taken.prompt, &mut password.prompt, &mut entry_failed.prompt].into_iter().nth(which).unwrap()
+        let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &mut plan.job_questions;
+        [&mut name_taken.prompt, &mut password.prompt, &mut entry_failed.prompt, &mut go_ahead.prompt].into_iter().nth(which).unwrap()
     }
-    for which in 0..3 {
+    for which in 0..4 {
         for button in 0..prompt(&mut plan(), which).buttons.len() {
             let mut plan = plan();
             prompt(&mut plan, which).buttons.to_mut().remove(button);
@@ -549,6 +551,11 @@ fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
     let buttons = prompt(&mut replaces, 0).buttons.to_mut();
     (buttons[0].is_default, buttons[2].is_default) = (true, false);
     assert_eq!(failed_properties(&replaces), ["C4"]);
+
+    let mut goes_ahead = plan();
+    let buttons = prompt(&mut goes_ahead, 3).buttons.to_mut();
+    (buttons[0].is_default, buttons[1].is_default) = (true, false);
+    assert_eq!(failed_properties(&goes_ahead), ["C4"]);
 
     let mut one_letter_twice = plan();
     one_letter_twice.job_questions.name_taken.for_all.access_key = Some('S');
@@ -564,8 +571,8 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
         failed_properties(&plan)
     };
     fn buttons(plan: &mut WindowsPlan, which: usize) -> &mut Vec<WindowsPromptButton> {
-        let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &mut plan.job_questions;
-        [&mut name_taken.prompt, &mut password.prompt, &mut entry_failed.prompt].into_iter().nth(which).unwrap().buttons.to_mut()
+        let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &mut plan.job_questions;
+        [&mut name_taken.prompt, &mut password.prompt, &mut entry_failed.prompt, &mut go_ahead.prompt].into_iter().nth(which).unwrap().buttons.to_mut()
     }
     fn button(plan: &mut WindowsPlan, which: usize, answer: WindowsJobAnswer) -> &mut WindowsPromptButton {
         buttons(plan, which).iter_mut().find(|button| button.answer == WindowsPromptAnswer::AnswerJob(answer)).unwrap()
@@ -600,6 +607,20 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
     // The field and the buttons say different things, either way.
     assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = WindowsJobQuestionLeft::PressesItsButton), ["C12"]);
     assert_eq!(failures(&|plan| plan.job_questions.password.left = WindowsJobQuestionLeft::SetsAside), ["C12"]);
+    assert_eq!(failures(&|plan| button(plan, 3, WindowsJobAnswer::StopJob).label = PlanLabel::platform("Stop")), ["C12"]);
+    // A doubt without one of its numbers, and one that is left.
+    let unsaid = |text: &str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.to_owned().into() }, shows_final_full_stop: true };
+    let words: [fn(&mut WindowsJobQuestionsPlan) -> &mut diogenes_plan::PlanMessage; 4] = [
+        |asks| asks.go_ahead.prompt.body.as_mut().unwrap(),
+        |asks| &mut asks.go_ahead.so_far.body,
+        |asks| &mut asks.go_ahead.lacks_bytes.body,
+        |asks| &mut asks.go_ahead.lacks_files.body,
+    ];
+    for (body, says) in words.into_iter().zip(["{archive} {entries}", "{entries} {folders}", "{archive} {destination} {needed}", "{archive} {needed} {free}"]) {
+        assert_eq!(failures(&|plan| *body(&mut plan.job_questions) = unsaid(says)), ["C12"], "{says}");
+    }
+    assert!(failures(&|plan| plan.job_questions.go_ahead.left = WindowsJobQuestionLeft::SetsAside).contains(&"C12"));
+    assert_eq!(failures(&|plan| plan.job_presentation.row.making_folders = PlanLabel::platform("Making folders: {done}")), ["C12"]);
     // Two can be left, and would never be seen again.
     assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12"]);
 }

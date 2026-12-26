@@ -131,8 +131,11 @@ job_questions: while_unanswered: “Waiting for an answer”
   name_taken: title: “File Already Exists”, refused_title: “Name Cannot Be Used”, cancel: StopJob  [kde.job.name-taken]
   password: prompt_for_entry: ““{entry}” in “{archive}” is password protected. Please enter the password.”, prompt_for_archive: “The archive “{archive}” is password protected. Please enter the password.”, after_a_wrong_one: “Incorrect password, please try again.”, cancel: Dismiss  [kde.job.password]
   entry_failed: cancel: StopJob  [kde.job.entry-failed]
+  go_ahead: message_box: { kind: Warning, title: “Make {folders} Folders?”, text: Message “Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.”, dangerous: true, buttons: [{ position: Primary, answer: Proceed, gui_item: Custom { label: “Extract Anyway”, icon: archive-extract } }, { position: Cancel, answer: Dismiss, gui_item: StandardCancel }] }, so_far: { title: “Make More Than {folders} Folders?”, text: “The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.” }, lacks_bytes: { title: “Extract Without Enough Space?”, text: “Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.” }, lacks_files: { title: “Extract Without Enough Space?”, text: “Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.” }, cancel: StopJob  [kde.job.asks-before-too-much]
 
 queued: { at_once: “Waiting for other tasks”, same_device: “Waiting for another task on the same disk”, unfinished: “Waiting for tasks that are paused or need attention” }
+
+making_folders: { of_a_known_total: “Making folders: {done} of {total}”, of_an_unknown_total: “Making folders: {done}” }
 
 job_endings: left_out: “Not everything was done. Items left out: {count}.”, line: ““{archive}”: {message}”  [kde.job.says-how-it-ended]
 

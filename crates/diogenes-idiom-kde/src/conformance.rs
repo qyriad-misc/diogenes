@@ -4,11 +4,11 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeHousing, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
-    KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
+    KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
-use diogenes_plan::{render_label, render_message};
+use diogenes_plan::{PlanLabel, render_label, render_message};
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
@@ -291,6 +291,9 @@ impl<'a> Check<'a> {
         if self.plan.quit_with_jobs.as_ref().is_some_and(|message_box| !message_box.dangerous) {
             self.fail("C4", "Return stops the jobs in the message box before the app quits".to_owned());
         }
+        if !self.plan.job_questions.go_ahead.message_box.dangerous {
+            self.fail("C4", "Return goes ahead in the message box that asks whether to".to_owned());
+        }
         for planned in self.plan.questions.iter() {
             let Some(question) = self.definition.questions.iter().find(|question| question.id == planned.question) else { continue };
             let destroys = |answer: KdeMessageBoxAnswer| {
@@ -310,7 +313,8 @@ impl<'a> Check<'a> {
             KdeBeforeConsequence::Ask(message_box) => Some((consequence.action.0, message_box)),
             KdeBeforeConsequence::ProceedWithoutAsking => None,
         });
-        questions.chain(consequences).chain(self.plan.quit_with_jobs.iter().map(|message_box| ("quitting with jobs", message_box))).collect()
+        let quitting = self.plan.quit_with_jobs.iter().map(|message_box| ("quitting with jobs", message_box));
+        questions.chain(consequences).chain(quitting).chain([("going ahead", &self.plan.job_questions.go_ahead.message_box)]).collect()
     }
 
     /// 0030 item 4. The box is of KDE's error kind, with KDE's one button, and has no words of ours for either. That it does not
@@ -470,6 +474,46 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A job that says
+    /// that folders are made says how many.
+    fn c12_a_doubt_is_put_in_numbers(&mut self) {
+        let KdeGoAheadPlan { message_box, so_far, lacks_bytes, lacks_files, cancel: _, because: _ } = &self.plan.job_questions.go_ahead;
+        let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
+        let words = |words: &KdeGoAheadWords| (says(&words.title), render_message(&words.text, self.definition.messages));
+        let text = match &message_box.text {
+            KdeMessageBoxText::Message(message) => render_message(message, self.definition.messages),
+            KdeMessageBoxText::Heading(heading) => says(heading),
+        };
+        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{archive}", "{destination}", "{needed}", "{free}"]);
+        let texts = [
+            ("many folders", (says(&message_box.title), text), &folders[..]),
+            ("many folders so far", words(so_far), folders),
+            ("too few bytes", words(lacks_bytes), room),
+            ("too few files", words(lacks_files), room),
+        ];
+        for (of, (title, text), arguments) in texts {
+            if title.is_empty() {
+                self.fail("C12", format!("the question whether to go ahead with {of} has no title"));
+            }
+            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
+                self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
+            }
+        }
+        for (position, answer) in [(KdeMessageBoxPosition::Primary, KdeMessageBoxAnswer::Proceed), (KdeMessageBoxPosition::Cancel, KdeMessageBoxAnswer::Dismiss)] {
+            if !message_box.buttons.iter().any(|button| button.position == position && button.answer == answer) {
+                self.fail("C12", format!("a running job asks whether to go ahead, and no button in the position {position:?} answers {answer:?}"));
+            }
+        }
+
+        let KdeJobMakingFoldersWords { of_a_known_total, of_an_unknown_total } = &self.plan.making_folders;
+        for (label, arguments) in [(of_a_known_total, &["{done}", "{total}"][..]), (of_an_unknown_total, &["{done}"])] {
+            let says = render_label(label, self.definition.phrases);
+            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
+                self.fail("C12", format!("a job that makes folders does not say `{argument}`"));
+            }
+        }
+    }
+
     /// 0034 item 6: a job that waits says why.
     fn c12_every_wait_has_a_reason(&mut self) {
         let KdeJobQueuedWords { at_once, same_device, unfinished } = &self.plan.queued;
@@ -482,6 +526,7 @@ impl<'a> Check<'a> {
 
     fn c12_every_question_can_be_answered(&mut self) {
         self.c12_every_wait_has_a_reason();
+        self.c12_a_doubt_is_put_in_numbers();
         for question in self.definition.questions.iter().filter(|question| is_offered(question.offered_on)) {
             let Some(planned) = self.plan.questions.iter().find(|planned| planned.question == question.id) else {
                 self.fail("C12", format!("the plan does not say how the question `{}` is put", question.id.0));

@@ -9,7 +9,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::macos::{
-    MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFormControl,
+    MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosGoAheadPlan, MacosGoAheadWords, MacosFormControl,
     MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
     MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
@@ -335,6 +335,8 @@ impl MacosIdiomRules {
                 },
                 of_a_known_total: PlanLabel::platform("{done} of {total}"),
                 of_an_unknown_total: PlanLabel::platform("{done}"),
+                making_folders: PlanLabel::platform("Making folders: {done} of {total}"),
+                making_folders_of_an_unknown_total: PlanLabel::platform("Making folders: {done}"),
                 cancelling: PlanLabel::platform("Cancelling…"),
                 cleaning_up: PlanLabel::platform("Cleaning up…"),
                 cancel_symbol: MacosSymbolName(Cow::Borrowed("xmark.circle.fill")),
@@ -408,6 +410,33 @@ impl MacosIdiomRules {
                 left: MacosJobQuestionLeft::SetsAside,
                 for_all: PlanLabel::platform("Apply to All Later Problems"),
                 because: ENTRY_FAILED.because(),
+            } },
+            go_ahead: MacosNodeRule { rule: GO_AHEAD, node: MacosGoAheadPlan {
+                alert: MacosAlertPlan {
+                    critical: false,
+                    message_text: PlanLabel::platform("Make {folders} folders?"),
+                    informative_text: Some(tells("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    buttons: Cow::Borrowed(&[
+                        // No default, so that it is read (0036 section 4).
+                        answers_job(MacosJobAnswer::GoAhead, "Extract Anyway", MacosAlertKey::None),
+                        answers_job(MacosJobAnswer::StopJob, "Cancel", MacosAlertKey::Escape),
+                    ]),
+                    presented: MacosPresentation::Sheet,
+                },
+                left: MacosJobQuestionLeft::PressesItsButton,
+                so_far: MacosGoAheadWords {
+                    message_text: PlanLabel::platform("Make more than {folders} folders?"),
+                    informative_text: tells("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
+                },
+                lacks_bytes: MacosGoAheadWords {
+                    message_text: PlanLabel::platform("Extract without enough space?"),
+                    informative_text: tells("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
+                },
+                lacks_files: MacosGoAheadWords {
+                    message_text: PlanLabel::platform("Extract without enough space?"),
+                    informative_text: tells("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                },
+                because: GO_AHEAD.because(),
             } },
         },
         quit_with_jobs: MacosNodeRule { rule: QUIT_WITH_JOBS, node: MacosQuitQuestionPlan {
@@ -1422,6 +1451,12 @@ const ENTRY_FAILED: MacosRule = MacosRule::new(
     "macos.job.asks-after-a-failure",
     "When one file fails, an alert says why and offers to try again, to skip it, or to stop; Escape leaves the question for later.",
     LEFT_BY_ESCAPE,
+);
+/// No button is the default for the reason that is given at `QUIT_WITH_JOBS`.
+const GO_AHEAD: MacosRule = MacosRule::new(
+    "macos.job.asks-before-too-much",
+    "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, an alert says the numbers; Escape cancels it, and no button is the default.",
+    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4; https://developer.apple.com/design/human-interface-guidelines/alerts",
 );
 /// "If there's a destructive action, include a Cancel button"; "if you want to encourage
 /// people to read an alert …, avoid making any button the default button."

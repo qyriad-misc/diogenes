@@ -14,9 +14,9 @@ use diogenes_plan::macos::{
     MacosAutomationPlan, MacosCatalogItem, MacosCatalogItemPlan, MacosClassLookup,
     MacosCollectionExtent, MacosColumnPlan, MacosDocumentTypePlan, MacosDocumentTypeRole,
     MacosEmptyStart, MacosEmptyStartPlan, MacosEntryFailedPlan, MacosGatheringPanel,
-    MacosGatheringPlan, MacosHousing, MacosJobAnswer, MacosJobEndingWords,
-    MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobPlan,
-    MacosJobPresentationPlan, MacosJobQuestionLeft, MacosJobQuestionsPlan,
+    MacosGatheringPlan, MacosGoAheadPlan, MacosGoAheadWords, MacosHousing,
+    MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan,
+    MacosJobPlan, MacosJobPresentationPlan, MacosJobQuestionLeft, MacosJobQuestionsPlan,
     MacosJobQueuedWords, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
     MacosMenuBarPlan, MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan,
     MacosMenuPlan, MacosMenuRole, MacosNameTakenPlan, MacosNoticePlan,
@@ -1832,6 +1832,20 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 ellipsis: false,
                 access_key: None,
             },
+            making_folders: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Making folders: {done} of {total}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            making_folders_of_an_unknown_total: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Making folders: {done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancelling: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Cancelling…"),
@@ -2125,6 +2139,111 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             because: Because::Rule {
                 rule: IdiomRuleId("macos.job.asks-after-a-failure"),
                 cites: "https://developer.apple.com/design/human-interface-guidelines/alerts; that Escape answers nothing is docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Finder does was not found",
+            },
+        },
+        go_ahead: MacosGoAheadPlan {
+            alert: MacosAlertPlan {
+                critical: false,
+                message_text: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Make {folders} folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: Cow::Borrowed(
+                    &[
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::GoAhead),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Extract Anyway"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::None,
+                        },
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::StopJob),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Cancel"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::Escape,
+                        },
+                    ],
+                ),
+                presented: MacosPresentation::Sheet,
+            },
+            left: MacosJobQuestionLeft::PressesItsButton,
+            so_far: MacosGoAheadWords {
+                message_text: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Make more than {folders} folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_bytes: MacosGoAheadWords {
+                message_text: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Extract without enough space?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_files: MacosGoAheadWords {
+                message_text: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Extract without enough space?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.asks-before-too-much"),
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4; https://developer.apple.com/design/human-interface-guidelines/alerts",
             },
         },
     },

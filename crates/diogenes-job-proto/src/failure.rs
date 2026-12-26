@@ -236,17 +236,15 @@ fn of_error(error: &JobError) -> JobFailure {
             way_past: None,
         },
         JobError::NotEnoughRoom { destination, makes, free_files, free_bytes } => {
-            let path = destination.os.to_string_lossy();
-            // As a person calls it. A disk itself has no other name than its path.
-            let name = path.rsplit(['/', '\\']).find(|part| !part.is_empty()).unwrap_or(&path);
+            let name = destination.last_name_lossy();
             let JobMakes { files, folders, bytes, .. } = *makes;
             JobFailure {
                 what: match JobRoomLacking::of(files, folders, bytes, *free_files, *free_bytes) {
                     Some(JobRoomLacking::Bytes { needed, free }) => {
-                        format!("This archive unpacks to {}, and “{name}” has {} free. Nothing was extracted.", size_in_words(needed), size_in_words(free))
+                        format!("Extracting this takes {}, and “{name}” has {} free. Nothing was extracted.", size_in_words(needed), size_in_words(free))
                     }
                     Some(JobRoomLacking::Files { needed, free }) => {
-                        format!("This archive makes {} files and folders, and “{name}” has room for {} more. Nothing was extracted.", grouped(needed), grouped(free))
+                        format!("Extracting this makes {} files and folders, and “{name}” has room for {} more. Nothing was extracted.", grouped(needed), grouped(free))
                     }
                     None => format!("There is not enough space in “{name}”. Nothing was extracted."),
                 },

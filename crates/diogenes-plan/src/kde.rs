@@ -45,6 +45,8 @@ pub struct KdePlan {
     /// What every surface says of a job that has not begun: `KJob::infoMessage`, and the job's row in place of its
     /// activity. Whichever operation it is. A question that is open goes before it.
     pub queued: KdeJobQueuedWords,
+    /// What every surface says of a job while making folders is all that there is to see of it, in the same places.
+    pub making_folders: KdeJobMakingFoldersWords,
     /// What is said when a job has ended, whichever it was.
     pub job_endings: KdeJobEndingsPlan,
     /// What is asked if [`Quit`](KdeActionEffect::Quit) is invoked while a job runs that would
@@ -1201,9 +1203,10 @@ pub enum KdeMessageBoxPosition {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdeMessageBoxAnswer {
-    /// `PromptAnswer::Dismissed`.
+    /// `PromptAnswer::Dismissed`, or what a [`KdeJobQuestionCancel`] says.
     Dismiss,
-    /// `PromptAnswer::Proceed`, to a consequence or to `PromptQuestion::JobsUnfinished`.
+    /// `PromptAnswer::Proceed`, to a consequence or to `PromptQuestion::JobsUnfinished`; and to a job
+    /// that asks whether to go ahead, `JobPromptAnswer::GoAhead`.
     Proceed,
     /// `PromptAnswer::Chose`, to a declared question.
     Choose(ChoiceId),
@@ -1306,6 +1309,17 @@ pub struct KdeJobQueuedWords {
     pub unfinished: PlanLabel,
 }
 
+/// What is said of a job that makes folders and has done nothing else yet (`JobProgressSnapshot::folders_being_made`,
+/// 0036 section 1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeJobMakingFoldersWords {
+    /// "{done}" and "{total}", both numbers of folders.
+    pub of_a_known_total: PlanLabel,
+    /// If nobody knows how many it will be: "{done}".
+    pub of_an_unknown_total: PlanLabel,
+}
+
 /// How the questions of a running job are put: a field for each kind there is, so that none
 /// can be left out (0018 item 4).
 ///
@@ -1326,6 +1340,8 @@ pub struct KdeJobQuestionsPlan {
     pub password: KdeJobPasswordPlan,
     /// `JobPromptQuestion::EntryFailed`.
     pub entry_failed: KdeEntryFailedPlan,
+    /// `JobPromptQuestion::GoAhead`.
+    pub go_ahead: KdeGoAheadPlan,
     /// What every surface says of a job while a question of its is open:
     /// `KJob::infoMessage`.
     pub while_unanswered: PlanLabel,
@@ -1407,6 +1423,47 @@ pub struct KdeEntryFailedPlan {
     pub cancel: KdeJobQuestionCancel,
     /// Why this dialog.
     pub because: Because,
+}
+
+/// A job would make so much that somebody should agree to it first (0036 section 4): a message box, for KDE has no
+/// dialog of its own for it. One with four texts, two for each doubt.
+///
+/// | `JobDoubt` | Its words | Arguments |
+/// |---|---|---|
+/// | `ManyUnlistedFolders`, all of them counted | those of [`message_box`](Self::message_box) | `{archive}`, `{entries}`, `{folders}` |
+/// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
+/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{archive}`, `{destination}`, `{needed}`, `{free}` |
+/// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
+///
+/// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
+/// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
+/// part of the archive: so no text says that the archive *is* so much.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeGoAheadPlan {
+    /// The box. Its [`Proceed`](KdeMessageBoxAnswer::Proceed) is `JobPromptAnswer::GoAhead`, and its
+    /// [`Dismiss`](KdeMessageBoxAnswer::Dismiss) is [`cancel`](Self::cancel).
+    pub message_box: KdeMessageBoxPlan,
+    /// If there is no end of them in sight.
+    pub so_far: KdeGoAheadWords,
+    /// If the disk has too few bytes free. Both are sizes.
+    pub lacks_bytes: KdeGoAheadWords,
+    /// If it can take too few more files. Both are numbers.
+    pub lacks_files: KdeGoAheadWords,
+    /// What its "Cancel" does, and Escape with it.
+    pub cancel: KdeJobQuestionCancel,
+    /// Why it asks at all, and so.
+    pub because: Because,
+}
+
+/// What the box of a [`KdeGoAheadPlan`] says in place of its own words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeGoAheadWords {
+    /// In place of its title.
+    pub title: PlanLabel,
+    /// In place of its text.
+    pub text: PlanMessage,
 }
 
 /// What the "Cancel" of a job's question does. KDE's dialogs cannot tell it from Escape.

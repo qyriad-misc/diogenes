@@ -16,17 +16,17 @@ use diogenes_plan::windows::{
     WindowsCommandBarLabels, WindowsContextFlyoutPlan, WindowsCountWording,
     WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsEntryFailedPlan,
     WindowsFileDialogMode, WindowsFileDialogPlan, WindowsFileTypes, WindowsFramePlan,
-    WindowsGatheringPlan, WindowsGatheringStep, WindowsGlyph, WindowsHousing,
-    WindowsInfoBarPlan, WindowsInfoBarSeverity, WindowsInitialFolder, WindowsJobAnswer,
-    WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan,
-    WindowsJobPlan, WindowsJobPresentationPlan, WindowsJobQuestionLeft,
-    WindowsJobQuestionsPlan, WindowsJobQueuedWords, WindowsJobRowPlan, WindowsJobSurface,
-    WindowsKeyChord, WindowsLabelPosition, WindowsNameTakenPlan, WindowsPartPlan,
-    WindowsPartRealisation, WindowsPlacedAction, WindowsPlaceholderButton,
-    WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan, WindowsPlanCondition,
-    WindowsProgressFramePlan, WindowsPromptAnswer, WindowsPromptButton,
-    WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan, WindowsStatusBandPlan,
-    WindowsVirtualKey, WindowsWindowHousingPlan,
+    WindowsGatheringPlan, WindowsGatheringStep, WindowsGlyph, WindowsGoAheadPlan,
+    WindowsGoAheadWords, WindowsHousing, WindowsInfoBarPlan, WindowsInfoBarSeverity,
+    WindowsInitialFolder, WindowsJobAnswer, WindowsJobEndingWords,
+    WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobPlan,
+    WindowsJobPresentationPlan, WindowsJobQuestionLeft, WindowsJobQuestionsPlan,
+    WindowsJobQueuedWords, WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord,
+    WindowsLabelPosition, WindowsNameTakenPlan, WindowsPartPlan, WindowsPartRealisation,
+    WindowsPlacedAction, WindowsPlaceholderButton, WindowsPlaceholderPlan,
+    WindowsPlacement, WindowsPlan, WindowsPlanCondition, WindowsProgressFramePlan,
+    WindowsPromptAnswer, WindowsPromptButton, WindowsPromptPlan, WindowsRefusalsPlan,
+    WindowsScenePlan, WindowsStatusBandPlan, WindowsVirtualKey, WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
@@ -1241,6 +1241,20 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 ellipsis: false,
                 access_key: None,
             },
+            making_folders: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Making folders: {done} of {total}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            making_folders_of_an_unknown_total: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Making folders: {done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancelling: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Cancelling…"),
@@ -1545,6 +1559,113 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             because: Because::Rule {
                 rule: IdiomRuleId("windows.job.asks-after-a-failure"),
                 cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box; that Escape answers nothing is docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4",
+            },
+        },
+        go_ahead: WindowsGoAheadPlan {
+            prompt: WindowsPromptPlan {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Make {folders} folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: Cow::Borrowed(
+                    &[
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::GoAhead,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Extract anyway"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('E'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::StopJob,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Cancel"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_default: true,
+                            is_cancel: true,
+                        },
+                    ],
+                ),
+            },
+            left: WindowsJobQuestionLeft::PressesItsButton,
+            so_far: WindowsGoAheadWords {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Make more than {folders} folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_bytes: WindowsGoAheadWords {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Extract without enough space?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_files: WindowsGoAheadWords {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Extract without enough space?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("windows.job.asks-before-too-much"),
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4; \"Every dialog should contain a safe, nondestructive action button\", https://learn.microsoft.com/windows/apps/design/controls/dialogs-and-flyouts/dialogs",
             },
         },
     },

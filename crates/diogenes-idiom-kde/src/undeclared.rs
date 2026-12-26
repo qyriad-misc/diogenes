@@ -41,11 +41,17 @@ impl<'a> Said<'a> {
             _ => None,
         }));
         self.labels.extend(plan.jobs.iter().flat_map(|job| [&job.activity, &job.about_label, &job.destination_label]));
-        let KdeJobQuestionsPlan { name_taken, password, entry_failed: _, while_unanswered } = &plan.job_questions;
+        let KdeJobQuestionsPlan { name_taken, password, entry_failed: _, go_ahead, while_unanswered } = &plan.job_questions;
         self.labels.extend([&name_taken.title, &name_taken.refused_title, while_unanswered]);
         self.labels.extend([&plan.queued.at_once, &plan.queued.same_device, &plan.queued.unfinished]);
         self.messages.extend([&password.prompt_for_entry, &password.prompt_for_archive, &password.after_a_wrong_one, &plan.job_endings.left_out]);
         self.labels.push(&plan.job_endings.line);
+        self.message_box(&go_ahead.message_box);
+        for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
+            self.labels.push(&words.title);
+            self.messages.push(&words.text);
+        }
+        self.labels.extend([&plan.making_folders.of_a_known_total, &plan.making_folders.of_an_unknown_total]);
         let KdeRefusalsPlan { line, several, mistake, because: _ } = &plan.refusals;
         self.labels.push(line);
         self.messages.extend([several, mistake]);

@@ -79,8 +79,8 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
         GnomeBeforeConsequence::Ask(dialog) => Some(dialog),
         GnomeBeforeConsequence::ProceedWithoutAsking => None,
     }));
-    let GnomeJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
-    alerts.extend([&name_taken.dialog, &password.dialog, &entry_failed.dialog]);
+    let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
+    alerts.extend([&name_taken.dialog, &password.dialog, &entry_failed.dialog, &go_ahead.dialog]);
     alerts.extend(plan.quit_with_jobs.as_ref().map(|asks| &asks.dialog));
     for alert in alerts {
         labels.push(&alert.heading);
@@ -92,10 +92,14 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     let GnomeKeepBothPlan { expander, name, placeholder, response } = &name_taken.keep_both;
     labels.extend([expander, name, placeholder, response, &password.entry, &entry_failed.for_all]);
     messages.push(&password.body_after_a_wrong_one);
+    for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
+        labels.push(&words.heading);
+        messages.push(&words.body);
+    }
 
     let GnomeJobPresentationPlan { one, several, waiting, ended, row, notification, window, inhibit: _, because: _ } = &plan.job_presentation;
     labels.extend([one, several, waiting, &window.title]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
     labels.extend([&notification.waiting_line, &notification.button, &ended.completed, &ended.cancelled, &ended.failed]);
     messages.extend([&ended.left_out_one, &ended.left_out_many]);
 

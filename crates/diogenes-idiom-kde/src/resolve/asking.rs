@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeCatalogActionPlan, KdeConsequencePlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
-    KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeIconName, KdeJobEndingsPlan, KdeJobPasswordPlan, KdeJobQuestionsPlan, KdeJobQueuedWords,
+    KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeIconName, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan, KdeJobQuestionsPlan, KdeJobQueuedWords,
     KdeNameTakenPlan, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeRefusalsPlan,
     KdeMessageBoxPosition, KdeMessageBoxText, KdeQuestionPlan,
 };
@@ -17,7 +17,7 @@ use diogenes_ui_model::{
 };
 
 use super::{KdeResolver, is_offered, role_of};
-use crate::rules::{KdeAskedValue, KdeGatheringMeans, KdeJobQuestionRules, KdeJobQueuedRule, KdeRefusalsRule, KdeRule};
+use crate::rules::{KdeAskedValue, KdeGatheringMeans, KdeGoAheadRule, KdeJobMakingFoldersRule, KdeJobQuestionRules, KdeJobQueuedRule, KdeRefusalsRule, KdeRule};
 use crate::wording::{self, words};
 
 /// The most buttons a `KMessageBox` has for going on, beside "Cancel".
@@ -291,7 +291,7 @@ impl<'a> KdeResolver<'a> {
     // ---- the questions of a job, and its end ----------------------------------------------------
 
     pub(super) fn job_questions(&self) -> KdeJobQuestionsPlan {
-        let KdeJobQuestionRules { name_taken, password, entry_failed, while_unanswered } = self.rules.job_questions;
+        let KdeJobQuestionRules { name_taken, password, entry_failed, go_ahead, while_unanswered } = self.rules.job_questions;
         KdeJobQuestionsPlan {
             name_taken: KdeNameTakenPlan {
                 title: words(name_taken.title),
@@ -307,6 +307,7 @@ impl<'a> KdeResolver<'a> {
                 because: password.rule.because(),
             },
             entry_failed: KdeEntryFailedPlan { cancel: entry_failed.cancel, because: entry_failed.rule.because() },
+            go_ahead: go_ahead_plan(go_ahead),
             while_unanswered: words(while_unanswered),
         }
     }
@@ -314,6 +315,11 @@ impl<'a> KdeResolver<'a> {
     pub(super) fn queued(&self) -> KdeJobQueuedWords {
         let KdeJobQueuedRule { at_once, same_device, unfinished } = self.rules.queued;
         KdeJobQueuedWords { at_once: words(at_once), same_device: words(same_device), unfinished: words(unfinished) }
+    }
+
+    pub(super) fn making_folders(&self) -> KdeJobMakingFoldersWords {
+        let KdeJobMakingFoldersRule { of_a_known_total, of_an_unknown_total } = self.rules.making_folders;
+        KdeJobMakingFoldersWords { of_a_known_total: words(of_a_known_total), of_an_unknown_total: words(of_an_unknown_total) }
     }
 
     pub(super) fn job_endings(&self) -> KdeJobEndingsPlan {
@@ -374,5 +380,29 @@ fn asked_value(value: ParamType) -> KdeAskedValue {
         ParamType::Number { .. } => KdeAskedValue::Number,
         ParamType::Text(_) => KdeAskedValue::Text,
         ParamType::Secret => KdeAskedValue::Secret,
+    }
+}
+
+fn go_ahead_plan(KdeGoAheadRule { many_folders: (title, text), so_far, lacks_bytes, lacks_files, proceed, icon, cancel, rule }: KdeGoAheadRule) -> KdeGoAheadPlan {
+    let instead = |(title, text)| KdeGoAheadWords { title: words(title), text: wording::platform_tells(text) };
+    let button = |position, answer, gui_item| KdeMessageBoxButton { position, answer, gui_item };
+    let proceed = KdeGuiItem::Custom { label: words(proceed), icon: Some(KdeIconName(icon.into())) };
+    KdeGoAheadPlan {
+        message_box: KdeMessageBoxPlan {
+            kind: KdeMessageBoxKind::Warning,
+            title: words(title),
+            text: KdeMessageBoxText::Message(wording::platform_tells(text)),
+            dangerous: true,
+            buttons: vec![
+                button(KdeMessageBoxPosition::Primary, KdeMessageBoxAnswer::Proceed, proceed),
+                button(KdeMessageBoxPosition::Cancel, KdeMessageBoxAnswer::Dismiss, KdeGuiItem::StandardCancel),
+            ]
+            .into(),
+        },
+        so_far: instead(so_far),
+        lacks_bytes: instead(lacks_bytes),
+        lacks_files: instead(lacks_files),
+        cancel,
+        because: rule.because(),
     }
 }

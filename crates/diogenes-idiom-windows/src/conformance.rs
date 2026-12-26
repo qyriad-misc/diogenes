@@ -4,7 +4,7 @@
 use std::fmt;
 
 use diogenes_plan::windows::{
-    WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsJobAnswer, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobQuestionsPlan, WindowsJobSurface,
+    WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsJobAnswer, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobQuestionsPlan, WindowsJobRowPlan, WindowsJobSurface,
     WindowsKeyChord, WindowsLabelPosition, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message};
@@ -213,7 +213,9 @@ impl<'a> Check<'a> {
                 let is_destructive = match button.answer {
                     WindowsPromptAnswer::Dismiss => false,
                     WindowsPromptAnswer::Proceed => true,
-                    WindowsPromptAnswer::AnswerJob(answer) => matches!(answer, WindowsJobAnswer::Replace | WindowsJobAnswer::StopJob),
+                    // A job that asks whether to go ahead has done nothing yet that stopping it would cost (0036 section 4).
+                    WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::StopJob) => !std::ptr::eq(prompt, &self.plan.job_questions.go_ahead.prompt),
+                    WindowsPromptAnswer::AnswerJob(answer) => matches!(answer, WindowsJobAnswer::Replace | WindowsJobAnswer::GoAhead),
                     // The plan has no word for it: no control on Windows looks different.
                     WindowsPromptAnswer::Choose(chosen) => {
                         let mut choices = self.definition.questions.iter().filter(|question| question.id.0 == whose).flat_map(|question| question.choices);
@@ -452,11 +454,13 @@ impl<'a> Check<'a> {
                 }
             }
         }
-        let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &self.plan.job_questions;
+        let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &self.plan.job_questions;
+        self.c12_a_doubt_is_put_in_numbers();
         let of_jobs = [
             ("a name that is taken", &name_taken.prompt, name_taken.left, &[WindowsJobAnswer::Skip, WindowsJobAnswer::KeepBoth, WindowsJobAnswer::Replace][..]),
             ("a password", &password.prompt, password.left, &[WindowsJobAnswer::KeepLocked, WindowsJobAnswer::Unlock]),
             ("an entry that failed", &entry_failed.prompt, entry_failed.left, &[WindowsJobAnswer::Skip, WindowsJobAnswer::TryAgain, WindowsJobAnswer::StopJob]),
+            ("going ahead", &go_ahead.prompt, go_ahead.left, &[WindowsJobAnswer::StopJob, WindowsJobAnswer::GoAhead]),
         ];
         for (whose, prompt, left, answers) in of_jobs {
             self.c12_escape_costs_nothing(whose, prompt, left);
@@ -472,6 +476,40 @@ impl<'a> Check<'a> {
             let is_left = of_jobs.iter().any(|(_, other, left, _)| std::ptr::eq(*other, prompt) && *left == WindowsJobQuestionLeft::SetsAside);
             if closing != usize::from(!is_left) || default > 1 {
                 self.fail("C12", format!("in the prompt for `{whose}`, Escape presses {closing} buttons and Enter {default}"));
+            }
+        }
+    }
+
+    /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A row that says
+    /// that folders are made says how many.
+    fn c12_a_doubt_is_put_in_numbers(&mut self) {
+        let WindowsGoAheadPlan { prompt, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
+        let words = |words: &WindowsGoAheadWords| (render_label(&words.heading, self.definition.phrases), render_message(&words.body, self.definition.messages));
+        let of_all = (render_label(&prompt.heading, self.definition.phrases), prompt.body.as_ref().map(|body| render_message(body, self.definition.messages)).unwrap_or_default());
+        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{archive}", "{destination}", "{needed}", "{free}"]);
+        let texts = [
+            ("many folders", of_all, &folders[..]),
+            ("many folders so far", words(so_far), folders),
+            ("too few bytes", words(lacks_bytes), room),
+            ("too few files", words(lacks_files), room),
+        ];
+        for (of, (heading, text), arguments) in texts {
+            if heading.is_empty() {
+                self.fail("C12", format!("the question whether to go ahead with {of} has no heading"));
+            }
+            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
+                self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
+            }
+        }
+        if *left == WindowsJobQuestionLeft::SetsAside {
+            self.fail("C12", "Escape leaves the question whether to go ahead, and nothing of the job goes on meanwhile".to_owned());
+        }
+
+        let WindowsJobRowPlan { making_folders, making_folders_of_an_unknown_total, .. } = &self.plan.job_presentation.row;
+        for (label, arguments) in [(making_folders, &["{done}", "{total}"][..]), (making_folders_of_an_unknown_total, &["{done}"])] {
+            let says = render_label(label, self.definition.phrases);
+            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
+                self.fail("C12", format!("the row of a job that makes folders does not say `{argument}`"));
             }
         }
     }
@@ -517,7 +555,7 @@ impl<'a> Check<'a> {
                 surfaces.push((format!("the classic menu {index} of `{}`", scene.scene.0), keys.collect()));
             }
         }
-        let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
+        let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead: _ } = &plan.job_questions;
         let beside_the_buttons = [("a name that is taken", &name_taken.for_all), ("a password", &password.field), ("an entry that failed", &entry_failed.for_all)];
         for (whose, prompt) in prompts_of(plan) {
             let others = beside_the_buttons.iter().filter(|(other, _)| *other == whose).filter_map(|(_, label)| label.access_key);

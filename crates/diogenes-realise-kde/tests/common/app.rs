@@ -11,7 +11,8 @@ use std::time::{Duration, Instant};
 
 use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeQtParented, KdeUiThread, KdeXmlGuiWindowMethods, qt};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeHamburgerMenuPlan, KdeJobEndingsPlan, KdeJobPasswordPlan,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuPlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan,
+    KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText,
     KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText};
@@ -172,9 +173,28 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
             name_taken: KdeNameTakenPlan { title: PlanLabel::platform(""), refused_title: PlanLabel::platform(""), cancel, because: BECAUSE },
             password: KdeJobPasswordPlan { prompt_for_entry: nothing(), prompt_for_archive: nothing(), after_a_wrong_one: nothing(), cancel, because: BECAUSE },
             entry_failed: KdeEntryFailedPlan { cancel, because: BECAUSE },
+            go_ahead: KdeGoAheadPlan {
+                message_box: KdeMessageBoxPlan {
+                    kind: KdeMessageBoxKind::Warning,
+                    title: PlanLabel::platform("{folders}"),
+                    text: KdeMessageBoxText::Message(nothing()),
+                    dangerous: true,
+                    buttons: vec![
+                        KdeMessageBoxButton { position: KdeMessageBoxPosition::Primary, answer: KdeMessageBoxAnswer::Proceed, gui_item: KdeGuiItem::Custom { label: PlanLabel::platform("Yes"), icon: None } },
+                        KdeMessageBoxButton { position: KdeMessageBoxPosition::Cancel, answer: KdeMessageBoxAnswer::Dismiss, gui_item: KdeGuiItem::StandardCancel },
+                    ]
+                    .into(),
+                },
+                so_far: KdeGoAheadWords { title: PlanLabel::platform("more than {folders}"), text: nothing() },
+                lacks_bytes: KdeGoAheadWords { title: PlanLabel::platform("{needed} into {destination}"), text: nothing() },
+                lacks_files: KdeGoAheadWords { title: PlanLabel::platform("{needed} of {archive}, {free}"), text: nothing() },
+                cancel: KdeJobQuestionCancel::StopJob,
+                because: BECAUSE,
+            },
             while_unanswered: PlanLabel::platform(""),
         },
         queued: KdeJobQueuedWords { at_once: PlanLabel::platform(""), same_device: PlanLabel::platform(""), unfinished: PlanLabel::platform("") },
+        making_folders: KdeJobMakingFoldersWords { of_a_known_total: PlanLabel::platform(""), of_an_unknown_total: PlanLabel::platform("") },
         job_endings: KdeJobEndingsPlan { left_out: nothing(), line: PlanLabel::platform("{archive}: {message}"), because: BECAUSE },
         refusals: KdeRefusalsPlan {
             line: PlanLabel::platform("{archive}: {message}"),

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy,
-    GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
+    GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
     GnomeJobSurface, GnomeJobsWindowPlan, GnomeNameTakenPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
@@ -627,6 +627,8 @@ pub struct GnomeJobQuestionRules {
     pub password: GnomeNodeRule<GnomeJobPasswordPlan>,
     /// About an entry that could not be done.
     pub entry_failed: GnomeNodeRule<GnomeEntryFailedPlan>,
+    /// About doing it at all.
+    pub go_ahead: GnomeNodeRule<GnomeGoAheadPlan>,
 }
 
 /// A piece of the plan that nothing in a definition has a say in, as it goes there.
@@ -664,7 +666,7 @@ impl GnomeIdiomRules {
             *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
             jobs.words.rule, jobs.row.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, refusals.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule,
         ];
         every.extend(quit_with_jobs.iter().map(|asks| asks.rule));
         every.extend(roles.iter().map(|row| row.rule));

@@ -86,14 +86,18 @@ fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     let WindowsJobPresentationPlan { one, several, waiting, ended, row, progress_frame, notification: _, because: _ } = &plan.job_presentation;
     let WindowsJobEndingWords { completed, left_out_one, left_out_many, cancelled, failed } = ended;
     labels.extend([one, several, waiting, completed, cancelled, failed, &progress_frame.caption_of_a_known_total, &progress_frame.close]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
     messages.extend([left_out_one, left_out_many]);
 
-    let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
+    let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
     labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
     labels.extend([&password.field, &entry_failed.for_all]);
     labels.extend(plan.quit_with_jobs.as_ref().map(|asks| &asks.of_several));
     messages.push(&password.after_a_wrong_one);
+    for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
+        labels.push(&words.heading);
+        messages.push(&words.body);
+    }
 
     let WindowsRefusalsPlan { one, same_operation, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
     labels.extend([one, same_operation, other, line, close]);
@@ -110,8 +114,8 @@ pub(crate) fn prompts_of(plan: &WindowsPlan) -> Vec<(&'static str, &WindowsPromp
         WindowsBeforeConsequence::Ask(prompt) => Some((consequence.action.0, prompt)),
         WindowsBeforeConsequence::ProceedWithoutAsking => None,
     });
-    let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
-    let of_jobs = [("a name that is taken", &name_taken.prompt), ("a password", &password.prompt), ("an entry that failed", &entry_failed.prompt)];
+    let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
+    let of_jobs = [("a name that is taken", &name_taken.prompt), ("a password", &password.prompt), ("an entry that failed", &entry_failed.prompt), ("going ahead", &go_ahead.prompt)];
     let quitting = plan.quit_with_jobs.iter().map(|asks| ("quitting", &asks.prompt));
     questions.chain(consequences).chain(of_jobs).chain(quitting).collect()
 }

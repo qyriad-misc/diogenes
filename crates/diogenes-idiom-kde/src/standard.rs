@@ -476,6 +476,23 @@ impl KdeIdiomRules {
                     "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/skipdialog.cpp",
                 ),
             },
+            // Ark refuses and offers no way past. KDE's message boxes are where a disk's numbers are only
+            // told, and `Dangerous` puts Return on "Cancel".
+            go_ahead: KdeGoAheadRule {
+                many_folders: ("Make {folders} Folders?", "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                so_far: ("Make More Than {folders} Folders?", "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
+                lacks_bytes: ("Extract Without Enough Space?", "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
+                lacks_files: ("Extract Without Enough Space?", "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                proceed: "Extract Anyway",
+                icon: "archive-extract",
+                cancel: KdeJobQuestionCancel::StopJob,
+                rule: KdeRule::new(
+                    "kde.job.asks-before-too-much",
+                    "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, a warning says the numbers; Return and Escape both press \"Cancel\".",
+                    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, against Ark, which refuses \
+                     (https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/jobs.cpp): a disk that compresses can hold more than it says",
+                ),
+            },
             while_unanswered: "Waiting for an answer",
         },
         queued: KdeJobQueuedRule {
@@ -483,6 +500,7 @@ impl KdeIdiomRules {
             same_device: "Waiting for another task on the same disk",
             unfinished: "Waiting for tasks that are paused or need attention",
         },
+        making_folders: KdeJobMakingFoldersRule { of_a_known_total: "Making folders: {done} of {total}", of_an_unknown_total: "Making folders: {done}" },
         // `slotExtractionDone` and `slotTestingDone`: an error box, and an information box. That
         // it says what was left out is 0013 C11's, not Ark's.
         job_endings: KdeJobEndingRule {

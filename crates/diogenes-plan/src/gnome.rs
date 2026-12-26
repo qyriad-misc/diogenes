@@ -1117,6 +1117,11 @@ pub struct GnomeJobRowPlan {
     pub of_a_known_total: PlanLabel,
     /// The line, while it is not known or still grows: "{done}".
     pub of_an_unknown_total: PlanLabel,
+    /// The line, while making folders is all that there is to see of the job (`JobProgressSnapshot::folders_being_made`):
+    /// "{done}" and "{total}", both numbers of folders (0036 section 1). The bar shows the same.
+    pub making_folders: PlanLabel,
+    /// The same if nobody knows how many it will be: "{done}". The bar is indeterminate.
+    pub making_folders_of_an_unknown_total: PlanLabel,
     /// The line, from when the job was told to cancel until it says that it has stopped working. The button is insensitive
     /// then.
     pub cancelling: PlanLabel,
@@ -1223,6 +1228,8 @@ pub struct GnomeJobQuestionsPlan {
     pub password: GnomeJobPasswordPlan,
     /// `JobPromptQuestion::EntryFailed`.
     pub entry_failed: GnomeEntryFailedPlan,
+    /// `JobPromptQuestion::GoAhead`.
+    pub go_ahead: GnomeGoAheadPlan,
 }
 
 /// What Escape does to a job's question, and with it every other way in which a *person* closes the
@@ -1346,6 +1353,46 @@ pub struct GnomeEntryFailedPlan {
     pub because: Because,
 }
 
+/// A job would make so much that somebody should agree to it first (0036 section 4). One dialog
+/// with four texts, two for each doubt; nothing is above its buttons but these.
+///
+/// | `JobDoubt` | Its words | Arguments |
+/// |---|---|---|
+/// | `ManyUnlistedFolders`, all of them counted | those of [`dialog`](Self::dialog) | `{archive}`, `{entries}`, `{folders}` |
+/// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
+/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{archive}`, `{destination}`, `{needed}`, `{free}` |
+/// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
+///
+/// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
+/// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
+/// part of the archive: so no text says that the archive *is* so much.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeGoAheadPlan {
+    /// The dialog.
+    pub dialog: GnomeAlertDialogPlan,
+    /// What Escape does.
+    pub left: GnomeJobQuestionLeft,
+    /// If there is no end of them in sight.
+    pub so_far: GnomeGoAheadWords,
+    /// If the disk has too few bytes free. Both are sizes.
+    pub lacks_bytes: GnomeGoAheadWords,
+    /// If it can take too few more files. Both are numbers.
+    pub lacks_files: GnomeGoAheadWords,
+    /// Why it asks at all, and so.
+    pub because: Because,
+}
+
+/// What the dialog of a [`GnomeGoAheadPlan`] says in place of its own words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeGoAheadWords {
+    /// In place of its heading.
+    pub heading: PlanLabel,
+    /// In place of its body.
+    pub body: PlanMessage,
+}
+
 /// What a response to a question of a job tells the store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
@@ -1362,6 +1409,8 @@ pub enum GnomeJobAnswer {
     Unlock,
     /// `JobEntryFailedChoice::Retry`.
     TryAgain,
+    /// `JobPromptAnswer::GoAhead`.
+    GoAhead,
     /// `Intent::JobControlRequested` with `JobControl::Cancel`, which takes the question away.
     StopJob,
 }

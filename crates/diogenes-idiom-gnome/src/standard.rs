@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
-    GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
+    GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
     GnomeNameTakenPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
@@ -435,6 +435,8 @@ impl GnomeIdiomRules {
                 },
                 of_a_known_total: PlanLabel::platform("{done} of {total}"),
                 of_an_unknown_total: PlanLabel::platform("{done}"),
+                making_folders: PlanLabel::platform("Making folders: {done} of {total}"),
+                making_folders_of_an_unknown_total: PlanLabel::platform("Making folders: {done}"),
                 cancelling: PlanLabel::platform("Cancelling…"),
                 cleaning_up: PlanLabel::platform("Cleaning up…"),
                 // Files brings a cross of its own. This is the theme's.
@@ -526,6 +528,31 @@ impl GnomeIdiomRules {
                 for_all: PlanLabel::platform("Apply to every later problem").with_access_key('a'),
                 because: ENTRY_FAILED.because(),
             } },
+            go_ahead: GnomeNodeRule { rule: GO_AHEAD, node: GnomeGoAheadPlan {
+                dialog: GnomeAlertDialogPlan {
+                    heading: PlanLabel::platform("Make {folders} Folders?"),
+                    body: Some(sentences("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    responses: Cow::Borrowed(&[
+                        // The focus is on it, as on the first of any: the question comes a moment after a gesture.
+                        has_escape(answers_job(GnomeJobAnswer::StopJob, "Cancel", 'c', GnomeResponseAppearance::Default)),
+                        answers_job(GnomeJobAnswer::GoAhead, "Extract Anyway", 'e', GnomeResponseAppearance::Default),
+                    ]),
+                },
+                left: GnomeJobQuestionLeft::PressesItsButton,
+                so_far: GnomeGoAheadWords {
+                    heading: PlanLabel::platform("Make More Than {folders} Folders?"),
+                    body: sentences("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
+                },
+                lacks_bytes: GnomeGoAheadWords {
+                    heading: PlanLabel::platform("Extract Without Enough Space?"),
+                    body: one_sentence("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
+                },
+                lacks_files: GnomeGoAheadWords {
+                    heading: PlanLabel::platform("Extract Without Enough Space?"),
+                    body: one_sentence("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                },
+                because: GO_AHEAD.because(),
+            } },
         },
         // Quit ends nothing (`gnome.action.quit-closes-every-window`).
         quit_with_jobs: None,
@@ -590,6 +617,12 @@ const ENTRY_FAILED: GnomeRule = GnomeRule::new(
     "When one file fails, a dialog says why and offers to stop, to skip it, or to try again; Escape leaves the question for later.",
     "docs/decisions/0028-answers-to-a-jobs-question.md item 1, against Files, where Escape stops \
      (https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/nautilus-file-operations.c): its finished files stay, and ours may not",
+);
+const GO_AHEAD: GnomeRule = GnomeRule::new(
+    "gnome.job.asks-before-too-much",
+    "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, a dialog says the numbers; Escape and Return do not go ahead.",
+    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, against Files, which says \"Not Enough Free Space to Extract\" and gives up \
+     (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c): a disk that compresses can hold more than it says",
 );
 
 /// "Error dialogs … often include just a single button to close the dialog"; "a single button can have both escape and

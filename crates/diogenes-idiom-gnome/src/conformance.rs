@@ -4,8 +4,8 @@
 use std::fmt;
 
 use diogenes_plan::gnome::{
-    GnomeActionEffect, GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep,
-    GnomeHeaderControl, GnomeJobAnswer, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance,
+    GnomeActionEffect, GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
+    GnomeHeaderControl, GnomeJobAnswer, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message};
 use diogenes_ui_model::{
@@ -237,7 +237,8 @@ impl<'a> Check<'a> {
     fn c4_nothing_destructive_is_a_default(&mut self) {
         for (whose, dialog) in self.alerts() {
             for response in dialog.responses.iter().filter(|response| response.is_default) {
-                if response.appearance == GnomeResponseAppearance::Destructive {
+                let costs_much = response.appearance == GnomeResponseAppearance::Destructive || response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::GoAhead);
+                if costs_much {
                     self.fail("C4", format!("Return chooses something destructive in the dialog for `{whose}`"));
                 }
             }
@@ -255,7 +256,7 @@ impl<'a> Check<'a> {
     }
 
     fn job_questions(&self) -> impl Iterator<Item = JobQuestion<'a>> + use<'a> {
-        let GnomeJobQuestionsPlan { name_taken, password, entry_failed } = &self.plan.job_questions;
+        let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &self.plan.job_questions;
         [
             JobQuestion {
                 whose: "a name that is taken",
@@ -275,6 +276,12 @@ impl<'a> Check<'a> {
                 dialog: &entry_failed.dialog,
                 left: entry_failed.left,
                 answers: &[GnomeJobAnswer::Skip, GnomeJobAnswer::TryAgain],
+            },
+            JobQuestion {
+                whose: "going ahead",
+                dialog: &go_ahead.dialog,
+                left: go_ahead.left,
+                answers: &[GnomeJobAnswer::StopJob, GnomeJobAnswer::GoAhead],
             },
         ]
         .into_iter()
@@ -498,6 +505,7 @@ impl<'a> Check<'a> {
             self.c12_escape_is_what_the_dialog_says(&asks);
         }
         self.c12_both_can_be_kept();
+        self.c12_a_doubt_is_put_in_numbers();
         let set_aside: Vec<&GnomeAlertDialogPlan> = self.job_questions().filter(|asks| asks.left == GnomeJobQuestionLeft::SetsAside).map(|asks| asks.dialog).collect();
         for (whose, dialog) in self.alerts() {
             let wanted = if set_aside.iter().any(|other| std::ptr::eq(*other, dialog)) { 0 } else { 1 };
@@ -532,6 +540,40 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A row that says
+    /// that folders are made says how many.
+    fn c12_a_doubt_is_put_in_numbers(&mut self) {
+        let GnomeGoAheadPlan { dialog, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
+        let words = |words: &GnomeGoAheadWords| (render_label(&words.heading, self.definition.phrases), render_message(&words.body, self.definition.messages));
+        let of_all = (render_label(&dialog.heading, self.definition.phrases), dialog.body.as_ref().map(|body| render_message(body, self.definition.messages)).unwrap_or_default());
+        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{archive}", "{destination}", "{needed}", "{free}"]);
+        let texts = [
+            ("many folders", of_all, &folders[..]),
+            ("many folders so far", words(so_far), folders),
+            ("too few bytes", words(lacks_bytes), room),
+            ("too few files", words(lacks_files), room),
+        ];
+        for (of, (heading, text), arguments) in texts {
+            if heading.is_empty() {
+                self.fail("C12", format!("the question whether to go ahead with {of} has no heading"));
+            }
+            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
+                self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
+            }
+        }
+        if *left == GnomeJobQuestionLeft::SetsAside {
+            self.fail("C12", "Escape leaves the question whether to go ahead, and nothing of the job goes on meanwhile".to_owned());
+        }
+
+        let GnomeJobRowPlan { making_folders, making_folders_of_an_unknown_total, .. } = &self.plan.job_presentation.row;
+        for (label, arguments) in [(making_folders, &["{done}", "{total}"][..]), (making_folders_of_an_unknown_total, &["{done}"])] {
+            let says = render_label(label, self.definition.phrases);
+            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
+                self.fail("C12", format!("the row of a job that makes folders does not say `{argument}`"));
+            }
+        }
+    }
+
     /// 0028 item 5: with a way to it that says what it is, and with the focus where a key costs little.
     fn c12_both_can_be_kept(&mut self) {
         let asks = &self.plan.job_questions.name_taken;
@@ -563,7 +605,7 @@ impl<'a> Check<'a> {
             }
         }
 
-        let GnomeJobQuestionsPlan { name_taken, password: _, entry_failed } = &self.plan.job_questions;
+        let GnomeJobQuestionsPlan { name_taken, password: _, entry_failed, go_ahead: _ } = &self.plan.job_questions;
         for (whose, dialog) in self.alerts() {
             let mut access_keys: Vec<char> = dialog.responses.iter().filter_map(|response| response.label.access_key).collect();
             // What is above the buttons has some too.

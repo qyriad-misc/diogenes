@@ -13,7 +13,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::windows::{
-    WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsFileDialogMode, WindowsFormControl, WindowsGlyph,
+    WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsFileDialogMode, WindowsFormControl, WindowsGlyph,
     WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobRowPlan,
     WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
     WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsVirtualKey,
@@ -384,6 +384,8 @@ impl WindowsIdiomRules {
                 },
                 of_a_known_total: PlanLabel::platform("{done} of {total}"),
                 of_an_unknown_total: PlanLabel::platform("{done}"),
+                making_folders: PlanLabel::platform("Making folders: {done} of {total}"),
+                making_folders_of_an_unknown_total: PlanLabel::platform("Making folders: {done}"),
                 cancelling: PlanLabel::platform("Cancelling…"),
                 cleaning_up: PlanLabel::platform("Cleaning up…"),
                 cancel_glyph: WindowsGlyph('\u{E711}'), // Cancel
@@ -446,6 +448,36 @@ impl WindowsIdiomRules {
                 left: WindowsJobQuestionLeft::SetsAside,
                 for_all: PlanLabel::platform("Do this for every later problem").with_access_key('D'),
                 because: ENTRY_FAILED.because(),
+            } },
+            go_ahead: WindowsNodeRule { rule: GO_AHEAD, node: WindowsGoAheadPlan {
+                prompt: WindowsPromptPlan {
+                    heading: PlanLabel::platform("Make {folders} folders?"),
+                    body: Some(tells("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    buttons: Cow::Borrowed(&[
+                        answers_job(WindowsJobAnswer::GoAhead, "Extract anyway", 'E', PressedBy::Nothing),
+                        // Enter too: the question comes a moment after a gesture.
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::StopJob),
+                            label: PlanLabel::platform("Cancel"),
+                            is_default: true,
+                            is_cancel: true,
+                        },
+                    ]),
+                },
+                left: WindowsJobQuestionLeft::PressesItsButton,
+                so_far: WindowsGoAheadWords {
+                    heading: PlanLabel::platform("Make more than {folders} folders?"),
+                    body: tells("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
+                },
+                lacks_bytes: WindowsGoAheadWords {
+                    heading: PlanLabel::platform("Extract without enough space?"),
+                    body: tells("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
+                },
+                lacks_files: WindowsGoAheadWords {
+                    heading: PlanLabel::platform("Extract without enough space?"),
+                    body: tells("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                },
+                because: GO_AHEAD.because(),
             } },
         },
         quit_with_jobs: WindowsNodeRule { rule: QUIT_WITH_JOBS, node: WindowsQuitQuestionPlan {
@@ -1265,6 +1297,12 @@ const ENTRY_FAILED: WindowsRule = WindowsRule::new(
     "When one file fails, a dialog says why and offers to try again, to stop, or to skip it, which Enter does; Escape leaves it for later.",
     "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box; that Escape answers nothing is \
      docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4",
+);
+const GO_AHEAD: WindowsRule = WindowsRule::new(
+    "windows.job.asks-before-too-much",
+    "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, a dialog says the numbers; Enter and Escape both cancel it.",
+    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4; \"Every dialog should contain a safe, nondestructive action button\", \
+     https://learn.microsoft.com/windows/apps/design/controls/dialogs-and-flyouts/dialogs",
 );
 const QUIT_WITH_JOBS: WindowsRule = WindowsRule::new(
     "windows.question.quit-with-jobs",

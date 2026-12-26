@@ -1655,6 +1655,22 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 ellipsis: false,
                 access_key: None,
             },
+            making_folders: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Making folders: {done} of {total}",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            making_folders_of_an_unknown_total: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Making folders: {done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancelling: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Cancelling…"),
@@ -1959,6 +1975,119 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("windows.job.asks-after-a-failure"),
                 cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        go_ahead: diogenes_plan::windows::WindowsGoAheadPlan {
+            prompt: diogenes_plan::windows::WindowsPromptPlan {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Make {folders} folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::GoAhead,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Extract anyway"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('E'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::StopJob,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Cancel"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('C'),
+                            },
+                            is_default: true,
+                            is_cancel: true,
+                        },
+                    ],
+                ),
+            },
+            left: diogenes_plan::windows::WindowsJobQuestionLeft::PressesItsButton,
+            so_far: diogenes_plan::windows::WindowsGoAheadWords {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Make more than {folders} folders?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_bytes: diogenes_plan::windows::WindowsGoAheadWords {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extract without enough space?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_files: diogenes_plan::windows::WindowsGoAheadWords {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extract without enough space?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("windows.job.asks-before-too-much"),
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4",
             },
         },
     },

@@ -538,12 +538,14 @@ fn a_job_shows_in_its_window_or_else_in_one_of_its_own() {
 /// decide about one (0028).
 #[test]
 fn a_running_job_asks_with_few_buttons_and_escape_costs_nothing() {
-    let MacosJobQuestionsPlan { name_taken, password, entry_failed } = plan().job_questions;
+    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = plan().job_questions;
     let pressed_by = |alert: &MacosAlertPlan, key| alert.buttons.iter().filter(|button| button.key == key).map(|button| button.answer).collect::<Vec<_>>();
     for (alert, left, escape, enter) in [
         (&name_taken.alert, name_taken.left, None, None),
         (&password.alert, password.left, Some(MacosJobAnswer::KeepLocked), Some(MacosJobAnswer::Unlock)),
         (&entry_failed.alert, entry_failed.left, None, None),
+        // No default, so that it is read (0036 section 4).
+        (&go_ahead.alert, go_ahead.left, Some(MacosJobAnswer::StopJob), None),
     ] {
         assert!((1..=3).contains(&alert.buttons.len()));
         assert_eq!(alert.presented, MacosPresentation::Sheet);
@@ -559,10 +561,10 @@ fn a_running_job_asks_with_few_buttons_and_escape_costs_nothing() {
 #[test]
 fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
     fn alert(plan: &mut MacosPlan, which: usize) -> &mut MacosAlertPlan {
-        let MacosJobQuestionsPlan { name_taken, password, entry_failed } = &mut plan.job_questions;
-        [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert].into_iter().nth(which).unwrap()
+        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &mut plan.job_questions;
+        [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert, &mut go_ahead.alert].into_iter().nth(which).unwrap()
     }
-    for which in 0..3 {
+    for which in 0..4 {
         for button in 0..alert(&mut plan(), which).buttons.len() {
             let mut plan = plan();
             alert(&mut plan, which).buttons.to_mut().remove(button);
@@ -570,7 +572,7 @@ fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
         }
     }
     // The second is not marked as destructive, and still costs the whole job.
-    for (which, button) in [(0, MacosJobAnswer::Replace), (2, MacosJobAnswer::StopJob)] {
+    for (which, button) in [(0, MacosJobAnswer::Replace), (2, MacosJobAnswer::StopJob), (3, MacosJobAnswer::GoAhead)] {
         let mut plan = plan();
         let buttons = alert(&mut plan, which).buttons.to_mut();
         buttons.iter_mut().find(|other| other.answer == MacosAlertAnswer::AnswerJob(button)).unwrap().key = MacosAlertKey::Return;
@@ -587,8 +589,8 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
         failed_properties(&plan)
     };
     fn buttons(plan: &mut MacosPlan, which: usize) -> &mut Vec<MacosAlertButton> {
-        let MacosJobQuestionsPlan { name_taken, password, entry_failed } = &mut plan.job_questions;
-        [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert].into_iter().nth(which).unwrap().buttons.to_mut()
+        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &mut plan.job_questions;
+        [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert, &mut go_ahead.alert].into_iter().nth(which).unwrap().buttons.to_mut()
     }
     fn button(plan: &mut MacosPlan, which: usize, answer: MacosJobAnswer) -> &mut MacosAlertButton {
         buttons(plan, which).iter_mut().find(|button| button.answer == MacosAlertAnswer::AnswerJob(answer)).unwrap()
@@ -623,6 +625,20 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
     // The field and the buttons say different things, either way.
     assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = MacosJobQuestionLeft::PressesItsButton), ["C12"]);
     assert_eq!(failures(&|plan| plan.job_questions.password.left = MacosJobQuestionLeft::SetsAside), ["C12"]);
+    assert_eq!(failures(&|plan| button(plan, 3, MacosJobAnswer::StopJob).label = PlanLabel::platform("Stop")), ["C12"]);
+    // A doubt without one of its numbers, and one that is left.
+    let unsaid = |text: &str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.to_owned().into() }, shows_final_full_stop: true };
+    let words: [fn(&mut MacosJobQuestionsPlan) -> &mut diogenes_plan::PlanMessage; 4] = [
+        |asks| asks.go_ahead.alert.informative_text.as_mut().unwrap(),
+        |asks| &mut asks.go_ahead.so_far.informative_text,
+        |asks| &mut asks.go_ahead.lacks_bytes.informative_text,
+        |asks| &mut asks.go_ahead.lacks_files.informative_text,
+    ];
+    for (body, says) in words.into_iter().zip(["{archive} {entries}", "{entries} {folders}", "{archive} {destination} {needed}", "{archive} {needed} {free}"]) {
+        assert_eq!(failures(&|plan| *body(&mut plan.job_questions) = unsaid(says)), ["C12"], "{says}");
+    }
+    assert!(failures(&|plan| plan.job_questions.go_ahead.left = MacosJobQuestionLeft::SetsAside).contains(&"C12"));
+    assert_eq!(failures(&|plan| plan.job_presentation.row.making_folders = PlanLabel::platform("Making folders: {done}")), ["C12"]);
     // Two can be left, and would never be seen again.
     assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12"]);
 }

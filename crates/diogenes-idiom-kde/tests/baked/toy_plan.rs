@@ -1978,6 +1978,116 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 cites: "docs/research/kde.md §1.1",
             },
         },
+        go_ahead: diogenes_plan::kde::KdeGoAheadPlan {
+            message_box: diogenes_plan::kde::KdeMessageBoxPlan {
+                kind: diogenes_plan::kde::KdeMessageBoxKind::Warning,
+                title: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Make {folders} Folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                text: diogenes_plan::kde::KdeMessageBoxText::Message(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                dangerous: true,
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::kde::KdeMessageBoxButton {
+                            position: diogenes_plan::kde::KdeMessageBoxPosition::Primary,
+                            answer: diogenes_plan::kde::KdeMessageBoxAnswer::Proceed,
+                            gui_item: diogenes_plan::kde::KdeGuiItem::Custom {
+                                label: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Extract Anyway"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                icon: Some(
+                                    diogenes_plan::kde::KdeIconName(
+                                        alloc::borrow::Cow::Borrowed("archive-extract"),
+                                    ),
+                                ),
+                            },
+                        },
+                        diogenes_plan::kde::KdeMessageBoxButton {
+                            position: diogenes_plan::kde::KdeMessageBoxPosition::Cancel,
+                            answer: diogenes_plan::kde::KdeMessageBoxAnswer::Dismiss,
+                            gui_item: diogenes_plan::kde::KdeGuiItem::StandardCancel,
+                        },
+                    ],
+                ),
+            },
+            so_far: diogenes_plan::kde::KdeGoAheadWords {
+                title: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Make More Than {folders} Folders?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                text: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_bytes: diogenes_plan::kde::KdeGoAheadWords {
+                title: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extract Without Enough Space?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                text: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_files: diogenes_plan::kde::KdeGoAheadWords {
+                title: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extract Without Enough Space?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                text: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            cancel: diogenes_plan::kde::KdeJobQuestionCancel::StopJob,
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("kde.job.asks-before-too-much"),
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4",
+            },
+        },
         while_unanswered: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
                 text: alloc::borrow::Cow::Borrowed("Waiting for an answer"),
@@ -2008,6 +2118,22 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 text: alloc::borrow::Cow::Borrowed(
                     "Waiting for tasks that are paused or need attention",
                 ),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+    },
+    making_folders: diogenes_plan::kde::KdeJobMakingFoldersWords {
+        of_a_known_total: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Making folders: {done} of {total}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        of_an_unknown_total: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Making folders: {done}"),
             },
             ellipsis: false,
             access_key: None,

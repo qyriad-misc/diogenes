@@ -24,6 +24,16 @@ pub struct JobWirePath {
     pub access_grant: Option<JobAccessGrant>,
 }
 
+impl JobWirePath {
+    /// What a person calls the file or folder: its last name, for a sentence. Of a disk itself, which
+    /// has none, the path. It comes from outside, so whoever shows it makes it legible.
+    pub fn last_name_lossy(&self) -> String {
+        let path = self.os.to_string_lossy();
+        let is_separator = |character: char| character == '/' || (character == '\\' && matches!(self.os, JobWireOsString::Windows(_)));
+        path.rsplit(is_separator).find(|name| !name.is_empty()).unwrap_or(&path).to_owned()
+    }
+}
+
 /// An OS string in the units its operating system uses (0008 §3).
 ///
 /// Unix names are arbitrary bytes and Windows names arbitrary 16-bit units;
@@ -131,5 +141,18 @@ impl fmt::Debug for JobWireOsString {
 impl fmt::Debug for JobAccessGrant {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "JobAccessGrant({} bytes)", self.0.len())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_folder_is_called_by_its_last_name_and_a_disk_by_its_path() {
+        let unix = |path: &str| JobWirePath { os: JobWireOsString::Unix(path.as_bytes().to_vec()), access_grant: None }.last_name_lossy();
+        assert_eq!(["/mnt/Backup", "/mnt/Backup//", "/a\\b", "/", "x"].map(unix), ["Backup", "Backup", "a\\b", "/", "x"]);
+        let windows = |path: &str| JobWirePath { os: JobWireOsString::Windows(path.encode_utf16().collect()), access_grant: None }.last_name_lossy();
+        assert_eq!(["C:\\Users\\me\\Desktop", "C:\\", r"\\server\share\", "C:/x/y"].map(windows), ["Desktop", "C:", "share", "y"]);
     }
 }

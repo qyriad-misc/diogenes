@@ -543,12 +543,37 @@
                 because: rule("kde.job.password", IDIOMS),
             },
             entry_failed: KdeEntryFailedPlan { cancel: KdeJobQuestionCancel::StopJob, because: rule("kde.job.entry-failed", IDIOMS) },
+            go_ahead: KdeGoAheadPlan {
+                message_box: KdeMessageBoxPlan {
+                    kind: KdeMessageBoxKind::Warning,
+                    title: words("Make {folders} Folders?"),
+                    text: KdeMessageBoxText::Message(platform_says("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    dangerous: true,
+                    buttons: list![
+                        KdeMessageBoxButton {
+                            position: KdeMessageBoxPosition::Primary,
+                            answer: KdeMessageBoxAnswer::Proceed,
+                            gui_item: KdeGuiItem::Custom { label: words("Extract Anyway"), icon: Some(KdeIconName(text!("archive-extract"))) },
+                        },
+                        KdeMessageBoxButton { position: KdeMessageBoxPosition::Cancel, answer: KdeMessageBoxAnswer::Dismiss, gui_item: KdeGuiItem::StandardCancel },
+                    ],
+                },
+                so_far: KdeGoAheadWords { title: words("Make More Than {folders} Folders?"), text: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.") },
+                lacks_bytes: KdeGoAheadWords { title: words("Extract Without Enough Space?"), text: platform_says("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.") },
+                lacks_files: KdeGoAheadWords { title: words("Extract Without Enough Space?"), text: platform_says("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.") },
+                cancel: KdeJobQuestionCancel::StopJob,
+                because: rule("kde.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
+            },
             while_unanswered: words("Waiting for an answer"),
         },
         queued: KdeJobQueuedWords {
             at_once: words("Waiting for other tasks"),
             same_device: words("Waiting for another task on the same disk"),
             unfinished: words("Waiting for tasks that are paused or need attention"),
+        },
+        making_folders: KdeJobMakingFoldersWords {
+            of_a_known_total: words("Making folders: {done} of {total}"),
+            of_an_unknown_total: words("Making folders: {done}"),
         },
         job_endings: KdeJobEndingsPlan {
             left_out: platform_says("Not everything was done. Items left out: {count}."),

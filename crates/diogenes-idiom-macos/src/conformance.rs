@@ -4,7 +4,7 @@
 use std::fmt;
 
 use diogenes_plan::macos::{
-    MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosJobAnswer, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobQuestionsPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
+    MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosGoAheadPlan, MacosGoAheadWords, MacosJobAnswer, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobQuestionsPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
     MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosToolbarControl, MacosToolbarItemIdentifier,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message};
@@ -227,7 +227,7 @@ impl<'a> Check<'a> {
 
     fn c4_nothing_destructive_is_a_default(&mut self) {
         for (whose, alert) in alerts_of(self.plan) {
-            let is_of_consequence = |answer| matches!(answer, MacosAlertAnswer::Proceed | MacosAlertAnswer::AnswerJob(MacosJobAnswer::Replace | MacosJobAnswer::StopJob));
+            let is_of_consequence = |answer| matches!(answer, MacosAlertAnswer::Proceed | MacosAlertAnswer::AnswerJob(MacosJobAnswer::Replace | MacosJobAnswer::StopJob | MacosJobAnswer::GoAhead));
             for button in alert.buttons.iter().filter(|button| button.key == MacosAlertKey::Return) {
                 if button.is_destructive || is_of_consequence(button.answer) {
                     self.fail("C4", format!("Return does something destructive in the alert for `{whose}`"));
@@ -460,11 +460,13 @@ impl<'a> Check<'a> {
                 }
             }
         }
-        let MacosJobQuestionsPlan { name_taken, password, entry_failed } = &self.plan.job_questions;
+        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &self.plan.job_questions;
+        self.c12_a_doubt_is_put_in_numbers();
         let of_jobs = [
             ("a name that is taken", &name_taken.alert, name_taken.left, &[MacosJobAnswer::Skip, MacosJobAnswer::KeepBoth, MacosJobAnswer::Replace][..]),
             ("a password", &password.alert, password.left, &[MacosJobAnswer::KeepLocked, MacosJobAnswer::Unlock]),
             ("an entry that failed", &entry_failed.alert, entry_failed.left, &[MacosJobAnswer::Skip, MacosJobAnswer::TryAgain, MacosJobAnswer::StopJob]),
+            ("going ahead", &go_ahead.alert, go_ahead.left, &[MacosJobAnswer::StopJob, MacosJobAnswer::GoAhead]),
         ];
         for (whose, alert, left, answers) in of_jobs {
             self.c12_escape_costs_nothing(whose, alert, left);
@@ -480,6 +482,40 @@ impl<'a> Check<'a> {
             let is_left = of_jobs.iter().any(|(_, other, left, _)| std::ptr::eq(*other, alert) && *left == MacosJobQuestionLeft::SetsAside);
             if closing != usize::from(!is_left) || default > 1 {
                 self.fail("C12", format!("in the alert for `{whose}`, Escape chooses {closing} buttons and Return {default}"));
+            }
+        }
+    }
+
+    /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A row that says
+    /// that folders are made says how many.
+    fn c12_a_doubt_is_put_in_numbers(&mut self) {
+        let MacosGoAheadPlan { alert, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
+        let words = |words: &MacosGoAheadWords| (render_label(&words.message_text, self.definition.phrases), render_message(&words.informative_text, self.definition.messages));
+        let of_all = (render_label(&alert.message_text, self.definition.phrases), alert.informative_text.as_ref().map(|informative_text| render_message(informative_text, self.definition.messages)).unwrap_or_default());
+        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{archive}", "{destination}", "{needed}", "{free}"]);
+        let texts = [
+            ("many folders", of_all, &folders[..]),
+            ("many folders so far", words(so_far), folders),
+            ("too few bytes", words(lacks_bytes), room),
+            ("too few files", words(lacks_files), room),
+        ];
+        for (of, (heading, text), arguments) in texts {
+            if heading.is_empty() {
+                self.fail("C12", format!("the question whether to go ahead with {of} has no heading"));
+            }
+            for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
+                self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
+            }
+        }
+        if *left == MacosJobQuestionLeft::SetsAside {
+            self.fail("C12", "Escape leaves the question whether to go ahead, and nothing of the job goes on meanwhile".to_owned());
+        }
+
+        let MacosJobRowPlan { making_folders, making_folders_of_an_unknown_total, .. } = &self.plan.job_presentation.row;
+        for (label, arguments) in [(making_folders, &["{done}", "{total}"][..]), (making_folders_of_an_unknown_total, &["{done}"])] {
+            let says = render_label(label, self.definition.phrases);
+            for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {
+                self.fail("C12", format!("the row of a job that makes folders does not say `{argument}`"));
             }
         }
     }

@@ -2171,6 +2171,22 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 ellipsis: false,
                 access_key: None,
             },
+            making_folders: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Making folders: {done} of {total}",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            making_folders_of_an_unknown_total: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Making folders: {done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancelling: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Cancelling…"),
@@ -2476,6 +2492,121 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("macos.job.asks-after-a-failure"),
                 cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+            },
+        },
+        go_ahead: diogenes_plan::macos::MacosGoAheadPlan {
+            alert: diogenes_plan::macos::MacosAlertPlan {
+                critical: false,
+                message_text: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Make {folders} folders?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::GoAhead,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Extract Anyway"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::None,
+                        },
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::StopJob,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Cancel"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::Escape,
+                        },
+                    ],
+                ),
+                presented: diogenes_plan::macos::MacosPresentation::Sheet,
+            },
+            left: diogenes_plan::macos::MacosJobQuestionLeft::PressesItsButton,
+            so_far: diogenes_plan::macos::MacosGoAheadWords {
+                message_text: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Make more than {folders} folders?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_bytes: diogenes_plan::macos::MacosGoAheadWords {
+                message_text: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extract without enough space?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            lacks_files: diogenes_plan::macos::MacosGoAheadWords {
+                message_text: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extract without enough space?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                },
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.asks-before-too-much"),
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4",
             },
         },
     },
