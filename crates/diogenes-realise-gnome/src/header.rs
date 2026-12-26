@@ -84,7 +84,10 @@ impl GnomeHeaderBar {
         match item.when_disabled {
             // GTK does it, as it does for whatever names an action.
             GnomeWhenDisabled::Insensitive => {}
-            GnomeWhenDisabled::Hidden => warn_not_written(format_args!("“{words}” gone from the header bar while it is disabled")),
+            // GTK makes a button as sensitive as its action, whether or not it is shown.
+            GnomeWhenDisabled::Hidden => {
+                control.bind_property("sensitive", &control, "visible").sync_create().build();
+            }
         }
         match item.shown_when {
             GnomePlanCondition::Always => {}
