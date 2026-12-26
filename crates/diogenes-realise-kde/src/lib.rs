@@ -18,6 +18,7 @@
 //! | `window`, `actions`, `menu_bar` | one window, from its `KdeWindowPlan`, and its tabs; KXmlGui builds its menus and toolbars |
 //! | `page` | what is shown of one document, in a tab of some window |
 //! | `prompt`, `gather` | what asks, and what each answer means |
+//! | `refusal` | what was not done, told to whoever asked for it |
 //! | `job` | a job where KDE shows jobs, what keeps the process for one, and what is said of its end |
 //! | `context_menu` | the menu of a right click |
 //! | `failure` | what is said of an archive that could not be read |
@@ -42,10 +43,15 @@ mod menu_bar;
 mod page;
 mod prompt;
 mod rc_file;
+mod refusal;
 mod shell;
 mod started;
 mod window;
 mod wording;
+
+#[cfg(test)]
+#[path = "../../diogenes-plan/tests/toy_plans/mod.rs"]
+mod toy_plans;
 
 use std::process::ExitCode;
 use std::rc::Rc;
@@ -143,6 +149,12 @@ impl KdeRealisedApp {
     /// any: what an action needs, what is asked before something is done, and what jobs ask.
     pub fn questions(&self) -> Vec<(KdeQtParented<qt::QDialog>, Option<KdeQtParented<qt::KXmlGuiWindow>>)> {
         self.shell.asked.dialogs()
+    }
+
+    /// What tells that something was not done, oldest first, until it has been read; each with the window
+    /// it is over, if it is over any.
+    pub fn refusals(&self) -> Vec<(KdeQtParented<qt::QDialog>, Option<KdeQtParented<qt::KXmlGuiWindow>>)> {
+        self.shell.refusals.dialogs()
     }
 
     /// Runs until the last window has closed, or an action ends the app where the plan has

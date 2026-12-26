@@ -103,7 +103,7 @@ pub trait KdeFileDialogMethods: KdeQtHandle<Class = sys::QFileDialog> {
 impl<H: KdeQtHandle<Class = sys::QFileDialog>> KdeFileDialogMethods for H {}
 
 /// `texts` as a `QStringList`, for one call.
-fn with_list<R>(texts: &[&str], call: impl FnOnce(sys::libqt_list) -> R) -> R {
+pub(crate) fn with_list<R>(texts: &[&str], call: impl FnOnce(sys::libqt_list) -> R) -> R {
     let mut views: Vec<sys::libqt_string> = texts.iter().map(|text| lent(text)).collect();
     call(sys::libqt_list { len: views.len(), data: sys::libqt_list__bindgen_ty_1 { ptr: views.as_mut_ptr().cast() } })
 }

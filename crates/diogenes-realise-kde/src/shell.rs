@@ -16,6 +16,7 @@ use diogenes_ui_model::{ActionId, AppDefinition, SceneDeclaration, SceneId};
 use crate::job::KdeShownJobs;
 use crate::page::KdePage;
 use crate::prompt::KdeAskedPrompts;
+use crate::refusal::KdeToldRefusals;
 use crate::window::{KdeSceneWindow, KdeWindowNumber};
 use crate::wording::{KdeWording, report};
 
@@ -32,6 +33,7 @@ pub(crate) struct KdeShell {
     windows_made: Cell<u64>,
     pub(crate) asked: KdeAskedPrompts,
     pub(crate) jobs: KdeShownJobs,
+    pub(crate) refusals: KdeToldRefusals,
     /// The first turn is over, and so there is or has been a window.
     has_begun: Cell<bool>,
     /// The gestures that no turn has followed yet.
@@ -65,6 +67,7 @@ impl KdeShell {
             windows_made: Cell::default(),
             asked: KdeAskedPrompts::default(),
             jobs: KdeShownJobs::default(),
+            refusals: KdeToldRefusals::default(),
             has_begun: Cell::new(false),
             invoked: RefCell::default(),
             quitting: Cell::new(false),
@@ -162,6 +165,7 @@ impl KdeShell {
     pub(crate) fn forget(&self, closing: &Rc<KdeSceneWindow>) {
         self.windows.borrow_mut().retain(|window| !Rc::ptr_eq(window, closing));
         self.dismiss_what_is_asked_in(closing);
+        self.refusals.leave(closing);
     }
 
     /// Somebody chose an action in this window, and so for the document it shows.
@@ -212,8 +216,10 @@ impl KdeShell {
             let _ = window.apply(ui, store, turn, &filled_pages);
         }
 
+        // Started with something that is not done, it says so, and opens no empty window beside that.
         if !self.has_begun.replace(true)
             && self.windows.borrow().is_empty()
+            && turn.refusals.is_empty()
             && let Some(plan) = self.planned_window(self.plan.empty_start.window)
         {
             match self.add_window(ui, plan, view) {
@@ -227,7 +233,7 @@ impl KdeShell {
         }
         self.show_jobs(ui, view);
         self.show_prompts(ui, view, &invoked);
-        self.report_refusals(turn);
+        self.tell_refusals(ui, turn);
 
         for request in &turn.platform_requests {
             match *request {
@@ -330,15 +336,6 @@ impl KdeShell {
             }
         }
         self.diagnostics_reported.set(count);
-    }
-
-    /// Owed: a message box, over the window of `beside` or by itself, by `KdePlan::refusals` (0030
-    /// items 4 and 7, before roadmap package M5.B). The plan has no such node yet, so what a person
-    /// asked for and is not done is reported with the words that they would read.
-    fn report_refusals(&self, turn: &StoreTurn) {
-        for thing in turn.refusals.iter().flat_map(|report| &report.refused) {
-            report(format_args!("this was not done, and nobody could be shown why: {thing}"));
-        }
     }
 }
 

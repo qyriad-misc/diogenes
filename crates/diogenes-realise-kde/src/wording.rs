@@ -12,7 +12,7 @@ use diogenes_ui_model::{AppDefinition, MessageDeclaration, PhraseDeclaration};
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct KdeWording {
     pub(crate) phrases: &'static [PhraseDeclaration],
-    messages: &'static [MessageDeclaration],
+    pub(crate) messages: &'static [MessageDeclaration],
 }
 
 impl KdeWording {

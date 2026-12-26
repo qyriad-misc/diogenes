@@ -85,7 +85,7 @@ impl KdeJobAsking<'_> {
     /// place for it. Not shown yet. `read` runs once.
     pub(super) fn refusal(&self, refused: &JobRefusedName, read: impl FnOnce(KdeUiThread) + 'static) -> Asked {
         let title = self.wording.plain(&self.plan.name_taken.refused_title);
-        new_notice_dialog(self.ui, self.parent, KdeNoticeKind::Error, &title, &failure_in_words(&refused.because), read)
+        new_notice_dialog(self.ui, self.parent, KdeNoticeKind::Error, &title, &failure_in_words(&refused.because), &[], read)
     }
 
     /// The dialog, not shown yet. `replied` runs once. What is [refused](Self::refusal) it does not say.

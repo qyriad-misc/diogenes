@@ -504,11 +504,11 @@ impl KdeShell {
     }
 
     /// Has the tabs of all other windows in this one, in front to back order, and closes them. One
-    /// that is asking something keeps its own: the question would go with it.
+    /// that is asking or telling something keeps its own: that would go with it.
     fn merge_all_into(&self, ui: KdeUiThread, window: &Rc<KdeSceneWindow>) {
         self.rearrange(ui, |view| {
             for other in self.windows_from_the_front(ui) {
-                if Rc::ptr_eq(&other, window) || other.documents(ui).is_empty() || other.question().is_some() || self.is_asking(&other, view) {
+                if Rc::ptr_eq(&other, window) || other.documents(ui).is_empty() || other.question().is_some() || self.is_asking(&other, view) || self.refusals.is_over(&other) {
                     continue;
                 }
                 for page in other.pages(ui) {

@@ -26,7 +26,7 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
     };
     let window = job.document.and_then(|document| shell.window_of(document));
     let parent = window.map(|window| window.widget.upcast());
-    let told = new_notice_dialog(ui, parent.as_ref(), kind, &title, &text, |_ui| {})
+    let told = new_notice_dialog(ui, parent.as_ref(), kind, &title, &text, &[], |_ui| {})
         .and_then(|notice| if parent.is_some() { notice.open_over_its_parent(ui) } else { notice.open_without_activating(ui) });
     if let Err(gone) = told {
         report(format_args!("nobody could be told how a job ended ({text}): {gone}"));

@@ -10,6 +10,7 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback;
 use crate::dialog::{KdeDialogParent, parent_pointer, when_finished};
+use crate::file_dialog::with_list;
 use crate::list::KdeReturnedList;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::{lent, shown_as_it_is};
@@ -126,13 +127,15 @@ pub enum KdeNoticeKind {
 }
 
 /// `new KMessageDialog(type, text, parent)` with KDE's own "OK", not shown yet; `read` runs once it
-/// has been read, and it deletes itself then. It shows `text` as it is, and never as markup.
+/// has been read, and it deletes itself then. It shows `text` as it is, and never as markup, and
+/// `list`, unless that is empty, below it in a box that scrolls.
 pub fn new_notice_dialog(
     ui: KdeUiThread,
     parent: KdeDialogParent<'_>,
     kind: KdeNoticeKind,
     title: &str,
     text: &str,
+    list: &[&str],
     read: impl FnOnce(KdeUiThread) + 'static,
 ) -> Result<KdeQtParented<sys::QDialog>, KdeQtObjectGone> {
     let kind = match kind {
@@ -140,8 +143,13 @@ pub fn new_notice_dialog(
         KdeNoticeKind::Error => sys::KMESSAGEDIALOG_TYPE_ERROR,
     };
     let dialog = new_dialog(ui, parent, kind, text)?;
-    // SAFETY: alive, on its thread. Without items its one button is "OK".
-    unsafe { sys::KMessageDialog_SetButtons(dialog.as_ptr_now(ui)?) };
+    let raw = dialog.as_ptr_now(ui)?;
+    // SAFETY: alive, on its thread. Without items its one button is "OK". The list is copied, and
+    // one that is empty shows none.
+    unsafe {
+        sys::KMessageDialog_SetButtons(raw);
+        with_list(list, |list| sys::KMessageDialog_SetListWidgetItems(raw, list));
+    }
     dialog.set_message_caption(ui, title)?;
     let dialog = dialog.upcast();
     when_finished(ui, &dialog, move |ui, _| read(ui))?;
