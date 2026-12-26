@@ -445,3 +445,21 @@ fn a_refusal_that_is_offered_here_wants_a_node() {
     let failures = windows_conformance(&resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]).plan, &definition);
     assert_eq!(failures.iter().map(|failure| failure.property).collect::<Vec<_>>(), ["C10", "C10"], "{failures:?}");
 }
+
+/// 0027 item 3, C15: a notification alone is not sure to be seen. For a job that ends with its
+/// document it is not asked for.
+#[test]
+fn a_job_that_outlives_its_window_has_a_place_that_is_sure_to_be_seen() {
+    let serves_the_person = |job: &WindowsJobPlan| {
+        let operation = HERBARIUM_APP.operations.iter().find(|operation| operation.id == job.operation).unwrap();
+        matches!(operation.runs, OperationRuns::AsJob { serves: OperationJobServes::ThePerson, .. })
+    };
+    let mut plan = plan();
+    let mut hidden = 0;
+    for job in plan.jobs.to_mut() {
+        job.without_frame = Cow::Borrowed(&[WindowsJobSurface::AppNotification]);
+        hidden += usize::from(serves_the_person(job));
+    }
+    let failures = windows_conformance(&plan, &HERBARIUM_APP);
+    assert!(hidden > 0 && failures.len() == hidden && failures.iter().all(|failure| failure.property == "C15"), "{failures:?}");
+}

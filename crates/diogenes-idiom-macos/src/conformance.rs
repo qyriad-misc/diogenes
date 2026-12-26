@@ -4,11 +4,11 @@
 use std::fmt;
 
 use diogenes_plan::macos::{
-    MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosKeyEquivalent, MacosMenuItem,
+    MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
     MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosPartRealisation, MacosPlan, MacosToolbarControl, MacosToolbarItemIdentifier,
 };
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
+    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
     ParamDefault, ParamId, PartId, SceneDeclaration,
 };
 
@@ -52,6 +52,7 @@ pub fn macos_conformance(plan: &MacosPlan, definition: &AppDefinition) -> Vec<Ma
     check.c12_every_question_can_be_answered();
     check.c13_every_window_of_documents_says_how_it_houses_them();
     check.c14_what_waits_for_a_document_is_where_there_is_one();
+    check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.macos_the_menu_bar_is_complete();
     check.macos_no_key_is_given_twice();
     check.macos_toolbars_hold_what_they_allow();
@@ -351,6 +352,18 @@ impl<'a> Check<'a> {
         let MacosEmptyStart::OpenPanel(asks) = self.plan.empty_start.shows else { return };
         if self.offered_actions().any(|action| action.id == asks && self.definition.waits_for_a_document(action)) {
             self.fail("C14", format!("an empty start invokes the action `{}`, which waits for a document", asks.0));
+        }
+    }
+
+    /// 0027 item 3. A notification comes when the job has ended, the Dock draws no name and
+    /// Finder may not be looked at: only a window of its own is sure to be seen, and can cancel.
+    fn c15_a_job_that_serves_the_person_always_has_a_visible_place(&mut self) {
+        for operation in self.offered_operations() {
+            let OperationRuns::AsJob { serves: OperationJobServes::ThePerson, .. } = operation.runs else { continue };
+            let Some(job) = self.plan.jobs.iter().find(|job| job.operation == operation.id) else { continue };
+            if !job.without_window.contains(&MacosJobSurface::ProgressWindow) {
+                self.fail("C15", format!("the job of `{}` outlives the windows, and nothing is sure to show it then: give it a window", operation.id.0));
+            }
         }
     }
 

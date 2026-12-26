@@ -4,12 +4,12 @@
 use std::fmt;
 
 use diogenes_plan::windows::{
-    WindowsAccessKey, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsKeyChord, WindowsPlacement, WindowsPlan,
+    WindowsAccessKey, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsJobSurface, WindowsKeyChord, WindowsPlacement, WindowsPlan,
     WindowsPromptAnswer, WindowsScenePlan,
 };
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
+    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
     ParamDefault, ParamId, PartId, SceneDeclaration,
 };
 
@@ -57,6 +57,7 @@ pub fn windows_conformance(plan: &WindowsPlan, definition: &AppDefinition) -> Ve
     check.c11_every_job_shows_somewhere();
     check.c12_every_question_can_be_answered();
     check.c13_every_window_of_documents_says_how_it_houses_them();
+    check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.windows_no_key_is_given_twice();
     check.windows_text_fields_keep_their_keys();
     check.windows_no_access_key_is_given_twice();
@@ -336,6 +337,18 @@ impl<'a> Check<'a> {
                 (SceneDeclaration::FactSheet(sheet), Some(_)) => {
                     self.fail("C13", format!("the frame of the fact sheet `{}` is said to house documents, and shows only facts about one", sheet.id.0));
                 }
+            }
+        }
+    }
+
+    /// 0027 item 3. A notification can be turned off or swept away, and a taskbar button and a
+    /// status band go with their frame: only a frame of its own is sure to be seen.
+    fn c15_a_job_that_serves_the_person_always_has_a_visible_place(&mut self) {
+        for operation in self.offered_operations() {
+            let OperationRuns::AsJob { serves: OperationJobServes::ThePerson, .. } = operation.runs else { continue };
+            let Some(job) = self.plan.jobs.iter().find(|job| job.operation == operation.id) else { continue };
+            if !job.without_frame.contains(&WindowsJobSurface::ProgressFrame) {
+                self.fail("C15", format!("the job of `{}` outlives the frames, and nothing is sure to show it then: give it a frame", operation.id.0));
             }
         }
     }
