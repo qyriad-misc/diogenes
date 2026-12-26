@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::macos::{
     MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFormControl,
     MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
-    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan, MacosSymbolName, MacosToolbarStyle,
+    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
@@ -433,8 +433,12 @@ impl MacosIdiomRules {
             more: tells("And {count} more."),
             mistake: tells("This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more."),
             close: PlanLabel::platform("OK"),
+            sheet_prevents_termination: false,
+            // As wide as the progress window. Somebody has just asked for something, and nothing follows it.
+            without_window: MacosOwnWindowPlan { width: 400, arrives: MacosOwnWindowArrival::WithTheKeyboard, succession_ms: 0, because: REFUSAL_WITHOUT_WINDOW.because() },
             because: REFUSAL.because(),
         } },
+        refusal_without_window: REFUSAL_WITHOUT_WINDOW,
 
         scripting_suite: MacosRule::new(
             "macos.scripting.one-suite",
@@ -1422,12 +1426,18 @@ const QUIT_WITH_JOBS: MacosRule = MacosRule::new(
 );
 
 /// "Use an alert — not a notification — to display an error message" (`notifications`). "In informational alerts only, you can
-/// use 'OK' for acceptance"; a title that is no sentence has title-style capitals and no full stop (`alerts`). That an alert
-/// without a window stops the app's others is not wanted, and is what `NSAlert` offers. Three lines are our own choice.
+/// use 'OK' for acceptance"; a title that is no sentence has title-style capitals and no full stop (`alerts`). Three lines are our
+/// own choice.
 const REFUSAL: MacosRule = MacosRule::new(
     "macos.refusal.alert",
     "What was not done is said at once, on the window it was asked for in or by itself, in one alert with \"OK\"; of many things three are named.",
     "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://developer.apple.com/design/human-interface-guidelines/alerts and /notifications",
+);
+/// `NSAlert` offers a sheet or an app-modal dialog, and the second would stop an extraction's question from being answered.
+const REFUSAL_WITHOUT_WINDOW: MacosRule = MacosRule::new(
+    "macos.refusal.is-a-window",
+    "What was not done, asked for from outside the app's windows, is said in a window of its own, which has the keyboard and blocks nothing.",
+    "docs/decisions/0039-a-question-without-a-window-on-macos.md items 1 and 6",
 );
 
 const fn tells(text: &'static str) -> PlanMessage {

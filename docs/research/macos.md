@@ -495,5 +495,7 @@ As of 2026-12-26. Read, not run. What Diogenes makes of it: `refusals` in `plans
 - "Use an alert — not a notification — to display an error message" ([notifications](https://developer.apple.com/design/human-interface-guidelines/notifications)). "In informational alerts only, you can use 'OK' for acceptance"; "if the title is a
   sentence fragment, use title-style capitalization, and don't add ending punctuation"; "avoid showing an alert when your app starts" ([alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)). The last is why a window that is put back at login tells
   nobody anything (0030 item 3); an alert after "Extract" in Finder may be the first thing that a freshly started app shows all the same.
-- An alert without a window stops the app's other windows (§9.3). Forty things in one alert stop them once.
+- An `NSAlert` without a window would stop the app's other windows (§9.3), so what is told without one is a window of ours with standard controls (0039), which has the keyboard.
+- While a sheet is up, Quit ends "without consulting the application delegate" unless `preventsApplicationTerminationWhenModal` is `false`
+  ([Apple](https://developer.apple.com/documentation/appkit/nswindow/preventsapplicationterminationwhenmodal)). The plan says that it is.
 - **From memory, to be looked at:** that the only button of an `NSAlert` has Return and not Escape. A button has one `keyEquivalent`, so the realiser has to see to the second.

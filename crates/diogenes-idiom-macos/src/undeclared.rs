@@ -88,7 +88,7 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     labels.extend([&password.field, &entry_failed.for_all, &plan.quit_with_jobs.of_several]);
     messages.push(&password.after_a_wrong_one);
 
-    let MacosRefusalsPlan { one, same_operation, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
+    let MacosRefusalsPlan { one, same_operation, other, line, lines: _, more, mistake, close, sheet_prevents_termination: _, without_window: _, because: _ } = &plan.refusals;
     labels.extend([one, same_operation, other, line, close]);
     messages.extend([more, mistake]);
 

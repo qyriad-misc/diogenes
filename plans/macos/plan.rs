@@ -19,13 +19,14 @@ use diogenes_plan::macos::{
     MacosJobPresentationPlan, MacosJobQuestionLeft, MacosJobQuestionsPlan,
     MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuBarPlan,
     MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
-    MacosNameTakenPlan, MacosPartPlan, MacosPartRealisation, MacosPlan,
-    MacosPlanCondition, MacosPresentation, MacosProgressWindowPlan,
-    MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRuntimeClassPlan,
-    MacosScriptClassPlan, MacosScriptCommandPlan, MacosScriptingDictionary,
-    MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
-    MacosToolbarItemPlan, MacosToolbarPlan, MacosToolbarStyle, MacosVisibilityPriority,
-    MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
+    MacosNameTakenPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosPartPlan,
+    MacosPartRealisation, MacosPlan, MacosPlanCondition, MacosPresentation,
+    MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan,
+    MacosRuntimeClassPlan, MacosScriptClassPlan, MacosScriptCommandPlan,
+    MacosScriptingDictionary, MacosSymbolName, MacosTablePlan, MacosToolbarControl,
+    MacosToolbarItemIdentifier, MacosToolbarItemPlan, MacosToolbarPlan,
+    MacosToolbarStyle, MacosVisibilityPriority, MacosWindowHousingPlan, MacosWindowKind,
+    MacosWindowPlan, MacosWindowTabbing,
 };
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationSubject, CollectionId, ColumnId, DocumentKindId,
@@ -1820,6 +1821,16 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             },
             ellipsis: false,
             access_key: None,
+        },
+        sheet_prevents_termination: false,
+        without_window: MacosOwnWindowPlan {
+            width: 400u32,
+            arrives: MacosOwnWindowArrival::WithTheKeyboard,
+            succession_ms: 0u32,
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.refusal.is-a-window"),
+                cites: "docs/decisions/0039-a-question-without-a-window-on-macos.md items 1 and 6",
+            },
         },
         because: Because::Rule {
             rule: IdiomRuleId("macos.refusal.alert"),

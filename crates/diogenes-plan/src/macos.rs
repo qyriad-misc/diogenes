@@ -1149,9 +1149,8 @@ pub struct MacosQuitQuestionPlan {
 /// `StoreRefusalReport` of a turn, however much is in it (0030 item 4).
 ///
 /// It is an `NSAlert` of the style `warning`, as a sheet on the window of the report's `beside`. If that is `None`, or has
-/// no window any more, it is app-modal and never a sheet on another window of ours: run from the run loop once the turn is
-/// over, never inside `ChangeSink::apply`, and one at a time, while others wait. If 0027 amendment 22 finds a better form
-/// for a question without a window, this takes it too. An app that was told to quit does not wait for it.
+/// no window any more, it is a window of its own, as [`without_window`](Self::without_window) has it, and never a sheet on
+/// another window of ours. Neither blocks, and each report has its own. An app that was told to quit does not wait for it.
 ///
 /// It tells and does not ask: its button tells the store nothing, and Return and Escape both press it. A button has one key
 /// equivalent, so the realiser has to see to the second. The heading is the message text, and the refusal's own message, or a
@@ -1180,8 +1179,40 @@ pub struct MacosRefusalsPlan {
     pub mistake: PlanMessage,
     /// The one button.
     pub close: PlanLabel,
+    /// `preventsApplicationTerminationWhenModal` of the sheet's window. AppKit has it `true`, and then ends a Quit without
+    /// asking the application's delegate, while the sheet is up (0039 item 5).
+    pub sheet_prevents_termination: bool,
+    /// Its form when there is no window for a sheet: with the same heading, text and button. Its title is the app's name,
+    /// since the heading names the job. It has a close button, which does the same as its one button.
+    pub without_window: MacosOwnWindowPlan,
     /// Why so, and why there.
     pub because: Because,
+}
+
+/// A window of ours with AppKit's own controls, for what has no window to be a sheet on (0039). It blocks nothing: it is
+/// titled, runs no modal loop and has no parent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosOwnWindowPlan {
+    /// Of its content, in points.
+    pub width: u32,
+    /// Whether it has the keyboard at first.
+    pub arrives: MacosOwnWindowArrival,
+    /// Within this time after an answer, the next question of the same job takes the place of the answered one, and is key if
+    /// that was. 0 for what is followed by nothing.
+    pub succession_ms: u32,
+    /// Why a window, and why so.
+    pub because: Because,
+}
+
+/// How such a window comes to the front.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosOwnWindowArrival {
+    /// `orderFrontRegardless`, and the Dock icon asks once. Not key by itself.
+    InFrontWithoutTheKeyboard,
+    /// `makeKeyAndOrderFront`, and the app is asked to activate: it answers a gesture just made.
+    WithTheKeyboard,
 }
 
 // ---- automation and the bundle ------------------------------------------------

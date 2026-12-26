@@ -662,6 +662,13 @@
             more: platform_says("And {count} more."),
             mistake: platform_says("That is a mistake in this app. Its log says more."),
             close: words("OK"),
+            sheet_prevents_termination: false,
+            without_window: MacosOwnWindowPlan {
+                width: 400,
+                arrives: MacosOwnWindowArrival::WithTheKeyboard,
+                succession_ms: 0,
+                because: rule("macos.refusal.is-a-window", "docs/decisions/0039-a-question-without-a-window-on-macos.md item 6"),
+            },
             because: rule("macos.refusal.alert", "docs/decisions/0030-refusals-nobody-waits-for.md item 4"),
         },
         automation: MacosAutomationPlan {

@@ -318,3 +318,9 @@ Each fills a gap, alone and without advocates.
 13. **Deferred 1, seen.** Every operation of the archiver has an `activity`. What gets "This Was Not Done" is the library's own refusal of an *open while the app is quitting*, which names no operation (`refused_while_quitting`), so that a
     person who opened a file does not read "Opening". A phrase for each operation would not help there.
 14. **Deferred 4, not settled.** Under the headless sway and KWin the alert without a parent had the keyboard. No file manager was there to give a token.
+
+### 2026-12-26: by 0039
+
+15. **Section 4, macOS, "By itself".** Not an app-modal `NSAlert` but a window of ours, titled, not modal, without a parent, and with the keyboard: `MacosRefusalsPlan::without_window` (rule `macos.refusal.is-a-window`). "One at a
+    time, others wait" no longer applies. `sheet_prevents_termination` has the flag of 0039 item 5 for the sheet on a document's window; 0039 leaves it to the realiser, and here it is in the plan, where a reviewer sees it. What 0039
+    adds to C16, and all that it says of a job's questions, is left to the package that it names.

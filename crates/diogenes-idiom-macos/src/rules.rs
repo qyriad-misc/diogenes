@@ -166,6 +166,8 @@ pub struct MacosIdiomRules {
     pub quit_with_jobs: MacosNodeRule<MacosQuitQuestionPlan>,
     /// How it is said that something was not done.
     pub refusals: MacosNodeRule<MacosRefusalsPlan>,
+    /// What form that has where there is no window for a sheet.
+    pub refusal_without_window: MacosRule,
 
     /// The app's suite of the scripting dictionary.
     pub scripting_suite: MacosRule,
@@ -629,7 +631,7 @@ impl MacosIdiomRules {
             browser_window, fact_sheet_window, housing, start_with_open_panel, start_without_open,
             collection, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_without_window, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, refusal_without_window,
             scripting_suite, scripting_command, scripting_standard_verbs, scripting_class, app_intents, document_types, runtime_classes: _,
         } = self;
 
@@ -644,7 +646,7 @@ impl MacosIdiomRules {
             *location, *filter, *detail_in_browser, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, *notice,
             *open_lists_documents, *question,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.progress_window.rule, jobs.notification.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, refusals.rule, quit_with_jobs.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, refusals.rule, *refusal_without_window, quit_with_jobs.rule,
             *scripting_suite, *scripting_command, scripting_standard_verbs.rule, *scripting_class, *app_intents, document_types.rule,
         ];
         every.extend(roles.iter().map(|row| row.rule));

@@ -2545,6 +2545,16 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             ellipsis: false,
             access_key: None,
         },
+        sheet_prevents_termination: false,
+        without_window: diogenes_plan::macos::MacosOwnWindowPlan {
+            width: 400u32,
+            arrives: diogenes_plan::macos::MacosOwnWindowArrival::WithTheKeyboard,
+            succession_ms: 0u32,
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.refusal.is-a-window"),
+                cites: "docs/decisions/0039-a-question-without-a-window-on-macos.md item 6",
+            },
+        },
         because: diogenes_plan::Because::Rule {
             rule: diogenes_plan::IdiomRuleId("macos.refusal.alert"),
             cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4",

@@ -695,6 +695,16 @@ fn a_refusal_is_told_in_the_words_of_a_failed_job() {
     assert_eq!(resolve_macos(&HERBARIUM_APP, &rules, &[]).plan.refusals.lines, 7, "a caller who knows better may say so");
 }
 
+/// 0039 items 5 and 6: it answers a gesture just made, and stands in the way of nothing.
+#[test]
+fn a_refusal_without_a_window_has_the_keyboard_and_none_holds_up_a_quit() {
+    let told = plan().refusals;
+    assert!(!told.sheet_prevents_termination);
+    let own = &told.without_window;
+    assert_eq!((own.arrives, own.succession_ms), (MacosOwnWindowArrival::WithTheKeyboard, 0));
+    assert_eq!(own.because, MacosIdiomRules::STANDARD.refusal_without_window.because());
+}
+
 #[test]
 fn a_refusal_that_looks_like_a_question_does_not_conform() {
     let failures = |change: &dyn Fn(&mut MacosRefusalsPlan)| {

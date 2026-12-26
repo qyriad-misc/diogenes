@@ -404,7 +404,7 @@ impl<'a> Check<'a> {
     /// 0030 item 4. Its type has one button, whose answer nobody hears. That it does not look like a question, that it says what was
     /// not done and why, and that one cause has one name, is for the words.
     fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
-        let MacosRefusalsPlan { one, same_operation, other, line, lines, more, mistake, close, because: _ } = &self.plan.refusals;
+        let MacosRefusalsPlan { one, same_operation, other, line, lines, more, mistake, close, sheet_prevents_termination: _, without_window: _, because: _ } = &self.plan.refusals;
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
         let texts = [
