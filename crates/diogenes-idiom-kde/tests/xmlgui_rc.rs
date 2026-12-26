@@ -68,7 +68,7 @@ fn it_places_nothing_that_ui_standards_rc_places() {
             .iter()
             .filter_map(|entry| match entry {
                 KdeStandardEntry::Action(name) => Some(format!(r#"<Action name="{name}"/>"#)),
-                KdeStandardEntry::Separator | KdeStandardEntry::OwnEntries => None,
+                KdeStandardEntry::Separator | KdeStandardEntry::OwnEntries | KdeStandardEntry::OwnEntriesAt(_) => None,
             })
             .collect::<Vec<_>>()
     };
@@ -132,5 +132,12 @@ fn an_override_reaches_the_file() {
     }]);
     let file = emitted(&moved, 1);
     assert_eq!(within(&file, r#"<Menu name="settings">"#, "</Menu>"), [r#"<Action name="show-details"/>"#]);
-    assert!(!lines(&file).contains(&r#"<Menu name="view">"#));
+    assert!(!within(&file, r#"<Menu name="view">"#, "</Menu>").contains(&r#"<Action name="show-details"/>"#));
+}
+
+/// Beside what KDE's file calls `new_merge`, or it would be below Open.
+#[test]
+fn new_window_goes_where_kdes_file_has_what_is_new() {
+    let file = emitted(&plan(&[]), 1);
+    assert_eq!(within(&file, r#"<Menu name="file">"#, "</Menu>"), [r#"<Action name="new_window" append="new_merge"/>"#]);
 }

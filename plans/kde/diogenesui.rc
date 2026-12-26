@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
 <!-- Generated from the application's definition by `cargo xtask plan`. Do not edit. -->
-<!-- plan-digest: 228c48991155b31b -->
-<gui name="diogenes" version="3">
+<!-- plan-digest: f8f5fa9c4963c583 -->
+<gui name="diogenes" version="4">
 	<MenuBar>
+		<Menu name="file">
+			<Action name="new_window" append="new_merge"/>
+		</Menu>
 		<Menu name="edit">
 			<Action name="open-entry"/>
 			<Action name="extract-here"/>
 			<Action name="extract-to"/>
+		</Menu>
+		<Menu name="view">
+			<Action name="detach_tab"/>
+			<Action name="merge_all_windows"/>
+			<Action name="activate_next_tab"/>
+			<Action name="activate_prev_tab"/>
 		</Menu>
 		<Menu name="content">
 			<text>Archive</text>

@@ -1,0 +1,182 @@
+//! A whole app over a synthetic definition, for the tests of windows and tabs. An app ends once
+//! in a process, so each case is one: a test program starts itself for each.
+
+#![allow(dead_code, reason = "each binary that includes this uses a part of it")]
+
+use std::borrow::Cow;
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode, Stdio};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeQtParented, KdeUiThread, KdeXmlGuiWindowMethods, qt};
+use diogenes_plan::kde::{
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeHamburgerMenuPlan, KdeJobEndingsPlan, KdeJobPasswordPlan,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeNameTakenPlan, KdePlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+};
+use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText};
+use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
+use diogenes_store::testing::{RecordedApplicationCall, RecordingApplication, RecordingExecutor};
+use diogenes_store::{
+    AppState, DocumentId, DocumentLocation, Intent, RequestOrigin, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+};
+use diogenes_ui_model::{ActionId, AppDefinition, Platform, SceneId};
+
+const CASE: &str = "DIOGENES_APP_TEST_CASE";
+
+pub const QUIT: ActionId = ActionId("quit");
+pub const SCENE: SceneId = SceneId("browser");
+pub const BECAUSE: Because = Because::Authored { reason: "a test has no definition a plan could be resolved from" };
+
+/// Runs every case in a process of its own, with settings of its own.
+pub fn run<Case: Copy>(cases: &[(&str, Case)], run_here: impl Fn(Case) -> ExitCode) -> ExitCode {
+    if let Ok(asked) = std::env::var(CASE) {
+        let (_, case) = cases.iter().find(|(name, _)| *name == asked).expect("this program names its own cases");
+        return run_here(*case);
+    }
+
+    // KDE remembers the size of a window. Not in the files of whoever runs this.
+    let all_settings = std::env::temp_dir().join(format!("diogenes-app-test-{}", std::process::id()));
+    let mut all_passed = true;
+    for (nth, (name, _)) in cases.iter().enumerate() {
+        let settings = all_settings.join(nth.to_string());
+        std::fs::create_dir_all(&settings).expect("there is room for a test's files");
+        let outcome = run_in_its_own_process(name, &settings);
+        println!("{}  {name}", if outcome.is_ok() { "ok" } else { "FAILED" });
+        if let Err(problem) = outcome {
+            println!("    {problem}");
+            all_passed = false;
+        }
+    }
+    std::fs::remove_dir_all(&all_settings).expect("the directory is this test's own");
+    if all_passed { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+}
+
+fn run_in_its_own_process(name: &str, settings: &Path) -> Result<(), String> {
+    const DEADLINE: Duration = Duration::from_secs(60);
+    let mut command = Command::new(std::env::current_exe().map_err(|problem| problem.to_string())?);
+    command.env(CASE, name).env("XDG_CONFIG_HOME", settings).stdin(Stdio::null());
+    if std::env::var_os("QT_QPA_PLATFORM").is_none() {
+        command.env("QT_QPA_PLATFORM", "offscreen");
+    }
+    let mut app = command.spawn().map_err(|problem| problem.to_string())?;
+    let started = Instant::now();
+    loop {
+        match app.try_wait().map_err(|problem| problem.to_string())? {
+            Some(status) if status.success() => return Ok(()),
+            Some(status) => return Err(format!("the app ended with {status}")),
+            None if started.elapsed() > DEADLINE => {
+                app.kill().and_then(|()| app.wait()).map_err(|problem| problem.to_string())?;
+                return Err(format!("the app still ran after {DEADLINE:?}"));
+            }
+            None => std::thread::sleep(Duration::from_millis(20)),
+        }
+    }
+}
+
+/// The app's settings, once something is in them.
+pub fn settings_file(definition: &AppDefinition) -> PathBuf {
+    PathBuf::from(std::env::var_os("XDG_CONFIG_HOME").expect("`run` sets it")).join(format!("{}rc", definition.component))
+}
+
+pub fn start(definition: &'static AppDefinition, plan: KdePlan) -> (KdeUiThread, KdeRealisedApp, StoreHandle) {
+    let application = start_kde(definition, std::env::args_os().take(1)).expect("the application starts");
+    let state = AppState { store: StoreState::new(definition, Platform::Kde, StoreInstanceNonce(0)), application: RecordingApplication::default() };
+    let store = StoreHandle::new(Store::new(state, Box::new(RecordingExecutor::default()), StoreInbox::new(Arc::new(application.waker())), StoreTuning::default()));
+    let app = realise_kde(Box::leak(Box::new(plan)), definition, store.clone(), application, &PlanDigest(Cow::Borrowed("none")));
+    // There is a thread to prove: this one, with an application.
+    (KdeUiThread::current().expect("this is the thread the application was made on"), app, store)
+}
+
+/// What a turn dispatches is the next turn's, and its event the next round's.
+pub fn settle(ui: KdeUiThread) {
+    for _ in 0..4 {
+        KdeApplication::process_events(ui);
+    }
+}
+
+/// One request for these files, as from a file manager.
+pub fn open_from_outside(ui: KdeUiThread, store: &StoreHandle, files: &[&str]) {
+    let locations = files.iter().map(|path| DocumentLocation::File(path.into())).collect();
+    store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
+    settle(ui);
+}
+
+pub fn action(ui: KdeUiThread, window: &KdeQtParented<qt::KXmlGuiWindow>, name: &str) -> KdeQtParented<qt::QAction> {
+    let actions = window.action_collection(ui).expect("the window is open");
+    actions.action(ui, name).expect("the window is open").unwrap_or_else(|| panic!("the plan has `{name}`"))
+}
+
+/// As if it had been chosen in the menu.
+pub fn choose(ui: KdeUiThread, window: &KdeQtParented<qt::KXmlGuiWindow>, name: &str) {
+    action(ui, window, name).trigger(ui).expect("it was there just now");
+}
+
+pub fn documents(store: &StoreHandle) -> Vec<DocumentId> {
+    store.with(|store| store.view().documents().collect())
+}
+
+/// The documents that the app was told are closing, in that order.
+pub fn closed(store: &StoreHandle) -> Vec<DocumentId> {
+    let calls = store.with(|store| store.application::<RecordingApplication>().expect("it was given one").calls.to_vec());
+    let closing = calls.into_iter().filter_map(|call| match call {
+        RecordedApplicationCall::DocumentClosing { document } => Some(document),
+        _ => None,
+    });
+    closing.collect()
+}
+
+/// A plan with one window, for a definition with [`SCENE`] and [`QUIT`], which has the effect
+/// given. Its caller puts in what else it wants.
+pub fn plan(quit: KdeActionEffect) -> KdePlan {
+    // There is no job here, and nothing of this is ever said.
+    let nothing = || PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("") }, shows_final_full_stop: true };
+    let cancel = KdeJobQuestionCancel::Dismiss;
+    KdePlan {
+        actions: Cow::Owned(vec![KdeActionPlan {
+            action: QUIT,
+            name: KdeActionName(Cow::Borrowed("file_quit")),
+            made_by: KdeActionMaker::KStandardAction(KdeStandardAction::Quit),
+            effect: quit,
+            description: Some(PlanLabel::platform("Close this window")),
+            because: BECAUSE,
+        }]),
+        catalog_actions: Cow::Borrowed(&[]),
+        windows: Cow::Owned(vec![KdeWindowPlan {
+            scene: SCENE,
+            frame: KdeWindowFrame::XmlGuiWindow(KdeXmlGuiPlan {
+                xml_file: Cow::Borrowed("testui.rc"),
+                setup_gui: KdeSetupGuiOptions { tool_bar: false, keys: false, status_bar: false, save: false, create: true },
+                menu_bar_initially_visible: true,
+                hamburger_menu: KdeHamburgerMenuPlan { items: Cow::Borrowed(&[]), because: BECAUSE },
+                menu_bar: Cow::Borrowed(&[]),
+                tool_bars: Cow::Borrowed(&[]),
+                because: BECAUSE,
+            }),
+            default_width: 400,
+            default_height: 300,
+            parts: Cow::Borrowed(&[]),
+            housing: None,
+            because: BECAUSE,
+        }]),
+        empty_start: KdeEmptyStartPlan { window: SCENE, because: BECAUSE },
+        gathering: Cow::Borrowed(&[]),
+        consequences: Cow::Borrowed(&[]),
+        questions: Cow::Borrowed(&[]),
+        jobs: Cow::Borrowed(&[]),
+        job_questions: KdeJobQuestionsPlan {
+            name_taken: KdeNameTakenPlan { title: PlanLabel::platform(""), cancel, because: BECAUSE },
+            password: KdeJobPasswordPlan { prompt_for_entry: nothing(), prompt_for_archive: nothing(), after_a_wrong_one: nothing(), cancel, because: BECAUSE },
+            entry_failed: KdeEntryFailedPlan { cancel, because: BECAUSE },
+            while_unanswered: PlanLabel::platform(""),
+        },
+        job_endings: KdeJobEndingsPlan { left_out: nothing(), because: BECAUSE },
+        quit_with_jobs: None,
+        automation: KdeAutomationPlan {
+            interface: Cow::Borrowed("org.example.Test"),
+            object_path: Cow::Borrowed("/Test"),
+            methods: Cow::Borrowed(&[]),
+            because: BECAUSE,
+        },
+    }
+}

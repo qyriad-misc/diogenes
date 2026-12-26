@@ -3,10 +3,10 @@
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeHousing, KdeFormControl, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
-    KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarPriority,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
+    KdeMergePoint, KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeToolBarPriority,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
+use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
@@ -286,7 +286,7 @@ pub struct KdeWordingRules {
 }
 
 /// A command that KDE has and nobody declared.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KdeCatalogRule {
     /// Its name in the collection.
     pub name: &'static str,
@@ -294,10 +294,23 @@ pub struct KdeCatalogRule {
     pub made_by: KdeCatalogActionMaker,
     /// What it does, where its maker does not already see to that.
     pub effect: KdeActionEffect,
+    /// Where our file puts it. `None`: KDE's own puts it somewhere, or it is in no menu.
+    pub in_menu: Option<KdeCatalogPlace>,
+    /// KDE's own action that has its default shortcuts instead, where there is one.
+    pub yields_keys_to: Option<KdeStandardAction>,
     /// When there is one, unless a declared action has that name.
     pub supplied: KdeCatalogOccasion,
     /// Why.
     pub rule: KdeRule,
+}
+
+/// A place in KDE's menus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeCatalogPlace {
+    /// The standard menu, by its `name`.
+    pub menu: &'static str,
+    /// Where in it. `None`: after the app's own entries.
+    pub at: Option<KdeMergePoint>,
 }
 
 /// When there is a command that nobody declared.
@@ -307,6 +320,8 @@ pub enum KdeCatalogOccasion {
     Always,
     /// If the app says where its bugs are reported.
     WithAnIssueTracker,
+    /// If documents can be tabs of a window.
+    WithTabs,
     /// Never: only if it is declared. No standard row says so; it is for a caller who
     /// wants less than KDE supplies, such as an app that, like Ark, has no Close.
     OnlyIfDeclared,
@@ -333,7 +348,7 @@ pub struct KdeStandardContainer {
     pub name: &'static str,
     /// Its title, without the marker of the access key.
     pub title: &'static str,
-    /// What is in it. Named `<MergeLocal>`s, which we do not use, are left out.
+    /// What is in it. Named `<MergeLocal>`s that we do not use are left out.
     pub entries: &'static [KdeStandardEntry],
 }
 
@@ -346,6 +361,8 @@ pub enum KdeStandardEntry {
     Separator,
     /// The unnamed `<MergeLocal/>`: where the app's own entries go.
     OwnEntries,
+    /// A named one, for what of ours belongs there.
+    OwnEntriesAt(KdeMergePoint),
 }
 
 /// Which menu a group is in.
@@ -421,8 +438,42 @@ pub struct KdeWindowRule {
 pub struct KdeHousingRule {
     /// What the definition says of the documents.
     pub sharing: DocumentWindowSharing,
-    /// What their windows do.
-    pub housing: KdeHousing,
+    /// How they share a window. `None`: each has one of its own.
+    pub tabs: Option<KdeTabsRule>,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// Documents that are tabs of a window.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeTabsRule {
+    /// Where a new document goes.
+    pub placement: DocumentPlacementPlan,
+    /// The command of the [catalog](KdeIdiomRules::catalog) that makes a tab a window.
+    pub detach: &'static str,
+    /// The one that makes windows tabs.
+    pub merge_all: &'static str,
+    /// The menu of a tab.
+    pub tab_menu: Cow<'static, [KdeTabMenuItem]>,
+    /// What is asked before several go at once, if anything is.
+    pub before_closing_several: Option<KdeClosingSeveralRule>,
+}
+
+/// The question before a window closes with several tabs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeClosingSeveralRule {
+    /// Its title.
+    pub title: &'static str,
+    /// What it says.
+    pub message: &'static str,
+    /// The button that closes them all.
+    pub close_window: KdeGuiItem,
+    /// The button that closes the current one.
+    pub close_tab: KdeGuiItem,
+    /// The box that has it not asked again.
+    pub do_not_ask_again: &'static str,
+    /// What KDE keeps that as.
+    pub remembered_as: &'static str,
     /// Why.
     pub rule: KdeRule,
 }
@@ -705,6 +756,7 @@ impl KdeIdiomRules {
         every.extend(groups.iter().flat_map(|row| [row.rule, row.own_menu]));
         every.extend(tool_bar.iter().map(|row| row.rule));
         every.extend(housing.iter().map(|row| row.rule));
+        every.extend(housing.iter().filter_map(|row| row.tabs.as_ref()?.before_closing_several.as_ref()).map(|asks| asks.rule));
         every.extend(columns.iter().map(|row| row.rule));
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));

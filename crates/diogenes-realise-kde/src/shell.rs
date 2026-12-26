@@ -116,7 +116,7 @@ impl KdeShell {
 
     /// The one in front first, then the newest first: Qt does not say in which order the
     /// others lie.
-    fn windows_from_the_front(&self, ui: KdeUiThread) -> Vec<Rc<KdeSceneWindow>> {
+    pub(crate) fn windows_from_the_front(&self, ui: KdeUiThread) -> Vec<Rc<KdeSceneWindow>> {
         let mut windows = self.windows();
         windows.reverse();
         windows.sort_by_key(|window| window.widget.is_active_window(ui) != Ok(true));
@@ -143,7 +143,7 @@ impl KdeShell {
         document.and_then(|document| self.window_of(document)).or_else(|| self.front_window(ui))
     }
 
-    fn planned_window(&self, scene: SceneId) -> Option<&'static KdeWindowPlan> {
+    pub(crate) fn planned_window(&self, scene: SceneId) -> Option<&'static KdeWindowPlan> {
         let planned = self.plan.windows.iter().find(|window| window.scene == scene);
         if planned.is_none() {
             report(format_args!("the plan has no window for the scene `{}`. This is a mistake in the resolver.", scene.0));
@@ -163,7 +163,7 @@ impl KdeShell {
         browser.and_then(|scene| self.planned_window(scene))
     }
 
-    fn add_window(&self, ui: KdeUiThread, plan: &'static KdeWindowPlan, view: StoreView<'_>) -> Result<Rc<KdeSceneWindow>, KdeQtObjectGone> {
+    pub(crate) fn add_window(&self, ui: KdeUiThread, plan: &'static KdeWindowPlan, view: StoreView<'_>) -> Result<Rc<KdeSceneWindow>, KdeQtObjectGone> {
         let number = KdeWindowNumber(self.windows_made.get());
         self.windows_made.set(number.0 + 1);
         let window = Rc::new(KdeSceneWindow::new(ui, self, number, plan, view)?);
@@ -288,9 +288,7 @@ impl KdeShell {
                 Err(gone) => report(format_args!("the first window could not be made: {gone}")),
             }
         }
-        for window in self.windows() {
-            let _ = window.show(ui, view);
-        }
+        self.show_windows(ui, view);
         for window in took_documents {
             let _ = window.widget.bring_to_front(ui).and_then(|()| window.focus_content(ui));
         }
@@ -318,6 +316,15 @@ impl KdeShell {
                 let _ = window.widget.close(ui);
             }
             KdeApplication::quit(ui);
+        }
+    }
+
+    /// Brings all that is compared, and not announced, up to date.
+    pub(crate) fn show_windows(&self, ui: KdeUiThread, view: StoreView<'_>) {
+        let windows = self.windows();
+        let with_documents = windows.iter().filter(|window| !window.documents(ui).is_empty()).count();
+        for window in windows {
+            let _ = window.show(ui, view).and_then(|()| window.offer_actions_on_tabs(ui, with_documents)); // Gone: closed just now.
         }
     }
 
@@ -361,7 +368,7 @@ impl KdeShell {
     }
 
     /// Whether a question that is still open was put in this window.
-    fn is_asking(&self, window: &Rc<KdeSceneWindow>, view: StoreView<'_>) -> bool {
+    pub(crate) fn is_asking(&self, window: &Rc<KdeSceneWindow>, view: StoreView<'_>) -> bool {
         let asked = self.asked.borrow();
         view.prompts().filter_map(|(prompt, _)| asked.get(&prompt)).any(|asked| std::ptr::eq(asked.window.as_ptr(), Rc::as_ptr(window)))
     }

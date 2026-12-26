@@ -37,5 +37,9 @@ harness = false
 name = "closing"
 harness = false
 
+[[test]]
+name = "tabs"
+harness = false
+
 [[example]]
 name = "kde-collection-at-scale"

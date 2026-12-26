@@ -1,7 +1,7 @@
 //! Every label and message of a plan, to find the ones whose words nobody wrote.
 
 use diogenes_plan::kde::{
-    KdeActionMaker, KdeBeforeConsequence, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
+    KdeActionMaker, KdeBeforeClosingSeveral, KdeBeforeConsequence, KdeCatalogActionMaker, KdeHousing, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
     KdePartRealisation, KdePlan, KdeWindowFrame,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
@@ -36,6 +36,10 @@ impl<'a> Said<'a> {
             KdeActionMaker::Custom(custom) => Some(&custom.label),
             KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
         }));
+        self.labels.extend(plan.catalog_actions.iter().filter_map(|action| match &action.made_by {
+            KdeCatalogActionMaker::Custom(custom) => Some(&custom.label),
+            _ => None,
+        }));
         self.labels.extend(plan.jobs.iter().flat_map(|job| [&job.activity, &job.about_label, &job.destination_label]));
         let KdeJobQuestionsPlan { name_taken, password, entry_failed: _, while_unanswered } = &plan.job_questions;
         self.labels.extend([&name_taken.title, while_unanswered]);
@@ -52,6 +56,17 @@ impl<'a> Said<'a> {
             }
             for part in window.parts.iter() {
                 self.part(&part.realised_as);
+            }
+            if let Some(KdeHousing::Tabs(tabs)) = window.housing.as_ref().map(|housing| &housing.housing) {
+                self.labels.extend(tabs.tab_menu.iter().map(|item| &item.label));
+                if let KdeBeforeClosingSeveral::Ask(asks) = &tabs.before_closing_several {
+                    self.labels.extend([&asks.title, &asks.do_not_ask_again]);
+                    self.labels.extend([&asks.close_window, &asks.close_tab].into_iter().filter_map(|item| match item {
+                        KdeGuiItem::Custom { label, .. } => Some(label),
+                        KdeGuiItem::StandardDelete | KdeGuiItem::StandardCancel => None,
+                    }));
+                    self.messages.push(&asks.message);
+                }
             }
         }
 

@@ -17,9 +17,14 @@ actions:
   - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: CloseWindow, description: “Close this window”  [kde.action.quit-closes-the-window]
 
 catalog_actions:
+  - name: new_window, made_by: Custom { label: “New Window”, icon: window-new, keys_of: none, default_shortcuts: [Ctrl+N] }, effect: NewWindow  [kde.catalog.new-window]
+  - name: detach_tab, made_by: Custom { label: “Detach Tab”, icon: tab-detach, keys_of: none, default_shortcuts: none }, effect: DetachTab  [kde.catalog.detach-tab]
+  - name: merge_all_windows, made_by: Custom { label: “Merge All Windows”, icon: none, keys_of: none, default_shortcuts: none }, effect: MergeAllWindows  [kde.catalog.merge-all-windows]
+  - name: activate_next_tab, made_by: Custom { label: “Go to Next Tab”, icon: none, keys_of: TabNext, default_shortcuts: [Ctrl+Tab] }, effect: ShowNextTab  [kde.catalog.next-and-previous-tab]
+  - name: activate_prev_tab, made_by: Custom { label: “Go to Previous Tab”, icon: none, keys_of: TabPrev, default_shortcuts: [Ctrl+Shift+Tab] }, effect: ShowPreviousTab  [kde.catalog.next-and-previous-tab]
   - name: options_show_menubar, made_by: KStandardAction ShowMenubar, effect: FrameworkHandles  [kde.catalog.show-menubar]
   - name: hamburger_menu, made_by: KStandardAction HamburgerMenu, effect: FrameworkHandles  [kde.catalog.hamburger-menu]
-  - name: file_close, made_by: KStandardAction Close, effect: CloseWindow  [kde.catalog.close-tab-else-window]
+  - name: file_close, made_by: KStandardAction Close, effect: CloseTabElseWindow  [kde.catalog.close-tab-else-window]
   - name: options_configure_keybinding, made_by: SetupGuiKeys, effect: FrameworkHandles  [kde.catalog.main-window]
   - name: options_configure_toolbars, made_by: SetupGuiToolBar, effect: FrameworkHandles  [kde.catalog.main-window]
   - name: open_kcommand_bar, made_by: MainWindow, effect: FrameworkHandles  [kde.catalog.main-window]
@@ -36,6 +41,7 @@ windows:
       menu_bar:
         - name: "file", title: none  [kde.standards.places-by-name]
           entries:
+            - item: Action new_window, placed_by: OursAt New  [kde.catalog.new-window]
             - item: Action file_open, placed_by: Standards  [kde.standards.places-by-name]
             - item: Separator, placed_by: Standards  [kde.standards.places-by-name]
             - item: Action file_close, placed_by: Standards  [kde.standards.places-by-name]
@@ -46,6 +52,12 @@ windows:
             - item: Action open-entry, placed_by: Ours  [kde.menu.own-title-is-taken]
             - item: Action extract-here, placed_by: Ours  [kde.menu.own-title-is-taken]
             - item: Action extract-to, placed_by: Ours  [kde.menu.own-title-is-taken]
+        - name: "view", title: none  [kde.standards.places-by-name]
+          entries:
+            - item: Action detach_tab, placed_by: Ours  [kde.catalog.detach-tab]
+            - item: Action merge_all_windows, placed_by: Ours  [kde.catalog.merge-all-windows]
+            - item: Action activate_next_tab, placed_by: Ours  [kde.catalog.next-and-previous-tab]
+            - item: Action activate_prev_tab, placed_by: Ours  [kde.catalog.next-and-previous-tab]
         - name: "content", title: “Archive”  [kde.menu.group-with-noun-is-top-level]
           entries:
             - item: Action extract-all, placed_by: Ours  [kde.menu.group-with-noun-is-top-level]
@@ -90,7 +102,9 @@ windows:
       - part: nothing-open, realised_as: WelcomePage { shown_when: NoDocument, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
       - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open, way_past: open-anyway }  [kde.part.unreadable]
       - part: in-doubt, realised_as: InDoubt { message_type: Warning, text: “This archive describes its contents in more than one way. Other apps may show different files.”, closable: false }  [kde.part.in-doubt]
-    housing: housing: OneDocument  [kde.window.one-document-for-now]
+    housing:  [kde.window.shared-by-tabs]
+      housing: Tabs, placement: { asked_in_a_window: SameWindow, rest_of_a_request: SameWindow }, detach: detach_tab, merge_all: merge_all_windows, tab_menu: [{ does: Detach, label: “Detach Tab” (access key d), icon: tab-detach }, { does: Close, label: “Close Tab” (access key c), icon: tab-close }]
+        before_closing_several: Ask, title: “Confirm Close”, message: “You have multiple tabs open in this window. Are you sure you want to close it?”, close_window: Custom { label: “Close Window” (access key w), icon: window-close }, close_tab: Custom { label: “Close Current Tab” (access key t), icon: tab-close }, do_not_ask_again: “Do not ask again”, remembered_as: "CloseWindowWithSeveralTabs"  [kde.window.asks-before-closing-tabs]
 
 empty_start: window: browser  [kde.start.browser-with-placeholder]
 

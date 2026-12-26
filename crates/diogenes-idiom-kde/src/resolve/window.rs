@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{
-    KdeActionName, KdeActionPlan, KdeCatalogActionPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan,
+    KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionPlan, KdeCloseSeveralPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeTabsPlan,
     KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     KdeXmlGuiPlan,
@@ -16,7 +16,7 @@ use diogenes_ui_model::{
 };
 
 use super::{KdeResolver, collection_of, is_offered, role_of};
-use crate::rules::KdeRule;
+use crate::rules::{KdeClosingSeveralRule, KdeHousingRule, KdeRule};
 use crate::standards::{KdeRowEntry, merge, tidy};
 use crate::wording;
 
@@ -49,7 +49,8 @@ impl<'a> KdeResolver<'a> {
         }
 
         let collection = collection_of(actions, catalog);
-        let own_menus = self.own_menus(actions);
+        let mut own_menus = self.own_menus(actions);
+        self.add_catalog_entries(&mut own_menus, &collection);
         let menu_bar = self.rules.standards.merged_menu_bar(&own_menus, &collection);
         for action in actions.iter().filter(|action| self.rules.standards.puts_in_a_menu(&action.name)) {
             let rule = self.rules.standards.placed;
@@ -79,16 +80,45 @@ impl<'a> KdeResolver<'a> {
 
     fn housing(&mut self, scene: &BrowserSceneDeclaration) -> Option<KdeWindowHousingPlan> {
         let subject = DeclaredRef::Scene(scene.id);
-        let Some(kind) = self.definition.documents.iter().find(|kind| kind.id == scene.document) else {
+        if !self.definition.documents.iter().any(|kind| kind.id == scene.document) {
             self.unanswered(subject, "the kind of document it shows is not declared: declare it");
             return None;
-        };
-        let Some(row) = self.rules.housing.iter().find(|row| row.sharing == kind.window_sharing).cloned() else {
+        }
+        let Some(row) = self.housing_row(scene) else {
             self.unanswered(subject, "the table of housings has no row for whether its documents may share a window: restore the row");
             return None;
         };
         self.record(subject, &row.rule);
-        Some(KdeWindowHousingPlan { housing: row.housing, because: row.rule.because() })
+        let housing = match &row.tabs {
+            None => KdeHousing::OneDocument,
+            Some(tabs) => KdeHousing::Tabs(KdeTabsPlan {
+                placement: tabs.placement,
+                detach: KdeActionName(tabs.detach.into()),
+                merge_all: KdeActionName(tabs.merge_all.into()),
+                tab_menu: tabs.tab_menu.clone(),
+                before_closing_several: self.before_closing_several(subject, tabs.before_closing_several.as_ref()),
+            }),
+        };
+        Some(KdeWindowHousingPlan { housing, because: row.rule.because() })
+    }
+
+    pub(super) fn housing_row(&self, scene: &BrowserSceneDeclaration) -> Option<&'a KdeHousingRule> {
+        let kind = self.definition.documents.iter().find(|kind| kind.id == scene.document)?;
+        self.rules.housing.iter().find(|row| row.sharing == kind.window_sharing)
+    }
+
+    fn before_closing_several(&mut self, subject: DeclaredRef, asks: Option<&KdeClosingSeveralRule>) -> KdeBeforeClosingSeveral {
+        let Some(asks) = asks else { return KdeBeforeClosingSeveral::Proceed };
+        self.record(subject, &asks.rule);
+        KdeBeforeClosingSeveral::Ask(KdeCloseSeveralPlan {
+            title: wording::words(asks.title),
+            message: wording::platform_tells(asks.message),
+            close_window: asks.close_window.clone(),
+            close_tab: asks.close_tab.clone(),
+            do_not_ask_again: wording::words(asks.do_not_ask_again),
+            remembered_as: asks.remembered_as.into(),
+            because: asks.rule.because(),
+        })
     }
 
     // ---- the menu bar ----------------------------------------------------------------
@@ -123,6 +153,30 @@ impl<'a> KdeResolver<'a> {
             }
         }
         menus
+    }
+
+    /// Puts the commands that KDE has and its file does not place into the menus of that file,
+    /// after what the app has there.
+    fn add_catalog_entries(&self, menus: &mut Vec<KdeMenuPlan>, collection: &[KdeActionName]) {
+        for row in self.rules.catalog.iter() {
+            let name = KdeActionName(Cow::Borrowed(row.name));
+            let Some(place) = row.in_menu.filter(|_| collection.contains(&name)) else { continue };
+            let because = row.rule.because();
+            let placed_by = place.at.map_or(KdeRcFile::Ours, KdeRcFile::OursAt);
+            let is_ours_already = |entry: &KdeMenuEntry| matches!(&entry.item, KdeMenuItem::Action(other) if self.rules.catalog.iter().any(|row| row.name == other.0));
+            let menu = match menus.iter().position(|menu| menu.name == place.menu) {
+                Some(index) => &mut menus[index],
+                None => {
+                    menus.push(KdeMenuPlan { name: place.menu.into(), title: None, entries: Cow::Borrowed(&[]), because });
+                    menus.last_mut().expect("it was put there just now")
+                }
+            };
+            let entries = menu.entries.to_mut();
+            if entries.iter().rfind(|entry| entry.placed_by == placed_by).is_some_and(|last| !is_ours_already(last)) {
+                entries.push(KdeMenuEntry::separator(placed_by, self.rules.groups_apart.because()));
+            }
+            entries.push(KdeMenuEntry { placed_by, ..our_menu_entry(name, because) });
+        }
     }
 
     /// The name and title of the menu a group is in; no title for one of KDE's.

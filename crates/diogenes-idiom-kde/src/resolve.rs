@@ -9,7 +9,7 @@ pub(crate) use window::{our_menu_entry, our_tool_bar_action};
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeCatalogActionPlan, KdeCustomAction, KdeDbusMethod,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCustomAction, KdeDbusMethod,
     KdeEmptyStartPlan, KdeIconName, KdeJobPlan, KdeKeySequence, KdePlan, KdeStandardAction,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel};
@@ -318,11 +318,20 @@ impl<'a> KdeResolver<'a> {
             let is_there = match row.supplied {
                 KdeCatalogOccasion::Always => true,
                 KdeCatalogOccasion::WithAnIssueTracker => !self.definition.identity.issue_tracker.is_empty(),
+                KdeCatalogOccasion::WithTabs => self.browsers().any(|browser| self.housing_row(browser).is_some_and(|row| row.tabs.is_some())),
                 KdeCatalogOccasion::OnlyIfDeclared => false,
             };
-            if is_there {
-                catalog.push(KdeCatalogActionPlan { name: KdeActionName(Cow::Borrowed(row.name)), made_by: row.made_by, effect: row.effect, because: row.rule.because() });
+            if !is_there {
+                continue;
             }
+            let mut made_by = row.made_by.clone();
+            let is_yielded_to = |action: &KdeActionPlan| row.yields_keys_to.is_some_and(|standard| action.made_by == KdeActionMaker::KStandardAction(standard));
+            if let KdeCatalogActionMaker::Custom(custom) = &mut made_by
+                && actions.iter().any(is_yielded_to)
+            {
+                custom.default_shortcuts = Cow::Borrowed(&[]);
+            }
+            catalog.push(KdeCatalogActionPlan { name: KdeActionName(Cow::Borrowed(row.name)), made_by, effect: row.effect, because: row.rule.because() });
         }
         catalog
     }

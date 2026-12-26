@@ -45,15 +45,16 @@ mod wording;
 use std::process::ExitCode;
 use std::rc::Rc;
 
-use diogenes_kde_toolkit::{KdeApplication, KdeQtParented, qt};
+use diogenes_kde_toolkit::{KdeApplication, KdeQtParented, KdeUiThread, qt};
 use diogenes_plan::PlanDigest;
 use diogenes_plan::kde::{KdePlan, KdeWindowFrame};
-use diogenes_store::StoreHandle;
+use diogenes_store::{DocumentId, StoreHandle};
 use diogenes_ui_model::AppDefinition;
 
 pub use diogenes_kde_toolkit::KdeStartError;
 pub use started::{KdeStartedApplication, KdeStoreWaker, start_kde};
 
+use collection::KdeCollectionAdapter;
 use shell::KdeShell;
 
 /// Joins a plan, the definition it was resolved from, and a store that runs that definition
@@ -82,6 +83,23 @@ pub fn realise_kde(
     KdeRealisedApp { application: application.application, shell }
 }
 
+/// A window as it is now, for whoever drives the app from its own process.
+#[derive(Debug)]
+pub struct KdeWindowAndTabs {
+    /// The window.
+    pub widget: KdeQtParented<qt::KXmlGuiWindow>,
+    /// Its tabs, whose bar is hidden while there is one.
+    pub tabs: KdeQtParented<qt::QTabWidget>,
+    /// Its documents, in the order of their tabs.
+    pub documents: Vec<DocumentId>,
+    /// The one it shows, and is about.
+    pub current: Option<DocumentId>,
+    /// The list of that one.
+    pub list: Option<Rc<KdeCollectionAdapter>>,
+    /// What asks whether to close all tabs.
+    pub question: Option<KdeQtParented<qt::KMessageDialog>>,
+}
+
 /// The app, ready to run.
 #[derive(Debug)]
 pub struct KdeRealisedApp {
@@ -94,6 +112,20 @@ impl KdeRealisedApp {
     /// as a test does.
     pub fn windows(&self) -> Vec<KdeQtParented<qt::KXmlGuiWindow>> {
         self.shell.windows().iter().map(|window| window.widget.clone()).collect()
+    }
+
+    /// The same, with what is in them.
+    pub fn windows_and_tabs(&self) -> Vec<KdeWindowAndTabs> {
+        let Some(ui) = KdeUiThread::current() else { return Vec::new() };
+        let shown = self.shell.windows().into_iter().map(|window| KdeWindowAndTabs {
+            documents: window.documents(ui),
+            current: window.current_document(ui),
+            list: window.current_page(ui).and_then(|page| page.collection()),
+            question: window.question(),
+            widget: window.widget.clone(),
+            tabs: window.tabs.clone(),
+        });
+        shown.collect()
     }
 
     /// Runs until the last window has closed, or an action ends the app where the plan has

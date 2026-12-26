@@ -384,7 +384,27 @@
                         because: rule("kde.part.notice", IDIOMS),
                     },
                 ],
-                housing: Some(KdeWindowHousingPlan { housing: KdeHousing::OneDocument, because: rule("kde.window.one-document-for-now", "docs/decisions/0021-windows-tabs-documents.md section 2") }),
+                housing: Some(KdeWindowHousingPlan {
+                    housing: KdeHousing::Tabs(KdeTabsPlan {
+                        placement: diogenes_plan::DocumentPlacementPlan {
+                            asked_in_a_window: diogenes_plan::DocumentPlacement::SameWindow,
+                            rest_of_a_request: diogenes_plan::DocumentPlacement::SameWindow,
+                        },
+                        detach: KdeActionName(text!("detach_tab")),
+                        merge_all: KdeActionName(text!("merge_all_windows")),
+                        tab_menu: list![KdeTabMenuItem { does: KdeTabCommand::Close, label: words("Close Tab"), icon: Some(KdeIconName(text!("tab-close"))) }],
+                        before_closing_several: KdeBeforeClosingSeveral::Ask(KdeCloseSeveralPlan {
+                            title: words("Confirm Close"),
+                            message: platform_says("You have multiple tabs open in this window. Are you sure you want to close it?"),
+                            close_window: KdeGuiItem::Custom { label: words("Close Window"), icon: Some(KdeIconName(text!("window-close"))) },
+                            close_tab: KdeGuiItem::Custom { label: words("Close Current Tab"), icon: Some(KdeIconName(text!("tab-close"))) },
+                            do_not_ask_again: words("Do not ask again"),
+                            remembered_as: text!("CloseWindowWithSeveralTabs"),
+                            because: rule("kde.window.asks-before-closing-tabs", "docs/decisions/0021-windows-tabs-documents.md section 5"),
+                        }),
+                    }),
+                    because: rule("kde.window.shared-by-tabs", "docs/decisions/0021-windows-tabs-documents.md section 2"),
+                }),
                 because: rule("kde.window.browser", IDIOMS),
             },
             KdeWindowPlan {

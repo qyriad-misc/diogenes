@@ -5,7 +5,7 @@
 //! realiser loads, the KXMLGUI file, carries its own digest (0018 item 5).
 
 use diogenes_plan::kde::{
-    KdeActionName, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeWindowFrame,
+    KdeActionName, KdeMenuItem, KdeMenuPlan, KdeMergePoint, KdePartRealisation, KdePlan, KdeRcFile, KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeWindowFrame,
     KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanDigest, PlanLabel, PlanMnemonicMarker, PlanSealedArtifact, render_label_with_mnemonic};
@@ -109,7 +109,10 @@ impl KdeRcWriter {
         self.title(menu.title.as_ref());
         for entry in menu.entries.iter() {
             match &entry.item {
-                KdeMenuItem::Action(name) => self.action(name),
+                KdeMenuItem::Action(name) => match entry.placed_by {
+                    KdeRcFile::OursAt(point) => self.action_at(name, point),
+                    KdeRcFile::Ours | KdeRcFile::Standards => self.action(name),
+                },
                 KdeMenuItem::Separator => self.line("<Separator/>"),
                 KdeMenuItem::Submenu(submenu) => self.menu(submenu),
             }
@@ -119,6 +122,13 @@ impl KdeRcWriter {
 
     fn action(&mut self, name: &KdeActionName) {
         self.line(&format!(r#"<Action name="{}"/>"#, escaped(&name.0)));
+    }
+
+    fn action_at(&mut self, name: &KdeActionName, point: KdeMergePoint) {
+        let point = match point {
+            KdeMergePoint::New => "new_merge",
+        };
+        self.line(&format!(r#"<Action name="{}" append="{point}"/>"#, escaped(&name.0)));
     }
 
     fn tool_bar(&mut self, bar: &KdeToolBarPlan) {

@@ -8,10 +8,10 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::PlanCasing;
+use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanLabel};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeHousing, KdeFormControl, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
-    KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarPriority,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
+    KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeToolBarPriority,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
@@ -245,30 +245,7 @@ impl KdeIdiomRules {
                 "https://develop.kde.org/hig/displaying_content/#page-vs-dialog-vs-overlaysheet",
             ),
         },
-        housing: Cow::Borrowed(&[
-            KdeHousingRule {
-                sharing: DocumentWindowSharing::MayShare,
-                housing: KdeHousing::OneDocument,
-                // Not what is ruled for KDE, and it says so. `kde.window.shared-by-tabs`, with
-                // `Tabs`, takes its place when the realiser has them.
-                rule: KdeRule::new(
-                    "kde.window.one-document-for-now",
-                    "Every document has a window of its own for now, because our windows on KDE have no tabs yet: documents that may \
-                     share a window are to be tabs of one, as in Dolphin and Konsole.",
-                    "docs/decisions/0021-windows-tabs-documents.md section 7: a limitation of ours and not KDE's way. The roadmap package \
-                     \"KDE tabs\" ends it, with the rule kde.window.shared-by-tabs",
-                ),
-            },
-            KdeHousingRule {
-                sharing: DocumentWindowSharing::KeepApart,
-                housing: KdeHousing::OneDocument,
-                rule: KdeRule::new(
-                    "kde.window.one-document",
-                    "Documents that are to be kept apart have a window each.",
-                    "docs/decisions/0021-windows-tabs-documents.md section 2",
-                ),
-            },
-        ]),
+        housing: Cow::Borrowed(HOUSING),
         // "If the dialog was opened from a button or menu item, echo its label in the
         // dialog title."
         dialog_title: KdeRule::new(
@@ -664,9 +641,9 @@ const ROLES: &[KdeRoleRule] = &[
         effect: Some(KdeActionEffect::OfferRecentDocuments),
         ..standard(StandardActionRole::OpenRecent, KdeStandardAction::OpenRecent, "Open Recent", "kde.action.role-open-recent")
     },
-    // With tabs it has the effect that `kde.catalog.close-tab-else-window` has then.
+    // What `kde.catalog.close-tab-else-window` does for an app that declares none.
     KdeRoleRule {
-        effect: Some(KdeActionEffect::CloseWindow),
+        effect: Some(KdeActionEffect::CloseTabElseWindow),
         ..standard(StandardActionRole::Close, KdeStandardAction::Close, "Close", "kde.action.role-close")
     },
     // The apps differ: Gwenview's Quit is `closeAllWindows` (app/mainwindow.cpp 389). The
@@ -811,20 +788,88 @@ const TAKEN: &[(&str, &str)] = &[
     ("Ctrl+H", "ShowHideHiddenFiles"),
     ("Alt+.", "ShowHideHiddenFiles"),
     ("Ctrl+Shift+N", "CreateFolder"),
+    // The first two of each are KDE's, and Dolphin adds the third (dolphinmainwindow.cpp 2289).
+    ("Ctrl+PgDown", "TabNext"),
+    ("Ctrl+]", "TabNext"),
+    ("Ctrl+Tab", "TabNext"),
+    ("Ctrl+PgUp", "TabPrev"),
+    ("Ctrl+[", "TabPrev"),
+    ("Ctrl+Shift+Tab", "TabPrev"),
     ("F10", "OpenMainMenu"),
     ("Shift+F10", "OpenContextMenu"),
     // Not in that table: `KXmlGuiWindow`'s constructor.
     ("Ctrl+Alt+I", "open_kcommand_bar"),
 ];
 
-/// `KXmlGuiWindow` makes all but three of them whether or not we want them
+/// `KXmlGuiWindow` makes those that are neither `KStandardAction`s nor ours whether or not we want them
 /// (0018, "What was checked"). `help_donate` is no row: it is made only for apps
 /// whose bugs go to KDE, and a definition has an issue tracker of its own.
 const CATALOG: &[KdeCatalogRule] = &[
+    // Dolphin's is `file_new`, "New Window"; here a document may be what is new.
+    KdeCatalogRule {
+        name: "new_window",
+        made_by: ours("New Window", Some("window-new"), None, &[KdeKeySequence(Cow::Borrowed("Ctrl+N"))]),
+        effect: KdeActionEffect::NewWindow,
+        in_menu: Some(KdeCatalogPlace { menu: "file", at: Some(KdeMergePoint::New) }),
+        yields_keys_to: Some(KdeStandardAction::New),
+        supplied: KdeCatalogOccasion::Always,
+        rule: KdeRule::new(
+            "kde.catalog.new-window",
+            "File begins with New Window, which has Ctrl+N where the app makes nothing new itself.",
+            DOLPHIN_WINDOW,
+        ),
+    },
+    KdeCatalogRule {
+        name: "detach_tab",
+        made_by: ours("Detach Tab", Some("tab-detach"), None, &[]),
+        effect: KdeActionEffect::DetachTab,
+        in_menu: IN_VIEW,
+        yields_keys_to: None,
+        supplied: KdeCatalogOccasion::WithTabs,
+        rule: KdeRule::new(
+            "kde.catalog.detach-tab",
+            "A tab can be made a window, from the View menu and from the tab's own.",
+            "https://invent.kde.org/utilities/konsole/-/blob/v26.12.0/desktop/konsoleui.rc#L33",
+        ),
+    },
+    KdeCatalogRule {
+        name: "merge_all_windows",
+        made_by: ours("Merge All Windows", None, None, &[]),
+        effect: KdeActionEffect::MergeAllWindows,
+        in_menu: IN_VIEW,
+        yields_keys_to: None,
+        supplied: KdeCatalogOccasion::WithTabs,
+        rule: KdeRule::new(
+            "kde.catalog.merge-all-windows",
+            "All windows can be made tabs of one.",
+            "docs/decisions/0021-windows-tabs-documents.md section 5: no app of KDE's was found to have it, and it is macOS' word for the way \
+             back that the owner asked for (0019 D7, D1.2)",
+        ),
+    },
+    KdeCatalogRule {
+        name: "activate_next_tab",
+        made_by: ours("Go to Next Tab", None, Some(KdeStandardShortcut::TabNext), &[KdeKeySequence(Cow::Borrowed("Ctrl+Tab"))]),
+        effect: KdeActionEffect::ShowNextTab,
+        in_menu: IN_VIEW,
+        yields_keys_to: None,
+        supplied: KdeCatalogOccasion::WithTabs,
+        rule: CHANGES_TABS,
+    },
+    KdeCatalogRule {
+        name: "activate_prev_tab",
+        made_by: ours("Go to Previous Tab", None, Some(KdeStandardShortcut::TabPrev), &[KdeKeySequence(Cow::Borrowed("Ctrl+Shift+Tab"))]),
+        effect: KdeActionEffect::ShowPreviousTab,
+        in_menu: IN_VIEW,
+        yields_keys_to: None,
+        supplied: KdeCatalogOccasion::WithTabs,
+        rule: CHANGES_TABS,
+    },
     KdeCatalogRule {
         name: "options_show_menubar",
         made_by: KdeCatalogActionMaker::KStandardAction(KdeStandardAction::ShowMenubar),
         effect: KdeActionEffect::FrameworkHandles,
+        in_menu: None,
+        yields_keys_to: None,
         supplied: KdeCatalogOccasion::Always,
         rule: KdeRule::new(
             "kde.catalog.show-menubar",
@@ -836,6 +881,8 @@ const CATALOG: &[KdeCatalogRule] = &[
         name: "hamburger_menu",
         made_by: KdeCatalogActionMaker::KStandardAction(KdeStandardAction::HamburgerMenu),
         effect: KdeActionEffect::FrameworkHandles,
+        in_menu: None,
+        yields_keys_to: None,
         supplied: KdeCatalogOccasion::Always,
         // "Use KHamburgerMenu to give a medium-to-large app both a menu bar and a
         // hamburger menu."
@@ -853,7 +900,9 @@ const CATALOG: &[KdeCatalogRule] = &[
     KdeCatalogRule {
         name: "file_close",
         made_by: KdeCatalogActionMaker::KStandardAction(KdeStandardAction::Close),
-        effect: KdeActionEffect::CloseWindow,
+        effect: KdeActionEffect::CloseTabElseWindow,
+        in_menu: None,
+        yields_keys_to: None,
         supplied: KdeCatalogOccasion::Always,
         rule: KdeRule::new(
             "kde.catalog.close-tab-else-window",
@@ -866,6 +915,8 @@ const CATALOG: &[KdeCatalogRule] = &[
         name: "options_configure_keybinding",
         made_by: KdeCatalogActionMaker::SetupGuiKeys,
         effect: KdeActionEffect::FrameworkHandles,
+        in_menu: None,
+        yields_keys_to: None,
         supplied: KdeCatalogOccasion::Always,
         rule: SETUP_GUI_MAKES,
     },
@@ -873,6 +924,8 @@ const CATALOG: &[KdeCatalogRule] = &[
         name: "options_configure_toolbars",
         made_by: KdeCatalogActionMaker::SetupGuiToolBar,
         effect: KdeActionEffect::FrameworkHandles,
+        in_menu: None,
+        yields_keys_to: None,
         supplied: KdeCatalogOccasion::Always,
         rule: SETUP_GUI_MAKES,
     },
@@ -880,6 +933,8 @@ const CATALOG: &[KdeCatalogRule] = &[
         name: "open_kcommand_bar",
         made_by: KdeCatalogActionMaker::MainWindow,
         effect: KdeActionEffect::FrameworkHandles,
+        in_menu: None,
+        yields_keys_to: None,
         supplied: KdeCatalogOccasion::Always,
         rule: SETUP_GUI_MAKES,
     },
@@ -891,6 +946,80 @@ const CATALOG: &[KdeCatalogRule] = &[
     from_the_help_menu("help_about_kde", KdeCatalogOccasion::Always),
 ];
 
+/// Konsole has Detach there.
+const IN_VIEW: Option<KdeCatalogPlace> = Some(KdeCatalogPlace { menu: "view", at: None });
+
+const fn ours(
+    words: &'static str,
+    icon: Option<&'static str>,
+    keys_of: Option<KdeStandardShortcut>,
+    default_shortcuts: &'static [KdeKeySequence],
+) -> KdeCatalogActionMaker {
+    let icon = match icon {
+        Some(icon) => Some(KdeIconName(Cow::Borrowed(icon))),
+        None => None,
+    };
+    KdeCatalogActionMaker::Custom(KdeCatalogCustomAction { label: PlanLabel::platform(words), icon, keys_of, default_shortcuts: Cow::Borrowed(default_shortcuts) })
+}
+
+/// Dolphin has the two in no menu. "The menubar shows all possible actions in the app", say the
+/// guidelines, and only what is in one is on D-Bus.
+const CHANGES_TABS: KdeRule = KdeRule::new(
+    "kde.catalog.next-and-previous-tab",
+    "The next and the previous tab have the keys they have in every KDE app, and Ctrl+Tab as in Dolphin, and are in the View menu.",
+    DOLPHIN_WINDOW,
+);
+
+const HOUSING: &[KdeHousingRule] = &[
+    KdeHousingRule {
+        sharing: DocumentWindowSharing::MayShare,
+        tabs: Some(TABS),
+        // The owner's (0019 D7): "tabs and windows can easily be made into each other".
+        rule: KdeRule::new(
+            "kde.window.shared-by-tabs",
+            "Documents that may share a window are tabs of one, and a tab and a window can be made into each other.",
+            "docs/decisions/0019-owner-directions-2026-12-25.md D7; in detail Dolphin \
+             (https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphintabwidget.cpp), and Konsole for making one into the \
+             other (https://invent.kde.org/utilities/konsole/-/blob/v26.12.0/src/ViewManager.cpp#L559)",
+        ),
+    },
+    KdeHousingRule {
+        sharing: DocumentWindowSharing::KeepApart,
+        tabs: None,
+        rule: KdeRule::new(
+            "kde.window.one-document",
+            "Documents that are to be kept apart have a window each.",
+            "docs/decisions/0021-windows-tabs-documents.md section 2",
+        ),
+    },
+];
+
+/// What is ruled for tabs (0021 items 2 and 5).
+const TABS: KdeTabsRule = KdeTabsRule {
+    placement: DocumentPlacementPlan { asked_in_a_window: DocumentPlacement::SameWindow, rest_of_a_request: DocumentPlacement::SameWindow },
+    detach: "detach_tab",
+    merge_all: "merge_all_windows",
+    tab_menu: Cow::Borrowed(&[
+        KdeTabMenuItem { does: KdeTabCommand::Detach, label: PlanLabel::platform("Detach Tab").with_access_key('d'), icon: Some(KdeIconName(Cow::Borrowed("tab-detach"))) },
+        KdeTabMenuItem { does: KdeTabCommand::Close, label: PlanLabel::platform("Close Tab").with_access_key('c'), icon: Some(KdeIconName(Cow::Borrowed("tab-close"))) },
+    ]),
+    // The words are Konsole's, but for the message, which is Dolphin's with "quit" put right: what
+    // goes is this window (0019 D15). Dolphin's button says "Quit Dolphin".
+    before_closing_several: Some(KdeClosingSeveralRule {
+        title: "Confirm Close",
+        message: "You have multiple tabs open in this window. Are you sure you want to close it?",
+        close_window: KdeGuiItem::Custom { label: PlanLabel::platform("Close Window").with_access_key('w'), icon: Some(KdeIconName(Cow::Borrowed("window-close"))) },
+        close_tab: KdeGuiItem::Custom { label: PlanLabel::platform("Close Current Tab").with_access_key('t'), icon: Some(KdeIconName(Cow::Borrowed("tab-close"))) },
+        do_not_ask_again: "Do not ask again",
+        remembered_as: "CloseWindowWithSeveralTabs",
+        rule: KdeRule::new(
+            "kde.window.asks-before-closing-tabs",
+            "Before a window closes with several tabs it asks, and can be told not to ask again.",
+            "https://invent.kde.org/utilities/konsole/-/blob/v26.12.0/src/MainWindow.cpp#L911",
+        ),
+    }),
+};
+
 const SETUP_GUI_MAKES: KdeRule = KdeRule::new(
     "kde.catalog.main-window",
     "KDE's main window supplies the command bar and the dialogs that configure shortcuts and toolbars.",
@@ -898,16 +1027,16 @@ const SETUP_GUI_MAKES: KdeRule = KdeRule::new(
 );
 
 const fn from_the_help_menu(name: &'static str, supplied: KdeCatalogOccasion) -> KdeCatalogRule {
-    KdeCatalogRule { name, made_by: KdeCatalogActionMaker::HelpMenu, effect: KdeActionEffect::FrameworkHandles, supplied, rule: KdeRule::new(
+    KdeCatalogRule { name, made_by: KdeCatalogActionMaker::HelpMenu, effect: KdeActionEffect::FrameworkHandles, in_menu: None, yields_keys_to: None, supplied, rule: KdeRule::new(
         "kde.catalog.help-menu",
         "KDE makes the Help menu, with a handbook, What's This, bug reports, the language and About KDE.",
         HELP_MENU,
     ) }
 }
 
-use KdeStandardEntry::{Action, OwnEntries, Separator};
+use KdeStandardEntry::{Action, OwnEntries, OwnEntriesAt, Separator};
 
-/// `ui_standards.rc`, version 24, without its named merge points and without its
+/// `ui_standards.rc`, version 24, without the named merge points that we do not use and without its
 /// menus for KDE's games, which are there only for actions with a game's names.
 /// `tests/ui_standards.rs` compares this with the file.
 const STANDARD_MENUS: &[KdeStandardContainer] = &[
@@ -916,6 +1045,7 @@ const STANDARD_MENUS: &[KdeStandardContainer] = &[
         title: "File",
         entries: &[
             Action("file_new"),
+            OwnEntriesAt(KdeMergePoint::New),
             Action("file_open"),
             Action("file_open_recent"),
             Separator,

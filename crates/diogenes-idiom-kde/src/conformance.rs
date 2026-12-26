@@ -4,7 +4,7 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeJobSurface, KdeMenuItem,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeHousing, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdePartRealisation, KdePlan, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
@@ -412,7 +412,16 @@ impl<'a> Check<'a> {
         for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
             let Some(planned) = self.plan.windows.iter().find(|window| window.scene == scene.id()) else { continue };
             match (scene, &planned.housing) {
-                (SceneDeclaration::Browser(_), Some(_)) | (SceneDeclaration::FactSheet(_), None) => {}
+                (SceneDeclaration::Browser(browser), Some(housing)) => {
+                    // The way from a tab to a window and back (0019 D7).
+                    let KdeHousing::Tabs(tabs) = &housing.housing else { continue };
+                    for (name, effect) in [(&tabs.detach, KdeActionEffect::DetachTab), (&tabs.merge_all, KdeActionEffect::MergeAllWindows)] {
+                        if !self.plan.catalog_actions.iter().any(|action| action.name == *name && action.effect == effect) {
+                            self.fail("C13", format!("the window of the scene `{}` has tabs, and no action `{}` that does {effect:?}", browser.id.0, name.0));
+                        }
+                    }
+                }
+                (SceneDeclaration::FactSheet(_), None) => {}
                 (SceneDeclaration::Browser(browser), None) => {
                     self.fail("C13", format!("the plan does not say how the window of the scene `{}` houses documents", browser.id.0));
                 }
@@ -487,6 +496,16 @@ impl<'a> Check<'a> {
             for shortcut in custom.default_shortcuts.iter() {
                 if keys.contains(&&*shortcut.0) || taken.iter().any(|(taken, _)| *taken == shortcut.0) {
                     self.fail("KDE", format!("the keys {} of `{}` mean something else already", shortcut.0, action.name.0));
+                }
+                keys.push(&shortcut.0);
+            }
+        }
+        // These may have what the table reserves, for it reserves it for them.
+        for action in catalog.iter() {
+            let KdeCatalogActionMaker::Custom(custom) = &action.made_by else { continue };
+            for shortcut in custom.default_shortcuts.iter() {
+                if keys.contains(&&*shortcut.0) {
+                    self.fail("KDE", format!("the keys {} of `{}` are another action's already", shortcut.0, action.name.0));
                 }
                 keys.push(&shortcut.0);
             }

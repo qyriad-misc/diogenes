@@ -80,6 +80,7 @@ pub enum KdeSurface {
 }
 
 /// A hand-written piece of a [`KdePlan`](diogenes_plan::kde::KdePlan).
+#[expect(clippy::large_enum_variant, reason = "overrides are a few constants, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KdeAuthoredFragment {
     /// For a scene: its whole window.

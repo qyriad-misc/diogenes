@@ -10,7 +10,7 @@ use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::KDE_OVERRIDES;
 use diogenes_idiom_kde::{KdeIdiomRules, resolve_kde};
 use diogenes_plan::kde::{
-    KdeActionMaker, KdeActionName, KdeActionPlan, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
     KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
@@ -108,7 +108,13 @@ impl KdeChecks {
 
     fn planned_actions(&self, has_document: bool) -> Vec<PlannedAction> {
         let own = self.plan.actions.iter().map(|action| PlannedAction::declared(action.name.0.to_string(), action.action, has_document));
-        own.chain(self.plan.catalog_actions.iter().map(|action| PlannedAction::of_the_catalog(action.name.0.to_string()))).collect()
+        // Each run has one window with one tab, where these have nothing to do.
+        let wants_several = |effect| matches!(effect, KdeActionEffect::DetachTab | KdeActionEffect::MergeAllWindows | KdeActionEffect::ShowNextTab | KdeActionEffect::ShowPreviousTab);
+        let supplied = self.plan.catalog_actions.iter().map(|action| match PlannedAction::of_the_catalog(action.name.0.to_string()) {
+            planned if wants_several(action.effect) => PlannedAction { is_enabled: Some(false), ..planned },
+            planned => planned,
+        });
+        own.chain(supplied).collect()
     }
 
     /// The words of every action, from where they are decided: the plan for an action of
@@ -125,7 +131,14 @@ impl KdeChecks {
             };
             (action.name.0.to_string(), words)
         });
-        own.chain(self.plan.catalog_actions.iter().map(|action| (action.name.0.to_string(), kde_s(&action.name)))).collect()
+        let supplied = self.plan.catalog_actions.iter().map(|action| {
+            let words = match &action.made_by {
+                KdeCatalogActionMaker::Custom(custom) => Ok(label(&custom.label)),
+                _ => kde_s(&action.name),
+            };
+            (action.name.0.to_string(), words)
+        });
+        own.chain(supplied).collect()
     }
 
     fn compare_actions(&self, session: &AppSession, scenario: &Scenario) -> Result<ComparisonOutcome, String> {
@@ -517,13 +530,13 @@ mod tests {
     #[test]
     fn a_window_with_the_emitted_rc_agrees_with_the_plan() {
         let report = compare_bars(EMPTY);
-        assert_eq!(report.comparisons.len(), 7, "{report}");
+        assert_eq!(report.comparisons.len(), 8, "{report}");
         assert!(report.is_success(), "{report}");
     }
 
     #[test]
     fn a_menu_without_an_entry_and_a_line_too_many_are_said() {
-        let without_close = EMPTY.replace("          menu item \"Close\" [not-showing] (Press) @4,38 153x29\n", "");
+        let without_close = EMPTY.replace("          menu item \"Close\" [not-showing] (Press) @4,67 190x29\n", "");
         let said = compare_bars(&without_close).to_string();
         assert!(said.contains("the plan places `file_close` in the menu “File”; the accessibility tree has no entry named “Close” there"), "{said}");
         assert!(!said.contains("an entry named “(line)”"), "both lines are planned: {said}");
@@ -541,7 +554,7 @@ mod tests {
         let mut report = VerifyReport::default();
         checks.compare_menu_bar(tree.find(|node| node.role == "menu bar").unwrap(), &words, checks.window().1, "empty", &mut report);
         let said = report.to_string();
-        assert!(said.contains("NOT CHECKED  [empty] the menu “File”: no such object") && said.contains("5 pass, 0 differ, 1 not checked"), "{said}");
+        assert!(said.contains("NOT CHECKED  [empty] the menu “File”: no such object") && said.contains("6 pass, 0 differ, 1 not checked"), "{said}");
     }
 
     #[test]

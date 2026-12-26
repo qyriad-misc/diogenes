@@ -5,23 +5,26 @@
 
 use alloc::borrow::Cow;
 use diogenes_plan::{
-    Because, IdiomRuleId, PlanCasing, PlanDigest, PlanLabel, PlanLabelText, PlanMessage,
-    PlanMessageText, PlanPlaceholderCondition,
+    Because, DocumentPlacement, DocumentPlacementPlan, IdiomRuleId, PlanCasing,
+    PlanDigest, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText,
+    PlanPlaceholderCondition,
 };
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeActivationGesture,
-    KdeAutomationPlan, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCollectionExtent,
-    KdeColumnPlan, KdeColumnWidth, KdeCustomAction, KdeDbusMethod, KdeEmptyStartPlan,
-    KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter,
-    KdeGatheringDialog, KdeGatheringPlan, KdeHamburgerMenuItem, KdeHamburgerMenuPlan,
-    KdeHousing, KdeIconName, KdeInDoubtPlan, KdeJobEndingsPlan, KdeJobPasswordPlan,
-    KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobSurface, KdeKeySequence,
-    KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageType, KdeNameTakenPlan,
-    KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile,
-    KdeSetupGuiOptions, KdeStandardAction, KdeToolBarEntry, KdeToolBarItem,
-    KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
-    KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan,
-    KdeWindowPlan, KdeXmlGuiPlan,
+    KdeAutomationPlan, KdeBeforeClosingSeveral, KdeCatalogActionMaker,
+    KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCloseSeveralPlan,
+    KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCustomAction, KdeDbusMethod,
+    KdeEmptyStartPlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
+    KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem,
+    KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeIconName, KdeInDoubtPlan,
+    KdeJobEndingsPlan, KdeJobPasswordPlan, KdeJobPlan, KdeJobQuestionCancel,
+    KdeJobQuestionsPlan, KdeJobSurface, KdeKeySequence, KdeMenuEntry, KdeMenuItem,
+    KdeMenuPlan, KdeMergePoint, KdeMessageType, KdeNameTakenPlan, KdePartPlan,
+    KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeSetupGuiOptions,
+    KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabsPlan,
+    KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan,
+    KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan, KdeWelcomePagePlan,
+    KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -201,6 +204,112 @@ pub static KDE_PLAN: KdePlan = KdePlan {
     catalog_actions: Cow::Borrowed(
         &[
             KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("new_window")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("New Window"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: Some(KdeIconName(Cow::Borrowed("window-new"))),
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(
+                        &[KdeKeySequence(Cow::Borrowed("Ctrl+N"))],
+                    ),
+                }),
+                effect: KdeActionEffect::NewWindow,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.catalog.new-window"),
+                    cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("detach_tab")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Detach Tab"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: Some(KdeIconName(Cow::Borrowed("tab-detach"))),
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::DetachTab,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.catalog.detach-tab"),
+                    cites: "https://invent.kde.org/utilities/konsole/-/blob/v26.12.0/desktop/konsoleui.rc#L33",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("merge_all_windows")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Merge All Windows"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::MergeAllWindows,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.catalog.merge-all-windows"),
+                    cites: "docs/decisions/0021-windows-tabs-documents.md section 5: no app of KDE's was found to have it, and it is macOS' word for the way back that the owner asked for (0019 D7, D1.2)",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("activate_next_tab")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Go to Next Tab"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: Some(KdeStandardShortcut::TabNext),
+                    default_shortcuts: Cow::Borrowed(
+                        &[KdeKeySequence(Cow::Borrowed("Ctrl+Tab"))],
+                    ),
+                }),
+                effect: KdeActionEffect::ShowNextTab,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.catalog.next-and-previous-tab"),
+                    cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("activate_prev_tab")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Go to Previous Tab"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: Some(KdeStandardShortcut::TabPrev),
+                    default_shortcuts: Cow::Borrowed(
+                        &[KdeKeySequence(Cow::Borrowed("Ctrl+Shift+Tab"))],
+                    ),
+                }),
+                effect: KdeActionEffect::ShowPreviousTab,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.catalog.next-and-previous-tab"),
+                    cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
+                },
+            },
+            KdeCatalogActionPlan {
                 name: KdeActionName(Cow::Borrowed("options_show_menubar")),
                 made_by: KdeCatalogActionMaker::KStandardAction(
                     KdeStandardAction::ShowMenubar,
@@ -227,7 +336,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 made_by: KdeCatalogActionMaker::KStandardAction(
                     KdeStandardAction::Close,
                 ),
-                effect: KdeActionEffect::CloseWindow,
+                effect: KdeActionEffect::CloseTabElseWindow,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.close-tab-else-window"),
                     cites: "docs/decisions/0019-owner-directions-2026-12-25.md D2; closes the tab, and with the last tab the window, as Dolphin does: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphintabwidget.cpp#L397",
@@ -353,6 +462,16 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                     &[
                                         KdeMenuEntry {
                                             item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("new_window")),
+                                            ),
+                                            placed_by: KdeRcFile::OursAt(KdeMergePoint::New),
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.catalog.new-window"),
+                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
                                                 KdeActionName(Cow::Borrowed("file_open")),
                                             ),
                                             placed_by: KdeRcFile::Standards,
@@ -437,6 +556,58 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.menu.own-title-is-taken"),
                                                 cites: "docs/decisions/0019-owner-directions-2026-12-25.md D1: KDE gives no good answer (Ark renames KDE's File menu), so KDE's File and Edit stay, as on macOS and Windows, and what is done to the selection is in Edit",
+                                            },
+                                        },
+                                    ],
+                                ),
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("kde.standards.places-by-name"),
+                                    cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                },
+                            },
+                            KdeMenuPlan {
+                                name: Cow::Borrowed("view"),
+                                title: None,
+                                entries: Cow::Borrowed(
+                                    &[
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("detach_tab")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.catalog.detach-tab"),
+                                                cites: "https://invent.kde.org/utilities/konsole/-/blob/v26.12.0/desktop/konsoleui.rc#L33",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("merge_all_windows")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.catalog.merge-all-windows"),
+                                                cites: "docs/decisions/0021-windows-tabs-documents.md section 5: no app of KDE's was found to have it, and it is macOS' word for the way back that the owner asked for (0019 D7, D1.2)",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("activate_next_tab")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.catalog.next-and-previous-tab"),
+                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("activate_prev_tab")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.catalog.next-and-previous-tab"),
+                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
                                             },
                                         },
                                     ],
@@ -901,10 +1072,92 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ],
                 ),
                 housing: Some(KdeWindowHousingPlan {
-                    housing: KdeHousing::OneDocument,
+                    housing: KdeHousing::Tabs(KdeTabsPlan {
+                        placement: DocumentPlacementPlan {
+                            asked_in_a_window: DocumentPlacement::SameWindow,
+                            rest_of_a_request: DocumentPlacement::SameWindow,
+                        },
+                        detach: KdeActionName(Cow::Borrowed("detach_tab")),
+                        merge_all: KdeActionName(Cow::Borrowed("merge_all_windows")),
+                        tab_menu: Cow::Borrowed(
+                            &[
+                                KdeTabMenuItem {
+                                    does: KdeTabCommand::Detach,
+                                    label: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Detach Tab"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: Some('d'),
+                                    },
+                                    icon: Some(KdeIconName(Cow::Borrowed("tab-detach"))),
+                                },
+                                KdeTabMenuItem {
+                                    does: KdeTabCommand::Close,
+                                    label: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Close Tab"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: Some('c'),
+                                    },
+                                    icon: Some(KdeIconName(Cow::Borrowed("tab-close"))),
+                                },
+                            ],
+                        ),
+                        before_closing_several: KdeBeforeClosingSeveral::Ask(KdeCloseSeveralPlan {
+                            title: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Confirm Close"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            message: PlanMessage {
+                                text: PlanMessageText::Platform {
+                                    text: Cow::Borrowed(
+                                        "You have multiple tabs open in this window. Are you sure you want to close it?",
+                                    ),
+                                },
+                                shows_final_full_stop: true,
+                            },
+                            close_window: KdeGuiItem::Custom {
+                                label: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Close Window"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: Some('w'),
+                                },
+                                icon: Some(KdeIconName(Cow::Borrowed("window-close"))),
+                            },
+                            close_tab: KdeGuiItem::Custom {
+                                label: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Close Current Tab"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: Some('t'),
+                                },
+                                icon: Some(KdeIconName(Cow::Borrowed("tab-close"))),
+                            },
+                            do_not_ask_again: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Do not ask again"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            remembered_as: Cow::Borrowed("CloseWindowWithSeveralTabs"),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("kde.window.asks-before-closing-tabs"),
+                                cites: "https://invent.kde.org/utilities/konsole/-/blob/v26.12.0/src/MainWindow.cpp#L911",
+                            },
+                        }),
+                    }),
                     because: Because::Rule {
-                        rule: IdiomRuleId("kde.window.one-document-for-now"),
-                        cites: "docs/decisions/0021-windows-tabs-documents.md section 7: a limitation of ours and not KDE's way. The roadmap package \"KDE tabs\" ends it, with the rule kde.window.shared-by-tabs",
+                        rule: IdiomRuleId("kde.window.shared-by-tabs"),
+                        cites: "docs/decisions/0019-owner-directions-2026-12-25.md D7; in detail Dolphin (https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphintabwidget.cpp), and Konsole for making one into the other (https://invent.kde.org/utilities/konsole/-/blob/v26.12.0/src/ViewManager.cpp#L559)",
                     },
                 }),
                 because: Because::Rule {
@@ -1228,5 +1481,5 @@ pub static KDE_PLAN: KdePlan = KdePlan {
 
 /// The digest in `diogenesui.rc`: of the file, not of the plan.
 pub const KDE_XMLGUI_RC_DIGEST: PlanDigest = PlanDigest(
-    Cow::Borrowed("228c48991155b31b"),
+    Cow::Borrowed("f8f5fa9c4963c583"),
 );

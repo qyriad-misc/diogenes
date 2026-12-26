@@ -10,6 +10,7 @@
 
 use diogenes_idiom_kde::KdeIdiomRules;
 use diogenes_idiom_kde::rules::{KdeStandardContainer, KdeStandardEntry};
+use diogenes_plan::kde::KdeMergePoint;
 
 /// The tables say of themselves which menus they leave out.
 const GAMES: [&str; 2] = ["game", "move"];
@@ -20,6 +21,7 @@ fn told(containers: &[KdeStandardContainer]) -> Vec<String> {
         KdeStandardEntry::Action(name) => format!("  {name}"),
         KdeStandardEntry::Separator => "  ----".to_owned(),
         KdeStandardEntry::OwnEntries => "  (ours)".to_owned(),
+        KdeStandardEntry::OwnEntriesAt(KdeMergePoint::New) => "  (ours at new_merge)".to_owned(),
     };
     containers.iter().flat_map(|container| std::iter::once(format!("{}: {}", container.name, container.title)).chain(container.entries.iter().map(entry))).collect()
 }
@@ -50,6 +52,7 @@ fn read(file: &str) -> (Vec<String>, Option<String>) {
             match line {
                 "<Separator/>" => told.push("  ----".to_owned()),
                 "<MergeLocal/>" => told.push("  (ours)".to_owned()),
+                r#"<MergeLocal name="new_merge"/>"# => told.push("  (ours at new_merge)".to_owned()),
                 _ if line.starts_with("<Action ") => told.push(format!("  {}", attribute(line).expect("an action has a name"))),
                 _ => {}
             }

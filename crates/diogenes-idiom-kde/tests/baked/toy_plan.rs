@@ -1377,11 +1377,100 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ],
                 ),
                 housing: Some(diogenes_plan::kde::KdeWindowHousingPlan {
-                    housing: diogenes_plan::kde::KdeHousing::OneDocument,
-                    because: diogenes_plan::Because::Rule {
-                        rule: diogenes_plan::IdiomRuleId(
-                            "kde.window.one-document-for-now",
+                    housing: diogenes_plan::kde::KdeHousing::Tabs(diogenes_plan::kde::KdeTabsPlan {
+                        placement: diogenes_plan::DocumentPlacementPlan {
+                            asked_in_a_window: diogenes_plan::DocumentPlacement::SameWindow,
+                            rest_of_a_request: diogenes_plan::DocumentPlacement::SameWindow,
+                        },
+                        detach: diogenes_plan::kde::KdeActionName(
+                            alloc::borrow::Cow::Borrowed("detach_tab"),
                         ),
+                        merge_all: diogenes_plan::kde::KdeActionName(
+                            alloc::borrow::Cow::Borrowed("merge_all_windows"),
+                        ),
+                        tab_menu: alloc::borrow::Cow::Borrowed(
+                            &[
+                                diogenes_plan::kde::KdeTabMenuItem {
+                                    does: diogenes_plan::kde::KdeTabCommand::Close,
+                                    label: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Close Tab"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    icon: Some(
+                                        diogenes_plan::kde::KdeIconName(
+                                            alloc::borrow::Cow::Borrowed("tab-close"),
+                                        ),
+                                    ),
+                                },
+                            ],
+                        ),
+                        before_closing_several: diogenes_plan::kde::KdeBeforeClosingSeveral::Ask(diogenes_plan::kde::KdeCloseSeveralPlan {
+                            title: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Confirm Close"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            message: diogenes_plan::PlanMessage {
+                                text: diogenes_plan::PlanMessageText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed(
+                                        "You have multiple tabs open in this window. Are you sure you want to close it?",
+                                    ),
+                                },
+                                shows_final_full_stop: true,
+                            },
+                            close_window: diogenes_plan::kde::KdeGuiItem::Custom {
+                                label: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Close Window"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                icon: Some(
+                                    diogenes_plan::kde::KdeIconName(
+                                        alloc::borrow::Cow::Borrowed("window-close"),
+                                    ),
+                                ),
+                            },
+                            close_tab: diogenes_plan::kde::KdeGuiItem::Custom {
+                                label: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Close Current Tab"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                icon: Some(
+                                    diogenes_plan::kde::KdeIconName(
+                                        alloc::borrow::Cow::Borrowed("tab-close"),
+                                    ),
+                                ),
+                            },
+                            do_not_ask_again: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Do not ask again"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            remembered_as: alloc::borrow::Cow::Borrowed(
+                                "CloseWindowWithSeveralTabs",
+                            ),
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId(
+                                    "kde.window.asks-before-closing-tabs",
+                                ),
+                                cites: "docs/decisions/0021-windows-tabs-documents.md section 5",
+                            },
+                        }),
+                    }),
+                    because: diogenes_plan::Because::Rule {
+                        rule: diogenes_plan::IdiomRuleId("kde.window.shared-by-tabs"),
                         cites: "docs/decisions/0021-windows-tabs-documents.md section 2",
                     },
                 }),

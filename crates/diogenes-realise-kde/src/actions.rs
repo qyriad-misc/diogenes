@@ -2,8 +2,8 @@
 
 use std::cell::Cell;
 
-use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeQtObjectGone, KdeQtParented, KdeUiThread, qt};
-use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeStandardAction};
+use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeQtObjectGone, KdeQtParented, KdeStandardKeys, KdeUiThread, qt};
+use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeStandardAction, KdeStandardShortcut};
 use diogenes_store::{ChangeSet, DocumentId, StoreView};
 use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
 
@@ -28,6 +28,10 @@ struct KdeConditionalAction {
     /// What it waits for beside a document; if that is all, `None`.
     follows: Option<Observable<bool>>,
 }
+
+/// The catalog's actions that can be used or not by what tabs and windows there are, with what
+/// each does.
+pub(crate) type KdeActionsOnTabs = Vec<(KdeActionEffect, KdeQtParented<qt::QAction>)>;
 
 /// The catalog's actions that a window has to be joined with once it has menus.
 #[derive(Debug, Default)]
@@ -120,29 +124,46 @@ pub(crate) fn make_catalog_actions(
     shell: &KdeShell,
     collection: &Collection,
     carry_out: impl Fn(KdeUiThread, KdeActionEffect) + Clone + 'static,
-) -> Result<KdeMenuBarActions, KdeQtObjectGone> {
-    let mut for_the_menu_bar = KdeMenuBarActions::default();
+) -> Result<(KdeMenuBarActions, KdeActionsOnTabs), KdeQtObjectGone> {
+    let (mut for_the_menu_bar, mut on_tabs) = (KdeMenuBarActions::default(), KdeActionsOnTabs::new());
     for planned in &*shell.plan.catalog_actions {
-        let standard = match planned.made_by {
-            KdeCatalogActionMaker::KStandardAction(standard) => standard,
+        let (made, standard) = match &planned.made_by {
+            KdeCatalogActionMaker::KStandardAction(standard) => (add_standard(ui, collection, *standard, &planned.name)?, Some(*standard)),
+            KdeCatalogActionMaker::Custom(custom) => {
+                let action = collection.add_action(ui, &planned.name.0)?;
+                action.set_text(ui, &shell.wording.with_mnemonic(&custom.label))?;
+                if let Some(icon) = &custom.icon {
+                    action.set_icon_name(ui, &icon.0)?;
+                }
+                let keys: Vec<&str> = custom.default_shortcuts.iter().map(|keys| &*keys.0).collect();
+                match custom.keys_of {
+                    Some(KdeStandardShortcut::TabNext) => action.set_default_shortcuts_like(ui, KdeStandardKeys::NextTab, &keys)?,
+                    Some(KdeStandardShortcut::TabPrev) => action.set_default_shortcuts_like(ui, KdeStandardKeys::PreviousTab, &keys)?,
+                    None => action.set_default_shortcuts(ui, &keys)?,
+                }
+                (Some(action), None)
+            }
             KdeCatalogActionMaker::SetupGuiKeys
             | KdeCatalogActionMaker::SetupGuiToolBar
             | KdeCatalogActionMaker::SetupGuiStatusBar
             | KdeCatalogActionMaker::HelpMenu
             | KdeCatalogActionMaker::MainWindow => continue,
         };
-        let Some(action) = add_standard(ui, collection, standard, &planned.name)? else { continue };
+        let Some(action) = made else { continue };
         match (planned.effect, standard) {
-            (KdeActionEffect::FrameworkHandles, KdeStandardAction::ShowMenubar) => for_the_menu_bar.show_menu_bar = Some(action),
-            (KdeActionEffect::FrameworkHandles, KdeStandardAction::HamburgerMenu) => for_the_menu_bar.hamburger_menu = action.downcast(ui)?,
+            (KdeActionEffect::FrameworkHandles, Some(KdeStandardAction::ShowMenubar)) => for_the_menu_bar.show_menu_bar = Some(action),
+            (KdeActionEffect::FrameworkHandles, Some(KdeStandardAction::HamburgerMenu)) => for_the_menu_bar.hamburger_menu = action.downcast(ui)?,
             (KdeActionEffect::FrameworkHandles, _) => report_not_written(format_args!("what KDE means by `{}`", planned.name.0)),
             (effect, _) => {
                 let carry_out = carry_out.clone();
                 action.on_triggered(ui, move |ui| carry_out(ui, effect))?;
+                if matches!(effect, KdeActionEffect::DetachTab | KdeActionEffect::MergeAllWindows | KdeActionEffect::ShowNextTab | KdeActionEffect::ShowPreviousTab) {
+                    on_tabs.push((effect, action));
+                }
             }
         }
     }
-    Ok(for_the_menu_bar)
+    Ok((for_the_menu_bar, on_tabs))
 }
 
 /// `None`, and a report, if KDE makes none or calls it something else than the plan does:

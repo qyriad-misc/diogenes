@@ -1,18 +1,26 @@
 //! The window of a scene, and the pages in it, each with a document or without
 //! (0002 D5; 0004 D1; 0021 items 2, 4 and 5).
+//!
+//! What a window shows that is about none of its documents, such as the progress of jobs, goes
+//! beside its tabs and not into a page (roadmap package M2.M).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use diogenes_kde_toolkit::{
-    KdeActionCollectionMethods, KdeMainWindowMethods, KdeQtObjectGone, KdeQtParented, KdeStandardWindowOptions, KdeTabWidgetMethods, KdeUiThread,
-    KdeWidgetMethods, KdeXmlGuiWindowMethods, new_tab_widget, new_xml_gui_window, qt,
+    KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeGuiItemText, KdeMainWindowMethods, KdeMenuMethods, KdeMessageDialogAnswer,
+    KdeMessageDialogKind, KdeMessageDialogMethods, KdeQtObjectGone, KdeQtParented, KdeScreenPlace, KdeStandardWindowOptions, KdeTabWidgetMethods,
+    KdeUiThread, KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, new_menu, new_message_dialog, new_tab_widget,
+    new_xml_gui_window, qt,
 };
 use diogenes_plan::PlacedIn;
-use diogenes_plan::kde::{KdeActionEffect, KdeSetupGuiOptions, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan};
+use diogenes_plan::kde::{
+    KdeActionEffect, KdeBeforeClosingSeveral, KdeCloseSeveralPlan, KdeGuiItem, KdeHousing, KdeSetupGuiOptions, KdeTabCommand, KdeWindowFrame, KdeWindowPlan,
+    KdeXmlGuiPlan,
+};
 use diogenes_store::{DocumentId, Intent, Store, StoreTurn, StoreView};
 
-use crate::actions::{KdeWindowActions, make_catalog_actions};
+use crate::actions::{KdeActionsOnTabs, KdeWindowActions, make_catalog_actions};
 use crate::menu_bar;
 use crate::page::{KdePage, KdePageTitle};
 use crate::shell::KdeShell;
@@ -40,8 +48,14 @@ pub(crate) struct KdeSceneWindow {
     collection: KdeQtParented<qt::KActionCollection>,
     actions: KdeWindowActions,
     pub(crate) tabs: KdeQtParented<qt::QTabWidget>,
+    on_tabs: KdeActionsOnTabs,
     /// In the order they came in. The user may have the tabs in another.
     pages: RefCell<Vec<KdeTab>>,
+    /// What asks whether to close with several tabs, while it does.
+    question: RefCell<Option<KdeQtParented<qt::KMessageDialog>>>,
+    tab_menu: RefCell<Option<KdeQtParented<qt::QMenu>>>,
+    /// That has been answered: it is closing, and does not ask again.
+    may_close: Cell<bool>,
 }
 
 /// A page, and what its tab says now.
@@ -70,7 +84,7 @@ impl KdeSceneWindow {
         let collection = widget.action_collection(ui)?;
         let actions = KdeWindowActions::make(ui, shell, &collection, number, view)?;
         let weak = shell.weak();
-        let for_the_menu_bar = make_catalog_actions(ui, shell, &collection, move |ui, effect| {
+        let (for_the_menu_bar, on_tabs) = make_catalog_actions(ui, shell, &collection, move |ui, effect| {
             if let Some(shell) = weak.upgrade() {
                 let window = shell.window(number);
                 let document = window.as_ref().and_then(|window| window.current_document(ui));
@@ -79,7 +93,8 @@ impl KdeSceneWindow {
         })?;
 
         let tabs = widget.set_central_widget(ui, new_tab_widget(ui))?;
-        // What `KdeHousing` says of every one.
+        // What `KdeTabsPlan` says of every one. A window for one document has one tab, and so
+        // no bar.
         tabs.set_document_mode(ui, true)?;
         tabs.set_tab_bar_auto_hide(ui, true)?;
         tabs.set_movable(ui, true)?;
@@ -96,7 +111,8 @@ impl KdeSceneWindow {
             }
             KdeWindowFrame::Dialog { .. } => report_not_written(format_args!("the scene `{}` as a dialog", plan.scene.0)),
         }
-        Ok(Self { number, widget, plan, collection, actions, tabs, pages: RefCell::new(vec![KdeTab::new(Rc::new(empty))]) })
+        let pages = RefCell::new(vec![KdeTab::new(Rc::new(empty))]);
+        Ok(Self { number, widget, plan, collection, actions, tabs, on_tabs, pages, question: RefCell::default(), tab_menu: RefCell::default(), may_close: Cell::default() })
     }
 
     /// However it is asked for (the button, Close with one tab, Quit, the compositor, the end of
@@ -104,6 +120,9 @@ impl KdeSceneWindow {
     /// window at once, and the window goes when they have gone (0006 D4, row 6). That is mostly
     /// at once, and else in the turn that finds them gone. A window without a document has nobody
     /// to ask.
+    ///
+    /// Before that a person is asked, if there are several tabs (0021 item 5, note 3), and not
+    /// because a job runs (0027 item 2). The end of the session waits for nobody.
     fn ask_the_store_before_closing(
         ui: KdeUiThread,
         shell: &KdeShell,
@@ -113,9 +132,12 @@ impl KdeSceneWindow {
         let weak = shell.weak();
         widget.on_close_asked(ui, move |ui| {
             let Some((shell, window)) = weak.upgrade().and_then(|shell| shell.window(number).map(|window| (shell, window))) else { return true };
-            // One intent for all of them. The question before several close goes before it
-            // (0021 item 5, note 3).
             let documents = window.documents(ui);
+            let is_unasked = documents.len() > 1 && !window.may_close.get() && !KdeApplication::is_session_ending(ui);
+            if is_unasked && window.ask_whether_to_close(ui, &shell) {
+                return false;
+            }
+            // One intent for all of them.
             if !documents.is_empty() {
                 shell.store.dispatch(Intent::CloseRequested { documents: documents.clone() });
                 if shell.store.with(|store| documents.iter().any(|document| store.view().location(*document).is_some())) {
@@ -125,6 +147,82 @@ impl KdeSceneWindow {
             shell.forget(&window);
             true
         })
+    }
+
+    /// Asks whether to close with several tabs, or has done so already. `false`: nobody is to be
+    /// asked.
+    fn ask_whether_to_close(&self, ui: KdeUiThread, shell: &KdeShell) -> bool {
+        let Some(KdeHousing::Tabs(tabs)) = self.plan.housing.as_ref().map(|planned| &planned.housing) else { return false };
+        let KdeBeforeClosingSeveral::Ask(asks) = &tabs.before_closing_several else { return false };
+        if self.question().is_some_and(|question| question.bring_to_front(ui).is_ok()) {
+            return true;
+        }
+        if !is_still_to_be_asked(ui, &asks.remembered_as) {
+            return false;
+        }
+        match self.put_question(ui, shell, asks) {
+            Ok(question) => {
+                *self.question.borrow_mut() = Some(question);
+                true
+            }
+            Err(gone) => {
+                report(format_args!("nobody could be asked whether to close several tabs: {gone}"));
+                false
+            }
+        }
+    }
+
+    fn put_question(&self, ui: KdeUiThread, shell: &KdeShell, asks: &'static KdeCloseSeveralPlan) -> Result<KdeQtParented<qt::KMessageDialog>, KdeQtObjectGone> {
+        let words = |item: &'static KdeGuiItem| match item {
+            KdeGuiItem::Custom { label, icon } => (shell.wording.with_mnemonic(label), icon.as_ref().map(|icon| &*icon.0)),
+            KdeGuiItem::StandardDelete | KdeGuiItem::StandardCancel => {
+                report_not_written(format_args!("{item:?} on the question before several tabs close"));
+                (String::new(), None)
+            }
+        };
+        let ((all, all_icon), (one, one_icon)) = (words(&asks.close_window), words(&asks.close_tab));
+        let question = new_message_dialog(
+            ui,
+            &self.widget,
+            KdeMessageDialogKind::Question,
+            &shell.wording.message(&asks.message),
+            KdeGuiItemText { text: &all, icon: all_icon },
+            KdeGuiItemText { text: &one, icon: one_icon },
+        )?;
+        question.set_message_caption(ui, &shell.wording.plain(&asks.title))?;
+        question.offer_not_to_ask_again(ui, &shell.wording.plain(&asks.do_not_ask_again))?;
+        let (weak, number) = (shell.weak(), self.number);
+        question.ask(ui, move |ui, answer, not_again| {
+            let Some((shell, window)) = weak.upgrade().and_then(|shell| shell.window(number).map(|window| (shell, window))) else { return };
+            window.question.take();
+            if not_again && answer != KdeMessageDialogAnswer::Cancel {
+                never_ask_again(ui, &asks.remembered_as);
+            }
+            match answer {
+                KdeMessageDialogAnswer::Primary => {
+                    window.may_close.set(true);
+                    let _ = window.widget.close(ui); // Gone: then it has closed.
+                    window.may_close.set(false);
+                }
+                KdeMessageDialogAnswer::Secondary => window.close_tab_else_window(ui, &shell),
+                KdeMessageDialogAnswer::Cancel => {}
+            }
+        })?;
+        Ok(question)
+    }
+
+    /// What it asks before it closes, while it does.
+    pub(crate) fn question(&self) -> Option<KdeQtParented<qt::KMessageDialog>> {
+        self.question.borrow().clone()
+    }
+
+    fn close_tab_else_window(&self, ui: KdeUiThread, shell: &KdeShell) {
+        match self.current_document(ui).filter(|_| self.has_several_tabs(ui)) {
+            Some(document) => shell.store.dispatch(Intent::CloseRequested { documents: vec![document] }),
+            None => {
+                let _ = self.widget.close(ui); // Gone: then it has closed.
+            }
+        }
     }
 
     fn listen_to_tabs(ui: KdeUiThread, shell: &KdeShell, tabs: &KdeQtParented<qt::QTabWidget>, number: KdeWindowNumber) -> Result<(), KdeQtObjectGone> {
@@ -140,11 +238,45 @@ impl KdeSceneWindow {
         let weak = shell.weak();
         tabs.on_tab_close_asked(ui, move |ui, tab| {
             if let Some(shell) = weak.upgrade()
-                && let Some(document) = shell.window(number).and_then(|window| window.page_at(ui, tab)).and_then(|page| page.document())
+                && let Some(page) = shell.window(number).and_then(|window| window.page_at(ui, tab))
             {
-                shell.store.dispatch(Intent::CloseRequested { documents: vec![document] });
+                shell.close_tab(&page);
+            }
+        })?;
+        let weak = shell.weak();
+        tabs.on_tab_menu_asked(ui, move |ui, tab, place| {
+            if let Some(shell) = weak.upgrade()
+                && let Some(window) = shell.window(number)
+                && let Some(page) = window.page_at(ui, tab)
+            {
+                let _ = window.show_tab_menu(ui, &shell, &page, place); // Gone: it is closing.
             }
         })
+    }
+
+    /// The menu of a tab, whichever is shown. Filled each time, for it is about another.
+    fn show_tab_menu(&self, ui: KdeUiThread, shell: &KdeShell, page: &Rc<KdePage>, place: KdeScreenPlace) -> Result<(), KdeQtObjectGone> {
+        let Some(KdeHousing::Tabs(tabs)) = self.plan.housing.as_ref().map(|planned| &planned.housing) else { return Ok(()) };
+        let kept = self.tab_menu.borrow().clone();
+        let menu = match kept {
+            Some(menu) => menu,
+            None => self.tab_menu.borrow_mut().insert(new_menu(ui, &self.widget)?).clone(),
+        };
+        menu.clear(ui)?;
+        for item in &*tabs.tab_menu {
+            let action = menu.add_item(ui, &shell.wording.with_mnemonic(&item.label), item.icon.as_ref().map(|icon| &*icon.0))?;
+            let (weak, number, page, does) = (shell.weak(), self.number, Rc::downgrade(page), item.does);
+            action.on_triggered(ui, move |ui| {
+                // Closed or moved while the menu was open: then the menu is about nothing.
+                let Some((shell, page)) = weak.upgrade().zip(page.upgrade()) else { return };
+                match (does, shell.window(number)) {
+                    (KdeTabCommand::Close, _) => shell.close_tab(&page),
+                    (KdeTabCommand::Detach, Some(window)) => shell.detach(ui, &window, &page),
+                    (KdeTabCommand::Detach, None) => {}
+                }
+            })?;
+        }
+        menu.popup(ui, place)
     }
 
     /// Whether KDE has made the actions the plan leaves to it (0018, "Consequences").
@@ -202,6 +334,43 @@ impl KdeSceneWindow {
 
     pub(crate) fn current_document(&self, ui: KdeUiThread) -> Option<DocumentId> {
         self.current_page(ui)?.document()
+    }
+
+    pub(crate) fn has_several_tabs(&self, ui: KdeUiThread) -> bool {
+        self.tabs.tab_count(ui).is_ok_and(|count| count > 1)
+    }
+
+    /// Has a page of another window as its last, just as it is there. An empty page gives way.
+    fn take_page_from(&self, ui: KdeUiThread, other: &Self, page: &Rc<KdePage>) -> Result<(), KdeQtObjectGone> {
+        let gives_way: Vec<KdeTab> = self.pages.borrow().iter().filter(|tab| tab.page.document().is_none()).cloned().collect();
+        other.pages.borrow_mut().retain(|tab| !Rc::ptr_eq(&tab.page, page));
+        self.pages.borrow_mut().push(KdeTab::new(Rc::clone(page)));
+        self.tabs.take_tab_from(ui, &other.tabs, &page.widget)?;
+        page.moved_to(ui, &self.collection)?;
+        for tab in gives_way {
+            self.pages.borrow_mut().retain(|other| !Rc::ptr_eq(&other.page, &tab.page));
+            self.tabs.remove_tab(ui, &tab.page.widget)?;
+        }
+        Ok(())
+    }
+
+    /// The next tab, or the previous, and after the last the first (`activateNextTab` in
+    /// Dolphin's `dolphintabwidget.cpp`).
+    fn change_tab(&self, ui: KdeUiThread, forwards: bool) -> Result<(), KdeQtObjectGone> {
+        let count = self.tabs.tab_count(ui)?;
+        match self.tabs.current_tab(ui)? {
+            Some(tab) => self.tabs.show_tab(ui, if forwards { tab + 1 } else { tab + count - 1 } % count),
+            None => Ok(()),
+        }
+    }
+
+    /// Which of the actions on tabs can be used, with this many windows that have a document.
+    pub(crate) fn offer_actions_on_tabs(&self, ui: KdeUiThread, windows_with_documents: usize) -> Result<(), KdeQtObjectGone> {
+        let has_several_tabs = self.has_several_tabs(ui);
+        for (effect, action) in &self.on_tabs {
+            action.set_enabled(ui, if *effect == KdeActionEffect::MergeAllWindows { windows_with_documents > 1 } else { has_several_tabs })?;
+        }
+        Ok(())
     }
 
     pub(crate) fn show_page(&self, ui: KdeUiThread, page: &KdePage) -> Result<(), KdeQtObjectGone> {
@@ -304,7 +473,64 @@ const fn options(planned: KdeSetupGuiOptions) -> KdeStandardWindowOptions {
         .with(create, KdeStandardWindowOptions::CREATE)
 }
 
+/// What there is to do with tabs and windows of which the store learns nothing (0021 item 3.6).
 impl KdeShell {
+    /// As the button of its tab does.
+    fn close_tab(&self, page: &KdePage) {
+        if let Some(document) = page.document() {
+            self.store.dispatch(Intent::CloseRequested { documents: vec![document] });
+        }
+    }
+
+    /// Gives a tab of `window` a window of its own.
+    fn detach(&self, ui: KdeUiThread, window: &Rc<KdeSceneWindow>, page: &Rc<KdePage>) {
+        if !window.has_several_tabs(ui) || !window.pages(ui).iter().any(|other| Rc::ptr_eq(other, page)) {
+            return;
+        }
+        self.rearrange(ui, |view| {
+            let detached = self.add_window(ui, window.plan, view)?;
+            detached.take_page_from(ui, window, page)?;
+            Ok(detached)
+        });
+    }
+
+    /// Has the tabs of all other windows in this one, in front to back order, and closes them. One
+    /// that is asking something keeps its own: the question would go with it.
+    fn merge_all_into(&self, ui: KdeUiThread, window: &Rc<KdeSceneWindow>) {
+        self.rearrange(ui, |view| {
+            for other in self.windows_from_the_front(ui) {
+                if Rc::ptr_eq(&other, window) || other.documents(ui).is_empty() || other.question().is_some() || self.is_asking(&other, view) {
+                    continue;
+                }
+                for page in other.pages(ui) {
+                    window.take_page_from(ui, &other, &page)?;
+                }
+                other.widget.close(ui)?;
+            }
+            Ok(Rc::clone(window))
+        });
+    }
+
+    fn open_empty_window(&self, ui: KdeUiThread) {
+        if let Some(plan) = self.planned_window(self.plan.empty_start.window) {
+            self.rearrange(ui, |view| self.add_window(ui, plan, view));
+        }
+    }
+
+    /// Shows what a change of the windows has come to, for no turn follows one. The window that is
+    /// answered comes to the front.
+    fn rearrange(&self, ui: KdeUiThread, change: impl FnOnce(StoreView<'_>) -> Result<Rc<KdeSceneWindow>, KdeQtObjectGone>) {
+        let changed = self.store.with(|store| {
+            let front = change(store.view())?;
+            self.show_windows(ui, store.view());
+            front.widget.bring_to_front(ui)?;
+            front.focus_content(ui)
+        });
+        if let Err(gone) = changed {
+            report(format_args!("the windows could not be rearranged: {gone}"));
+        }
+    }
+
     /// Does what a node of the plan says an action makes the toolkit do, in `window`.
     pub(crate) fn carry_out_effect(&self, ui: KdeUiThread, effect: KdeActionEffect, window: Option<&Rc<KdeSceneWindow>>, document: Option<DocumentId>) {
         match effect {
@@ -314,6 +540,29 @@ impl KdeShell {
             KdeActionEffect::CloseWindow => {
                 if let Some(window) = window {
                     let _ = window.widget.close(ui); // Gone: then it has closed.
+                }
+            }
+            KdeActionEffect::CloseTabElseWindow => {
+                if let Some(window) = window {
+                    window.close_tab_else_window(ui, self);
+                }
+            }
+            KdeActionEffect::NewWindow => self.open_empty_window(ui),
+            KdeActionEffect::DetachTab => {
+                if let Some(window) = window
+                    && let Some(page) = window.current_page(ui)
+                {
+                    self.detach(ui, window, &page);
+                }
+            }
+            KdeActionEffect::MergeAllWindows => {
+                if let Some(window) = window {
+                    self.merge_all_into(ui, window);
+                }
+            }
+            KdeActionEffect::ShowNextTab | KdeActionEffect::ShowPreviousTab => {
+                if let Some(window) = window {
+                    let _ = window.change_tab(ui, effect == KdeActionEffect::ShowNextTab); // Gone: as above.
                 }
             }
             KdeActionEffect::Quit => self.quit(),

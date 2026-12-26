@@ -225,12 +225,30 @@ pub enum KdeActionEffect {
     /// window's own close button does: one `Intent::CloseRequested` for them all. Other
     /// windows stay, and with the last one the app ends.
     ///
-    /// It is what Quit does (0019 D15). It is what Close does too, as long as no window has
-    /// tabs: in one that has, KDE's Close closes the current tab (0019 D2). The variant for
-    /// that comes with the tabs (`CloseTabElseWindow`, 0021 item 5), and Quit keeps this one.
-    /// Which of the two an action has is the resolver's to say, here, and not the realiser's
-    /// to find out.
+    /// If there are several, [`KdeTabsPlan::before_closing_several`] comes first, however the
+    /// window is closed.
+    ///
+    /// It is what Quit does (0019 D15). KDE's Close does [`CloseTabElseWindow`](Self::CloseTabElseWindow).
     CloseWindow,
+    /// Closes the document of the current tab, by an `Intent::CloseRequested`. In a window with
+    /// one tab, or with no document, [`CloseWindow`](Self::CloseWindow). What KDE's Close does
+    /// (0019 D2).
+    CloseTabElseWindow,
+    /// Shows an empty window more, with the page for no document.
+    NewWindow,
+    /// Gives the current tab a window of its own, just as it is: its rows, its selection and its
+    /// place stay. Disabled in a window with fewer than two tabs.
+    DetachTab,
+    /// Has the tabs of every other window with documents in this one, after its own, those of the
+    /// frontmost window first; the others close. Disabled while fewer than two windows have a
+    /// document.
+    ///
+    /// A window that is asking something keeps its tabs, for they are what it asks about.
+    MergeAllWindows,
+    /// Shows the next tab, and after the last the first. Disabled as `DetachTab` is.
+    ShowNextTab,
+    /// Shows the previous tab, and before the first the last. Disabled likewise.
+    ShowPreviousTab,
     /// Ends the app with every window it has: dispatches `Intent::QuitRequested`, and the
     /// store decides.
     ///
@@ -262,7 +280,7 @@ pub struct KdeCatalogActionPlan {
 }
 
 /// Who makes an action that nobody declared.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdeCatalogActionMaker {
     /// `setupGUI`, because of [`KdeSetupGuiOptions::keys`].
@@ -283,6 +301,35 @@ pub enum KdeCatalogActionMaker {
     /// its KDE class or name says: `ShowMenubar` shows and hides the menu bar; a
     /// `KHamburgerMenu` is given the menu bar and that action.
     KStandardAction(KdeStandardAction),
+    /// The realiser, with `KActionCollection::addAction`: KDE's apps have it, each its own, and
+    /// the frameworks do not.
+    Custom(KdeCatalogCustomAction),
+}
+
+/// What a `QAction` has that the realiser makes and nobody declared.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeCatalogCustomAction {
+    /// Its text. Without an access key, `KAcceleratorManager` chooses one.
+    pub label: PlanLabel,
+    /// Its icon.
+    pub icon: Option<KdeIconName>,
+    /// Its first shortcuts: the ones that this has everywhere in KDE, and that the user may have
+    /// changed for all apps at once.
+    pub keys_of: Option<KdeStandardShortcut>,
+    /// Its shortcuts beside those, until the user configures others.
+    pub default_shortcuts: Cow<'static, [KdeKeySequence]>,
+}
+
+/// `KStandardShortcut::StandardShortcut`, of which KDE makes no `QAction`
+/// (<https://api.kde.org/kstandardshortcut.html>).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeStandardShortcut {
+    /// `TabNext`.
+    TabNext,
+    /// `TabPrev`.
+    TabPrev,
 }
 
 /// Keys, as `QKeySequence::PortableText` writes them: `Ctrl+Shift+A`.
@@ -330,15 +377,97 @@ pub struct KdeWindowHousingPlan {
 }
 
 /// How the window of a document houses it (0021 item 2).
+#[expect(clippy::large_enum_variant, reason = "a plan has one for each kind of window, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdeHousing {
     /// Each document has a window of its own.
-    ///
-    /// The only way there is so far. That documents are tabs of one window, which is what is
-    /// ruled for those that may share one, is roadmap package "KDE tabs": it adds the variant,
-    /// and with it what a tab is and does.
     OneDocument,
+    /// Documents are tabs of a window.
+    Tabs(KdeTabsPlan),
+}
+
+/// How documents share a window: as pages of a `QTabWidget` in document mode, its central widget.
+///
+/// Its bar is hidden while there is one tab (`tabBarAutoHide`). Tabs can be dragged into another
+/// order, and each has a button that closes it. A tab says the document's name, with its location
+/// as tool tip. New tabs go to the end, so that several files keep their order, and the last one
+/// added is shown. The window's title, toolbar, status bar and actions are about the current
+/// tab's document. Each tab has its own page: the view, its adapter, its placeholder and its
+/// messages.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeTabsPlan {
+    /// Which of a window's documents a new one is beside.
+    pub placement: DocumentPlacementPlan,
+    /// The catalog action that makes a tab a window.
+    pub detach: KdeActionName,
+    /// The catalog action that makes the windows tabs of one.
+    pub merge_all: KdeActionName,
+    /// The menu of a right click on a tab, in order. It is about that tab, whichever is shown;
+    /// so its items are none of the window's actions, which are about the current one.
+    pub tab_menu: Cow<'static, [KdeTabMenuItem]>,
+    /// What comes before a window closes that has two tabs or more. Not at the end of the
+    /// session, which it would hold up.
+    pub before_closing_several: KdeBeforeClosingSeveral,
+}
+
+/// An item of a tab's menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeTabMenuItem {
+    /// What it does with the tab.
+    pub does: KdeTabCommand,
+    /// Its text.
+    pub label: PlanLabel,
+    /// Its icon.
+    pub icon: Option<KdeIconName>,
+}
+
+/// What can be done to a tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeTabCommand {
+    /// As [`KdeActionEffect::DetachTab`].
+    Detach,
+    /// As its button does.
+    Close,
+}
+
+/// What precedes the closing of several tabs at once.
+#[expect(clippy::large_enum_variant, reason = "a plan has one for each kind of window, and a constant cannot hold a box")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeBeforeClosingSeveral {
+    /// Nothing.
+    Proceed,
+    /// A `KMessageDialog` of the type `QuestionTwoActionsCancel`: a `KMessageBox` that is shown
+    /// with `open()`. Its third button is KDE's "Cancel".
+    Ask(KdeCloseSeveralPlan),
+}
+
+/// The question before a window closes with several tabs.
+///
+/// If its box is checked, `KMessageBox` keeps that under
+/// [`remembered_as`](Self::remembered_as), whichever of the two actions was chosen, and from then
+/// on the window closes unasked, as Dolphin's does. With "Cancel" nothing is kept.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeCloseSeveralPlan {
+    /// Its title.
+    pub title: PlanLabel,
+    /// What it says.
+    pub message: PlanMessage,
+    /// Its primary button: every tab goes, and the window.
+    pub close_window: KdeGuiItem,
+    /// Its secondary button: the current tab goes.
+    pub close_tab: KdeGuiItem,
+    /// The box that has it not asked again.
+    pub do_not_ask_again: PlanLabel,
+    /// The name of that in the app's settings, under "Notification Messages".
+    pub remembered_as: Cow<'static, str>,
+    /// Why it is asked.
+    pub because: Because,
 }
 
 impl KdeHousing {
@@ -347,6 +476,7 @@ impl KdeHousing {
     pub const fn placement(&self) -> DocumentPlacementPlan {
         match self {
             Self::OneDocument => DocumentPlacementPlan::ONE_EACH,
+            Self::Tabs(tabs) => tabs.placement,
         }
     }
 }
@@ -501,9 +631,20 @@ pub enum KdeMenuItem {
 pub enum KdeRcFile {
     /// Ours, the emitted `<component>ui.rc`.
     Ours,
+    /// Ours, at a point of the menu that KXmlGui's file names, and not where an app's own
+    /// entries go.
+    OursAt(KdeMergePoint),
     /// KXmlGui's `ui_standards.rc`, which places standard actions by their name.
     /// Ours must not place them again (0004 "Consequences").
     Standards,
+}
+
+/// A named `<MergeLocal>` of `ui_standards.rc`: an entry with its name as `append` goes there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeMergePoint {
+    /// `new_merge`, in File between New and Open.
+    New,
 }
 
 /// A `<ToolBar>`. The user may change it, and then keeps their version; so

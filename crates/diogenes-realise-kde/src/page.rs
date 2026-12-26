@@ -1,20 +1,21 @@
 //! What a window shows of one document, or of none: its list, what stands in for that, and
 //! what is said over it (0021 item 2).
 //!
-//! A page belongs to a tab and not to a window: what it has of a window is only the actions
-//! behind its buttons.
+//! A page belongs to a tab and not to a window. It can go to another window as it is, with its
+//! rows, its selection and its place, so what it holds of a window is only the actions behind
+//! its buttons, which [`KdePage::moved_to`] exchanges.
 
 use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::rc::Rc;
 
 use diogenes_kde_toolkit::{
-    KdeActionCollectionMethods, KdeColumnMethods, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowFill, KdeStackedWidgetMethods,
+    KdeActionCollectionMethods, KdeColumnMethods, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowFill, KdeStackedWidgetMethods, KdeToolButtonMethods,
     KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, lay_out_as_column, new_action_button, new_centred_label, new_centred_title, new_picture,
     new_stacked_widget, new_widget, qt,
 };
 use diogenes_plan::PlanPlaceholderCondition;
-use diogenes_plan::kde::{KdePartRealisation, KdeWelcomePagePlan, KdeWindowPlan};
+use diogenes_plan::kde::{KdeActionName, KdePartRealisation, KdeWelcomePagePlan, KdeWindowPlan};
 use diogenes_store::{DocumentId, DocumentLocation, Store, StoreTurn, StoreView, legible_text};
 use diogenes_ui_model::{CollectionId, Observable};
 
@@ -38,12 +39,19 @@ pub(crate) struct KdePage {
     /// The list, or one of the placeholders.
     contents: KdeQtParented<qt::QStackedWidget>,
     /// What stands in for the list, and when, in the plan's order.
-    placeholders: Vec<(PlanPlaceholderCondition, KdeQtParented<qt::QWidget>)>,
+    placeholders: Vec<KdePlaceholder>,
     unreadable: Option<KdeUnreadable>,
     in_doubt: Option<KdeInDoubt>,
     document: Cell<Option<DocumentId>>,
     /// The document's list. There is one as long as there is a document.
     collection: RefCell<Option<Rc<KdeCollectionAdapter>>>,
+}
+
+#[derive(Debug)]
+struct KdePlaceholder {
+    shown_when: PlanPlaceholderCondition,
+    widget: KdeQtParented<qt::QWidget>,
+    button: Option<(&'static KdeActionName, KdeQtParented<qt::QToolButton>)>,
 }
 
 impl KdePage {
@@ -80,8 +88,8 @@ impl KdePage {
             match &part.realised_as {
                 KdePartRealisation::WelcomePage(planned) => {
                     let widget = contents.add_page(ui, new_widget(ui))?;
-                    fill_placeholder(ui, shell, planned, &widget, actions)?;
-                    placeholders.push((planned.shown_when, widget));
+                    let button = fill_placeholder(ui, shell, planned, &widget, actions)?;
+                    placeholders.push(KdePlaceholder { shown_when: planned.shown_when, widget, button });
                 }
                 // Made when there is a document whose collection it shows.
                 KdePartRealisation::TreeView(_)
@@ -132,6 +140,20 @@ impl KdePage {
         Ok(())
     }
 
+    /// Its buttons do what the window with these actions does, and nothing for the window it was
+    /// in, whose actions go with that one. [`show`](Self::show) it afterwards.
+    pub(crate) fn moved_to(&self, ui: KdeUiThread, actions: &Actions) -> Result<(), KdeQtObjectGone> {
+        if let Some(unreadable) = &self.unreadable {
+            unreadable.offer_actions_of(ui, actions)?;
+        }
+        for (name, button) in self.placeholders.iter().filter_map(|placeholder| placeholder.button.as_ref()) {
+            if let Some(action) = actions.action(ui, &name.0)? {
+                button.set_default_action(ui, &action)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Cloned out, so that nothing is borrowed while Qt calls back.
     pub(crate) fn collection(&self) -> Option<Rc<KdeCollectionAdapter>> {
         self.collection.borrow().clone()
@@ -163,9 +185,9 @@ impl KdePage {
             PlanPlaceholderCondition::NoDocument => shown.is_none(),
             PlanPlaceholderCondition::While(observable) => view.get(Observable::new(observable), shown),
         };
-        let placeholder = self.placeholders.iter().find(|(shown_when, _)| holds(*shown_when));
+        let placeholder = self.placeholders.iter().find(|placeholder| holds(placeholder.shown_when));
         match (placeholder, self.collection()) {
-            (Some((_, placeholder)), _) => self.contents.show_page(ui, placeholder)?,
+            (Some(placeholder), _) => self.contents.show_page(ui, &placeholder.widget)?,
             (None, Some(collection)) => self.contents.show_page(ui, collection.view())?,
             // The plan has nothing for a window without a document.
             (None, None) => {}
@@ -212,10 +234,10 @@ impl KdePageTitle {
 fn fill_placeholder(
     ui: KdeUiThread,
     shell: &KdeShell,
-    plan: &KdeWelcomePagePlan,
+    plan: &'static KdeWelcomePagePlan,
     widget: &KdeQtParented<qt::QWidget>,
     actions: &Actions,
-) -> Result<(), KdeQtObjectGone> {
+) -> Result<Option<(&'static KdeActionName, KdeQtParented<qt::QToolButton>)>, KdeQtObjectGone> {
     let column = lay_out_as_column(ui, widget)?;
     column.add_empty(ui, 1)?;
     column.add_row(ui, new_picture(ui, &plan.icon.0, PICTURE_EXTENT), 0, KdeRowFill::FullWidth)?;
@@ -223,13 +245,13 @@ fn fill_placeholder(
     if let Some(explanation) = &plan.explanation {
         column.add_row(ui, new_centred_label(ui, &shell.wording.message(explanation)), 0, KdeRowFill::FullWidth)?;
     }
+    let mut button = None;
     if let Some(name) = &plan.button {
         match actions.action(ui, &name.0)? {
-            Some(action) => {
-                column.add_row(ui, new_action_button(ui, &action)?, 0, KdeRowFill::Centred)?;
-            }
+            Some(action) => button = Some((name, column.add_row(ui, new_action_button(ui, &action)?, 0, KdeRowFill::Centred)?)),
             None => report(format_args!("a page is to have a button for `{}`, and the window has no such action", name.0)),
         }
     }
-    column.add_empty(ui, 1)
+    column.add_empty(ui, 1)?;
+    Ok(button)
 }

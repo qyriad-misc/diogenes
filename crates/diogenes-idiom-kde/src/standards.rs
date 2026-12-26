@@ -16,7 +16,10 @@ use crate::rules::{KdeStandardContainer, KdeStandardEntry, KdeStandardsFile};
 /// Something that stands in a row with others and is sometimes a line.
 pub(crate) trait KdeRowEntry: Clone {
     fn is_separator(&self) -> bool;
-    fn is_ours(&self) -> bool;
+    fn placed_by(&self) -> KdeRcFile;
+    fn is_ours(&self) -> bool {
+        self.placed_by() != KdeRcFile::Standards
+    }
     fn standard(name: &'static str, because: Because) -> Self;
     fn separator(placed_by: KdeRcFile, because: Because) -> Self;
 }
@@ -26,8 +29,8 @@ impl KdeRowEntry for KdeMenuEntry {
         self.item == KdeMenuItem::Separator
     }
 
-    fn is_ours(&self) -> bool {
-        self.placed_by == KdeRcFile::Ours
+    fn placed_by(&self) -> KdeRcFile {
+        self.placed_by
     }
 
     fn standard(name: &'static str, because: Because) -> Self {
@@ -44,8 +47,8 @@ impl KdeRowEntry for KdeToolBarEntry {
         self.item == KdeToolBarItem::Separator
     }
 
-    fn is_ours(&self) -> bool {
-        self.placed_by == KdeRcFile::Ours
+    fn placed_by(&self) -> KdeRcFile {
+        self.placed_by
     }
 
     fn standard(name: &'static str, because: Because) -> Self {
@@ -78,15 +81,17 @@ pub(crate) fn tidy<Entry: KdeRowEntry>(entries: Vec<Entry>) -> Vec<Entry> {
 }
 
 /// A standard container with what is in the window's collection, and with `ours` at
-/// its merge point.
+/// its merge points.
 pub(crate) fn merge<Entry: KdeRowEntry>(container: &KdeStandardContainer, ours: &[Entry], collection: &[KdeActionName], because: Because) -> Vec<Entry> {
+    let ours_at = |place: KdeRcFile| ours.iter().filter(move |entry| entry.placed_by() == place).cloned();
     let mut merged = Vec::new();
     for entry in container.entries {
         match *entry {
             KdeStandardEntry::Action(name) if collection.iter().any(|action| action.0 == name) => merged.push(Entry::standard(name, because)),
             KdeStandardEntry::Action(_) => {}
             KdeStandardEntry::Separator => merged.push(Entry::separator(KdeRcFile::Standards, because)),
-            KdeStandardEntry::OwnEntries => merged.extend(ours.iter().cloned()),
+            KdeStandardEntry::OwnEntries => merged.extend(ours_at(KdeRcFile::Ours)),
+            KdeStandardEntry::OwnEntriesAt(point) => merged.extend(ours_at(KdeRcFile::OursAt(point))),
         }
     }
     tidy(merged)

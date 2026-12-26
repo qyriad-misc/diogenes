@@ -12,7 +12,7 @@ use diogenes_idiom_kde::{
 };
 use diogenes_idiom_kde::rules::KdeCatalogOccasion;
 use diogenes_plan::kde::*;
-use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessageText, render_label};
+use diogenes_plan::{Because, DocumentPlacement, DocumentPlacementPlan, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessageText, render_label};
 use diogenes_ui_hints::{ActionProminence, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::*;
 use toy::HERBARIUM_APP;
@@ -143,7 +143,8 @@ fn the_same_arguments_give_the_same_plan() {
 fn the_menu_bar_is_what_a_window_made_of_it() {
     let plan = plan();
     assert_eq!(menu_bar(&plan), ["file", "edit", "view", "herbarium", "specimen", "settings", "help"]);
-    assert_eq!(menu(&plan, "file"), ["file_open", "file_open_recent", "----", "file_close", "----", "file_quit"]);
+    assert_eq!(menu(&plan, "file"), ["new_window", "file_open", "file_open_recent", "----", "file_close", "----", "file_quit"]);
+    assert_eq!(menu(&plan, "view"), ["show-details", "----", "detach_tab", "merge_all_windows", "activate_next_tab", "activate_prev_tab"]);
     assert_eq!(menu(&plan, "herbarium"), ["add-specimens", "unlock", "properties"]);
     // KDE's file knows no place for deleting, though KDE makes the action.
     assert_eq!(menu(&plan, "specimen"), ["export-to", "export-here", "view-specimen", "deletefile"]);
@@ -236,7 +237,7 @@ fn without_a_declared_close() -> AppDefinition {
 #[test]
 fn a_window_has_a_close_action_whether_or_not_it_was_declared() {
     let (declared, supplied) = (plan(), standard(&without_a_declared_close()));
-    let file = ["file_open", "file_open_recent", "----", "file_close", "----", "file_quit"];
+    let file = ["new_window", "file_open", "file_open_recent", "----", "file_close", "----", "file_quit"];
     assert_eq!(menu(&declared, "file"), file);
     assert_eq!(menu(&supplied, "file"), file);
 
@@ -253,7 +254,7 @@ fn a_caller_can_do_without_a_close_action() {
     let mut rules = KdeIdiomRules::STANDARD;
     rules.catalog.to_mut().iter_mut().filter(|row| row.name == "file_close").for_each(|row| row.supplied = KdeCatalogOccasion::OnlyIfDeclared);
     let plan = resolve_kde(&without_a_declared_close(), &rules, &[]).plan;
-    assert_eq!(menu(&plan, "file"), ["file_open", "file_open_recent", "----", "file_quit"]);
+    assert_eq!(menu(&plan, "file"), ["new_window", "file_open", "file_open_recent", "----", "file_quit"]);
 }
 
 /// 0019 D15. Quit and the window's own close button are one gesture, so it has the effect
@@ -475,12 +476,15 @@ fn conformant(overrides: &[KdeOverride]) -> KdePlan {
     resolution.plan
 }
 
+/// What of KDE's apps and not of its frameworks is in View, for documents that share a window.
+const TABS_IN_VIEW: [&str; 4] = ["detach_tab", "merge_all_windows", "activate_next_tab", "activate_prev_tab"];
+
 /// Ark has its panel's switch in Settings.
 #[test]
 fn an_override_moves_what_a_rule_placed() {
     let place = KdeOverrideChange::Place { on: KdeSurface::Menu("settings"), before: None };
     let plan = conformant(&[change(of_action(HerbariumAction::ShowDetails), "kde.menu.by-subject", place)]);
-    assert_eq!(menu_bar(&plan), ["file", "edit", "herbarium", "specimen", "settings", "help"], "View had nothing else in it");
+    assert_eq!(menu(&plan, "view"), TABS_IN_VIEW, "View had nothing else of the app's in it, and has no line");
     assert_eq!(menu(&plan, "settings")[..3], ["show-details", "----", "options_show_menubar"]);
     let moved = gui(&plan).menu_bar.iter().flat_map(|menu| menu.entries.iter()).find(|entry| entry.item == KdeMenuItem::Action(KdeActionName("show-details".into())));
     assert!(matches!(moved.unwrap().because, Because::Override { supersedes: IdiomRuleId("kde.menu.by-subject"), .. }));
@@ -503,7 +507,8 @@ fn an_override_reorders_the_tool_bar_and_leaves_the_hamburger_last() {
 fn an_override_gives_a_group_its_menu() {
     let own = KdeOverrideChange::TopLevelMenu { name: "display", title: PlanLabel::platform("Display") };
     let plan = conformant(&[change(DeclaredRef::Group(GROUP_PRESENTATION), "kde.menu.by-subject", own)]);
-    assert_eq!(menu_bar(&plan), ["file", "edit", "herbarium", "specimen", "display", "settings", "help"]);
+    assert_eq!(menu_bar(&plan), ["file", "edit", "view", "herbarium", "specimen", "display", "settings", "help"]);
+    assert_eq!(menu(&plan, "view"), TABS_IN_VIEW);
     // And the hamburger menu follows.
     assert!(gui(&plan).hamburger_menu.items.contains(&KdeHamburgerMenuItem::MenuOfMenuBar("display".into())));
 }
@@ -590,7 +595,7 @@ fn gui_mut(plan: &mut KdePlan) -> &mut KdeXmlGuiPlan {
 /// One thing wrong at a time, and the property that notices.
 #[test]
 fn each_property_notices_its_own_violation() {
-    let spoil: [Change<KdePlan>; 14] = [
+    let spoil: [Change<KdePlan>; 16] = [
         ("C1", |plan| plan.windows.to_mut()[0].scene = SceneId("elsewhere")),
         ("C1", |plan| plan.catalog_actions = Cow::Borrowed(&[])),
         ("C2", |plan| gui_mut(plan).menu_bar.to_mut().truncate(1)),
@@ -605,6 +610,13 @@ fn each_property_notices_its_own_violation() {
         ("C10", |plan| plan.windows.to_mut()[0].parts.to_mut().truncate(1)),
         ("C11", |plan| plan.jobs.to_mut()[0].without_window = Cow::Borrowed(&[])),
         ("C12", |plan| plan.questions = Cow::Borrowed(&[])),
+        // Tabs that cannot be made windows.
+        ("C13", |plan| plan.catalog_actions.to_mut().retain(|action| action.effect != KdeActionEffect::DetachTab)),
+        ("KDE", |plan| {
+            let next = plan.catalog_actions.to_mut().iter_mut().find(|action| action.effect == KdeActionEffect::ShowNextTab);
+            let Some(KdeCatalogActionMaker::Custom(custom)) = next.map(|action| &mut action.made_by) else { return };
+            custom.default_shortcuts = vec![KdeKeySequence("Ctrl+N".into())].into();
+        }),
         // An action KDE knows, under a name it does not.
         ("KDE", |plan| plan.actions.to_mut()[0].name = KdeActionName("open".into())),
         // Our file placing what KDE's places.
@@ -660,9 +672,47 @@ fn whether_documents_may_share_a_window_decides_how_they_are_housed() {
         plan.windows[0].housing.clone().expect("the first scene is a browser's")
     };
     let shared = housed(&HERBARIUM_APP);
-    assert_eq!(shared.housing, KdeHousing::OneDocument);
-    assert!(matches!(shared.because, Because::Rule { rule: IdiomRuleId("kde.window.one-document-for-now"), .. }), "{}", shared.because);
+    let KdeHousing::Tabs(tabs) = &shared.housing else { panic!("{:?}", shared.housing) };
+    assert_eq!(tabs.placement, DocumentPlacementPlan { asked_in_a_window: DocumentPlacement::SameWindow, rest_of_a_request: DocumentPlacement::SameWindow });
+    assert_eq!(shared.housing.placement(), tabs.placement);
+    assert!(matches!(shared.because, Because::Rule { rule: IdiomRuleId("kde.window.shared-by-tabs"), .. }), "{}", shared.because);
+    let KdeBeforeClosingSeveral::Ask(asks) = &tabs.before_closing_several else { panic!("{tabs:?}") };
+    assert!(matches!(asks.because, Because::Rule { rule: IdiomRuleId("kde.window.asks-before-closing-tabs"), .. }), "{}", asks.because);
+
+    // With no tabs there is nothing to do with one.
     assert_eq!(housed(&kept_apart).housing, KdeHousing::OneDocument);
+    let plan = standard(&kept_apart);
+    assert!(!plan.catalog_actions.iter().any(|action| TABS_IN_VIEW.contains(&&*action.name.0)));
+    assert_eq!(menu(&plan, "view"), ["show-details"]);
+    assert_eq!(menu(&plan, "file")[0], "new_window", "a window more is another matter");
+}
+
+/// 0021 item 5: Close is about the tab, and Quit about the window.
+#[test]
+fn close_closes_a_tab_and_quit_the_window() {
+    let effect_of = |plan: &KdePlan, name: &str| {
+        let own = plan.actions.iter().map(|action| (&action.name, action.effect));
+        own.chain(plan.catalog_actions.iter().map(|action| (&action.name, action.effect))).find(|(known, _)| known.0 == name).map(|(_, effect)| effect)
+    };
+    for plan in [plan(), standard(&without_a_declared_close())] {
+        assert_eq!(effect_of(&plan, "file_close"), Some(KdeActionEffect::CloseTabElseWindow));
+        assert_eq!(effect_of(&plan, "file_quit"), Some(KdeActionEffect::CloseWindow));
+    }
+}
+
+/// 0021 item 5, note 1.
+#[test]
+fn new_window_has_the_keys_of_new_only_where_nothing_is_new() {
+    let keys_of = |plan: &KdePlan| {
+        let made_by = plan.catalog_actions.iter().find(|action| action.name.0 == "new_window").map(|action| action.made_by.clone());
+        let Some(KdeCatalogActionMaker::Custom(custom)) = made_by else { panic!("{made_by:?}") };
+        custom.default_shortcuts.iter().map(|keys| keys.0.to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(keys_of(&plan()), ["Ctrl+N"]);
+    let with_a_new = with_action(HerbariumAction::ExportHere, |action| action.naming = ActionNaming::Standard(StandardActionRole::New));
+    let plan = standard(&with_a_new);
+    assert_eq!(keys_of(&plan), [""; 0]);
+    assert_eq!(menu(&plan, "file")[..3], ["file_new", "new_window", "file_open"]);
 }
 
 #[test]
