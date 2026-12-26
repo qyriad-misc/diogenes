@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Stand in for the notification server that a tools/headless-run session does not have.
 
-Usage: tools/headless-run --attach SESSION -- python3 tools/headless/notification-server.py [--persistence] LOG
+Usage: tools/headless-run --attach SESSION -- python3 tools/headless/notification-server.py [--persistence] [--body-markup] LOG
 
 Owns org.freedesktop.Notifications until it is ended, and says that it can do `body` and
 `actions`, and with `--persistence` that too: that is what GNOME Shell has and what tells
-an app that a notification is still there when somebody looks for it.
+an app that a notification is still there when somebody looks for it. With `--body-markup` it says that it
+reads markup in a body, as Plasma does.
 
 It shows nothing. LOG gets a line of JSON for each thing that happened, when it did:
 	{"did": "owns-name"}
@@ -91,13 +92,14 @@ class Server:
 def main():
 	parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 	parser.add_argument("--persistence", action="store_true", help="say that notifications stay until they are dismissed")
+	parser.add_argument("--body-markup", action="store_true", help="say that the body is read as markup")
 	parser.add_argument("log")
 	options = parser.parse_args()
 
 	bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 	loop = GLib.MainLoop()
 	with open(options.log, "w", encoding="utf-8") as log:
-		server = Server(bus, ["body", "actions"] + ["persistence"] * options.persistence, log)
+		server = Server(bus, ["body", "actions"] + ["persistence"] * options.persistence + ["body-markup"] * options.body_markup, log)
 		for interface in Gio.DBusNodeInfo.new_for_xml(INTERFACES).interfaces:
 			bus.register_object(PATH, interface, server.called, None, None)
 		lost = lambda *_: (print(f"{NAME} belongs to somebody else", file=sys.stderr), loop.quit())

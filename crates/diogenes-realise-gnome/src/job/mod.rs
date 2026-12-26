@@ -123,7 +123,7 @@ impl GnomeJobPresence {
                 untold.insert(id);
             }
             if !is_active && self.words.is_planned_without_window(job, |surface| surface == GnomeJobSurface::Notification) {
-                notification::say_ended(&self.app, id, &ended);
+                notification::say_ended(&self.app, &self.server, id, &ended);
             }
         }
         self.untold.replace(untold);
@@ -192,7 +192,7 @@ impl GnomeJobPresence {
             return;
         }
         match &next {
-            Some(next) => next.send(&self.app, self.plan, self.words.wording),
+            Some(next) => next.send(&self.app, &self.server, self.plan, self.words.wording),
             None => notification::withdraw_running(&self.app),
         }
         self.running.replace(next);
