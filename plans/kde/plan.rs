@@ -2323,7 +2323,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                 icon_of_several: KdeIconName(
                                     Cow::Borrowed("dialog-information"),
                                 ),
-                                values: KdeFactValueLines::OneLineCutInItsMiddle,
+                                values: KdeFactValueLines::AsManyAsItTakes,
                                 facts: Cow::Borrowed(
                                     &[
                                         KdeFactPlan {
@@ -2336,6 +2336,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: Some(KdeFactValueLines::OneLineCutInItsMiddle),
                                         },
                                         KdeFactPlan {
                                             fact: FactId("kind"),
@@ -2347,6 +2348,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("format"),
@@ -2358,6 +2360,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("contents"),
@@ -2369,6 +2372,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("archive-size"),
@@ -2380,6 +2384,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("files"),
@@ -2391,6 +2396,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("folders"),
@@ -2402,6 +2408,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("size"),
@@ -2413,6 +2420,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("packed-size"),
@@ -2424,6 +2432,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("ratio"),
@@ -2435,6 +2444,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("modified"),
@@ -2446,6 +2456,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("created"),
@@ -2457,6 +2468,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("encrypted"),
@@ -2468,6 +2480,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("comment"),
@@ -2479,6 +2492,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                     ],
                                 ),
@@ -2721,6 +2735,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("contents"),
@@ -2732,6 +2747,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("archive-size"),
@@ -2743,6 +2759,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("modified"),
@@ -2754,6 +2771,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("files"),
@@ -2765,6 +2783,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("folders"),
@@ -2776,6 +2795,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("size"),
@@ -2787,6 +2807,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("packed-size"),
@@ -2798,6 +2819,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("ratio"),
@@ -2809,6 +2831,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("methods"),
@@ -2820,6 +2843,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("encryption"),
@@ -2831,6 +2855,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("same-names"),
@@ -2842,6 +2867,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("shared-data"),
@@ -2853,6 +2879,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("data-before"),
@@ -2864,6 +2891,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("data-after"),
@@ -2875,6 +2903,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("contradictions"),
@@ -2886,6 +2915,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                     ],
                                 ),

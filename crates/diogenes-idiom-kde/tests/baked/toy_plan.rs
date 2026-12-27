@@ -1557,7 +1557,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                 icon_of_several: diogenes_plan::kde::KdeIconName(
                                     alloc::borrow::Cow::Borrowed("dialog-information"),
                                 ),
-                                values: diogenes_plan::kde::KdeFactValueLines::OneLineCutInItsMiddle,
+                                values: diogenes_plan::kde::KdeFactValueLines::AsManyAsItTakes,
                                 facts: alloc::borrow::Cow::Borrowed(
                                     &[
                                         diogenes_plan::kde::KdeFactPlan {
@@ -1570,6 +1570,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                         diogenes_plan::kde::KdeFactPlan {
                                             fact: diogenes_ui_model::FactId("total-size"),
@@ -1581,6 +1582,9 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: Some(
+                                                diogenes_plan::kde::KdeFactValueLines::OneLineCutInItsMiddle,
+                                            ),
                                         },
                                     ],
                                 ),
@@ -1850,6 +1854,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
+                                            value: None,
                                         },
                                     ],
                                 ),

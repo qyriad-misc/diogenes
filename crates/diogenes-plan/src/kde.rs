@@ -942,7 +942,7 @@ pub enum KdePartRealisation {
         several_selected: Option<PlanLabel>,
         /// The icon then.
         icon_of_several: KdeIconName,
-        /// How a value stands in them.
+        /// How a value stands in them, but for a fact that says otherwise.
         values: KdeFactValueLines,
         /// The rows.
         facts: Cow<'static, [KdeFactPlan]>,
@@ -950,7 +950,7 @@ pub enum KdePartRealisation {
     /// Rows of facts in a `QFormLayout`, filling the window, as Ark's
     /// Properties.
     FormRows {
-        /// How a value stands in them.
+        /// How a value stands in them, but for a fact that says otherwise.
         values: KdeFactValueLines,
         /// The rows.
         facts: Cow<'static, [KdeFactPlan]>,
@@ -971,12 +971,12 @@ pub enum KdePartRealisation {
     NotRealisedHere,
 }
 
-/// How many lines the value of a fact has.
+/// How many lines the value of a fact has. In either it has all the width that the labels leave.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdeFactValueLines {
-    /// One, which is cut in its middle if it is too long, with all of it in its tool tip: a `KSqueezedTextLabel`. For a place that is
-    /// narrow: many names of files have no place where a line could end.
+    /// One, which is cut in its middle if it is too long, with all of it in its tool tip: a `KSqueezedTextLabel`. For a name, where there is little
+    /// room: many have no place where a line could end, and would make the place as wide as they are.
     OneLineCutInItsMiddle,
     /// Its lines break: a `QLabel` with `wordWrap`.
     AsManyAsItTakes,
@@ -991,6 +991,8 @@ pub struct KdeFactPlan {
     pub fact: FactId,
     /// What stands in front of it. The realiser adds the colon.
     pub label: PlanLabel,
+    /// How its value stands, if not as the part has it.
+    pub value: Option<KdeFactValueLines>,
 }
 
 /// What is said in an empty view: a `QLabel` in its middle, in larger letters and dimmed, as Dolphin's. The view keeps its header. A

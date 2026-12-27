@@ -431,8 +431,16 @@ impl KdeIdiomRules {
             // Dolphin's words and icon (`InformationPanelContent::showItems`). Ark's are "%1 files selected", and folders may be among them.
             several_selected: "{count} items selected",
             icon_of_several: "dialog-information",
-            // Ark's.
-            values: KdeFactValueLines::OneLineCutInItsMiddle,
+            // Dolphin's. Ark has one line for each (`infopanel.ui`), and cuts a date and a type as well, which have places for a line to end. Dolphin breaks
+            // a name anywhere, with a text editor for it (`InformationPanelContent`); a label cannot, so it has one line, as Ark's has.
+            values: KdeFactValueLines::AsManyAsItTakes,
+            name: KdeFactValueLines::OneLineCutInItsMiddle,
+            lines: KdeRule::new(
+                "kde.detail.values-in-lines-and-a-name-in-one",
+                "In the panel a name has one line and is cut in its middle, and every other value has as many lines as it takes.",
+                "https://invent.kde.org/libraries/baloo-widgets/-/blob/v26.12.0/src/widgetfactory.cpp#L199 (`createValueWidget`, `setWordWrap`), which Dolphin's \
+                 panel is made of; for the name https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/infopanel.ui#L37 (`KSqueezedTextLabel`)",
+            ),
             rule: KdeRule::new(
                 "kde.part.detail-in-browser",
                 "Facts about the selection are in a panel at the side, called \"Information\".",

@@ -664,6 +664,10 @@ pub struct KdePanelRule {
     pub icon_of_several: &'static str,
     /// How the value of one stands in it.
     pub values: KdeFactValueLines,
+    /// And if it is a name: the fact that is called as the column is that says which row is what.
+    pub name: KdeFactValueLines,
+    /// Why these. No node's reason either.
+    pub lines: KdeRule,
     /// Why.
     pub rule: KdeRule,
 }
@@ -1129,7 +1133,7 @@ impl KdeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance,
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *dialog_names_its_document, *empty_start,
             *collection, hierarchy.rule, activation.rule, *column_width, sorting.rule, column_choice.rule, column_memory.rule, elides.rule, scrolls.rule, opens_a_lone_folder.1, empty.rule, empty.folder, empty.not_all_was_read, row_in_doubt.rule,
-            *location, filter.rule, filter.case, filter.folders, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, detail_in_browser.at_first, detail_in_fact_sheet.rule, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
+            *location, filter.rule, filter.case, filter.folders, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, detail_in_browser.at_first, detail_in_browser.lines, detail_in_fact_sheet.rule, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.1, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
             making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, *log, refusals.rule, refusals.setting_not_written.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];

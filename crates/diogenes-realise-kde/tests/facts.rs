@@ -483,7 +483,11 @@ mod linux {
     }
 
     fn plan_with_facts() -> KdePlan {
-        let facts = || -> Cow<'static, [KdeFactPlan]> { [(NUMBER, "Number"), (OWNER, "Owner"), (KIND, "Kind")].map(|(fact, label)| KdeFactPlan { fact, label: PlanLabel::platform(label) }).to_vec().into() };
+        // The owner stands for a name: in the panel it has one line.
+        let facts = |owner| -> Cow<'static, [KdeFactPlan]> {
+            let fact = |fact, label, value| KdeFactPlan { fact, label: PlanLabel::platform(label), value };
+            vec![fact(NUMBER, "Number", None), fact(OWNER, "Owner", owner), fact(KIND, "Kind", None)].into()
+        };
         let part = |part, realised_as| KdePartPlan { part, realised_as, because: BECAUSE };
         let ours = |name: &'static str, effect| KdeCatalogActionPlan {
             name: KdeActionName(name.into()),
@@ -537,9 +541,9 @@ mod linux {
                 width_at_first: 200,
                 icon_size: 48,
                 several_selected: Some(PlanLabel::platform("{count} of them")),
-                values: KdeFactValueLines::OneLineCutInItsMiddle,
                 icon_of_several: KdeIconName("dialog-information".into()),
-                facts: facts(),
+                values: KdeFactValueLines::AsManyAsItTakes,
+                facts: facts(Some(KdeFactValueLines::OneLineCutInItsMiddle)),
             },
         )]
         .into();
@@ -548,7 +552,7 @@ mod linux {
             frame: KdeWindowFrame::Dialog { title: PlanLabel::platform("About {document}") },
             default_width: 300,
             default_height: 300,
-            parts: vec![part(TO_READ, KdePartRealisation::FormRows { values: KdeFactValueLines::AsManyAsItTakes, facts: facts() })].into(),
+            parts: vec![part(TO_READ, KdePartRealisation::FormRows { values: KdeFactValueLines::AsManyAsItTakes, facts: facts(None) })].into(),
             housing: None,
             because: BECAUSE,
         });

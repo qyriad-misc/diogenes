@@ -1359,6 +1359,24 @@ fn a_panel_comes_with_what_shows_and_hides_it() {
     assert!(!without.catalog_actions.iter().any(|action| toggles(&action)));
 }
 
+/// A name has no place where a line could end, and a date has: the panel is narrow.
+#[test]
+fn in_the_panel_a_name_has_one_line_and_every_other_value_what_it_takes() {
+    let mut sheets = HERBARIUM_APP.fact_sheets.to_vec();
+    sheets.iter_mut().for_each(|sheet| {
+        let name = FactDeclaration { label: PhraseKey("name"), ..FactDeclaration::new(FactId("specimen")) };
+        sheet.facts = [&[name], sheet.facts].concat().leak();
+    });
+    let plan = standard(&AppDefinition { fact_sheets: sheets.leak(), ..HERBARIUM_APP });
+    let KdePartRealisation::InfoPanel { values: KdeFactValueLines::AsManyAsItTakes, facts, .. } = realised(&plan, PART_DETAILS) else { panic!("{:?}", realised(&plan, PART_DETAILS)) };
+    let (name, others) = facts.split_first().unwrap();
+    assert_eq!((name.fact, name.value), (FactId("specimen"), Some(KdeFactValueLines::OneLineCutInItsMiddle)), "it is called as the column that says which row is what");
+    assert!(others.len() > 3 && others.iter().all(|fact| fact.value.is_none()), "{others:?}");
+    // In a dialog there is room.
+    let in_the_dialog = plan.windows.iter().flat_map(|window| window.parts.iter()).find_map(|part| if let KdePartRealisation::FormRows { values, facts } = &part.realised_as { Some((*values, facts)) } else { None });
+    assert!(matches!(in_the_dialog, Some((KdeFactValueLines::AsManyAsItTakes, facts)) if facts.iter().all(|fact| fact.value.is_none())), "{in_the_dialog:?}");
+}
+
 /// "Properties → Properties for [file name]", say the guidelines.
 #[test]
 fn properties_say_of_what() {

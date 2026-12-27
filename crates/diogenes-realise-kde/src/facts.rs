@@ -93,8 +93,8 @@ impl KdeFactRows {
         let form = lay_out_as_form(ui, area)?;
         // Else a value of several lines has the width that Qt guesses for it, a third of the window, and the height of one of its lines.
         form.let_fields_take_the_width(ui)?;
-        let row = |KdeFactPlan { fact, label }: &KdeFactPlan| {
-            let value = KdeFactValue::add(ui, &form, &format!("{}:", wording.plain(label)), values)?;
+        let row = |KdeFactPlan { fact, label, value }: &KdeFactPlan| {
+            let value = KdeFactValue::add(ui, &form, &format!("{}:", wording.plain(label)), value.unwrap_or(values))?;
             Ok(KdeFactRow { fact: *fact, value, says: RefCell::default() })
         };
         let rows = facts.iter().map(row).collect::<Result<_, _>>()?;

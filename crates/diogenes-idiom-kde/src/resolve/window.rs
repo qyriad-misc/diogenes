@@ -2,16 +2,16 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::kde::{KdeFactPlan, 
+use diogenes_plan::kde::{KdeFactPlan, KdeFactValueLines,
     KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionPlan, KdeCloseSeveralPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeTabNamesPlan, KdeTabsPlan,
     KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, PlanLabel, render_label, PlanTold};
-use diogenes_ui_hints::{CollectionShape, StandardActionRole};
+use diogenes_ui_hints::{CollectionShape, ColumnStanding, StandardActionRole};
 use diogenes_ui_model::{
-    FactSheetId,
+    FactDeclaration, FactSheetId,
     ActionEffect, ActionGroupDeclaration, ActionId, ActionRelevance, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration,
     DeclaredRef, DetailDescribes, FactSheetSceneDeclaration, PartId, Presentable, SceneDeclaration,
 };
@@ -447,6 +447,7 @@ impl<'a> KdeResolver<'a> {
         }
         if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.detail_in_browser;
+            let named_after = collection.and_then(|collection| collection.columns.iter().find(|column| column.standing == ColumnStanding::Identifying)).map(|column| column.title);
             let panel = KdePartRealisation::InfoPanel {
                 title: wording::words(rule.title),
                 shown_at_first: rule.shown_at_first,
@@ -455,9 +456,11 @@ impl<'a> KdeResolver<'a> {
                 several_selected: (detail.describes_now(true) == DetailDescribes::TheSelection).then(|| wording::words(rule.several_selected)),
                 icon_of_several: KdeIconName(rule.icon_of_several.into()),
                 values: rule.values,
-                facts: self.facts(detail.facts),
+                facts: self.facts(detail.facts, |fact| Some(rule.name).filter(|name| named_after == Some(fact.label) && *name != rule.values)),
             };
-            self.record(DeclaredRef::Part(detail.id), &rule.at_first);
+            for reason in [rule.at_first, rule.lines] {
+                self.record(DeclaredRef::Part(detail.id), &reason);
+            }
             parts.push(self.part(detail.id, panel, rule.rule));
         }
         for placeholder in scene.placeholders.iter().filter(|part| is_offered(part.offered_on)) {
@@ -663,7 +666,7 @@ impl<'a> KdeResolver<'a> {
         let mut parts = Vec::new();
         if is_offered(scene.detail.offered_on) {
             let KdeFactFormRule { values, rule } = self.rules.detail_in_fact_sheet;
-            parts.push(self.part(scene.detail.id, KdePartRealisation::FormRows { values, facts: self.facts(scene.detail.facts) }, rule));
+            parts.push(self.part(scene.detail.id, KdePartRealisation::FormRows { values, facts: self.facts(scene.detail.facts, |_| None) }, rule));
         }
         KdeWindowPlan {
             scene: scene.id,
@@ -679,10 +682,10 @@ impl<'a> KdeResolver<'a> {
 
 impl KdeResolver<'_> {
     /// The facts of a sheet that there are on KDE, in its order.
-    fn facts(&self, sheet: FactSheetId) -> Cow<'static, [KdeFactPlan]> {
+    fn facts(&self, sheet: FactSheetId, stands: impl Fn(&FactDeclaration) -> Option<KdeFactValueLines>) -> Cow<'static, [KdeFactPlan]> {
         let sheet = self.definition.fact_sheets.iter().find(|declared| declared.id == sheet && is_offered(declared.offered_on));
         let facts = sheet.into_iter().flat_map(|sheet| sheet.facts).filter(|fact| is_offered(fact.offered_on));
-        facts.map(|fact| KdeFactPlan { fact: fact.id, label: PlanLabel::phrase(fact.label, self.rules.wording.labels.0) }).collect()
+        facts.map(|fact| KdeFactPlan { fact: fact.id, label: PlanLabel::phrase(fact.label, self.rules.wording.labels.0), value: stands(fact) }).collect()
     }
 }
 
