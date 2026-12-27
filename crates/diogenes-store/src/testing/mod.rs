@@ -68,3 +68,8 @@ pub use scale::{
 };
 pub use settings::{RecordingSettingStorage, settings_changed, settings_writes};
 pub use synthetic::{SyntheticCollection, SyntheticStep, derived, document_id, rebuilt, transition};
+
+/// The name of a prompt, for a test of what keeps such names and has no store.
+pub fn prompt_named(number: u64) -> crate::PromptId {
+    crate::PromptId(number)
+}
