@@ -23,9 +23,11 @@ use diogenes_plan::kde::{
     KdeLeftoverMessagePlan, KdeLogPlan, KdeMenuEntry, KdeMenuItem, KdeMenuPlan,
     KdeMergePoint, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind,
     KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdeMessageType,
-    KdeMessageWidgetPlan, KdeNameTakenPlan, KdePartPlan, KdePartRealisation, KdePlan,
-    KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan,
-    KdeRowInDoubtPlan, KdeScrollStep, KdeSetupGuiOptions, KdeStandardAction,
+    KdeMessageWidgetPlan, KdeNameTakenPlan, KdePageDialogFace, KdePartPlan,
+    KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile,
+    KdeRefusalsPlan, KdeRowInDoubtPlan, KdeScrollStep, KdeSettingChoicePlan,
+    KdeSettingControl, KdeSettingRowPlan, KdeSettingsGroupPlan, KdeSettingsPagePlan,
+    KdeSettingsPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction,
     KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeTextElide,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan,
     KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan,
@@ -35,6 +37,7 @@ use diogenes_plan::kde::{
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
     OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
+    SettingsPageId,
 };
 
 /// What Diogenes is on KDE Plasma.
@@ -199,6 +202,17 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 description: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.action.role-find"),
+                    cites: "https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/gui/kstandardactions_p.h",
+                },
+            },
+            KdeActionPlan {
+                action: ActionId("preferences"),
+                name: KdeActionName(Cow::Borrowed("options_configure")),
+                made_by: KdeActionMaker::KStandardAction(KdeStandardAction::Preferences),
+                effect: KdeActionEffect::ShowConfigDialog,
+                description: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.action.role-preferences"),
                     cites: "https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/gui/kstandardactions_p.h",
                 },
             },
@@ -744,6 +758,16 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                         KdeMenuEntry {
                                             item: KdeMenuItem::Action(
                                                 KdeActionName(Cow::Borrowed("options_configure_toolbars")),
+                                            ),
+                                            placed_by: KdeRcFile::Standards,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.standards.places-by-name"),
+                                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("options_configure")),
                                             ),
                                             placed_by: KdeRcFile::Standards,
                                             because: Because::Rule {
@@ -2094,7 +2118,168 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; as Ark says it of a batch, https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/batchextract.cpp, and with a list as `errorList` has it, https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagebox.h",
         },
     },
-    settings: None,
+    settings: Some(KdeSettingsPlan {
+        taken: KdeSettingsTaken::OnApply,
+        face: KdePageDialogFace::Auto,
+        has_help: false,
+        least_width: 540u32,
+        pages: Cow::Borrowed(
+            &[
+                KdeSettingsPagePlan {
+                    page: SettingsPageId("general"),
+                    title: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("general"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: KdeIconName(Cow::Borrowed("configure")),
+                    groups: Cow::Borrowed(
+                        &[
+                            KdeSettingsGroupPlan {
+                                title: None,
+                                rows: Cow::Borrowed(
+                                    &[
+                                        KdeSettingRowPlan {
+                                            setting: SettingId("group-folders-first"),
+                                            control: KdeSettingControl::CheckBox,
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("group-folders-first"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.settings.check-box-until-applied"),
+                                                cites: "https://develop.kde.org/hig/getting_input/#choosing-between-2-obvious-states-or-settings",
+                                            },
+                                        },
+                                        KdeSettingRowPlan {
+                                            setting: SettingId("order-of-names"),
+                                            control: KdeSettingControl::RadioButtons {
+                                                choices: Cow::Borrowed(
+                                                    &[
+                                                        KdeSettingChoicePlan {
+                                                            choice: ChoiceId("numbers-by-value"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("numbers-by-value"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        KdeSettingChoicePlan {
+                                                            choice: ChoiceId("digit-by-digit"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("digit-by-digit"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("order-of-names"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.settings.few-choices-in-sight"),
+                                                cites: "https://develop.kde.org/hig/getting_input/#choosing-between-non-obvious-states-or-settings; as Dolphin asks for its order of names: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/viewmodes/contentdisplaytab.cpp#L39",
+                                            },
+                                        },
+                                        KdeSettingRowPlan {
+                                            setting: SettingId("when-a-file-manager-opens"),
+                                            control: KdeSettingControl::RadioButtons {
+                                                choices: Cow::Borrowed(
+                                                    &[
+                                                        KdeSettingChoicePlan {
+                                                            choice: ChoiceId("show"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("show-its-files"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        KdeSettingChoicePlan {
+                                                            choice: ChoiceId("extract-here"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("extract-it-here"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("when-a-file-manager-opens"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: Some(PlanMessage {
+                                                text: PlanMessageText::Declared(
+                                                    MessageKey("when-a-file-manager-opens"),
+                                                ),
+                                                shows_final_full_stop: true,
+                                            }),
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.settings.few-choices-in-sight"),
+                                                cites: "https://develop.kde.org/hig/getting_input/#choosing-between-non-obvious-states-or-settings; as Dolphin asks for its order of names: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/viewmodes/contentdisplaytab.cpp#L39",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            ],
+        ),
+        locked: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("The administrator of this system has set this."),
+            },
+            shows_final_full_stop: true,
+        },
+        no_storage: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "Settings cannot be changed, because they cannot be stored. Make sure that the folder for configuration files can be written to.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        no_storage_type: KdeMessageType::Warning,
+        because: Because::Rule {
+            rule: IdiomRuleId("kde.settings.config-dialog"),
+            cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/mainwindow.cpp#L438 (`showSettings`); the form is as Dolphin's: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/viewmodes/contentdisplaytab.cpp",
+        },
+    }),
     row_in_doubt: KdeRowInDoubtPlan {
         emblem: KdeIconName(Cow::Borrowed("emblem-warning")),
         description: PlanMessage {

@@ -349,7 +349,7 @@ An observable is small state that enables, shows or is read by a script. What on
 
 ## Settings
 
-Ruled by 0045. What is shared is built; each platform's storage and page is not.
+Ruled by 0045. What is shared is built, and KDE's storage and page; the others' are not.
 
 - **The store owns what is in force, the platform's storage what is remembered.** `StoreView::setting` reads the first. A realiser supplies the second, a `SettingStorage`, when the store is made, and it is asked what it holds before the first input.
 - **A change is one thing, whoever asks**: a page, an action that flips one (`ActionEffect::TogglesSetting`) or a script. `Intent::SettingsChangeRequested` is checked as a whole, is in force at once, and goes to the storage as a numbered
@@ -362,7 +362,7 @@ Ruled by 0045. What is shared is built; each platform's storage and page is not.
 - **What holds until somebody sets it** may be the platform's own (0048). Each plan says it of every setting that its platform has, by its rules (C17), and the store is told with `SettingDefaults`, for which every composition is asked. GNOME's and KDE's programs make them of their plans, and GNOME's schema is made of its own too.
 - **An order of names is a pair** (`NameCollations`): one with numbers by value and one digit by digit, which differ in digits and in nothing else.
 
-The archiver has three: `group-folders-first`, `order-of-names` and `when-a-file-manager-opens`. Until roadmap packages M3.G and M3.H neither desktop can remember them, so all are at their defaults and cannot be changed (`NoSettingStorage`), which each app says once in its log.
+The archiver has three: `group-folders-first`, `order-of-names` and `when-a-file-manager-opens`. On KDE they are in `diogenesrc`, on a thread of their own (`KdeSettingStorage`), and in a `KConfigDialog`. Until roadmap package M3.G GNOME cannot remember them, so there all are at their defaults and cannot be changed (`NoSettingStorage`), which the app says once in its log.
 
 ## Jobs that outlive their windows
 

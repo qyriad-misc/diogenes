@@ -316,3 +316,7 @@ The backend `rust-zip` was read only where headers are compared, and the realise
 5. **"What M3.D, E, F, G and H take from this", what opens in a search.** The plan had a yes or no for opening the folders with matches. It is a number now, `opens_folders_up_to`, 50,000 rows, found ones and folders together: Ark's `expandAll` for a million would hold the window up for a second and a half with each letter
    (`docs/research/kde-collections-at-scale.md`). Of more rows the folders stay as somebody left them.
 6. **What was found stays in sight.** The plan said that the folders close again when the line is emptied. They do, but for those on the way to the row that the keyboard is on, if it is selected, and these count as opened by the person. Ark closes them all, and then "Extract" acts on something that nobody sees.
+
+### 2026-12-27: by M3.H, on item 3
+
+7. **The case that 0045 no. 12 overlooked was looked at:** one Apply of two settings that both fail is one box, "These settings could not be saved:", over the dialog. It goes by the reasons, as ruled. The lines do not break, and are as long as the path in them: that is `KMessageDialog`'s list (0033, "For M3.H").

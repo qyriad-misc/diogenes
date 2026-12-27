@@ -22,6 +22,7 @@
 //! | `job` | a job where KDE shows jobs, what keeps the process for one, and what is said of its end |
 //! | `context_menu` | the menu of a right click |
 //! | `failure` | what is said over the list: of an archive that could not be read, and of what is so of one |
+//! | `settings` | where the settings are kept, and the dialog for them |
 //! | `search` | the line that narrows the list |
 //! | `unwritten` | what the plan has and no code here does yet |
 //! | `rc_file` | whether the installed `.rc` is this program's |
@@ -49,6 +50,7 @@ mod prompt;
 mod rc_file;
 mod refusal;
 mod search;
+mod settings;
 mod shell;
 mod started;
 mod unwritten;
@@ -66,9 +68,10 @@ use diogenes_kde_toolkit::{KdeApplication, KdeQtParented, KdeUiThread, qt};
 use diogenes_plan::PlanDigest;
 use diogenes_plan::kde::{KdePlan, KdeWindowFrame};
 use diogenes_store::{DocumentId, StoreHandle};
-use diogenes_ui_model::AppDefinition;
+use diogenes_ui_model::{AppDefinition, SettingId};
 
 pub use diogenes_kde_toolkit::KdeStartError;
+pub use settings::{KdeSettingControls, KdeSettingStorage};
 pub use started::{KdeStartedApplication, KdeStoreWaker, start_kde};
 
 use collection::KdeCollectionAdapter;
@@ -126,6 +129,15 @@ pub struct KdeWindowAndTabs {
     pub question: Option<KdeQtParented<qt::KMessageDialog>>,
 }
 
+/// The dialog for the settings as it is now.
+#[derive(Debug)]
+pub struct KdeOpenSettings {
+    /// It.
+    pub dialog: KdeQtParented<qt::KConfigDialog>,
+    /// What each setting on it is set with.
+    pub controls: Vec<(SettingId, KdeSettingControls)>,
+}
+
 /// The app, ready to run.
 #[derive(Debug)]
 pub struct KdeRealisedApp {
@@ -165,6 +177,11 @@ impl KdeRealisedApp {
     /// it is over, if it is over any.
     pub fn refusals(&self) -> Vec<(KdeQtParented<qt::QDialog>, Option<KdeQtParented<qt::KXmlGuiWindow>>)> {
         self.shell.refusals.dialogs()
+    }
+
+    /// The dialog for the settings, while it is open.
+    pub fn settings(&self) -> Option<KdeOpenSettings> {
+        self.shell.settings_dialog().map(|open| KdeOpenSettings { dialog: open.dialog.clone(), controls: open.controls() })
     }
 
     /// Runs until the last window has closed, or an action ends the app where the plan has

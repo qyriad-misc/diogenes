@@ -38,6 +38,10 @@ name = "search"
 harness = false
 
 [[test]]
+name = "settings"
+harness = false
+
+[[test]]
 name = "closing"
 harness = false
 

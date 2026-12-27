@@ -49,6 +49,7 @@ mod kde;
 mod kde_jobs;
 mod kde_list;
 mod kde_selection;
+mod kde_settings;
 mod kde_waits;
 mod refusals;
 mod report;
@@ -333,8 +334,8 @@ const NOISE_OF_EITHER: &[SessionNoise] = &[
         because: "`going_ahead` opens an archive on purpose that does, and this is how the store says it (0036 amendment 17)",
     },
     SessionNoise {
-        holds: "no settings are remembered, because this ",
-        because: "neither desktop has a storage for settings before roadmap packages M3.G and M3.H, and each app says so once (0045). Take this row out with the later of them",
+        holds: "no settings are remembered, because this is an example of something else",
+        because: "the examples that refuse things and that take every disk for one that seeks have no storage for settings, and say so. The app itself has one",
     },
 ];
 

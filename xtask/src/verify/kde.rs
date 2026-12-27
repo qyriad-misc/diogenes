@@ -74,6 +74,7 @@ const KDE_ACTION_WORDS: &[(&str, &str)] = &[
     ("file_open", "Open…"),
     ("file_close", "Close"),
     ("file_quit", "Quit"),
+    ("options_configure", "Configure {app}…"),
     ("edit_find", "Find…"),
     ("options_show_menubar", "Show Menubar"),
     ("switch_application_language", "Configure Language…"),
@@ -500,6 +501,7 @@ impl DesktopChecks for KdeChecks {
 
     fn compare_lists(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
         super::kde_list::compare_lists(self, staged, captures, settle_seconds, report);
+        super::kde_settings::compare_settings(self, staged, captures, settle_seconds, report);
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {

@@ -26,6 +26,7 @@ impl KdeResolver<'_> {
             taken: rules.taken,
             face: rules.face,
             has_help: rules.has_help,
+            least_width: rules.least_width,
             pages: pages.into(),
             locked: rules.locked.clone(),
             no_storage: rules.no_storage.clone(),

@@ -17,6 +17,7 @@ use crate::job::KdeShownJobs;
 use crate::page::KdePage;
 use crate::prompt::KdeAskedPrompts;
 use crate::refusal::KdeToldRefusals;
+use crate::settings::KdeSettingsDialog;
 use crate::window::{KdeSceneWindow, KdeWindowNumber};
 use crate::wording::{KdeWording, report};
 
@@ -34,6 +35,8 @@ pub(crate) struct KdeShell {
     pub(crate) asked: KdeAskedPrompts,
     pub(crate) jobs: KdeShownJobs,
     pub(crate) refusals: KdeToldRefusals,
+    /// The last dialog for the settings there was. [`settings_dialog`](Self::settings_dialog) says whether it is open.
+    pub(crate) settings: RefCell<Option<Rc<KdeSettingsDialog>>>,
     /// The first turn is over, and so there is or has been a window.
     has_begun: Cell<bool>,
     /// The gestures that no turn has followed yet.
@@ -68,6 +71,7 @@ impl KdeShell {
             asked: KdeAskedPrompts::default(),
             jobs: KdeShownJobs::default(),
             refusals: KdeToldRefusals::default(),
+            settings: RefCell::default(),
             has_begun: Cell::new(false),
             invoked: RefCell::default(),
             quitting: Cell::new(false),
@@ -233,6 +237,9 @@ impl KdeShell {
         }
         self.show_jobs(ui, view);
         self.show_prompts(ui, view, &invoked);
+        if !turn.settings_changed.is_empty() {
+            self.settings_changed(ui, view);
+        }
         self.tell_refusals(ui, turn);
 
         for request in &turn.platform_requests {

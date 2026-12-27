@@ -266,6 +266,10 @@ impl DesktopChecks for GnomeChecks {
     fn session_noise(&self) -> &'static [SessionNoise] {
         &[
             SessionNoise {
+                holds: "no settings are remembered, because this version of the app cannot",
+                because: "GNOME has no storage for settings before roadmap package M3.G, and the app says so once (0045). Take this row out with it",
+            },
+            SessionNoise {
                 holds: "unable to send notifications through org.freedesktop.Notifications",
                 because: "GLib says so where there is no notification server, as in this session unless a run brings one",
             },

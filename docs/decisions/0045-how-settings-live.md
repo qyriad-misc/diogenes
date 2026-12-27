@@ -329,3 +329,13 @@ These fill gaps. Nothing here has been seen on either system.
 33. **Windows** has a frame with one column of cards. A yes or no is a toggle switch, and every choice a drop-down list: Microsoft allows radio buttons for up to five, but a card has room for one line.
 34. **"Says why":** macOS "This setting has been configured by a profile.", Windows "This setting is managed by your organization.", in the row. The words are ours.
 35. **About, on Windows.** Microsoft's page wants it at the bottom of the settings page. 0005 D6.3 gives it a frame of its own, and that is what is planned. **For whoever confirms these.**
+
+### 2026-12-27: as built on KDE (M3.H)
+
+36. **Deferred 1 is settled: KConfig on a second thread is sound through the generated binding.** The thread has a `QEventLoop`, a `KSharedConfig` and its `KConfigWatcher`; it is woken by `postEvent`. The cases of the judge's `k.cpp` are in the realiser's `tests/settings.rs` and in `verify kde`. Under valgrind, in place of AddressSanitizer, two of them make no error.
+    **One condition:** the process must not end while that thread is still in KConfig, or it crashes among the static objects. So everything ends by `finish_settings`. If another program holds the lock for more than its 10 seconds, that is not kept (not seen; read).
+37. **Section 4, where:** group `[General]` of `<component>rc`, one for all settings, so that one that goes to another page is still found. `KConfig` has the kiosk marks and the files of the system beneath by itself.
+38. **Section 3, rule 2, "why":** `KConfig::sync` says only that it failed. The storage then tries to write a file beside it, and says what the system says to that: no room, read only, not allowed, no such folder.
+39. **Section 5, the form:** a row that cannot be changed any more says nothing to "Apply". Otherwise a lock that came while somebody was editing would have the whole refused, for a control that is grey by then.
+40. **Access keys** in the dialog are KDE's to give (`KAcceleratorManager`), none twice: in a form of our own nobody else does it. The plan has a least width for it, Dolphin's 540.
+41. **A row of the form is wide enough for its line.** What explains a setting is one line and does not break, as in Dolphin's pages; a longer one makes the dialog wider. A long translation would want another answer, which is for whoever brings the first.

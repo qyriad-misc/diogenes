@@ -440,6 +440,10 @@ impl KdeSceneWindow {
                 page.apply(ui, store, turn)?;
             }
         }
+        if !turn.settings_changed.is_empty() {
+            // An action that flips a setting can be used as long as that can be changed.
+            self.actions.read_again();
+        }
         self.actions.apply(ui, store.view(), self.current_document(ui), Some(&turn.changed))
     }
 
@@ -586,7 +590,11 @@ impl KdeShell {
                     let _ = page.select_all(ui, collection); // Gone: as above.
                 }
             }
-            KdeActionEffect::ShowConfigDialog => report_not_written("a settings dialog"),
+            KdeActionEffect::ShowConfigDialog => {
+                if let Some(window) = window {
+                    self.show_settings(ui, window);
+                }
+            }
             KdeActionEffect::ShowWindow(scene) => report_not_written(format_args!("the window of the scene `{}`", scene.0)),
             KdeActionEffect::ShowFilterBar(part) => {
                 if let Some(page) = window.and_then(|window| window.current_page(ui)) {

@@ -2436,6 +2436,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
         taken: diogenes_plan::kde::KdeSettingsTaken::OnApply,
         face: diogenes_plan::kde::KdePageDialogFace::Auto,
         has_help: false,
+        least_width: 540u32,
         pages: alloc::borrow::Cow::Borrowed(
             &[
                 diogenes_plan::kde::KdeSettingsPagePlan {

@@ -642,6 +642,8 @@ pub struct KdeSettingsRule {
     pub face: KdePageDialogFace,
     /// Whether it has a button for the handbook.
     pub has_help: bool,
+    /// How wide it is at least.
+    pub least_width: u32,
     /// The most choices that are all in sight.
     pub radio_buttons_up_to: usize,
     /// What a setting says that an administrator has set.

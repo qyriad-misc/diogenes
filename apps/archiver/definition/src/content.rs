@@ -70,8 +70,8 @@ pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration
 
 /// The facts beside the list, the window of properties, and what opens that. M3.G and M3.H.
 pub(crate) const WHERE_FACTS_ARE_SHOWN: PlatformSet = NO_REALISER_YET;
-/// What brings up the settings. M3.G and M3.H, with a storage for them.
-pub(crate) const WHERE_SETTINGS_HAVE_A_PAGE: PlatformSet = NO_REALISER_YET;
+/// What brings up the settings. M3.G, with a storage for them.
+pub(crate) const WHERE_SETTINGS_HAVE_A_PAGE: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows, Platform::Kde]);
 
 const NO_REALISER_YET: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows]);
 

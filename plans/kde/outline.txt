@@ -16,6 +16,7 @@ actions:
     made_by: Custom, label: “Extract…” (access key e), icon: archive-extract, default_shortcuts: [Ctrl+E], tool_bar_menu: none
       without_a_selection: collection: entries, does: extract-all  [kde.action.selection-else-everything]
   - action: find, name: edit_find, made_by: KStandardAction Find, effect: ShowFilterBar filter, description: none  [kde.action.role-find]
+  - action: preferences, name: options_configure, made_by: KStandardAction Preferences, effect: ShowConfigDialog, description: none  [kde.action.role-preferences]
   - action: about, name: help_about_app, made_by: HelpMenu, effect: FrameworkHandles, description: none  [kde.action.role-about]
   - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: CloseWindow, description: “Close this window”  [kde.action.quit-closes-the-window]
 
@@ -73,6 +74,7 @@ windows:
             - item: Action switch_application_language, placed_by: Standards  [kde.standards.places-by-name]
             - item: Action options_configure_keybinding, placed_by: Standards  [kde.standards.places-by-name]
             - item: Action options_configure_toolbars, placed_by: Standards  [kde.standards.places-by-name]
+            - item: Action options_configure, placed_by: Standards  [kde.standards.places-by-name]
         - name: "help", title: none  [kde.standards.places-by-name]
           entries:
             - item: Action help_contents, placed_by: Standards  [kde.standards.places-by-name]
@@ -163,7 +165,15 @@ quit_from_outside: asks_before_closing_several: false  [kde.quit.nobody-to-ask-o
 
 refusals: line: ““{archive}”: {message}”, several: “These were not done:”, settings_not_saved: “These settings could not be saved:”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”  [kde.refusal.message-box]
 
-settings: none
+settings: taken: OnApply, face: Auto, has_help: false, least_width: 540, locked: “The administrator of this system has set this.”, no_storage: “Settings cannot be changed, because they cannot be stored. Make sure that the folder for configuration files can be written to.”, no_storage_type: Warning  [kde.settings.config-dialog]
+  pages:
+    - page: general, title: “General”, icon: configure
+      groups:
+        - title: none
+          rows:
+            - setting: group-folders-first, control: CheckBox, label: “Group folders first”, explanation: none  [kde.settings.check-box-until-applied]
+            - setting: order-of-names, control: RadioButtons { choices: [{ choice: numbers-by-value, label: “2 before 10” }, { choice: digit-by-digit, label: “10 before 2” }] }, label: “Order of names”, explanation: none  [kde.settings.few-choices-in-sight]
+            - setting: when-a-file-manager-opens, control: RadioButtons { choices: [{ choice: show, label: “Show its files” }, { choice: extract-here, label: “Extract it to its folder” }] }, label: “Opening from a file manager”, explanation: “An archive that is already open is shown in any case.”  [kde.settings.few-choices-in-sight]
 
 row_in_doubt: emblem: emblem-warning, description: “This archive says two different things about this item.”  [kde.collection.emblem-if-in-doubt]
 

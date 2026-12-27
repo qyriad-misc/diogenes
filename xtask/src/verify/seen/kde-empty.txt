@@ -1,4 +1,4 @@
-# application "diogenes" pid=24786 toolkit=Qt 6.12.1
+# application "diogenes" pid=5687 toolkit=Qt 6.12.1
 application "diogenes" {Application}
   frame "Diogenes" [active] @0,0 846x558
     filler @0,46 846x512
@@ -61,12 +61,13 @@ application "diogenes" {Application}
           menu item "Extract All…" [not-showing,insensitive] (Press) @4,4 210x29
       menu item "Settings" [not-showing] (Show Menu) @200,0 70x30
         popup menu [not-showing] @0,0 0x0
-          menu item "Show Menubar" [not-showing] (Press) @4,4 340x29
-          menu item "Show Toolbar" [checked,not-showing] (Press) @4,33 340x29
-          separator [not-showing,insensitive] @4,62 340x5
-          menu item "Configure Language…" [not-showing] (Press) @4,67 340x29
-          menu item "Configure Keyboard Shortcuts…" [not-showing] (Press) @4,96 340x29
-          menu item "Configure Toolbars…" [not-showing] (Press) @4,125 340x29
+          menu item "Show Menubar" [not-showing] (Press) @4,4 352x29
+          menu item "Show Toolbar" [checked,not-showing] (Press) @4,33 352x29
+          separator [not-showing,insensitive] @4,62 352x5
+          menu item "Configure Language…" [not-showing] (Press) @4,67 352x29
+          menu item "Configure Keyboard Shortcuts…" [not-showing] (Press) @4,96 352x29
+          menu item "Configure Toolbars…" [not-showing] (Press) @4,125 352x29
+          menu item "Configure Diogenes…" [not-showing] (Press) @4,154 352x29
       separator [not-showing,insensitive]
       menu item "Help" [not-showing] (Show Menu) @270,0 49x30
         popup menu [not-showing] @0,0 0x0

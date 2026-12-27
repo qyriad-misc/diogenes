@@ -61,7 +61,9 @@ impl KdeShell {
             let list: Vec<&str> = list.iter().map(String::as_str).collect();
             // In no other window than that of the gesture, which may have closed by now.
             let window = refused.beside.and_then(|document| self.window_of(document));
-            let parent = window.as_ref().map(|window| window.widget.upcast());
+            // Of a setting, over what it was set with.
+            let settings = self.settings_dialog().filter(|_| refused.refused.iter().all(is_of_a_setting));
+            let parent = settings.map(|open| open.dialog.upcast()).or_else(|| window.as_ref().map(|window| window.widget.upcast()));
 
             let number = self.refusals.count.get();
             self.refusals.count.set(number + 1);
@@ -102,10 +104,18 @@ impl KdeRefusalWords {
         let line = |thing| line_of(plan, wording, thing);
         let (text, list) = match &refused[..] {
             [only] => (line(only), Vec::new()),
+            // By the reason: what was not saved holds all the same, and was done (0047 item 3).
+            several if several.iter().all(is_of_a_setting) && several.iter().any(|thing| matches!(thing.refusal.reason, OperationRefusalReason::Setting { because: SettingRefusalReason::NotKept, .. })) => {
+                (wording.message(&plan.refusals.settings_not_saved), several.iter().map(line).collect())
+            }
             several => (wording.message(&plan.refusals.several), several.iter().map(line).collect()),
         };
         Self { title: job.map(|job| wording.plain(&job.activity)).unwrap_or_default(), text, list }
     }
+}
+
+const fn is_of_a_setting(thing: &StoreRefusedThing) -> bool {
+    matches!(thing.refusal.reason, OperationRefusalReason::Setting { .. })
 }
 
 fn line_of(plan: &'static KdePlan, wording: KdeWording, StoreRefusedThing { about, refusal }: &StoreRefusedThing) -> String {
@@ -123,7 +133,7 @@ fn line_of(plan: &'static KdePlan, wording: KdeWording, StoreRefusedThing { abou
 #[cfg(test)]
 mod tests {
     use diogenes_store::{DocumentId, DocumentLocation, OperationRefusal};
-    use diogenes_ui_model::{OperationId, ParamId};
+    use diogenes_ui_model::{OperationId, ParamId, SettingId};
 
     use super::*;
     use crate::toy_plans::written::KDE_PLAN as PLAN;
@@ -157,6 +167,20 @@ mod tests {
         let KdeRefusalWords { text, list, .. } = told(many);
         assert_eq!((text, list.len()), (WORDING.message(&PLAN.refusals.several), 40));
         assert!(list[39].starts_with("“39.zip”: "), "{}", list[39]);
+    }
+
+    /// Two that one Apply has changed and that could not be saved hold all the same; one that only was refused does not.
+    #[test]
+    fn settings_that_were_not_saved_are_not_called_undone() {
+        let setting = |because| thing(None, OperationId(""), OperationRefusalReason::Setting { setting: SettingId("some"), because });
+        let not_kept = || setting(SettingRefusalReason::NotKept);
+        let (saved, undone) = (WORDING.message(&PLAN.refusals.settings_not_saved), WORDING.message(&PLAN.refusals.several));
+        assert_ne!(saved, undone);
+        assert_eq!(told(vec![not_kept(), not_kept()]).text, saved);
+        assert_eq!(told(vec![setting(SettingRefusalReason::LockedByAdministrator), not_kept()]).text, saved, "that one could not be saved either");
+        assert_eq!(told(vec![setting(SettingRefusalReason::LockedByAdministrator), setting(SettingRefusalReason::DoesNotFit)]).text, undone);
+        assert_eq!(told(vec![not_kept(), thing(file("a.zip"), PLAN.jobs[0].operation, OperationRefusalReason::NotNow)]).text, undone, "an archive is no setting");
+        assert_eq!(told(vec![not_kept()]).list, [""; 0], "one alone says it by itself");
     }
 
     /// KDE has a title for an error, and the text of one inside another archive names nothing: its file is not to be shown.

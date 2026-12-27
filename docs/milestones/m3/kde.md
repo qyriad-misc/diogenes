@@ -119,3 +119,27 @@ When Ark's search is closed, what was found is in a closed folder again. Ark has
 **Not kept:** which columns somebody has chosen, and how wide they are. No plan says where. Dolphin keeps them for each folder, Ark none.
 
 **Not checked:** the tool tip under a real pointer; a screen reader that speaks; a right-to-left language.
+
+## Settings (M3.H, the second slice; 0045)
+
+2026-12-27, a debug build on Qt 6.12.1 and KDE Frameworks 6.33.0. "In `verify`" is `kde_settings.rs`; "in the tests" is `crates/diogenes-realise-kde/tests/settings.rs`, each case an app of its own over a real `KConfig`.
+
+| What | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| "Configure Diogenes…" | in `verify` | "Configure — Diogenes" over the window: a check box, two pairs of radio buttons, "Defaults", "OK", "Apply", "Cancel", and no "Help" | `settings.png` |
+| "Group folders first", and then "Apply" | in `verify` | nothing before "Apply"; then the folder is first, and `group-folders-first=true` is in `diogenesrc`; Escape closes the dialog | – |
+| `kwriteconfig6 --notify` while the app runs | in `verify` | the list is in the other order | – |
+| Quit, and the app started again in the same session directory | in `verify` | both are as they were left | – |
+| Two settings changed, "Apply", and nothing can be written (a folder where the file should be) | in `verify` | one box, "These settings could not be saved:", with a line for each that says what holds until the app closes, and why; and both hold | `settings-not-saved.png` |
+| `order-of-names[$i]` in the file | by hand | the pair is grey, with its label, and "The administrator of this system has set this." under it | `settings-locked.png` |
+| Alt+G, Alt+E, Alt+A, Alt+D | by hand | the check box, "Extract it to its folder", "Apply", "Defaults" | – |
+| Another program holds the lock of the file | in the tests | the app goes on, and the longest pause of its loop in a second was under 200 ms (the test's limit); the setting is `Underway`, and kept once the lock is gone | – |
+| A setting is locked while the dialog is open with edits | in the tests | "Apply" changes the others, and nobody is told that something was refused | – |
+| A setting is changed elsewhere while the dialog is open | in the tests | without edits the dialog follows; with one it stays as it is, and "Apply" does not put the other back | – |
+| 99 where 9 is the most | in the tests | what lies beneath is used, the log says so, and the file still has 99 after another setting was written | – |
+
+**Beside Ark and Dolphin.** It is their class, with the same buttons and the same room around things. Dolphin remembers how large its dialog was, and ours does not. Both of theirs begin with the keyboard on "OK", as ours does.
+
+**Found and mended:** the box of one page was so low that it had a scroll bar at once, because `KConfigDialog` takes its height from what is on a page as it is added.
+
+**Not looked at:** the message for "nothing can be stored" in a window: it takes a thread that cannot be started. Its text is on the page in the tests' plan. A dialog that is open while its window's tabs are dragged about.

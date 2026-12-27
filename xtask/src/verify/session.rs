@@ -308,7 +308,31 @@ impl AppSession {
         self.end();
     }
 
+    /// The session ends, and what the app has remembered in it stays for the next one that is started in this process for the same
+    /// scenario.
+    pub fn stop_and_keep(mut self) {
+        self.end_session();
+        self.directory = PathBuf::new();
+    }
+
+    /// Where the app has its settings (`XDG_CONFIG_HOME`).
+    pub fn settings(&self) -> PathBuf {
+        self.directory.join("config")
+    }
+
     fn end(&mut self) {
+        self.end_session();
+        // The logs of compositor and bus are worth more than the directory's tidiness.
+        let kept = self.captures.join("session-logs");
+        let _ = fs::remove_dir_all(&kept);
+        if let Err(error) = copy_files(&self.directory.join("logs"), &kept) {
+            eprintln!("the session's logs stay in {}: {error}", self.directory.display());
+            return;
+        }
+        let _ = fs::remove_dir_all(&self.directory);
+    }
+
+    fn end_session(&mut self) {
         if matches!(self.wrapper.try_wait(), Ok(None)) {
             // `--stop` waits until the wrapper is gone, and a process of ours is not gone
             // until we have waited for it: so both at once.
@@ -327,14 +351,6 @@ impl AppSession {
             }
         }
         let _ = self.wrapper.wait();
-        // The logs of compositor and bus are worth more than the directory's tidiness.
-        let kept = self.captures.join("session-logs");
-        let _ = fs::remove_dir_all(&kept);
-        if let Err(error) = copy_files(&self.directory.join("logs"), &kept) {
-            eprintln!("the session's logs stay in {}: {error}", self.directory.display());
-            return;
-        }
-        let _ = fs::remove_dir_all(&self.directory);
     }
 }
 

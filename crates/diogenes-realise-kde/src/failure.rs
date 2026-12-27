@@ -145,7 +145,7 @@ impl KdeNotice {
     }
 }
 
-const fn kind_of(message_type: KdeMessageType) -> KdeMessageKind {
+pub(crate) const fn kind_of(message_type: KdeMessageType) -> KdeMessageKind {
     match message_type {
         KdeMessageType::Information => KdeMessageKind::Information,
         KdeMessageType::Warning => KdeMessageKind::Warning,

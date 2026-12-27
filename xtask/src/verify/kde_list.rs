@@ -62,14 +62,14 @@ fn headers(shown: &[AccessibleNode]) -> Vec<String> {
 }
 
 /// The first cell of each row that is not in a closed folder. Qt has no accessible for a row: its cells follow one another.
-fn rows(shown: &[AccessibleNode]) -> Vec<String> {
+pub(super) fn rows(shown: &[AccessibleNode]) -> Vec<String> {
     let columns = headers(shown).len().max(1);
     let cells = list_of(shown).into_iter().flat_map(|list| &list.children).filter(|child| child.role != "table column header");
     cells.step_by(columns).map(|cell| cell.name.clone()).collect()
 }
 
 /// What is shown is looked for until it is there: the rows come a turn after the gesture.
-fn expect(differences: &mut Vec<String>, session: &AppSession, capture: &str, what: &str, wanted: &[&str], found: impl Fn(&[AccessibleNode]) -> Vec<String>) -> Result<(), String> {
+pub(super) fn expect(differences: &mut Vec<String>, session: &AppSession, capture: &str, what: &str, wanted: &[&str], found: impl Fn(&[AccessibleNode]) -> Vec<String>) -> Result<(), String> {
     let mut last = Vec::new();
     for _ in 0..5 {
         last = found(&windows(session, capture)?);

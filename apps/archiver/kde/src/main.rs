@@ -23,8 +23,8 @@ fn main() -> ExitCode {
     use archiver_definition::ARCHIVER;
     use archiver_plans::{KDE_PLAN, KDE_XMLGUI_RC_DIGEST};
     use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
-    use diogenes_realise_kde::{realise_kde, start_kde};
-    use diogenes_store::{NoSettingStorage, SettingDefaults};
+    use diogenes_realise_kde::{KdeSettingStorage, realise_kde, start_kde};
+    use diogenes_store::SettingDefaults;
     use diogenes_ui_model::Platform;
 
     // Before anything that has threads: if the app is running already, this ends here.
@@ -36,12 +36,10 @@ fn main() -> ExitCode {
         }
     };
     let jobs = JobHostConfig::default();
-    // Until roadmap package M3.H writes the storage: every setting is at its default, and the log says so.
-    let settings = NoSettingStorage::new("this version of the app cannot remember them on KDE Plasma yet");
     let planned = KDE_PLAN.setting_defaults.iter().map(|default| (default.setting, default.value));
     let defaults = SettingDefaults::new(&ARCHIVER, Platform::Kde, planned)
         .unwrap_or_else(|problem| panic!("the plan for KDE does not say what the settings are: {problem}. Run `cargo xtask plan --write`, and build again."));
-    let store = ArchiverComposition::new(Platform::Kde, defaults, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs.clone())), Box::new(settings)).start();
+    let store = ArchiverComposition::new(Platform::Kde, defaults, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs.clone())), Box::new(KdeSettingStorage::default())).start();
     sweep_into(store.inbox(), &jobs);
     realise_kde(&KDE_PLAN, &ARCHIVER, store, application, &KDE_XMLGUI_RC_DIGEST).run()
 }

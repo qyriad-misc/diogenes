@@ -638,6 +638,8 @@ impl KdeIdiomRules {
             face: KdePageDialogFace::Auto,
             // There is no handbook for it to open (0019 D10). Dolphin's dialog has none either.
             has_help: false,
+            // Dolphin's: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/dolphinsettingsdialog.cpp#L39
+            least_width: 540,
             radio_buttons_up_to: 3,
             // "System" and not "computer", as the guidelines want (accessibility, "Assumptions").
             locked: tells("The administrator of this system has set this."),

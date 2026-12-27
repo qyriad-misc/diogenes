@@ -1336,7 +1336,7 @@ pub enum KdeGuiItem {
 /// (`KConfigDialog::showDialog`). It is not modal, as Dolphin's is not.
 ///
 /// It is a form over a `KConfigSkeleton` in memory, and what is typed into it holds only when somebody says so. Its title, "Configure", and its buttons
-/// are KDE's: "Defaults", "OK", "Apply" and "Cancel". What each does with the store is 0045 section 5; `SettingsForm` in the store has the rules.
+/// are KDE's: "Defaults", "OK", "Apply" and "Cancel". KDE gives an access key to all that the plan has none for (`KAcceleratorManager`). What each does with the store is 0045 section 5; `SettingsForm` in the store has the rules.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeSettingsPlan {
@@ -1346,6 +1346,8 @@ pub struct KdeSettingsPlan {
     pub face: KdePageDialogFace,
     /// Whether it has KDE's "Help" too, which opens the handbook.
     pub has_help: bool,
+    /// The dialog is never narrower, in logical pixels. A longer line makes it wider.
+    pub least_width: u32,
     /// Its pages, in order.
     pub pages: Cow<'static, [KdeSettingsPagePlan]>,
     /// What stands under a control whose setting an administrator has set, in place of its own explanation. The control is disabled, and its label too.

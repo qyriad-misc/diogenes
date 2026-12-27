@@ -641,6 +641,7 @@
             taken: KdeSettingsTaken::OnApply,
             face: KdePageDialogFace::Auto,
             has_help: false,
+            least_width: 540,
             pages: list![KdeSettingsPagePlan {
                 page: PAGE_EXPORT,
                 title: title("exporting"),

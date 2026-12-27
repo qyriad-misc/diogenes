@@ -19,8 +19,8 @@ pub(crate) struct KdeWindowActions {
     conditional: Vec<KdeConditionalAction>,
     /// Which of them follow whether anything is selected.
     on_the_selection: Vec<KdeSelectionAction>,
-    /// Of which document they were last read.
-    read_of: Cell<Option<DocumentId>>,
+    /// Of which document they were last read. The outer `None`: they are to be read again.
+    read_of: Cell<Option<Option<DocumentId>>>,
 }
 
 /// An action that cannot always be used.
@@ -141,7 +141,12 @@ impl KdeWindowActions {
                 }
             }
         }
-        Ok(Self { conditional, on_the_selection, read_of: Cell::new(None) })
+        Ok(Self { conditional, on_the_selection, read_of: Cell::new(Some(None)) })
+    }
+
+    /// Something that no observable tells of may have changed what can be used.
+    pub(crate) fn read_again(&self) {
+        self.read_of.set(None);
     }
 
     /// `shown` is the document they would act on. If that is another than it was, all are read
@@ -153,7 +158,7 @@ impl KdeWindowActions {
         shown: Option<DocumentId>,
         changed: Option<&ChangeSet>,
     ) -> Result<(), KdeQtObjectGone> {
-        let is_another = self.read_of.replace(shown) != shown;
+        let is_another = self.read_of.replace(Some(shown)) != Some(shown);
         for KdeConditionalAction { action, id, follows } in &self.conditional {
             if is_another || follows.zip(changed).is_some_and(|(condition, changed)| changed.contains(condition, shown)) {
                 action.set_enabled(ui, view.is_available(*id, shown))?;
