@@ -647,8 +647,11 @@ impl Ran {
     /// somewhere is there, each once.
     fn assert_the_account_is_true(&self) {
         let JobOutcome::Completed { committed, account, .. } = &self.outcome else { return };
-        let counts = account.counts();
-        assert_eq!(committed.entries_left_out, counts.left_out + counts.kept_as_chosen, "{account:?}");
+        // Against what was asked for, which was counted before anything was made. The report and the account are one
+        // count, so holding them against each other finds no entry that vanishes without a word (0047, on 0033 no. 3).
+        if let Some(makes) = self.events().find_map(|event| if let JobEvent::Planned { makes, .. } = event { *makes } else { None }) {
+            assert_eq!(committed.entries + committed.entries_left_out, makes.entries, "of what was asked for; {committed:?}, {account:?}");
+        }
         let mut places = std::collections::BTreeSet::new();
         for part in account.parts() {
             assert!(part.named.len() as u64 <= part.count && part.named.len() <= 500, "{part:?}");
