@@ -30,13 +30,14 @@ use diogenes_plan::gnome::{
     GnomeNameOrderPlan, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan,
     GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePartPlan, GnomePartRealisation,
     GnomePlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance,
-    GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingChoicePlan,
-    GnomeSettingControl, GnomeSettingRowPlan, GnomeSettingsGroupPlan,
-    GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken,
-    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
-    GnomeStatusPagePlan, GnomeSubmenuPlan, GnomeSubmenuSection, GnomeUnreadablePlan,
-    GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
-    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSearchEscape, GnomeSearchEscapePlan,
+    GnomeSelectionIdiom, GnomeSettingChoicePlan, GnomeSettingControl,
+    GnomeSettingRowPlan, GnomeSettingsGroupPlan, GnomeSettingsPagePlan,
+    GnomeSettingsPlan, GnomeSettingsTaken, GnomeShortcutsDialogPlan,
+    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan, GnomeSubmenuPlan,
+    GnomeSubmenuSection, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowAskedToClose,
+    GnomeWindowAskedToClosePlan, GnomeWindowHousingPlan, GnomeWindowPlan,
+    GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
@@ -1493,6 +1494,13 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                         cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
                                     },
                                 }),
+                                escape: GnomeSearchEscapePlan {
+                                    from: GnomeSearchEscape::AnywhereInTheWindow,
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.filter.escape-ends-it"),
+                                        cites: "no source found; the guidelines do not say. Follows Files (`nautilus_window_slot_handle_event`) and File Roller, as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c and https://gitlab.gnome.org/GNOME/file-roller/-/blob/44.8/src/fr-window.c",
+                                    },
+                                },
                             },
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.filter"),

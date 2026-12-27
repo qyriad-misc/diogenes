@@ -304,8 +304,10 @@ impl<'a> GnomeResolver<'a> {
             let items = collection.map(|collection| self.heading_text(collection.item.many)).unwrap_or_default();
             let placeholder = wording::words(format!("Search {items}"));
             let rules = &self.rules.filter;
-            let bar = GnomePartRealisation::SearchBar { placeholder, ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone(), nothing_found_in_what_was_read: rules.nothing_found_in_what_was_read.node.clone() };
-            self.record(DeclaredRef::Part(filter.id), &rules.case);
+            let bar = GnomePartRealisation::SearchBar { placeholder, ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone(), nothing_found_in_what_was_read: rules.nothing_found_in_what_was_read.node.clone(), escape: rules.escape.node.clone() };
+            for rule in [rules.case, rules.escape.rule] {
+                self.record(DeclaredRef::Part(filter.id), &rule);
+            }
             parts.push(self.part(filter.id, bar, rules.rule));
         }
         if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {

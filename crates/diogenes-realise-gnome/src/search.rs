@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use diogenes_store::{DocumentId, FilterSpec, Intent, StoreHandle};
 use diogenes_ui_model::CollectionId;
-use gtk::glib;
-use gtk::prelude::*;
+use adw::prelude::*;
+use gtk::{gdk, glib};
 
 /// A `GtkSearchBar` with a `GtkSearchEntry`. Every letter goes to the store, which has the filter; closing the bar empties the entry, and so
 /// takes the filter away.
@@ -62,6 +62,23 @@ impl GnomeSearch {
         self.looks_through.document.set(Some(document));
         self.looks_through.list.replace(list.downgrade());
         self.bar.set_key_capture_widget(Some(around));
+    }
+
+    /// Escape in `window` closes the bar, wherever the keyboard is there. Whatever is over the list hears of the key first, but for a dialog
+    /// that does not close by it.
+    pub(crate) fn end_by_escape_in(&self, window: &adw::ApplicationWindow) {
+        let keys = gtk::EventControllerKey::new();
+        let (bar, within) = (self.bar.downgrade(), window.downgrade());
+        keys.connect_key_pressed(move |_, key, _, held| {
+            let with_others = held.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK | gdk::ModifierType::SHIFT_MASK);
+            let (Some(bar), Some(within)) = (bar.upgrade(), within.upgrade()) else { return glib::Propagation::Proceed };
+            if key != gdk::Key::Escape || with_others || !bar.is_search_mode() || within.visible_dialog().is_some() {
+                return glib::Propagation::Proceed;
+            }
+            bar.set_search_mode(false);
+            glib::Propagation::Stop
+        });
+        window.add_controller(keys);
     }
 
     pub(crate) fn reveal(&self) {
@@ -132,5 +149,28 @@ mod tests {
             search.bar.set_search_mode(false);
             assert_eq!(filter(second).text, "", "with the bar the filter goes");
         }
+    }
+
+    /// The keyboard is in the list after Return, and `GtkSearchBar` hears of Escape in its entry alone.
+    #[gtk::test]
+    fn escape_anywhere_in_the_window_ends_the_search_and_with_another_key_it_does_not() {
+        let (store, documents) = store_with_two_documents();
+        let search = GnomeSearch::new("Search", true, COLLECTION, store.clone());
+        let (window, list) = (adw::ApplicationWindow::builder().build(), gtk::ColumnView::builder().build());
+        let before: Vec<_> = window.observe_controllers().iter::<glib::Object>().filter_map(Result::ok).collect();
+        search.end_by_escape_in(&window);
+        let after = window.observe_controllers();
+        let ours = after.iter::<glib::Object>().filter_map(|one| one.ok().filter(|one| !before.contains(one)).and_downcast::<gtk::EventControllerKey>()).next().unwrap();
+        let press = |key: gdk::Key, held: gdk::ModifierType| ours.emit_by_name::<bool>("key-pressed", &[&gtk::glib::translate::IntoGlib::into_glib(key), &0_u32, &held]);
+
+        search.look_through(documents[0], &list, &list);
+        let none = gdk::ModifierType::empty();
+        assert!(!press(gdk::Key::Escape, none), "nothing is searched for, so the key is somebody else's");
+        search.reveal();
+        search.entry.set_text("X");
+        assert!(!press(gdk::Key::Escape, gdk::ModifierType::CONTROL_MASK) && !press(gdk::Key::Return, none) && search.bar.is_search_mode());
+        assert!(press(gdk::Key::Escape, none) && !search.bar.is_search_mode());
+        assert_eq!(search.entry.text(), "");
+        window.destroy();
     }
 }

@@ -483,6 +483,26 @@ impl GnomeWindowPlan {
     }
 }
 
+/// From where Escape closes the bar of a search, which takes what was typed away, and brings the whole list back.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeSearchEscapePlan {
+    /// From where.
+    pub from: GnomeSearchEscape,
+    /// Why.
+    pub because: Because,
+}
+
+/// The two places. A dialog, a menu or a pane that is over the list closes first, and the search stays.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeSearchEscape {
+    /// From wherever in the window the keyboard is: after Return it is in the list, among what was found.
+    AnywhereInTheWindow,
+    /// From the entry alone, which is what `GtkSearchBar` does unasked.
+    TheEntry,
+}
+
 /// A page in place of the rows of a list, borrowed from a plan's fields. It is no part of a plan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GnomePageWithoutRows<'a> {
@@ -671,6 +691,8 @@ pub enum GnomePartRealisation {
         nothing_found: GnomeNothingFoundPlan,
         /// The same in a document that was not read to its end.
         nothing_found_in_what_was_read: PlanTold<GnomeNothingFoundPlan>,
+        /// From where Escape ends the search.
+        escape: GnomeSearchEscapePlan,
     },
     /// A sidebar at the window's end holding rows of facts:
     /// `AdwOverlaySplitView` with `sidebar-position` `end`.

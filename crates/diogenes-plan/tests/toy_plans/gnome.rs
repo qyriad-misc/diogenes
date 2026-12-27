@@ -471,6 +471,7 @@
                                 description: platform_says("Try a different search."),
                                 because: rule("gnome.filter.says-so-though-not-all-was-read", "https://developer.gnome.org/hig/patterns/feedback/placeholders.html"),
                             }),
+                            escape: GnomeSearchEscapePlan { from: GnomeSearchEscape::AnywhereInTheWindow, because: rule("gnome.filter.escape-ends-it", "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c") },
                         },
                         because: rule("gnome.part.filter", "https://developer.gnome.org/hig/patterns/nav/search.html"),
                     },

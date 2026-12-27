@@ -12,7 +12,7 @@ use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeListTab, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
-    GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
+    GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSearchEscape, GnomeSearchEscapePlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -403,6 +403,7 @@ impl GnomeIdiomRules {
                 description: one_sentence("Try a different search."),
                 because: NOTHING_FOUND_IN_PART.because(),
             }) },
+            escape: GnomeNodeRule { rule: ESCAPE_ENDS_THE_SEARCH, node: GnomeSearchEscapePlan { from: GnomeSearchEscape::AnywhereInTheWindow, because: ESCAPE_ENDS_THE_SEARCH.because() } },
             rule: GnomeRule::new(
                 "gnome.part.filter",
                 "A list is narrowed in a search bar that slides out from under the header bar.",
@@ -856,6 +857,13 @@ const LEFTOVER: GnomeRule = GnomeRule::new(
     "docs/decisions/0033-finished-with-remarks.md section 6",
 );
 /// "Search results views" are among the places for a page with a symbolic icon.
+const ESCAPE_ENDS_THE_SEARCH: GnomeRule = GnomeRule::new(
+    "gnome.filter.escape-ends-it",
+    "Escape ends a search from wherever in the window the keyboard is, and not from its entry alone.",
+    "no source found; the guidelines do not say. Follows Files (`nautilus_window_slot_handle_event`) and File Roller, as read on 2026-12-27: \
+     https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c and https://gitlab.gnome.org/GNOME/file-roller/-/blob/44.8/src/fr-window.c",
+);
+
 const NOTHING_FOUND: GnomeRule = GnomeRule::new(
     "gnome.filter.page-if-nothing-found",
     "A search that finds nothing has a page in place of the list that says so, and not that the folder is empty.",

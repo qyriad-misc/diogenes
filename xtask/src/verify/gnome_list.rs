@@ -164,9 +164,14 @@ fn narrowed(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutc
     // What is typed still goes into the entry.
     session.press_keys(&["wait:300", "Escape", "wait:500"])?;
     expect(&mut differences, session, "after-escape", "the list after Escape", IN_WORK, rows)?;
+    // And with the keyboard among what was found, where Return has put it.
+    session.press_keys(&["Shift+D", "Shift+R", "Shift+A", "wait:500", "Return", "wait:200"])?;
+    expect(&mut differences, session, "found-and-in-the-list", "what “DRA” finds there", &["draft 2.txt", "draft 10.txt"], rows)?;
+    session.press_keys(&["Escape", "wait:500"])?;
+    expect(&mut differences, session, "after-escape-in-the-list", "the list after Escape in it", IN_WORK, rows)?;
     session.press_keys(&["Shift+D", "Shift+R", "Shift+A", "wait:500"])?;
     expect(&mut differences, session, "typed-again", "what “DRA” finds there", &["draft 2.txt", "draft 10.txt"], rows)?;
-    Ok(ComparisonOutcome::of(differences, || "“DRA” finds “draft 2.txt” and “draft 10.txt” wherever one is, “DRAzz” has a page that says it finds nothing, and Escape gives the list back".to_owned()))
+    Ok(ComparisonOutcome::of(differences, || "“DRA” finds “draft 2.txt” and “draft 10.txt” wherever one is, “DRAzz” has a page that says it finds nothing, and Escape gives the list back, from the entry and from the list".to_owned()))
 }
 
 /// While the filter of [`narrowed`] is on.

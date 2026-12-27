@@ -1330,6 +1330,15 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                         cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
                                     },
                                 }),
+                                escape: diogenes_plan::gnome::GnomeSearchEscapePlan {
+                                    from: diogenes_plan::gnome::GnomeSearchEscape::AnywhereInTheWindow,
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.filter.escape-ends-it",
+                                        ),
+                                        cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c",
+                                    },
+                                },
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("gnome.part.filter"),

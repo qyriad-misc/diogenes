@@ -48,7 +48,7 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                     labels.extend(view.column_memory.iter().map(|memory| &memory.reset));
                 }
                 GnomePartRealisation::PathBar { name } => labels.push(name),
-                GnomePartRealisation::SearchBar { placeholder, ignoring_case: _, nothing_found, nothing_found_in_what_was_read } => {
+                GnomePartRealisation::SearchBar { placeholder, ignoring_case: _, nothing_found, nothing_found_in_what_was_read, escape: _ } => {
                     labels.push(placeholder);
                     for page in [Some(nothing_found), nothing_found_in_what_was_read.told()].into_iter().flatten() {
                         labels.push(&page.title);

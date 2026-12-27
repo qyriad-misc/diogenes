@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{
-    GnomeActionGroup, GnomeActionName, GnomeBannerPlan, GnomeCatalogAction, GnomeColumnViewPlan, GnomeInDoubtPlan, GnomePartRealisation, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeActionGroup, GnomeActionName, GnomeBannerPlan, GnomeCatalogAction, GnomeColumnViewPlan, GnomeInDoubtPlan, GnomePartRealisation, GnomeSearchEscape, GnomeStatusPageButton, GnomeStatusPagePlan,
     GnomeUnreadablePlan, GnomeWindowPlan, GnomeWindowShape,
 };
 use diogenes_plan::PlanPlaceholderCondition;
@@ -186,13 +186,14 @@ impl GnomeSceneWindow {
         let placeholders = placeholders.collect();
 
         let view_planned = planned_list(plan);
-        let (mut path, mut search) = (None, None);
+        let (mut path, mut search, mut ends_by_escape) = (None, None, false);
         if let Some(list) = view_planned {
             for part in &*plan.parts {
                 match &part.realised_as {
                     GnomePartRealisation::PathBar { name } => path = Some(GnomePathBar::new(&shell.wording.plain(name), shell.store.clone(), list.collection)),
-                    GnomePartRealisation::SearchBar { placeholder, ignoring_case, .. } => {
+                    GnomePartRealisation::SearchBar { placeholder, ignoring_case, escape, .. } => {
                         search = Some(GnomeSearch::new(&shell.wording.plain(placeholder), *ignoring_case, list.collection, shell.store.clone()));
+                        ends_by_escape = escape.from == GnomeSearchEscape::AnywhereInTheWindow;
                     }
                     _ => {}
                 }
@@ -200,6 +201,9 @@ impl GnomeSceneWindow {
         }
         if let Some(search) = &search {
             content.add_top_bar(&search.bar);
+            if ends_by_escape {
+                search.end_by_escape_in(&widget);
+            }
             if let Some((button, action)) = &header.search {
                 follow_search(button, *action, &search.bar);
             }
