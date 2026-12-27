@@ -180,9 +180,9 @@ impl KdeShell {
 
     /// It is closing. Its caller holds it, so that nothing goes with it while the list is
     /// borrowed.
-    pub(crate) fn forget(&self, closing: &Rc<KdeSceneWindow>) {
+    pub(crate) fn forget(&self, ui: KdeUiThread, closing: &Rc<KdeSceneWindow>) {
         self.windows.borrow_mut().retain(|window| !Rc::ptr_eq(window, closing));
-        self.dismiss_what_is_asked_in(closing);
+        self.dismiss_what_is_asked_in(ui, closing);
         self.refusals.leave(closing);
     }
 

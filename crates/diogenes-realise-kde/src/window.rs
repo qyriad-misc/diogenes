@@ -170,7 +170,7 @@ impl KdeSceneWindow {
                     return false;
                 }
             }
-            shell.forget(&window);
+            shell.forget(ui, &window);
             true
         })
     }

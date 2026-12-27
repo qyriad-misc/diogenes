@@ -76,13 +76,17 @@ impl KdeShell {
     ///
     /// But a job that goes on still has to be told, and closing a window is no answer: its
     /// question is put again, in no window (0027 items 2.3, 4.5).
-    pub(crate) fn dismiss_what_is_asked_in(&self, closing: &Window) {
-        let asked_there: Vec<PromptId> = {
+    pub(crate) fn dismiss_what_is_asked_in(&self, ui: KdeUiThread, closing: &Window) {
+        let (asked_there, taken_down): (Vec<PromptId>, Vec<Option<Dialog>>) = {
             let mut asked = self.asked.0.borrow_mut();
             let there: Vec<_> = asked.iter().filter(|(_, asked)| asked.is_in(closing) && asked.dialog.is_some()).map(|(prompt, _)| *prompt).collect();
-            there.iter().for_each(|prompt| drop(asked.remove(prompt)));
-            there
+            there.into_iter().filter_map(|prompt| Some((prompt, asked.remove(&prompt)?.dialog))).unzip()
         };
+        // Here, while nobody waits for what it says. On a real desktop Qt closes it with its window, but only once this
+        // turn has put the job's question again: then its "Cancel" would be the answer to that.
+        for dialog in taken_down.into_iter().flatten() {
+            let _ = dialog.close(ui); // Gone: with its window.
+        }
         let is_open_and_no_job_s = |prompt: &PromptId| {
             self.store.with(|store| store.view().prompts().any(|(open, question)| open == *prompt && !matches!(question, PromptQuestion::Job { .. })))
         };
