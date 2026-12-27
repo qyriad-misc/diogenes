@@ -498,7 +498,7 @@ fn a_consequence_says_how_much_is_affected_wherever_the_entries_come_from() {
     answer(&mut bench, PromptAnswer::Gathered(vec![destination.clone()]));
     let everything = affected(&bench);
     assert_eq!(everything.rows, 20, "folders and what is in them");
-    assert!(everything.directories > 0 && everything.bytes > 0, "{everything:?}");
+    assert!(everything.directories > 0 && everything.bytes.is_some_and(|bytes| bytes > 0), "{everything:?}");
     answer(&mut bench, PromptAnswer::Dismissed);
 
     bench.intent(invoke(EXTRACT_SOME, Some(document)));
@@ -553,7 +553,7 @@ fn a_destructive_action_that_binds_everything_asks_with_the_right_count() {
         bench.intent(invoke(action, Some(document)));
         let PromptQuestion::Consequence { affects, .. } = asked(&bench).1 else { panic!("{action:?}: {:?}", asked(&bench)) };
         assert_eq!(affects.rows, 20, "{action:?}: folders and what is in them, and not the two that are selected");
-        assert!(affects.directories > 0 && affects.bytes > 0, "{action:?}: {affects:?}");
+        assert!(affects.directories > 0 && affects.bytes.is_some_and(|bytes| bytes > 0), "{action:?}: {affects:?}");
         answer(&mut bench, PromptAnswer::Proceed);
         let [RecordedApplicationCall::Perform { arguments, .. }] = &performs(&bench)[..] else { panic!() };
         assert_eq!(arguments.entries_or_all(PARAM_ENTRIES), Ok(&JobWorkEntries::All));

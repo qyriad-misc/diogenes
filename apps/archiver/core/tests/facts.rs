@@ -122,5 +122,5 @@ fn what_is_odd_about_an_archive_is_among_its_properties() {
     assert!(properties("headers-longer-than-file.zip", "contradictions: Found.").contains(&"contradictions: Found. What is said of the items cannot all be true".to_owned()));
     let disagree = properties("own-headers-disagree.zip", "contradictions: At");
     assert!(disagree.iter().any(|fact| fact.ends_with(" found")), "{disagree:?}");
-    assert_eq!(properties("not-a-zip.zip", "contents: Not"), ["contents: Not known: the archive was not read to its end"]);
+    assert_eq!(properties("not-a-zip.zip", "contents: Not"), ["contents: Not known: this file could not be read as an archive"]);
 }

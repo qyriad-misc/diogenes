@@ -514,7 +514,7 @@ fn selecting_all_of_a_million_is_one_range_and_a_known_sum() {
             _ => 0,
         })
         .sum();
-    assert_eq!((selection.summary.rows, selection.summary.directories, selection.summary.bytes), (1_000_000, 0, bytes));
+    assert_eq!((selection.summary.rows, selection.summary.directories, selection.summary.bytes), (1_000_000, 0, Some(bytes)));
 }
 
 #[test]
@@ -540,7 +540,7 @@ fn the_summary_follows_every_edit() {
                 let sum = snapshot.summarise(*parent, range);
                 counted.rows += sum.rows;
                 counted.directories += sum.directories;
-                counted.bytes += sum.bytes;
+                counted.bytes = counted.bytes.zip(sum.bytes).map(|(counted, sum)| counted + sum);
             }
         }
         assert_eq!(selection.summary, counted, "after {one:?}");

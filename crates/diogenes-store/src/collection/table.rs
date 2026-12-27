@@ -47,6 +47,8 @@ pub struct EntryTable {
     in_doubt: Arc<Vec<u64>>,
     /// Of every entry, shown or not.
     totals: SelectionSummary,
+    /// Wide enough for as many entries as there can be, whatever they say. `totals` has it if it fits there.
+    bytes_in_all: u128,
     listed: ListedEntries,
     /// Some folder that a name leads through had no row when that name came, because there were too many
     /// (0036 section 6). So a folder's rows may not be all that its path leads to.
@@ -269,7 +271,7 @@ impl EntryTable {
                 .map(|column| column.id),
             folders_contain,
         };
-        Self { schema: Arc::new(schema), chunks: Vec::new(), entries: 0, first: 0, revised: Arc::default(), in_doubt: Arc::default(), totals: SelectionSummary::default(), listed: ListedEntries::default(), passes_folders_over: false }
+        Self { schema: Arc::new(schema), chunks: Vec::new(), entries: 0, first: 0, revised: Arc::default(), in_doubt: Arc::default(), bytes_in_all: 0, totals: SelectionSummary::default(), listed: ListedEntries::default(), passes_folders_over: false }
     }
 
     /// The same columns and no entries. Those to come get other ids than any in
@@ -287,6 +289,7 @@ impl EntryTable {
             revised: Arc::default(),
             in_doubt: Arc::default(),
             totals: SelectionSummary::default(),
+            bytes_in_all: 0,
             listed: ListedEntries::default(),
             passes_folders_over: false,
         }
@@ -433,6 +436,7 @@ impl EntryTable {
         self.listed.entries += u64::from(row.archived.is_some());
 
         self.totals.add(self.amount_of(id));
+        self.bytes_in_all += u128::from(self.bytes(id));
         Ok(id)
     }
 
@@ -444,13 +448,13 @@ impl EntryTable {
         if !self.chunks[index >> CHUNK_BITS].has_room(row) {
             return Err(TableFull);
         }
-        let before = self.amount_of(entry);
+        let before = self.bytes(entry);
         self.listed.entries += u64::from(row.archived.is_some() && !self.is_listed(entry));
         let schema = Arc::clone(&self.schema);
         Arc::make_mut(&mut self.chunks[index >> CHUNK_BITS]).replace(&schema, index % CHUNK, row, ordinal);
         Arc::make_mut(&mut self.revised).push(entry);
-        let after = self.amount_of(entry);
-        self.totals.bytes = self.totals.bytes.saturating_sub(before.bytes).saturating_add(after.bytes);
+        self.bytes_in_all = self.bytes_in_all - u128::from(before) + u128::from(self.bytes(entry));
+        self.totals.bytes = u64::try_from(self.bytes_in_all).ok();
         Ok(())
     }
 
@@ -523,7 +527,7 @@ impl EntryTable {
 
     fn amount_of(&self, entry: EntryId) -> SelectionSummary {
         let is_directory = self.kind(entry) == EntryRowKind::Directory;
-        SelectionSummary { rows: 1, directories: u64::from(is_directory), bytes: self.bytes(entry) }
+        SelectionSummary { rows: 1, directories: u64::from(is_directory), bytes: Some(self.bytes(entry)) }
     }
 
     /// # Panics

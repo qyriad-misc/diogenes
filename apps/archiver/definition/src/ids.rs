@@ -238,6 +238,8 @@ pub const MESSAGE_WHEN_A_FILE_MANAGER_OPENS: MessageKey = MessageKey("when-a-fil
 // (`archiver_core::ArchiverFactSource`).
 pub const MESSAGE_STILL_READING: MessageKey = MessageKey("still-reading");
 pub const MESSAGE_NOT_READ_TO_ITS_END: MessageKey = MessageKey("not-read-to-its-end");
+pub const MESSAGE_NOT_READ_AS_AN_ARCHIVE: MessageKey = MessageKey("not-read-as-an-archive");
+pub const MESSAGE_MORE_THAN_CAN_BE: MessageKey = MessageKey("more-than-can-be");
 pub const MESSAGE_NOTHING_ENCRYPTED: MessageKey = MessageKey("nothing-encrypted");
 pub const MESSAGE_SOME_FILES_ENCRYPTED: MessageKey = MessageKey("some-files-encrypted");
 pub const MESSAGE_NAMES_ENCRYPTED_TOO: MessageKey = MessageKey("names-encrypted-too");

@@ -114,8 +114,9 @@ pub struct RangeSummary {
     pub rows: u64,
     /// How many of them are folders.
     pub directories: u64,
-    /// The sum of their sizes; one whose size is unknown adds nothing.
-    pub bytes: u64,
+    /// The sum of their sizes; one whose size is unknown adds nothing. `None`: it is not known, because the rows up to the last of these come to more
+    /// than a `u64` holds. No disk has so much, and an archive may say it.
+    pub bytes: Option<u64>,
 }
 
 /// A question type-ahead asks (0003 A5; 0005 "Consequences", (e)).
@@ -240,7 +241,7 @@ impl CollectionSnapshot {
         bytes_before.push(bytes);
         for entry in &order {
             directories += u32::from(table.kind(*entry) == EntryRowKind::Directory);
-            // An archive states its sizes, and may lie: saturate, do not wrap.
+            // An archive states its sizes, and may lie: saturate, do not wrap. `summarise` knows by it that a sum is none.
             bytes = bytes.saturating_add(table.bytes(*entry));
             directories_before.push(directories);
             bytes_before.push(bytes);
@@ -347,7 +348,7 @@ impl CollectionSnapshot {
         RangeSummary {
             rows: u64::from(end - start),
             directories: u64::from(self.rows.directories_before[last] - self.rows.directories_before[first]),
-            bytes: self.rows.bytes_before[last] - self.rows.bytes_before[first],
+            bytes: Some(self.rows.bytes_before[last]).filter(|bytes| *bytes < u64::MAX || first == last).map(|bytes| bytes - self.rows.bytes_before[first]),
         }
     }
 

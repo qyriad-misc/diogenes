@@ -138,6 +138,16 @@ pub(crate) const MESSAGES: &[MessageDeclaration] = &[
         ..MessageDeclaration::new(MESSAGE_NOT_READ_TO_ITS_END)
     },
     MessageDeclaration {
+        text: "Not known: this file could not be read as an archive.",
+        note: "Beside the label \"Contents\": it is no archive, or it could not be opened. The page beside it says which",
+        ..MessageDeclaration::new(MESSAGE_NOT_READ_AS_AN_ARCHIVE)
+    },
+    MessageDeclaration {
+        text: "More than any disk can hold.",
+        note: "Beside the labels for the size of what is in an archive: the sizes that it says come to more than 18 million terabytes. No archive that was made to be used says that",
+        ..MessageDeclaration::new(MESSAGE_MORE_THAN_CAN_BE)
+    },
+    MessageDeclaration {
         text: "None.",
         note: "Beside the label \"Encryption\"",
         ..MessageDeclaration::new(MESSAGE_NOTHING_ENCRYPTED)

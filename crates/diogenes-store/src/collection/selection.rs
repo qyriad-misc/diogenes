@@ -14,14 +14,22 @@ pub struct SelectionRevision(pub(crate) u64);
 
 /// How much is selected: all that enablement and status text may depend on
 /// (0003 D2.4). Kept current by the store; reading it costs nothing.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SelectionSummary {
     /// How many rows.
     pub rows: u64,
     /// How many of them are folders.
     pub directories: u64,
-    /// The sum of their own sizes; not of what is inside selected folders.
-    pub bytes: u64,
+    /// The sum of their own sizes; not of what is inside selected folders. `None`: it is not known, because what is listed comes to more than a `u64`
+    /// holds.
+    pub bytes: Option<u64>,
+}
+
+/// Of nothing.
+impl Default for SelectionSummary {
+    fn default() -> Self {
+        Self { rows: 0, directories: 0, bytes: Some(0) }
+    }
 }
 
 impl SelectionSummary {
@@ -29,7 +37,7 @@ impl SelectionSummary {
         let more = more.into();
         self.rows += more.rows;
         self.directories += more.directories;
-        self.bytes = self.bytes.saturating_add(more.bytes);
+        self.bytes = self.bytes.zip(more.bytes).and_then(|(bytes, more)| bytes.checked_add(more));
     }
 }
 
@@ -120,6 +128,10 @@ impl CollectionSelection {
                 by_parent.edit(parent, |selected| selected.remove(rows));
             }
         }
+        // What made it unknown may have gone. It costs a look at every range, and only while an archive says such sizes.
+        if self.summary.bytes.is_none() {
+            self.summary = summary_of(&self.by_parent, snapshot);
+        }
         self.revision = SelectionRevision(self.revision.0 + 1);
         Ok(())
     }
@@ -137,7 +149,7 @@ fn without(
         let gone = snapshot.summarise(parent, range);
         summary.rows -= gone.rows;
         summary.directories -= gone.directories;
-        summary.bytes = summary.bytes.saturating_sub(gone.bytes);
+        summary.bytes = summary.bytes.zip(gone.bytes).map(|(bytes, gone)| bytes - gone);
     }
     summary
 }
@@ -207,5 +219,50 @@ impl SelectionRef {
     /// now, `StoreView::selection_summary` has the answer ready.
     pub(crate) fn summary(&self) -> SelectionSummary {
         summary_of(&self.by_parent, &self.snapshot)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use diogenes_archive_model::ArchiveReported;
+
+    use super::*;
+    use crate::collection::{CollectionArrangement, EntryArrangement, EntryFact, EntryListing, EntryPresentation, FilterSpec, SortSpec};
+    use diogenes_ui_model::SortDirection;
+    use crate::job::JobId;
+    use crate::testing::{COLUMN_NAME, COLUMN_SIZE, SYNTHETIC_APP, entry_record};
+
+    /// An archive may say of two files that they have 8 EB each. What cannot be added up is not known, and what can be is right all the
+    /// same once those two are out of it.
+    #[test]
+    fn a_sum_that_does_not_fit_is_none_and_not_the_largest_that_does() {
+        const HALF: u64 = 1 << 63;
+        let presentation = EntryPresentation { arrangement: EntryArrangement::SideBySide, ..EntryPresentation::new([(COLUMN_NAME, EntryFact::Name), (COLUMN_SIZE, EntryFact::Size)]) };
+        let mut listing = EntryListing::new(&SYNTHETIC_APP.collections[0], presentation, Default::default());
+        let batch = [5, HALF, HALF, 7].into_iter().zip(0..).map(|(size, ordinal)| {
+            let mut record = entry_record(ordinal, &format!("{ordinal}"));
+            record.check.size = ArchiveReported::Reported(size);
+            record
+        });
+        listing.take(JobId(1), batch.collect()).unwrap();
+        let table = listing.table();
+        assert_eq!((table.totals().rows, table.totals().bytes), (4, None));
+
+        let children = [(None, table.ids().collect())].into_iter().collect();
+        let sort = SortSpec { column: COLUMN_NAME, direction: SortDirection::Ascending };
+        let snapshot = CollectionSnapshot::build(SnapshotGeneration::next_derived(), Arc::new(table.clone()), sort, FilterSpec::default(), CollectionArrangement::default(), &children);
+        let rows = |rows: Range<u32>| SnapshotRow::new(rows.start)..SnapshotRow::new(rows.end);
+        let sum = |of| snapshot.summarise(None, rows(of)).bytes;
+        assert_eq!([sum(0..1), sum(0..2), sum(1..2)], [Some(5), Some(HALF + 5), Some(HALF)]);
+        assert_eq!([sum(0..3), sum(2..4), sum(4..4)], [None, None, Some(0)]);
+
+        let mut selection = CollectionSelection::none_of(&snapshot);
+        let mut edit = |edit| {
+            selection.edit(edit, &snapshot).unwrap();
+            selection.summary
+        };
+        assert_eq!(edit(SelectionEdit::Add { parent: None, rows: rows(0..4) }), SelectionSummary { rows: 4, directories: 0, bytes: None });
+        assert_eq!(edit(SelectionEdit::Remove { parent: None, rows: rows(1..4) }), SelectionSummary { rows: 1, directories: 0, bytes: Some(5) });
+        assert_eq!(edit(SelectionEdit::Remove { parent: None, rows: rows(0..1) }), SelectionSummary::default());
     }
 }

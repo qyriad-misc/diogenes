@@ -146,7 +146,7 @@ fn a_summary_is_the_sum_of_its_rows() {
         });
         assert_eq!(summary.rows, counted.len() as u64);
         assert_eq!(summary.directories, counted.iter().filter(|entry| snapshot.is_expandable(**entry)).count() as u64);
-        assert_eq!(summary.bytes, bytes.sum::<u64>());
+        assert_eq!(summary.bytes, Some(bytes.sum::<u64>()));
     }
 }
 

@@ -85,9 +85,39 @@ struct EntryTotals {
     /// The folders, those too that only the names of others speak of: they are in the list.
     folders: u64,
     /// The sizes that are known, added up.
-    size: u64,
+    size: AddedUp,
     /// The sizes that they have in the archive, added up. `None`: not known of any.
-    packed_size: Option<u64>,
+    packed_size: Option<AddedUp>,
+}
+
+/// A sum of sizes that an archive says. It may say anything, and of a million things.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AddedUp {
+    Bytes(u64),
+    /// More than a `u64` holds. A file system has no room for it, so that nobody can want the number; that it is no size of anything is what there is to tell.
+    MoreThanCanBe,
+}
+
+impl Default for AddedUp {
+    fn default() -> Self {
+        Self::Bytes(0)
+    }
+}
+
+impl AddedUp {
+    fn and(self, more: u64) -> Self {
+        match self {
+            Self::Bytes(bytes) => bytes.checked_add(more).map_or(Self::MoreThanCanBe, Self::Bytes),
+            Self::MoreThanCanBe => Self::MoreThanCanBe,
+        }
+    }
+
+    fn told(self) -> StoredCellValue {
+        match self {
+            Self::Bytes(bytes) => StoredCellValue::ByteCount(bytes),
+            Self::MoreThanCanBe => said(MESSAGE_MORE_THAN_CAN_BE, &[]),
+        }
+    }
 }
 
 impl EntryTotals {
@@ -100,19 +130,21 @@ impl EntryTotals {
                 Some(CellKind::Directory) => totals.folders += 1,
                 _ => totals.files += 1,
             }
-            // An archive may say anything of a size, and of a million of them.
             if let CellValue::ByteCount(size) = list.cell(entry, COLUMN_SIZE) {
-                totals.size = totals.size.saturating_add(size);
+                totals.size = totals.size.and(size);
             }
             if let CellValue::ByteCount(packed) = list.cell(entry, COLUMN_PACKED_SIZE) {
-                totals.packed_size = Some(totals.packed_size.unwrap_or(0).saturating_add(packed));
+                totals.packed_size = Some(totals.packed_size.unwrap_or_default().and(packed));
             }
         })?;
         Ok(totals)
     }
 
     fn ratio(self) -> Option<StoredCellValue> {
-        self.packed_size.filter(|_| self.size > 0).map(|packed| StoredCellValue::Ratio { part: packed, whole: self.size })
+        match (self.packed_size?, self.size) {
+            (AddedUp::Bytes(part), AddedUp::Bytes(whole)) if whole > 0 => Some(StoredCellValue::Ratio { part, whole }),
+            _ => None,
+        }
     }
 }
 
@@ -145,8 +177,8 @@ fn fact_of_all(fact: FactId, totals: EntryTotals) -> Option<StoredCellValue> {
     match fact {
         FACT_FILES => count(totals.files),
         FACT_FOLDERS => count(totals.folders),
-        FACT_SIZE => Some(StoredCellValue::ByteCount(totals.size)),
-        FACT_PACKED_SIZE => totals.packed_size.map(StoredCellValue::ByteCount),
+        FACT_SIZE => Some(totals.size.told()),
+        FACT_PACKED_SIZE => totals.packed_size.map(AddedUp::told),
         FACT_RATIO => totals.ratio(),
         _ => None,
     }
@@ -194,6 +226,8 @@ fn fact_of_archive(fact: FactId, archive: &ArchiveAsRead<'_>) -> Option<StoredCe
             let is_known = read == PublishedListing::Complete && findings().is_some();
             let why = match read {
                 PublishedListing::Underway => MESSAGE_STILL_READING,
+                // It has no end if it is no archive, and nobody knows whether a file that could not be opened is one.
+                PublishedListing::Complete | PublishedListing::NotToItsEnd if session.is_none() => MESSAGE_NOT_READ_AS_AN_ARCHIVE,
                 PublishedListing::Complete | PublishedListing::NotToItsEnd => MESSAGE_NOT_READ_TO_ITS_END,
             };
             (!is_known).then(|| said(why, &[]))
@@ -202,8 +236,8 @@ fn fact_of_archive(fact: FactId, archive: &ArchiveAsRead<'_>) -> Option<StoredCe
         FACT_MODIFIED => file?.modified.map(StoredCellValue::Timestamp),
         FACT_FILES => whole.map(|whole| StoredCellValue::Count(whole.files)),
         FACT_FOLDERS => count(whole?.folders),
-        FACT_SIZE => whole.map(|whole| StoredCellValue::ByteCount(whole.size)),
-        FACT_PACKED_SIZE => whole?.packed_size.map(StoredCellValue::ByteCount),
+        FACT_SIZE => whole.map(|whole| whole.size.told()),
+        FACT_PACKED_SIZE => whole?.packed_size.map(AddedUp::told),
         FACT_RATIO => whole?.ratio(),
         FACT_METHODS => methods_called(&findings()?.methods).map(StoredCellValue::Text),
         FACT_ENCRYPTION => match session?.encryption {
@@ -404,7 +438,7 @@ mod tests {
     }
 
     const FILE: JobArchiveFingerprint = JobArchiveFingerprint { size: 700, modified: Some(JobTimestamp { seconds: 86_400, nanos: 0 }), zip_central_directory: None };
-    const TOTALS: EntryTotals = EntryTotals { files: 19_000, folders: 1_000, size: 300, packed_size: Some(100) };
+    const TOTALS: EntryTotals = EntryTotals { files: 19_000, folders: 1_000, size: AddedUp::Bytes(300), packed_size: Some(AddedUp::Bytes(100)) };
 
     #[test]
     fn an_archive_that_was_read_to_its_end() {
@@ -437,7 +471,22 @@ mod tests {
         }
         // Refused: no backend has opened it.
         let refused = ArchiveAsRead { read: PublishedListing::NotToItsEnd, session: None, file: None, own_headers: None, totals: EntryTotals::default(), location: &location };
-        assert_eq!(told(SHEET_ARCHIVE_FACTS, &refused), ["contents: Not known: the archive was not read to its end"]);
+        assert_eq!(told(SHEET_ARCHIVE_FACTS, &refused), ["contents: Not known: this file could not be read as an archive"]);
+    }
+
+    /// No sum that was cut is told as one, and no share of it.
+    #[test]
+    fn sizes_that_come_to_more_than_can_be_are_no_number() {
+        assert_eq!(AddedUp::Bytes(u64::MAX - 1).and(1), AddedUp::Bytes(u64::MAX));
+        let cut = AddedUp::Bytes(u64::MAX).and(1);
+        assert_eq!((cut, cut.and(1)), (AddedUp::MoreThanCanBe, AddedUp::MoreThanCanBe));
+        let totals = |size, packed| EntryTotals { files: 2, folders: 0, size, packed_size: Some(packed) };
+        let more = StoredCellValue::Text("More than any disk can hold".to_owned());
+        assert_eq!(fact_of_all(FACT_SIZE, totals(cut, AddedUp::Bytes(5))), Some(more.clone()));
+        assert_eq!(fact_of_all(FACT_PACKED_SIZE, totals(AddedUp::Bytes(5), cut)), Some(more));
+        for (size, packed) in [(cut, AddedUp::Bytes(5)), (AddedUp::Bytes(5), cut), (cut, cut)] {
+            assert_eq!(fact_of_all(FACT_RATIO, totals(size, packed)), None);
+        }
     }
 
     #[test]
