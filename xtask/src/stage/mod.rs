@@ -254,6 +254,7 @@ impl Staging<'_> {
             }
             BuildStepId::CompileProductBinary => self.binaries().try_for_each(|binary| self.compile(binary)),
             BuildStepId::CheckLinkedClosure => self.binaries().try_for_each(|binary| self.check_closure(binary)),
+            BuildStepId::CompileGSettingsSchemas => self.compile_settings_schemas(),
             BuildStepId::StageTree => self.lay_out(),
             // `verify` does it, which stages first.
             BuildStepId::VerifyByRunning => Ok(()),
@@ -269,7 +270,6 @@ impl Staging<'_> {
             | BuildStepId::StageWindowsAppRuntime
             | BuildStepId::PackIdentityPackage
             | BuildStepId::SignIdentityPackage
-            | BuildStepId::CompileGSettingsSchemas
             | BuildStepId::CompileTranslations
             | BuildStepId::AssembleFlatpak => Err(CommandFailure::CouldNotRun {
                 doing: format!("{step:?} for {}", self.target.name),
@@ -400,6 +400,32 @@ impl Staging<'_> {
         })
     }
 
+    fn compiled_schemas(&self) -> PathBuf {
+        self.build_directory().join("schemas/gschemas.compiled")
+    }
+
+    /// Of every schema among this platform's plan artifacts.
+    fn compile_settings_schemas(&self) -> CommandResult {
+        let compiled = self.compiled_schemas();
+        let into = compiled.parent().expect("it is in a directory");
+        let failed = |problem: String, remedy: &str| CommandFailure::CouldNotRun {
+            doing: format!("compiling the settings schema for {}", self.target.name),
+            problem,
+            remedy: remedy.to_owned(),
+        };
+        std::fs::create_dir_all(into).map_err(|error| failed(format!("{} could not be made: {error}", into.display()), "see that the directory is yours to write"))?;
+        // Strict: else it leaves out a schema with a mistake in it, and succeeds.
+        let mut compiler = Command::new("glib-compile-schemas");
+        compiler.arg("--strict").arg("--targetdir").arg(into).arg(self.repository.join("plans/gnome"));
+        let output = compiler.output().map_err(|error| failed(format!("`glib-compile-schemas` did not start: {error}"), "enter the Nix dev shell, which has it"))?;
+        if !output.status.success() {
+            let said = String::from_utf8_lossy(&output.stderr).into_owned();
+            return Err(failed(format!("`glib-compile-schemas` ended with {}:\n{}", output.status, indented(&said)), "mend `emit_gnome_gsettings_schema` in crates/diogenes-idiom-gnome, and run `cargo xtask plan --write`"));
+        }
+        println!("schemas: {}", compiled.display());
+        Ok(())
+    }
+
     fn lay_out(&self) -> CommandResult {
         let root = self.stage_directory();
         let failed = |error: BuildFileError| could_not(format!("staging {}", self.target.name), error);
@@ -423,6 +449,12 @@ impl Staging<'_> {
                     let name = Path::new(artifact).file_name().expect("the table names files");
                     let path = directory.join(name);
                     tree.install(&self.repository.join("plans").join(artifact), &path).map_err(failed)?;
+                    println!("    installed  {}", path.display());
+                }
+                ProductDataSource::CompiledGSettingsSchemas => {
+                    let compiled = self.compiled_schemas();
+                    let path = directory.join(compiled.file_name().expect("it is a file"));
+                    tree.install(&compiled, &path).map_err(failed)?;
                     println!("    installed  {}", path.display());
                 }
                 ProductDataSource::AppIcon(picture, style) => {

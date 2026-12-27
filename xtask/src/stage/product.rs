@@ -42,6 +42,8 @@ pub struct ProductDataFile {
 pub enum ProductDataSource {
     /// A generated file under `plans/`, named from there.
     PlanArtifact(&'static str),
+    /// What `glib-compile-schemas` makes of the schemas among the plan artifacts. GLib reads this file alone.
+    CompiledGSettingsSchemas,
     /// A picture under `assets/icons/`, named from there. It is installed under the app's
     /// id, by which both toolkits ask the icon theme for it.
     AppIcon(&'static str, AppIconStyle),
@@ -198,7 +200,9 @@ pub static ARCHIVER_PRODUCT: Product = Product {
         not_made_yet(LINUX, "the .desktop file", InstallDirKind::Applications, "M4.H"),
         not_made_yet(LINUX, "the D-Bus activation file", InstallDirKind::DbusServices, "M4.H"),
         not_made_yet(LINUX, "the AppStream metainfo", InstallDirKind::Metainfo, "M4.H"),
-        not_made_yet(GNOME, "the GSettings schema", InstallDirKind::GSettingsSchemas, "M3.D"),
+        // The source as well: whoever installs another app's schema beside it compiles the directory anew.
+        ProductDataFile { platforms: GNOME, source: ProductDataSource::PlanArtifact("gnome/me.qyriad.Diogenes.gschema.xml"), installed_in: InstallDirKind::GSettingsSchemas },
+        ProductDataFile { platforms: GNOME, source: ProductDataSource::CompiledGSettingsSchemas, installed_in: InstallDirKind::GSettingsSchemas },
         // Placeholders all three (0019 D8).
         app_icon(GNOME, "gnome/app.svg", AppIconStyle::FullColour),
         app_icon(KDE, "kde/app.svg", AppIconStyle::FullColour),
@@ -229,6 +233,14 @@ mod tests {
         let installed = rc.installed_in.directory().join(std::path::Path::new(source).file_name().unwrap());
         // 0004 D1.3: `share/kxmlgui5/<component>/<component>ui.rc`.
         assert_eq!(installed, std::path::Path::new("share/kxmlgui5/diogenes/diogenesui.rc"));
+    }
+
+    #[test]
+    fn the_settings_schema_is_the_one_that_is_checked_in() {
+        let schema = ARCHIVER_PRODUCT.data_files.iter().find(|file| file.installed_in == InstallDirKind::GSettingsSchemas).expect("GNOME has one");
+        let ProductDataSource::PlanArtifact(source) = schema.source else { panic!("{schema:?}") };
+        assert_eq!(source, format!("gnome/{}", diogenes_idiom_gnome::gnome_gsettings_schema_file(&ARCHIVER)));
+        assert!(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../plans").join(source).is_file());
     }
 
     #[test]

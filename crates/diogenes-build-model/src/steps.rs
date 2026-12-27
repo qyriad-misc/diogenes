@@ -179,8 +179,14 @@ pub static BUILD_STEPS: &[BuildStepRow] = &[
     inside_linux(BuildStepId::CheckLinkedClosure),
     not_yet(BuildStepId::ProcessIntentsMetadata, MACOS, "M9.H"),
     not_yet(BuildStepId::CompileAssetCatalog, MACOS, "M9.H"),
-    // There is no schema before the settings are ruled and written.
-    not_yet(BuildStepId::CompileGSettingsSchemas, BuildStepScope { platforms: &[Platform::Gnome], deliverables: None }, "M3.D"),
+    // GLib reads a compiled schema and no other. Its compiler is GLib's own, and is where GLib's headers are.
+    BuildStepRow::Declared(BuildStepDeclaration {
+        id: BuildStepId::CompileGSettingsSchemas,
+        applies_to: BuildStepScope { platforms: &[Platform::Gnome], deliverables: None },
+        host: INSIDE_LINUX,
+        needs_network: false,
+        when_host_cannot: BuildStepAbsence::Delegates,
+    }),
     not_yet(BuildStepId::CompileTranslations, BOTH_LINUX_PLATFORMS, "M9.A"),
     inside_linux(BuildStepId::StageTree),
     not_yet(BuildStepId::StageWindowsAppRuntime, WINDOWS, "M9.G"),

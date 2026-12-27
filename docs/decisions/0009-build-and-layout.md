@@ -847,3 +847,7 @@ Appended after 0032 (gaps of the job side) was decided. Numbering continues.
 
 19. **Item 18** is confirmed. `stage` and the closure check have one list of what the worker may not load on Linux (0032 item 21).
 20. **D12.2.** `tools/fuzz` compiles C++. It is no part of the workspace or of any product (0032 item 18).
+
+### 2026-12-27: by M3.D
+
+21. **D6, `CompileGSettingsSchemas`** runs inside a Linux environment as the other steps do, with GLib's own compiler and `--strict`: without that it leaves out a schema with a mistake in it and succeeds. The staged tree has the source and `gschemas.compiled`.

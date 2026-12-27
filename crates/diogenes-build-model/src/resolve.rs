@@ -134,7 +134,7 @@ mod tests {
             (VerifyByRunning, Runs),
         ];
         let mut gnome_steps = kde_steps.clone();
-        gnome_steps.insert(3, (CompileGSettingsSchemas, NotYetResolved { roadmap_package: "M3.D" }));
+        gnome_steps.insert(3, (CompileGSettingsSchemas, Runs));
 
         for (target, steps) in [(gnome(), gnome_steps), (kde(), kde_steps)] {
             for (host, route) in [
