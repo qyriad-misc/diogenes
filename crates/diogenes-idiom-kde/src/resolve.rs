@@ -107,9 +107,18 @@ impl<'a> KdeResolver<'a> {
     fn setting_defaults(&mut self) -> Vec<SettingDefaultPlan> {
         let mut defaults = Vec::new();
         for declared in self.definition.settings.offered_on(HERE) {
-            let rule = self.rules.setting_default_as_declared;
-            self.record(DeclaredRef::Setting(declared.id), &rule);
-            defaults.push(SettingDefaultPlan { setting: declared.id, value: declared.default, because: rule.because() });
+            let subject = DeclaredRef::Setting(declared.id);
+            let habit = declared.role.and_then(|role| {
+                let row = self.rules.setting_roles.iter().find(|row| row.role == role).copied();
+                if row.is_none() {
+                    self.unanswered(subject, "the table of settings that people know has no row for its role: restore the row");
+                }
+                row
+            });
+            let rule = habit.map_or(self.rules.setting_default_as_declared, |row| row.rule);
+            let value = habit.and_then(|row| row.default).unwrap_or(declared.default);
+            self.record(subject, &rule);
+            defaults.push(SettingDefaultPlan { setting: declared.id, value, because: rule.because() });
         }
         defaults
     }

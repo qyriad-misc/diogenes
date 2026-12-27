@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::{IdiomRuleId, PlanLabel};
 use diogenes_plan::kde::{KdeKeySequence, KdeMenuPlan, KdePartRealisation, KdeToolBarPriority, KdeWindowPlan};
-use diogenes_ui_model::{ActionId, DeclaredRef};
+use diogenes_ui_model::{ActionId, DeclaredRef, ParamConstant};
 
 /// "Not that rule, here; this instead, because."
 ///
@@ -66,6 +66,8 @@ pub enum KdeOverrideChange {
     DefaultShortcuts(Cow<'static, [KdeKeySequence]>),
     /// Let an action keep or lose its text on toolbars.
     ToolBarPriority(KdeToolBarPriority),
+    /// Let a setting be this until somebody sets it (0048 section 2).
+    SettingDefault(ParamConstant),
     /// Replace what the rules made of the subject with a hand-written fragment.
     /// It will be marked `Because::Authored` (0001 D5.3).
     Authored(KdeAuthoredFragment),

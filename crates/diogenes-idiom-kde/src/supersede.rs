@@ -100,6 +100,13 @@ impl KdeResolver<'_> {
                 set(&mut planned.because, because);
                 Ok(())
             }
+            // Whether it can be that is for C17, which sees every default.
+            (KdeOverrideChange::SettingDefault(value), DeclaredRef::Setting(id)) => {
+                let default = plan.setting_defaults.to_mut().iter_mut().find(|default| default.setting == id).ok_or(Refused::NothingToChange)?;
+                default.value = *value;
+                set(&mut default.because, because);
+                Ok(())
+            }
             (KdeOverrideChange::Authored(fragment), subject) => self.author(plan, subject, fragment, because),
             _ => Err(Refused::NothingToChange),
         }

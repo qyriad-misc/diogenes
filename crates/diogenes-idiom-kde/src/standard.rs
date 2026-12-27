@@ -13,8 +13,8 @@ use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
     KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeToolBarPriority,
 };
-use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
+use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
 use crate::rules::*;
 
@@ -526,6 +526,7 @@ impl KdeIdiomRules {
                  https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagebox.h",
             ),
         },
+        setting_roles: Cow::Borrowed(SETTING_ROLES),
         setting_default_as_declared: KdeRule::new(
             "kde.setting.default-as-declared",
             "A setting is what the app says it is until somebody sets it, if it stands for no habit of the platform's.",
@@ -578,6 +579,12 @@ const fn place_of_role(role: StandardActionRole) -> usize {
         StandardActionRole::Delete => 13,
         StandardActionRole::Rename => 14,
         StandardActionRole::Properties => 15,
+    }
+}
+
+const fn place_of_setting(role: StandardSettingRole) -> usize {
+    match role {
+        StandardSettingRole::FoldersBeforeFiles => 0,
     }
 }
 
@@ -685,6 +692,7 @@ macro_rules! rows_are_in_place {
 
 rows_are_in_place! {
     ROLES, role at place_of_role, 16 rows;
+    SETTING_ROLES, role at place_of_setting, 1 rows;
     ICON_INTENTS, intent at place_of_intent, 8 rows;
     GROUPS, about at place_of_subject, 7 rows;
     COLUMNS, standing at place_of_standing, 3 rows;
@@ -789,6 +797,18 @@ const IS_KDES_OWN: &str = "It is one of KDE's own standard actions, which KDE na
 const fn standard(role: StandardActionRole, is: KdeStandardAction, verb: &'static str, id: &'static str) -> KdeRoleRule {
     KdeRoleRule { role, is: KdeRoleAction::KStandardAction(is), verb, effect: None, description: None, rule: KdeRule::new(id, IS_KDES_OWN, STANDARD_ACTIONS) }
 }
+
+const SETTING_ROLES: &[KdeSettingRoleRule] = &[KdeSettingRoleRule {
+    role: StandardSettingRole::FoldersBeforeFiles,
+    default: Some(ParamConstant::Flag(true)),
+    // A person can turn it off in Dolphin ("Folders First", in View > Sort By), and nowhere in Ark.
+    rule: KdeRule::new(
+        "kde.setting.folders-before-files",
+        "Folders stand before files until somebody wants it otherwise, as in Dolphin and in Ark.",
+        "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/dolphin_directoryviewpropertysettings.kcfg#L67 (`SortFoldersFirst`, \
+         which is on); Ark asks nobody: https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archivesortfiltermodel.cpp#L70",
+    ),
+}];
 
 const ICON_INTENTS: &[KdeIconRule] = &[
     icon(SemanticIcon::Document, "x-office-document"),

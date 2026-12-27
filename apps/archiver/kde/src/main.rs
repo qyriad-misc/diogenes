@@ -38,8 +38,9 @@ fn main() -> ExitCode {
     let jobs = JobHostConfig::default();
     // Until roadmap package M3.H writes the storage: every setting is at its default, and the log says so.
     let settings = NoSettingStorage::new("this version of the app cannot remember them on KDE Plasma yet");
-    // Until the plan has a default for each setting (0048 section 3).
-    let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Kde);
+    let planned = KDE_PLAN.setting_defaults.iter().map(|default| (default.setting, default.value));
+    let defaults = SettingDefaults::new(&ARCHIVER, Platform::Kde, planned)
+        .unwrap_or_else(|problem| panic!("the plan for KDE does not say what the settings are: {problem}. Run `cargo xtask plan --write`, and build again."));
     let store = ArchiverComposition::new(Platform::Kde, defaults, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs.clone())), Box::new(settings)).start();
     sweep_into(store.inbox(), &jobs);
     realise_kde(&KDE_PLAN, &ARCHIVER, store, application, &KDE_XMLGUI_RC_DIGEST).run()

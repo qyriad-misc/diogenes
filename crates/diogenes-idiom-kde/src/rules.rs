@@ -7,8 +7,8 @@ use diogenes_plan::kde::{
     KdeMergePoint, KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeToolBarPriority,
 };
 use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing};
-use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
+use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
 /// What every row has: a name, what it says, and what shows that KDE does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -193,6 +193,8 @@ pub struct KdeIdiomRules {
     pub job_endings: KdeJobEndingRule,
     /// How it is said that something was not done.
     pub refusals: KdeRefusalsRule,
+    /// What a setting is until somebody sets it that stands for a habit people here may have.
+    pub setting_roles: KdeRuleTable<KdeSettingRoleRule>,
     /// What a setting is until somebody sets it, where nothing says otherwise.
     pub setting_default_as_declared: KdeRule,
     /// What is asked before the app ends with jobs undone, if some action ends it.
@@ -785,6 +787,18 @@ pub struct KdeRefusalsRule {
     pub rule: KdeRule,
 }
 
+/// What people on KDE Plasma are used to, of something that they can set in more than one app (0048 section 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeSettingRoleRule {
+    /// The habit.
+    pub role: StandardSettingRole,
+    /// What it is before anybody sets it. `None`: nothing was found that people here are used to, and the rule says where
+    /// it was looked for. What the app declares holds then.
+    pub default: Option<ParamConstant>,
+    /// Why.
+    pub rule: KdeRule,
+}
+
 /// The message box before the app ends with jobs undone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeQuitWithJobsRule {
@@ -821,7 +835,7 @@ impl KdeIdiomRules {
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
-            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, queued: _, making_folders: _, job_endings, refusals, setting_default_as_declared, quit_with_jobs, quit_from_outside, automation,
+            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, queued: _, making_folders: _, job_endings, refusals, setting_roles, setting_default_as_declared, quit_with_jobs, quit_from_outside, automation,
         } = self;
 
         let mut every = vec![
@@ -847,6 +861,7 @@ impl KdeIdiomRules {
         every.extend(columns.iter().map(|row| row.rule));
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));
+        every.extend(setting_roles.iter().map(|row| row.rule));
 
         // Several rows of one table may be one rule: every icon is.
         let mut distinct: Vec<KdeRule> = Vec::new();
