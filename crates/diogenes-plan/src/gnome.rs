@@ -687,7 +687,8 @@ pub struct GnomeFactRowPlan {
 ///
 /// As in Files' list view, the user can resize its columns, and it has neither
 /// row nor column separators. Until the user sorts, it is in the declared
-/// `default_sort`. It has the keyboard focus when it comes to be shown, so that
+/// `default_sort`. Where its columns do not fit it scrolls sideways, and an edge beyond which there is more has libadwaita's shadow
+/// (`.undershoot-start`, `.undershoot-end`; 0043). It has the keyboard focus when it comes to be shown, so that
 /// the arrow keys work at once; so has the button of a page that is shown in its
 /// place (0020 item 5).
 #[derive(Debug, Clone, PartialEq, Eq)]

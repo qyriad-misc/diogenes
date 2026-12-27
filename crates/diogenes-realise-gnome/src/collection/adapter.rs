@@ -161,7 +161,9 @@ impl GnomeCollectionAdapter {
         }
 
         // The list has the keyboard, and never what scrolls it: there no key does anything. GTK would give it that after a menu.
-        let widget = gtk::ScrolledWindow::builder().child(&state.view).hexpand(true).vexpand(true).focusable(false).build();
+        // The shadow is at an edge beyond which there is more, and nowhere else.
+        let more_to_the_side = ["undershoot-start", "undershoot-end"];
+        let widget = gtk::ScrolledWindow::builder().child(&state.view).hexpand(true).vexpand(true).focusable(false).css_classes(more_to_the_side).build();
         Self { state, widget, columns, _desktop: desktop }
     }
 

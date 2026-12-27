@@ -210,3 +210,8 @@ Built with roadmap M3.V.
 ### 2026-12-27: by 0055, as built by M3.X
 
 12. **Section 3, the row `Ratio`** has three samples: 999 of 100, 9999 of 10,000 (">99.9%") and 1004 of 1000 ("100.4%"). That a share above 999 % ends in "…" stays. In English the title of the column is wider than any of them.
+
+### 2026-12-27: the cue of amendment 10, by M3.AA
+
+13. **Amendment 10 is tried and built:** the list has both style classes. Looked at with libadwaita 1.10.0, light: at 360 pixels there is a grey line of one pixel at the right edge, with a gradient of three beside it, from under the titles down; scrolled to the end it is at the left edge and gone from the right; at 890 there is none, to the pixel.
+    It does not look wrong over a list. **It is faint** (233 of 255 on white), as libadwaita draws it everywhere, and somebody who does not look for it may miss it. So "Deferred" 3 is answered as far as the platform has an answer, and whether people notice is still to be seen in use. In the high contrast style the line has the colour of the text, by the style sheet; not looked at.

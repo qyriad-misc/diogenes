@@ -377,6 +377,8 @@ fn a_narrow_window_takes_from_the_name_down_to_sixteen_characters_and_then_scrol
     let sixteen = metrics.approximate_char_width().max(metrics.approximate_digit_width()) * 16 / gtk::pango::SCALE;
     assert!((sixteen..sixteen + 4).contains(&narrow[0]), "{} pixels for sixteen characters, which take {sixteen}", narrow[0]);
     assert!(how_much_does_not_fit(&stage) > 0.0, "what does not fit is there to be scrolled to");
+    // libadwaita draws nothing at an edge beyond which there is nothing.
+    assert!(["undershoot-start", "undershoot-end"].iter().all(|edge| stage.adapter.widget().has_css_class(edge)), "and the edge says so");
 }
 
 #[gtk::test]

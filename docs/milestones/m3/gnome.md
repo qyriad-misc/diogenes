@@ -267,6 +267,20 @@ That no column moves at 360, 460 and 890 pixels, when a doubt comes and when a d
 
 **Not checked:** a screen reader. One that reads only the heading and the buttons says "Not Enough Space, Extract Anyway" (0051, "What the losing side got right").
 
+## What the second reading had mended (M3.AA; 0053 "Now", motion 46, 0045 and 0043)
+
+2026-12-27, GTK 4.24.1, libadwaita 1.10.0, a debug build. What changed in a run that is above already is told there: "The end of a job" (a quit over the small window, "Open Folder", leftovers) and "Settings" (360 wide, the settings folder closed, the banner). What is left:
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| 24 files at 360 wide | by hand | the date is cut as before, and at that edge there is a grey line with a short gradient. It is faint | `date-cut-360.png` |
+| the same, scrolled to the end | by hand | the line is at the left edge, and gone from the right | `date-cut-360-scrolled.png` |
+| 890 wide | by hand | no line anywhere | `date-whole-890.png` |
+
+**Seen and not mended:** at 360 the popover of the jobs cuts off the last ten pixels of a leftover whose path takes five lines, and scrolls to them; the button in them can be pressed (GTK measures a popover before it is made narrower).
+
+**Not checked:** a real GNOME session; a Flatpak, where the settings are in a file and their folder can be closed; the high contrast style and the dark one.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `cargo xtask verify gnome` ran whole on 2026-12-27: 162 pass, none differs, none is unchecked.
