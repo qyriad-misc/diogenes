@@ -15,6 +15,7 @@ Nothing has to happen first. A motion leaves this list when its decision is writ
 | Motion | Question | Raised by |
 |---|---|---|
 | [55](55-what-a-search-shows-on-gnome.md) | What a search on GNOME shows and covers, and what extracting a folder that a search shows does on every platform | the review at the end of M3 |
+| [56](56-a-failed-job-in-the-window-in-front.md) | How a job that failed is told on GNOME, when somebody is looking | the review at the end of M3 |
 
 ## Held motions
 

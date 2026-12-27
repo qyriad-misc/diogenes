@@ -1560,3 +1560,15 @@ As of 2026-12-27; Files 51.2, Archive Manager 44.8, the guidelines as published.
 - So in neither is there a folder that holds only what was found.
 
 To falsify: a folder with `docs/a.txt` and `docs/deep/b.txt`, and a ZIP of it; type "b.txt" in each app, then "docs"; then go into `docs` and type the name of a file above it.
+
+## 21. How Files and Archive Manager say that an operation failed
+
+As of 2026-12-27; Files 51.2, Archive Manager 44.8, libadwaita 1.10.0. For motion 56. **All read, nothing run.**
+
+- **Both put a dialog over the window.** Files: `extract_job_on_error` and the errors of copying go through `show_skip_dialog` to an `AdwAlertDialog` with the reason as its body, and with "Cancel" alone if there is one thing only ([nautilus-file-operations.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-file-operations.c#L7742)).
+  Archive Manager: `_handle_archive_operation_error` ([fr-window.c](https://gitlab.gnome.org/GNOME/file-roller/-/blob/44.8/src/fr-window.c#L2676)), "An error occurred while extracting files.", with details.
+- **Files' dialog of a long operation does not take a press at once** (`delay_interactivity` in `run_dialog`): it may come while somebody types.
+- **Files marks its button for operations** when one that was not quick has ended and the popover is closed (`add_operations_button_attention_style`, [nautilus-progress-indicator.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-progress-indicator.c#L196)).
+- **A toast lasts five seconds** by default, and until it is dismissed with `timeout` 0; `ADW_TOAST_PRIORITY_HIGH` shows it at once, before others ([adw-toast.c](https://gitlab.gnome.org/GNOME/libadwaita/-/blob/1.10.0/src/adw-toast.c)). Files uses the high priority for all of its own.
+
+To falsify: in each app, open a folder or an archive, take away the right to write in the destination, extract, and look.
