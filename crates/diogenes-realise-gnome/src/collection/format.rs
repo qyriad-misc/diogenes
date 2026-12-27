@@ -14,18 +14,22 @@
 //!   shown. File Roller too writes the date out.
 //! - **A kind** is the description of its content type, which is translated and
 //!   which File Roller shows.
-//! - **A count** is grouped as the locale does. **A ratio** is a whole percentage. **A
-//!   flag** is "Yes" or nothing to see. No first-party list with one was found.
+//! - **A ratio** is a percentage that never reads as 0 % or 100 % unless it is exactly
+//!   that: "33%", "0.5%", "<0.1%". What it reads as is `ShareReading`'s to say (0055);
+//!   here it is only written.
+//! - **A count** is grouped as the locale does. **A flag** is "Yes" or nothing to see. No first-party list with one was found.
 //! - **Nothing known** is an empty cell.
 //!
 //! The words "Yes" and "Special File" are English until there is a design
 //! for translation (0012 Deferred 2).
 
 use diogenes_store::job::JobTimestamp;
-use diogenes_store::{CellKind, CellValue, legible_text};
+use diogenes_store::{CellKind, CellValue, ShareReading, legible_text};
 use diogenes_ui_model::CellValueType;
 use gtk::prelude::*;
 use gtk::{gio, glib};
+
+use crate::wording::fill;
 
 /// Whether the time is written "14:30" or "02:30 PM".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -88,12 +92,8 @@ impl GnomeCellFormat {
                 None => "Special File".to_owned(),
             },
             CellValue::Count(count) => grouped(count),
-            CellValue::Ratio { whole: 0, .. } | CellValue::Flag(false) | CellValue::Absent => String::new(),
-            // Rounded to the nearest; in u128 because an archive may say anything.
-            CellValue::Ratio { part, whole } => {
-                let (part, whole) = (u128::from(part), u128::from(whole));
-                format!("{}%", (part * 100 + whole / 2) / whole)
-            }
+            CellValue::Ratio { part, whole } => ShareReading::of(part, whole).map(share).unwrap_or_default(),
+            CellValue::Flag(false) | CellValue::Absent => String::new(),
             CellValue::Flag(true) => "Yes".to_owned(),
         }
     }
@@ -115,7 +115,10 @@ impl GnomeCellFormat {
                 instants.filter_map(Result::ok).map(|instant| CellValue::Timestamp(JobTimestamp { seconds: instant.to_unix(), nanos: 0 })).collect()
             }
             // An archive may claim any ratio. One above this ends in "…".
-            CellValueType::Ratio => vec![CellValue::Ratio { part: 999, whole: 100 }],
+            CellValueType::Ratio => {
+                let shares = [(999, 100), (9999, 10_000), (1004, 1000)];
+                shares.into_iter().map(|(part, whole)| CellValue::Ratio { part, whole }).collect()
+            }
             CellValueType::Flag => vec![CellValue::Flag(true)],
             CellValueType::Text | CellValueType::Kind | CellValueType::Count => return None,
         };
@@ -162,6 +165,21 @@ fn grouped(count: u64) -> String {
     text.into()
 }
 
+/// How a percentage is written, in English. Whether there is a space before the sign, and which sign it is, belongs to the language,
+/// and GLib has nothing for it. It waits for the catalogue (0002 Deferred 3), in which a translator changes it.
+const PERCENT_PATTERN: &str = "{number}%";
+
+/// The number in the locale's digits, with its decimal mark and its groups, and with exactly the decimals that it is to have.
+fn share(reading: ShareReading) -> String {
+    let (sign, percent) = reading.sign_and_percent();
+    let (number, decimals) = percent.number_and_decimals();
+    // SAFETY: the format takes an `int` and a `double`; the result is a new NUL-terminated string that `from_glib_full` frees.
+    let number: glib::GString = unsafe {
+        glib::translate::from_glib_full(glib::ffi::g_strdup_printf(c"%'.*f".as_ptr(), std::ffi::c_int::from(decimals), number))
+    };
+    format!("{sign}{}", fill(PERCENT_PATTERN, &[("number", &number)]))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,7 +197,14 @@ mod tests {
             (CellValue::Count(1234), "1234"),
             (CellValue::Ratio { part: 1, whole: 3 }, "33%"),
             (CellValue::Ratio { part: 2, whole: 3 }, "67%"),
-            (CellValue::Ratio { part: u64::MAX, whole: 1 }, "1844674407370955161500%"),
+            (CellValue::Ratio { part: u64::MAX, whole: 1 }, "1844674407370955161600%"),
+            (CellValue::Ratio { part: 0, whole: 3 }, "0%"),
+            (CellValue::Ratio { part: 3, whole: 3 }, "100%"),
+            (CellValue::Ratio { part: 13, whole: 2880 }, "0.5%"),
+            (CellValue::Ratio { part: 4, whole: 10_000 }, "<0.1%"),
+            (CellValue::Ratio { part: 9996, whole: 10_000 }, ">99.9%"),
+            (CellValue::Ratio { part: 1_000_012, whole: 1_000_000 }, ">100%"),
+            (CellValue::Ratio { part: 1004, whole: 1000 }, "100.4%"),
             (CellValue::Ratio { part: 5, whole: 0 }, ""),
             (CellValue::Flag(true), "Yes"),
             (CellValue::Flag(false), ""),
@@ -222,7 +247,7 @@ mod tests {
         for value in [CellValueType::Text, CellValueType::Kind, CellValueType::Count] {
             assert_eq!(FORMAT.widest_samples(value), None, "{value:?}");
         }
-        assert_eq!(longest(CellValueType::Ratio).as_deref(), Some("999%"));
+        assert_eq!(FORMAT.widest_samples(CellValueType::Ratio).unwrap(), ["999%", ">99.9%", "100.4%"]);
         assert_eq!(longest(CellValueType::Flag).as_deref(), Some("Yes"));
         // Wider than "999.9 MB", which one would think of first.
         let sizes = FORMAT.widest_samples(CellValueType::ByteCount).unwrap();

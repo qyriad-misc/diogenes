@@ -113,4 +113,4 @@ pub use setting::{
 };
 pub use state::{AppState, StoreInstanceNonce, StoreState, update};
 pub use store::{ChangeSink, Store, StoreHandle, StorePlatformRequest, StoreTuning, StoreTurn};
-pub use value::{CellKind, CellValue, PhraseArguments, StoredCellKind, StoredCellValue};
+pub use value::{CellKind, CellValue, PhraseArguments, SharePercent, ShareReading, StoredCellKind, StoredCellValue};

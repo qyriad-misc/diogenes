@@ -11,7 +11,9 @@
 //!   locale writes them short. Dolphin's default is relative ("3 days ago") and is
 //!   not used, as Ark does not: what an archive says is a fixed fact, and such a cell
 //!   would go stale while shown.
-//! - **A ratio** is a whole percentage and a space before the sign: "33 %".
+//! - **A ratio** is a percentage that never reads as 0 % or 100 % unless it is exactly that: "33%",
+//!   "0.5%", "<0.1%". What it reads as is `ShareReading`'s to say (0055); here it is only written.
+//!   Ark is not followed in it: it cuts off, and puts a space before the sign in every language.
 //! - **A kind** is the MIME database's description of it, as in Dolphin's Type column.
 //! - **A count** is grouped as the locale does.
 //! - **A flag** is a check mark or nothing. No list of KDE's with one was found.
@@ -19,7 +21,7 @@
 //!   an archive's reader does not say which it is.
 
 use diogenes_kde_toolkit::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType, KdeUiThread};
-use diogenes_store::{CellKind, CellValue, legible_text};
+use diogenes_store::{CellKind, CellValue, ShareReading, legible_text};
 
 /// As the Icon Naming Specification has it.
 const LINK_EMBLEM: &str = "emblem-symbolic-link";
@@ -46,14 +48,16 @@ impl KdeCellFormat {
             CellValue::Timestamp(instant) => self.locale.short_date_time(instant.seconds).unwrap_or_else(|| format!("@{}", instant.seconds)),
             CellValue::Kind(kind) => self.type_of(kind).map(|kind| kind.comment).unwrap_or_default(),
             CellValue::Count(count) => self.locale.count(count),
-            CellValue::Ratio { whole: 0, .. } | CellValue::Flag(false) | CellValue::Absent => String::new(),
-            // Rounded to the nearest; in u128 because an archive may say anything.
-            CellValue::Ratio { part, whole } => {
-                let (part, whole) = (u128::from(part), u128::from(whole));
-                format!("{} %", (part * 100 + whole / 2) / whole)
-            }
+            CellValue::Ratio { part, whole } => ShareReading::of(part, whole).map(|reading| self.share(reading)).unwrap_or_default(),
+            CellValue::Flag(false) | CellValue::Absent => String::new(),
             CellValue::Flag(true) => "✓".to_owned(),
         }
+    }
+
+    fn share(&self, reading: ShareReading) -> String {
+        let (sign, percent) = reading.sign_and_percent();
+        let (number, decimals) = percent.number_and_decimals();
+        format!("{sign}{}", self.locale.percentage(number, decimals))
     }
 
     /// The icon theme's names for the picture of this, the better first.

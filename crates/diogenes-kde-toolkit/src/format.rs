@@ -58,6 +58,23 @@ impl KdeLocaleFormat {
         let text = unsafe { KdeReturnedString::from_raw(sys::QLocale_ToString2(self.locale.as_ptr(), count)) };
         text.as_str().into_owned()
     }
+
+    /// `QLocale::toString(number, 'f', decimals)` and `QLocale::percent()`: 99.6 with one decimal is "99.6%". The digits, the
+    /// decimal mark, the groups and the sign are the locale's.
+    pub fn percentage(&self, number: f64, decimals: u8) -> String {
+        /// How the two stand together, in English. Whether there is a space between them belongs to the language, and Qt has nothing for
+        /// it. It waits for the catalogue (0002 Deferred 3), in which a translator puts it in.
+        const PERCENT_PATTERN: &str = "{number}%";
+        // SAFETY: alive for both; each returns a string for us to free.
+        let (number, sign) = unsafe {
+            (
+                KdeReturnedString::from_raw(sys::QLocale_ToString32(self.locale.as_ptr(), number, b'f' as std::ffi::c_char, c_int::from(decimals))),
+                KdeReturnedString::from_raw(sys::QLocale_Percent(self.locale.as_ptr())),
+            )
+        };
+        // The sign first: no number has one in it, and the pattern has only one.
+        PERCENT_PATTERN.replace('%', &sign.as_str()).replace("{number}", &number.as_str())
+    }
 }
 
 /// `QMimeDatabase`: what sort of file something is.

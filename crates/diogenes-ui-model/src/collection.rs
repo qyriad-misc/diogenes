@@ -122,6 +122,13 @@ pub enum CellValueType {
     /// whole is possible, since compressing can enlarge. Which quantity is
     /// divided by which is for the title or label to make plain: archivers
     /// disagree about "ratio".
+    ///
+    /// It never reads as 0 % or 100 % unless it is exactly that. It is a whole
+    /// percentage, rounded to the nearest. Where that would be 0 or 100 and is not
+    /// exact, it has one decimal: "0.5%", "99.6%", "100.4%". Where the decimal
+    /// would not help either, it says on which side it lies: "<0.1%", ">99.9%",
+    /// ">100%". `ShareReading::of` in `diogenes-store` decides this; nobody else
+    /// rounds (0055).
     Ratio,
     /// Yes or no, in the platform's own words or as the mark it uses for them.
     /// Also what an [`Observable<bool>`](crate::Observable) is declared as.

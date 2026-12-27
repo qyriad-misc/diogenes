@@ -30,7 +30,8 @@ pub enum CellValue<'snapshot> {
     Kind(CellKind<'snapshot>),
     /// How many, as a whole number.
     Count(u64),
-    /// `part` out of `whole`, to be shown as a percentage. May exceed the whole.
+    /// `part` out of `whole`, to be shown as a percentage: what
+    /// [`ShareReading::of`] makes of it. May exceed the whole.
     Ratio {
         /// The quantity measured.
         part: u64,
@@ -186,6 +187,74 @@ impl PartialEq for StoredCellValue {
 }
 
 impl Eq for StoredCellValue {}
+
+/// A percentage as it is to be written. How many decimals it has is part of what it says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SharePercent {
+    /// No decimal: 33 is "33%".
+    Whole(u128),
+    /// One decimal, always written: 996 is "99.6%".
+    Tenths(u128),
+}
+
+/// What a [`CellValue::Ratio`] reads as. It never reads as 0 % or 100 % unless it is exactly that
+/// (0055).
+///
+/// A realiser writes the number with exactly its decimals, as a percentage in the user's locale, with
+/// "<" or ">" directly before the whole of it. It does no arithmetic of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShareReading {
+    /// This, rounded to the nearest if need be: "33%", "0.5%".
+    Is(SharePercent),
+    /// Something, but less than this: "<0.1%".
+    Below(SharePercent),
+    /// More than this, by less than can be written: ">99.9%", ">100%".
+    Above(SharePercent),
+}
+
+impl ShareReading {
+    /// `None`: there is no whole to be a part of, so nothing is known (0015 D4.2).
+    pub fn of(part: u64, whole: u64) -> Option<Self> {
+        // An archive may say anything, and a hundred times that does not fit into a `u64`.
+        let (part, whole) = (u128::from(part), u128::from(whole));
+        if whole == 0 {
+            return None;
+        }
+        let nearest = |steps: u128| (part * steps + whole / 2) / whole;
+
+        let percent = nearest(100);
+        let is_exact = part * 100 == percent * whole;
+        if is_exact || !matches!(percent, 0 | 100) {
+            return Some(Self::Is(SharePercent::Whole(percent)));
+        }
+        Some(match nearest(1000) {
+            0 => Self::Below(SharePercent::Tenths(1)),
+            1000 if part < whole => Self::Above(SharePercent::Tenths(999)),
+            1000 => Self::Above(SharePercent::Whole(100)),
+            tenths => Self::Is(SharePercent::Tenths(tenths)),
+        })
+    }
+
+    /// The number to write, and what stands directly before it: "<", ">" or nothing.
+    pub const fn sign_and_percent(self) -> (&'static str, SharePercent) {
+        match self {
+            Self::Is(percent) => ("", percent),
+            Self::Below(percent) => ("<", percent),
+            Self::Above(percent) => (">", percent),
+        }
+    }
+}
+
+impl SharePercent {
+    /// For a formatter: 99.6, and the 1 decimal to write it with. It is rounded already. Above 2^53
+    /// it is the nearest that an `f64` can be.
+    pub fn number_and_decimals(self) -> (f64, u8) {
+        match self {
+            Self::Whole(percent) => (percent as f64, 0),
+            Self::Tenths(tenths) => (tenths as f64 / 10.0, 1),
+        }
+    }
+}
 
 /// The values that fill the `{names}` in a phrase or a message (0002 D8.1;
 /// 0015 D2.5). No ruling fixes this shape.
