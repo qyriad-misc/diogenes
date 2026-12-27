@@ -91,9 +91,9 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     let MacosJobPresentationPlan { one, waiting, ended, row, report, leftover, progress_window, notification: _, because: _ } = &plan.job_presentation;
     labels.extend([one, waiting, &ended.completed, &ended.cancelled, &ended.failed, &progress_window.title]);
     labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer, &row.details, &row.close]);
-    let MacosLeftoverRowPlan { heading, will_try_again, given_up, show_in_finder, because: _ } = leftover;
+    let MacosLeftoverRowPlan { heading, will_try_again, folder_not_there, given_up, show_in_finder, because: _ } = leftover;
     labels.extend([&report.heading, &report.close, heading, show_in_finder]);
-    messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, will_try_again, given_up]);
+    messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, will_try_again, folder_not_there, given_up]);
     messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]));
 
     let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = &plan.job_questions;

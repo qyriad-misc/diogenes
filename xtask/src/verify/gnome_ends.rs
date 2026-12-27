@@ -61,6 +61,14 @@ pub(super) fn compare_ends(checks: &GnomeChecks, staged: &StagedProduct, capture
         report.compared(scenario, "quitting", quit(session, checks));
     });
 
+    let scenario = "job-ends-and-its-folder-goes";
+    let folder = scratch.join(scenario).join(GONE);
+    with_session_on(made(&format!("{scenario}/{GONE}"), &["whole.bin:1"], "archive"), None, checks, staged, captures, settle_seconds, report, scenario, &folder, |session, report| {
+        let ends = Ends { checks, session, folder: &folder };
+        report.compared(scenario, "“Open Folder” for a folder that is gone", ends.folder_is_gone());
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
+
     let scenario = "job-leaves-out-what-it-cannot-read";
     let folder = scratch.join(scenario);
     with_session_on(made(scenario, &["readable.txt", UNREADABLE], "archive-packed-otherwise"), None, checks, staged, captures, settle_seconds, report, scenario, &folder, |session, report| {
@@ -233,6 +241,25 @@ impl Ends<'_> {
         differences.extend(self.no_row("plain-row")?);
         differences.extend(self.wait_for_the_toast_to_go(&says)?);
         Ok(ComparisonOutcome::of(differences, || format!("a toast with “{says}” and “{open}”, and no row (plain.png)")))
+    }
+
+    /// The folder is deleted between the end of the job and the press of the button.
+    fn folder_is_gone(&self) -> Result<ComparisonOutcome, String> {
+        self.have_a_keyboard()?;
+        extract(self.checks, self.session)?;
+        let toast = &self.presentation().toast;
+        let (done, open) = (in_words_of(self.checks, &toast.completed, ARCHIVE), words(&toast.open_folder));
+        let missing = self.missing_from_the_toast(&done, &open, "done")?;
+        if !missing.is_empty() {
+            return Ok(ComparisonOutcome::Differs(missing));
+        }
+        fs::remove_dir_all(self.folder).map_err(|error| error.to_string())?;
+        self.session.press("button", &open)?;
+        let says = render_message(&toast.folder_not_shown, ARCHIVER.messages).replace("{folder}", GONE);
+        let is_told = wait_until(|| windows(self.session, "not-shown").is_ok_and(|shown| is_shown(&shown, &says)));
+        let is_logged = self.session.printed_by_the_app()?.iter().any(|line| line.contains(NOT_SHOWN.holds) && line.contains(GONE));
+        let differences = [(is_told, format!("nothing says “{says}” (not-shown.png)")), (is_logged, "the log does not say why (session.log)".to_owned())];
+        Ok(ComparisonOutcome::of(differences.into_iter().filter(|(is_so, _)| !is_so).map(|(_, says)| says).collect(), || format!("“{says}”, in a toast of the window where it was pressed (not-shown.png)")))
     }
 
     fn notice(&self) -> Result<ComparisonOutcome, String> {
@@ -448,10 +475,19 @@ fn its_question_outlives_the_window(checks: &GnomeChecks, session: &mut AppSessi
     Ok(ComparisonOutcome::of(differences, || "the window went, the question stayed, and with its answer the job was done and the app ended (without-its-window.png)".to_owned()))
 }
 
-const LEFTOVER: &str = "leftover-of-an-earlier-run";
-const LOGGED: SessionNoise = SessionNoise { holds: "may have left unfinished files have been missing for a long time", because: "the log has every finding of the sweep, also the one that the window tells (0033 section 6)" };
+/// The folder in which an archive was extracted and that is not there any more.
+const GONE: &str = "a folder <b>that is gone";
+/// With the reason that GTK gives, which no toast has.
+pub(super) const NOT_SHOWN: SessionNoise = SessionNoise { holds: "could not be shown: ", because: "`job-ends-and-its-folder-goes` asks for a folder that it has deleted, and the log says why it could not be shown (0033 amendment 57)" };
 
-/// The journal of a job whose disk has not been there for half a year is written between two runs of one session.
+const LEFTOVER: &str = "leftover-of-an-earlier-run";
+const LOGGED: [SessionNoise; 2] = [
+    SessionNoise { holds: "may have left unfinished files have been missing for a long time", because: "the log has every finding of the sweep, also the one that the window tells (0033 section 6)" },
+    SessionNoise { holds: "the folder it is in is not there; is its disk connected?", because: "as above, of the job whose disk went yesterday" },
+];
+
+/// The journals of two jobs are written between two runs of one session. The disk of one has not been there for half a year, and that of the other
+/// is away since yesterday.
 fn compare_leftover(checks: &GnomeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
     let request = |captures: PathBuf| SessionRequest { staged, desktop: checks.desktop(), scenario: LEFTOVER, arguments: Vec::new(), captures, settle_seconds, worker: None, instead: None };
     let state = match AppSession::start(&request(captures.join(LEFTOVER).join("before"))) {
@@ -462,39 +498,51 @@ fn compare_leftover(checks: &GnomeChecks, staged: &StagedProduct, captures: &Pat
         }
         Err(failure) => return report.compared(LEFTOVER, "everything", Err(failure.to_string())),
     };
-    let missing = "/nowhere/a disk in a drawer/.diogenes-staging-00000000000000000000000000000001";
+    let missing = [1, 2].map(|job| format!("/nowhere/a disk in a drawer/.diogenes-staging-{job:032x}"));
     let written = || -> std::io::Result<()> {
         let journals = state.join("diogenes/jobs");
         fs::create_dir_all(&journals)?;
-        let journal = journals.join(format!("{:032x}.journal", 1));
-        fs::write(&journal, format!(r#"{{"job":"{:032x}","places":[{{"os":{{"Unix":{:?}}}}}]}}"#, 1, missing.as_bytes()))?;
-        File::options().write(true).open(&journal)?.set_modified(SystemTime::now() - Duration::from_secs(180 * 24 * 60 * 60))
+        for (job, days) in [(1, 180), (2, 1)] {
+            let journal = journals.join(format!("{job:032x}.journal"));
+            fs::write(&journal, format!(r#"{{"job":"{job:032x}","places":[{{"os":{{"Unix":{:?}}}}}]}}"#, missing[job - 1].as_bytes()))?;
+            File::options().write(true).open(&journal)?.set_modified(SystemTime::now() - Duration::from_secs(days * 24 * 60 * 60))?;
+        }
+        Ok(())
     };
     if let Err(error) = written() {
         return report.compared(LEFTOVER, "everything", Err(format!("no journal could be written: {error}")));
     }
     match AppSession::start(&request(captures.join(LEFTOVER))) {
         Ok(mut session) => {
-            report.compared(LEFTOVER, "what the first window says of it", tells_of_the_leftover(checks, &session, missing));
+            report.compared(LEFTOVER, "what the first window says of it", tells_of_the_leftovers(checks, &session, &missing));
             report.compared(LEFTOVER, "quitting", quit(&mut session, checks));
-            report.compared(LEFTOVER, "what the app printed", compare_printed(&session, &[checks.session_noise(), &[LOGGED]].concat()));
+            report.compared(LEFTOVER, "what the app printed", compare_printed(&session, &[checks.session_noise(), &LOGGED].concat()));
             session.stop();
         }
         Err(failure) => report.compared(LEFTOVER, "everything", Err(failure.to_string())),
     }
 }
 
-fn tells_of_the_leftover(checks: &GnomeChecks, session: &AppSession, place: &str) -> Result<ComparisonOutcome, String> {
+fn tells_of_the_leftovers(checks: &GnomeChecks, session: &AppSession, [given_up, away]: &[String; 2]) -> Result<ComparisonOutcome, String> {
     let plan = &checks.plan().job_presentation.leftover;
-    let (heading, close) = (words(&plan.heading), words(&checks.plan().job_presentation.row.close));
+    let (heading, close, open) = (words(&plan.heading), words(&checks.plan().job_presentation.row.close), words(&plan.open_folder));
     // As the dump writes a break.
-    let text = format!("{place}⏎{}", render_message(&plan.given_up, ARCHIVER.messages));
+    let text = |place: &str, becomes| format!("{place}⏎{}", render_message(becomes, ARCHIVER.messages));
+    let texts = [text(given_up, &plan.given_up), text(away, &plan.folder_not_there)];
     let shown = show_jobs(checks, session, "leftover")?;
-    let mut differences: Vec<String> = [&heading, &text, &words(&plan.open_folder)].into_iter().filter(|text| !is_shown(&shown, text)).map(|text| format!("no row says “{text}” (leftover.png)")).collect();
-    ask_helper(session, &["press-showing", "button", &heading, &close])?;
-    std::thread::sleep(Duration::from_millis(700));
-    if is_shown(&windows(session, "leftover-closed")?, &heading) {
-        differences.push("its row was closed, and is still there (leftover-closed.png)".to_owned());
+    let mut differences: Vec<String> = [&heading, &texts[0], &texts[1]].into_iter().filter(|text| !is_shown(&shown, text)).map(|text| format!("no row says “{text}” (leftover.png)")).collect();
+    // Of neither is there a folder to show.
+    if is_shown(&shown, &open) {
+        differences.push(format!("the folders are not there, and “{open}” is offered (leftover.png)"));
     }
-    Ok(ComparisonOutcome::of(differences, || format!("“{heading}”, with the place and what a person can do; closed, it is gone (leftover.png)")))
+    for left in [1, 0] {
+        ask_helper(session, &["press-showing", "button", &heading, &close])?;
+        std::thread::sleep(Duration::from_millis(700));
+        let shown = windows(session, &format!("leftover-closed-{left}-left"))?;
+        let still_there = texts.iter().filter(|text| is_shown(&shown, text)).count();
+        if still_there != left {
+            differences.push(format!("one row was closed and {left} should be left; there are {still_there} (leftover-closed-{left}-left.png)"));
+        }
+    }
+    Ok(ComparisonOutcome::of(differences, || format!("“{heading}” twice, each with the place and what becomes of it, and neither offers a folder that is not there; closed, they are gone (leftover.png)")))
 }

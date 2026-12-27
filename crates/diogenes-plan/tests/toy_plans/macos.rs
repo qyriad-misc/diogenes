@@ -661,6 +661,7 @@
             leftover: MacosLeftoverRowPlan {
                 heading: words("Unfinished Files Left Behind"),
                 will_try_again: platform_says("The app will try again when it next starts."),
+                folder_not_there: platform_says("Look for the disk that these folders are on."),
                 given_up: platform_says("If these folders come back, remove what is in them yourself."),
                 show_in_finder: words("Show in Finder"),
                 because: rule("macos.job.leftovers-among-the-jobs", REMARKS),

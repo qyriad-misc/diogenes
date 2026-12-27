@@ -71,7 +71,7 @@ impl<'a> Said<'a> {
         let KdeJobEndingsPlan { line, message, report, leftover, .. } = &plan.job_endings;
         self.messages.extend(sentences_of(&plan.job_endings).into_iter().flat_map(|(_, one, many)| [one, many]));
         self.labels.extend([line, &message.details, &leftover.heading, &leftover.open_folder]);
-        self.messages.extend([&report.text, &report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.given_up]);
+        self.messages.extend([&report.text, &report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.folder_not_there, &leftover.given_up]);
         self.messages.push(&plan.row_in_doubt.description);
         self.message_box(&go_ahead.message_box);
         self.labels.push(&go_ahead.about);

@@ -427,6 +427,7 @@ const NOISE_OF_EITHER: &[SessionNoise] = &[
         holds: NOT_ALL_AS_ASKED,
         because: "the log has every end that needs attention, for nobody may ever read what a window has of it (0053 section 1). Runs that leave nothing out look at what is in the folder",
     },
+    gnome_ends::NOT_SHOWN,
     SessionNoise {
         holds: "`update` took ",
         because: "the store tells of each update over its budget, and one run of a debug build is no measurement. The scale tests are what holds the budget",

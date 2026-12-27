@@ -489,6 +489,7 @@ impl GnomeIdiomRules {
             toast: GnomeNodeRule { rule: JOB_TOAST, node: GnomeJobToastPlan {
                 completed: PlanLabel::platform("{activity} “{archive}” has finished"),
                 open_folder: PlanLabel::platform("Open Folder"),
+                folder_not_shown: one_sentence("Could not open “{folder}”. It may have been moved, or its disk disconnected."),
                 because: JOB_TOAST.because(),
             } },
             report: GnomeNodeRule { rule: JOB_REPORT, node: GnomeJobReportPlan {
@@ -505,6 +506,7 @@ impl GnomeIdiomRules {
             leftover: GnomeNodeRule { rule: LEFTOVER, node: GnomeLeftoverRowPlan {
                 heading: PlanLabel::platform("Unfinished Files Left Behind"),
                 will_try_again: one_sentence("The app will try again when it next starts."),
+                folder_not_there: sentences("The disk may not be connected. The app will try again when it next starts."),
                 given_up: one_sentence("If these folders come back, remove what is in them yourself."),
                 open_folder: PlanLabel::platform("Open Folder"),
                 because: LEFTOVER.because(),

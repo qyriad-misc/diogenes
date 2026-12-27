@@ -1207,9 +1207,12 @@ pub struct WindowsLeftoverRowPlan {
     pub heading: PlanLabel,
     /// `WillTryAgain`.
     pub will_try_again: PlanMessage,
+    /// `FolderNotThere`: the folders that they are in were not there when the app looked.
+    pub folder_not_there: PlanMessage,
     /// `GivenUp`.
     pub given_up: PlanMessage,
-    /// The button that shows the first of the places in File Explorer: `SHOpenFolderAndSelectItems`.
+    /// The button that shows the first of the places in its folder in File Explorer: `SHOpenFolderAndSelectItems`. If there is no
+    /// `StoreLeftover::folder_to_show`, there is no button.
     pub show_in_folder: PlanLabel,
     /// Why so.
     pub because: Because,

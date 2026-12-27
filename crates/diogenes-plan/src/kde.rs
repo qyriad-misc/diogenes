@@ -1874,9 +1874,12 @@ pub struct KdeLeftoverMessagePlan {
     pub heading: PlanLabel,
     /// `WillTryAgain`.
     pub will_try_again: PlanMessage,
+    /// `FolderNotThere`: the folders that they are in were not there when the app looked.
+    pub folder_not_there: PlanMessage,
     /// `GivenUp`.
     pub given_up: PlanMessage,
-    /// The button that shows the folder with the first of the places in the file manager.
+    /// The button that shows `StoreLeftover::folder_to_show` in the file manager: the folder around the first of the places, and never that
+    /// itself, which may be a file. If the store has no such folder there is no button.
     pub open_folder: PlanLabel,
     /// That one's icon.
     pub open_folder_icon: KdeIconName,

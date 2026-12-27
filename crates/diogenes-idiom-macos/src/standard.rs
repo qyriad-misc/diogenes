@@ -430,6 +430,7 @@ impl MacosIdiomRules {
             leftover: MacosNodeRule { rule: LEFTOVER, node: MacosLeftoverRowPlan {
                 heading: PlanLabel::platform("Unfinished Files Left Behind"),
                 will_try_again: tells("The app will try again when it next starts."),
+                folder_not_there: tells("The disk may not be connected. The app will try again when it next starts."),
                 given_up: tells("If these folders come back, remove what is in them yourself."),
                 // The words of Safari's list of downloads and of Finder's own searches, as remembered.
                 show_in_finder: PlanLabel::platform("Show in Finder"),

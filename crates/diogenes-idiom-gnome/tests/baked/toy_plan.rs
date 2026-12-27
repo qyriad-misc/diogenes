@@ -2160,6 +2160,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 ellipsis: false,
                 access_key: None,
             },
+            folder_not_shown: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "“{folder}” could not be opened.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("gnome.job.toast-when-it-ends"),
                 cites: "https://developer.gnome.org/hig/patterns/feedback/toasts.html",
@@ -2219,6 +2227,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
                         "The app will try again when it next starts.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            folder_not_there: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Look for the disk that these folders are on.",
                     ),
                 },
                 shows_final_full_stop: true,

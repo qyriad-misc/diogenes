@@ -2089,6 +2089,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 ellipsis: false,
                 access_key: None,
             },
+            folder_not_shown: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "Could not open “{folder}”. It may have been moved, or its disk disconnected.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.toast-when-it-ends"),
                 cites: "https://developer.gnome.org/hig/patterns/feedback/toasts.html; as in Files, whose button is \"Open Folder\" (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-window.c, `nautilus_window_show_operation_notification`), as read on 2026-12-27; docs/decisions/0033-finished-with-remarks.md section 5",
@@ -2147,6 +2155,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     text: Cow::Borrowed("The app will try again when it next starts."),
                 },
                 shows_final_full_stop: false,
+            },
+            folder_not_there: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "The disk may not be connected. The app will try again when it next starts.",
+                    ),
+                },
+                shows_final_full_stop: true,
             },
             given_up: PlanMessage {
                 text: PlanMessageText::Platform {

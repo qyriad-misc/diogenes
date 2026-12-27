@@ -2004,6 +2004,14 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 },
                 shows_final_full_stop: true,
             },
+            folder_not_there: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Look for the disk that these folders are on.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             given_up: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(

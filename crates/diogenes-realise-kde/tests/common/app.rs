@@ -238,6 +238,7 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
                 message_type: KdeMessageType::Information,
                 heading: PlanLabel::platform("Left behind"),
                 will_try_again: says("Tried again."),
+                folder_not_there: says("No disk."),
                 given_up: says("Given up."),
                 open_folder: PlanLabel::platform("Open Folder"),
                 open_folder_icon: KdeIconName(Cow::Borrowed("")),

@@ -2429,6 +2429,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 },
                 shows_final_full_stop: true,
             },
+            folder_not_there: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Look for the disk that these folders are on.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             given_up: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Remove them yourself."),

@@ -131,6 +131,7 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeJobEndingWords.failed", LABEL, BY_THE_END),
     shown("GnomeJobToastPlan.completed", LABEL, BY_THE_END),
     shown("GnomeJobToastPlan.open_folder", BUTTON, BY_THE_END),
+    shown("GnomeJobToastPlan.folder_not_shown", LABEL, Presence::When("a folder could not be shown, which GTK says after somebody has asked for it (GnomeJobToastPlan)", |_| false)),
     shown("GnomeJobReportPlan.title", LABEL, Presence::Always),
     shown("GnomeJobReportPlan.subtitle", LABEL, Presence::Always),
     shown("GnomeJobReportPlan.now_called", LABEL, BY_THE_END),
@@ -138,6 +139,7 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeJobReportPlan.not_named_many", LABEL, BY_THE_END),
     shown("GnomeLeftoverRowPlan.heading", LABEL, BY_THE_END),
     shown("GnomeLeftoverRowPlan.will_try_again", LABEL, BY_THE_END),
+    shown("GnomeLeftoverRowPlan.folder_not_there", LABEL, BY_THE_END),
     shown("GnomeLeftoverRowPlan.given_up", LABEL, BY_THE_END),
     shown("GnomeLeftoverRowPlan.open_folder", BUTTON, BY_THE_END),
     // Shown by the shell. `gnome_jobs` compares what it is sent.

@@ -1321,6 +1321,9 @@ pub struct GnomeJobToastPlan {
     pub completed: PlanLabel,
     /// The button that shows the destination in the file manager: `gtk_file_launcher_launch`.
     pub open_folder: PlanLabel,
+    /// What another toast says if a folder could not be shown, here or by [`GnomeLeftoverRowPlan::open_folder`]: `{folder}` is its
+    /// last name. GTK tells whoever asked and shows nothing itself, and nobody else is there to say it. Why, in the system's words, is in the log.
+    pub folder_not_shown: PlanMessage,
     /// Why so.
     pub because: Because,
 }
@@ -1365,9 +1368,12 @@ pub struct GnomeLeftoverRowPlan {
     pub heading: PlanLabel,
     /// `WillTryAgain`.
     pub will_try_again: PlanMessage,
+    /// `FolderNotThere`: the folders that they are in were not there when the app looked.
+    pub folder_not_there: PlanMessage,
     /// `GivenUp`.
     pub given_up: PlanMessage,
-    /// The button that shows the folder with the first of the places in the file manager.
+    /// The button that shows `StoreLeftover::folder_to_show` in the file manager: the folder around the first of the places, and never that
+    /// itself, which may be a file. If the store has no such folder there is no button.
     pub open_folder: PlanLabel,
     /// Why so.
     pub because: Because,

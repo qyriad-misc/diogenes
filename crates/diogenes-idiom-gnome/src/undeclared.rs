@@ -114,7 +114,7 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     labels.extend([one, several, waiting, &window.title]);
     labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer, &row.details, &row.close]);
     labels.extend([&toast.completed, &toast.open_folder, &report.title, &report.subtitle, &leftover.heading, &leftover.open_folder]);
-    messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.given_up]);
+    messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.folder_not_there, &leftover.given_up, &toast.folder_not_shown]);
     labels.extend([&notification.waiting_line, &notification.button, &ended.completed, &ended.cancelled, &ended.failed]);
     messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]));
 

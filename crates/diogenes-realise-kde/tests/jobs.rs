@@ -79,6 +79,7 @@ mod linux {
         ("a job that failed says so, and of which archive", a_job_that_failed_says_so),
         ("what an earlier run left is above the tabs, and goes to another window with its own", leftovers_are_told_once),
         ("a leftover that somebody has put away stays away, and the others stay", a_leftover_is_put_away),
+        ("a leftover on a disk that is away offers no folder", a_leftover_on_a_disk_that_is_away_offers_no_folder),
     ];
 
     /// The app, and the end of the wire where its workers would be.
@@ -770,6 +771,16 @@ mod linux {
         ExitCode::SUCCESS
     }
 
+    fn a_leftover_on_a_disk_that_is_away_offers_no_folder(rig: Rig) -> ExitCode {
+        let place = JobWirePath { os: JobWireOsString::Unix(b"/shore/x".to_vec()), access_grant: None };
+        rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::CouldNotRemove { job: JobId(7), left: vec![JobLeftPlace { place, because: JobLeftBecause::FolderNotThere }] } });
+        open_from_outside(rig.ui, &rig.store, &["/shore/first.zip"]);
+        let [message] = &rig.app.leftovers()[..] else { panic!("one is told") };
+        assert_eq!(message.message_text(rig.ui).unwrap(), "<b>Left behind</b><br/>/shore/x<br/>No disk.");
+        assert_eq!(buttons(&what_is_seen_in(rig.ui, message).unwrap()), [""; 0]);
+        ExitCode::SUCCESS
+    }
+
     fn a_leftover_is_put_away(rig: Rig) -> ExitCode {
         let place = |path: &str| JobLeftPlace { place: JobWirePath { os: JobWireOsString::Unix(path.into()), access_grant: None }, because: JobLeftBecause::NotRemoved("It is occupied.".to_owned()) };
         rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::CouldNotRemove { job: JobId(7), left: vec![place("/shore/a"), place("/shore/b")] } });
@@ -779,9 +790,9 @@ mod linux {
         let of_the_first = "<b>Left behind</b><br/>/shore/a<br/>/shore/b<br/>Tried again.";
         let of_the_second = "<b>Left behind</b><br/>/shore/c<br/>Given up.";
         assert_eq!(told(), [of_the_first, of_the_second]);
-        for message in rig.app.leftovers() {
-            assert_eq!(buttons(&what_is_seen_in(rig.ui, &message).unwrap()), ["Open Folder"]);
-        }
+        // The second is given up because its folder is not there.
+        let offered: Vec<_> = rig.app.leftovers().iter().map(|message| buttons(&what_is_seen_in(rig.ui, message).unwrap())).collect();
+        assert_eq!(offered, [vec!["Open Folder".to_owned()], vec![]]);
 
         rig.app.leftovers()[0].close_message(rig.ui).unwrap();
         rig.settle_for(Duration::from_secs(1));

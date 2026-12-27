@@ -96,9 +96,9 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
     let WindowsJobPresentationPlan { one, several, waiting, ended, row, report, leftover, progress_frame, notification: _, because: _ } = &plan.job_presentation;
     labels.extend([one, several, waiting, &ended.completed, &ended.cancelled, &ended.failed, &progress_frame.caption_of_a_known_total, &progress_frame.close]);
     labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer, &row.details, &row.close]);
-    let WindowsLeftoverRowPlan { heading, will_try_again, given_up, show_in_folder, because: _ } = leftover;
+    let WindowsLeftoverRowPlan { heading, will_try_again, folder_not_there, given_up, show_in_folder, because: _ } = leftover;
     labels.extend([&report.heading, &report.close, heading, show_in_folder]);
-    messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, will_try_again, given_up]);
+    messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, will_try_again, folder_not_there, given_up]);
     messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]));
 
     let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;

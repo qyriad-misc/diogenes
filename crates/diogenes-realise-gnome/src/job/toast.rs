@@ -32,7 +32,8 @@ impl GnomeJobToasts {
             JobEndStanding::Plain | JobEndStanding::AsChosen => {
                 if let Some(folder) = job.destination.clone() {
                     toast.set_button_label(Some(&words.wording.with_mnemonic(&words.plan.job_presentation.toast.open_folder)));
-                    toast.connect_button_clicked(move |_| show_folder(&folder, window.upgrade().as_ref()));
+                    let toasts = overlay.downgrade();
+                    toast.connect_button_clicked(move |_| show_folder(&folder, words, window.upgrade().as_ref(), toasts.upgrade().as_ref()));
                 }
             }
             JobEndStanding::NeedsAttention if view.job_account(id).is_some() => {

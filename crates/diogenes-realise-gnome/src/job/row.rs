@@ -263,7 +263,8 @@ fn leftover_row(leftover: &StoreLeftover, words: GnomeJobWords, store: &StoreHan
     let (plan, row) = (&words.plan.job_presentation.leftover, &words.plan.job_presentation.row);
     let heading = words.wording.plain(&plan.heading);
     let becomes = words.wording.message(match leftover.standing {
-        StoreLeftoverStanding::WillTryAgain | StoreLeftoverStanding::FolderNotThere => &plan.will_try_again,
+        StoreLeftoverStanding::WillTryAgain => &plan.will_try_again,
+        StoreLeftoverStanding::FolderNotThere => &plan.folder_not_there,
         StoreLeftoverStanding::GivenUp => &plan.given_up,
     });
     let places = leftover.places.iter().map(|place| legible_text(&place.os.to_string_lossy()).into_owned());
@@ -273,10 +274,14 @@ fn leftover_row(leftover: &StoreLeftover, words: GnomeJobWords, store: &StoreHan
     line.add_css_class("dim-label");
 
     let open = worded_button(&words.wording.with_mnemonic(&plan.open_folder));
-    match leftover.places.first().cloned() {
+    match leftover.folder_to_show.clone() {
         Some(folder) => {
             open.connect_clicked(move |button| {
-                show_folder(&folder, button.root().and_downcast::<gtk::Window>().as_ref());
+                let window = button.root().and_downcast::<gtk::Window>();
+                // If the folder cannot be shown, the window says so where this would lie over it.
+                let toasts = button.ancestor(adw::ToastOverlay::static_type()).and_downcast::<adw::ToastOverlay>();
+                close_popover_of(button);
+                show_folder(&folder, words, window.as_ref(), toasts.as_ref());
             });
         }
         None => open.set_visible(false),

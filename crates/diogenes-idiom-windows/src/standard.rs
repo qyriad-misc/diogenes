@@ -473,6 +473,7 @@ impl WindowsIdiomRules {
             leftover: WindowsNodeRule { rule: LEFTOVER, node: WindowsLeftoverRowPlan {
                 heading: PlanLabel::platform("Unfinished files left behind"),
                 will_try_again: tells("The app will try again when it next starts."),
+                folder_not_there: tells("The disk may not be connected. The app will try again when it next starts."),
                 given_up: tells("If these folders come back, remove what is in them yourself."),
                 // The words of Edge's list of downloads, as remembered.
                 show_in_folder: PlanLabel::platform("Show in folder"),

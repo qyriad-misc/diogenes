@@ -1632,6 +1632,14 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 },
                 shows_final_full_stop: true,
             },
+            folder_not_there: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "The disk may not be connected. The app will try again when it next starts.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             given_up: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(

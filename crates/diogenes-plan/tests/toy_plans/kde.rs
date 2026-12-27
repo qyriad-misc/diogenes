@@ -630,6 +630,7 @@
                 message_type: KdeMessageType::Information,
                 heading: words("Unfinished files were left behind"),
                 will_try_again: platform_says("The app will try again when it next starts."),
+                folder_not_there: platform_says("Look for the disk that these folders are on."),
                 given_up: platform_says("Remove them yourself."),
                 open_folder: words("Open Folder"),
                 open_folder_icon: KdeIconName(text!("folder-open")),

@@ -693,6 +693,7 @@
             toast: GnomeJobToastPlan {
                 completed: words("{activity} “{archive}” has finished"),
                 open_folder: words("Open Folder"),
+                folder_not_shown: platform_says("“{folder}” could not be opened."),
                 because: rule("gnome.job.toast-when-it-ends", "https://developer.gnome.org/hig/patterns/feedback/toasts.html"),
             },
             report: GnomeJobReportPlan {
@@ -708,6 +709,7 @@
             leftover: GnomeLeftoverRowPlan {
                 heading: words("Unfinished Files Left Behind"),
                 will_try_again: platform_says("The app will try again when it next starts."),
+                folder_not_there: platform_says("Look for the disk that these folders are on."),
                 given_up: platform_says("Remove what is in these folders yourself."),
                 open_folder: words("Open Folder"),
                 because: rule("gnome.job.leftovers-among-the-jobs", "docs/decisions/0033-finished-with-remarks.md section 6"),

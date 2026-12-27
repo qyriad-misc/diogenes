@@ -127,6 +127,7 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeJobReportPlan.not_named_many", &["list item"], BY_THE_END),
     shown("KdeLeftoverMessagePlan.heading", LABEL, BY_THE_END),
     shown("KdeLeftoverMessagePlan.will_try_again", LABEL, BY_THE_END),
+    shown("KdeLeftoverMessagePlan.folder_not_there", LABEL, BY_THE_END),
     shown("KdeLeftoverMessagePlan.given_up", LABEL, BY_THE_END),
     shown("KdeLeftoverMessagePlan.open_folder", BUTTON, BY_THE_END),
     // What was refused.

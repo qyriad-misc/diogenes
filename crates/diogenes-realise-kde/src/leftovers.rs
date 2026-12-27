@@ -44,10 +44,11 @@ impl KdeShell {
 
     fn tell_leftover(&self, ui: KdeUiThread, window: &Rc<KdeSceneWindow>, leftover: &StoreLeftover) -> Result<KdeToldLeftover, KdeQtObjectGone> {
         let plan = &self.plan.job_endings.leftover;
-        let KdeLeftoverMessagePlan { message_type, heading, will_try_again, given_up, open_folder, open_folder_icon, because: _ } = plan;
+        let KdeLeftoverMessagePlan { message_type, heading, will_try_again, folder_not_there, given_up, open_folder, open_folder_icon, because: _ } = plan;
         let message = window.above_the_tabs.add_row(ui, new_message_widget(ui, KdeMessagePosition::Header), 0, KdeRowFill::FullWidth)?;
         let becomes = match leftover.standing {
-            StoreLeftoverStanding::WillTryAgain | StoreLeftoverStanding::FolderNotThere => will_try_again,
+            StoreLeftoverStanding::WillTryAgain => will_try_again,
+            StoreLeftoverStanding::FolderNotThere => folder_not_there,
             StoreLeftoverStanding::GivenUp => given_up,
         };
         let places = leftover.places.iter().map(|place| legible_text(&place.os.to_string_lossy()).into_owned());
@@ -55,7 +56,7 @@ impl KdeShell {
         message.set_message(ui, kind_of(*message_type), Some(&self.wording.plain(heading)), &text)?;
 
         // By its very name, or not at all: a folder that is nearly called this is another folder.
-        let folder = leftover.places.first().and_then(|place| place.os.to_os_string()?.into_string().ok());
+        let folder = leftover.folder_to_show.as_ref().and_then(|folder| folder.os.to_os_string()?.into_string().ok());
         if let Some(folder) = folder {
             let open = new_action_within(ui, &message, &self.wording.with_mnemonic(open_folder), &open_folder_icon.0, "")?;
             open.on_triggered(ui, move |ui| {

@@ -189,8 +189,9 @@ and a stand-in for a file manager that writes down which folder it is given.
 | the worker is killed | by hand | "Extracting “b.zip” Has Failed", why, and a close button; no "Details" and no toast | `job-of-two-archives.png` |
 | quitting with a report open, over a window | in `verify` | status 0 | – |
 | the same over the small window | in `verify` since M3.AA | the report goes, the row and its window stay until somebody closes them, and then status 0. Before M3.AA the app ended there and then, and nobody had read what was left out (0053) | `told-to-quit-unread.png` |
-| an earlier run left something on a disk that is gone | in `verify` | "Unfinished Files Left Behind", where, and what to do, in the first window; closed, it is gone. If the first window closes, the next has it | `leftover.png` |
-| its "Open Folder", for a folder that is not there | by hand | nothing is seen, and the log says so | – |
+| an earlier run left something on a disk that is gone, one half a year ago and one yesterday (M3.AA) | in `verify` | "Unfinished Files Left Behind" for each, where, and what becomes of it, in the first window; neither offers a folder; closed, they are gone. If the first window closes, the next has them | `leftover.png` |
+| "Open Folder" of a leftover that is there (M3.AA) | by hand, with a disk mounted at the place, so that it cannot be removed | the stand-in is started with the folder around the place | – |
+| "Open Folder" for a folder that is gone (M3.AA): the job's, deleted after its end; a leftover's, moved away after the start | in `verify`; both by hand at 360 | "Could not open “…”. It may have been moved, or its disk disconnected", in a toast of the window. At 360 it is cut after the name. Before M3.AA nothing was seen | `folder-gone.png`, `folder-gone-360.png` |
 | 360 wide | by hand | the toast, the row and the report, a sheet from the bottom, are whole | `job-row-360.png` |
 
 **Found and mended:** the popover of the jobs did not have the keyboard when it opened after a row had been closed; at 360 pixels it cut off its last line, which is how many were left out; in the report no arrow key did anything; Properties said "Compared 0 of 1 items so far".

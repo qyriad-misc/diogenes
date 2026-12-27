@@ -605,6 +605,7 @@ impl KdeIdiomRules {
                     message_type: KdeMessageType::Information,
                     heading: PlanLabel::platform("Unfinished files were left behind"),
                     will_try_again: tells("The app will try again when it next starts."),
+                    folder_not_there: tells("The disk may not be connected. The app will try again when it next starts."),
                     given_up: tells("If these folders come back, remove what is in them yourself."),
                     open_folder: PlanLabel::platform("Open Folder"),
                     open_folder_icon: named("folder-open"),

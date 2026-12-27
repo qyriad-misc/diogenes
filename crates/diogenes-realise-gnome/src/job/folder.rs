@@ -1,24 +1,36 @@
 //! "Open Folder": a folder in whatever shows folders here.
 
+use adw::prelude::*;
 use diogenes_store::job::JobWirePath;
 use diogenes_store::legible_text;
-use gtk::prelude::*;
 use gtk::{gio, glib};
 
-/// Nobody waits for it. If it cannot be done the log says so.
-pub(super) fn show_folder(folder: &JobWirePath, window: Option<&impl IsA<gtk::Window>>) {
+use super::GnomeJobWords;
+use crate::wording::fill;
+
+/// Whoever pressed the button is told if it cannot be done, in `toasts`, which is their window's: GTK asks for the folder before it starts
+/// anything, and says what came of it to nobody but us. The reason is the system's and in the log.
+pub(super) fn show_folder(folder: &JobWirePath, words: GnomeJobWords, window: Option<&impl IsA<gtk::Window>>, toasts: Option<&adw::ToastOverlay>) {
     let called = legible_text(&folder.os.to_string_lossy()).into_owned();
-    // By its very name: one that is nearly called this is another folder.
-    let Some(path) = folder.os.to_os_string() else {
-        glib::g_warning!("diogenes", "the folder “{called}” cannot be shown, since its name is of another operating system");
-        return;
+    let name = legible_text(&folder.last_name_lossy()).into_owned();
+    let toasts = toasts.map(ObjectExt::downgrade);
+    let not_shown = move |because: &str| {
+        glib::g_warning!("diogenes", "the folder “{called}” could not be shown: {because}");
+        // Gone: with the window, and then nobody waits for it.
+        if let Some(toasts) = toasts.and_then(|toasts| toasts.upgrade()) {
+            let says = fill(&words.wording.message(&words.plan.job_presentation.toast.folder_not_shown), &[("folder", &name)]);
+            // Not markup: it is a name.
+            toasts.add_toast(adw::Toast::builder().title(says).use_markup(false).build());
+        }
     };
+    // By its very name: one that is nearly called this is another folder.
+    let Some(path) = folder.os.to_os_string() else { return not_shown("its name is of another operating system") };
     gtk::FileLauncher::new(Some(&gio::File::for_path(path))).launch(window, gio::Cancellable::NONE, move |shown| {
         if let Err(error) = shown
             // Whoever was asked which app is to do it has chosen none.
             && !error.matches(gtk::DialogError::Dismissed)
         {
-            glib::g_warning!("diogenes", "no app could be started that shows the folder “{called}”: {error}. Open it in a file manager");
+            not_shown(&error.to_string());
         }
     });
 }

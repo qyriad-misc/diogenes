@@ -417,3 +417,14 @@ Items 48 and 49 confirm amendments that change what was ruled. Nothing here is b
     What amendment 47 did not see: on KDE a refusal without a window keeps the process as well, against the plan; GNOME did the opposite and closed its small window with an unread failure in it; and the same holds for the box of a job that *failed*. 0053 section 8 says what is mended first. Not built yet.
 55. **Deferred 3 is still open.** Whether Plasma shows `infoMessage` after the end was to be seen in M3.H, and there was no Plasma. It waits for the owner's session.
 56. **Deferred 1, "Show Items", has an owner:** the numbers of the entries come with M4.A, and the prototype is made with M6.Q, where the locked ones are extracted again.
+
+### 2026-12-27: "Open Folder", as built by M3.AA (motion 46, "The mend")
+
+Items 57 and 58 change what section 6 says, 59 fills a gap. They carry out amendments 52 and 53.
+
+57. **Section 6, which folder.** "Open Folder" shows the folder *around* the first place that has one there, as the four plans have it, and never the place itself. Amendment 43's second sentence is withdrawn. The store works the folder out (`StoreLeftover::folder_to_show`), so that no realiser can take the place for it.
+58. **Section 6, where there is no button and what is said.** The sweep says of each place whether the folder around it was missing or something there could not be removed (`JobLeftBecause`), as data; it used to be a text, which the store dropped. If all of a leftover's folders were missing, there is no button, whatever becomes of it.
+    If it is not given up, it has a third sentence of its own: "The disk may not be connected. The app will try again when it next starts." (`StoreLeftoverStanding::FolderNotThere`, `folder_not_there` in the four plans.) If only some were missing, the first of the others is shown, and the sentence is that of `WillTryAgain`.
+    The answer is of the moment when the app looked. A disk that is connected since has no button until the next start; one that was pulled out since still has it, and then 59 holds.
+59. **Sections 5 and 6, a folder that cannot be shown.** On GNOME a toast says so in the window where the button was pressed: "Could not open “{folder}”. It may have been moved, or its disk disconnected" (`GnomeJobToastPlan::folder_not_shown`), for GTK tells only its caller. The reason is in the log. Motion 46's sentence was longer, and a toast is one line: at 890 pixels its end was cut off.
+    So what happened comes first, and at 360 pixels that alone is left. The popover closes when a leftover's button is pressed, or it would lie over the toast. No alert is needed over the small window for jobs, since no row in there has the button.
