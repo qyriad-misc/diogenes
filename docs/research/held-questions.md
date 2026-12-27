@@ -29,3 +29,9 @@ Confidence: high for what a source says, medium for what follows from it on a sc
 - `icu_collator` 2.4.1 compares whole strings; nothing for searching inside one was found in its documentation.
 
 *To falsify:* four files, `cafe`, `café`, `resume`, `résumé`, and the two words without accents typed into each file manager, in a folder that is indexed and in one that is not.
+
+## Folders when the order is turned round (motion 50)
+- **First:** Dolphin, Files and File Roller (`master`); the last two have code for just that. **Last:** Ark, because `QSortFilterProxyModel` asks `lessThan` with the two exchanged. By accounts also Explorer; the Microsoft developer's page of 2008 that our rule cites says nothing of the direction.
+- **Finder's option is for one order only:** "In windows when sorting by name". Ours holds for every column.
+
+*To falsify:* a folder with one folder and two files, sorted by date and turned round, in each.
