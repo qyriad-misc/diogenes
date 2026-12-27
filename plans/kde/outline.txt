@@ -15,6 +15,7 @@ actions:
   - action: extract-to, name: extract-to, effect: StoreOnly, description: none  [OVERRIDE of kde.action.selection-else-everything]
     made_by: Custom, label: “Extract…” (access key e), icon: archive-extract, default_shortcuts: [Ctrl+E], tool_bar_menu: none
       without_a_selection: collection: entries, does: extract-all  [kde.action.selection-else-everything]
+  - action: find, name: edit_find, made_by: KStandardAction Find, effect: ShowFilterBar filter, description: none  [kde.action.role-find]
   - action: about, name: help_about_app, made_by: HelpMenu, effect: FrameworkHandles, description: none  [kde.action.role-about]
   - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: CloseWindow, description: “Close this window”  [kde.action.quit-closes-the-window]
 
@@ -39,7 +40,7 @@ catalog_actions:
 windows:
   - scene: browser, default_width: 846, default_height: 558  [kde.window.browser]
     frame: XmlGuiWindow, xml_file: "diogenesui.rc", setup_gui: { tool_bar: true, keys: true, status_bar: false, save: true, create: true }, menu_bar_initially_visible: false  [kde.window.setup-gui]
-      hamburger_menu: items: [Action file_open, Action extract-all, Separator, MenuOfMenuBar "content", MenuOfMenuBar "settings"]  [kde.hamburger.what-matters]
+      hamburger_menu: items: [Action file_open, Action extract-all, Action edit_find, Separator, MenuOfMenuBar "content", MenuOfMenuBar "settings"]  [kde.hamburger.what-matters]
       menu_bar:
         - name: "file", title: none  [kde.standards.places-by-name]
           entries:
@@ -51,6 +52,8 @@ windows:
             - item: Action file_quit, placed_by: Standards  [kde.standards.places-by-name]
         - name: "edit", title: none  [kde.standards.places-by-name]
           entries:
+            - item: Action edit_find, placed_by: Standards  [kde.standards.places-by-name]
+            - item: Separator, placed_by: Standards  [kde.standards.places-by-name]
             - item: Action open-entry, placed_by: Ours  [kde.menu.own-title-is-taken]
             - item: Action extract-here, placed_by: Ours  [kde.menu.own-title-is-taken]
             - item: Action extract-to, placed_by: Ours  [kde.menu.own-title-is-taken]
@@ -85,6 +88,8 @@ windows:
           entries:
             - item: Action { name: file_open, priority: Normal }, placed_by: Standards, shown_when: Always  [kde.standards.places-by-name]
             - item: Separator, placed_by: Standards, shown_when: Always  [kde.standards.places-by-name]
+            - item: Action { name: edit_find, priority: Low }, placed_by: Standards, shown_when: Always  [kde.standards.places-by-name]
+            - item: Separator, placed_by: Standards, shown_when: Always  [kde.standards.places-by-name]
             - item: Action { name: extract-all, priority: Normal }, placed_by: Ours, shown_when: Always  [kde.toolbar.in-view]
             - item: Separator, placed_by: Ours, shown_when: Always  [kde.toolbar.selection-set-off]
             - item: Action { name: extract-here, priority: Normal }, placed_by: Ours, shown_when: Always  [kde.toolbar.in-view]
@@ -98,15 +103,24 @@ windows:
             - column: size, title: “Size”, width: Pixels 100, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
             - column: modified, title: “Modified”, width: Pixels 150, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
             - column: kind, title: “Type”, width: Pixels 150, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
+            - column: packed-size, title: “Packed Size”, width: Pixels 100, shows_icon: false, initially_visible: false  [kde.column.on-request-hidden]
+            - column: ratio, title: “Packed To”, width: Pixels 100, shows_icon: false, initially_visible: false  [kde.column.on-request-hidden]
+            - column: created, title: “Created”, width: Pixels 150, shows_icon: false, initially_visible: false  [kde.column.on-request-hidden]
+            - column: encrypted, title: “Encrypted”, width: Pixels 100, shows_icon: false, initially_visible: false  [kde.column.on-request-hidden]
+            - column: comment, title: “Comment”, width: Pixels 150, shows_icon: false, initially_visible: false  [kde.column.on-request-hidden]
           context_menu: name: "context_menu", title: none  [kde.context-menu.selection-actions]
             entries:
               - item: Action extract-here, placed_by: Ours  [kde.context-menu.by-relevance]
               - item: Action extract-to, placed_by: Ours  [kde.context-menu.by-relevance]
           empty: text: “Archive is empty”  [kde.collection.empty-view-says-so]
       - part: location, realised_as: NotRealisedHere  [kde.part.location-only-by-folder]
+      - part: filter  [kde.part.filter]
+        realised_as: FilterBar, placeholder: “Search”, close: “Hide Search Bar”, ignoring_case: true, opens_folders_up_to: 50000
+          nothing_found: text: “No items matching the search”  [kde.filter.says-if-nothing-found]
       - part: nothing-open, realised_as: WelcomePage { shown_when: NoDocument, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
       - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open, way_past: open-anyway }  [kde.part.unreadable]
       - part: in-doubt, realised_as: InDoubt { message_type: Warning, described_in_more_than_one_way: “This archive describes its contents in more than one way. Other apps may show different files.”, opened_though_damaged: “This archive appears to be damaged. Some files may be missing, and other apps may show different ones.”, closable: false }  [kde.part.in-doubt]
+      - part: not-all-can-be-extracted, realised_as: MessageWidget { shown_when: some-files-cannot-be-extracted, message_type: Information, text: “This app cannot extract some of the files in this archive, because they are encrypted or compressed in a way that it does not know.”, closable: false, button: none }  [kde.part.notice]
     housing:  [kde.window.shared-by-tabs]
       housing: Tabs, placement: { asked_in_a_window: SameWindow, rest_of_a_request: SameWindow }, detach: detach_tab, merge_all: merge_all_windows, tab_menu: [{ does: Detach, label: “Detach Tab” (access key d), icon: tab-detach }, { does: Close, label: “Close Tab” (access key c), icon: tab-close }]
         before_closing_several: Ask, title: “Confirm Close”, message: “You have multiple tabs open in this window. Are you sure you want to close it?”, close_window: Custom { label: “Close Window” (access key w), icon: window-close }, close_tab: Custom { label: “Close Current Tab” (access key t), icon: tab-close }, do_not_ask_again: “Do not ask again”, remembered_as: "CloseWindowWithSeveralTabs"  [kde.window.asks-before-closing-tabs]

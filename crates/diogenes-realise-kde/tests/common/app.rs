@@ -19,7 +19,7 @@ use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
 use diogenes_store::testing::{RecordedApplicationCall, RecordingApplication, RecordingExecutor};
 use diogenes_store::{
-    AppState, DocumentId, DocumentLocation, Intent, RequestOrigin, Store, StoreApplication, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DocumentId, EffectExecutor, DocumentLocation, Intent, RequestOrigin, Store, StoreApplication, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
 };
 use diogenes_ui_model::{ActionId, AppDefinition, Platform, SceneId};
 
@@ -85,9 +85,15 @@ pub fn start(definition: &'static AppDefinition, plan: KdePlan) -> (KdeUiThread,
 }
 
 pub fn start_with(definition: &'static AppDefinition, plan: KdePlan, app: impl StoreApplication, executor: RecordingExecutor) -> (KdeUiThread, KdeRealisedApp, StoreHandle) {
+    start_over(definition, plan, app, |_| executor)
+}
+
+/// With an executor that answers the store.
+pub fn start_over<E: EffectExecutor + 'static>(definition: &'static AppDefinition, plan: KdePlan, app: impl StoreApplication, executor: impl FnOnce(&StoreInbox) -> E) -> (KdeUiThread, KdeRealisedApp, StoreHandle) {
     let application = start_kde(definition, std::env::args_os().take(1)).expect("the application starts");
     let state = AppState { store: StoreState::new(definition, Platform::Kde, StoreInstanceNonce(0)), application: app };
-    let store = StoreHandle::new(Store::new(state, Box::new(executor), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), StoreInbox::new(Arc::new(application.waker())), StoreTuning::default()));
+    let inbox = StoreInbox::new(Arc::new(application.waker()));
+    let store = StoreHandle::new(Store::new(state, Box::new(executor(&inbox)), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), inbox, StoreTuning::default()));
     let app = realise_kde(Box::leak(Box::new(plan)), definition, store.clone(), application, &PlanDigest(Cow::Borrowed("none")));
     // There is a thread to prove: this one, with an application.
     (KdeUiThread::current().expect("this is the thread the application was made on"), app, store)

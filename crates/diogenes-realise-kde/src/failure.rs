@@ -1,5 +1,5 @@
-//! What a window says of an archive that could not be read, or not to its end, and of one that
-//! is in doubt: a `KdeUnreadablePlan` and a `KdeInDoubtPlan`.
+//! What a window says over the list of an archive: that it could not be read, or not to its end (`KdeUnreadablePlan`), that it
+//! is in doubt (`KdeInDoubtPlan`), and what else is so of it (`KdeMessageWidgetPlan`).
 
 use std::cell::{Cell, RefCell};
 
@@ -7,10 +7,10 @@ use diogenes_kde_toolkit::{
     KdeActionCollectionMethods, KdeColumnMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeUiThread, KdeWidgetMethods,
     new_message_widget, qt,
 };
-use diogenes_plan::kde::{KdeActionName, KdeInDoubtPlan, KdeMessageType, KdeUnreadablePlan};
+use diogenes_plan::kde::{KdeActionName, KdeInDoubtPlan, KdeMessageType, KdeMessageWidgetPlan, KdeUnreadablePlan};
 use diogenes_store::job::JobId;
 use diogenes_store::{DocumentId, DocumentListing, StoreView};
-use diogenes_ui_model::ContentsDoubt;
+use diogenes_ui_model::{ContentsDoubt, Observable};
 
 use crate::wording::{KdeWording, failure_in_words, report, report_not_written};
 
@@ -96,6 +96,63 @@ impl KdeUnreadable {
     }
 }
 
+/// What is said over the list for as long as something is so: a `KdeMessageWidgetPlan`.
+#[derive(Debug)]
+pub(crate) struct KdeNotice {
+    message: KdeQtParented<qt::KMessageWidget>,
+    plan: &'static KdeMessageWidgetPlan,
+    text: String,
+    is_said: Cell<bool>,
+}
+
+impl KdeNotice {
+    /// The next row of `column`.
+    pub(crate) fn new(
+        ui: KdeUiThread,
+        wording: KdeWording,
+        plan: &'static KdeMessageWidgetPlan,
+        column: &KdeQtParented<qt::QVBoxLayout>,
+        actions: &KdeQtParented<qt::KActionCollection>,
+    ) -> Result<Self, KdeQtObjectGone> {
+        if plan.closable {
+            report_not_written("a message that can be closed");
+        }
+        let message = column.add_row(ui, new_message_widget(ui, KdeMessagePosition::Header), 0, KdeRowFill::FullWidth)?;
+        let notice = Self { message, plan, text: wording.message(&plan.text), is_said: Cell::new(false) };
+        notice.offer_actions_of(ui, actions)?;
+        Ok(notice)
+    }
+
+    /// See [`KdeUnreadable::offer_actions_of`].
+    pub(crate) fn offer_actions_of(&self, ui: KdeUiThread, actions: &KdeQtParented<qt::KActionCollection>) -> Result<(), KdeQtObjectGone> {
+        let Some(name) = &self.plan.button else { return Ok(()) };
+        let action = actions.action(ui, &name.0)?;
+        if action.is_none() {
+            report(format_args!("a message is to have a button for `{}`, and the window has no such action", name.0));
+        }
+        self.message.set_buttons(ui, &action)
+    }
+
+    pub(crate) fn show(&self, ui: KdeUiThread, view: StoreView<'_>, document: Option<DocumentId>) -> Result<(), KdeQtObjectGone> {
+        let is_so = document.is_some() && view.get(Observable::new(self.plan.shown_when), document);
+        if self.is_said.replace(is_so) == is_so {
+            return Ok(());
+        }
+        if is_so {
+            self.message.set_message(ui, kind_of(self.plan.message_type), None, &self.text)?;
+        }
+        self.message.set_visible(ui, is_so)
+    }
+}
+
+const fn kind_of(message_type: KdeMessageType) -> KdeMessageKind {
+    match message_type {
+        KdeMessageType::Information => KdeMessageKind::Information,
+        KdeMessageType::Warning => KdeMessageKind::Warning,
+        KdeMessageType::Error => KdeMessageKind::Error,
+    }
+}
+
 /// What says that other programs may show other contents: a `KdeInDoubtPlan`.
 #[derive(Debug)]
 pub(crate) struct KdeInDoubt {
@@ -129,12 +186,7 @@ impl KdeInDoubt {
         let Some(doubt) = doubt else {
             return self.message.set_visible(ui, false);
         };
-        let kind = match self.plan.message_type {
-            KdeMessageType::Information => KdeMessageKind::Information,
-            KdeMessageType::Warning => KdeMessageKind::Warning,
-            KdeMessageType::Error => KdeMessageKind::Error,
-        };
-        self.message.set_message(ui, kind, None, &self.wording.message(self.plan.message(doubt)))?;
+        self.message.set_message(ui, kind_of(self.plan.message_type), None, &self.wording.message(self.plan.message(doubt)))?;
         self.message.set_visible(ui, true)
     }
 }

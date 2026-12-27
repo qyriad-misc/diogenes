@@ -24,14 +24,12 @@
 //!
 //! # Not written yet
 //!
-//! Expanding branches (`KdeCollectionExtent::Tree`) and showing one folder at a time
-//! (`OneFolder`) come with the first plan that has either (roadmap M3.C). The rows
-//! below a parent are answered and changed already; which are open is not reported.
+//! Showing one folder at a time (`KdeCollectionExtent::OneFolder`), which no plan of KDE's has.
 
 mod adapter;
 mod cells;
 mod columns;
 mod rows;
 
-pub use adapter::{KdeCollectionAdapter, KdeCollectionAdapterParts};
+pub use adapter::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 pub use cells::KdeCellFormat;

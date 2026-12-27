@@ -21,7 +21,8 @@
 //! | `refusal` | what was not done, told to whoever asked for it |
 //! | `job` | a job where KDE shows jobs, what keeps the process for one, and what is said of its end |
 //! | `context_menu` | the menu of a right click |
-//! | `failure` | what is said of an archive that could not be read |
+//! | `failure` | what is said over the list: of an archive that could not be read, and of what is so of one |
+//! | `search` | the line that narrows the list |
 //! | `unwritten` | what the plan has and no code here does yet |
 //! | `rc_file` | whether the installed `.rc` is this program's |
 //! | [`collection`] | the list |
@@ -47,6 +48,7 @@ mod page;
 mod prompt;
 mod rc_file;
 mod refusal;
+mod search;
 mod shell;
 mod started;
 mod unwritten;
@@ -118,6 +120,8 @@ pub struct KdeWindowAndTabs {
     pub current: Option<DocumentId>,
     /// The list of that one.
     pub list: Option<Rc<KdeCollectionAdapter>>,
+    /// The line that narrows it, while it is there.
+    pub search: Option<KdeQtParented<qt::QLineEdit>>,
     /// What asks whether to close all tabs.
     pub question: Option<KdeQtParented<qt::KMessageDialog>>,
 }
@@ -143,6 +147,7 @@ impl KdeRealisedApp {
             documents: window.documents(ui),
             current: window.current_document(ui),
             list: window.current_page(ui).and_then(|page| page.collection()),
+            search: window.current_page(ui).and_then(|page| page.search_line(ui)),
             question: window.question(),
             widget: window.widget.clone(),
             tabs: window.tabs.clone(),

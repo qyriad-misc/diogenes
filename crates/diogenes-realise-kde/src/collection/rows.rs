@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use diogenes_kde_toolkit::{KdeCellValue, KdeItemModelSource, KdeRowId, KdeRowPlace, qt};
@@ -11,6 +12,7 @@ use diogenes_store::{CellKind, CollectionSnapshot, EntryId, SnapshotRow, Splice}
 use diogenes_ui_model::{CollectionDeclaration, ColumnAlignment, ColumnId, PhraseDeclaration};
 
 use super::KdeCellFormat;
+use super::columns::KdeColumnsThere;
 
 /// `internalId` = entry id + 1, so that 0 is the root (0004 D5.2).
 pub(super) fn row_id(entry: Option<EntryId>) -> KdeRowId {
@@ -26,8 +28,11 @@ pub(super) fn entry_of(row: KdeRowId) -> Option<EntryId> {
 /// The model's rows, answered from the snapshot that is shown (0003 D5.2).
 #[derive(Debug)]
 pub(super) struct KdeCollectionRows {
+    /// Every planned one, there or not.
     columns: Vec<KdeShownColumn>,
+    there: Rc<KdeColumnsThere>,
     format: KdeCellFormat,
+    in_doubt: KdeRowInDoubt,
     /// Never borrowed across a call into the toolkit, which asks back.
     state: RefCell<KdeRowsState>,
 }
@@ -39,6 +44,13 @@ struct KdeShownColumn {
     title: String,
     alignment: ColumnAlignment,
     shows_icon: bool,
+}
+
+/// How a row says that the archive says two things about it: a `KdeRowInDoubtPlan`.
+#[derive(Debug)]
+pub(super) struct KdeRowInDoubt {
+    pub(super) emblem: String,
+    pub(super) description: String,
 }
 
 #[derive(Debug)]
@@ -116,8 +128,10 @@ impl KdeCollectionRows {
         shown: Arc<CollectionSnapshot>,
         declaration: &'static CollectionDeclaration,
         columns: &[KdeColumnPlan],
+        there: Rc<KdeColumnsThere>,
         phrases: &[PhraseDeclaration],
         format: KdeCellFormat,
+        in_doubt: KdeRowInDoubt,
     ) -> Self {
         let columns = columns.iter().map(|planned| KdeShownColumn {
             column: planned.column,
@@ -127,7 +141,9 @@ impl KdeCollectionRows {
         });
         Self {
             columns: columns.collect(),
+            there,
             format,
+            in_doubt,
             state: RefCell::new(KdeRowsState { shown, step: None }),
         }
     }
@@ -169,9 +185,17 @@ impl KdeCollectionRows {
 
     /// The picture of what sort of thing it is, by its name if it is a file. Always one,
     /// or the name would stand where the pictures of the others are.
-    fn icon(&self, kind: Option<CellKind<'_>>) -> KdeCellValue {
+    fn icon(&self, kind: Option<CellKind<'_>>, is_in_doubt: bool) -> KdeCellValue {
         let (name, otherwise) = kind.map_or_else(|| self.format.icon_of_anything(), |kind| self.format.icon_of(kind));
-        KdeCellValue::ThemeIconOr { name, otherwise }
+        match is_in_doubt {
+            true => KdeCellValue::ThemeIconUnder { name, otherwise, emblem: self.in_doubt.emblem.clone() },
+            false => KdeCellValue::ThemeIconOr { name, otherwise },
+        }
+    }
+
+    /// By the number that Qt knows it by now.
+    fn column(&self, number: usize) -> Option<&KdeShownColumn> {
+        self.columns.get(self.there.planned(number)?)
     }
 }
 
@@ -183,7 +207,7 @@ impl KdeItemModelSource for KdeCollectionRows {
     }
 
     fn column_count(&self) -> usize {
-        self.columns.len()
+        self.there.count()
     }
 
     fn row_at(&self, parent: KdeRowId, row: usize) -> Option<KdeRowId> {
@@ -196,17 +220,24 @@ impl KdeItemModelSource for KdeCollectionRows {
     }
 
     fn cell(&self, row: KdeRowId, column: usize, role: qt::Qt__ItemDataRole) -> KdeCellValue {
-        let (Some(entry), Some(column)) = (entry_of(row), self.columns.get(column)) else { return KdeCellValue::Unset };
+        let (Some(entry), Some(column)) = (entry_of(row), self.column(column)) else { return KdeCellValue::Unset };
         match role {
             qt::QT_ITEMDATAROLE_DISPLAYROLE => KdeCellValue::Text(self.format.text(self.state.borrow().describing(entry).cell(entry, column.column))),
-            qt::QT_ITEMDATAROLE_DECORATIONROLE if column.shows_icon => self.icon(self.state.borrow().describing(entry).kind(entry)),
+            qt::QT_ITEMDATAROLE_DECORATIONROLE if column.shows_icon => {
+                let state = self.state.borrow();
+                let snapshot = state.describing(entry);
+                self.icon(snapshot.kind(entry), snapshot.is_in_doubt(entry))
+            }
+            qt::QT_ITEMDATAROLE_TOOLTIPROLE | qt::QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE if column.shows_icon && self.state.borrow().describing(entry).is_in_doubt(entry) => {
+                KdeCellValue::Text(self.in_doubt.description.clone())
+            }
             qt::QT_ITEMDATAROLE_TEXTALIGNMENTROLE if column.alignment == ColumnAlignment::Trailing => KdeCellValue::Integer(TRAILING),
             _ => KdeCellValue::Unset,
         }
     }
 
     fn heading(&self, column: usize, role: qt::Qt__ItemDataRole) -> KdeCellValue {
-        match (role, self.columns.get(column)) {
+        match (role, self.column(column)) {
             (qt::QT_ITEMDATAROLE_DISPLAYROLE, Some(column)) => KdeCellValue::Text(column.title.clone()),
             _ => KdeCellValue::Unset,
         }

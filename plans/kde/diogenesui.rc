@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
 <!-- Generated from the application's definition by `cargo xtask plan`. Do not edit. -->
-<!-- plan-digest: e0f6516cf0667f0d -->
-<gui name="diogenes" version="6">
+<!-- plan-digest: b9ae7c2c6ddcd714 -->
+<gui name="diogenes" version="7">
 	<MenuBar>
 		<Menu name="file">
 			<Action name="new_window" append="new_merge"/>
@@ -35,6 +35,7 @@
 		<Action name="extract-to"/>
 	</Menu>
 	<ActionProperties scheme="Default">
+		<Action name="edit_find" priority="0"/>
 		<Action name="hamburger_menu" priority="0"/>
 	</ActionProperties>
 </gui>

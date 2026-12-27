@@ -588,7 +588,11 @@ impl KdeShell {
             }
             KdeActionEffect::ShowConfigDialog => report_not_written("a settings dialog"),
             KdeActionEffect::ShowWindow(scene) => report_not_written(format_args!("the window of the scene `{}`", scene.0)),
-            KdeActionEffect::ShowFilterBar(part) => report_not_written(format_args!("the filter bar `{}`", part.0)),
+            KdeActionEffect::ShowFilterBar(part) => {
+                if let Some(page) = window.and_then(|window| window.current_page(ui)) {
+                    let _ = page.open_search(ui, part); // Gone: as above.
+                }
+            }
             KdeActionEffect::ToggleInfoPanel => report_not_written("the panel with facts"),
         }
     }

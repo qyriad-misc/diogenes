@@ -15,13 +15,14 @@ use diogenes_kde_toolkit::{
     new_stacked_widget, new_widget, qt,
 };
 use diogenes_plan::PlanPlaceholderCondition;
-use diogenes_plan::kde::{KdeActionName, KdePartRealisation, KdeWelcomePagePlan, KdeWindowPlan};
+use diogenes_plan::kde::{KdeActionName, KdePartRealisation, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowPlan};
 use diogenes_store::{DocumentId, DocumentLocation, Store, StoreTurn, StoreView, legible_text};
-use diogenes_ui_model::{CollectionId, Observable};
+use diogenes_ui_model::{CollectionId, Observable, PartId};
 
-use crate::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts};
+use crate::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 use crate::context_menu::offer_context_menu;
-use crate::failure::{KdeInDoubt, KdeUnreadable};
+use crate::failure::{KdeInDoubt, KdeNotice, KdeUnreadable};
+use crate::search::{KdeSearchBar, KdeSearchBarPlan};
 use crate::shell::KdeShell;
 use crate::wording::{report, report_not_written};
 
@@ -41,8 +42,12 @@ pub(crate) struct KdePage {
     contents: KdeQtParented<qt::QStackedWidget>,
     /// What stands in for the list, and when, in the plan's order.
     placeholders: Vec<KdePlaceholder>,
+    /// What is above it, one below the other.
+    column: KdeQtParented<qt::QVBoxLayout>,
     unreadable: Option<KdeUnreadable>,
     in_doubt: Option<KdeInDoubt>,
+    notices: Vec<KdeNotice>,
+    search: Option<KdeSearchBar>,
     document: Cell<Option<DocumentId>>,
     /// The document's list. There is one as long as there is a document.
     collection: RefCell<Option<Rc<KdeCollectionAdapter>>>,
@@ -73,16 +78,22 @@ impl KdePage {
         let column = lay_out_as_column(ui, &widget)?;
         column.set_seamless(ui)?;
         // Above the contents, wherever in the plan it is.
-        let (mut unreadable, mut in_doubt) = (None, None);
+        let (mut unreadable, mut in_doubt, mut notices) = (None, None, Vec::new());
         for part in &*plan.parts {
             match &part.realised_as {
                 KdePartRealisation::Unreadable(planned) => {
                     unreadable = Some(KdeUnreadable::new(ui, shell.wording, planned, &column, actions)?);
                 }
                 KdePartRealisation::InDoubt(planned) => in_doubt = Some(KdeInDoubt::new(ui, shell.wording, planned, &column)?),
+                KdePartRealisation::MessageWidget(planned) => notices.push(KdeNotice::new(ui, shell.wording, planned, &column, actions)?),
                 _ => {}
             }
         }
+        // Next to what it narrows.
+        let search = match planned_search(plan).zip(planned_list(plan)) {
+            Some(((planned, _), list)) => Some(KdeSearchBar::new(ui, &shell.store, shell.wording, planned, list.collection, &widget, &column)?),
+            None => None,
+        };
         let contents = column.add_row(ui, new_stacked_widget(ui), 1, KdeRowFill::FullWidth)?;
         let mut placeholders = Vec::new();
         for part in &*plan.parts {
@@ -96,16 +107,16 @@ impl KdePage {
                 KdePartRealisation::TreeView(_)
                 | KdePartRealisation::Unreadable(_)
                 | KdePartRealisation::InDoubt(_)
+                | KdePartRealisation::MessageWidget(_)
+                | KdePartRealisation::FilterBar { .. }
                 | KdePartRealisation::NotRealisedHere => {}
                 KdePartRealisation::Breadcrumb
-                | KdePartRealisation::FilterBar { .. }
                 | KdePartRealisation::InfoPanel { .. }
                 | KdePartRealisation::FormRows
-                | KdePartRealisation::MessageWidget(_)
                 | KdePartRealisation::HandWritten => report_not_written(format_args!("the part `{}` of the scene `{}`", part.part.0, plan.scene.0)),
             }
         }
-        Ok(Self { widget, plan, contents, placeholders, unreadable, in_doubt, document: Cell::default(), collection: RefCell::default() })
+        Ok(Self { widget, plan, contents, placeholders, column, unreadable, in_doubt, notices, search, document: Cell::default(), collection: RefCell::default() })
     }
 
     pub(crate) fn document(&self) -> Option<DocumentId> {
@@ -126,22 +137,28 @@ impl KdePage {
             self.contents.remove_page(ui, before.view())?;
         }
 
-        let planned = self.plan.parts.iter().find_map(|part| match &part.realised_as {
-            KdePartRealisation::TreeView(plan) => Some(plan),
-            _ => None,
-        });
-        let Some(plan) = planned else { return Ok(()) };
+        let Some(plan) = planned_list(self.plan) else { return Ok(()) };
         let Some(declaration) = shell.definition.collections.iter().find(|declared| declared.id == plan.collection) else {
             report(format_args!("the plan lists the collection `{}`, which is not declared; nothing is listed. Regenerate the plan.", plan.collection.0));
             return Ok(());
         };
-        let parts = KdeCollectionAdapterParts { store: shell.store.clone(), document, declaration, plan, phrases: shell.wording.phrases };
+        let parts = KdeCollectionAdapterParts {
+            store: shell.store.clone(),
+            document,
+            declaration,
+            plan,
+            row_in_doubt: &shell.plan.row_in_doubt,
+            search: planned_search(self.plan).map(|(_, search)| search),
+            phrases: shell.wording.phrases,
+            messages: shell.wording.messages,
+        };
         let adapter = KdeCollectionAdapter::new(ui, parts, |view| self.contents.add_page(ui, view))?;
         if let Some(menu) = &plan.context_menu {
             offer_context_menu(ui, shell, &adapter, document, menu)?;
         }
-        *self.collection.borrow_mut() = Some(Rc::new(adapter));
-        Ok(())
+        let adapter = Rc::new(adapter);
+        *self.collection.borrow_mut() = Some(Rc::clone(&adapter));
+        self.search.as_ref().map_or(Ok(()), |search| search.take_document(ui, document, &adapter))
     }
 
     /// Its buttons do what the window with these actions does, and nothing for the window it was
@@ -149,6 +166,9 @@ impl KdePage {
     pub(crate) fn moved_to(&self, ui: KdeUiThread, actions: &Actions) -> Result<(), KdeQtObjectGone> {
         if let Some(unreadable) = &self.unreadable {
             unreadable.offer_actions_of(ui, actions)?;
+        }
+        for notice in &self.notices {
+            notice.offer_actions_of(ui, actions)?;
         }
         for (name, button) in self.placeholders.iter().filter_map(|placeholder| placeholder.button.as_ref()) {
             if let Some(action) = actions.action(ui, &name.0)? {
@@ -169,6 +189,18 @@ impl KdePage {
             Some(adapter) => adapter.view().select_all(ui),
             None => Ok(()),
         }
+    }
+
+    /// Shows the line that narrows its list, if it is the plan's `part` and there is a list.
+    pub(crate) fn open_search(&self, ui: KdeUiThread, part: PartId) -> Result<(), KdeQtObjectGone> {
+        match self.search.as_ref().filter(|search| search.part() == part && self.document.get().is_some()) {
+            Some(search) => search.open(ui),
+            None => Ok(()),
+        }
+    }
+
+    pub(crate) fn search_line(&self, ui: KdeUiThread) -> Option<KdeQtParented<qt::QLineEdit>> {
+        self.search.as_ref()?.line(ui)
     }
 
     /// The first half of a turn: the rows. Not for a list that was made in this turn.
@@ -196,12 +228,28 @@ impl KdePage {
             // The plan has nothing for a window without a document.
             (None, None) => {}
         }
-        if let Some(in_doubt) = &self.in_doubt {
-            in_doubt.show(ui, view, shown)?;
-        }
-        match &self.unreadable {
-            Some(unreadable) => unreadable.show(ui, view, shown),
-            None => Ok(()),
+        self.keeping_the_row_under_the_pointer(ui, || {
+            if let Some(in_doubt) = &self.in_doubt {
+                in_doubt.show(ui, view, shown)?;
+            }
+            for notice in &self.notices {
+                notice.show(ui, view, shown)?;
+            }
+            self.unreadable.as_ref().map_or(Ok(()), |unreadable| unreadable.show(ui, view, shown))
+        })
+    }
+
+    /// What comes over the list by itself, or goes, moves no row away from under the pointer: the list is scrolled by as much
+    /// as it has moved, before anything is painted (0047 item 1). As far as there is something to scroll; else its rows move.
+    fn keeping_the_row_under_the_pointer(&self, ui: KdeUiThread, show: impl FnOnce() -> Result<(), KdeQtObjectGone>) -> Result<(), KdeQtObjectGone> {
+        let list = self.collection();
+        let Some(view) = list.as_ref().map(|list| list.view()).filter(|view| view.is_under_the_pointer(ui) == Ok(true)) else { return show() };
+        let before = view.top_in_its_window(ui)?;
+        show()?;
+        self.column.lay_out_now(ui)?;
+        match view.top_in_its_window(ui)? - before {
+            0 => Ok(()),
+            further_down => view.scroll_down_by(ui, further_down),
         }
     }
 
@@ -212,6 +260,20 @@ impl KdePage {
             None => KdePageTitle::default(),
         }
     }
+}
+
+fn planned_list(plan: &'static KdeWindowPlan) -> Option<&'static KdeTreeViewPlan> {
+    plan.parts.iter().find_map(|part| if let KdePartRealisation::TreeView(plan) = &part.realised_as { Some(plan) } else { None })
+}
+
+/// The line that narrows the list, and what becomes of the list meanwhile.
+fn planned_search(plan: &'static KdeWindowPlan) -> Option<(KdeSearchBarPlan, KdeCollectionSearch<'static>)> {
+    plan.parts.iter().find_map(|part| match &part.realised_as {
+        KdePartRealisation::FilterBar { placeholder, close, ignoring_case, opens_folders_up_to, nothing_found } => {
+            Some((KdeSearchBarPlan { part: part.part, placeholder, close, ignoring_case: *ignoring_case }, KdeCollectionSearch { opens_folders_up_to: *opens_folders_up_to, nothing_found }))
+        }
+        _ => None,
+    })
 }
 
 /// What a page is called, legible whatever a file is named.

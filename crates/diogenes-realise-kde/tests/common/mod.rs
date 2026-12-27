@@ -12,9 +12,9 @@ use diogenes_kde_toolkit::{
     KdeApplication, KdeApplicationIdentity, KdeMainWindowMethods, KdeQtParented, KdeRowId, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods,
     new_xml_gui_window, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
-use diogenes_plan::{Because, PlanLabel};
-use diogenes_realise_kde::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeIconName, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
+use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText};
+use diogenes_realise_kde::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 use diogenes_store::testing::{self, RecordingApplication, RecordingExecutor, SYNTHETIC_APP, SyntheticStep};
 use diogenes_store::{
     AppState, CellValue, ChangeSink, CollectionSnapshot, DerivationRequest, DocumentId, DocumentLocation, Effect, EntryId, Intent, RequestOrigin,
@@ -47,6 +47,11 @@ fn column(column: ColumnId, title: &'static str, width: KdeColumnWidth) -> KdeCo
     KdeColumnPlan { column, title: PlanLabel::platform(title), width, shows_icon: false, initially_visible: true, because: BECAUSE }
 }
 
+pub fn row_in_doubt() -> KdeRowInDoubtPlan {
+    let description = PlanMessage { text: PlanMessageText::Platform { text: "It is in doubt".into() }, shows_final_full_stop: true };
+    KdeRowInDoubtPlan { emblem: KdeIconName("emblem-warning".into()), description, because: BECAUSE }
+}
+
 /// Written as `diogenes-idiom-kde`'s rules would have it, with its widths.
 pub fn plan(shows: KdeCollectionExtent) -> KdeTreeViewPlan {
     KdeTreeViewPlan {
@@ -62,7 +67,9 @@ pub fn plan(shows: KdeCollectionExtent) -> KdeTreeViewPlan {
         activation: testing::ACTION_SHOW_DETAILS,
         activation_gesture: KdeActivationGesture::SystemSetting,
         context_menu: None,
+        opens_a_lone_folder: true,
         elides: KdeTextElide::Middle,
+        scrolls_by: KdeScrollStep::Pixels,
         empty: KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing is in it"), because: BECAUSE },
     }
 }
@@ -99,7 +106,16 @@ impl Stage {
         let document = store.with(|store| store.view().documents().next()).expect("the recording application opens what it is asked to");
 
         let window = new_xml_gui_window(ui);
-        let parts = KdeCollectionAdapterParts { store: store.clone(), document, declaration: DECLARATION, plan: &plan(shows), phrases: SYNTHETIC_APP.phrases };
+        let parts = KdeCollectionAdapterParts {
+            store: store.clone(),
+            document,
+            declaration: DECLARATION,
+            plan: &plan(shows),
+            row_in_doubt: &row_in_doubt(),
+            search: Some(KdeCollectionSearch { opens_folders_up_to: Some(1_000), nothing_found: &KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing found"), because: BECAUSE } }),
+            phrases: SYNTHETIC_APP.phrases,
+            messages: SYNTHETIC_APP.messages,
+        };
         let adapter = KdeCollectionAdapter::new(ui, parts, |view| window.set_central_widget(ui, view)).expect("a new window is there");
         window.resize(ui, 1000, 700).expect("a new window is there");
         window.show(ui).expect("a new window is there");

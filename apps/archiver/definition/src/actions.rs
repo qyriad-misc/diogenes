@@ -173,7 +173,6 @@ impl ArchiverAction {
                 group: GROUP_CONTENT,
                 effect: ActionEffect::RoleDefined,
                 enabled: ActionAvailability::InADocument,
-                offered_on: crate::content::WHERE_A_LIST_CAN_BE_NARROWED,
                 ..ActionDeclaration::new(self.id())
             },
             Self::Properties => ActionDeclaration {

@@ -1,24 +1,25 @@
 //! Between the store's turns and Qt's view.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use diogenes_kde_toolkit::{
-    KdeItemModel, KdeItemModelSource, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowGesture, KdeRowId, KdeSelectedRows, KdeSortOrder,
-    KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, new_tree_view, qt,
+    KdeActionMethods, KdeItemModel, KdeItemModelSource, KdeLabelMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowGesture, KdeRowId, KdeScreenPlace, KdeSelectedRows,
+    KdeSortOrder, KdeTextElideMode, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, new_menu, new_tree_view, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeTreeViewPlan};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
+use diogenes_plan::{render_label, render_message};
 use diogenes_store::{
-    ActionContext, CollectionChange, CollectionSnapshot, CollectionTransition, DocumentId, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow,
-    Splice, Store, StoreHandle, StoreTurn,
+    ActionContext, CollectionChange, CollectionSnapshot, CollectionTransition, DocumentId, DocumentListing, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow,
+    Splice, Store, StoreHandle, StoreTurn, StoreView,
 };
-use diogenes_ui_model::{ActionId, CollectionDeclaration, PhraseDeclaration};
+use diogenes_ui_model::{ActionId, CollectionDeclaration, ColumnId, MessageDeclaration, PhraseDeclaration};
 
 use super::KdeCellFormat;
-use super::columns::KdeCollectionColumns;
-use super::rows::{KdeCollectionRows, entry_of, row_id};
+use super::columns::{KdeCollectionColumns, KdeColumnsThere};
+use super::rows::{KdeCollectionRows, KdeRowInDoubt, entry_of, row_id};
 
 /// Below this either way of sorting with a selection takes a few milliseconds.
 const MOST_ROWS_QT_CARRIES: u64 = 1_000;
@@ -34,8 +35,23 @@ pub struct KdeCollectionAdapterParts<'a> {
     pub declaration: &'static CollectionDeclaration,
     /// The view, as planned.
     pub plan: &'a KdeTreeViewPlan,
+    /// How a row says that it is in doubt.
+    pub row_in_doubt: &'a KdeRowInDoubtPlan,
+    /// What becomes of the view while something is searched for in it. `None`: nobody can.
+    pub search: Option<KdeCollectionSearch<'a>>,
     /// The words the plan's labels name: `AppDefinition::phrases`.
     pub phrases: &'a [PhraseDeclaration],
+    /// The sentences: `AppDefinition::messages`.
+    pub messages: &'a [MessageDeclaration],
+}
+
+/// What a `KdePartRealisation::FilterBar` says of the view.
+#[derive(Debug, Clone, Copy)]
+pub struct KdeCollectionSearch<'a> {
+    /// The folders in which something is found are open meanwhile, unless there are more rows than this. `None`: they never are.
+    pub opens_folders_up_to: Option<u32>,
+    /// What stands in place of the rows if nothing is.
+    pub nothing_found: &'a KdeViewPlaceholderPlan,
 }
 
 /// Shows one collection of one document in a `QTreeView`, and is the only thing that
@@ -72,8 +88,33 @@ struct KdeAdapterState {
     model: KdeItemModel,
     view: KdeQtParented<qt::QTreeView>,
     columns: Rc<KdeCollectionColumns>,
-    /// What Qt says of the selection now is not the user's doing (0003 D6.6).
+    /// The words of the columns that can be asked for, by their place in the plan.
+    columns_on_offer: Vec<(usize, String)>,
+    header_menu: RefCell<Option<KdeQtParented<qt::QMenu>>>,
+    /// What Qt says of the selection and of open folders now is not the user's doing (0003 D6.6).
     replaying: Cell<bool>,
+    placeholder: KdeQtParented<qt::QLabel>,
+    says: KdePlaceholderWords,
+    /// What the placeholder says, if it is there.
+    said: Cell<Option<KdeEmptyBecause>>,
+    opens_folders_up_to: Option<u32>,
+    /// Still to be done, once every row is there (`KdeTreeViewPlan::opens_a_lone_folder`).
+    is_to_open_a_lone_folder: Cell<bool>,
+    /// The folders are all open for a search, and not because somebody opened them.
+    opened_for_a_search: Cell<bool>,
+}
+
+/// Why there is nothing in the view.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KdeEmptyBecause {
+    NothingIsThere,
+    NothingWasFound,
+}
+
+#[derive(Debug)]
+struct KdePlaceholderWords {
+    nothing_there: String,
+    nothing_found: Option<String>,
 }
 
 /// What the user is looking at, in what outlives a snapshot (0003 D6.8).
@@ -84,6 +125,8 @@ struct KdeListPlace {
     /// The first row that can be seen, unless that is the first there is: a list
     /// that has not been scrolled stays at its top, whatever comes there.
     top: Option<EntryId>,
+    /// How much of that is out of sight.
+    hidden_above: i32,
 }
 
 impl KdeCollectionAdapter {
@@ -102,18 +145,16 @@ impl KdeCollectionAdapter {
         parts: KdeCollectionAdapterParts<'_>,
         adopt: impl FnOnce(KdeQtOwned<qt::QTreeView>) -> Result<KdeQtParented<qt::QTreeView>, KdeQtObjectGone>,
     ) -> Result<Self, KdeQtObjectGone> {
-        let KdeCollectionAdapterParts { store, document, declaration, plan, phrases } = parts;
+        let KdeCollectionAdapterParts { store, document, declaration, plan, row_in_doubt, search, phrases, messages } = parts;
         let shown = store.with(|store| store.view().shared_snapshot(document, declaration.id));
         let shown = shown.unwrap_or_else(|| panic!("{document:?} is not open, so there is nothing to show of it"));
-        if plan.shows != KdeCollectionExtent::Flat {
-            eprintln!(
-                "diogenes: the plan wants `{}` shown as {:?}, which is written only in part (roadmap package M3.H): the rows are right, \
-                 and which folder is open is not reported",
-                declaration.id.0, plan.shows
-            );
+        if plan.shows == KdeCollectionExtent::OneFolder {
+            eprintln!("diogenes: the plan wants `{}` shown a folder at a time, which the KDE realiser cannot do yet; it is shown as a tree", declaration.id.0);
         }
 
-        let rows = Rc::new(KdeCollectionRows::new(shown, declaration, &plan.columns, phrases, KdeCellFormat::new(ui)));
+        let in_doubt = KdeRowInDoubt { emblem: row_in_doubt.emblem.0.to_string(), description: render_message(&row_in_doubt.description, messages) };
+        let there = KdeColumnsThere::at_first(&plan.columns);
+        let rows = Rc::new(KdeCollectionRows::new(shown, declaration, &plan.columns, Rc::clone(&there), phrases, KdeCellFormat::new(ui), in_doubt));
         let source = Rc::clone(&rows) as Rc<dyn KdeItemModelSource>;
         let model = match plan.shows {
             KdeCollectionExtent::Flat => KdeItemModel::new_flat(ui, source),
@@ -125,13 +166,20 @@ impl KdeCollectionAdapter {
         view.set_selection_mode(ui, qt::QABSTRACTITEMVIEW_SELECTIONMODE_EXTENDEDSELECTION)?;
         view.set_alternating_row_colors(ui, true)?;
         view.set_all_columns_show_focus(ui, true)?;
-        view.set_root_is_decorated(ui, plan.shows == KdeCollectionExtent::Tree)?;
+        view.set_root_is_decorated(ui, plan.shows != KdeCollectionExtent::Flat)?;
+        view.set_scrolls_by_pixels(ui, plan.scrolls_by == KdeScrollStep::Pixels)?;
+        view.set_text_elide(ui, match plan.elides {
+            KdeTextElide::Middle => KdeTextElideMode::Middle,
+            KdeTextElide::Right => KdeTextElideMode::Right,
+        })?;
         // Else a view measures every row there is (0004 D5.2).
         view.set_uniform_row_heights(ui, true)?;
         view.set_model(ui, &model)?;
         let view = adopt(view)?;
 
-        let columns = KdeCollectionColumns::new(ui, view.clone(), declaration, &plan.columns)?;
+        let columns = KdeCollectionColumns::new(ui, view.clone(), declaration, &plan.columns, there)?;
+        let columns_on_offer = columns.on_offer().map(|(at, planned, _)| (at, render_label(&planned.title, phrases))).collect();
+        let placeholder = view.add_placeholder(ui)?;
         let state = Rc::new(KdeAdapterState {
             store: store.clone(),
             document,
@@ -141,12 +189,23 @@ impl KdeCollectionAdapter {
             model,
             view,
             columns,
+            columns_on_offer,
+            header_menu: RefCell::default(),
             replaying: Cell::new(false),
+            placeholder,
+            says: KdePlaceholderWords { nothing_there: render_label(&plan.empty.text, phrases), nothing_found: search.map(|search| render_label(&search.nothing_found.text, phrases)) },
+            said: Cell::new(None),
+            opens_folders_up_to: search.and_then(|search| search.opens_folders_up_to),
+            is_to_open_a_lone_folder: Cell::new(plan.opens_a_lone_folder),
+            opened_for_a_search: Cell::new(false),
         });
         state.connect(ui, plan.activation_gesture)?;
         store.with(|store| {
+            state.open_folders(ui, store.view())?;
             state.take_selection_back(ui, store)?;
-            state.show_requested_sort(ui, store)
+            state.show_requested_sort(ui, store)?;
+            state.open_a_lone_folder(ui, store.view())?;
+            state.say_why_it_is_empty(ui, store.view())
         })?;
         Ok(Self { state })
     }
@@ -165,6 +224,26 @@ impl KdeCollectionAdapter {
     /// snapshot.
     pub fn answers(&self) -> &dyn KdeItemModelSource {
         &*self.state.rows
+    }
+
+    /// The columns in the menu of the header, each with whether it is there. For whoever drives the app from its own process.
+    pub fn columns_on_offer(&self) -> Vec<(ColumnId, bool)> {
+        self.state.columns.on_offer().map(|(_, planned, is_there)| (planned.column, is_there)).collect()
+    }
+
+    /// As if this one had been chosen in that menu. Nothing happens if it is not in there.
+    ///
+    /// # Errors
+    ///
+    /// If the view has been deleted, with its window.
+    pub fn put_column(&self, ui: KdeUiThread, column: ColumnId, there: bool) -> Result<(), KdeQtObjectGone> {
+        let at = self.state.columns.on_offer().find(|(_, planned, _)| planned.column == column).map(|(at, ..)| at);
+        at.map_or(Ok(()), |at| self.state.put_column(ui, at, there))
+    }
+
+    /// Why there is nothing in it, if it says so.
+    pub fn says_that_it_is_empty(&self, ui: KdeUiThread) -> Option<String> {
+        self.state.placeholder.label_text(ui).ok().filter(|_| self.state.said.get().is_some())
     }
 
     /// Whose collection it shows.
@@ -213,10 +292,66 @@ impl KdeAdapterState {
         })?;
 
         let weak = Rc::downgrade(self);
+        self.view.on_expansion_changed(ui, move |_ui, row, expanded| {
+            if let Some(state) = weak.upgrade().filter(|state| !state.replaying.get())
+                && let Some(entry) = entry_of(row)
+            {
+                state.store.dispatch(Intent::ExpansionChanged { document: state.document, collection: state.declaration.id, entry, expanded });
+            }
+        })?;
+
+        let weak = Rc::downgrade(self);
+        self.view.on_header_menu_asked(ui, move |ui, place| {
+            if let Some(state) = weak.upgrade() {
+                let _ = state.offer_columns(ui, place); // Gone: as above.
+            }
+        })?;
+
+        let weak = Rc::downgrade(self);
         self.view.on_sort_asked(ui, move |ui, column, order| {
             if let Some(state) = weak.upgrade() {
                 let _ = state.sort_asked(ui, column, order); // As above.
             }
+        })
+    }
+
+    /// The menu of the header, as Dolphin's: every column but the one that says which row is what.
+    fn offer_columns(self: &Rc<Self>, ui: KdeUiThread, place: KdeScreenPlace) -> Result<(), KdeQtObjectGone> {
+        let kept = self.header_menu.borrow().clone();
+        let menu = match kept {
+            Some(menu) => menu,
+            None => self.header_menu.borrow_mut().insert(new_menu(ui, &self.view)?).clone(),
+        };
+        menu.clear(ui)?;
+        for (column, title) in &self.columns_on_offer {
+            // Each time anew: it is about now.
+            let is_there = self.columns.on_offer().any(|(at, _, is_there)| at == *column && is_there);
+            // The words of a header have no access key, and an ampersand in them is one.
+            let item = menu.add_check_item(ui, &title.replace('&', "&&"), is_there)?;
+            let (weak, column) = (Rc::downgrade(self), *column);
+            item.on_triggered(ui, move |ui| {
+                if let Some(state) = weak.upgrade() {
+                    let _ = state.put_column(ui, column, !is_there); // Gone: as above.
+                }
+            })?;
+        }
+        menu.popup(ui, place)
+    }
+
+    /// What is selected, and where the keyboard is, stay.
+    fn put_column(&self, ui: KdeUiThread, column: usize, there: bool) -> Result<(), KdeQtObjectGone> {
+        let current = self.view.current_row(ui)?;
+        self.replaying.set(true);
+        let put = self.view.select_only_rows(ui, &self.model, &[]).and_then(|()| {
+            // In its first column, which stays.
+            current.map_or(Ok(()), |current| self.view.set_current_row(ui, &self.model, current))?;
+            self.columns.put(ui, &self.model, column, there)
+        });
+        self.replaying.set(false);
+        put?;
+        self.store.with(|store| {
+            self.take_selection_back(ui, store)?;
+            self.show_requested_sort(ui, store)
         })
     }
 
@@ -233,7 +368,8 @@ impl KdeAdapterState {
     }
 
     /// The planned action acts on the selection. A click has selected its row; Return
-    /// may be pressed on one that is not selected, and means that one.
+    /// may be pressed on one that is not selected, and means that one. While the action cannot be used, a row is one that
+    /// nothing opens, as an item in a menu would be grey.
     fn activated(&self, ui: KdeUiThread, row: KdeRowId) -> Result<(), KdeQtObjectGone> {
         let place = entry_of(row).and_then(|entry| self.rows.shown().locate(entry));
         let Some((parent, position)) = place else { return Ok(()) };
@@ -242,6 +378,9 @@ impl KdeAdapterState {
         });
         if !is_selected {
             self.view.select_row(ui, &self.model, row, false)?;
+        }
+        if !self.store.with(|store| store.view().is_available(self.activation, Some(self.document))) {
+            return Ok(());
         }
         self.store.dispatch(Intent::ActionInvoked { action: self.activation, context: ActionContext::of_document(self.document) });
         Ok(())
@@ -275,7 +414,79 @@ impl KdeAdapterState {
         if transition.is_some() || turn.selections_set_by_store.contains(&(self.document, self.declaration.id)) {
             self.take_selection_back(ui, store)?;
         }
-        self.show_requested_sort(ui, store)
+        self.show_requested_sort(ui, store)?;
+        self.open_a_lone_folder(ui, store.view())?;
+        self.say_why_it_is_empty(ui, store.view())
+    }
+
+    /// As if the person had opened it, so that it stays.
+    fn open_a_lone_folder(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
+        if !self.is_to_open_a_lone_folder.get() || !view.has_every_row(self.document) {
+            return Ok(());
+        }
+        self.is_to_open_a_lone_folder.set(false);
+        let shown = self.rows.shown();
+        // Of a search that is on already nobody knows what else there is.
+        if shown.child_count(None) != 1 || is_searched(&shown) {
+            return Ok(());
+        }
+        let alone = shown.child_at(None, SnapshotRow::new(0));
+        if shown.is_expandable(alone) { self.view.set_expanded(ui, &self.model, row_id(Some(alone)), true) } else { Ok(()) }
+    }
+
+    /// Compared in every turn: that there is no more to come is no change of the rows.
+    fn say_why_it_is_empty(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
+        let shown = self.rows.shown();
+        let because = if shown.child_count(None) > 0 {
+            None
+        } else if is_searched(&shown) {
+            // Of a listing that ended early no more rows come either.
+            let may_come = !view.has_every_row(self.document) && !matches!(view.listing(self.document), Some(DocumentListing::Failed { .. } | DocumentListing::Stopped));
+            (!may_come).then_some(KdeEmptyBecause::NothingWasFound)
+        } else {
+            view.has_every_row(self.document).then_some(KdeEmptyBecause::NothingIsThere)
+        };
+        if self.said.replace(because) == because {
+            return Ok(());
+        }
+        let text = because.and_then(|because| match because {
+            KdeEmptyBecause::NothingIsThere => Some(&self.says.nothing_there),
+            KdeEmptyBecause::NothingWasFound => self.says.nothing_found.as_ref(),
+        });
+        // Qt tells a screen reader of a view's rows and of no widget that lies over them.
+        self.view.set_accessible_description(ui, text.map_or("", String::as_str))?;
+        if let Some(text) = text {
+            self.placeholder.set_label_text(ui, text)?;
+            self.view.announce(ui, text)?;
+        }
+        self.placeholder.set_visible(ui, text.is_some())
+    }
+
+    /// The folders that somebody has open, or while something is searched for all of them, if that is not too much. Qt closes those of rows that are
+    /// taken out and brought back, and knows none of rows that are new.
+    fn open_folders(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
+        let shown = self.rows.shown();
+        // The caller may be in the middle of a change already.
+        let was_replaying = self.replaying.replace(true);
+        let opened = if is_searched(&shown) && self.opens_folders_up_to.is_some_and(|most| !has_more_rows_than(&shown, most)) {
+            self.opened_for_a_search.set(true);
+            self.view.expand_all(ui)
+        } else {
+            (|| {
+                if self.opened_for_a_search.take() {
+                    self.view.collapse_all(ui)?;
+                }
+                for folder in view.expanded(self.document, self.declaration.id).filter(|folder| shown.locate(*folder).is_some()) {
+                    let folder = row_id(Some(folder));
+                    if !self.view.is_expanded(ui, &self.model, folder)? {
+                        self.view.set_expanded(ui, &self.model, folder, true)?;
+                    }
+                }
+                Ok(())
+            })()
+        };
+        self.replaying.set(was_replaying);
+        opened
     }
 
     fn replay(&self, ui: KdeUiThread, store: &Store, transition: &CollectionTransition) -> Result<(), KdeQtObjectGone> {
@@ -300,13 +511,20 @@ impl KdeAdapterState {
                 for span in spans.iter().filter(|span| span.rows.start < span.rows.end) {
                     self.model.cells_changed(ui, row_id(span.parent), span.rows.start.get() as usize, span.rows.end.get() as usize - 1);
                 }
-                Ok(())
+                // Another text that finds the same rows, and also none where all had been found.
+                if shown.filter() == to.filter() {
+                    return Ok(());
+                }
+                let place = self.place(ui, &shown)?;
+                let place = self.open_folders_around(ui, store, place, to)?;
+                self.return_to(ui, place, to)
             }
             CollectionChange::Spliced(splices) => {
                 let place = self.place(ui, &shown)?;
                 self.rows.begin_splices(Arc::clone(to));
                 splices.iter().for_each(|splice| self.splice(ui, *splice));
                 self.rows.show(Arc::clone(to));
+                let place = self.open_folders_around(ui, store, place, to)?;
                 self.return_to(ui, place, to)
             }
             CollectionChange::Permuted => {
@@ -326,9 +544,47 @@ impl KdeAdapterState {
             CollectionChange::Rebuilt => {
                 let place = self.place(ui, &shown)?;
                 self.model.reset(ui, || self.rows.show(Arc::clone(to)));
+                let place = self.open_folders_around(ui, store, place, to)?;
                 self.return_to(ui, place, to)
             }
         }
+    }
+
+    /// [`open_folders`](Self::open_folders), and what becomes of the place if folders have closed over it. What was found, and is
+    /// selected, stays in sight (`KdePartRealisation::FilterBar`).
+    fn open_folders_around(&self, ui: KdeUiThread, store: &Store, place: KdeListPlace, shown: &CollectionSnapshot) -> Result<KdeListPlace, KdeQtObjectGone> {
+        let was_searching = self.opened_for_a_search.get();
+        self.open_folders(ui, store.view())?;
+        if !was_searching || self.opened_for_a_search.get() {
+            return Ok(place);
+        }
+        let selection = store.view().collection_selection(self.document, self.declaration.id);
+        let is_selected = |entry: EntryId| shown.locate(entry).is_some_and(|(parent, row)| selection.is_some_and(|selection| selection.contains(parent, row)));
+        if let Some(found) = place.current.filter(|current| is_selected(*current)) {
+            for folder in Self::way_to(found, shown) {
+                self.view.set_expanded(ui, &self.model, row_id(Some(folder)), true)?;
+                // Somebody's from now on, or the next change of the rows would close it.
+                self.store.dispatch(Intent::ExpansionChanged { document: self.document, collection: self.declaration.id, entry: folder, expanded: true });
+            }
+        }
+        let in_sight = |entry: Option<EntryId>| -> Result<Option<EntryId>, KdeQtObjectGone> {
+            let Some(entry) = entry else { return Ok(None) };
+            for folder in Self::way_to(entry, shown) {
+                if !self.view.is_expanded(ui, &self.model, row_id(Some(folder)))? {
+                    return Ok(Some(folder));
+                }
+            }
+            Ok(Some(entry))
+        };
+        // Where the view was scrolled to means nothing any more.
+        Ok(KdeListPlace { current: in_sight(place.current)?, top: None, hidden_above: 0 })
+    }
+
+    /// The folders that an entry is in, outermost first.
+    fn way_to(entry: EntryId, shown: &CollectionSnapshot) -> Vec<EntryId> {
+        let mut way: Vec<_> = std::iter::successors(shown.locate(entry).and_then(|(parent, _)| parent), |folder| shown.locate(*folder).and_then(|(parent, _)| parent)).collect();
+        way.reverse();
+        way
     }
 
     /// Whether nobody has put the keyboard's place anywhere: nothing is selected, and it is at the first row, where Qt
@@ -376,13 +632,14 @@ impl KdeAdapterState {
         let top = self.view.row_at_top(ui)?.and_then(entry_of);
         Ok(KdeListPlace {
             current: self.view.current_row(ui)?.and_then(entry_of),
+            hidden_above: self.view.hidden_above(ui)?,
             top: top.filter(|top| shown.locate(*top) != Some((None, SnapshotRow::new(0)))),
         })
     }
 
     /// What Qt has kept is left alone. An entry that has gone is not looked for: Qt
     /// has gone on to its neighbour.
-    fn return_to(&self, ui: KdeUiThread, KdeListPlace { current, top }: KdeListPlace, shown: &CollectionSnapshot) -> Result<(), KdeQtObjectGone> {
+    fn return_to(&self, ui: KdeUiThread, KdeListPlace { current, top, hidden_above }: KdeListPlace, shown: &CollectionSnapshot) -> Result<(), KdeQtObjectGone> {
         let still_there = |entry: &EntryId| shown.locate(*entry).is_some();
         let current = current.filter(still_there);
         if let Some(current) = current
@@ -391,7 +648,10 @@ impl KdeAdapterState {
             self.view.set_current_row(ui, &self.model, row_id(Some(current)))?;
         }
         match top.filter(still_there) {
-            Some(top) => self.view.scroll_row_to_top(ui, &self.model, row_id(Some(top))),
+            Some(top) => {
+                self.view.scroll_row_to_top(ui, &self.model, row_id(Some(top)))?;
+                self.view.scroll_down_by(ui, hidden_above)
+            }
             None => current.map_or(Ok(()), |current| self.view.scroll_to_row(ui, &self.model, row_id(Some(current)))),
         }
     }
@@ -428,4 +688,23 @@ impl KdeAdapterState {
         let requested = store.view().sort_requested(self.document, self.declaration.id);
         requested.map_or(Ok(()), |sort| self.columns.show_sort(ui, *sort))
     }
+}
+
+/// Whether a text narrows it. How it is compared is in the filter too, and says nothing of that.
+fn is_searched(shown: &CollectionSnapshot) -> bool {
+    !shown.filter().text.is_empty()
+}
+
+/// Its cost is that of `most` rows, whatever there are.
+fn has_more_rows_than(shown: &CollectionSnapshot, most: u32) -> bool {
+    let (mut folders, mut rows) = (vec![None], 0_u32);
+    while let Some(folder) = folders.pop() {
+        let inside = shown.child_count(folder);
+        rows = rows.saturating_add(inside);
+        if rows > most {
+            return true;
+        }
+        folders.extend((0..inside).map(|row| shown.child_at(folder, SnapshotRow::new(row))).filter(|entry| shown.is_expandable(*entry)).map(Some));
+    }
+    false
 }

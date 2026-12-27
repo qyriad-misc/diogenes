@@ -23,17 +23,18 @@ use diogenes_plan::kde::{
     KdeLeftoverMessagePlan, KdeLogPlan, KdeMenuEntry, KdeMenuItem, KdeMenuPlan,
     KdeMergePoint, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind,
     KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdeMessageType,
-    KdeNameTakenPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition,
-    KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeScrollStep,
-    KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand,
-    KdeTabMenuItem, KdeTabsPlan, KdeTextElide, KdeToolBarEntry, KdeToolBarItem,
-    KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
-    KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeWelcomePagePlan, KdeWindowFrame,
-    KdeWindowHousingPlan, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
+    KdeMessageWidgetPlan, KdeNameTakenPlan, KdePartPlan, KdePartRealisation, KdePlan,
+    KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan,
+    KdeRowInDoubtPlan, KdeScrollStep, KdeSetupGuiOptions, KdeStandardAction,
+    KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeTextElide,
+    KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan,
+    KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan,
+    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
+    KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
-    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId,
-    ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
+    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
+    OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
 };
 
 /// What Diogenes is on KDE Plasma.
@@ -188,6 +189,17 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     supersedes: IdiomRuleId("kde.action.selection-else-everything"),
                     reason: "It extracts the selection or else everything, as Ark's \"Extract\" does, and has that one's name.",
                     cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L395-400",
+                },
+            },
+            KdeActionPlan {
+                action: ActionId("find"),
+                name: KdeActionName(Cow::Borrowed("edit_find")),
+                made_by: KdeActionMaker::KStandardAction(KdeStandardAction::Find),
+                effect: KdeActionEffect::ShowFilterBar(PartId("filter")),
+                description: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.action.role-find"),
+                    cites: "https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/gui/kstandardactions_p.h",
                 },
             },
             KdeActionPlan {
@@ -458,6 +470,9 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                 KdeHamburgerMenuItem::Action(
                                     KdeActionName(Cow::Borrowed("extract-all")),
                                 ),
+                                KdeHamburgerMenuItem::Action(
+                                    KdeActionName(Cow::Borrowed("edit_find")),
+                                ),
                                 KdeHamburgerMenuItem::Separator,
                                 KdeHamburgerMenuItem::MenuOfMenuBar(
                                     Cow::Borrowed("content"),
@@ -547,6 +562,24 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                 title: None,
                                 entries: Cow::Borrowed(
                                     &[
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("edit_find")),
+                                            ),
+                                            placed_by: KdeRcFile::Standards,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.standards.places-by-name"),
+                                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Separator,
+                                            placed_by: KdeRcFile::Standards,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.standards.places-by-name"),
+                                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                            },
+                                        },
                                         KdeMenuEntry {
                                             item: KdeMenuItem::Action(
                                                 KdeActionName(Cow::Borrowed("open-entry")),
@@ -845,6 +878,27 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                         },
                                         KdeToolBarEntry {
                                             item: KdeToolBarItem::Action {
+                                                name: KdeActionName(Cow::Borrowed("edit_find")),
+                                                priority: KdeToolBarPriority::Low,
+                                            },
+                                            placed_by: KdeRcFile::Standards,
+                                            shown_when: KdePlanCondition::Always,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.standards.places-by-name"),
+                                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                            },
+                                        },
+                                        KdeToolBarEntry {
+                                            item: KdeToolBarItem::Separator,
+                                            placed_by: KdeRcFile::Standards,
+                                            shown_when: KdePlanCondition::Always,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.standards.places-by-name"),
+                                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                            },
+                                        },
+                                        KdeToolBarEntry {
+                                            item: KdeToolBarItem::Action {
                                                 name: KdeActionName(Cow::Borrowed("extract-all")),
                                                 priority: KdeToolBarPriority::Normal,
                                             },
@@ -995,6 +1049,96 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
                                             },
                                         },
+                                        KdeColumnPlan {
+                                            column: ColumnId("packed-size"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("packed-size"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: KdeColumnWidth::Pixels(100u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.column.on-request-hidden"),
+                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
+                                            },
+                                        },
+                                        KdeColumnPlan {
+                                            column: ColumnId("ratio"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("ratio"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: KdeColumnWidth::Pixels(100u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.column.on-request-hidden"),
+                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
+                                            },
+                                        },
+                                        KdeColumnPlan {
+                                            column: ColumnId("created"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("created"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: KdeColumnWidth::Pixels(150u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.column.on-request-hidden"),
+                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
+                                            },
+                                        },
+                                        KdeColumnPlan {
+                                            column: ColumnId("encrypted"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("encrypted"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: KdeColumnWidth::Pixels(100u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.column.on-request-hidden"),
+                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
+                                            },
+                                        },
+                                        KdeColumnPlan {
+                                            column: ColumnId("comment"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("comment"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: KdeColumnWidth::Pixels(150u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.column.on-request-hidden"),
+                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
+                                            },
+                                        },
                                     ],
                                 ),
                                 activation: ActionId("open-entry"),
@@ -1058,6 +1202,44 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                             because: Because::Rule {
                                 rule: IdiomRuleId("kde.part.location-only-by-folder"),
                                 cites: "docs/decisions/0002-abstraction-vocabulary.md D5.3",
+                            },
+                        },
+                        KdePartPlan {
+                            part: PartId("filter"),
+                            realised_as: KdePartRealisation::FilterBar {
+                                placeholder: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Search"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                close: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Hide Search Bar"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                ignoring_case: true,
+                                opens_folders_up_to: Some(50000u32),
+                                nothing_found: KdeViewPlaceholderPlan {
+                                    text: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("No items matching the search"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("kde.filter.says-if-nothing-found"),
+                                        cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinview.cpp#L3043",
+                                    },
+                                },
+                            },
+                            because: Because::Rule {
+                                rule: IdiomRuleId("kde.part.filter"),
+                                cites: "https://develop.kde.org/hig/text_and_labels/#placeholders",
                             },
                         },
                         KdePartPlan {
@@ -1134,6 +1316,25 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                             because: Because::Rule {
                                 rule: IdiomRuleId("kde.part.in-doubt"),
                                 cites: "https://api.kde.org/kmessagewidget.html",
+                            },
+                        },
+                        KdePartPlan {
+                            part: PartId("not-all-can-be-extracted"),
+                            realised_as: KdePartRealisation::MessageWidget(KdeMessageWidgetPlan {
+                                shown_when: ObservableId("some-files-cannot-be-extracted"),
+                                message_type: KdeMessageType::Information,
+                                text: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("some-files-cannot-be-extracted"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                closable: false,
+                                button: None,
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("kde.part.notice"),
+                                cites: "https://develop.kde.org/hig/status_changes/",
                             },
                         },
                     ],
@@ -1968,5 +2169,5 @@ pub static KDE_PLAN: KdePlan = KdePlan {
 
 /// The digest in `diogenesui.rc`: of the file, not of the plan.
 pub const KDE_XMLGUI_RC_DIGEST: PlanDigest = PlanDigest(
-    Cow::Borrowed("e0f6516cf0667f0d"),
+    Cow::Borrowed("b9ae7c2c6ddcd714"),
 );

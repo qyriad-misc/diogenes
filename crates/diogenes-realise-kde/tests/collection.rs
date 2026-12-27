@@ -19,14 +19,14 @@ mod linux {
     use std::sync::Arc;
 
     use diogenes_kde_toolkit::{
-        KdeApplication, KdeRowId, KdeSelectedRows, KdeSortOrder, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread,
+        KdeApplication, KdeCellValue, KdeRowId, KdeSelectedRows, KdeSortOrder, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, qt,
     };
     use diogenes_plan::kde::KdeCollectionExtent;
     use diogenes_realise_kde::collection::{KdeCellFormat, KdeCollectionAdapter};
     use diogenes_store::job::JobTimestamp;
     use diogenes_store::testing::{self, CountingWaker, SyntheticCollection, SyntheticStep};
     use diogenes_store::{CellKind, CellValue, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow, Splice, StoreDiagnostic};
-    use diogenes_ui_model::SortDirection;
+    use diogenes_ui_model::{ColumnId, SortDirection};
 
     use crate::common::{DECLARATION, Stage, identity};
 
@@ -49,6 +49,8 @@ mod linux {
             ("a list that nobody has touched stays at its beginning", a_list_that_nobody_has_touched_stays_at_its_beginning),
             ("the current row and the place stay with their entries", the_current_row_and_the_place_stay_with_their_entries),
             ("the first column takes what is left until a width is changed", the_first_column_takes_what_is_left),
+            ("which folders are open is told, and comes back", open_folders_are_told_and_come_back),
+            ("a column is asked for and put away", a_column_is_asked_for_and_put_away),
             ("an adapter made late replays nothing", an_adapter_made_late_replays_nothing),
             ("values read as Ark writes them", values_read_as_ark_writes_them),
         ];
@@ -232,7 +234,7 @@ mod linux {
         assert_eq!(stage.sort_asked_for(), None);
 
         // What a click does (`QHeaderView::mouseReleaseEvent`): it moves the arrow.
-        view.set_sort_indicator(ui, 1, KdeSortOrder::Descending).unwrap();
+        view.set_sort_indicator(ui, Some((1, KdeSortOrder::Descending))).unwrap();
         let asked = stage.sort_asked_for().expect("the store was asked");
         assert_eq!((asked.column, asked.direction), (testing::COLUMN_SIZE, SortDirection::Descending));
         stage.turn();
@@ -240,7 +242,7 @@ mod linux {
         assert_eq!(view.sort_indicator(ui).unwrap(), Some((1, KdeSortOrder::Descending)));
 
         // Column 4 cannot be sorted by: the arrow goes back.
-        view.set_sort_indicator(ui, 4, KdeSortOrder::Ascending).unwrap();
+        view.set_sort_indicator(ui, Some((4, KdeSortOrder::Ascending))).unwrap();
         assert_eq!(view.sort_indicator(ui).unwrap(), Some((1, KdeSortOrder::Descending)));
         assert_eq!(stage.sort_asked_for(), None);
     }
@@ -276,6 +278,13 @@ mod linux {
             assert_eq!(view.row_at_top(ui).unwrap(), Some(top), "after {step:?}");
             assert_eq!(view.current_row(ui).unwrap(), Some(current), "after {step:?}");
         }
+
+        // A row that is half out of sight stays so.
+        let half = 7;
+        view.scroll_down_by(ui, half).unwrap();
+        stage.step(&SyntheticStep::Splice(splice(None, 0, 0, 20)));
+        stage.settle();
+        assert_eq!((view.row_at_top(ui).unwrap(), view.hidden_above(ui).unwrap()), (Some(top), half));
 
         stage.step(&SyntheticStep::Reverse);
         assert_eq!(view.current_row(ui).unwrap(), Some(current));
@@ -330,6 +339,70 @@ mod linux {
         stage.resize(900, 500);
         assert!(room() > before, "there is more to share out");
         assert_eq!(widths(), chosen, "whoever has changed one keeps them all");
+    }
+
+    /// Which folders are open is the person's doing, and a list that is made anew has them open again.
+    fn open_folders_are_told_and_come_back(ui: KdeUiThread) {
+        let stage = Stage::new(ui, Arc::new(CountingWaker::default()), KdeCollectionExtent::Tree);
+        let listed = SyntheticCollection::new(DECLARATION).entries(200).folder_every(20);
+        stage.show(listed.snapshot());
+        let (view, model) = (stage.adapter.view(), stage.adapter.model());
+        let (first, second) = (stage.snapshot().child_at(None, row(0)), stage.snapshot().child_at(None, row(1)));
+        let is_open = |folder| view.is_expanded(ui, model, KdeCollectionAdapter::row_of(folder)).unwrap();
+        let in_the_store = || stage.view(|view| view.expanded(stage.document, DECLARATION.id).collect::<Vec<_>>());
+        view.set_expanded(ui, model, KdeCollectionAdapter::row_of(first), true).unwrap();
+        view.set_expanded(ui, model, KdeCollectionAdapter::row_of(second), true).unwrap();
+        view.set_expanded(ui, model, KdeCollectionAdapter::row_of(first), false).unwrap();
+        assert_eq!(in_the_store(), [second]);
+
+        // Qt closes all of them.
+        stage.show(listed.snapshot());
+        assert!(!is_open(first) && is_open(second));
+        stage.step(&SyntheticStep::Reverse);
+        assert!(!is_open(first) && is_open(second));
+        assert_eq!(in_the_store(), [second], "what the adapter opens and closes is nobody's gesture");
+    }
+
+    /// A column that is put away is not there for a screen reader either, and nothing else is lost by it.
+    fn a_column_is_asked_for_and_put_away(ui: KdeUiThread) {
+        let stage = Stage::new(ui, Arc::new(CountingWaker::default()), KdeCollectionExtent::Tree);
+        stage.show(SyntheticCollection::new(DECLARATION).entries(60).folder_every(20).snapshot());
+        let (view, model) = (stage.adapter.view(), stage.adapter.model());
+        let folder = stage.snapshot().child_at(None, row(1));
+        view.set_expanded(ui, model, KdeCollectionAdapter::row_of(folder), true).unwrap();
+        let inside = KdeCollectionAdapter::row_of(stage.snapshot().child_at(Some(folder), row(3)));
+        view.select_row(ui, model, inside, false).unwrap();
+        view.set_current_row(ui, model, inside).unwrap();
+        stage.turn();
+
+        let headings = || (0..stage.adapter.answers().column_count()).map(|column| stage.adapter.answers().heading(column, qt::QT_ITEMDATAROLE_DISPLAYROLE)).collect::<Vec<_>>();
+        let text = |words: &str| KdeCellValue::Text(words.to_owned());
+        assert_eq!(headings(), [text("Name"), text("Size"), text("Modified"), text("Ratio")], "the plan has one more, which is not there at first");
+        let kind = ColumnId("kind");
+        assert_eq!(stage.adapter.columns_on_offer(), [(testing::COLUMN_SIZE, true), (testing::COLUMN_MODIFIED, true), (testing::COLUMN_RATIO, true), (kind, false)]);
+
+        for (column, there, expected) in [(kind, true, 5), (testing::COLUMN_SIZE, false, 4), (kind, false, 3), (testing::COLUMN_SIZE, true, 4)] {
+            stage.adapter.put_column(ui, column, there).unwrap();
+            stage.settle();
+            assert_eq!(headings().len(), expected, "{column:?}");
+            stage.check_against_snapshot();
+            assert_eq!(view.selected_rows(ui).unwrap(), [KdeSelectedRows { parent: KdeCollectionAdapter::row_of(folder), top: 3, bottom: 3 }], "{column:?}");
+            assert_eq!(view.current_row(ui).unwrap(), Some(inside), "{column:?}");
+            assert!(view.is_expanded(ui, model, KdeCollectionAdapter::row_of(folder)).unwrap());
+            assert_eq!(view.sort_indicator(ui).unwrap(), Some((0, KdeSortOrder::Ascending)));
+        }
+        assert_eq!(headings(), [text("Name"), text("Size"), text("Modified"), text("Ratio")]);
+        assert_eq!(view.column_width(ui, 1).unwrap(), 100, "it has its width again");
+        assert_eq!(view.column_width(ui, 0).unwrap(), view.viewport_width(ui).unwrap() - 330, "and the first what is left");
+
+        // Sorted by one that then goes: the order stays, and nothing says by what.
+        view.set_sort_indicator(ui, Some((1, KdeSortOrder::Descending))).unwrap();
+        stage.turn();
+        stage.adapter.put_column(ui, testing::COLUMN_SIZE, false).unwrap();
+        assert_eq!(view.sort_indicator(ui).unwrap(), None);
+        stage.adapter.put_column(ui, testing::COLUMN_SIZE, true).unwrap();
+        assert_eq!(view.sort_indicator(ui).unwrap(), Some((1, KdeSortOrder::Descending)));
+        assert!(stage.sort_asked_for().is_none_or(|sort| sort.column == testing::COLUMN_SIZE), "and nobody asked for another");
     }
 
     fn an_adapter_made_late_replays_nothing(ui: KdeUiThread) {

@@ -4,7 +4,7 @@
 use diogenes_archive_model::{
     ArchiveAppleDoublePresence, ArchiveContentsFindings, ArchiveListing, ArchiveListingSeal, BackendBuildIdentity, BackendId, EntryOwnHeaderDisagreement, JobArchiveFingerprint,
 };
-use diogenes_job_proto::{EntryOwnHeaderRemark, JobCommitReport, JobEnd, JobEvent, JobOutcome};
+use diogenes_job_proto::{EntryOwnHeaderRemark, JobCommitReport, JobEnd, JobEntryBatch, JobEvent, JobOutcome};
 
 use crate::Message;
 use crate::job::{JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobFailure, JobId, JobItemLabel, JobPrompt, JobPromptId, JobPromptQuestion, JobState};
@@ -22,6 +22,11 @@ pub fn job_asks(job: JobId, id: JobPromptId, question: JobPromptQuestion) -> Mes
 /// It wants no answer to that question any more.
 pub fn job_takes_back(job: JobId, id: JobPromptId) -> Message {
     Message::JobEvent { job, event: JobEvent::PromptWithdrawn(id) }
+}
+
+/// A listing has found these: `testing::entry_record` makes one. Nobody above the store may name a job's events.
+pub fn job_finds(job: JobId, entries: JobEntryBatch) -> Message {
+    Message::JobEvent { job, event: JobEvent::Entries(entries) }
 }
 
 /// A listing that has sent so many entries, which are all there are, in an archive that nothing is

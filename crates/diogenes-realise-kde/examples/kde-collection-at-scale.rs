@@ -65,8 +65,13 @@ mod linux {
                 in_the_event_loop(ui, rows, sessions);
                 application.run()
             }
-            None if measure(ui, rows) => ExitCode::SUCCESS,
-            None => ExitCode::FAILURE,
+            None => {
+                let is_within_budget = measure(ui, rows);
+                // The event loop is what deletes the windows. As the process ends, what they are made of has gone before them.
+                in_the_event_loop(ui, rows, 0);
+                application.run();
+                if is_within_budget { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+            }
         }
     }
 
@@ -168,7 +173,39 @@ mod linux {
             stage.settle();
         });
 
+        for each_folder in [50, 5_000] {
+            all_folders_open(ui, count, each_folder);
+        }
         shown <= SHOWN_WITHIN && slowest <= SCROLLED_WITHIN
+    }
+
+    /// What a search does with a tree: `opens_folders` of `KdePartRealisation::FilterBar`. A letter that everything has in its path
+    /// leaves every row, and opens every folder.
+    fn all_folders_open(ui: KdeUiThread, count: u32, each_folder: u32) {
+        let synthetic = SyntheticCollection::new(DECLARATION).entries(count).folder_every(each_folder).snapshot();
+        println!("the next with {count} rows in {} folders:", count / each_folder);
+        let stage = Stage::new(ui, Arc::new(CountingWaker::default()), KdeCollectionExtent::Tree);
+        stage.show(synthetic);
+        stage.settle();
+        let view = stage.adapter.view();
+        timed("  all folders opened", || view.expand_all(ui).expect("the window is open"));
+        timed("  painted", || stage.settle());
+        timed("  opened once more, as after another letter", || view.expand_all(ui).expect("the window is open"));
+        timed("  painted", || stage.settle());
+        let step = |what: &str, step: SyntheticStep| {
+            stage.post(&step);
+            timed(what, || {
+                stage.turn();
+                stage.settle();
+            });
+        };
+        step("  4096 rows put in at the front, and painted", SyntheticStep::Splice(Splice { parent: None, at: row(0), removed: 0, inserted: 4096 }));
+        step("  sorted and painted", SyntheticStep::Reverse);
+        timed("  all closed, and painted", || {
+            view.collapse_all(ui).expect("the window is open");
+            stage.settle();
+        });
+        stage.window.close(ui).expect("it is open");
     }
 
     /// Opens, sorts, selects and closes, in the event loop, which is what deletes
