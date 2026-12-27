@@ -348,9 +348,6 @@ impl StoreState {
     }
 }
 
-type Jobs = std::collections::BTreeMap<JobId, JobRecord>;
-type Documents = std::collections::BTreeMap<DocumentId, Box<DocumentState>>;
-
 /// The ids that this store has given out.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct JobsStarted {
@@ -365,7 +362,7 @@ impl JobsStarted {
     }
 }
 
-fn running<'a>(jobs: &'a mut Jobs, started: JobsStarted, input: &'static str, job: JobId) -> Result<&'a mut JobRecord, StoreDiagnostic> {
+fn running<'a>(jobs: &'a mut BTreeMap<JobId, JobRecord>, started: JobsStarted, input: &'static str, job: JobId) -> Result<&'a mut JobRecord, StoreDiagnostic> {
     let Some(record) = jobs.get_mut(&job) else {
         // One that was forgotten had ended.
         return Err(if started.include(job) { StoreDiagnostic::JobAlreadyEnded { input, job } } else { StoreDiagnostic::UnknownJob { input, job } });
@@ -376,7 +373,7 @@ fn running<'a>(jobs: &'a mut Jobs, started: JobsStarted, input: &'static str, jo
 /// The document whose contents this job reads, unless it has closed, or another job has been
 /// started to read them since. What an overtaken listing still says is about an archive as it
 /// was, and must not be taken for what is being read now.
-fn being_read_by<'a>(documents: &'a mut Documents, record: &JobRecord, job: JobId) -> Option<(DocumentId, &'a mut DocumentState)> {
+fn being_read_by<'a>(documents: &'a mut BTreeMap<DocumentId, Box<DocumentState>>, record: &JobRecord, job: JobId) -> Option<(DocumentId, &'a mut DocumentState)> {
     let id = record.lists_for()?;
     documents.get_mut(&id).filter(|document| document.archive.listing == Some(job)).map(|document| (id, &mut **document))
 }

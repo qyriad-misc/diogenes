@@ -64,15 +64,13 @@ pub(crate) struct KdeMenuBarActions {
     pub(crate) hamburger_menu: Option<KdeQtParented<qt::KHamburgerMenu>>,
 }
 
-type Collection = KdeQtParented<qt::KActionCollection>;
-
 impl KdeWindowActions {
     /// Makes every action that the plan has the realiser make, for a window that has no document
     /// yet. KDE makes the others in `setupGUI`.
     pub(crate) fn make(
         ui: KdeUiThread,
         shell: &KdeShell,
-        collection: &Collection,
+        collection: &KdeQtParented<qt::KActionCollection>,
         window: KdeWindowNumber,
         view: StoreView<'_>,
     ) -> Result<Self, KdeQtObjectGone> {
@@ -175,7 +173,7 @@ impl KdeWindowActions {
 pub(crate) fn make_catalog_actions(
     ui: KdeUiThread,
     shell: &KdeShell,
-    collection: &Collection,
+    collection: &KdeQtParented<qt::KActionCollection>,
     panel: Option<&KdeQtParented<qt::QDockWidget>>,
     carry_out: impl Fn(KdeUiThread, KdeActionEffect) + Clone + 'static,
 ) -> Result<(KdeMenuBarActions, KdeActionsOnTabs, KdeColumnActions), KdeQtObjectGone> {
@@ -272,7 +270,7 @@ pub(crate) fn make_catalog_actions(
 }
 
 /// By which column a list is sorted, and in which direction, is one of several; whether a column is there is a matter of its own.
-fn be_checked_while_they_are_so(ui: KdeUiThread, collection: &Collection, on_columns: &KdeActionsOnTabs) -> Result<(), KdeQtObjectGone> {
+fn be_checked_while_they_are_so(ui: KdeUiThread, collection: &KdeQtParented<qt::KActionCollection>, on_columns: &KdeActionsOnTabs) -> Result<(), KdeQtObjectGone> {
     let (mut columns, mut directions) = (Vec::new(), Vec::new());
     for (effect, action) in on_columns {
         match effect {
@@ -291,7 +289,7 @@ fn be_checked_while_they_are_so(ui: KdeUiThread, collection: &Collection, on_col
 /// then `ui_standards.rc` would not place it.
 fn add_standard(
     ui: KdeUiThread,
-    collection: &Collection,
+    collection: &KdeQtParented<qt::KActionCollection>,
     standard: KdeStandardAction,
     planned: &KdeActionName,
 ) -> Result<Option<KdeQtParented<qt::QAction>>, KdeQtObjectGone> {

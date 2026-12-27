@@ -35,8 +35,6 @@ const PICTURE_EXTENT: i32 = 128;
 /// About what Qt has any view that scrolls keep for itself (`QAbstractScrollArea::minimumSizeHint`): the header and two rows.
 const LEAST_HEIGHT_OF_A_LIST: i32 = 80;
 
-type Actions = KdeQtParented<qt::KActionCollection>;
-
 /// One document's part of a window, from the parts of a `KdeWindowPlan`.
 #[derive(Debug)]
 pub(crate) struct KdePage {
@@ -76,7 +74,7 @@ impl KdePage {
         ui: KdeUiThread,
         shell: &KdeShell,
         plan: &'static KdeWindowPlan,
-        actions: &Actions,
+        actions: &KdeQtParented<qt::KActionCollection>,
         adopt: impl FnOnce(KdeQtOwned<qt::QWidget>) -> Result<KdeQtParented<qt::QWidget>, KdeQtObjectGone>,
     ) -> Result<Self, KdeQtObjectGone> {
         let widget = adopt(new_widget(ui))?;
@@ -171,7 +169,7 @@ impl KdePage {
 
     /// Its buttons do what the window with these actions does, and nothing for the window it was
     /// in, whose actions go with that one. [`show`](Self::show) it afterwards.
-    pub(crate) fn moved_to(&self, ui: KdeUiThread, actions: &Actions) -> Result<(), KdeQtObjectGone> {
+    pub(crate) fn moved_to(&self, ui: KdeUiThread, actions: &KdeQtParented<qt::KActionCollection>) -> Result<(), KdeQtObjectGone> {
         if let Some(unreadable) = &self.unreadable {
             unreadable.offer_actions_of(ui, actions)?;
         }
@@ -332,7 +330,7 @@ fn fill_placeholder(
     shell: &KdeShell,
     plan: &'static KdeWelcomePagePlan,
     widget: &KdeQtParented<qt::QWidget>,
-    actions: &Actions,
+    actions: &KdeQtParented<qt::KActionCollection>,
 ) -> Result<Option<(&'static KdeActionName, KdeQtParented<qt::QToolButton>)>, KdeQtObjectGone> {
     let column = lay_out_as_column(ui, widget)?;
     column.add_empty(ui, 1)?;

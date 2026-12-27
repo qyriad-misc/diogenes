@@ -18,8 +18,6 @@ use diogenes_ui_model::OperationId;
 use crate::job::JobId;
 use crate::{OperationCompletion, OperationRefusal, OperationRefusalReason};
 
-type Outcome = Result<OperationCompletion, OperationRefusal>;
-
 #[derive(Debug)]
 struct Reply {
     progress: Mutex<ReplyProgress>,
@@ -31,7 +29,7 @@ struct ReplyProgress {
     /// By item of the call; `None` for one that is over. A place and not a list to search, so that
     /// the end of one job among thousands costs what any other does.
     awaited: Vec<Option<AwaitedJob>>,
-    outcome: Option<Outcome>,
+    outcome: Option<Result<OperationCompletion, OperationRefusal>>,
 }
 
 impl Reply {
@@ -128,7 +126,7 @@ pub struct ReplySlot {
 }
 
 impl ReplySlot {
-    pub(crate) fn complete(self, outcome: Outcome) {
+    pub(crate) fn complete(self, outcome: Result<OperationCompletion, OperationRefusal>) {
         self.answer(outcome);
     }
 
@@ -162,7 +160,7 @@ impl ReplySlot {
         }
     }
 
-    fn answer(&self, outcome: Outcome) {
+    fn answer(&self, outcome: Result<OperationCompletion, OperationRefusal>) {
         let mut progress = self.reply.progress();
         if progress.outcome.is_none() {
             progress.outcome = Some(outcome);

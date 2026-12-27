@@ -96,18 +96,16 @@ pub(super) struct KdeJobAsking<'a> {
     pub(super) parent: KdeDialogParent<'a>,
 }
 
-type Asked = Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone>;
-
 impl KdeJobAsking<'_> {
     /// Why the name that was typed last cannot be, in a box that comes before the dialog, since that has no
     /// place for it. Not shown yet. `read` runs once.
-    pub(super) fn refusal(&self, refused: &JobRefusedName, read: impl FnOnce(KdeUiThread) + 'static) -> Asked {
+    pub(super) fn refusal(&self, refused: &JobRefusedName, read: impl FnOnce(KdeUiThread) + 'static) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
         let title = self.wording.plain(&self.plan.name_taken.refused_title);
         new_notice_dialog(self.ui, self.parent, KdeNoticeKind::Error, &title, &failure_in_words(&refused.because), &[], read)
     }
 
     /// The dialog, not shown yet. `replied` runs once. What is [refused](Self::refusal) it does not say.
-    pub(super) fn dialog(&self, question: &JobPromptQuestion, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
+    pub(super) fn dialog(&self, question: &JobPromptQuestion, replied: impl FnOnce(KdeJobReply) + 'static) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
         match question {
             JobPromptQuestion::Conflict { existing, incoming, refused: _ } => self.name_taken(existing, incoming, replied),
             JobPromptQuestion::Password { for_entry, attempt } => self.password(for_entry.as_ref(), *attempt, replied),
@@ -120,7 +118,7 @@ impl KdeJobAsking<'_> {
         }
     }
 
-    fn name_taken(&self, existing: &JobFileFacts, incoming: &JobFileFacts, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
+    fn name_taken(&self, existing: &JobFileFacts, incoming: &JobFileFacts, replied: impl FnOnce(KdeJobReply) + 'static) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
         // Never the staged file, which is where nobody has put anything.
         let document = self.archive.map(|archive| KdePageTitle::of(archive).location).unwrap_or_default();
         let source = format!("{document}/{}", legible_text(&incoming.label.0));
@@ -150,7 +148,7 @@ impl KdeJobAsking<'_> {
     }
 
     /// The table of `KdeGoAheadPlan`.
-    fn go_ahead(&self, doubt: JobDoubt, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
+    fn go_ahead(&self, doubt: JobDoubt, replied: impl FnOnce(KdeJobReply) + 'static) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
         let plan = &self.plan.go_ahead;
         let format = KdeCellFormat::new(self.ui);
         let (count, size) = (|number| format.text(CellValue::Count(number)), |bytes| format.text(CellValue::ByteCount(bytes)));
@@ -183,7 +181,7 @@ impl KdeJobAsking<'_> {
         new_message_box_saying(self.ui, self.wording, &plan.message_box, said.map(String::as_str), go_on, self.parent, move |answer| replied(reply_to_go_ahead(&answer, plan.cancel)))
     }
 
-    fn password(&self, for_entry: Option<&JobItemLabel>, attempt: u32, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
+    fn password(&self, for_entry: Option<&JobItemLabel>, attempt: u32, replied: impl FnOnce(KdeJobReply) + 'static) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
         let plan = &self.plan.password;
         let value_of = |name: &str| match name {
             "entry" => for_entry.map(|entry| legible_text(&entry.0).into_owned()),

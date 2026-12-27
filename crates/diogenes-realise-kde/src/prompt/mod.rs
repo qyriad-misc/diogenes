@@ -28,9 +28,6 @@ use crate::wording::report;
 use job::{KdeJobAsking, KdeJobReply};
 use message_box::new_message_box;
 
-type Dialog = KdeQtParented<qt::QDialog>;
-type Window = Rc<KdeSceneWindow>;
-
 /// Which dialog it is, of all that have ever asked something. A question can be put more than once, in another window or after a box
 /// that said why its last answer would not do. Each time it is another dialog that asks, and only the last one is listened to: what an
 /// earlier one says as it goes is no answer, whenever Qt gets to closing it.
@@ -41,7 +38,7 @@ struct KdeAskingDialog(u64);
 ///
 /// `D` is a dialog, and something else only in a test without Qt.
 #[derive(Debug)]
-pub(crate) struct KdeAskedPrompts<D = Dialog> {
+pub(crate) struct KdeAskedPrompts<D = KdeQtParented<qt::QDialog>> {
     put: RefCell<BTreeMap<PromptId, KdeAskedPrompt<D>>>,
     /// How many dialogs there have been.
     dialogs: Cell<u64>,
@@ -49,7 +46,7 @@ pub(crate) struct KdeAskedPrompts<D = Dialog> {
 
 /// A question that has been put.
 #[derive(Debug)]
-struct KdeAskedPrompt<D = Dialog> {
+struct KdeAskedPrompt<D = KdeQtParented<qt::QDialog>> {
     /// What asks it, until it is answered. `None`: nobody could be asked, or nobody has to be.
     dialog: Option<(KdeAskingDialog, D)>,
     /// The window it is asked in, which is not to be given a document meanwhile. The store does
@@ -90,20 +87,20 @@ impl<D> KdeAskedPrompts<D> {
 
 impl KdeAskedPrompts {
     /// See [`KdeRealisedApp::questions`](crate::KdeRealisedApp::questions).
-    pub(crate) fn dialogs(&self) -> Vec<(Dialog, Option<KdeQtParented<qt::KXmlGuiWindow>>)> {
+    pub(crate) fn dialogs(&self) -> Vec<(KdeQtParented<qt::QDialog>, Option<KdeQtParented<qt::KXmlGuiWindow>>)> {
         self.put.borrow().values().filter_map(|asked| Some((asked.dialog.as_ref()?.1.clone(), asked.window.upgrade().map(|window| window.widget.clone())))).collect()
     }
 }
 
 impl KdeAskedPrompt {
-    fn is_in(&self, window: &Window) -> bool {
+    fn is_in(&self, window: &Rc<KdeSceneWindow>) -> bool {
         std::ptr::eq(self.window.as_ptr(), Rc::as_ptr(window))
     }
 }
 
 impl KdeShell {
     /// Whether a question that is still open was put in this window.
-    pub(crate) fn is_asking(&self, window: &Window, view: StoreView<'_>) -> bool {
+    pub(crate) fn is_asking(&self, window: &Rc<KdeSceneWindow>, view: StoreView<'_>) -> bool {
         let asked = self.asked.put.borrow();
         view.prompts().filter_map(|(prompt, _)| asked.get(&prompt)).any(|asked| asked.is_in(window))
     }
@@ -113,8 +110,8 @@ impl KdeShell {
     ///
     /// But a job that goes on still has to be told, and closing a window is no answer: its
     /// question is put again, in no window (0027 items 2.3, 4.5).
-    pub(crate) fn dismiss_what_is_asked_in(&self, ui: KdeUiThread, closing: &Window) {
-        let (asked_there, taken_down): (Vec<PromptId>, Vec<Option<(KdeAskingDialog, Dialog)>>) = {
+    pub(crate) fn dismiss_what_is_asked_in(&self, ui: KdeUiThread, closing: &Rc<KdeSceneWindow>) {
+        let (asked_there, taken_down): (Vec<PromptId>, Vec<_>) = {
             let mut asked = self.asked.put.borrow_mut();
             let there: Vec<_> = asked.iter().filter(|(_, asked)| asked.is_in(closing) && asked.dialog.is_some()).map(|(prompt, _)| *prompt).collect();
             there.into_iter().filter_map(|prompt| Some((prompt, asked.remove(&prompt)?.dialog))).unzip()
@@ -201,7 +198,7 @@ impl KdeShell {
 
         let no_values = |_: &str| None;
         let put_box = |plan: &'static KdeMessageBoxPlan, answered| new_message_box(ui, self.wording, plan, parent, no_values, answered).map(Some);
-        let asked: Result<Option<Dialog>, KdeQtObjectGone> = match question {
+        let asked: Result<Option<KdeQtParented<qt::QDialog>>, KdeQtObjectGone> = match question {
             PromptQuestion::Gather { action, initial, .. } => match self.plan.gathering.iter().find(|planned| planned.action == *action) {
                 Some(planned) => ask_for_parameters(ui, self, planned, initial, parent, answered),
                 None => Ok(None),
@@ -258,7 +255,7 @@ impl KdeShell {
     }
 
     #[expect(clippy::too_many_arguments, reason = "what one dialog is about")]
-    fn ask_for_a_job(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId, by: KdeAskingDialog, job: JobId, question: &JobPromptQuestion, view: StoreView<'_>, parent: KdeDialogParent<'_>) -> Result<Dialog, KdeQtObjectGone> {
+    fn ask_for_a_job(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId, by: KdeAskingDialog, job: JobId, question: &JobPromptQuestion, view: StoreView<'_>, parent: KdeDialogParent<'_>) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
         let shell = Rc::downgrade(self);
         self.asking(ui, view, job, parent).dialog(question, move |reply| {
             if let Some(shell) = shell.upgrade().filter(|shell| shell.asked.has_been_answered(prompt, by)) {
@@ -308,13 +305,13 @@ impl KdeShell {
 
     /// Where a question is put: in the window of the document it is about, else in the one where
     /// the action was invoked that asks, else in the one in front.
-    fn window_for(&self, ui: KdeUiThread, document: Option<DocumentId>, action: Option<ActionId>, invoked: &[KdeInvocation]) -> Option<Window> {
+    fn window_for(&self, ui: KdeUiThread, document: Option<DocumentId>, action: Option<ActionId>, invoked: &[KdeInvocation]) -> Option<Rc<KdeSceneWindow>> {
         let of_the_gesture = || invoked.iter().rev().find(|gesture| Some(gesture.action) == action).and_then(|gesture| self.window(gesture.window));
         document.and_then(|document| self.window_of(document)).or_else(of_the_gesture).or_else(|| self.front_window(ui))
     }
 }
 
-fn show(ui: KdeUiThread, dialog: &Dialog, window: Option<&Window>) {
+fn show(ui: KdeUiThread, dialog: &KdeQtParented<qt::QDialog>, window: Option<&Rc<KdeSceneWindow>>) {
     // Of a question without a window nobody may be thinking just now.
     let _ = if window.is_some() { dialog.open_over_its_parent(ui) } else { dialog.open_without_activating(ui) }; // Gone: with its window.
 }
@@ -323,7 +320,7 @@ fn show(ui: KdeUiThread, dialog: &Dialog, window: Option<&Window>) {
 #[derive(Debug)]
 enum KdeAsking {
     /// This dialog asks, not shown yet, in this window or in none.
-    Dialog(KdeAskingDialog, Dialog, Option<Window>),
+    Dialog(KdeAskingDialog, KdeQtParented<qt::QDialog>, Option<Rc<KdeSceneWindow>>),
     /// The plan has the answer, or there is nobody and nothing to ask.
     AnsweredAlready(PromptAnswer),
 }

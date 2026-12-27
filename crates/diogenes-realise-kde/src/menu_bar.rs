@@ -15,10 +15,8 @@ use crate::wording::report;
 const NOTES: &str = "First Start";
 const MENU_BAR_WAS_SET_UP: &str = "MenuBarWasSetUp";
 
-type Window = KdeQtParented<qt::KXmlGuiWindow>;
-
 /// To be called after `setupGUI`, which with `Save` shows a hidden menu bar again.
-pub(crate) fn join(ui: KdeUiThread, window: &Window, plan: &'static KdeXmlGuiPlan, actions: KdeMenuBarActions) -> Result<(), KdeQtObjectGone> {
+pub(crate) fn join(ui: KdeUiThread, window: &KdeQtParented<qt::KXmlGuiWindow>, plan: &'static KdeXmlGuiPlan, actions: KdeMenuBarActions) -> Result<(), KdeQtObjectGone> {
     let menu_bar = window.menu_bar(ui)?;
     if window.note(ui, NOTES, MENU_BAR_WAS_SET_UP)?.is_none() {
         menu_bar.set_visible(ui, plan.menu_bar_initially_visible)?;
@@ -58,7 +56,7 @@ pub(crate) fn join(ui: KdeUiThread, window: &Window, plan: &'static KdeXmlGuiPla
     Ok(())
 }
 
-fn fill(ui: KdeUiThread, window: &Window, menu: &KdeQtParented<qt::QMenu>, plan: &KdeHamburgerMenuPlan) -> Result<(), KdeQtObjectGone> {
+fn fill(ui: KdeUiThread, window: &KdeQtParented<qt::KXmlGuiWindow>, menu: &KdeQtParented<qt::QMenu>, plan: &KdeHamburgerMenuPlan) -> Result<(), KdeQtObjectGone> {
     menu.clear(ui)?;
     let collection = window.action_collection(ui)?;
     for item in &*plan.items {
