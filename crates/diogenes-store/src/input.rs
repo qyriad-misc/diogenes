@@ -139,7 +139,8 @@ pub enum Intent {
         parent: Option<EntryId>,
     },
     /// A part that shows facts has come into view for a document, or has gone: a pane that is opened, a tab
-    /// that comes to the front, the window of properties (0025 item 5.2). While it is in view its facts are
+    /// that comes to the front, the window of properties (0025 item 5.2). It means the same on every
+    /// desktop: whether somebody can see it now, in whichever window. While it is in view its facts are
     /// worked out whenever they could have changed. To say the same twice is to say it once, so a part is
     /// one that the definition declares, and not one of a window's.
     FactsWatched {

@@ -171,6 +171,10 @@ pub enum ActionAvailability {
     InADocument,
     /// While this holds, of the document the action would act on if it is a
     /// [document's](crate::ObservableScope::OfADocument).
+    ///
+    /// Of files that nobody has opened, no observable of a document says anything. An action that
+    /// can be used on those is offered on them whatever this says, so "not on files" cannot be said
+    /// with it (0044 amendment 12).
     When(Observable<bool>),
 }
 

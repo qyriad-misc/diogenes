@@ -14,8 +14,8 @@ use unicode_normalization::{IsNormalized, UnicodeNormalization as _, is_nfc_quic
 /// which direction is one document's, and is the [`SortSpec`](super::SortSpec).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct CollectionArrangement {
-    /// Folders before everything else, in either direction of the sort, as file managers have it that
-    /// put them first at all. Only where entries are in folders: side by side
+    /// Folders before everything else, in either direction of the sort, as in Files and Dolphin. (In Ark
+    /// they come last when the order is turned round: 0048 amendment 13.) Only where entries are in folders: side by side
     /// ([`EntryArrangement::SideBySide`](super::EntryArrangement::SideBySide)) it does nothing.
     pub folders_first: bool,
     /// How two names compare.

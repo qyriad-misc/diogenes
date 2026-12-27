@@ -410,7 +410,8 @@ impl MacosIdiomRules {
                 cancel_symbol: MacosSymbolName(Cow::Borrowed("xmark.circle.fill")),
                 cancel: PlanLabel::platform("Cancel"),
                 answer: PlanLabel::platform("Answer").with_ellipsis(),
-                // With an ellipsis, as 0033 section 5 has it: something comes up.
+                // "Append a trailing ellipsis to the title when a push button opens another window, view, or app" (`buttons`; 0033 amendment 48).
+                // That of a menu item is another rule.
                 details: PlanLabel::platform("Details").with_ellipsis(),
                 close_symbol: MacosSymbolName(Cow::Borrowed("xmark")),
                 close: PlanLabel::platform("Close"),
@@ -586,7 +587,8 @@ impl MacosIdiomRules {
             width: 520,
             // "If you need to present more than about five options, consider using a component like a pop-up button instead" (`toggles`).
             radio_buttons_up_to: 5,
-            // Apple's own words, by a person who asked what they mean: https://discussions.apple.com/thread/255172535.
+            // Said to be what System Settings writes, by a person who asked what it means: https://discussions.apple.com/thread/255172535. The
+            // thread could not be read again, and nobody has looked on a Mac (0045 amendment 52).
             locked: tells("This setting has been configured by a profile."),
             no_storage: tells("Settings can’t be changed now, because they can’t be saved."),
             // Finder's are written so in Apple's guide: "Keep folders on top", "In windows when sorting by name" (`mchlp1745`).
