@@ -12,6 +12,8 @@ const ROWS_DO_NOT_MATTER: &[(&str, &str, &str)] = &[
     ("job-has-no-room", "then quitting", QUESTION_OVER_A_LIST),
     ("job-makes-many-folders", "asked whether to make so many folders", QUESTION_OVER_A_LIST),
     ("notice-comes-late", "the row under the pointer", "the notice is no row, and of the rows one near the top is looked for by its place: if that is not found the comparison is none by itself"),
+    ("job-cleans-up", "takes its folders back", "the line of a job is looked for, below the list of an archive with hundreds of files"),
+    ("listing-is-stopped", "(stopped)", "the plan has the window around the list, and the rows are those of an archive so large that reading it can be stopped"),
     ("whole-plan", "(asks-open)", FILES_OF_THE_DIALOG),
     ("whole-plan-of-an-archive", "(asks-open)", FILES_OF_THE_DIALOG),
     ("every run", "words that nobody planned", "it goes through what is there, and the rows of a list are the archive's names and no words of ours"),

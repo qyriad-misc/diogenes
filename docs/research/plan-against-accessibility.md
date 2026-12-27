@@ -391,7 +391,7 @@ One special case hid a difference until a test found it: GTK's way of naming a c
 - Everything that no run has on a screen: `verify` lists those words of the plan at its end, by kind. Among them are a password's question, a job that waits behind others that are paused, and what stands beside a setting that an administrator has locked.
 - What a cell, a fact's value or an archive's name says, which is the data's: a special case allows anything there. `facts`, `corpus` and `gnome_list` compare some of it.
 - The items of the header's menu on GNOME, which have neither names nor keys; the hamburger menu and the list's menu on KDE.
-- What a dump leaves out: more than 40 children of one thing. **Since M3.AB (2026-12-27) it says so:** a comparison that has gone through such a tree or list to its end is "not checked", for what it did not find may be a row that was not printed (`take_what_was_passed_over` in `accessibility.rs`). Seven comparisons that look for no row are named in `ROWS_DO_NOT_MATTER`, each with its reason;
+- What a dump leaves out: more than 40 children of one thing. **Since M3.AB (2026-12-27) it says so:** a comparison that has gone through such a tree or list to its end is "not checked", for what it did not find may be a row that was not printed (`take_what_was_passed_over` in `accessibility.rs`). The comparisons that look for no row are named in `ROWS_DO_NOT_MATTER`, each with its reason;
   the dialog for shortcuts on KDE is dumped with all its cells. It was found by one of them: 42 cells, of which two were missing.
 - Icons, emphasis and all looks, as before. KDE's gallery, whose plan `xtask` does not have.
 - Whether a dialog that came by itself should have come. That is what the scenarios are for.
