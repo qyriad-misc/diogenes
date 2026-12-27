@@ -337,8 +337,8 @@ impl WhatWasSaid {
                 sort_what_is_about_entries(outcome, archive);
             }
         }
-        if let Some(ArchiveJobEnding::Reported(ArchiveJobReport { error: Some(error), .. })) = &mut end.archive {
-            forget_what_is_free_in(error);
+        if let ArchiveJobEnd { end: JobEnd::Reported(outcome), archive: Some(ArchiveJobEnding::Reported(archive)) } = &mut end {
+            forget_what_is_free_in(outcome, archive);
         }
         Self { events: kept, end, amounts: last_progress.filter(|_| job.is_as_far).map(|last| (last.entries, last.bytes)) }
     }
@@ -350,15 +350,19 @@ fn forget_what_is_free(event: &mut JobEvent) {
         JobEvent::PromptRaised(JobPrompt { question: JobPromptQuestion::GoAhead { doubt: JobDoubt::NotEnoughRoom { free_files, free_bytes, .. } }, .. }) => {
             [free_files, free_bytes].into_iter().flatten().for_each(|free| *free = 0);
         }
-        JobEvent::Finished(ArchiveJobOutcome { archive: ArchiveJobReport { error: Some(error), .. }, .. }) => forget_what_is_free_in(error),
+        JobEvent::Finished(ArchiveJobOutcome { outcome, archive }) => forget_what_is_free_in(outcome, archive),
         _ => {}
     }
 }
 
-fn forget_what_is_free_in(error: &mut JobError) {
+/// In the cause, and in the words that are made from it: between two jobs somebody else writes to the disk.
+fn forget_what_is_free_in(outcome: &mut JobOutcome, archive: &mut ArchiveJobReport) {
+    let (JobOutcome::Failed { failure, .. }, Some(error)) = (outcome, &mut archive.error) else { return };
+    assert_eq!(*failure, error.failure(), "the words are those of the cause");
     if let JobError::NotEnoughRoom { free_files, free_bytes, .. } = error {
         [free_files, free_bytes].into_iter().flatten().for_each(|free| *free = 0);
     }
+    *failure = error.failure();
 }
 
 fn sort_what_is_about_entries(outcome: &mut JobOutcome, archive: &mut ArchiveJobReport) {
