@@ -155,24 +155,28 @@ impl PlanNode {
     /// The words of a label or a message, in quotes and as the platform will show
     /// them, with the key that invokes it. `None` for any other node.
     pub fn wording(&self, definition: &AppDefinition) -> Option<String> {
-        let text = self.field("text").and_then(PlanValue::as_node);
+        let (words, access_key) = self.words(definition)?;
+        Some(match access_key {
+            Some(key) => format!("“{words}” (access key {key})"),
+            None => format!("“{words}”"),
+        })
+    }
+
+    /// The same as they are, and the key by itself.
+    pub fn words(&self, definition: &AppDefinition) -> Option<(String, Option<char>)> {
+        let text = self.field("text").and_then(PlanValue::as_node)?;
         match self.type_name.as_str() {
             "PlanLabel" => {
-                let label = self.label(text?)?;
-                let words = render_label(&label, definition.phrases);
-                Some(match label.access_key {
-                    Some(key) => format!("“{words}” (access key {key})"),
-                    None => format!("“{words}”"),
-                })
+                let label = self.label(text)?;
+                Some((render_label(&label, definition.phrases), label.access_key))
             }
             "PlanMessage" => {
-                let text = text?;
                 let text = match text.variant.as_deref()? {
                     "Declared" => PlanMessageText::Declared(MessageKey(leaked(text.fields.first()?.1.as_name()?))),
                     _ => PlanMessageText::Platform { text: text.field("text")?.as_name()?.to_owned().into() },
                 };
                 let shows_final_full_stop = self.field("shows_final_full_stop") == Some(&PlanValue::Literal("true".to_owned()));
-                Some(format!("“{}”", render_message(&PlanMessage { text, shows_final_full_stop }, definition.messages)))
+                Some((render_message(&PlanMessage { text, shows_final_full_stop }, definition.messages), None))
             }
             _ => None,
         }

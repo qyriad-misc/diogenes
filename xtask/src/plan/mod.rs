@@ -32,6 +32,8 @@ mod tree;
 
 use files::{FileState, planned_files, plans_directory, strangers};
 use platforms::ResolvedPlatform;
+pub use outline::in_a_word;
+pub use tree::{PlanNode, PlanValue};
 
 #[derive(Debug, clap::Args)]
 #[group(id = "plan-mode", required = true, multiple = false, args = ["write", "check", "explain", "report"])]
@@ -228,6 +230,11 @@ fn list(problems: &[String]) -> String {
         several => format!("{several} problems"),
     };
     format!("{count}:\n  - {}", problems.join("\n  - "))
+}
+
+/// A plan as a tree that can be walked without knowing its type, for whoever compares all of it with something.
+pub fn as_tree(plan: &impl databake::Bake) -> PlanValue {
+    PlanValue::read(&source::written(plan))
 }
 
 #[cfg(test)]

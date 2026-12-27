@@ -18,6 +18,8 @@
 //! | `session` | how to run and capture the app under `tools/headless-run` |
 //! | `screenshot` | whether a picture has something where the tree has words |
 //! | `accessibility`, `corpus` | how to read a dump, and what an archive is known to hold |
+//! | `against_plan` | how a whole plan is compared with the tree, without knowing the plan |
+//! | `against_plan_gnome`, `against_plan_kde` | what that takes beside the plan on a desktop, and the runs that go through all of it |
 //! | `gnome`, `kde` | where a plan's nodes are in what that toolkit shows |
 //! | `gnome_jobs` | runs with a job in them, with windows and without |
 //! | `gnome_ends` | runs in which a job ends, with something to tell or without, and one whose window closes while it asks |
@@ -40,6 +42,9 @@ use crate::failure::{CommandFailure, CommandResult, UnwrittenCommand, UnwrittenC
 use crate::stage::{StageArgs, StagedProduct, build_example, repository_root, stage};
 
 mod accessibility;
+mod against_plan;
+mod against_plan_gnome;
+mod against_plan_kde;
 mod corpus;
 mod doubt;
 mod gnome;
@@ -96,6 +101,10 @@ pub struct VerifyArgs {
     /// Only the runs whose names begin so. The others are NOT CHECKED, and the command fails: it is for whoever works on one of them
     #[arg(long, value_name = "BEGINNING")]
     only: Option<String>,
+
+    /// Build and run nothing: look once more through the captures of an earlier run for what nobody planned. For whoever works on the special cases
+    #[arg(long)]
+    look_again: bool,
 }
 
 /// One start of the app.
@@ -176,6 +185,10 @@ trait DesktopChecks: std::fmt::Debug {
     /// the job shows, what it asks and when the app ends. Nothing, for a desktop that has no such
     /// runs yet.
     fn compare_jobs(&self, _staged: &StagedProduct, _captures: &Path, _settle_seconds: u32, _report: &mut VerifyReport) {}
+
+    /// Goes through everything that the plan has, and then through what every run has shown since `since`, which is when
+    /// this command began. Last, therefore.
+    fn compare_whole_plan(&self, _staged: &StagedProduct, _captures: &Path, _settle_seconds: u32, _since: SystemTime, _report: &mut VerifyReport) {}
 }
 
 /// Where every run keeps its archives, its sessions and what the app makes. Set once, before the first.
@@ -289,6 +302,9 @@ pub fn run(args: VerifyArgs) -> CommandResult {
         });
     }
 
+    if args.look_again {
+        return look_again(&args);
+    }
     if let Some(only) = &args.only {
         session::start_only(only);
     }
@@ -303,6 +319,7 @@ pub fn run(args: VerifyArgs) -> CommandResult {
         Scenario { name: "archive", document: Some(format!("{}.zip", args.fixture)), entries: corpus::expected_entries(&args.fixture) },
     ];
 
+    let began = SystemTime::now();
     let mut report = VerifyReport::default();
     report.by_eye.extend(checks.by_eye());
     report.out_of_reach.extend(checks.out_of_reach());
@@ -352,6 +369,8 @@ pub fn run(args: VerifyArgs) -> CommandResult {
         Err(failure) => report.compared("job-waits", "everything", Err(failure.to_string())),
     }
 
+    checks.compare_whole_plan(&staged, &captures, args.settle_seconds, began, &mut report);
+
     let said = report.to_string();
     println!("\n{said}\nCaptures: {}", captures.display());
     if let Err(error) = std::fs::write(captures.join("report.txt"), &said) {
@@ -369,6 +388,25 @@ pub fn run(args: VerifyArgs) -> CommandResult {
             captures.display()
         ),
     })
+}
+
+fn look_again(args: &VerifyArgs) -> CommandResult {
+    let asked = args.stage.target_name();
+    let captures = args.captures.clone().unwrap_or_else(|| repository_root().join("target/verify").join(format!("{asked}-nix-{}", std::env::consts::ARCH)));
+    let mut report = VerifyReport::default();
+    match asked {
+        "gnome" => against_plan_gnome::look_again(&gnome::GnomeChecks::new(), &captures, &mut report),
+        "kde" => against_plan_kde::look_again(&kde::KdeChecks::new(), &captures, &mut report),
+        _ => {
+            return Err(CommandFailure::CouldNotRun {
+                doing: format!("looking through the captures of {asked}"),
+                problem: "only GNOME's and KDE's whole plans are compared".to_owned(),
+                remedy: "name `gnome` or `kde`, and say with --captures where the captures are if they are elsewhere".to_owned(),
+            });
+        }
+    }
+    println!("{report}");
+    if report.is_success() { Ok(()) } else { Err(CommandFailure::CheckFailed { check: "verify", findings: format!("see DIFFERS above, and {}", captures.display()) }) }
 }
 
 /// Deletes what an earlier run left in one scenario's directory, if it is one of ours.

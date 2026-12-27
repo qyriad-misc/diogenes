@@ -95,7 +95,7 @@ impl GnomeChecks {
     }
 
     /// Where GTK exports a group.
-    fn path_of(&self, group: GnomeActionGroup) -> String {
+    pub(super) fn path_of(&self, group: GnomeActionGroup) -> String {
         let application = self.plan.automation.object_path.as_ref();
         // GTK counts the windows of an application from 1.
         match group {
@@ -265,12 +265,11 @@ impl DesktopChecks for GnomeChecks {
 
     fn out_of_reach(&self) -> &'static [&'static str] {
         &[
-            "the shortcuts and About dialogs: verify does not open them",
-            "the dialog of an action that needs a document: they are opened in the window without one",
+            "what is in the About dialog: it is looked through for made-up words, and the plan does not say what it has",
             "the page for an archive that cannot be read: no run has one",
             "a job's question for a password, and the job of a document that has closed while another is open",
-            "the context menu, which takes a pointer",
-            "what each entry's time is, and which keys do what outside the menu",
+            "the menu of the list's header, whose items have neither names nor keys in the tree",
+            "what each entry's time is, and which keys do what outside the menus and the dialog of shortcuts",
         ]
     }
 
@@ -371,6 +370,10 @@ impl DesktopChecks for GnomeChecks {
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
         super::gnome_jobs::compare_jobs(self, staged, captures, settle_seconds, report);
+    }
+
+    fn compare_whole_plan(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, since: std::time::SystemTime, report: &mut VerifyReport) {
+        super::against_plan_gnome::compare_whole_plan(self, staged, captures, settle_seconds, since, report);
     }
 
     fn compare(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {
@@ -496,7 +499,7 @@ fn size_words(bytes: u64) -> Option<String> {
     }
 }
 
-fn label(label: &PlanLabel) -> String {
+pub(super) fn label(label: &PlanLabel) -> String {
     render_label(label, ARCHIVER.phrases)
 }
 
@@ -634,8 +637,14 @@ fn compare_menu(planned: &[Option<PlannedCommand>], rows: &[GtkMenuRow]) -> Resu
 /// `keyshortcuts` of an item. `None` for a key this does not know how GTK spells.
 fn keys_as_gtk_says_them(command: &PlannedCommand) -> Option<String> {
     let access_key = format!("Alt+{}", command.label.access_key?);
-    let Some(GnomeAccelerator(accelerator)) = command.accelerators.first() else { return Some(access_key) };
+    match command.accelerators.first() {
+        Some(accelerator) => Some(format!("{} {access_key}", accelerator_as_gtk_says_it(accelerator)?)),
+        None => Some(access_key),
+    }
+}
 
+/// `Control+O`. `None` for a key this does not know how GTK spells.
+pub(super) fn accelerator_as_gtk_says_it(GnomeAccelerator(accelerator): &GnomeAccelerator) -> Option<String> {
     let mut said = String::new();
     let mut rest = accelerator.as_ref();
     while let Some((modifier, after)) = rest.strip_prefix('<').and_then(|rest| rest.split_once('>')) {
@@ -651,11 +660,12 @@ fn keys_as_gtk_says_them(command: &PlannedCommand) -> Option<String> {
         "question" => "?".to_owned(),
         "comma" => ",".to_owned(),
         "Return" => "Enter".to_owned(),
+        "Up" => "Up".to_owned(),
         letter if letter.len() == 1 => letter.to_uppercase(),
         function if function.strip_prefix('F').is_some_and(|number| number.parse::<u8>().is_ok()) => function.to_owned(),
         _ => return None,
     };
-    Some(format!("{said} {access_key}"))
+    Some(said)
 }
 
 #[cfg(test)]

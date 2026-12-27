@@ -11,6 +11,10 @@ pub struct VerifyReport {
     /// What the plan says and this command shows to nobody. Printed each time, so that a
     /// success is not read as more than it is.
     pub out_of_reach: Vec<&'static str>,
+    /// What the comparison with the whole plan had to know that the plan does not say (`against_plan`): lines of a table.
+    pub special_cases: Vec<String>,
+    /// The words of the plan that were on no screen in any run, those of a kind in a line.
+    pub never_seen: Vec<String>,
 }
 
 /// One thing the plan or the corpus says, held against the running app.
@@ -80,7 +84,11 @@ impl fmt::Display for VerifyReport {
                 things.iter().try_for_each(|thing| writeln!(f, "    {thing}"))?;
             }
         }
-        Ok(())
+        if !self.never_seen.is_empty() {
+            writeln!(f, "Words of the plan that no run had on a screen, so nothing is known of them:")?;
+            self.never_seen.iter().try_for_each(|words| writeln!(f, "    {words}"))?;
+        }
+        self.special_cases.iter().try_for_each(|line| writeln!(f, "{line}"))
     }
 }
 

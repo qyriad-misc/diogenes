@@ -92,7 +92,7 @@ const KDE_ACTION_WORDS: &[(&str, &str)] = &[
 /// The words each action should have in a menu, by its name in the collection. `Err` is why
 /// one action's are not known, which is told where they are wanted: one such action is no
 /// reason to compare nothing else.
-type ActionWords = BTreeMap<String, Result<String, String>>;
+pub(super) type ActionWords = BTreeMap<String, Result<String, String>>;
 
 /// `QAction::iconText`, which Qt makes of the text by taking the ellipsis off.
 fn on_button(in_menu: &str) -> String {
@@ -114,7 +114,7 @@ impl KdeChecks {
         Self { plan: resolve_kde(&ARCHIVER, &KdeIdiomRules::STANDARD, KDE_OVERRIDES).plan }
     }
 
-    fn window(&self) -> (&KdeWindowPlan, &KdeXmlGuiPlan) {
+    pub(super) fn window(&self) -> (&KdeWindowPlan, &KdeXmlGuiPlan) {
         let window = self.plan.windows.iter().find(|window| window.scene == self.plan.empty_start.window).expect("plan --check: an empty start shows a window that is planned");
         match &window.frame {
             KdeWindowFrame::XmlGuiWindow(gui) => (window, gui),
@@ -141,7 +141,7 @@ impl KdeChecks {
 
     /// The words of every action, from where they are decided: the plan for an action of
     /// the app's own, and KDE for one of KDE's.
-    fn action_words(&self) -> ActionWords {
+    pub(super) fn action_words(&self) -> ActionWords {
         let kde_s = |name: &KdeActionName| match KDE_ACTION_WORDS.iter().find(|(known, _)| *known == name.0) {
             Some((_, words)) => Ok(words.replace("{app}", ARCHIVER.identity.display_name)),
             None => Err(format!("KDE words `{}`, and KDE_ACTION_WORDS in xtask/src/verify/kde.rs does not have its words", name.0)),
@@ -180,6 +180,11 @@ impl KdeChecks {
     /// The app's name on the session bus.
     pub(super) fn window_on_the_bus(&self, session: &AppSession) -> Result<String, String> {
         Ok(find_window(&session.read_capture(DBUS_DUMP)?)?.bus_name)
+    }
+
+    /// Its name, and the path of its window.
+    pub(super) fn main_window_on_the_bus(&self, session: &AppSession) -> Result<(String, String), String> {
+        find_window(&session.read_capture(DBUS_DUMP)?).map(|window| (window.bus_name, window.path))
     }
 
     /// As a click would. KDE answers whether there is such an action and it is enabled.
@@ -293,13 +298,14 @@ impl DesktopChecks for KdeChecks {
             "icons, and which toolbar button has its text beside it. The tree has no icon's name and no priority",
             "what is in KWin's title bar, which is no part of the app's own tree",
             "the lines and the space on the toolbar, which are all “filler” there",
+            "the menu of the list, which Qt puts on the screen and not into the tree (whole-plan-of-an-archive/menu-of-a-row.png)",
             "column widths and alignment, and all other looks",
         ]
     }
 
     fn out_of_reach(&self) -> &'static [&'static str] {
         &[
-            "the About and shortcuts dialogs: verify does not open them",
+            "the shortcuts dialog: verify does not open it. The About dialog is looked through for made-up words, and the plan does not say what it has",
             "the message for an archive that cannot be read: no run has one",
             "what Plasma makes of a job: its list of them is stood in for, and what that was sent is compared",
             "what a job asks when an entry fails, or for a password: a full disk and a locked archive have no place here",
@@ -334,6 +340,7 @@ impl DesktopChecks for KdeChecks {
             SessionNoise { holds: "QLayout: Attempting to add QLayout", because: "KIO::RenameDialog makes two layouts for one widget (renamedialog.cpp, `createContainerWidget`, 6.33.0)" },
             SessionNoise { holds: "\"applications.menu\"  not found in", because: "the rename dialog asks KDE whether Kompare is installed, and in the shell with the oldest Qt nothing brings the menu that KDE finds apps by" },
             SessionNoise { holds: "kf.notifications: Failed to play sound", because: "a message box has a sound, and a headless session no sound server" },
+            SessionNoise { holds: "kf.kio.widgets.kdirmodel: No node found for item that was just removed", because: "KDE's file dialog is still listing a folder from which `verify` has taken its archive away" },
             SessionNoise { holds: "nobody wants to borrow a shell", because: "the gallery has a job that cannot begin, and the log says so of any" },
             SessionNoise { holds: "what an invented shell is worth", because: "the gallery refuses something, and the log says so of any" },
             SessionNoise { holds: "/shore/periwinkle 2.jpg does not exist", because: "the gallery asks about a file that it has invented, and the rename dialog looks for a picture of it" },
@@ -507,6 +514,10 @@ impl DesktopChecks for KdeChecks {
         super::kde_settings::compare_settings(self, staged, captures, settle_seconds, report);
         super::kde_facts::compare_facts(self, staged, captures, settle_seconds, report);
         super::kde_gallery::compare_gallery(self, staged, captures, settle_seconds, report);
+    }
+
+    fn compare_whole_plan(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, since: std::time::SystemTime, report: &mut VerifyReport) {
+        super::against_plan_kde::compare_whole_plan(self, staged, captures, settle_seconds, since, report);
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
