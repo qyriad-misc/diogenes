@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, AutomationDeclaration, CellValueType, ChoiceDeclaration, ChoiceId,
-    CollectionDeclaration, CollectionId, ColumnDeclaration, ColumnId, ColumnSort, Observable, ObservableDeclaration, ObservableId,
-    ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationJobServes, OperationRuns, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
+    CollectionDeclaration, CollectionId, ColumnDeclaration, ColumnId, ColumnSort, DocumentKindId, Observable, ObservableDeclaration, ObservableId,
+    ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
     MessageKey, PhraseKey, Presentable, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, Setting, SettingDeclaration, SettingId,
     SettingType, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration, SettingsPageId, PlatformSet, SortDirection,
 };
@@ -14,7 +14,7 @@ use crate::StoredCellValue;
 
 /// Opens a document. Runs as a job.
 pub const OPERATION_OPEN: OperationId = OperationId("open");
-/// Extracts entries. Runs as a job.
+/// Extracts entries, of something that is open or of files. Runs as a job.
 pub const OPERATION_EXTRACT: OperationId = OperationId("extract");
 /// Is over at once, and requires a name.
 pub const OPERATION_RENAME: OperationId = OperationId("rename");
@@ -69,6 +69,8 @@ pub const SETTING_FOLDER: Setting<Option<PathBuf>> = Setting::new(SettingId("fol
 pub const SETTING_NOTE: Setting<String> = Setting::new(SettingId("note"));
 /// Offers `keep` and `drop`; dismissed, it is `keep`.
 pub const QUESTION_KEEP: QuestionId = QuestionId("keep");
+/// What everything that opens is. Nothing declares it, for want of a noun.
+const DOCUMENT: DocumentKindId = DocumentKindId("document");
 /// The one collection.
 pub const COLLECTION: CollectionId = CollectionId("entries");
 /// Text; the column sorted by.
@@ -127,6 +129,7 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
             ..OperationDeclaration::new(OPERATION_OPEN)
         },
         OperationDeclaration {
+            target: OperationTarget::DocumentOrFiles(DOCUMENT),
             params: &[
                 ParamDeclaration {
                     value: ParamType::Entries { of: COLLECTION },

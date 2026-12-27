@@ -36,7 +36,7 @@ mod linux {
     };
     use diogenes_store::testing::{OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_completed, job_is, job_takes_back};
     use diogenes_store::{
-        AppState, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkEntries, JobWorkKind, Message, ParamValue, PromptQuestion, RequestOrigin, Store, StoreHandle, StoreInbox,
+        AppState, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkEntries, JobWorkKind, Message, OperationSubject, ParamValue, PromptQuestion, RequestOrigin, Store, StoreHandle, StoreInbox,
         StoreInstanceNonce, StoreState, StoreTuning,
     };
     use diogenes_ui_model::{ActionDeclaration, ActionEffect, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, Platform, SceneDeclaration};
@@ -107,7 +107,7 @@ mod linux {
             let document = documents(&self.store)[0];
             assert_eq!(document, first_document(), "what the app starts is about this one");
             let arguments = vec![(PARAM_NAME, ParamValue::Text("b".to_owned()))];
-            self.store.dispatch(Intent::OperationRequested { operation: OPERATION_RENAME, document: Some(document), arguments, origin: RequestOrigin::FileManager });
+            self.store.dispatch(Intent::OperationRequested { operation: OPERATION_RENAME, subject: OperationSubject::Document(document), arguments, origin: RequestOrigin::FileManager });
             settle(self.ui);
             let mut started = self.executor.take().into_iter().filter_map(|effect| match effect {
                 Effect::StartJob(request) if request.work.operation == OPERATION_EXTRACT => Some(request.id),

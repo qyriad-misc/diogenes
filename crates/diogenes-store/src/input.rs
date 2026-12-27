@@ -9,7 +9,7 @@ use diogenes_ui_model::{ActionId, CollectionId, FactId, OperationId, ParamId, Pa
 
 use crate::job::{JobControl, JobId, JobProgressSnapshot, JobSweepFinding};
 use crate::{
-    DerivationEpoch, DerivedSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, EntryId, FilterSpec, ObservedSetting, ParamValue,
+    DerivationEpoch, DerivedSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, EntryId, FilterSpec, ObservedSetting, OperationSubject, ParamValue,
     PromptAnswer, PromptId, ReplySlot, RequestAttendance, RequestOrigin, SelectionEdit, SettingChange, SettingChanger, SettingNotKept, SettingsWriteNumber,
     SnapshotGeneration, SortSpec, StoreLeftoverId, StoredCellValue,
 };
@@ -156,8 +156,8 @@ pub enum Intent {
     OperationRequested {
         /// The operation.
         operation: OperationId,
-        /// What it is done to.
-        document: Option<DocumentId>,
+        /// What it is to be done to.
+        subject: OperationSubject,
         /// The arguments given. A parameter left out gets its default.
         arguments: Vec<(ParamId, ParamValue)>,
         /// Who is asking.
@@ -294,6 +294,11 @@ pub struct ActionContext {
     pub document: Option<DocumentId>,
     /// Files the platform's shell handed over with the action: what was selected
     /// in the file manager (0012 "For other areas", G3).
+    ///
+    /// If there are any, and the action's operation can be done to files, it is done to these, and
+    /// `document` only says in which window it was invoked (0044 section 4): ask
+    /// [`is_available_for_files`](crate::StoreView::is_available_for_files) whether to offer it. For
+    /// any other operation they are not used.
     pub locations: Vec<PathBuf>,
 }
 

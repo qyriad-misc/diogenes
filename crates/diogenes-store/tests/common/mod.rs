@@ -15,7 +15,7 @@ use diogenes_store::job::{JobAmount, JobConflictPolicy, JobId, JobProgressSnapsh
 use diogenes_ui_model::Platform;
 use diogenes_store::testing::{CountingWaker, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, SYNTHETIC_APP};
 use diogenes_store::{
-    AppState, ChangeSet, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkEntries, JobWorkKind, ParamValue, RequestOrigin, Store, StoreDiagnostic,
+    AppState, ChangeSet, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkEntries, JobWorkKind, OperationSubject, ParamValue, RequestOrigin, Store, StoreDiagnostic,
     StoreHandle, StoreInbox, StoreInput, StoreInstanceNonce, StoreState, StoreTuning, StoreView, update,
 };
 
@@ -76,7 +76,7 @@ pub fn open(path: &str, origin: RequestOrigin) -> Intent {
 /// its `jobs_on_perform`.
 pub fn rename(origin: RequestOrigin) -> Intent {
     let arguments = vec![(PARAM_NAME, ParamValue::Text("b".to_owned()))];
-    Intent::OperationRequested { operation: OPERATION_RENAME, document: None, arguments, origin }
+    Intent::OperationRequested { operation: OPERATION_RENAME, subject: OperationSubject::Application, arguments, origin }
 }
 
 pub fn list_job(document: Option<DocumentId>, prompts: JobPromptRoute) -> JobWork {

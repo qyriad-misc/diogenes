@@ -112,6 +112,7 @@ fn line_of(plan: &'static KdePlan, wording: KdeWording, StoreRefusedThing { abou
     let message = match refusal.reason {
         OperationRefusalReason::Undeclared
         | OperationRefusalReason::BadArgument { .. }
+        | OperationRefusalReason::BadSubject
         | OperationRefusalReason::Setting { because: SettingRefusalReason::Undeclared, .. } => wording.message(&plan.refusals.mistake),
         OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost | OperationRefusalReason::Setting { .. } => legible_text(&refusal.message).into_owned(),
     };
@@ -169,7 +170,7 @@ mod tests {
 
     #[test]
     fn what_was_written_for_a_programmer_is_not_shown() {
-        for reason in [OperationRefusalReason::Undeclared, OperationRefusalReason::BadArgument { param: ParamId("destination") }] {
+        for reason in [OperationRefusalReason::Undeclared, OperationRefusalReason::BadArgument { param: ParamId("destination") }, OperationRefusalReason::BadSubject] {
             let text = told(vec![thing(file("a.zip"), PLAN.jobs[0].operation, reason)]).text;
             assert_eq!(text, format!("“a.zip”: {}", WORDING.message(&PLAN.refusals.mistake)));
         }

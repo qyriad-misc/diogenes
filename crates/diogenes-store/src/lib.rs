@@ -36,7 +36,7 @@
 //!
 //! # What is written, and what is not
 //!
-//! The types are 0003's, 0011's, 0012's, 0013's, 0017's, 0021's, 0029's, 0030's and 0045's, as amended. The turn loop,
+//! The types are 0003's, 0011's, 0012's, 0013's, 0017's, 0021's, 0029's, 0030's, 0044's and 0045's, as amended. The turn loop,
 //! opening and closing, actions and the questions they raise, operations requested
 //! by name, job state and controls, declared questions, and collections from a
 //! listing's records to a sorted snapshot work. The rest fails by name: a panic, an error or a
@@ -82,7 +82,7 @@ mod value;
 
 pub use application::{
     ComputedParamRequest, DocumentObservableWriter, JobRequest, JobWork, JobWorkEntries, JobWorkKind, NoticeAnswer, ObservableWriter, OperationArguments, OperationCall,
-    OperationItemOutcome, OperationItemOutcomes, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, StoreApplication, StoreNotice, StoreUpdateScope, StoreView,
+    OperationItemOutcome, OperationItemOutcomes, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationThing, StoreApplication, StoreNotice, StoreUpdateScope, StoreView,
 };
 pub use collection::{
     ArchiveWallClock, CellSpan, CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivationBasis,
@@ -101,7 +101,7 @@ pub use legible::legible_text;
 pub use observable::{ChangeSet, ObservableValue};
 pub use open::{
     DocumentFileEvent, DocumentLocation, DocumentReach, NoFolderBeside, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenDispositionChoice,
-    OpenDispositionPolicy, OpenDispositionSetting, OpenResolution, OpenedDocument, RequestAttendance, RequestOrigin,
+    OpenDispositionPolicy, OpenDispositionSetting, OpenResolution, OpenedDocument, OperationSubject, RequestAttendance, RequestOrigin,
 };
 pub use prompt::{ParamSecret, ParamValue, PromptAnswer, PromptId, PromptQuestion};
 pub use refusal::{RefusalHearer, StoreRefusalReport, StoreRefusedThing};

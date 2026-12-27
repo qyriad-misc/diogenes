@@ -166,6 +166,38 @@ impl RequestAttendance {
     }
 }
 
+/// What a request names as what an operation is to be done to (0044 section 1).
+///
+/// Which of these an operation takes is its declared
+/// [`target`](diogenes_ui_model::OperationDeclaration::target). One that does not fit it is refused,
+/// before anything is done.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OperationSubject {
+    /// The app, or nothing in particular.
+    Application,
+    /// Something that is open. For an operation on the application it only says in whose window it
+    /// was asked for.
+    Document(DocumentId),
+    /// Files, each with its whole path, whether or not they are open here: only for an operation that is
+    /// [`DocumentOrFiles`](diogenes_ui_model::OperationTarget::DocumentOrFiles). Nothing is opened for them.
+    ///
+    /// It is done to each by itself, in this order, and answered as
+    /// [`ForEach`](crate::OperationCompletion::ForEach), also for a list of one. A file that is named
+    /// twice is two. One that is open counts as that document only if it is named as its
+    /// [location](DocumentLocation) is.
+    Files(Vec<PathBuf>),
+}
+
+impl OperationSubject {
+    /// The document, if it is one that is named.
+    pub const fn document(&self) -> Option<DocumentId> {
+        match self {
+            Self::Document(document) => Some(*document),
+            Self::Application | Self::Files(_) => None,
+        }
+    }
+}
+
 /// What came of asking for a document (0013 C10).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenedDocument {

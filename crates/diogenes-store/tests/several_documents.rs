@@ -10,7 +10,7 @@ use diogenes_archive_model::{
 use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
 use diogenes_store::job::{JobId, JobPromptRoute, JobStartError, JobState};
 use diogenes_store::testing::{
-    COLLECTION, OPERATION_OPEN, RecordedApplicationCall, RecordingApplication, SYNTHETIC_APP, SyntheticCollection, entry_records, job_cancelled, job_completed, job_has_compared,
+    COLLECTION, OPERATION_OPEN, RecordedApplicationCall, RecordedOperationThing, RecordingApplication, SYNTHETIC_APP, SyntheticCollection, entry_records, job_cancelled, job_completed, job_has_compared,
     job_has_listed, rebuilt,
 };
 use diogenes_store::{
@@ -383,8 +383,8 @@ fn an_answer_goes_on_with_the_document_its_question_was_asked_in() {
     let performed: Vec<_> = bench.state.application.calls.to_vec().into_iter().filter(|call| matches!(call, RecordedApplicationCall::Perform { .. })).collect();
     let [first, second] = &performed[..] else { panic!("two were expected: {performed:?}") };
     for (call, (document, (_, selected))) in [first, second].into_iter().zip(documents.into_iter().zip(&prompts)) {
-        let RecordedApplicationCall::Perform { document: of, arguments, origin, .. } = call else { unreachable!() };
-        assert_eq!((*of, *origin), (Some(document), OperationOrigin::Invoked { action: PACK }));
+        let RecordedApplicationCall::Perform { about, arguments, origin, .. } = call else { unreachable!() };
+        assert_eq!((about, *origin), (&RecordedOperationThing::Document(document), OperationOrigin::Invoked { action: PACK }));
         assert_eq!(arguments.get(PARAM_WHAT), Some(&ParamValue::Entries(JobWorkEntries::Selected(selected.clone()))));
     }
 }

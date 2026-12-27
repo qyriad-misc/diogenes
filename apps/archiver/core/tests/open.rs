@@ -16,7 +16,7 @@ use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, BackendExclusi
 use diogenes_ui_model::ContentsDoubt;
 use diogenes_store::job::{JobAccountCounts, JobFailure, JobFailureWayPast, JobTimestamp};
 use diogenes_store::{
-    ActionContext, DocumentId, DocumentLocation, Intent, OpenedDocument, OperationCompletion, OperationItemCompletion, OperationItemEnd, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, StoreJobEnding,
+    ActionContext, DocumentId, DocumentLocation, Intent, OpenedDocument, OperationCompletion, OperationItemCompletion, OperationItemEnd, OperationSubject, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, StoreJobEnding,
     WallClockInUtc,
 };
 use jiff::tz::{Offset, TimeZone};
@@ -218,7 +218,7 @@ impl HeadlessSession {
 
 fn opens(files: &[PathBuf]) -> Intent {
     let arguments = vec![(PARAM_ARCHIVE, ParamValue::Files(files.to_vec()))];
-    Intent::OperationRequested { operation: ArchiverOperation::Open.id(), document: None, arguments, origin: RequestOrigin::Automation }
+    Intent::OperationRequested { operation: ArchiverOperation::Open.id(), subject: OperationSubject::Application, arguments, origin: RequestOrigin::Automation }
 }
 
 /// A script, from its own thread, hears back once the rows can be asked for.

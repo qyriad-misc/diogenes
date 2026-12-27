@@ -10,7 +10,7 @@ use diogenes_store::testing::{answer_of_nothing_more,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Effect, Intent, JobWork, Message, NoticeAnswer, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal,
-    OperationRefusalReason, ParamValue, PhraseArguments, PromptAnswer, RequestAttendance, RequestOrigin, SnapshotRow, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInput, StoreNotice, StoreState,
+    OperationRefusalReason, OperationSubject, ParamValue, PhraseArguments, PromptAnswer, RequestAttendance, RequestOrigin, SnapshotRow, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInput, StoreNotice, StoreState,
     StoreTuning, StoreUpdateScope, StoreView, update,
 };
 
@@ -175,7 +175,7 @@ fn what_an_operation_opens_is_beside_the_window_it_was_asked_in() {
     let first = common::Bench::new(RecordingApplication::default()).open("/0.zip");
     give(Intent::ActionInvoked { action: ACTION_RESET_NAME, context: ActionContext::of_document(first) });
     let arguments = vec![(PARAM_NAME, ParamValue::Text("x".to_owned()))];
-    give(Intent::OperationRequested { operation: OPERATION_RENAME, document: Some(first), arguments, origin: RequestOrigin::Automation });
+    give(Intent::OperationRequested { operation: OPERATION_RENAME, subject: OperationSubject::Document(first), arguments, origin: RequestOrigin::Automation });
     let opened = |state: &AppState<ScriptedApplication>| {
         let view = state.store.view();
         let document = view.document_at(&file("/performed.zip")).unwrap();

@@ -52,7 +52,7 @@ mod scale;
 mod settings;
 mod synthetic;
 
-pub use application::{RecordedApplicationCall, RecordedCalls, RecordingApplication, answer_of_nothing_more};
+pub use application::{RecordedApplicationCall, RecordedCalls, RecordedOperationThing, RecordingApplication, answer_of_nothing_more};
 pub use collations::assert_name_collations_are_a_pair;
 pub use definition::{
     ACTION_ABOUT, ACTION_EXTRACT_SELECTED, ACTION_FILE_AWAY, ACTION_FOLDERS_FIRST, ACTION_OPEN, ACTION_RESET_NAME, ACTION_SHOW_DETAILS, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_FILE_AWAY,

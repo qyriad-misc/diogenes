@@ -20,7 +20,7 @@ use diogenes_store::job::{JobConflictPolicy, JobFailureWayPast, JobId, JobWireOs
 use diogenes_store::{
     CollectionArrangement, ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, NameOrder, NoFolderBeside, NoticeAnswer, ObservableWriter, OpenDisposition,
     OpenResolution, OpenedDocument,
-    OperationCall, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
+    OperationCall, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationThing, ParamValue, StoreApplication, StoreNotice,
     StoreUpdateScope, StoreView,
 };
 
@@ -50,7 +50,7 @@ impl StoreApplication for ArchiverApplication {
             // was changed. Until then its action is disabled, and it is declared
             // only because the list must say what "open this" means.
             ArchiverOperation::OpenEntry => {
-                let from = call.document.and_then(|document| scope.view().location(document)).map_or_else(|| "an archive".to_owned(), name_of);
+                let from = call.about.document().and_then(|document| scope.view().location(document)).map_or_else(|| "an archive".to_owned(), name_of);
                 Err(not_now(operation, format!("Opening a file from inside {from} is not possible yet. Extract it, and open it from there.")))
             }
 
@@ -58,7 +58,7 @@ impl StoreApplication for ArchiverApplication {
             // remembers it: whoever opens the file again is asked again (0024 item 3). It may
             // be refused once more, for what is only found out by reading.
             ArchiverOperation::OpenAnyway => {
-                let refused = call.document.filter(|document| can_be_opened_anyway(scope.view(), *document));
+                let refused = call.about.document().filter(|document| can_be_opened_anyway(scope.view(), *document));
                 let location = refused.and_then(|document| Some((document, scope.view().location(document)?.clone())));
                 location
                     .map(|(document, location)| OperationOutcome::AwaitsJob(list(document, &location, ArchiveReadingChoice::Preferred, call.origin, scope)))
@@ -66,7 +66,7 @@ impl StoreApplication for ArchiverApplication {
             }
 
             // Make files of what is in an archive, all of it or some.
-            ArchiverOperation::Extract => extract_from_document(call, scope),
+            ArchiverOperation::Extract => extract_from(call, scope),
         };
         outcome.unwrap_or_else(OperationOutcome::Refused)
     }
@@ -82,9 +82,8 @@ impl StoreApplication for ArchiverApplication {
         };
         match (ArchiverOperation::from_id(request.operation), request.param) {
             (Some(ArchiverOperation::Extract), PARAM_DESTINATION) => {
-                let archive = request.document.and_then(|document| Some((view.location(document)?, view.reach(document))));
-                let (location, reach) = archive.ok_or_else(|| refused("There is no open archive to extract from.".to_owned()))?;
-                beside(location, reach).map(|folder| ParamValue::Directory(folder.to_owned())).map_err(refused)
+                let (_, archive, reach) = archive_of(request.about, view).ok_or_else(|| refused(NO_ARCHIVE_WAS_NAMED.to_owned()))?;
+                beside(&archive, reach).map(|folder| ParamValue::Directory(folder.to_owned())).map_err(refused)
             }
             // The definition has no other that is worked out.
             _ => Err(refused("This app cannot work out everything that it needs for this. Do it in a way that asks you first.".to_owned())),
@@ -151,8 +150,8 @@ impl StoreApplication for ArchiverApplication {
 fn open(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<OperationOutcome, OperationRefusal> {
     call.for_each(PARAM_ARCHIVE, |archive| {
         let location = DocumentLocation::File(archive.to_owned());
-        // `None`: the operation has no parameter that says what opening is to mean
-        // (0013 C10.4), so that is the policy's to decide.
+        // `None`: no caller says what opening is to mean, so that is the policy's to decide. Whoever
+        // wants it extracted asks for that (0044 section 6).
         let resolution = scope.open_document(location.clone(), call.origin, None);
         opened(&location, call.origin, resolution, scope)
     })
@@ -233,13 +232,26 @@ fn list(document: DocumentId, archive: &DocumentLocation, reading: ArchiveReadin
     })
 }
 
-/// The extract operation, on an archive that is open.
+const NO_ARCHIVE_WAS_NAMED: &str = "There is no archive to extract from.";
+
+/// Which archive an operation is about, open or not, and how much around it may be used.
+fn archive_of(about: OperationThing<'_>, view: StoreView<'_>) -> Option<(Option<DocumentId>, DocumentLocation, Option<DocumentReach>)> {
+    match about {
+        OperationThing::Document(document) => Some((Some(document), view.location(document)?.clone(), view.reach(document))),
+        // The platform says it of what is open.
+        OperationThing::File(file) => Some((None, DocumentLocation::File(file.to_owned()), None)),
+        OperationThing::Application => None,
+    }
+}
+
+/// The extract operation, on an archive that is open or on one that is not, which nobody has listed
+/// and nobody is shown (0044).
 ///
 /// Costs the same whatever is selected: a selection is handed on as the ranges it consists of, and
 /// becomes entries on another thread (0003 D1.3).
-fn extract_from_document(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<OperationOutcome, OperationRefusal> {
-    let open = call.document.and_then(|document| Some((document, scope.view().location(document)?.clone())));
-    let (document, archive) = open.ok_or_else(|| not_now(ArchiverOperation::Extract, "There is no open archive to extract from.".to_owned()))?;
+fn extract_from(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<OperationOutcome, OperationRefusal> {
+    let archive = archive_of(call.about, scope.view());
+    let (document, archive, _) = archive.ok_or_else(|| not_now(ArchiverOperation::Extract, NO_ARCHIVE_WAS_NAMED.to_owned()))?;
     let entries = call.arguments.entries_or_all(PARAM_ENTRIES)?.clone();
     let destination = call.arguments.directory(PARAM_DESTINATION)?;
 
@@ -250,15 +262,15 @@ fn extract_from_document(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'
         }
         // The seal of a complete listing is what says which entries these are (0014 item 5). To go
         // on without it would be to guess.
-        if scope.view().archive_state(document).is_none() {
-            let message = match scope.view().listing(document) {
+        if document.and_then(|document| scope.view().archive_state(document)).is_none() {
+            let message = match document.and_then(|document| scope.view().listing(document)) {
                 Some(DocumentListing::Underway { .. }) => format!("{} is still being read. Wait until all of its files are listed, or extract everything.", name_to_begin_with(&archive)),
                 _ => format!("{} was not read to its end, so its files cannot be extracted one by one. Extract everything, or open it again.", name_to_begin_with(&archive)),
             };
             return Err(not_now(ArchiverOperation::Extract, message));
         }
     }
-    extract(Some(document), &archive, entries, destination, call.origin, scope).map(OperationOutcome::AwaitsJob)
+    extract(document, &archive, entries, destination, call.origin, scope).map(OperationOutcome::AwaitsJob)
 }
 
 /// Starts an extraction. `document` if the archive is open: then the job is held to what was listed.

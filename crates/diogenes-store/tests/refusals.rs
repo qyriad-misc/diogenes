@@ -12,7 +12,7 @@ use diogenes_store::testing::{
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Intent, Message, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall,
-    OperationItemOutcome, OperationItemStep, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, PendingOutcome, PhraseArguments,
+    OperationItemOutcome, OperationItemStep, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationSubject, ParamValue, PendingOutcome, PhraseArguments,
     PromptAnswer, RefusalHearer, RequestAttendance, RequestOrigin, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StoreRefusalReport, StoreRefusedThing,
     StoreState, StoreTuning, StoreUpdateScope, StoreView, update,
 };
@@ -76,7 +76,7 @@ fn one(beside: Option<DocumentId>, about: Option<&str>) -> [StoreRefusalReport; 
 fn who_hears_is_decided_by_these_three_things() {
     use OperationRefusalReason::*;
     let param = PARAM_DESTINATION;
-    for reason in [Undeclared, BadArgument { param }, NoComputedValue { param }, NotNow, AnswerLost] {
+    for reason in [Undeclared, BadArgument { param }, BadSubject, NoComputedValue { param }, NotNow, AnswerLost] {
         for is_a_gesture in [true, false] {
             assert_eq!(RefusalHearer::of(true, is_a_gesture, reason), RefusalHearer::Caller, "instead of the person");
         }
@@ -126,7 +126,7 @@ fn what_the_library_refuses_is_told_as_well() {
     let mut bench = Bench::new(RecordingApplication::default());
     let gone = bench.open("/a.zip");
     bench.intent(Intent::CloseRequested { documents: vec![gone] });
-    let request = Intent::OperationRequested { operation: OPERATION_RENAME, document: Some(gone), arguments: vec![], origin: RequestOrigin::FileManager };
+    let request = Intent::OperationRequested { operation: OPERATION_RENAME, subject: OperationSubject::Document(gone), arguments: vec![], origin: RequestOrigin::FileManager };
     bench.intent(request);
     let [StoreRefusalReport { beside, refused }] = told(&bench) else { panic!("{:?}", told(&bench)) };
     assert_eq!((*beside, &refused[0].about), (Some(gone), &None), "the realiser finds that it has closed");
@@ -151,7 +151,7 @@ fn what_is_refused_of_an_action_is_told_over_the_window_it_was_made_in() {
     let action = diogenes_store::testing::ACTION_EXTRACT_SELECTED;
     bench.intent(Intent::ActionInvoked { action, context: ActionContext::default() });
     let [StoreRefusalReport { beside: None, refused }] = told(&bench) else { panic!("{:?}", told(&bench)) };
-    assert!(refused[0].refusal.message.contains("nothing to select from"), "{refused:?}");
+    assert!(refused[0].refusal.message.contains("neither was named"), "{refused:?}");
 }
 
 /// Asks a question for everything that is opened, and refuses whatever is answered.

@@ -10,7 +10,7 @@ use diogenes_store::job::{JobCommand, JobControl, JobId, JobPromptRoute, JobStar
 use diogenes_store::testing::{SyntheticCollection, answer_callers, rebuilt, refusals, remote};
 use diogenes_store::{
     ActionContext, AppState, AwaitedJob, ChangeSet, DocumentId, DocumentListing, DocumentLocation, Effect, Intent, JobRequest, JobWork, JobWorkEntries, JobWorkKind, Message,
-    OpenDisposition, OpenDispositionPolicy, OpenedDocument, OperationCompletion, OperationRefusal, OperationRefusalReason, ParamValue, PendingOutcome, PromptAnswer, PromptQuestion, RequestOrigin, SnapshotRow,
+    OpenDisposition, OpenDispositionPolicy, OpenedDocument, OperationCompletion, OperationRefusal, OperationRefusalReason, OperationSubject, ParamValue, PendingOutcome, PromptAnswer, PromptQuestion, RequestOrigin, SnapshotRow,
     StoreDiagnostic, StoreInput, StoreInstanceNonce, StoreRefusalReport, StoreState, StoreView, update,
 };
 use diogenes_ui_model::Platform;
@@ -128,7 +128,7 @@ fn file(path: &str) -> DocumentLocation {
 fn requested(files: &[&str], origin: RequestOrigin) -> Intent {
     Intent::OperationRequested {
         operation: ArchiverOperation::Open.id(),
-        document: None,
+        subject: OperationSubject::Application,
         arguments: vec![(PARAM_ARCHIVE, ParamValue::Files(files.iter().map(Into::into).collect()))],
         origin,
     }
@@ -303,7 +303,7 @@ fn an_operation_that_is_not_there_yet_says_so_and_what_to_do() {
             ArchiverOperation::OpenEntry => {
                 let arguments = vec![(PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All))];
                 let origin = RequestOrigin::Automation;
-                bench.intent(Intent::OperationRequested { operation: operation.id(), document: Some(document), arguments, origin });
+                bench.intent(Intent::OperationRequested { operation: operation.id(), subject: OperationSubject::Document(document), arguments, origin });
                 let (reason, message) = bench.refusal();
                 assert_eq!(reason, OperationRefusalReason::NotNow);
                 for part in ["“holiday.zip”", "not possible yet", "Extract it"] {
@@ -329,7 +329,7 @@ fn an_archive_that_was_not_refused_is_not_opened_anyway() {
     let mut bench = Bench::new();
     let document = bench.open("/holiday.zip");
     let (operation, origin) = (ArchiverOperation::OpenAnyway.id(), RequestOrigin::Automation);
-    assert!(bench.intent(Intent::OperationRequested { operation, document: Some(document), arguments: vec![], origin }).is_empty());
+    assert!(bench.intent(Intent::OperationRequested { operation, subject: OperationSubject::Document(document), arguments: vec![], origin }).is_empty());
     assert_eq!(bench.refusal().0, OperationRefusalReason::NotNow);
 }
 
@@ -430,11 +430,11 @@ fn an_extraction_that_a_file_manager_asked_for_and_that_is_refused_reaches_the_p
         let document = bench.open("/a.zip");
         let none = ParamValue::Entries(JobWorkEntries::Selected(bench.view().selection(document, ENTRIES).unwrap()));
         let arguments = vec![(PARAM_ENTRIES, none)];
-        let (operation, document) = (ArchiverOperation::Extract.id(), Some(document));
-        bench.intent(Intent::OperationRequested { operation, document, arguments, origin });
+        let subject = OperationSubject::Document(document);
+        bench.intent(Intent::OperationRequested { operation: ArchiverOperation::Extract.id(), subject, arguments, origin });
         assert!(bench.refusal().1.contains("Nothing is selected"));
         assert_eq!(bench.told().len(), usize::from(is_told), "{origin:?}");
-        assert!(bench.told().iter().all(|(beside, refused)| *beside == document && refused[0].0 == Some(file("/a.zip"))));
+        assert!(bench.told().iter().all(|(beside, refused)| *beside == Some(document) && refused[0].0 == Some(file("/a.zip"))));
     }
 }
 
@@ -444,9 +444,9 @@ fn what_is_refused_for_want_of_an_archive_is_said_for_a_person() {
     let mut bench = Bench::new();
     let gone = bench.open("/a.zip");
     bench.intent(Intent::CloseRequested { documents: vec![gone] });
-    for document in [None, Some(gone)] {
+    for subject in [OperationSubject::Application, OperationSubject::Document(gone)] {
         let operation = ArchiverOperation::Extract.id();
-        bench.intent(Intent::OperationRequested { operation, document, arguments: vec![], origin: RequestOrigin::FileManager });
+        bench.intent(Intent::OperationRequested { operation, subject, arguments: vec![], origin: RequestOrigin::FileManager });
     }
     let told = bench.told();
     assert_eq!(told.len(), 2);

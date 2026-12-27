@@ -34,6 +34,7 @@ impl RefusalHearer {
                 true,
                 OperationRefusalReason::Undeclared
                 | OperationRefusalReason::BadArgument { .. }
+                | OperationRefusalReason::BadSubject
                 | OperationRefusalReason::NoComputedValue { .. }
                 | OperationRefusalReason::NotNow
                 // Also of one that was changed and could not be saved: they would find it gone.

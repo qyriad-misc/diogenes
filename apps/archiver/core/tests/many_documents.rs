@@ -7,7 +7,7 @@
 use archiver_core::ArchiverApplication;
 use archiver_definition::ids::{GROUP_FOLDERS_FIRST, PARAM_ARCHIVE};
 use archiver_definition::{ARCHIVER, ArchiverOperation};
-use diogenes_store::StoreTuning;
+use diogenes_store::{Intent, OperationSubject, ParamValue, RequestOrigin, StoreTuning};
 use diogenes_store::testing::{assert_one_call_costs_the_same_for_each_file, assert_one_gesture_costs_the_same_for_each_file, run_many_documents_session, run_setting_flips_session};
 
 #[test]
@@ -19,6 +19,10 @@ fn many_archives_cost_the_archiver_no_update_its_budget() {
     let report = run_setting_flips_session(&ARCHIVER, ArchiverApplication::default, StoreTuning::default(), (500, 50), GROUP_FOLDERS_FIRST);
     println!("{report:#?}");
     // A script's, which is answered file by file (0029).
-    let open = (ArchiverOperation::Open.id(), PARAM_ARCHIVE);
+    let origin = RequestOrigin::Automation;
+    let open = |files| {
+        let arguments = vec![(PARAM_ARCHIVE, ParamValue::Files(files))];
+        Intent::OperationRequested { operation: ArchiverOperation::Open.id(), subject: OperationSubject::Application, arguments, origin }
+    };
     assert_one_call_costs_the_same_for_each_file(&ARCHIVER, ArchiverApplication::default, open);
 }

@@ -24,7 +24,7 @@ use diogenes_store::job::{
 };
 use diogenes_store::{
     ActionContext, DocumentId, DocumentListing, DocumentLocation, DocumentReach, Intent, JobWorkEntries, Message, OpenDisposition, OpenDispositionPolicy, OperationRefusalReason,
-    ParamValue, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoreJobEnding,
+    OperationSubject, ParamValue, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoreJobEnding,
 };
 use session::{HeadlessSession, is_listed};
 
@@ -152,7 +152,7 @@ impl Bench {
     }
 
     fn request(&self, document: DocumentId, arguments: Vec<(diogenes_ui_model::ParamId, ParamValue)>, origin: RequestOrigin) {
-        self.intent(Intent::OperationRequested { operation: ArchiverOperation::Extract.id(), document: Some(document), arguments, origin });
+        self.intent(Intent::OperationRequested { operation: ArchiverOperation::Extract.id(), subject: OperationSubject::Document(document), arguments, origin });
     }
 
     fn question(&self) -> Option<(PromptId, PromptQuestion)> {

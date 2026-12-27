@@ -12,7 +12,7 @@ use diogenes_store::testing::{
 };
 use diogenes_store::{
     AppState, AwaitedJob, ChangeSet, ComputedParamRequest, Effect, Intent, Message, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall, OperationCompletion,
-    OperationItemCompletion, OperationItemEnd, OperationItemOutcome, OperationItemStep, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue,
+    OperationItemCompletion, OperationItemEnd, OperationItemOutcome, OperationItemStep, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationSubject, OperationThing, ParamValue,
     PendingOutcome, RequestOrigin, StoreApplication, StoreDiagnostic, StoreJobEnding, StoreNotice, StoreState, StoreUpdateScope, StoreView, update,
 };
 use diogenes_ui_model::{AppDefinition, OperationAnswers, ParamId, ParamType};
@@ -273,7 +273,7 @@ fn answered(intent: Intent, how: fn(OperationCall<'_>) -> OperationOutcome) -> (
 
 fn open_files(files: &[&str]) -> Intent {
     let arguments = vec![(PARAM_FILE, ParamValue::Files(files.iter().map(Into::into).collect()))];
-    Intent::OperationRequested { operation: OPERATION_OPEN, document: None, arguments, origin: RequestOrigin::Automation }
+    Intent::OperationRequested { operation: OPERATION_OPEN, subject: OperationSubject::Application, arguments, origin: RequestOrigin::Automation }
 }
 
 #[test]
@@ -309,13 +309,13 @@ fn an_answer_of_another_form_than_declared_is_lost_and_not_refused() {
     lost(rename(RequestOrigin::Automation), |_| {
         let arguments = diogenes_store::OperationArguments::new(OPERATION_RENAME, vec![(PARAM_FILE, ParamValue::Files(vec!["/a".into()]))]);
         let origin = diogenes_store::OperationOrigin::Requested { origin: RequestOrigin::Automation };
-        OperationCall { operation: OPERATION_RENAME, document: None, arguments: &arguments, origin }.for_each(PARAM_FILE, is_done).unwrap()
+        OperationCall { operation: OPERATION_RENAME, about: OperationThing::Application, arguments: &arguments, origin }.for_each(PARAM_FILE, is_done).unwrap()
     });
     // Of another parameter, and of a call with fewer files.
     fn of(param: ParamId) -> OperationOutcome {
         let arguments = diogenes_store::OperationArguments::new(OPERATION_EXTRACT, vec![(param, ParamValue::Files(vec!["/a".into()]))]);
         let origin = diogenes_store::OperationOrigin::Requested { origin: RequestOrigin::Automation };
-        OperationCall { operation: OPERATION_EXTRACT, document: None, arguments: &arguments, origin }.for_each(param, is_done).unwrap()
+        OperationCall { operation: OPERATION_EXTRACT, about: OperationThing::Application, arguments: &arguments, origin }.for_each(param, is_done).unwrap()
     }
     lost(open_files(&["/a"]), |_| of(PARAM_ENTRIES));
     lost(open_files(&["/a", "/b"]), |_| of(PARAM_FILE));
@@ -360,7 +360,7 @@ fn what_a_script_gives_that_does_not_fit_is_not_kept_whole() {
     let mut bench = Bench::new(RecordingApplication::default());
     let files = (0..100_000).map(|nth| format!("/home/somebody/Downloads/{nth}.zip").into()).collect();
     let arguments = vec![(PARAM_NAME, ParamValue::Files(files))];
-    let (input, pending) = remote(Intent::OperationRequested { operation: OPERATION_RENAME, document: None, arguments, origin: RequestOrigin::Automation });
+    let (input, pending) = remote(Intent::OperationRequested { operation: OPERATION_RENAME, subject: OperationSubject::Application, arguments, origin: RequestOrigin::Automation });
     bench.feed(input);
     answer_callers(&mut bench.state.store);
     let refusal = pending.outcome().unwrap().unwrap_err();

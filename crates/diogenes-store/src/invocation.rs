@@ -7,18 +7,20 @@
 //! [`PendingInvocation`] beside its prompt, and goes with it: when the question is
 //! dismissed, or its document closes, nothing is left that could still happen.
 
+use std::path::{Path, PathBuf};
+
 use diogenes_ui_model::{
     ActionId, OperationDeclaration, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault,
     ParamId, ParamType, Platform, Setting, SettingId,
 };
 
-use crate::answering::IntentOutcome;
+use crate::answering::{AskedItem, IntentOutcome, answer_lost};
 use crate::job_flow::WHILE_QUITTING;
 use crate::prompt::{OpenPrompt, ParamValueInShort};
 use crate::state::Flow;
 use crate::{
-    ActionContext, ComputedParamRequest, DocumentId, JobWorkEntries, OperationArguments, OperationCall, OperationOrigin, OperationOutcome,
-    OperationRefusal, OperationRefusalReason, ParamValue, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionSummary, SettingValue,
+    ActionContext, ComputedParamRequest, DocumentId, DocumentLocation, JobWorkEntries, OpenedDocument, OperationArguments, OperationCall, OperationItemOutcome,
+    OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationSubject, OperationThing, ParamValue, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionSummary, SettingValue,
     StoreDiagnostic, StoreUpdateScope,
 };
 
@@ -27,7 +29,12 @@ use crate::{
 pub(crate) struct PendingInvocation {
     action: ActionId,
     operation: &'static OperationDeclaration,
+    /// In whose window.
     document: Option<DocumentId>,
+    /// What it is to be done to: that document, or the files that came with the action.
+    subject: OperationSubject,
+    /// Of files: what the app works out for each of them when it is done.
+    for_each_file: Vec<&'static ParamDeclaration>,
     /// Every value known so far. A selection in here is the one there was when
     /// the action was invoked, whatever the user selects meanwhile.
     arguments: OperationArguments,
@@ -55,6 +62,20 @@ fn bad_argument(operation: OperationId, param: ParamId, message: String) -> Oper
     OperationRefusal { operation, reason: OperationRefusalReason::BadArgument { param }, message }
 }
 
+fn bad_subject(operation: OperationId, message: String) -> OperationRefusal {
+    OperationRefusal { operation, reason: OperationRefusalReason::BadSubject, message }
+}
+
+/// What the one call of the app is about, if no files were named. It follows the target: in whose
+/// window something was asked of the application is for the store to know, and not for the app (0044
+/// section 1).
+fn done_to(declared: &OperationDeclaration, subject: &OperationSubject) -> OperationThing<'static> {
+    match (declared.target, subject.document()) {
+        (OperationTarget::Application, _) | (_, None) => OperationThing::Application,
+        (OperationTarget::Document(_) | OperationTarget::DocumentOrFiles(_), Some(document)) => OperationThing::Document(document),
+    }
+}
+
 impl Flow<'_> {
     /// 0011 D4.1, for an action that is offered and enabled: bind, compute, and
     /// then ask or go on.
@@ -65,15 +86,24 @@ impl Flow<'_> {
         bindings: &'static [ParamBindingEntry],
         context: &ActionContext,
     ) -> Result<IntentOutcome, OperationRefusal> {
-        let document = context.document;
-        let declared = self.expect_operation(operation, document)?;
+        let of_files = !context.locations.is_empty() && self.store.view().is_done_to_files(action);
+        let (window, subject) = match (of_files, context.document) {
+            // It may have closed since. It only says where to ask.
+            (true, window) => (window.filter(|window| self.store.documents.contains_key(window)), OperationSubject::Files(context.locations.clone())),
+            (false, Some(document)) => (Some(document), OperationSubject::Document(document)),
+            (false, None) => (None, OperationSubject::Application),
+        };
+        let declared = self.expect_operation(operation, &subject)?;
         let platform = self.store.platform;
-        if !context.locations.is_empty() {
+        if !context.locations.is_empty() && !of_files {
             self.store.diagnostics.write(StoreDiagnostic::LocationsNotUsed { action, count: context.locations.len() });
         }
 
+        // Of files nothing is known, and nothing in them can be counted.
+        let document = subject.document();
         let arguments = OperationArguments::new(operation, Vec::new());
-        let mut pending = PendingInvocation { action, operation: declared, document, arguments, affects: SelectionSummary::default() };
+        let affects = SelectionSummary::default();
+        let mut pending = PendingInvocation { action, operation: declared, document: window, subject, for_each_file: Vec::new(), arguments, affects };
         let mut asking = Vec::new();
         let mut initial = Vec::new();
         let mut to_compute = Vec::new();
@@ -113,7 +143,16 @@ impl Flow<'_> {
         }
 
         for param in to_compute {
-            let computed = self.computed(operation, param, document, &pending.arguments, pending.origin());
+            if of_files && !asking.contains(&param.id) {
+                pending.for_each_file.push(param);
+                continue;
+            }
+            // Asked for once, whatever it is done to: the first of several files is a place to begin.
+            let about = match &pending.subject {
+                OperationSubject::Files(files) => files.first().map_or(OperationThing::Application, |file| self.thing_at(file)),
+                subject => done_to(declared, subject),
+            };
+            let computed = self.computed(operation, param, about, &pending.arguments, pending.origin());
             match (computed, asking.contains(&param.id)) {
                 (Ok(value), true) => initial.push((param.id, value)),
                 (Ok(value), false) => {
@@ -151,7 +190,7 @@ impl Flow<'_> {
                 Ok(()) => {
                     for (id, value) in values {
                         if let Some(param) = pending.operation.params.iter().find(|param| param.id == id) {
-                            pending.affects.add(self.amounts_to(&value, param, pending.document));
+                            pending.affects.add(self.amounts_to(&value, param, pending.subject.document()));
                         }
                         pending.arguments.push(id, value);
                     }
@@ -189,11 +228,14 @@ impl Flow<'_> {
 
     fn perform_pending(&mut self, pending: PendingInvocation) -> IntentOutcome {
         let origin = pending.origin();
-        let PendingInvocation { operation, document, mut arguments, .. } = pending;
+        let PendingInvocation { operation, subject, for_each_file, mut arguments, .. } = pending;
+        if let OperationSubject::Files(files) = subject {
+            return self.perform_for_each_file(operation, files, arguments, &for_each_file, origin).unwrap_or_else(IntentOutcome::Refused);
+        }
         // They were bound in the order in which they could be. What the app gets
         // does not depend on which of them were asked for.
         arguments.put_in_order_of(operation.params);
-        self.perform_declared(operation, OperationCall { operation: operation.id, document, arguments: &arguments, origin })
+        self.perform_declared(operation, OperationCall { operation: operation.id, about: done_to(operation, &subject), arguments: &arguments, origin })
     }
 
     pub(crate) fn call_perform(&mut self, call: OperationCall<'_>) -> OperationOutcome {
@@ -205,14 +247,16 @@ impl Flow<'_> {
     /// What is not offered on this platform does not exist here: the operation
     /// is undeclared, and a parameter is neither accepted nor filled in
     /// (0017 item 5).
+    ///
+    /// `Err`: what is wrong lies in the call, and nothing was done to anything (0029 item 5).
     pub(crate) fn operation_requested(
         &mut self,
         operation: OperationId,
-        document: Option<DocumentId>,
+        subject: OperationSubject,
         given: Vec<(ParamId, ParamValue)>,
         origin: RequestOrigin,
     ) -> Result<IntentOutcome, OperationRefusal> {
-        let declared = self.expect_operation(operation, document)?;
+        let declared = self.expect_operation(operation, &subject)?;
         let platform = self.store.platform;
 
         let mut arguments = OperationArguments::new(operation, Vec::new());
@@ -229,23 +273,95 @@ impl Flow<'_> {
         }
 
         let origin = OperationOrigin::Requested { origin };
+        let mut for_each_file = Vec::new();
         for param in offered(declared, platform) {
             if arguments.get(param.id).is_none() {
-                let value = match self.declared_default(operation, param)? {
-                    Some(value) => value,
-                    None => self.computed(operation, param, document, &arguments, origin)?,
+                let value = match (self.declared_default(operation, param)?, &subject) {
+                    (Some(value), _) => value,
+                    (None, OperationSubject::Files(_)) => {
+                        for_each_file.push(param);
+                        continue;
+                    }
+                    (None, OperationSubject::Application | OperationSubject::Document(_)) => {
+                        self.computed(operation, param, done_to(declared, &subject), &arguments, origin)?
+                    }
                 };
                 arguments.push(param.id, value);
             }
         }
-        Ok(self.perform_declared(declared, OperationCall { operation, document, arguments: &arguments, origin }))
+        match subject {
+            OperationSubject::Files(files) => self.perform_for_each_file(declared, files, arguments, &for_each_file, origin),
+            _ => Ok(self.perform_declared(declared, OperationCall { operation, about: done_to(declared, &subject), arguments: &arguments, origin })),
+        }
     }
 
-    /// The operation, if it exists here and can be done to `document`.
+    /// 0044 section 3. `arguments` has everything but what is worked out `for_each_file`.
+    fn perform_for_each_file(
+        &mut self,
+        declared: &'static OperationDeclaration,
+        files: Vec<PathBuf>,
+        mut arguments: OperationArguments,
+        for_each_file: &[&'static ParamDeclaration],
+        origin: OperationOrigin,
+    ) -> Result<IntentOutcome, OperationRefusal> {
+        if let Some(param) = arguments.selected_somewhere() {
+            let message = "These are from an archive that is open. Name that archive, or describe the files.".to_owned();
+            return Err(bad_argument(declared.id, param, message));
+        }
+        let mut items = Vec::with_capacity(files.len());
+        for file in files {
+            let (document, step) = if file.is_absolute() {
+                let about = self.thing_at(&file);
+                let outcome = self.perform_for_one(declared, about, &mut arguments, for_each_file, origin);
+                // The next has its own.
+                arguments.take_back(for_each_file);
+                let step = match outcome {
+                    Ok(OperationOutcome::Completed) => OperationItemStep::Done,
+                    Ok(OperationOutcome::AwaitsJob(job)) => OperationItemStep::AwaitsJob(job),
+                    Ok(OperationOutcome::Refused(refusal)) | Err(refusal) => OperationItemStep::Refused(refusal),
+                    Ok(OperationOutcome::ForEach(_)) => {
+                        self.store.diagnostics.write(StoreDiagnostic::AnswerOfAnotherForm { operation: declared.id, declared: declared.answers });
+                        OperationItemStep::Refused(answer_lost(declared.id))
+                    }
+                };
+                (about.document().map_or(OpenedDocument::NotOpen, OpenedDocument::AlreadyOpen), step)
+            } else {
+                // Of a script, whose current folder is not ours.
+                let message = format!("“{}” does not say from where it is meant. Give the whole path of the file.", file.display());
+                (OpenedDocument::NotOpen, OperationItemStep::Refused(bad_subject(declared.id, message)))
+            };
+            items.push(AskedItem { asked_for: DocumentLocation::File(file), outcome: OperationItemOutcome { document, step } });
+        }
+        Ok(IntentOutcome::ForEach(items))
+    }
+
+    fn perform_for_one(
+        &mut self,
+        declared: &'static OperationDeclaration,
+        about: OperationThing<'_>,
+        arguments: &mut OperationArguments,
+        to_compute: &[&'static ParamDeclaration],
+        origin: OperationOrigin,
+    ) -> Result<OperationOutcome, OperationRefusal> {
+        for param in to_compute {
+            let value = self.computed(declared.id, param, about, arguments, origin)?;
+            arguments.push(param.id, value);
+        }
+        arguments.put_in_order_of(declared.params);
+        Ok(self.call_perform(OperationCall { operation: declared.id, about, arguments, origin }))
+    }
+
+    /// The document, if that file is open.
+    fn thing_at<'a>(&self, file: &'a Path) -> OperationThing<'a> {
+        let open = self.store.view().document_at(&DocumentLocation::File(file.to_owned()));
+        open.map_or(OperationThing::File(file), OperationThing::Document)
+    }
+
+    /// The operation, if it exists here and can be done to `subject`.
     ///
     /// Not checked: whether the document is of the kind the operation is for,
     /// because nothing says which kind a document is.
-    fn expect_operation(&self, operation: OperationId, document: Option<DocumentId>) -> Result<&'static OperationDeclaration, OperationRefusal> {
+    fn expect_operation(&self, operation: OperationId, subject: &OperationSubject) -> Result<&'static OperationDeclaration, OperationRefusal> {
         let refuse = |reason, message| OperationRefusal { operation, reason, message };
         if self.store.is_ending() {
             return Err(refuse(OperationRefusalReason::NotNow, WHILE_QUITTING.to_owned()));
@@ -257,13 +373,30 @@ impl Flow<'_> {
         if !declared.offered_on.contains(platform) {
             return Err(refuse(OperationRefusalReason::Undeclared, format!("It is not offered on {platform:?}. No other call replaces it here.")));
         }
-        if document.is_some_and(|document| !self.store.documents.contains_key(&document)) {
+        if subject.document().is_some_and(|document| !self.store.documents.contains_key(&document)) {
             return Err(refuse(OperationRefusalReason::NotNow, "What this is to be done to is not open any more. Open it again, and ask once more.".to_owned()));
         }
-        if matches!(declared.target, OperationTarget::Document(_)) && document.is_none() {
-            return Err(refuse(OperationRefusalReason::NotNow, "This is done to something that is open, and nothing was named. Open it first.".to_owned()));
+        let bad = |message: &str| Err(bad_subject(operation, message.to_owned()));
+        match (declared.target, subject) {
+            (OperationTarget::Application | OperationTarget::Document(_) | OperationTarget::DocumentOrFiles(_), OperationSubject::Document(_))
+            | (OperationTarget::Application, OperationSubject::Application) => Ok(declared),
+            (OperationTarget::Document(_), OperationSubject::Application) => {
+                Err(refuse(OperationRefusalReason::NotNow, "This is done to something that is open, and nothing was named. Open it first.".to_owned()))
+            }
+            (OperationTarget::DocumentOrFiles(_), OperationSubject::Application) => {
+                bad("This is done to something that is open, or to files, and neither was named.")
+            }
+            (OperationTarget::DocumentOrFiles(_), OperationSubject::Files(files)) if files.is_empty() => {
+                bad("This was to be done to files, and the list of them is empty. Name at least one.")
+            }
+            (OperationTarget::DocumentOrFiles(_), OperationSubject::Files(_)) => Ok(declared),
+            (OperationTarget::Document(_), OperationSubject::Files(_)) => {
+                bad("This is done to something that is open, and files were named. Open them first, and name what was opened.")
+            }
+            (OperationTarget::Application, OperationSubject::Files(_)) => {
+                bad("This is done to the app itself, and files were named. If it needs files, give them as one of its parameters.")
+            }
         }
-        Ok(declared)
     }
 
     /// The default the definition itself knows. `None`: the app computes it.
@@ -324,11 +457,11 @@ impl Flow<'_> {
         &mut self,
         operation: OperationId,
         param: &ParamDeclaration,
-        document: Option<DocumentId>,
+        about: OperationThing<'_>,
         known: &OperationArguments,
         origin: OperationOrigin,
     ) -> Result<ParamValue, OperationRefusal> {
-        let request = ComputedParamRequest { operation, param: param.id, document, known, origin };
+        let request = ComputedParamRequest { operation, param: param.id, about, known, origin };
         let value = self.application.compute_param(request, self.store.view())?;
         if value.fits(param.value) {
             return Ok(value);

@@ -291,7 +291,7 @@ impl StoreState {
         match input {
             StoreInput::Message(Message::JobEnded { job, .. }) => self.jobs.get(job)?.begun.made_in,
             StoreInput::Message(Message::SettingsKept { write, .. }) => self.settings.asked(*write)?.beside,
-            StoreInput::Intent(Intent::OperationRequested { document, .. }) | StoreInput::Remote { intent: Intent::OperationRequested { document, .. }, .. } => *document,
+            StoreInput::Intent(Intent::OperationRequested { subject, .. }) | StoreInput::Remote { intent: Intent::OperationRequested { subject, .. }, .. } => subject.document(),
             // A question of the app's own, which no invocation waits for.
             StoreInput::Intent(Intent::PromptAnswered { prompt, .. }) | StoreInput::Remote { intent: Intent::PromptAnswered { prompt, .. }, .. } => {
                 self.prompts.get(*prompt)?.about
@@ -625,8 +625,8 @@ impl Flow<'_> {
                 let effect = self.store.watch_facts(document, part, watched)?;
                 self.effects.extend(effect);
             }
-            Intent::OperationRequested { operation, document, arguments, origin } => {
-                return Ok(self.operation_requested(operation, document, arguments, origin).unwrap_or_else(IntentOutcome::Refused));
+            Intent::OperationRequested { operation, subject, arguments, origin } => {
+                return Ok(self.operation_requested(operation, subject, arguments, origin).unwrap_or_else(IntentOutcome::Refused));
             }
             Intent::OpenRequested { .. } if self.store.is_ending() => return Ok(IntentOutcome::Refused(refused_while_quitting())),
             Intent::OpenRequested { locations, origin, beside: _ } => {
@@ -814,8 +814,13 @@ impl Flow<'_> {
         if !declared.offered_on.contains(self.store.platform) {
             return Err(StoreDiagnostic::ActionNotOfferedHere { action, platform: self.store.platform });
         }
-        // By the document it was invoked in, whichever window is in front.
-        if !self.store.view().is_available(action, context.document) {
+        let view = self.store.view();
+        let is_available = match !context.locations.is_empty() && view.is_done_to_files(action) {
+            true => view.is_available_for_files(action),
+            // By the document it was invoked in, whichever window is in front.
+            false => view.is_available(action, context.document),
+        };
+        if !is_available {
             return Err(StoreDiagnostic::ActionNotEnabled { action });
         }
 

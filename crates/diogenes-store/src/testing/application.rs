@@ -1,5 +1,5 @@
 use std::collections::VecDeque;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
@@ -9,7 +9,7 @@ use diogenes_ui_model::{ChoiceId, CollectionId, Observable, OperationAnswers, Op
 use crate::job::JobId;
 use crate::{
     CollectionArrangement, ComputedParamRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, JobWork, JobWorkKind, NoticeAnswer, ObservableWriter, OpenResolution, OpenedDocument, OperationArguments,
-    OperationCall, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, PromptId, RequestOrigin,
+    OperationCall, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationThing, ParamValue, PromptId, RequestOrigin,
     StoreApplication, StoreNotice, StoreUpdateScope, StoreView, StoredCellValue,
 };
 
@@ -23,13 +23,32 @@ use crate::{
 #[expect(missing_docs, reason = "each is the call of the same name in `StoreApplication` or `StoreNotice`, field for field")]
 #[expect(clippy::large_enum_variant, reason = "a test holds a handful")]
 pub enum RecordedApplicationCall {
-    Perform { operation: OperationId, document: Option<DocumentId>, arguments: OperationArguments, origin: OperationOrigin },
-    ComputeParam { operation: OperationId, param: ParamId, document: Option<DocumentId>, known: OperationArguments, origin: OperationOrigin },
+    Perform { operation: OperationId, about: RecordedOperationThing, arguments: OperationArguments, origin: OperationOrigin },
+    ComputeParam { operation: OperationId, param: ParamId, about: RecordedOperationThing, known: OperationArguments, origin: OperationOrigin },
     OpenResolved { location: DocumentLocation, origin: RequestOrigin, resolution: OpenResolution },
     DocumentClosing { document: DocumentId },
     DocumentFile { document: DocumentId, event: DocumentFileEvent },
     JobEnded { job: JobId, end: JobEnd },
     QuestionChosen { prompt: PromptId, question: QuestionId, choice: ChoiceId },
+}
+
+/// An [`OperationThing`], owned.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[expect(missing_docs, reason = "each is the variant of the same name")]
+pub enum RecordedOperationThing {
+    Application,
+    Document(DocumentId),
+    File(PathBuf),
+}
+
+impl From<OperationThing<'_>> for RecordedOperationThing {
+    fn from(thing: OperationThing<'_>) -> Self {
+        match thing {
+            OperationThing::Application => Self::Application,
+            OperationThing::Document(document) => Self::Document(document),
+            OperationThing::File(file) => Self::File(file.to_owned()),
+        }
+    }
 }
 
 /// An application that remembers what it was called for and does what a test
@@ -110,8 +129,8 @@ impl<const N: usize> PartialEq<[RecordedApplicationCall; N]> for RecordedCalls {
 
 impl StoreApplication for RecordingApplication {
     fn perform(&mut self, call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome {
-        let OperationCall { operation, document, arguments, origin } = call;
-        self.calls.record(RecordedApplicationCall::Perform { operation, document, arguments: arguments.clone(), origin });
+        let OperationCall { operation, about, arguments, origin } = call;
+        self.calls.record(RecordedApplicationCall::Perform { operation, about: about.into(), arguments: arguments.clone(), origin });
         let declared = scope.view().definition().operations.iter().find(|declared| declared.id == operation);
         let whole = if self.jobs_on_perform.is_empty() { self.outcomes.pop_front() } else { None };
         match (whole, declared.map(|declared| declared.answers)) {
@@ -128,8 +147,8 @@ impl StoreApplication for RecordingApplication {
     }
 
     fn compute_param(&self, request: ComputedParamRequest<'_>, _view: StoreView<'_>) -> Result<ParamValue, OperationRefusal> {
-        let ComputedParamRequest { operation, param, document, known, origin } = request;
-        self.calls.record(RecordedApplicationCall::ComputeParam { operation, param, document, known: known.clone(), origin });
+        let ComputedParamRequest { operation, param, about, known, origin } = request;
+        self.calls.record(RecordedApplicationCall::ComputeParam { operation, param, about: about.into(), known: known.clone(), origin });
         self.computed.iter().find(|(known, _)| *known == param).map(|(_, value)| value.clone()).ok_or_else(|| OperationRefusal {
             operation,
             reason: OperationRefusalReason::NoComputedValue { param },

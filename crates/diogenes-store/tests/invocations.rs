@@ -7,12 +7,12 @@ use common::{Bench, Rig, list_job, open, started};
 use diogenes_store::job::{JobId, JobPromptRoute};
 use diogenes_store::testing::{
     ACTION_EXTRACT_SELECTED, ACTION_OPEN, ACTION_RESET_NAME, COLLECTION, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION,
-    PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, RecordedApplicationCall, RecordingApplication, RecordingSink,
+    PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, RecordedApplicationCall, RecordedOperationThing, RecordingApplication, RecordingSink,
     SYNTHETIC_APP, SyntheticCollection, rebuilt,
 };
 use diogenes_store::{
     ActionContext, ApplicationMethod, ApplicationShare, ComputedParamRequest, DocumentId, Intent, JobWorkEntries, ObservableWriter, OperationArguments,
-    OperationCall, OperationCompletion, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamSecret, ParamValue,
+    OperationCall, OperationCompletion, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationSubject, ParamSecret, ParamValue,
     PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionEdit, SnapshotRow, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice,
     StoreState, StoreTuning, StoreUpdateScope, StoreView,
 };
@@ -64,7 +64,7 @@ fn an_action_that_asks_is_answered_and_then_performed() {
     let origin = OperationOrigin::Invoked { action: ACTION_OPEN };
     assert_eq!(
         bench.state.application.calls,
-        [RecordedApplicationCall::Perform { operation: OPERATION_OPEN, document: None, arguments, origin }]
+        [RecordedApplicationCall::Perform { operation: OPERATION_OPEN, about: RecordedOperationThing::Application, arguments, origin }]
     );
     assert_eq!(bench.view().prompts().count(), 0);
     assert_eq!(bench.diagnostics(), []);
@@ -135,7 +135,7 @@ fn values_are_bound_in_the_ruled_order_and_the_selection_is_the_one_there_was() 
     let origin = OperationOrigin::Invoked { action: ACTION_EXTRACT_SELECTED };
     let known = OperationArguments::new(OPERATION_EXTRACT, vec![entries.clone(), overwrite.clone()]);
     let compute =
-        RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param: PARAM_DESTINATION, document: Some(document), known, origin };
+        RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param: PARAM_DESTINATION, about: RecordedOperationThing::Document(document), known, origin };
     assert_eq!(bench.state.application.calls.to_vec()[1..], [compute]);
     let (prompt, question) = asked(&bench);
     let asking = vec![PARAM_DESTINATION, PARAM_PASSWORD];
@@ -153,7 +153,7 @@ fn values_are_bound_in_the_ruled_order_and_the_selection_is_the_one_there_was() 
     answer(&mut bench, PromptAnswer::Proceed);
 
     let arguments = OperationArguments::new(OPERATION_EXTRACT, vec![entries, destination, overwrite, password]);
-    assert_eq!(performs(&bench), [RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, document: Some(document), arguments, origin }]);
+    assert_eq!(performs(&bench), [RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, about: RecordedOperationThing::Document(document), arguments, origin }]);
     assert!(!format!("{bench:?}").contains("hunter2"));
 }
 
@@ -174,7 +174,8 @@ fn what_may_be_absent_reaches_the_app_as_not_given() {
     let computed = vec![(PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All)), (PARAM_DESTINATION, ParamValue::Directory("/beside".into()))];
     let performed_with = |given: Vec<(ParamId, ParamValue)>| {
         let mut bench = Bench::new(RecordingApplication { computed: computed.clone(), ..Default::default() });
-        bench.intent(Intent::OperationRequested { operation: OPERATION_EXTRACT, document: None, arguments: given, origin: RequestOrigin::Automation });
+        let subject = OperationSubject::Document(bench.open("/a.zip"));
+        bench.intent(Intent::OperationRequested { operation: OPERATION_EXTRACT, subject, arguments: given, origin: RequestOrigin::Automation });
         assert_eq!(bench.diagnostics(), []);
         let calls = bench.state.application.calls.to_vec();
         let asked_to_compute = |wanted| calls.iter().any(|call| matches!(call, RecordedApplicationCall::ComputeParam { param, .. } if *param == wanted));
@@ -228,7 +229,8 @@ fn what_needs_a_value_is_not_given_nothing() {
     let requested = |operation, param| {
         let mut bench = Bench::new(RecordingApplication::default());
         let arguments = vec![(param, ParamValue::NotGiven)];
-        bench.intent(Intent::OperationRequested { operation, document: None, arguments, origin: RequestOrigin::Automation });
+        let subject = OperationSubject::Document(bench.open("/a.zip"));
+        bench.intent(Intent::OperationRequested { operation, subject, arguments, origin: RequestOrigin::Automation });
         assert_eq!(performs(&bench), []);
         let [StoreDiagnostic::OperationRefused(refusal)] = &bench.diagnostics()[..] else { panic!("{:?}", bench.diagnostics()) };
         assert_eq!(refusal.reason, OperationRefusalReason::BadArgument { param });
@@ -241,7 +243,8 @@ fn what_needs_a_value_is_not_given_nothing() {
 
     // What the app works out is a value, or it refuses.
     let mut bench = Bench::new(RecordingApplication { computed: vec![(PARAM_ENTRIES, ParamValue::NotGiven)], ..Default::default() });
-    bench.intent(Intent::OperationRequested { operation: OPERATION_EXTRACT, document: None, arguments: vec![], origin: RequestOrigin::Automation });
+    let subject = OperationSubject::Document(bench.open("/a.zip"));
+    bench.intent(Intent::OperationRequested { operation: OPERATION_EXTRACT, subject, arguments: vec![], origin: RequestOrigin::Automation });
     assert_eq!(performs(&bench), []);
     let said = bench.diagnostics();
     assert!(said.iter().any(|said| matches!(said, StoreDiagnostic::ComputedValueDoesNotFit { param: PARAM_ENTRIES, .. })), "{said:?}");
@@ -299,7 +302,7 @@ fn a_selection_needs_a_document_to_be_in() {
     bench.intent(invoke(ACTION_EXTRACT_SELECTED, None));
     assert_eq!(bench.view().prompts().count(), 0);
     let [StoreDiagnostic::OperationRefused(refusal)] = &bench.diagnostics()[..] else { panic!() };
-    assert_eq!((refusal.operation, refusal.reason), (OPERATION_EXTRACT, OperationRefusalReason::NotNow));
+    assert_eq!((refusal.operation, refusal.reason), (OPERATION_EXTRACT, OperationRefusalReason::BadSubject));
 }
 
 #[test]

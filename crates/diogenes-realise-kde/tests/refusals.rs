@@ -31,7 +31,7 @@ mod linux {
     use diogenes_store::testing::{OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingExecutor, SYNTHETIC_APP};
     use diogenes_store::{
         ComputedParamRequest, DocumentId, DocumentLocation, Intent, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall, OperationItemOutcome, OperationItemStep, OperationOutcome,
-        OperationRefusal, OperationRefusalReason, ParamValue, RequestAttendance, RequestOrigin, StoreApplication, StoreHandle, StoreNotice, StoreUpdateScope, StoreView,
+        OperationRefusal, OperationRefusalReason, OperationSubject, ParamValue, RequestAttendance, RequestOrigin, StoreApplication, StoreHandle, StoreNotice, StoreUpdateScope, StoreView,
     };
     use diogenes_ui_model::{ActionDeclaration, ActionEffect, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, OperationId, SceneDeclaration};
 
@@ -126,7 +126,7 @@ mod linux {
     impl Rig {
         fn rename(&self, document: DocumentId) {
             let arguments = vec![(PARAM_NAME, ParamValue::Text("b".to_owned()))];
-            self.store.dispatch(Intent::OperationRequested { operation: OPERATION_RENAME, document: Some(document), arguments, origin: RequestOrigin::DragAndDrop });
+            self.store.dispatch(Intent::OperationRequested { operation: OPERATION_RENAME, subject: OperationSubject::Document(document), arguments, origin: RequestOrigin::DragAndDrop });
             settle(self.ui);
         }
 

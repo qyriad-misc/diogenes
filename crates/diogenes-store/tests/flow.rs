@@ -18,13 +18,13 @@ use diogenes_store::job::{
 };
 use diogenes_store::testing::{answer_of_nothing_more, 
     COLLECTION, COLUMN_NAME, COLUMN_SIZE, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_FILE,
-    PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication, SUMMARY, SYNTHETIC_APP,
+    PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED, QUESTION_KEEP, RecordedApplicationCall, RecordedOperationThing, RecordingApplication, SUMMARY, SYNTHETIC_APP,
     SyntheticCollection, SyntheticStep, derived, rebuilt,
 };
 use diogenes_store::{
     ActionContext, AppState, CellValue, ChangeSet, ComputedParamRequest, DerivationBasis, DerivationRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent,
     JobWorkEntries, Message, NoticeAnswer, ObservableWriter, OpenDisposition, OpenDispositionPolicy, OpenResolution, OpenedDocument, OperationArguments,
-    OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamSecret, ParamValue, PhraseArguments,
+    OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationSubject, ParamSecret, ParamValue, PhraseArguments,
     PromptAnswer, PromptId, RequestAttendance, RequestOrigin, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreApplication, StoreDiagnostic,
     StoreInput, StoreJobEnding, StoreNotice, StoreState, StoreUpdateScope, StoreView, StoredCellValue, update,
 };
@@ -744,7 +744,12 @@ fn a_collection_nobody_has_is_named() {
 // ---- operations a script asks for (0011 D4.2) ----------------------------------------
 
 fn requested(operation: diogenes_ui_model::OperationId, arguments: Vec<(diogenes_ui_model::ParamId, ParamValue)>, origin: RequestOrigin) -> Intent {
-    Intent::OperationRequested { operation, document: None, arguments, origin }
+    Intent::OperationRequested { operation, subject: OperationSubject::Application, arguments, origin }
+}
+
+/// The same, done to what is open; an operation on the application is so asked for in its window.
+fn requested_of(document: DocumentId, operation: diogenes_ui_model::OperationId, arguments: Vec<(diogenes_ui_model::ParamId, ParamValue)>, origin: RequestOrigin) -> Intent {
+    Intent::OperationRequested { operation, subject: OperationSubject::Document(document), arguments, origin }
 }
 
 #[test]
@@ -755,18 +760,19 @@ fn defaults_are_filled_in_and_the_app_is_called_once() {
     });
     let given = (PARAM_DESTINATION, ParamValue::Directory("/out".into()));
     let origin = OperationOrigin::Requested { origin: RequestOrigin::Automation };
-    bench.intent(requested(OPERATION_EXTRACT, vec![given.clone()], RequestOrigin::Automation));
+    let document = bench.open("/a.zip");
+    bench.intent(requested_of(document, OPERATION_EXTRACT, vec![given.clone()], RequestOrigin::Automation));
 
     let entries = (PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All));
     let overwrite = (PARAM_OVERWRITE, ParamValue::Flag(false));
     let with = |values: &[_]| OperationArguments::new(OPERATION_EXTRACT, values.to_vec());
-    let compute = |param, known| RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param, document: None, known, origin };
+    let compute = |param, known| RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param, about: RecordedOperationThing::Document(document), known, origin };
     let all = with(&[given.clone(), entries.clone(), overwrite.clone(), (PARAM_PASSWORD, ParamValue::NotGiven)]);
     assert_eq!(
-        bench.state.application.calls,
+        bench.state.application.calls.to_vec()[1..],
         [
             compute(PARAM_ENTRIES, with(std::slice::from_ref(&given))),
-            RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, document: None, arguments: all.clone(), origin },
+            RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, about: RecordedOperationThing::Document(document), arguments: all.clone(), origin },
         ],
     );
 
@@ -793,7 +799,8 @@ fn a_request_that_does_not_fit_is_refused_without_a_call() {
         (OPERATION_EXTRACT, vec![destination], NoComputedValue { param: PARAM_ENTRIES }),
     ] {
         let mut bench = Bench::new(RecordingApplication::default());
-        bench.intent(requested(operation, arguments, RequestOrigin::FileManager));
+        let document = bench.open("/a.zip");
+        bench.intent(requested_of(document, operation, arguments, RequestOrigin::FileManager));
         let [StoreDiagnostic::OperationRefused(refusal)] = &bench.diagnostics()[..] else { panic!("{:?}", bench.diagnostics()) };
         assert_eq!((refusal.operation, refusal.reason), (operation, reason));
         let performed = bench.state.application.calls.to_vec().iter().any(|call| matches!(call, RecordedApplicationCall::Perform { .. }));
@@ -804,10 +811,11 @@ fn a_request_that_does_not_fit_is_refused_without_a_call() {
 #[test]
 fn no_debug_output_shows_a_secret() {
     let secret = || ParamValue::Secret(ParamSecret::new("hunter2".into()));
-    let intent = requested(OPERATION_EXTRACT, vec![(PARAM_PASSWORD, secret()), (PARAM_NAME, secret())], RequestOrigin::Automation);
+    let mut bench = Bench::new(RecordingApplication::default());
+    let document = bench.open("/a.zip");
+    let intent = requested_of(document, OPERATION_EXTRACT, vec![(PARAM_PASSWORD, secret()), (PARAM_NAME, secret())], RequestOrigin::Automation);
     assert!(!format!("{intent:?}").contains("hunter2"));
 
-    let mut bench = Bench::new(RecordingApplication::default());
     bench.intent(intent);
     bench.intent(requested(OPERATION_RENAME, vec![(PARAM_NAME, secret())], RequestOrigin::Automation));
     let said = bench.diagnostics();
@@ -906,7 +914,7 @@ fn what_is_not_offered_here_does_not_exist_here() {
     here.intent(requested(OPERATION_RENAME, vec![], RequestOrigin::Automation));
     let origin = OperationOrigin::Requested { origin: RequestOrigin::Automation };
     let arguments = OperationArguments::new(OPERATION_RENAME, vec![]);
-    assert_eq!(here.state.application.calls, [RecordedApplicationCall::Perform { operation: OPERATION_RENAME, document: None, arguments, origin }]);
+    assert_eq!(here.state.application.calls, [RecordedApplicationCall::Perform { operation: OPERATION_RENAME, about: RecordedOperationThing::Application, arguments, origin }]);
     let said = here.diagnostics();
     let [no_action, StoreDiagnostic::OperationRefused(no_operation), StoreDiagnostic::OperationRefused(no_param)] = &said[..] else {
         panic!("{said:?}")

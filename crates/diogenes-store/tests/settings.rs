@@ -14,7 +14,7 @@ use diogenes_store::testing::{
 };
 use diogenes_store::{
     ActionContext, AppState, DerivationRequest, Effect, Intent, Message, NoSettingStorage, ObservedSetting, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting,
-    OperationCompletion, OperationRefusal, OperationRefusalReason, ParamValue, PendingOutcome, PromptAnswer, RefusalHearer, RequestAttendance, RequestOrigin, SettingChange, SettingChangeable, SettingChanger, SettingDefaults, SettingDefaultsProblem,
+    OperationCompletion, OperationRefusal, OperationRefusalReason, OperationSubject, ParamValue, PendingOutcome, PromptAnswer, RefusalHearer, RequestAttendance, RequestOrigin, SettingChange, SettingChangeable, SettingChanger, SettingDefaults, SettingDefaultsProblem,
     SettingKeeping, SettingNotKept, SettingRefusalReason, SettingStorage, SettingTarget, SettingValue, SettingsForm, Store, StoreDiagnostic, StoreHandle, StoreInbox, StoreInput, StorePlatformRequest, StoreState,
     StoreTuning, StoredSetting,
 };
@@ -694,7 +694,7 @@ fn a_storage_that_remembers_nothing_says_so_once_and_the_app_goes_on() {
 fn a_parameter_is_what_the_setting_is_when_it_is_taken() {
     let folder = PathBuf::from(if cfg!(windows) { r"C:\filed" } else { "/filed" });
     let mut kept = Kept::new();
-    let file_away = || Intent::OperationRequested { operation: OPERATION_FILE_AWAY, document: None, arguments: vec![], origin: RequestOrigin::Automation };
+    let file_away = || Intent::OperationRequested { operation: OPERATION_FILE_AWAY, subject: OperationSubject::Application, arguments: vec![], origin: RequestOrigin::Automation };
     let (input, answer) = remote(file_away());
     kept.feed(input);
     let refusal = answer.outcome().unwrap().unwrap_err();

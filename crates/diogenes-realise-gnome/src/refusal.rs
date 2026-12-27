@@ -109,6 +109,7 @@ impl GnomeRefusalWords {
         let message = |thing: &StoreRefusedThing| match thing.refusal.reason {
             OperationRefusalReason::Undeclared
             | OperationRefusalReason::BadArgument { .. }
+            | OperationRefusalReason::BadSubject
             | OperationRefusalReason::Setting { because: SettingRefusalReason::Undeclared, .. } => wording.message(&words.mistake),
             OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost | OperationRefusalReason::Setting { .. } => legible_text(&thing.refusal.message).into_owned(),
         };
@@ -194,7 +195,7 @@ mod tests {
 
     #[test]
     fn what_was_written_for_a_programmer_is_not_shown() {
-        for reason in [OperationRefusalReason::Undeclared, OperationRefusalReason::BadArgument { param: ParamId("destination") }] {
+        for reason in [OperationRefusalReason::Undeclared, OperationRefusalReason::BadArgument { param: ParamId("destination") }, OperationRefusalReason::BadSubject] {
             assert_eq!(told(vec![thing(file("a.zip"), job().0, reason)]).body, WORDING.message(&PLAN.refusals.mistake));
         }
     }

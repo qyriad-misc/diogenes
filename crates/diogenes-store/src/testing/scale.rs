@@ -4,13 +4,14 @@
 )]
 
 use std::collections::BTreeSet;
+use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use diogenes_archive_model::EntryRecord;
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
 use diogenes_ui_model::{
-    ActionEffect, AppDefinition, CellValueType, CollectionDeclaration, CollectionId, ColumnSort, OperationId, ParamId, ParamType, Platform, Setting, SortDirection,
+    ActionEffect, AppDefinition, CellValueType, CollectionDeclaration, CollectionId, ColumnSort, ParamType, Platform, Setting, SortDirection,
 };
 
 use super::{CountingWaker, RecordingExecutor, RecordingSettingStorage, RecordingSink, entry_record, entry_records, job_has_compared, job_has_listed};
@@ -382,8 +383,8 @@ pub fn run_one_gesture_session<A: StoreApplication>(definition: &'static AppDefi
 }
 
 /// Has a script ask for one operation to be done to `files` files in one call, and wait for the answer
-/// to each, and reports the slowest input: the call (0029). `operation` answers for each value of
-/// `param`, and opens it. As [`run_one_gesture_session`] otherwise.
+/// to each, and reports the slowest input: the call (0029; 0044). `call` names the files, as a parameter or
+/// as what it is to be done to, and begins a job for each. As [`run_one_gesture_session`] otherwise.
 ///
 /// # Panics
 ///
@@ -393,17 +394,16 @@ pub fn run_one_call_session<A: StoreApplication>(
     definition: &'static AppDefinition,
     application: impl Fn() -> A,
     tuning: StoreTuning,
-    (operation, param): (OperationId, ParamId),
+    call: impl Fn(Vec<PathBuf>) -> Intent,
     files: usize,
 ) -> ManyDocumentsReport {
     let clock = clock_of_this_system();
     let run = || {
         let store = store_that_is_measured(definition, application(), tuning.clone(), RecordingExecutor::default(), clock);
         let given = (0..files).map(|file| format!("/home/somebody/Downloads/{file}.zip").into()).collect();
-        let arguments = vec![(param, ParamValue::Files(given))];
-        let answer = store.inbox().request(Intent::OperationRequested { operation, document: None, arguments, origin: RequestOrigin::Automation });
+        let answer = store.inbox().request(call(given));
         store.run_turn(&mut RecordingSink::default());
-        assert_eq!((answer.jobs().len(), answer.outcome()), (files, None), "each file is being read");
+        assert_eq!((answer.jobs().len(), answer.outcome()), (files, None), "each file has a job");
         store.with(|store| store.measured().clone())
     };
     many_documents_report(&none_over_budget(tuning.update_budget, &format!("{files} files in one call"), run), clock)
@@ -418,9 +418,9 @@ pub fn run_one_call_session<A: StoreApplication>(
 pub fn assert_one_call_costs_the_same_for_each_file<A: StoreApplication>(
     definition: &'static AppDefinition,
     application: impl Fn() -> A,
-    opens: (OperationId, ParamId),
+    call: impl Fn(Vec<PathBuf>) -> Intent,
 ) {
-    assert_each_file_costs_the_same("one call", |tuning, files| run_one_call_session(definition, &application, tuning, opens, files));
+    assert_each_file_costs_the_same("one call", |tuning, files| run_one_call_session(definition, &application, tuning, &call, files));
 }
 
 /// That nothing which is done for each file of a gesture goes through all of them, in the store or

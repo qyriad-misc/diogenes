@@ -12,7 +12,7 @@ use diogenes_archive_model::{
 };
 use diogenes_job_proto::JobEnd;
 use diogenes_ui_model::{
-    ActionAvailability, ActionEffect, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, FactId, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, ParamDeclaration, ParamId, PartId, Platform,
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, FactId, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId, PartId, Platform,
     QuestionId, Setting, SettingId,
 };
 
@@ -37,8 +37,9 @@ use crate::{
 /// Called only from inside [`update`](crate::update), on the store's thread,
 /// inside its budget. The rules of `update` are the rules here: no I/O, no
 /// toolkit, no threads, no clock. In one `update` there are any number of
-/// `compute_param`, at most one `perform`, any number of `notice` and of `arrangement`, and
-/// exactly one `derive_observables`, last.
+/// `compute_param`, one `perform` for each thing that one call is about, any number of `notice` and
+/// of `arrangement`, and exactly one `derive_observables`, last. That is one `perform` at the most,
+/// but for an operation that is given files, which it is done to one by one (0044 section 3).
 ///
 /// `Send` keeps a door open: moving the writer off the UI thread (0003 "Revisit
 /// if"). No method has a default body, so that an app says what it does with
@@ -50,6 +51,11 @@ pub trait StoreApplication: Any + Debug + Send {
     /// that is not offered on this platform does not exist and is not there.
     /// Begin with an exhaustive match on the app's own operation enum
     /// (0001 A4).
+    ///
+    /// Of an operation that is
+    /// [`DocumentOrFiles`](diogenes_ui_model::OperationTarget::DocumentOrFiles) and is given files it
+    /// is called for each of them, and answers for that one alone. What it refuses keeps none of the
+    /// others from being done, and they may have been already.
     fn perform(&mut self, call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome;
 
     /// The behaviour of a `ParamDefault::Computed`. A heuristic: what it returns
@@ -104,12 +110,37 @@ pub struct OperationCall<'a> {
     /// Which operation.
     pub operation: OperationId,
     /// What it is done to.
-    pub document: Option<DocumentId>,
+    pub about: OperationThing<'a>,
     /// A value for every parameter offered on this platform.
     pub arguments: &'a OperationArguments,
     /// Who caused it. Pass it on to
     /// [`open_document`](StoreUpdateScope::open_document) as it is.
     pub origin: OperationOrigin,
+}
+
+/// The one thing that one call of the app is about (0044 section 1).
+///
+/// It follows the declared [`target`](diogenes_ui_model::OperationDeclaration::target): an operation
+/// on the application is about that, in whichever window it was asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperationThing<'a> {
+    /// The app.
+    Application,
+    /// Something that is open.
+    Document(DocumentId),
+    /// A file that is not open, by its whole path. If the file that was named is open, this is
+    /// `Document`: the library looked. Nothing is known of it, not even that it is there.
+    File(&'a Path),
+}
+
+impl OperationThing<'_> {
+    /// The document, if it is one.
+    pub const fn document(self) -> Option<DocumentId> {
+        match self {
+            Self::Document(document) => Some(document),
+            Self::Application | Self::File(_) => None,
+        }
+    }
 }
 
 impl OperationCall<'_> {
@@ -270,6 +301,16 @@ impl OperationArguments {
         self.values.push((param, value));
     }
 
+    /// As if none of these had been given.
+    pub(crate) fn take_back(&mut self, params: &[&ParamDeclaration]) {
+        self.values.retain(|(id, _)| !params.iter().any(|param| param.id == *id));
+    }
+
+    /// The parameter that is given what is selected in something that is open.
+    pub(crate) fn selected_somewhere(&self) -> Option<ParamId> {
+        self.values.iter().find(|(_, value)| matches!(value, ParamValue::Entries(JobWorkEntries::Selected(_)))).map(|(param, _)| *param)
+    }
+
     /// As the parameters are declared.
     pub(crate) fn put_in_order_of(&mut self, params: &[ParamDeclaration]) {
         self.values.sort_by_key(|(id, _)| params.iter().position(|param| param.id == *id));
@@ -391,6 +432,8 @@ pub enum OperationRefusalReason {
         /// Which parameter.
         param: ParamId,
     },
+    /// What it was to be done to is missing, or is nothing that it can be done to (0044 section 1).
+    BadSubject,
     /// `compute_param` could not answer.
     NoComputedValue {
         /// For which parameter.
@@ -419,8 +462,9 @@ pub struct ComputedParamRequest<'a> {
     pub operation: OperationId,
     /// Which parameter.
     pub param: ParamId,
-    /// What the operation is done to.
-    pub document: Option<DocumentId>,
+    /// What the operation is done to. Of several files it is asked about each, whose answers may
+    /// differ. If a person is asked once for all of them, it is the first.
+    pub about: OperationThing<'a>,
     /// Every value bound before this one.
     pub known: &'a OperationArguments,
     /// Who asked for the operation. If a person is asked for this parameter, the
@@ -620,6 +664,42 @@ impl<'a> StoreView<'a> {
                 ActionAvailability::InADocument => document.is_some_and(|document| self.state.documents.contains_key(&document)),
                 ActionAvailability::When(enabled) => self.get(enabled, document),
             }
+    }
+
+    /// Whether what this action does here can be done to files that are not open: then those in
+    /// [`ActionContext::locations`](crate::ActionContext::locations) are what it is done to.
+    pub(crate) fn is_done_to_files(&self, action: ActionId) -> bool {
+        self.performed_on_files(action).is_some()
+    }
+
+    fn performed_on_files(&self, action: ActionId) -> Option<(&'static ActionDeclaration, &'static [ParamBindingEntry])> {
+        let declared = self.state.definition.actions.iter().find(|declared| declared.id == action)?;
+        let ActionEffect::Performs { operation, bindings } = declared.effect else { return None };
+        let operation = self.state.definition.operations.iter().find(|declared| declared.id == operation)?;
+        matches!(operation.target, OperationTarget::DocumentOrFiles(_)).then_some((declared, bindings))
+    }
+
+    /// Can this action be used on files that the platform's shell hands over, whichever they are and
+    /// whether or not they are open (0044 section 4)? The store's own check for an action that is
+    /// invoked with [`locations`](crate::ActionContext::locations), and what tells a realiser to offer
+    /// it in a file manager. `false` for one that does nothing to files.
+    ///
+    /// Not one that is about what is selected in a window. Nor is it for an observable of a document
+    /// to say: nothing is known of files that nobody has looked at, and what is wrong with one of
+    /// them is told of that one.
+    pub fn is_available_for_files(&self, action: ActionId) -> bool {
+        self.performed_on_files(action).is_some_and(|(declared, bindings)| {
+            declared.offered_on.contains(self.state.platform)
+                && !bindings.iter().any(|bound| bound.binding == ParamBinding::CurrentSelection)
+                && match declared.enabled {
+                    ActionAvailability::Always | ActionAvailability::InADocument => true,
+                    ActionAvailability::When(enabled) => {
+                        let position = position_of(self.state.definition, enabled.id());
+                        let scope = position.map(|position| self.state.definition.observables[position].scope());
+                        scope == Some(ObservableScope::OfADocument) || self.get(enabled, None)
+                    }
+                }
+        })
     }
 
     /// What a setting is now: in force, whether or not the storage has it yet (0045). One that is
