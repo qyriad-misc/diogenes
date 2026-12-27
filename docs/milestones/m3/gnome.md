@@ -260,6 +260,8 @@ That no column moves at 360, 460 and 890 pixels, when a doubt comes and when a d
 
 **It reads as intended:** the line above the text says which job it is, and "This" is taken for that. The pictures of M3.R above show the words as they were before.
 
+`cargo xtask verify gnome` ran whole at the end of this package: 193 pass, none differs, none is unchecked.
+
 **Not checked:** a screen reader. One that reads only the heading and the buttons says "Not Enough Space, Extract Anyway" (0051, "What the losing side got right").
 
 ## What M3 is to be run and looked at for

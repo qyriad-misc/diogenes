@@ -275,6 +275,28 @@ Not found out for certain. KIO keeps the answer to whether there is such a list 
 
 **Not checked:** a Plasma session; "Open Folder"; a message whose job the store has forgotten meanwhile.
 
+## Whose words a job speaks (M3.W; 0051)
+
+2026-12-27, a debug build of the staged app. "By hand" is as in the section of M3.R, on disks called `Backup`: a tmpfs with `size=4m` and three files of 2 MB, one with `nr_inodes=200` and 300 small files, and the archive with 150,000 folders. Each was asked in a window, then Quit was chosen, and the question stood by itself; Escape ended the job there, and the disk was as before.
+
+**No backend that is shipped reads an archive without an index,** so the fourth doubt cannot come about by itself. For it a small program stood between the app and its worker (`DIOGENES_JOB_WORKER`) and turned the one byte on the wire that says that all folders are counted. What asks, and all after it, is the app's own.
+
+| What | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| too few bytes, in a window | by hand | "Not Enough Space" in the title; "Extracting “photos.zip”", an empty line, "This takes 5.7 MiB, and “Backup” has 4.0 MiB free."; "Extract Anyway" with the arrow of KDE's own "Continue", and "Cancel", which Return presses | `doubt-bytes.png` |
+| too few files | by hand | "Too Many Files for the Disk"; "This makes 301 files and folders, and “Backup” has room for 198 more." | `doubt-files.png` |
+| many folders | by hand, and in `verify` | "Make 150,000 Folders?"; "500 items from “many.zip” make 150,000 folders that it does not list. …", in two lines | `doubt-folders.png` |
+| no end in sight | by hand, with that program | "Make More Than 150,000 Folders?"; "The first 500 items of “many.zip” alone make more than …" | `doubt-folders-so-far.png` |
+| each of the four without a window | by hand; bytes in `verify` too | the same boxes, by themselves | `doubts-without-a-window.png` |
+| an archive called `<b>a&b.zip` | by hand, in the tests | its name as it is, in the title of the window, in the row and in the question | – |
+| the gallery, which extracts nothing | in `verify`, in the tests | "Not Enough Space", "Lending “north shore.csv”", "Lend Anyway"; nothing of extracting | `gallery-job-asks-room.png` |
+
+The pictures of M3.R above show the words as they were before.
+
+`cargo xtask verify kde` ran whole at the end of this package: 215 pass, none differs, none is unchecked.
+
+**Not checked:** a screen reader; the build on the oldest Qt, which CI runs. That an archive as a whole is locked was not seen in the app; no backend that is shipped says so. Its sentence is in the plan.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked. After the last change, that of the list's height, it ran whole on the floor, `nix develop .#kde-floor` with Qt 6.11.3: 173 pass, none differs.
