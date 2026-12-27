@@ -122,6 +122,13 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         Ok(())
     }
 
+    /// `QWidget::setMinimumHeight(int)`: 0 for what is in it to say.
+    fn set_least_height(&self, ui: KdeUiThread, height: i32) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `show`.
+        unsafe { sys::QWidget_SetMinimumHeight(self.raw(ui)?.as_ptr().cast(), height) };
+        Ok(())
+    }
+
     /// `QWidget::setFixedHeight(int)`: for one that is there for the room it takes.
     fn set_fixed_height(&self, ui: KdeUiThread, height: i32) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as for `show`.

@@ -13,12 +13,12 @@ Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `
 | cancelling that one | in `verify` | it goes at once, while the one in front of it is held | – |
 | another, and the one in front is done | in `verify` | it begins, and Plasma is sent an empty `infoMessage` | – |
 | eight paused extractions on one disk | in `verify` | each begins, though the one before it has not ended | – |
-| the ninth | in `verify` | "Waiting for tasks that are paused or need attention". The bar keeps as many pixels as the words take | `waits-for-those-that-are-paused.png`, by hand on a higher screen |
+| the ninth | in `verify` | "Waiting for tasks that are paused or need attention". The bar keeps as many pixels as the words take | `waits-for-those-that-are-paused.png` |
 | an archive opened beside them | in `verify` | its window lists what is in it | `opened-beside.png` |
 | the first is resumed | in `verify` | it runs to its end, and then the ninth begins | – |
 | the same as the first line, without Plasma | by hand | the row says it. KDE's own window does not, unless its arrow is pressed: that is where it puts a job's message | `waits-without-plasma.png` |
 
-**Found, and not of this package:** each row makes the window higher. With nine jobs and a screen of 800 pixels the last row is below its edge.
+**Found, and mended by M3.H on 2026-12-27:** each row made the window higher, and with nine jobs and a screen of 800 pixels the last row was below its edge. The list gives way now, down to its header and two rows, and all nine are in the window as it was (in `verify`). Of still more jobs the window grows again.
 
 **Not checked:** a Plasma session, and so what its list makes of the message; `nix develop .#kde-floor` by hand (CI runs `verify kde` there); a disk that spins.
 
@@ -190,3 +190,17 @@ on all platforms.
 **Not looked at:** what Plasma makes of the last `infoMessage` of a job without a window whose end is as somebody chose; "Open Folder", for no file manager is in the session. The list of a report cannot be copied: KDE's class does not let it (0033, no. 23).
 
 **Not built:** dragging a tab out of its window or into another (0021 Deferred 2). "Detach Tab" and "Merge All Windows" are there.
+
+## What M3 is to be run and looked at for
+
+The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked; and then once more for what was changed after it.
+
+| Clause | Where |
+|---|---|
+| the Properties window and the info panel, by one function | "Facts": `KdeFactRows` in `crates/diogenes-realise-kde/src/facts.rs` makes the rows of both |
+| a settings dialog whose values survive a restart | "Settings", with the session's directory used again |
+| an archive with files in it that cannot be extracted, showing its notice | "Finding one's way in a list": the notice that comes late, and that of unknown methods |
+| Find narrowing the list, and a column header sorting what is left | the first in `verify`; a click on "Size" with "note" in the line, by hand: the four that are found by size, the folder that one is in open and last (`kde-found-and-sorted.png`) |
+| folder navigation | "An archive in its folders", and by keys in "Finding one's way in a list" |
+| an extraction that left something out, and what it says of it | "The end of a job" |
+| the KDE gallery with invented data | not run: roadmap package M3.I has still to write it |

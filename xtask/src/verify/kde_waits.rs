@@ -129,6 +129,8 @@ fn compare_disk(run: &JobsRun<'_>, report: &mut VerifyReport) {
 }
 
 fn compare_paused(run: &JobsRun<'_>, report: &mut VerifyReport) {
+    let height = |capture: &str| windows(run.session, capture).map(|shown| shown.iter().find(|window| window.role == "frame").and_then(|frame| frame.extents).map(|extents| extents.height));
+    let without_jobs = height("without-jobs");
     // One that is paused while it waits begins paused. So the first is held until all are told, and none asks anything.
     let paused = run.extract_held().and_then(|held| {
         press_in_the_list(run.session, 1, "suspend")?;
@@ -149,6 +151,11 @@ fn compare_paused(run: &JobsRun<'_>, report: &mut VerifyReport) {
     // Before there is another tab, which has a list of its own.
     let ninth = run.extract(UNFINISHED + 1).and_then(|()| run.compare_waiting(UNFINISHED + 1, &run.words().unfinished, "waiting"));
     report.compared(run.scenario, format!("an extraction beside {UNFINISHED} that are paused"), ninth);
+    let keeps_it = without_jobs.and_then(|before| Ok((before, height("waiting")?))).map(|(before, after)| match before == after {
+        true => ComparisonOutcome::Pass(format!("with {} rows it is as high as with none: the list gives way", UNFINISHED + 1)),
+        false => ComparisonOutcome::Differs(vec![format!("its height was {before:?} without a job, and is {after:?} with {} rows (waiting.png)", UNFINISHED + 1)]),
+    });
+    report.compared(run.scenario, "the height of the window", keeps_it);
     report.compared(run.scenario, "an archive is opened", run.compare_opens_beside(&format!("{UNFINISHED} paused extractions")));
 
     let resumed = press_in_the_list(run.session, 1, "resume").map(|()| {

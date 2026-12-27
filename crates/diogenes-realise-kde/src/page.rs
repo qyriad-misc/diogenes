@@ -32,6 +32,9 @@ use crate::wording::{report, report_not_written};
 /// says which picture, and "as Ark's" of the rest.
 const PICTURE_EXTENT: i32 = 128;
 
+/// About what Qt has any view that scrolls keep for itself (`QAbstractScrollArea::minimumSizeHint`): the header and two rows.
+const LEAST_HEIGHT_OF_A_LIST: i32 = 80;
+
 type Actions = KdeQtParented<qt::KActionCollection>;
 
 /// One document's part of a window, from the parts of a `KdeWindowPlan`.
@@ -227,8 +230,16 @@ impl KdePage {
         };
         let placeholder = self.placeholders.iter().find(|placeholder| holds(placeholder.shown_when));
         match (placeholder, self.collection()) {
-            (Some(placeholder), _) => self.contents.show_page(ui, &placeholder.widget)?,
-            (None, Some(collection)) => self.contents.show_page(ui, collection.view())?,
+            (Some(placeholder), _) => {
+                self.contents.set_least_height(ui, 0)?;
+                self.contents.show_page(ui, &placeholder.widget)?;
+            }
+            (None, Some(collection)) => {
+                // Else it is as high as the highest of its pages, shown or not, and the rows of jobs below take from the screen what
+                // the list could give.
+                self.contents.set_least_height(ui, LEAST_HEIGHT_OF_A_LIST)?;
+                self.contents.show_page(ui, collection.view())?;
+            }
             // The plan has nothing for a window without a document.
             (None, None) => {}
         }
