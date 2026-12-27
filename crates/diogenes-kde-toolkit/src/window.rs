@@ -9,7 +9,7 @@ use diogenes_kde_qt6c_sys as sys;
 use crate::callback::{self, KdeCallbackState};
 use crate::class::{KdeQtDeletable, KdeUpcastsTo};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
-use crate::string::{KdeReturnedString, lent};
+use crate::string::{KdeReturnedString, as_title, lent};
 use crate::thread::KdeUiThread;
 
 /// `KXmlGuiWindow::StandardWindowOptions`: which of the things every KDE
@@ -99,7 +99,7 @@ pub trait KdeXmlGuiWindowMethods: KdeQtHandle<Class = sys::KXmlGuiWindow> {
     /// name. Empty: that name alone.
     fn set_caption(&self, ui: KdeUiThread, document: &str) -> Result<(), KdeQtObjectGone> {
         // SAFETY: alive, on its thread; the text is copied.
-        unsafe { sys::KXmlGuiWindow_SetCaption(self.raw(ui)?.as_ptr(), lent(document)) };
+        unsafe { sys::KXmlGuiWindow_SetCaption(self.raw(ui)?.as_ptr(), lent(&as_title(document))) };
         Ok(())
     }
 

@@ -7,8 +7,10 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::dialog::{KdeDialogParent, parent_pointer, when_finished};
 use crate::ownership::{KdeQtObjectGone, KdeQtOwned, KdeQtParented};
+use crate::page::keep_tool_tip_as_it_is;
 use crate::string::{KdeReturnedString, escaped, lent};
 use crate::thread::KdeUiThread;
+use crate::widget::every_below;
 
 /// The file that wants the name, which is in no folder a person knows: in an archive, say.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,6 +104,11 @@ pub fn new_rename_dialog(
         );
         KdeQtParented::<sys::KIO__RenameDialog>::from_raw(ui, dialog)
     };
+    // It shows both places as they are, in labels that it lets nobody have, and forgets the tool tips of these (`renamedialog.cpp`, KIO 6.33.0).
+    for label in every_below::<sys::KSqueezedTextLabel>(ui, &dialog.upcast())? {
+        // SAFETY: alive, on its thread.
+        unsafe { keep_tool_tip_as_it_is(label.as_ptr_now(ui)?) };
+    }
     let asked = dialog.clone();
     when_finished(ui, &dialog.upcast(), move |ui, result| {
         // SAFETY: alive, for its deletion waits for the event loop; returns a URL and that a string, for us to free.

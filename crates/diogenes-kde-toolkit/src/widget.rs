@@ -2,9 +2,10 @@
 
 use diogenes_kde_qt6c_sys as sys;
 
-use crate::class::KdeUpcastsTo;
-use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned};
-use crate::string::{KdeReturnedString, lent};
+use crate::class::{KdeQtClass, KdeUpcastsTo};
+use crate::list::KdeReturnedList;
+use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
+use crate::string::{KdeReturnedString, as_title, lent};
 use crate::thread::KdeUiThread;
 
 /// `QWidget`'s methods, on a handle to any widget.
@@ -144,21 +145,39 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         Ok(unsafe { sys::QWidget_Width(self.raw(ui)?.as_ptr().cast()) })
     }
 
-    /// `QWidget::setWindowTitle(const QString&)`
+    /// `QWidget::setWindowTitle(const QString&)`, as it is
     fn set_window_title(&self, ui: KdeUiThread, title: &str) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as for `show`; the title is copied.
-        unsafe { sys::QWidget_SetWindowTitle(self.raw(ui)?.as_ptr().cast(), lent(title)) };
+        unsafe { sys::QWidget_SetWindowTitle(self.raw(ui)?.as_ptr().cast(), lent(&as_title(title))) };
         Ok(())
     }
 
-    /// `QWidget::windowTitle()`: without what the platform adds.
+    /// `QWidget::windowTitle()`, as it reads: without what the platform adds.
     ///
     /// For tests: that a window is named after the tab it shows.
     fn window_title(&self, ui: KdeUiThread) -> Result<String, KdeQtObjectGone> {
         // SAFETY: as for `show`; returns a string for us to free.
         let title = unsafe { KdeReturnedString::from_raw(sys::QWidget_WindowTitle(self.raw(ui)?.as_ptr().cast())) };
-        Ok(title.as_str().into_owned())
+        // Two are one that is shown, and one alone is the place of a mark that is not there.
+        Ok(title.as_str().split("[*][*]").map(|part| part.replace("[*]", "")).collect::<Vec<_>>().join("[*]"))
     }
 }
 
 impl<H: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>> KdeWidgetMethods for H {}
+
+/// `findChildren<D>()`: every object of this class below that one, however deep and whether or not it is hidden.
+pub(crate) fn every_below<D>(ui: KdeUiThread, object: &KdeQtParented<sys::QObject>) -> Result<Vec<KdeQtParented<D>>, KdeQtObjectGone>
+where
+    D: KdeQtClass + KdeUpcastsTo<sys::QObject>,
+{
+    // SAFETY: alive, on its thread; the list is ours to free, and what is in it is not.
+    let children: KdeReturnedList<sys::QObject> = unsafe { KdeReturnedList::from_raw(sys::QObject_Children(object.as_ptr_now(ui)?)) };
+    let mut found = Vec::new();
+    for child in children.pointers() {
+        // SAFETY: a child that Qt has just named, alive, on its thread.
+        let child = unsafe { KdeQtParented::<sys::QObject>::from_raw(ui, *child) };
+        found.extend(child.downcast::<D>(ui)?);
+        found.extend(every_below::<D>(ui, &child)?);
+    }
+    Ok(found)
+}

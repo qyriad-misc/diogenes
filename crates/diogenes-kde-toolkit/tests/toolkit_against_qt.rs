@@ -22,9 +22,9 @@ mod linux {
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
-        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
+        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
-        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt,
+        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in,
     };
 
     use crate::support::{Alive as _, IDENTITY, Rows, counting, view_of};
@@ -62,6 +62,7 @@ mod linux {
             ("a message dialog answers once, and KDE remembers what not to ask", a_message_dialog_answers_once),
             ("an action has the keys KDE has for changing tabs", an_action_has_kdes_keys_for_tabs),
             ("KDE's dialogs for a job's questions say what was pressed", dialogs_for_a_jobs_questions_say_what_was_pressed),
+            ("a file that is called like markup is called so everywhere", names_are_no_markup),
             ("a job shows in a window, and asks before it is killed or suspended", a_job_shows_in_a_window_and_asks),
             ("an action that others drop down from is an action like any other", an_action_with_a_menu_is_an_action),
         ];
@@ -459,6 +460,28 @@ mod linux {
             }
         }
         assert_eq!(answers.take(), [KdeSkipDialogResult::Retry, KdeSkipDialogResult::Skip, KdeSkipDialogResult::AutoSkip, KdeSkipDialogResult::Cancel]);
+    }
+
+    fn names_are_no_markup(ui: KdeUiThread) {
+        const NAME: &str = "a <img src=x> &amp; [*] that is much longer than what KDE has room for in one of the two halves of this dialog.txt";
+        let window = new_xml_gui_window(ui);
+        window.set_window_title(ui, NAME).unwrap();
+        assert_eq!(window.window_title(ui).unwrap(), NAME);
+
+        let incoming = KdeIncomingFile { scheme: "ark", path: &format!("/shore.zip/{NAME}"), size: Some(5) };
+        let dialog = new_rename_dialog(ui, None, "File Already Exists", incoming, &format!("/nowhere/{NAME}"), |_ui, _result| ()).unwrap();
+        dialog.open_without_activating(ui).unwrap();
+        KdeApplication::process_events(ui);
+        let seen = what_is_seen_in(ui, &dialog).unwrap();
+        let tool_tips = || seen.iter().filter_map(|seen| if let KdeSeen::Label { tool_tip, .. } = seen { Some(tool_tip) } else { None }).filter(|tool_tip| !tool_tip.is_empty());
+        assert_eq!(tool_tips().count(), 2, "each place is cut, and is there whole: {seen:?}");
+        assert!(tool_tips().all(|tool_tip| !tool_tip.contains("<img")) && tool_tips().any(|tool_tip| tool_tip.contains("&lt;img src=x&gt; &amp;amp; [*]")), "{seen:?}");
+        dialog.close(ui).unwrap();
+
+        let nothing = || Box::new(|_ui| true);
+        let job = new_job(ui, KdeJobHandlers { kill: nothing(), suspend: nothing(), resume: nothing() });
+        job.finish(ui, Some("“<img src=x>” & more is damaged.")).unwrap();
+        assert_eq!(job.error_text(ui).unwrap(), "“&lt;img src=x&gt;” &amp; more is damaged.");
     }
 
     fn a_job_shows_in_a_window_and_asks(ui: KdeUiThread) {

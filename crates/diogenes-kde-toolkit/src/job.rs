@@ -9,7 +9,7 @@ use diogenes_kde_qt6c_sys as sys;
 use crate::callback::{self, KdeCallbackState};
 use crate::class::KdeUpcastsTo;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
-use crate::string::lent;
+use crate::string::{KdeReturnedString, escaped, lent, never_taken_for_markup};
 use crate::thread::KdeUiThread;
 
 /// What a person may do to a job, wherever KDE shows it. Each says whether it was done:
@@ -107,14 +107,19 @@ pub trait KdeJobMethods: KdeQtHandle<Class = sys::KJob> {
     }
 
     /// The signal `description` (S5): what it is called, and two lines of a label and a value.
+    ///
+    /// KDE's own window of a job has the values in labels that guess whether a text is markup (`KWidgetJobTracker`, KJobWidgets 6.33.0), and
+    /// Plasma shows them as they are (`JobDetails.qml`, Plasma 6.8.4). Whoever shows them is not known here.
     fn describe(&self, ui: KdeUiThread, title: &str, first: (&str, &str), second: Option<(&str, &str)>) -> Result<(), KdeQtObjectGone> {
         let (label, value) = second.unwrap_or_default();
         // SAFETY: alive, on its thread; the texts are copied.
-        unsafe { sys::dio_kde_job_describe(self.raw(ui)?.as_ptr(), lent(title), lent(first.0), lent(first.1), lent(label), lent(value)) };
+        unsafe { sys::dio_kde_job_describe(self.raw(ui)?.as_ptr(), lent(title), lent(first.0), lent(&never_taken_for_markup(first.1)), lent(label), lent(&never_taken_for_markup(value))) };
         Ok(())
     }
 
     /// The signal `infoMessage`: what there is to say of it now. Empty: nothing any more.
+    ///
+    /// Give it no name from outside: Plasma reads it as markup, always (`Body.qml`), and KDE's own window only if it looks so.
     fn say(&self, ui: KdeUiThread, message: &str) -> Result<(), KdeQtObjectGone> {
         let job = self.raw(ui)?.as_ptr();
         // SAFETY: as above.
@@ -178,8 +183,20 @@ pub trait KdeJobMethods: KdeQtHandle<Class = sys::KJob> {
         Ok(unsafe { sys::KJob_Kill(self.raw(ui)?.as_ptr()) })
     }
 
+    /// `errorText()`: why it failed, as [`finish`](Self::finish) was told, in the markup that KDE and Plasma pass on.
+    ///
+    /// For tests: that a file's name in it is none.
+    fn error_text(&self, ui: KdeUiThread) -> Result<String, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; returns a string for us to free.
+        let text = unsafe { KdeReturnedString::from_raw(sys::KJob_ErrorText(self.raw(ui)?.as_ptr())) };
+        Ok(text.as_str().into_owned())
+    }
+
     /// `emitResult()`: it is done, or it failed, and this is why. It is shown no more, and
     /// deletes itself once the event loop is reached.
+    ///
+    /// Plasma reads the reason as markup, always (`Body.qml`, Plasma 6.8.4), and could load a picture that a file's name asks for. Nobody else
+    /// shows it.
     fn finish(&self, ui: KdeUiThread, failure: Option<&str>) -> Result<(), KdeQtObjectGone> {
         // `KJob::UserDefinedError`, which is no enum's that the generator projects.
         const FAILED: c_int = 100;
@@ -188,7 +205,7 @@ pub trait KdeJobMethods: KdeQtHandle<Class = sys::KJob> {
         unsafe {
             if let Some(failure) = failure {
                 sys::KJob_SetError(job, FAILED);
-                sys::KJob_SetErrorText(job, lent(failure));
+                sys::KJob_SetErrorText(job, lent(&escaped(failure)));
             }
             sys::KJob_EmitResult(job);
         }

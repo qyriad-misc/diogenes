@@ -9,7 +9,7 @@ use diogenes_kde_qt6c_sys as sys;
 use crate::callback::{self, KdeCallbackState};
 use crate::class::KdeUpcastsTo;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
-use crate::string::lent;
+use crate::string::{as_title, lent};
 use crate::thread::KdeUiThread;
 use crate::widget::KdeWidgetMethods as _;
 
@@ -33,7 +33,7 @@ where
     unsafe {
         let dialog = sys::QDialog_New(parent);
         sys::QWidget_SetAttribute(dialog.cast(), DELETE_ON_CLOSE);
-        sys::QWidget_SetWindowTitle(dialog.cast(), lent(title));
+        sys::QWidget_SetWindowTitle(dialog.cast(), lent(&as_title(title)));
         Ok(KdeQtParented::from_raw(ui, dialog))
     }
 }

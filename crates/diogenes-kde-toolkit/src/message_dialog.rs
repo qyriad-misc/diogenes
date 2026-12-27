@@ -13,7 +13,7 @@ use crate::dialog::{KdeDialogParent, parent_pointer, when_finished};
 use crate::file_dialog::with_list;
 use crate::list::KdeReturnedList;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
-use crate::string::{lent, shown_as_it_is};
+use crate::string::{as_title, lent, shown_as_it_is};
 use crate::thread::KdeUiThread;
 
 /// Which icon and sound it has, and which button Return presses at first.
@@ -187,7 +187,7 @@ pub trait KdeMessageDialogMethods: KdeQtHandle<Class = sys::KMessageDialog> {
     /// `setCaption(const QString&)`: its title.
     fn set_message_caption(&self, ui: KdeUiThread, caption: &str) -> Result<(), KdeQtObjectGone> {
         // SAFETY: alive, on its thread; the text is copied.
-        unsafe { sys::KMessageDialog_SetCaption(self.raw(ui)?.as_ptr(), lent(caption)) };
+        unsafe { sys::KMessageDialog_SetCaption(self.raw(ui)?.as_ptr(), lent(&as_title(caption))) };
         Ok(())
     }
 

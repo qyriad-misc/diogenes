@@ -44,6 +44,20 @@ pub(super) fn compare_ends(checks: &KdeChecks, staged: &StagedProduct, captures:
     with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, KEPT, |session, report| {
         report.compared(scenario, "what Plasma is told of what was kept", kept_without_a_window(checks, session, &folder));
     });
+    let scenario = "job-among-names-like-markup";
+    let folder = scratch.join(scenario);
+    let made = || {
+        let folder = folder.join(MARKUP_FOLDER);
+        std::fs::create_dir_all(&folder).map_err(|error| format!("{}: {error}", folder.display()))?;
+        let archive = folder.join(MARKUP_ARCHIVE);
+        make_with_helper(&["archive", &*archive.to_string_lossy(), &format!("{MARKUP_ENTRY}:1")])?;
+        Ok(archive)
+    };
+    let archive = folder.join(MARKUP_FOLDER).join(MARKUP_ARCHIVE);
+    with_session_on(made(), None, checks, staged, captures, settle_seconds, report, scenario, &folder, |session, report| {
+        report.compared(scenario, "names in every place where Qt or KDE reads markup", names_are_no_markup(checks, session, &archive));
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
     let scenario = "job-loses-its-worker";
     let folder = scratch.join(scenario);
     let started = make_archive(&folder, &[("large.bin", 200), SMALL]).and_then(|archive| {
@@ -63,6 +77,51 @@ pub(super) fn compare_ends(checks: &KdeChecks, staged: &StagedProduct, captures:
         Err(problem) => report.compared(scenario, "everything", Err(problem)),
     }
 }
+
+/// Everything here is called as Qt would write in its markup, or as a title would have the mark of a document with changes.
+fn names_are_no_markup(checks: &KdeChecks, session: &AppSession, archive: &Path) -> Result<ComparisonOutcome, String> {
+    let folder = archive.parent().ok_or("the archive is in a folder")?;
+    std::fs::write(folder.join(MARKUP_ENTRY), b"was there").map_err(|error| format!("{MARKUP_ENTRY}: {error}"))?;
+    extract(checks, session)?;
+    // KDE's own window of the job comes later, and then the question is in front again.
+    std::thread::sleep(Duration::from_millis(2500));
+    let shown = windows(session, "names")?;
+    let mut differences = Vec::new();
+    let mut must = |is_so: bool, what: &str| if !is_so { differences.push(format!("{what} (names.txt)")) };
+
+    let frame = shown.iter().find(|window| window.role == "frame").ok_or("there is no window")?;
+    must(frame.name == format!("{MARKUP_ARCHIVE} — {}", ARCHIVER.identity.display_name), &format!("the window should be called “{MARKUP_ARCHIVE}”, and is “{}”", frame.name));
+    must(names_it(frame, MARKUP_ARCHIVE), "the job's row does not name the archive as it is called");
+
+    let title = format!("{} — {}", label(&checks.plan().job_questions.name_taken.title), ARCHIVER.identity.display_name);
+    let question = shown.iter().find(|window| window.name == title).ok_or_else(|| format!("nothing asks “{title}” (names.png)"))?;
+    let taken = folder.join(MARKUP_ENTRY).to_string_lossy().into_owned();
+    must(names_it(question, &taken), &format!("the question does not name “{taken}” as it is called"));
+    must(question.find(|node| node.description.contains(MARKUP_ENTRY)).is_none(), "a tool tip of the question would be read as markup");
+
+    let of_kde = shown.iter().find(|window| window.role == "filler").ok_or("KDE has no window of its own for the job (names.png)")?;
+    must(names_it(of_kde, &archive.to_string_lossy()), &format!("KDE's own window of the job does not name “{}” as it is called", archive.display()));
+    must(names_it(of_kde, &folder.to_string_lossy()), &format!("nor “{}”", folder.display()));
+
+    session.press_in(&title, "button", "Skip")?;
+    std::thread::sleep(Duration::from_secs(1));
+    Ok(ComparisonOutcome::of(differences, || format!("“{MARKUP_ARCHIVE}” and “{MARKUP_ENTRY}” are called so in the title, the row, the question and KDE's window (names.png)")))
+}
+
+/// Whether a label there reads like this, all of it or cut in its middle. One that takes it for markup has other words in the tree.
+fn names_it(window: &AccessibleNode, text: &str) -> bool {
+    let reads_like_it = |node: &AccessibleNode| {
+        // What keeps KDE's labels from guessing wrongly shows nothing.
+        let read = node.name.replace('\u{2060}', "");
+        read == text || read.split_once('…').is_some_and(|(begins, ends)| text.starts_with(begins) && ends.len() > 5 && text.ends_with(ends))
+    };
+    window.find(|node| node.role == "label" && node.is_showing() && reads_like_it(node)).is_some()
+}
+
+/// Qt knows both tags, and shows neither where it reads markup.
+const MARKUP_FOLDER: &str = "a <i>shore &amp; more";
+const MARKUP_ARCHIVE: &str = "a <h1>torn[*] &lt;.zip";
+const MARKUP_ENTRY: &str = "a <img src=x>one.bin";
 
 /// By which KDebugSettings knows that there is a log, and offers to turn it on (`KdeLogPlan`; 0033 section 2).
 fn name_of_the_log(checks: &KdeChecks, staged: &StagedProduct) -> Result<ComparisonOutcome, String> {

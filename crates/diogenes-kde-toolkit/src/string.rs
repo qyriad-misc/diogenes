@@ -36,6 +36,26 @@ pub(crate) fn escaped(text: &str) -> String {
     markup
 }
 
+/// `text`, so that Qt does not take it for markup: for a label that guesses, and that nobody can tell because KDE makes it. Nor is there
+/// markup in it for whoever does not guess, as Plasma's list of jobs. What looks like a tag has a U+2060 in it, which is nowhere to be seen.
+pub(crate) fn never_taken_for_markup(text: &str) -> Cow<'_, str> {
+    // What `Qt::mightBeRichText` looks for (qtextdocument.cpp, v6.12.1). A tag has letters and digits after its "<" and nothing else.
+    if !text.contains('<') && !text.contains("&lt;") {
+        return Cow::Borrowed(text);
+    }
+    Cow::Owned(text.replace("&lt;", "&\u{2060}lt;").replace('<', "<\u{2060}"))
+}
+
+/// `text` as the title of a window that reads so. Qt has the mark of a document with unsaved changes in the place of a `[*]`, and shows
+/// two of them as one that means nothing (`QWidget::windowTitle`).
+pub(crate) fn as_title(text: &str) -> Cow<'_, str> {
+    const PLACE_OF_THE_MARK: &str = "[*]";
+    if !text.contains(PLACE_OF_THE_MARK) {
+        return Cow::Borrowed(text);
+    }
+    Cow::Owned(text.replace(PLACE_OF_THE_MARK, "[*][*]"))
+}
+
 /// Reads a string that belongs to C++ and is valid now.
 ///
 /// `QString::toUtf8` always yields valid UTF-8 (a lone surrogate becomes a
@@ -83,12 +103,24 @@ impl Drop for KdeReturnedString {
 
 #[cfg(test)]
 mod tests {
-    use super::shown_as_it_is;
+    use super::{as_title, never_taken_for_markup, shown_as_it_is};
 
     #[test]
     fn a_file_named_like_markup_is_no_markup() {
         assert_eq!(shown_as_it_is("/a<b>&amp;.zip"), "<p style=\"white-space:pre-wrap\">/a&lt;b&gt;&amp;amp;.zip</p>");
         assert_eq!(shown_as_it_is("/&lt;b.zip"), "<p style=\"white-space:pre-wrap\">/&amp;lt;b.zip</p>");
         assert_eq!(shown_as_it_is("/a & b.zip"), "/a & b.zip");
+    }
+
+    #[test]
+    fn what_kde_guesses_about_is_not_made_to_look_like_markup() {
+        assert_eq!(never_taken_for_markup("/<img src=x>&lt;b>.zip"), "/<\u{2060}img src=x>&\u{2060}lt;b>.zip");
+        assert_eq!(never_taken_for_markup("/a & b.zip"), "/a & b.zip");
+    }
+
+    #[test]
+    fn a_title_has_the_mark_of_no_document() {
+        assert_eq!(as_title("a[*]b[*][*].zip"), "a[*][*]b[*][*][*][*].zip");
+        assert_eq!(as_title("a[1].zip"), "a[1].zip");
     }
 }
