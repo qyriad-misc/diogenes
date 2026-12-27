@@ -148,6 +148,7 @@ impl Rig {
     /// wall: on a machine that is held up for a moment there is a [`StoreDiagnostic::UpdateOverBudget`], or a turn that ends before it has
     /// taken everything, in a test that is about something else. A test about a budget sets another than the app's.
     pub fn new(application: impl StoreApplication, tuning: StoreTuning) -> Self {
+        // Longer than any test here runs, so no pause of a machine is over it.
         const PATIENCE: Duration = Duration::from_secs(600);
         let of_the_app = StoreTuning::default();
         let unless_chosen = |budget: Duration, of_the_app: Duration| if budget == of_the_app { PATIENCE } else { budget };
