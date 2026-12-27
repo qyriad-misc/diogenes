@@ -1,0 +1,221 @@
+# Decision 0061: On GNOME a search lists what was found in the whole archive, nearest first, and a folder in that list is the whole folder; in a tree the row says that it is a part
+
+## Status
+
+Decided 2026-12-27; litigated (motion 55; briefs `briefs/55-for.md`, `briefs/55-against.md`). A synthesis. The two briefs, written apart, agree on most of it. Not built.
+Answers W1, W2 and N1 of `docs/research/m3-gnome-looked-at.md`. Amends `0003` amendments 63 and 65 (sections 2 and 5 here). `0003` D6.3 stands.
+
+| Question of the motion | Ruling | From |
+|---|---|---|
+| 1. (A), (B), (C) | (C), and what is below the folder one is in comes first. Windows: cover and "no row stands for a part" are fixed, the look is M8.Win-c's | both; against on Windows |
+| 2. What may differ | what is shown, never what is covered | both |
+| 3. What a row stands for | one list: a folder is whole. Tree: (i), and the row says so beforehand. Nothing is said at the end of the job | against |
+| 4. What is found | the text ends in the entry's own part of the path, the "/" before it included | against |
+| 5. The place | under the name, cut at its *start* | both; the cut is Files' |
+| 6. Path bar, Escape, Return | the bar stays; Escape goes back; Return on a folder ends the search and goes in | against |
+| 7. Words | "No Results Found" stays, and is now true | both |
+| 8. Order | near, then elsewhere; in each as the list is sorted; a heading over each | for |
+| 9. Types | a field of `FilterSpec`; `EntryArrangement::SideBySide` is untouched | neither |
+
+## Decision
+
+### 1. Cover and layout
+
+**A search covers the whole document on all four platforms.** How the finds are laid out is the platform's, in its plan, with a `Because`.
+
+**A platform that shows one folder at a time must not show a folder on the way to a find.** There nobody sees what it holds. So GNOME, and Windows when it is built, use `InOneList`; KDE and macOS, whose lists are trees, use `InTheirFolders`.
+
+```rust
+// diogenes-store/src/collection/snapshot.rs
+pub struct FilterSpec {
+    pub text: String,
+    pub ignoring_case: bool,
+    /// How what is found is laid out. Does nothing while `text` is empty. From the plan, as `ignoring_case` is.
+    pub found_rows: FoundRowsLayout,
+}
+impl FilterSpec { pub fn narrows(&self) -> bool { !self.text.is_empty() } }
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum FoundRowsLayout {
+    /// Where they are, with the folders on the way to them. For trees.
+    #[default] InTheirFolders,
+    /// Every entry that was found itself, side by side under the root. No folder on the way.
+    InOneList {
+        /// What is below the folder one is in stands before the rest. At the top of the document it does nothing.
+        nearest_first: bool,
+    },
+}
+```
+
+`DerivationBasis` gains `folder: Option<EntryId>`, the folder one is in, which the store fills in. It is not in `CollectionArrangement`, which holds for every open document.
+Where the store compares a filter with `FilterSpec::default()` to learn whether there is one (`can_be_in`), it asks `narrows()`.
+
+### 2. What is found
+
+**An entry is found itself if a match ends in its own part of its path; the "/" before its name belongs to that part.**
+
+| Typed | Rows in the one list |
+|---|---|
+| "b.txt" | `docs/deep/b.txt` |
+| "docs" | the folder `docs`; not `docs/a.txt`, but `docs/docs-old.txt`, since it has the text in its own name |
+| "docs/" | what stands directly in `docs`: `a.txt`, `deep` |
+| "deep/b" | `docs/deep/b.txt` |
+
+What is found itself, with everything in it, is exactly the set of `0003` amendment 63. The tree does not change by one row. In `FilterPattern`, a second state goes on after a complete match by falling back, where today's stops.
+
+### 3. The snapshot of one list
+
+- **The root's children are the finds, and nothing else is in the snapshot.** `locate` answers `(None, row)` for a find and `None` for everything else, what is in a found folder included. `child_count(Some(folder))` is 0. `is_expandable` stays true of a folder, so that one can go into it.
+- **Order.** Near before elsewhere; in each part as the list is sorted. Folders do not come first (`0048` section 7: as side by side). Names that are the same go in the archive's order, as everywhere.
+- **Near** is what is in `basis.folder` at any depth. The folder itself is not in itself.
+- **`CollectionSnapshot::nearest_rows(&self) -> Option<u32>`**, O(1): how many rows are near. `None` if the list is not divided: no search, another layout, `nearest_first: false`, or at the top.
+- **What it claims.** From or to `InOneList`: `Rebuilt`. From letter to letter within it: as now.
+- **Sorting.** All names across folders are sorted once and kept only if a search finds more than a quarter of the entries; else what was found is sorted. On the worker, and given up for a newer letter.
+
+### 4. What a row stands for
+
+`everything_selected` asks the layout of the snapshot:
+
+- **`InTheirFolders`:** as today. A folder stands for what the snapshot shows in it (D6.3).
+- **`InOneList`:** a folder stands for itself and everything in it **in the table**. This is **one pass over the table for all selected folders together**, parents before children. It is not `EntryTable::everything_in` for each, which is O(n) every time: "Select All" with 20,000 found folders would never end. Where `passes_folders_over`, `is_led_through` does it, without the question to `locate`.
+- Each entry comes out once, also if a found folder and something in it are both selected.
+
+D6.3 holds: a found folder hides nothing that its row does not say. "Select All" takes both parts of the list. Paths on the disk are as they are in an extraction without a search.
+
+### 5. Leaving the search
+
+- **Escape, or closing the bar:** back to the folder one was in, which was never left (amendment 65). Of the selection, what is directly in that folder stays; the rest is no longer selected, since it cannot be seen.
+- **`Intent::LocationRequested` while an `InOneList` search narrows:** ends the search *and* goes there, also to the folder one is in already. This is Return on a found folder, a button of the path bar, and Go Up. Nobody ever stands in a folder that is secretly narrowed.
+- **New:** `Intent::FoundEntryShownInFolder { document, collection, entry }`. Ends the search, goes to the entry's folder, and selects the entry alone.
+- **Both are shown in one step.** The store empties the filter, keeps the place as pending, and applies it when it installs the first snapshot of the new epoch. Until then the finds stay. Another letter, or another place, drops what is pending.
+- The realiser closes its bar when the store's filter has become empty and its entry has not.
+
+### 6. GNOME
+
+```rust
+// diogenes-plan/src/gnome.rs
+GnomePartRealisation::SearchBar { /* as now */ found: GnomeFoundRowsPlan }
+
+pub struct GnomeFoundRowsPlan {
+    /// `true`. The realiser makes `FoundRowsLayout::InOneList { nearest_first }` of it: the plan crate does not know the store's.
+    pub nearest_first: bool,
+    pub place: GnomeFoundPlace,           // UnderTheName
+    pub headings: GnomeFoundHeadings,     // shown only while the list is divided
+    pub because: Because,                 // gnome.filter.whole-archive-nearest-first
+}
+pub struct GnomeFoundHeadings {
+    pub near: PlanMessage,                // “In “{folder}””
+    pub elsewhere: PlanMessage,           // “Elsewhere in “{document}””
+}
+GnomeCatalogAction::OpenItemLocation      // “Open Item Location”, Ctrl+Alt+O
+```
+
+- **The place** is a second line in the name's cell, in the style classes `caption` and `dim-label`, cut at its start, so that the nearest folder stays. It is the whole way from the top ("docs/deep/"), in both parts of the list. For an entry at the top it is the document's name, so that all rows are equally high. It is part of what a screen reader says of the row. Without a search the line is not there.
+- **Headings** are GTK's: `GtkColumnView:header-factory`, set only while `nearest_rows()` is `Some`. `GnomeCollectionModel` implements `GtkSectionModel`; `section` answers from `nearest_rows()`. A part without rows has no heading. If nothing near is found, the first line is "Elsewhere in “plain.zip”", which is what the second person of the motion should have been told.
+- **When the border moves.** If a row that stays becomes the first of its part, or is no longer, and the splice does not cover it, `items-changed` is made one row longer. GTK demands it of the model (below).
+- **The view goes to its top** after each change of the text. GTK otherwise scrolls the first heading out of sight.
+- **The path bar stays.** It says where one is, and is the way out.
+- **Open Item Location** is in the row's menu and works only in a search with exactly one row selected. Otherwise it is hidden.
+- **The empty page** keeps its words. `gnome.part.filter` keeps its source, and its text no longer says that the question is open.
+
+### 7. KDE and macOS: the row says that it is a part
+
+```rust
+impl CollectionSnapshot {
+    /// Of a folder that is on the way to what was found: the files shown in it, and all of them. `None`: nothing in it is
+    /// hidden, or there is no search in folders.
+    pub fn shown_part_of(&self, folder: EntryId) -> Option<ShownPart>;
+}
+pub struct ShownPart { pub files: u32, pub of: u32 }
+
+// diogenes-plan/src/kde.rs, in FilterBar
+partly_shown: KdePartlyShownPlan { column: ColumnId /* size */, words: PlanMessage /* “{files} of {total} files” */, because: Because }
+```
+
+- The words stand in the "Size" cell of the folder, which is empty today and in which Dolphin counts a folder's items. They are in the row's tool tip and in its accessible description too, so they are not lost if the column is hidden or the cell is cut. They make no column wider (`0062`).
+- The counts are made once for each filter, on the worker, from the last entry to the first. Where the table `passes_folders_over`, the answer is `None`, and the information panel's count is what remains.
+- They do not take part in sorting.
+- **No remark at the end of a job, and no new cause in the account of `0033`.**
+- macOS gets the same field in its plan; column and words are M8's to confirm against AppKit's habits.
+
+### 8. In which order it is built
+
+1. **Store and GNOME with `nearest_first: false`:** sections 1 to 5, the place, the command. This mends W1, W2 and N1 by itself.
+2. **Near and elsewhere:** `folder`, `nearest_rows`, the headings.
+3. **KDE's row** (section 7), which depends on neither.
+
+1 and 2 may be one package. **Done** means: run on GNOME at 360 and 900 pixels with the motion's archive, and with one of 100,000 entries; "b.txt", "docs", "docs/" and "read" from inside `docs`; "Select All" and "Extract Here" in a search, compared with KDE's on the disk; a screen reader's tree dumped. The scale session runs with `InOneList` and 10⁶ entries, and once with 20,000 found folders selected. The interface is held no longer than a `Rebuilt` holds it today (75 to 82 ms).
+
+## Why
+
+- **A row that means less than it says is best not there.** (A) would explain it on the row, on the empty page and after the job, and again for every later verb.
+- **Whole archive.** GNOME's guidelines ask for it, GNOME's own archive app does it, and the store has the answer already. Files begins at a folder because a disk is slow to search. That reason is not ours.
+- **Nearest first,** because the same page of the guidelines asks for the most relevant first, and the folder somebody walked to is the only sign of relevance there is. Without it, "mo" typed in `crates/diogenes-store/src` puts that folder's nine finds at row 72 and after. Both briefs propose it; no GNOME app does it, and that is said below.
+- **Two headings and not one.** The brief against leaves the first out, because the path bar names the folder. Run, GTK keeps an empty gap of some 24 pixels there. A name is better than a gap, and a screen reader then hears both.
+- **The end of the match, and not names alone,** so that one letter more ("docs/") leads into the folder, "deep/b" works, and all platforms find the same.
+- **"/" before the name, and not after it** (the brief for): only so are the two sets equal. After it, an empty folder `docs` is found by "docs/" in the list and not in the tree.
+- **Flat, and resolved through the table,** and not with the children of found folders laid down in the snapshot (the brief for). That needs a rule against laying a folder down twice, and gives an entry two places where `places` holds one.
+- **A field of `FilterSpec`,** because the realiser already takes `ignoring_case` from the plan and passes it there. Neither brief said how the store learns the layout.
+- **On the row, not after the job.** Beforehand somebody can still decide. Afterwards the folder is on the disk; and on KDE "Select All" in a search always has folders on the way in it, so the remark would come after the most ordinary gesture, which did just what was asked. A warning that is mostly wrong is not read when it is right.
+- **(i) and not Ark's (ii).** D6.3 binds, and neither brief asks to change it. Ark is the owner's reference on KDE, so this is a known departure; it is under "Deferred".
+
+## What was checked
+
+| Claim | How | Found |
+|---|---|---|
+| The guidelines: global, live, most relevant first | [read](https://developer.gnome.org/hig/patterns/nav/search.html) | as quoted by both |
+| Archive Manager lists flat and hides its location bar | [source, 44.8](https://gitlab.gnome.org/GNOME/file-roller/-/blob/44.8/src/fr-window.c), lines 4488, 1606, 5009 | true |
+| Files: "Open Item Location", Ctrl+Alt+O | [source, 51.2](https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-files-view.c), lines 6919, 9472 | true |
+| Files: how the place is cut | `nautilus-name-cell` in the same tag | at its **start** (`ellipsize: start`), in `caption` and `dim-label`. The brief for has it cut in the middle |
+| Set equality of section 2 | the experiment of the brief against, compiled and run again | 1,509,120 entries agree |
+| How the finds are buried | counted again with a script of our own, 2,704 entries | "m" from row 367, "mo" 72, "mod" 65, "sel" 20. "diogenes": 41 names, 2,704 paths. The brief's numbers, but for files added since |
+| Headings in a column view | [`set_header_factory`](https://docs.gtk.org/gtk4/method.ColumnView.set_header_factory.html), since 4.12; `SectionModelImpl` in `gtk4` 0.11.5, in the cargo registry | true; one method, `section` |
+| A border that moves | [`sections_changed`](https://docs.gtk.org/gtk4/method.SectionModel.sections_changed.html): it "must cover all positions that used to be a section start or that are now a section start"; a larger `items-changed` is preferred to two signals | **neither brief has it.** Section 6 does |
+| The headings, run | GTK 4.24.1, 360 pixels, a Python stand-in and not our adapter; 99,996 rows added | painted after 108 ms, 203 rows asked for; the view scrolled by 24 pixels; an empty first heading leaves a gap |
+| Dolphin counts a folder's items in a cell | [source, 26.12.0](https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/kfileitemlistwidget.cpp), line 74 | true ("%1 items") |
+| `everything_selected`, `everything_in`, `locate`, `LocationRequested`, `can_be_in` | read | as the briefs say; `everything_in` is O(n) for *each* folder |
+| Explorer | [Microsoft](https://support.microsoft.com/en-us/help/4026289) | advises to search from a folder. How it shows a found folder is still not known |
+
+**Misstatements in the briefs**
+
+- **For:** the rows of the list with what is in them "are the finds of the tree". Not with its "docs/" and an empty folder. Its 1500 cases compared files only, and it says so.
+- **Against:** resolving through `EntryTable::everything_in` is given as ready. For one folder it is; for many it is O(folders × entries).
+- **Against:** the proposition "says nothing of files". True of the strawman; the brief for settles it by the same rule.
+- **Against:** the first heading can be left out. It can, and leaves a gap.
+
+**Not checked:** our app with any of this; the brief for's times of the store (90 ms at 10⁵ and 905 ms at 10⁶ entries for the first search), which were not run again; Finder and Explorer; Apple's page, which could not be read without a browser; a screen reader on headings.
+
+## What the losing side got right
+
+- **The end of a job is where W1 was noticed** (for). Somebody who does not look at the "Size" cell gets part of a folder on KDE and hears "finished". If that is reported, the class it proposes, known and not alarming, is the first thing to try, and only where a folder on the way was selected *without* its finds being selected too.
+- **Neither GNOME app has these headings** (both say so of themselves). Whoever knows Files sees something new. `nearest_first: false` is one word in the plan.
+- **Files is what every GNOME user knows** (the motion's B). Whoever is in `src` often means `src`, and "Select All" takes what is elsewhere too.
+- **(A) is one meaning of a filter on four platforms** and the least work.
+- **The strawman's (ii), Ark's:** a folder is a folder, and nobody is ever left with half of one.
+- **A path bar over rows from elsewhere** (for) names a folder that most of them are not in.
+
+## Consequences for other areas
+
+- **`0003`:** amendment 63 gets "in one list, only what was found itself has a row, and a folder there is whole"; 65 gets "except that going to a folder ends a search in one list". The documentation of `FilterSpec` and of `DerivationWorkers::resolve` says both.
+- **`0033`** is untouched. Its Deferred 1, "Show Items", can use `InOneList` with another source of the finds.
+- **Windows (M8.Win-c)** begins with `InOneList { nearest_first: true }`, because Microsoft's own advice makes the folder matter. Its words, its headings and where the place stands need a source or a look at Explorer. The cover and "no folder on the way" are not its to change without a new motion.
+- **macOS (M8, the collection):** section 7, confirmed on the runner.
+- **Actions that destroy (later):** on a found folder they reach what the list does not show. Their question has to give the number of everything that `everything_selected` returns.
+- **Motion 49 (accents)** changes what a letter matches and nothing here.
+- **`docs/research/gnome.md`** should be given the two facts on sections: the cover that GTK demands, and the scroll with its gap.
+
+## Deferred / open
+
+1. **Ark's (ii) on KDE.** The owner thinks of Ark there, and D6.3 was written without knowing what Ark does. *Settled by* asking the owner, with both results on the disk before them. Until then (i).
+2. **What Explorer and Finder do** with folders among the results. *Settled by* M8, on a real desktop. Until then as under "Consequences".
+3. **The first search at 10⁶ entries,** near a second on the worker by the brief for, and more with accents. *Settled by* the scale session with the rule of section 3. Until then the last rows stay while it runs.
+4. **Whether two headings read as one search** at 360 pixels, and to a screen reader. *Settled by* looking, before step 2 is called done. If not: `nearest_first: false`.
+
+## Revisit if
+
+- Somebody extracts what is "elsewhere" by "Select All" without having meant it.
+- Somebody on KDE is surprised by a part of a folder although the row said so.
+- "1 of 2 files" is taken for a size, or is cut in most languages.
+- Files or Archive Manager divide their results, or Files begins to search everywhere.
+- The guidelines on search change.
+- M8 finds that Windows' users expect the folder alone.
