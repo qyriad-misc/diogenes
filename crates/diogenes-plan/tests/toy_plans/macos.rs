@@ -7,6 +7,7 @@
     const ALERTS: &str = "https://developer.apple.com/design/human-interface-guidelines/alerts";
     const CHECKLIST: &str = "docs/research/macos.md §1.3";
     const OUTLIVING: &str = "docs/decisions/0027-jobs-outliving-windows.md";
+    const REMARKS: &str = "docs/decisions/0033-finished-with-remarks.md section 5";
     const SCRIPTING: &str = "docs/decisions/0006-macos-frontend.md D5";
 
     const COMMAND: MacosKeyEquivalent = MacosKeyEquivalent { key: ' ', command: true, shift: false, option: false, control: false };
@@ -77,6 +78,17 @@
                 shows_icon: is_first,
                 initially_visible,
                 because: rule("macos.column.by-value-type", CHECKLIST),
+            }
+        }
+    }
+    helper! {
+        fn setting(setting: SettingId, key: &'static str, control: MacosSettingControl) -> MacosSettingRowPlan {
+            MacosSettingRowPlan {
+                setting,
+                control,
+                label: sentence(key),
+                explanation: None,
+                because: rule("macos.settings.control-by-type", CHECKLIST),
             }
         }
     }
@@ -253,6 +265,12 @@
                         chosen(HerbariumAction::ShowDetails),
                         line(),
                         supplied(
+                            MacosCatalogItem::ToggleInspector,
+                            words("Show Inspector"),
+                            Some(MacosKeyEquivalent { key: 'i', option: true, ..COMMAND })
+                        ),
+                        line(),
+                        supplied(
                             MacosCatalogItem::ToggleToolbar,
                             words("Show Toolbar"),
                             Some(MacosKeyEquivalent { key: 't', option: true, ..COMMAND })
@@ -324,6 +342,7 @@
                         MacosToolbarItemIdentifier::Own(text!("export-to")),
                         MacosToolbarItemIdentifier::FlexibleSpace,
                         MacosToolbarItemIdentifier::Own(text!("find")),
+                        MacosToolbarItemIdentifier::ToggleInspector,
                     ],
                     allowed_items: list![
                         MacosToolbarItemPlan {
@@ -389,12 +408,20 @@
                     },
                     MacosPartPlan {
                         part: PART_FILTER,
-                        realised_as: MacosPartRealisation::ToolbarSearchField,
+                        realised_as: MacosPartRealisation::ToolbarSearchField {
+                            ignoring_case: true,
+                            nothing_found: MacosNothingFoundPlan {
+                                symbol: MacosSymbolName(text!("magnifyingglass")),
+                                heading: words("No Results"),
+                                explanation: platform_says("Try a new search."),
+                                because: rule("macos.filter.page-if-nothing-found", CHECKLIST),
+                            },
+                        },
                         because: rule("macos.part.filter", TOOLBARS),
                     },
                     MacosPartPlan {
                         part: PART_DETAILS,
-                        realised_as: MacosPartRealisation::Inspector,
+                        realised_as: MacosPartRealisation::Inspector { shown_at_first: false, several_selected: words("{count} Items") },
                         because: rule("macos.part.detail-in-browser", CHECKLIST),
                     },
                     MacosPartPlan {
@@ -428,7 +455,7 @@
             },
             MacosWindowPlan {
                 scene: SCENE_PROPERTIES,
-                kind: MacosWindowKind::Auxiliary { title: words("Info") },
+                kind: MacosWindowKind::Auxiliary { title: words("{document} Info") },
                 default_width: 320,
                 default_height: 420,
                 toolbar: None,
@@ -572,6 +599,12 @@
                 completed: words("{activity} “{archive}” Has Finished"),
                 left_out_one: platform_says("One item was left out."),
                 left_out_many: platform_says("{count} items were left out."),
+                left_incomplete_one: platform_says("One unfinished file could not be removed."),
+                left_incomplete_many: platform_says("{count} unfinished files could not be removed."),
+                called_otherwise_one: platform_says("One item has another name here."),
+                called_otherwise_many: platform_says("{count} items have another name here."),
+                kept_as_chosen_one: platform_says("One item that was there already was kept."),
+                kept_as_chosen_many: platform_says("{count} items that were there already were kept."),
                 cancelled: words("{activity} “{archive}” Was Cancelled"),
                 failed: words("{activity} “{archive}” Has Failed"),
             },
@@ -590,7 +623,27 @@
                 cancel_symbol: MacosSymbolName(text!("xmark.circle.fill")),
                 cancel: words("Cancel"),
                 answer: words("Answer").with_ellipsis(),
+                details: words("Details").with_ellipsis(),
+                close_symbol: MacosSymbolName(text!("xmark")),
+                close: words("Close"),
                 because: rule("macos.job.row", CHECKLIST),
+            },
+            report: MacosJobReportPlan {
+                heading: words("Not everything in “{archive}” is as you asked."),
+                width: 480,
+                height: 360,
+                now_called: platform_says("It is now “{name}”."),
+                not_named_one: platform_says("One more is not named here."),
+                not_named_many: platform_says("{count} more are not named here."),
+                close: words("Close"),
+                because: rule("macos.job.report-in-a-sheet", REMARKS),
+            },
+            leftover: MacosLeftoverRowPlan {
+                heading: words("Unfinished Files Left Behind"),
+                will_try_again: platform_says("The app will try again when it next starts."),
+                given_up: platform_says("If these folders come back, remove what is in them yourself."),
+                show_in_finder: words("Show in Finder"),
+                because: rule("macos.job.leftovers-among-the-jobs", REMARKS),
             },
             progress_window: MacosProgressWindowPlan { title: words("Activity"), width: 400, because: rule("macos.job.progress-window", OUTLIVING) },
             notification: MacosJobNotificationPlan { because: rule("macos.job.notification", CHECKLIST) },
@@ -660,11 +713,18 @@
                     ],
                     presented: MacosPresentation::Sheet,
                 },
+                informative_text_of_one: platform_says("Extracting one item from “{archive}” makes {folders} folders that it does not list."),
                 left: MacosJobQuestionLeft::PressesItsButton,
-                so_far: MacosGoAheadWords { message_text: words("Make more than {folders} folders?"), informative_text: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.") },
-                lacks_bytes: MacosGoAheadWords { message_text: words("Extract without enough space?"), informative_text: platform_says("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.") },
-                lacks_files: MacosGoAheadWords { message_text: words("Extract without enough space?"), informative_text: platform_says("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.") },
+                so_far: MacosGoAheadWords { message_text: words("Make more than {folders} folders?"), informative_text: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), informative_text_of_one: Some(platform_says("The first item of “{archive}” alone makes more than {folders} folders that it does not list.")) },
+                lacks_bytes: MacosGoAheadWords { message_text: words("Extract without enough space?"), informative_text: platform_says("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."), informative_text_of_one: None },
+                lacks_files: MacosGoAheadWords { message_text: words("Extract without enough space?"), informative_text: platform_says("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."), informative_text_of_one: Some(platform_says("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")) },
                 because: rule("macos.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
+            },
+            without_window: MacosOwnWindowPlan {
+                width: 400,
+                arrives: MacosOwnWindowArrival::InFrontWithoutTheKeyboard,
+                succession_ms: 1000,
+                because: rule("macos.job.question-is-a-window", "docs/decisions/0039-a-question-without-a-window-on-macos.md item 6"),
             },
         },
         quit_with_jobs: MacosQuitQuestionPlan {
@@ -684,6 +744,7 @@
         refusals: MacosRefusalsPlan {
             one: words("{activity} “{archive}” Has Failed"),
             same_operation: words("{activity} Has Failed"),
+            settings_not_saved: words("Settings Not Saved"),
             other: words("This Was Not Done"),
             line: words("“{archive}”: {message}"),
             lines: 3,
@@ -707,6 +768,46 @@
             SettingDefaultPlan { setting: SETTING_CAPTION, value: ParamConstant::Text(""), because: rule("macos.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
             SettingDefaultPlan { setting: SETTING_TRUSTED_SOURCES, value: ParamConstant::Text(""), because: rule("macos.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
         ],
+        settings: Some(MacosSettingsPlan {
+            taken: MacosSettingsTaken::AtOnce,
+            title_of_one_pane: words("Herbarium Settings"),
+            width: 520,
+            panes: list![MacosSettingsPanePlan {
+                page: PAGE_EXPORT,
+                title: title("exporting"),
+                symbol: MacosSymbolName(text!("tray.and.arrow.up")),
+                groups: list![
+                    MacosSettingsGroupPlan {
+                        title: Some(sentence("scans")),
+                        rows: list![
+                            setting(SETTING_RESOLUTION.id(), "resolution", MacosSettingControl::Stepper),
+                            setting(SETTING_WITH_NOTES.id(), "with-notes", MacosSettingControl::Checkbox),
+                        ],
+                    },
+                    MacosSettingsGroupPlan {
+                        title: None,
+                        rows: list![
+                            setting(SETTING_CONTENT, "content", MacosSettingControl::RadioButtons {
+                                choices: list![
+                                    MacosSettingChoicePlan { choice: HerbariumChoice::Scans.id(), label: sentence("scans") },
+                                    MacosSettingChoicePlan { choice: HerbariumChoice::LabelsOnly.id(), label: sentence("labels-only") },
+                                ],
+                            }),
+                            setting(SETTING_FOLDER, "destination", MacosSettingControl::Folder { choose: words("Choose").with_ellipsis(), none: words("None") }),
+                            setting(SETTING_CAPTION, "label", MacosSettingControl::TextField),
+                        ],
+                    },
+                ],
+            }],
+            locked: platform_says("A profile has set this."),
+            no_storage: platform_says("Settings can’t be changed now."),
+            because: rule("macos.settings.window-of-panes", CHECKLIST),
+        }),
+        row_in_doubt: MacosRowInDoubtPlan {
+            symbol: MacosSymbolName(text!("exclamationmark.triangle.fill")),
+            description: platform_says("This archive says two different things about this item."),
+            because: rule("macos.collection.emblem-if-in-doubt", CHECKLIST),
+        },
         automation: MacosAutomationPlan {
             dictionary: MacosScriptingDictionary {
                 suite_name: text!("Herbarium Suite"),

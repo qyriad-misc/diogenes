@@ -908,6 +908,42 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Catalog(diogenes_plan::macos::MacosCatalogItemPlan {
+                                    item: diogenes_plan::macos::MacosCatalogItem::ToggleInspector,
+                                    label: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Show Inspector"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    key_equivalent: Some(diogenes_plan::macos::MacosKeyEquivalent {
+                                        key: 'i',
+                                        command: true,
+                                        shift: false,
+                                        option: true,
+                                        control: false,
+                                    }),
+                                }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
+                                because: diogenes_plan::Because::Rule {
+                                    rule: diogenes_plan::IdiomRuleId(
+                                        "macos.menu.standard-items",
+                                    ),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar",
+                                },
+                            },
+                            diogenes_plan::macos::MacosMenuItemPlan {
+                                item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
+                                because: diogenes_plan::Because::Rule {
+                                    rule: diogenes_plan::IdiomRuleId(
+                                        "macos.menu.standard-items",
+                                    ),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar",
+                                },
+                            },
+                            diogenes_plan::macos::MacosMenuItemPlan {
+                                item: diogenes_plan::macos::MacosMenuItem::Catalog(diogenes_plan::macos::MacosCatalogItemPlan {
                                     item: diogenes_plan::macos::MacosCatalogItem::ToggleToolbar,
                                     label: diogenes_plan::PlanLabel {
                                         text: diogenes_plan::PlanLabelText::Platform {
@@ -1282,6 +1318,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             diogenes_plan::macos::MacosToolbarItemIdentifier::Own(
                                 alloc::borrow::Cow::Borrowed("find"),
                             ),
+                            diogenes_plan::macos::MacosToolbarItemIdentifier::ToggleInspector,
                         ],
                     ),
                     allowed_items: alloc::borrow::Cow::Borrowed(
@@ -1549,7 +1586,33 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                         },
                         diogenes_plan::macos::MacosPartPlan {
                             part: diogenes_ui_model::PartId("filter"),
-                            realised_as: diogenes_plan::macos::MacosPartRealisation::ToolbarSearchField,
+                            realised_as: diogenes_plan::macos::MacosPartRealisation::ToolbarSearchField {
+                                ignoring_case: true,
+                                nothing_found: diogenes_plan::macos::MacosNothingFoundPlan {
+                                    symbol: diogenes_plan::macos::MacosSymbolName(
+                                        alloc::borrow::Cow::Borrowed("magnifyingglass"),
+                                    ),
+                                    heading: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("No Results"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    explanation: diogenes_plan::PlanMessage {
+                                        text: diogenes_plan::PlanMessageText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Try a new search."),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "macos.filter.page-if-nothing-found",
+                                        ),
+                                        cites: "docs/research/macos.md §1.3",
+                                    },
+                                },
+                            },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("macos.part.filter"),
                                 cites: "https://developer.apple.com/design/human-interface-guidelines/toolbars",
@@ -1557,7 +1620,16 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                         },
                         diogenes_plan::macos::MacosPartPlan {
                             part: diogenes_ui_model::PartId("details"),
-                            realised_as: diogenes_plan::macos::MacosPartRealisation::Inspector,
+                            realised_as: diogenes_plan::macos::MacosPartRealisation::Inspector {
+                                shown_at_first: false,
+                                several_selected: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("{count} Items"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId(
                                     "macos.part.detail-in-browser",
@@ -1640,7 +1712,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 kind: diogenes_plan::macos::MacosWindowKind::Auxiliary {
                     title: diogenes_plan::PlanLabel {
                         text: diogenes_plan::PlanLabelText::Platform {
-                            text: alloc::borrow::Cow::Borrowed("Info"),
+                            text: alloc::borrow::Cow::Borrowed("{document} Info"),
                         },
                         ellipsis: false,
                         access_key: None,
@@ -2110,6 +2182,52 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 },
                 shows_final_full_stop: true,
             },
+            left_incomplete_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "One unfinished file could not be removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            left_incomplete_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} unfinished files could not be removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            called_otherwise_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("One item has another name here."),
+                },
+                shows_final_full_stop: true,
+            },
+            called_otherwise_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} items have another name here.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            kept_as_chosen_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "One item that was there already was kept.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            kept_as_chosen_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} items that were there already were kept.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             cancelled: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
@@ -2218,9 +2336,106 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 ellipsis: true,
                 access_key: None,
             },
+            details: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Details"),
+                },
+                ellipsis: true,
+                access_key: None,
+            },
+            close_symbol: diogenes_plan::macos::MacosSymbolName(
+                alloc::borrow::Cow::Borrowed("xmark"),
+            ),
+            close: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("macos.job.row"),
                 cites: "docs/research/macos.md §1.3",
+            },
+        },
+        report: diogenes_plan::macos::MacosJobReportPlan {
+            heading: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Not everything in “{archive}” is as you asked.",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 480u32,
+            height: 360u32,
+            now_called: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("It is now “{name}”."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("One more is not named here."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} more are not named here.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            close: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.report-in-a-sheet"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        leftover: diogenes_plan::macos::MacosLeftoverRowPlan {
+            heading: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Unfinished Files Left Behind"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            will_try_again: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "The app will try again when it next starts.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            given_up: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "If these folders come back, remove what is in them yourself.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            show_in_finder: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Show in Finder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.leftovers-among-the-jobs"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5",
             },
         },
         progress_window: diogenes_plan::macos::MacosProgressWindowPlan {
@@ -2546,6 +2761,14 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 ),
                 presented: diogenes_plan::macos::MacosPresentation::Sheet,
             },
+            informative_text_of_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Extracting one item from “{archive}” makes {folders} folders that it does not list.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             left: diogenes_plan::macos::MacosJobQuestionLeft::PressesItsButton,
             so_far: diogenes_plan::macos::MacosGoAheadWords {
                 message_text: diogenes_plan::PlanLabel {
@@ -2565,6 +2788,14 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     },
                     shows_final_full_stop: true,
                 },
+                informative_text_of_one: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             lacks_bytes: diogenes_plan::macos::MacosGoAheadWords {
                 message_text: diogenes_plan::PlanLabel {
@@ -2584,6 +2815,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     },
                     shows_final_full_stop: true,
                 },
+                informative_text_of_one: None,
             },
             lacks_files: diogenes_plan::macos::MacosGoAheadWords {
                 message_text: diogenes_plan::PlanLabel {
@@ -2603,10 +2835,27 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     },
                     shows_final_full_stop: true,
                 },
+                informative_text_of_one: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("macos.job.asks-before-too-much"),
                 cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4",
+            },
+        },
+        without_window: diogenes_plan::macos::MacosOwnWindowPlan {
+            width: 400u32,
+            arrives: diogenes_plan::macos::MacosOwnWindowArrival::InFrontWithoutTheKeyboard,
+            succession_ms: 1000u32,
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.question-is-a-window"),
+                cites: "docs/decisions/0039-a-question-without-a-window-on-macos.md item 6",
             },
         },
     },
@@ -2680,6 +2929,13 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
         same_operation: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
                 text: alloc::borrow::Cow::Borrowed("{activity} Has Failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        settings_not_saved: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Settings Not Saved"),
             },
             ellipsis: false,
             access_key: None,
@@ -2801,6 +3057,230 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             },
         ],
     ),
+    settings: Some(diogenes_plan::macos::MacosSettingsPlan {
+        taken: diogenes_plan::macos::MacosSettingsTaken::AtOnce,
+        title_of_one_pane: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Herbarium Settings"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        width: 520u32,
+        panes: alloc::borrow::Cow::Borrowed(
+            &[
+                diogenes_plan::macos::MacosSettingsPanePlan {
+                    page: diogenes_ui_model::SettingsPageId("export"),
+                    title: diogenes_plan::PlanLabel {
+                        text: diogenes_plan::PlanLabelText::Phrase {
+                            key: diogenes_ui_model::PhraseKey("exporting"),
+                            casing: diogenes_plan::PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    symbol: diogenes_plan::macos::MacosSymbolName(
+                        alloc::borrow::Cow::Borrowed("tray.and.arrow.up"),
+                    ),
+                    groups: alloc::borrow::Cow::Borrowed(
+                        &[
+                            diogenes_plan::macos::MacosSettingsGroupPlan {
+                                title: Some(diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("scans"),
+                                        casing: diogenes_plan::PlanCasing::Sentence,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                }),
+                                rows: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::macos::MacosSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-resolution"),
+                                            control: diogenes_plan::macos::MacosSettingControl::Stepper,
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("resolution"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "macos.settings.control-by-type",
+                                                ),
+                                                cites: "docs/research/macos.md §1.3",
+                                            },
+                                        },
+                                        diogenes_plan::macos::MacosSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-with-notes"),
+                                            control: diogenes_plan::macos::MacosSettingControl::Checkbox,
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("with-notes"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "macos.settings.control-by-type",
+                                                ),
+                                                cites: "docs/research/macos.md §1.3",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                            diogenes_plan::macos::MacosSettingsGroupPlan {
+                                title: None,
+                                rows: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::macos::MacosSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-content"),
+                                            control: diogenes_plan::macos::MacosSettingControl::RadioButtons {
+                                                choices: alloc::borrow::Cow::Borrowed(
+                                                    &[
+                                                        diogenes_plan::macos::MacosSettingChoicePlan {
+                                                            choice: diogenes_ui_model::ChoiceId("scans"),
+                                                            label: diogenes_plan::PlanLabel {
+                                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                                    key: diogenes_ui_model::PhraseKey("scans"),
+                                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        diogenes_plan::macos::MacosSettingChoicePlan {
+                                                            choice: diogenes_ui_model::ChoiceId("labels-only"),
+                                                            label: diogenes_plan::PlanLabel {
+                                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                                    key: diogenes_ui_model::PhraseKey("labels-only"),
+                                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("content"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "macos.settings.control-by-type",
+                                                ),
+                                                cites: "docs/research/macos.md §1.3",
+                                            },
+                                        },
+                                        diogenes_plan::macos::MacosSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-folder"),
+                                            control: diogenes_plan::macos::MacosSettingControl::Folder {
+                                                choose: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("Choose"),
+                                                    },
+                                                    ellipsis: true,
+                                                    access_key: None,
+                                                },
+                                                none: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("None"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            },
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("destination"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "macos.settings.control-by-type",
+                                                ),
+                                                cites: "docs/research/macos.md §1.3",
+                                            },
+                                        },
+                                        diogenes_plan::macos::MacosSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-caption"),
+                                            control: diogenes_plan::macos::MacosSettingControl::TextField,
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("label"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "macos.settings.control-by-type",
+                                                ),
+                                                cites: "docs/research/macos.md §1.3",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            ],
+        ),
+        locked: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("A profile has set this."),
+            },
+            shows_final_full_stop: true,
+        },
+        no_storage: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Settings can’t be changed now."),
+            },
+            shows_final_full_stop: true,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("macos.settings.window-of-panes"),
+            cites: "docs/research/macos.md §1.3",
+        },
+    }),
+    row_in_doubt: diogenes_plan::macos::MacosRowInDoubtPlan {
+        symbol: diogenes_plan::macos::MacosSymbolName(
+            alloc::borrow::Cow::Borrowed("exclamationmark.triangle.fill"),
+        ),
+        description: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "This archive says two different things about this item.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("macos.collection.emblem-if-in-doubt"),
+            cites: "docs/research/macos.md §1.3",
+        },
+    },
     automation: diogenes_plan::macos::MacosAutomationPlan {
         dictionary: diogenes_plan::macos::MacosScriptingDictionary {
             suite_name: alloc::borrow::Cow::Borrowed("Herbarium Suite"),

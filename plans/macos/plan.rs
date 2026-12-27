@@ -17,13 +17,16 @@ use diogenes_plan::macos::{
     MacosGatheringPanel, MacosGatheringPlan, MacosGoAheadPlan, MacosGoAheadWords,
     MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan,
     MacosJobPasswordPlan, MacosJobPlan, MacosJobPresentationPlan, MacosJobQuestionLeft,
-    MacosJobQuestionsPlan, MacosJobQueuedWords, MacosJobRowPlan, MacosJobSurface,
-    MacosKeyEquivalent, MacosMenuBarPlan, MacosMenuItem, MacosMenuItemMaker,
-    MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosNameTakenPlan, MacosNoticePlan,
-    MacosOwnWindowArrival, MacosOwnWindowPlan, MacosPartPlan, MacosPartRealisation,
-    MacosPlan, MacosPlanCondition, MacosPresentation, MacosProgressWindowPlan,
-    MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRuntimeClassPlan,
+    MacosJobQuestionsPlan, MacosJobQueuedWords, MacosJobReportPlan, MacosJobRowPlan,
+    MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuBarPlan,
+    MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
+    MacosNameTakenPlan, MacosNothingFoundPlan, MacosNoticePlan, MacosOwnWindowArrival,
+    MacosOwnWindowPlan, MacosPartPlan, MacosPartRealisation, MacosPlan,
+    MacosPlanCondition, MacosPresentation, MacosProgressWindowPlan,
+    MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosRuntimeClassPlan,
     MacosScriptClassPlan, MacosScriptCommandPlan, MacosScriptingDictionary,
+    MacosSettingChoicePlan, MacosSettingControl, MacosSettingRowPlan,
+    MacosSettingsGroupPlan, MacosSettingsPanePlan, MacosSettingsPlan, MacosSettingsTaken,
     MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
     MacosToolbarItemPlan, MacosToolbarPlan, MacosToolbarStyle, MacosVisibilityPriority,
     MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
@@ -31,7 +34,7 @@ use diogenes_plan::macos::{
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationSubject, ChoiceId, CollectionId, ColumnId,
     DocumentKindId, FourCharCode, MessageKey, ObservableId, OperationId, ParamConstant,
-    ParamId, PartId, PhraseKey, SceneId, SettingId,
+    ParamId, PartId, PhraseKey, SceneId, SettingId, SettingsPageId,
 };
 
 /// What Diogenes is on macOS.
@@ -818,6 +821,38 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                         &[
                             MacosMenuItemPlan {
                                 item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                    item: MacosCatalogItem::ToggleInspector,
+                                    label: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Show Inspector"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    key_equivalent: Some(MacosKeyEquivalent {
+                                        key: 'i',
+                                        command: true,
+                                        shift: false,
+                                        option: true,
+                                        control: false,
+                                    }),
+                                }),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.catalog.show-inspector"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/keyboards#Standard-keyboard-shortcuts",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Separator,
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.separate-groups"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
                                     item: MacosCatalogItem::ToggleToolbar,
                                     label: PlanLabel {
                                         text: PlanLabelText::Platform {
@@ -1075,6 +1110,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                             ),
                             MacosToolbarItemIdentifier::FlexibleSpace,
                             MacosToolbarItemIdentifier::Own(Cow::Borrowed("filter")),
+                            MacosToolbarItemIdentifier::ToggleInspector,
                         ],
                     ),
                     allowed_items: Cow::Borrowed(
@@ -1451,7 +1487,31 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                         },
                         MacosPartPlan {
                             part: PartId("filter"),
-                            realised_as: MacosPartRealisation::ToolbarSearchField,
+                            realised_as: MacosPartRealisation::ToolbarSearchField {
+                                ignoring_case: true,
+                                nothing_found: MacosNothingFoundPlan {
+                                    symbol: MacosSymbolName(Cow::Borrowed("magnifyingglass")),
+                                    heading: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("No Results"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    explanation: PlanMessage {
+                                        text: PlanMessageText::Platform {
+                                            text: Cow::Borrowed(
+                                                "Check the spelling or try a new search.",
+                                            ),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("macos.filter.page-if-nothing-found"),
+                                        cites: "https://developer.apple.com/documentation/swiftui/contentunavailableview/search; its words are from an account of it, https://useyourloaf.com/blog/content-unavailable-views/",
+                                    },
+                                },
+                            },
                             because: Because::Rule {
                                 rule: IdiomRuleId("macos.part.filter"),
                                 cites: "https://developer.apple.com/documentation/appkit/nssearchtoolbaritem",
@@ -1459,7 +1519,16 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                         },
                         MacosPartPlan {
                             part: PartId("details"),
-                            realised_as: MacosPartRealisation::Inspector,
+                            realised_as: MacosPartRealisation::Inspector {
+                                shown_at_first: false,
+                                several_selected: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("{count} Items"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            },
                             because: Because::Rule {
                                 rule: IdiomRuleId("macos.part.detail-in-an-inspector"),
                                 cites: "https://developer.apple.com/design/human-interface-guidelines/windows#macOS",
@@ -1513,7 +1582,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 kind: MacosWindowKind::Auxiliary {
                     title: PlanLabel {
                         text: PlanLabelText::Platform {
-                            text: Cow::Borrowed("Get Info"),
+                            text: Cow::Borrowed("{document} Info"),
                         },
                         ellipsis: false,
                         access_key: None,
@@ -1777,6 +1846,46 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 },
                 shows_final_full_stop: true,
             },
+            left_incomplete_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One unfinished file could not be removed."),
+                },
+                shows_final_full_stop: true,
+            },
+            left_incomplete_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} unfinished files could not be removed."),
+                },
+                shows_final_full_stop: true,
+            },
+            called_otherwise_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One item has another name here."),
+                },
+                shows_final_full_stop: true,
+            },
+            called_otherwise_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} items have another name here."),
+                },
+                shows_final_full_stop: true,
+            },
+            kept_as_chosen_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "One item that was there already was kept, as you chose.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            kept_as_chosen_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "{count} items that were there already were kept, as you chose.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             cancelled: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("{activity} “{archive}” Was Cancelled"),
@@ -1875,9 +1984,100 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 ellipsis: true,
                 access_key: None,
             },
+            details: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Details"),
+                },
+                ellipsis: true,
+                access_key: None,
+            },
+            close_symbol: MacosSymbolName(Cow::Borrowed("xmark")),
+            close: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             because: Because::Rule {
                 rule: IdiomRuleId("macos.job.row"),
-                cites: "https://developer.apple.com/design/human-interface-guidelines/progress-indicators; what brings a question back is docs/decisions/0028-answers-to-a-jobs-question.md item 3",
+                cites: "https://developer.apple.com/design/human-interface-guidelines/progress-indicators; what brings a question back is docs/decisions/0028-answers-to-a-jobs-question.md item 3, and what closes it docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        report: MacosJobReportPlan {
+            heading: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed(
+                        "Not everything in “{archive}” is as you asked.",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 480u32,
+            height: 360u32,
+            now_called: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("It is now “{name}”."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One more is not named here."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} more are not named here."),
+                },
+                shows_final_full_stop: true,
+            },
+            close: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.report-in-a-sheet"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5; https://developer.apple.com/design/human-interface-guidelines/sheets#macOS",
+            },
+        },
+        leftover: MacosLeftoverRowPlan {
+            heading: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Unfinished Files Left Behind"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            will_try_again: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("The app will try again when it next starts."),
+                },
+                shows_final_full_stop: true,
+            },
+            given_up: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "If these folders come back, remove what is in them yourself.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            show_in_finder: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Show in Finder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.leftovers-among-the-jobs"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 6",
             },
         },
         progress_window: MacosProgressWindowPlan {
@@ -2189,6 +2389,14 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 ),
                 presented: MacosPresentation::Sheet,
             },
+            informative_text_of_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             left: MacosJobQuestionLeft::PressesItsButton,
             so_far: MacosGoAheadWords {
                 message_text: PlanLabel {
@@ -2206,6 +2414,14 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     },
                     shows_final_full_stop: true,
                 },
+                informative_text_of_one: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             lacks_bytes: MacosGoAheadWords {
                 message_text: PlanLabel {
@@ -2223,6 +2439,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     },
                     shows_final_full_stop: true,
                 },
+                informative_text_of_one: None,
             },
             lacks_files: MacosGoAheadWords {
                 message_text: PlanLabel {
@@ -2240,10 +2457,27 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     },
                     shows_final_full_stop: true,
                 },
+                informative_text_of_one: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             because: Because::Rule {
                 rule: IdiomRuleId("macos.job.asks-before-too-much"),
                 cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4; https://developer.apple.com/design/human-interface-guidelines/alerts",
+            },
+        },
+        without_window: MacosOwnWindowPlan {
+            width: 400u32,
+            arrives: MacosOwnWindowArrival::InFrontWithoutTheKeyboard,
+            succession_ms: 1000u32,
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.question-is-a-window"),
+                cites: "docs/decisions/0039-a-question-without-a-window-on-macos.md items 1, 3 and 6",
             },
         },
     },
@@ -2316,6 +2550,13 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
         same_operation: PlanLabel {
             text: PlanLabelText::Platform {
                 text: Cow::Borrowed("{activity} Has Failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        settings_not_saved: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Settings Not Saved"),
             },
             ellipsis: false,
             access_key: None,
@@ -2399,6 +2640,187 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             },
         ],
     ),
+    settings: Some(MacosSettingsPlan {
+        taken: MacosSettingsTaken::AtOnce,
+        title_of_one_pane: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Diogenes Settings"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        width: 520u32,
+        panes: Cow::Borrowed(
+            &[
+                MacosSettingsPanePlan {
+                    page: SettingsPageId("general"),
+                    title: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("general"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    symbol: MacosSymbolName(Cow::Borrowed("gearshape")),
+                    groups: Cow::Borrowed(
+                        &[
+                            MacosSettingsGroupPlan {
+                                title: None,
+                                rows: Cow::Borrowed(
+                                    &[
+                                        MacosSettingRowPlan {
+                                            setting: SettingId("group-folders-first"),
+                                            control: MacosSettingControl::Checkbox,
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("group-folders-first"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("macos.settings.control-by-type"),
+                                                cites: "https://developer.apple.com/design/human-interface-guidelines/toggles#macOS",
+                                            },
+                                        },
+                                        MacosSettingRowPlan {
+                                            setting: SettingId("order-of-names"),
+                                            control: MacosSettingControl::RadioButtons {
+                                                choices: Cow::Borrowed(
+                                                    &[
+                                                        MacosSettingChoicePlan {
+                                                            choice: ChoiceId("numbers-by-value"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("numbers-by-value"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        MacosSettingChoicePlan {
+                                                            choice: ChoiceId("digit-by-digit"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("digit-by-digit"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("order-of-names"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("macos.settings.control-by-type"),
+                                                cites: "https://developer.apple.com/design/human-interface-guidelines/toggles#macOS",
+                                            },
+                                        },
+                                        MacosSettingRowPlan {
+                                            setting: SettingId("when-a-file-manager-opens"),
+                                            control: MacosSettingControl::RadioButtons {
+                                                choices: Cow::Borrowed(
+                                                    &[
+                                                        MacosSettingChoicePlan {
+                                                            choice: ChoiceId("show"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("show-its-files"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        MacosSettingChoicePlan {
+                                                            choice: ChoiceId("extract-here"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("extract-it-here"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("when-a-file-manager-opens"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: Some(PlanMessage {
+                                                text: PlanMessageText::Declared(
+                                                    MessageKey("when-a-file-manager-opens"),
+                                                ),
+                                                shows_final_full_stop: true,
+                                            }),
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("macos.settings.control-by-type"),
+                                                cites: "https://developer.apple.com/design/human-interface-guidelines/toggles#macOS",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            ],
+        ),
+        locked: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("This setting has been configured by a profile."),
+            },
+            shows_final_full_stop: true,
+        },
+        no_storage: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "Settings can’t be changed now, because they can’t be saved.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("macos.settings.window-of-panes"),
+            cites: "https://developer.apple.com/design/human-interface-guidelines/settings#macOS; that it holds at once is docs/decisions/0045-how-settings-live.md section 5",
+        },
+    }),
+    row_in_doubt: MacosRowInDoubtPlan {
+        symbol: MacosSymbolName(Cow::Borrowed("exclamationmark.triangle.fill")),
+        description: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "This archive says two different things about this item.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("macos.collection.emblem-if-in-doubt"),
+            cites: "docs/decisions/0024-contradictory-archives.md item 3; https://developer.apple.com/design/human-interface-guidelines/color",
+        },
+    },
     automation: MacosAutomationPlan {
         dictionary: MacosScriptingDictionary {
             suite_name: Cow::Borrowed("Diogenes Suite"),

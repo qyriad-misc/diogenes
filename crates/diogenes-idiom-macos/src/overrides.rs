@@ -2,7 +2,7 @@
 
 use diogenes_plan::{IdiomRuleId, PlanLabel};
 use diogenes_plan::macos::{MacosKeyEquivalent, MacosMenuPlan, MacosPartRealisation, MacosVisibilityPriority, MacosWindowPlan};
-use diogenes_ui_model::{ActionGroupId, ActionId, DeclaredRef};
+use diogenes_ui_model::{ActionGroupId, ActionId, DeclaredRef, ParamConstant};
 
 /// "Not that rule, here; this instead, because."
 ///
@@ -47,6 +47,8 @@ pub enum MacosOverrideChange {
     KeyEquivalent(Option<MacosKeyEquivalent>),
     /// Let a toolbar item give way sooner or later.
     VisibilityPriority(MacosVisibilityPriority),
+    /// Let a setting be this until somebody sets it (0048 section 2).
+    SettingDefault(ParamConstant),
     /// Replace what the rules made of the subject with a hand-written fragment.
     /// It will be marked `Because::Authored` (0001 D5.3).
     Authored(MacosAuthoredFragment),
@@ -66,7 +68,6 @@ pub enum MacosSurface {
 }
 
 /// A hand-written piece of a [`MacosPlan`](diogenes_plan::macos::MacosPlan).
-#[expect(clippy::large_enum_variant, reason = "overrides are a few constants, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MacosAuthoredFragment {
     /// For a scene: its whole window.

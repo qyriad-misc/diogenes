@@ -4,9 +4,10 @@
 mod asking;
 mod automation;
 mod menu_bar;
+mod settings;
 mod window;
 
-pub(crate) use window::toolbar_item;
+pub(crate) use window::{has_inspector, toolbar_item};
 
 use std::borrow::Cow;
 
@@ -74,6 +75,8 @@ impl<'a> MacosResolver<'a> {
             quit_with_jobs: self.rules.quit_with_jobs.node.clone(),
             refusals: self.rules.refusals.node.clone(),
             setting_defaults: self.setting_defaults().into(),
+            settings: self.settings(),
+            row_in_doubt: self.rules.row_in_doubt.node.clone(),
             automation: self.automation(&actions),
             document_types: self.document_types().into(),
             runtime_classes: self.runtime_classes().into(),
@@ -86,9 +89,18 @@ impl<'a> MacosResolver<'a> {
     fn setting_defaults(&mut self) -> Vec<SettingDefaultPlan> {
         let mut defaults = Vec::new();
         for declared in self.definition.settings.offered_on(HERE) {
-            let rule = self.rules.setting_default_as_declared;
-            self.record(DeclaredRef::Setting(declared.id), &rule);
-            defaults.push(SettingDefaultPlan { setting: declared.id, value: declared.default, because: rule.because() });
+            let subject = DeclaredRef::Setting(declared.id);
+            let habit = declared.role.and_then(|role| {
+                let row = self.rules.setting_roles.iter().find(|row| row.role == role).copied();
+                if row.is_none() {
+                    self.unanswered(subject, "the table of settings that people know has no row for its role: restore the row");
+                }
+                row
+            });
+            let rule = habit.map_or(self.rules.setting_default_as_declared, |row| row.rule);
+            let value = habit.and_then(|row| row.default).unwrap_or(declared.default);
+            self.record(subject, &rule);
+            defaults.push(SettingDefaultPlan { setting: declared.id, value, because: rule.because() });
         }
         defaults
     }
@@ -333,6 +345,8 @@ impl<'a> MacosResolver<'a> {
             waiting: wording::words(rules.words.waiting),
             ended: rules.ended.clone(),
             row: rules.row.node.clone(),
+            report: rules.report.node.clone(),
+            leftover: rules.leftover.node.clone(),
             progress_window: rules.progress_window.node.clone(),
             notification: rules.notification.node.clone(),
             because: rules.words.rule.because(),
@@ -346,6 +360,7 @@ impl<'a> MacosResolver<'a> {
             password: rules.password.node.clone(),
             entry_failed: rules.entry_failed.node.clone(),
             go_ahead: rules.go_ahead.node.clone(),
+            without_window: rules.without_window.node.clone(),
         }
     }
 }

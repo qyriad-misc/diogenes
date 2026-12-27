@@ -8,6 +8,7 @@ use diogenes_plan::macos::{
 use diogenes_ui_hints::StandardActionRole;
 use diogenes_ui_model::{ActionGroupDeclaration, ActionId, DeclaredRef, PhraseKey};
 
+use super::window::has_inspector;
 use super::{MacosResolver, is_offered, role_of};
 use crate::rules::{MacosCatalogOccasion, MacosMenuEntry, MacosRule, MacosStandardMenu};
 
@@ -141,7 +142,8 @@ impl<'a> MacosResolver<'a> {
 
     fn items_of(&mut self, group: &ActionGroupDeclaration, actions: &[MacosActionPlan], by_role: &[ActionId], rule: &MacosRule) -> Section {
         let mut items = Section::new();
-        for planned in actions.iter().filter(|planned| !by_role.contains(&planned.action)) {
+        // What is only the way past a refusal is on the alert that refuses (0024 item 3).
+        for planned in actions.iter().filter(|planned| !by_role.contains(&planned.action) && !self.definition.is_only_a_way_past(planned.action)) {
             if self.action(planned.action).is_some_and(|declared| declared.group == group.id) {
                 self.record(DeclaredRef::Action(planned.action), rule);
                 items.push(menu_item(planned, rule));
@@ -171,6 +173,7 @@ impl<'a> MacosResolver<'a> {
             MacosCatalogOccasion::WhereThereIsOpen => self.action_with_role(StandardActionRole::Open).is_some(),
             MacosCatalogOccasion::WhereThereIsADocumentWindow => windows.iter().any(|window| window.kind == MacosWindowKind::Document),
             MacosCatalogOccasion::WhereThereIsAToolbar => windows.iter().any(|window| window.toolbar.is_some()),
+            MacosCatalogOccasion::WhereThereIsAnInspector => windows.iter().any(has_inspector),
             MacosCatalogOccasion::NotYet => false,
         };
         is_there.then(|| MacosMenuItemPlan {

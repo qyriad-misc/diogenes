@@ -63,6 +63,7 @@ const SURFACES: &[SurfaceKind] = &[
     surface(Platform::Macos, "MacosTablePlan", "activation", "what opening an item of the list does", "collection"),
     surface(Platform::Macos, "MacosPlaceholderPlan", "button", "the button of a placeholder", "part"),
     surface(Platform::Macos, "MacosNoticePlan", "button", "the button of a notice", "part"),
+    surface(Platform::Macos, "MacosUnreadablePlan", "way_past", "the second button of the alert about a document that could not be read, if there is a way past", "part"),
     surface(Platform::Macos, "MacosPlan", "empty_start", "what the app starts with when nothing is open", "start"),
 
     surface(Platform::Windows, "WindowsCommandBandPlan", "primary", "the command bar", "command-bar"),

@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::Because;
 use diogenes_plan::macos::{
     MacosActionPlan, MacosCollectionExtent, MacosColumnPlan, MacosEmptyStart, MacosEmptyStartPlan, MacosMenuItemPlan, MacosNoticePlan, MacosPartPlan,
-    MacosPartRealisation, MacosPlaceholderPlan, MacosPlanCondition, MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
+    MacosInDoubtPlan, MacosPartRealisation, MacosPlaceholderPlan, MacosUnreadablePlan, MacosPlanCondition, MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
     MacosToolbarItemPlan, MacosToolbarPlan, MacosVisibilityPriority, MacosWindowKind, MacosWindowHousingPlan, MacosWindowPlan,
 };
 use diogenes_ui_hints::{CollectionShape, StandardActionRole};
@@ -138,9 +138,18 @@ impl<'a> MacosResolver<'a> {
             });
         }
 
+        if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
+            let rule = self.rules.toolbar_inspector;
+            self.record(DeclaredRef::Part(detail.id), &rule);
+            if filter.is_none() {
+                default_items.push(MacosToolbarItemIdentifier::FlexibleSpace);
+            }
+            default_items.push(MacosToolbarItemIdentifier::ToggleInspector);
+        }
+
         let rule = self.rules.toolbar_shape;
         self.record(DeclaredRef::Scene(scene.id), &rule.rule);
-        if allowed_items.is_empty() {
+        if allowed_items.is_empty() && default_items.is_empty() {
             return None;
         }
         Some(MacosToolbarPlan {
@@ -169,13 +178,39 @@ impl<'a> MacosResolver<'a> {
             parts.push(self.part(location.id, MacosPartRealisation::NotRealisedHere, self.rules.location));
         }
         if let Some(filter) = filter_of(scene) {
-            parts.push(self.part(filter, MacosPartRealisation::ToolbarSearchField, self.rules.filter));
+            let rules = &self.rules.filter;
+            let field = MacosPartRealisation::ToolbarSearchField { ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone() };
+            self.record(DeclaredRef::Part(filter), &rules.case);
+            parts.push(self.part(filter, field, rules.rule));
         }
         if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
-            parts.push(self.part(detail.id, MacosPartRealisation::Inspector, self.rules.detail_in_browser));
+            let rule = self.rules.detail_in_browser;
+            let inspector = MacosPartRealisation::Inspector { shown_at_first: rule.shown_at_first, several_selected: wording::words(rule.several_selected) };
+            parts.push(self.part(detail.id, inspector, rule.rule));
         }
         for placeholder in scene.placeholders.iter().filter(|part| is_offered(part.offered_on)) {
             parts.push(self.placeholder(placeholder, start));
+        }
+        if let Some(unreadable) = scene.unreadable.filter(|part| is_offered(part.offered_on)) {
+            let rule = self.rules.unreadable;
+            let alert = MacosUnreadablePlan {
+                heading: self.title(unreadable.heading),
+                close: wording::words(rule.close),
+                way_past: unreadable.way_past.inspect(|action| {
+                    let rule = self.rules.way_past;
+                    self.record(DeclaredRef::Action(*action), &rule);
+                }),
+                sheet_prevents_termination: rule.sheet_prevents_termination,
+                incomplete: self.title(unreadable.incomplete),
+            };
+            parts.push(self.part(unreadable.id, MacosPartRealisation::Unreadable(alert), rule.rule));
+        }
+        if let Some(in_doubt) = scene.in_doubt.filter(|part| is_offered(part.offered_on)) {
+            let line = MacosInDoubtPlan {
+                described_in_more_than_one_way: wording::told(in_doubt.described_in_more_than_one_way),
+                opened_though_damaged: wording::told(in_doubt.opened_though_damaged),
+            };
+            parts.push(self.part(in_doubt.id, MacosPartRealisation::InDoubt(line), self.rules.in_doubt));
         }
         for notice in scene.notices.iter().filter(|part| is_offered(part.offered_on)) {
             let line = MacosNoticePlan { shown_when: notice.shown_when.id(), message: wording::told(notice.message), button: notice.remedy };
@@ -293,12 +328,17 @@ impl<'a> MacosResolver<'a> {
     // ---- fact sheets ----------------------------------------------------------------------------
 
     fn fact_sheet_window(&mut self, scene: &FactSheetSceneDeclaration, actions: &[MacosActionPlan]) -> MacosWindowPlan {
-        // A scene has no name of its own. It is called what the command is called
-        // that brings it up, or else after the document.
+        // A scene has no name of its own. If it is what the platform calls the properties of a thing, it is called as
+        // the platform calls that; else what the command is called that brings it up, or after the document.
         let presenter = self.offered_actions().find(|action| action.effect == ActionEffect::Presents(Presentable::Scene(scene.id)));
-        let title = presenter
+        let is_info = presenter.is_some_and(|action| role_of(action) == Some(StandardActionRole::Properties));
+        let (info, info_rule) = self.rules.info_window_title;
+        if is_info {
+            self.record(DeclaredRef::Scene(scene.id), &info_rule);
+        }
+        let title = is_info.then(|| wording::words(info)).or_else(|| presenter
             .and_then(|declared| actions.iter().find(|planned| planned.action == declared.id))
-            .map(|planned| wording::without_ellipsis(&planned.label))
+            .map(|planned| wording::without_ellipsis(&planned.label)))
             .or_else(|| self.definition.documents.iter().find(|kind| kind.id == scene.document).map(|kind| self.title(kind.noun.one)))
             .unwrap_or_else(|| wording::words(self.definition.identity.display_name));
 
@@ -320,6 +360,11 @@ impl<'a> MacosResolver<'a> {
             because: rule.rule.because(),
         }
     }
+}
+
+/// Whether it has an inspector to show and hide.
+pub(crate) fn has_inspector(window: &MacosWindowPlan) -> bool {
+    window.parts.iter().any(|part| matches!(part.realised_as, MacosPartRealisation::Inspector { .. }))
 }
 
 /// A button for an action, if it has a symbol to be one with.

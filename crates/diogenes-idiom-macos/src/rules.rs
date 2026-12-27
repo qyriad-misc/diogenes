@@ -4,12 +4,12 @@ use std::borrow::Cow;
 
 use diogenes_plan::macos::{
     MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosGoAheadPlan, MacosFormControl, MacosHousing, MacosJobEndingWords, MacosJobNotificationPlan,
-    MacosJobPasswordPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosProgressWindowPlan,
-    MacosQuitQuestionPlan, MacosRefusalsPlan, MacosToolbarStyle, MacosVisibilityPriority,
+    MacosJobPasswordPlan, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosNothingFoundPlan,
+    MacosOwnWindowPlan, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosToolbarStyle, MacosVisibilityPriority,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
-use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::{AutomationSubject, CellValueType, DocumentWindowSharing};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage};
+use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
+use diogenes_ui_model::{AutomationSubject, CellValueType, DocumentWindowSharing, ParamConstant};
 
 /// What every row has: a name, what it says, and what shows that macOS does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,6 +99,8 @@ pub struct MacosIdiomRules {
     pub toolbar_twins: MacosRule,
     /// The search field is at the trailing end.
     pub toolbar_search: MacosRule,
+    /// What shows the inspector stands behind that, above the inspector.
+    pub toolbar_inspector: MacosRule,
     /// The toolbar itself.
     pub toolbar_shape: MacosToolbarRule,
 
@@ -115,6 +117,8 @@ pub struct MacosIdiomRules {
     pub browser_window: MacosWindowRule,
     /// The window of a fact sheet scene.
     pub fact_sheet_window: MacosWindowRule,
+    /// What such a window is called that the action with the role Properties brings up. `{document}` is the document's name.
+    pub info_window_title: (&'static str, MacosRule),
     /// How the window of a document houses it, by whether documents may share one.
     pub housing: MacosRuleTable<MacosHousingRule>,
     /// With nothing to open, the app asks for a file.
@@ -133,9 +137,9 @@ pub struct MacosIdiomRules {
     /// Where in a hierarchy the list is.
     pub location: MacosRule,
     /// Narrowing the list by typing.
-    pub filter: MacosRule,
+    pub filter: MacosFilterRule,
     /// Facts beside a list.
-    pub detail_in_browser: MacosRule,
+    pub detail_in_browser: MacosInspectorRule,
     /// Facts by themselves.
     pub detail_in_fact_sheet: MacosRule,
     /// What stands in for a list that is not there.
@@ -143,6 +147,14 @@ pub struct MacosIdiomRules {
     /// What would stand in for a document that is not open, in a window that is
     /// only there if one is.
     pub placeholder_without_window: MacosRule,
+    /// What says that a document could not be read.
+    pub unreadable: MacosUnreadableRule,
+    /// The button that leads past that.
+    pub way_past: MacosRule,
+    /// What is said over contents that other programs may show differently.
+    pub in_doubt: MacosRule,
+    /// How a row says that it is in doubt.
+    pub row_in_doubt: MacosNodeRule<MacosRowInDoubtPlan>,
     /// A lasting condition.
     pub notice: MacosRule,
 
@@ -166,6 +178,12 @@ pub struct MacosIdiomRules {
     pub quit_with_jobs: MacosNodeRule<MacosQuitQuestionPlan>,
     /// How it is said that something was not done.
     pub refusals: MacosNodeRule<MacosRefusalsPlan>,
+    /// The window for settings.
+    pub settings: MacosSettingsRule,
+    /// Which control shows each type of setting.
+    pub setting_rows: MacosRuleTable<MacosSettingRowRule>,
+    /// What a setting is until somebody sets it that stands for a habit people here may have.
+    pub setting_roles: MacosRuleTable<MacosSettingRoleRule>,
     /// What a setting is until somebody sets it, where nothing says otherwise.
     pub setting_default_as_declared: MacosRule,
     /// What form that has where there is no window for a sheet.
@@ -340,6 +358,8 @@ pub enum MacosCatalogOccasion {
     WhereThereIsADocumentWindow,
     /// If some window has a toolbar.
     WhereThereIsAToolbar,
+    /// If some window has an inspector.
+    WhereThereIsAnInspector,
     /// Never: the row says what stands in the way.
     NotYet,
 }
@@ -427,6 +447,116 @@ pub struct MacosColumnWidthRule {
     pub value: CellValueType,
     /// The width in points.
     pub width: u32,
+}
+
+/// Narrowing a list by typing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MacosFilterRule {
+    /// Whether a capital counts.
+    pub ignoring_case: bool,
+    /// Why it does or does not. It is no node's reason: the search field has that of [`rule`](Self::rule).
+    pub case: MacosRule,
+    /// What is there if nothing is found.
+    pub nothing_found: MacosNodeRule<MacosNothingFoundPlan>,
+    /// Why a search field in the toolbar.
+    pub rule: MacosRule,
+}
+
+/// Facts beside a list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosInspectorRule {
+    /// Whether they are there the first time.
+    pub shown_at_first: bool,
+    /// What heads them if several things are selected.
+    pub several_selected: &'static str,
+    /// Why.
+    pub rule: MacosRule,
+}
+
+/// A document that could not be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosUnreadableRule {
+    /// The button of the alert, which closes the document.
+    pub close: &'static str,
+    /// Whether the alert holds up a Quit.
+    pub sheet_prevents_termination: bool,
+    /// Why.
+    pub rule: MacosRule,
+}
+
+/// The window for settings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MacosSettingsRule {
+    /// When a change is taken.
+    pub taken: MacosSettingsTaken,
+    /// Its title where it has one pane.
+    pub title_of_one_pane: MacosWords,
+    /// How wide it is.
+    pub width: u32,
+    /// Of so many choices each has a button, and of more there is a menu.
+    pub radio_buttons_up_to: usize,
+    /// What a setting says that an administrator has set.
+    pub locked: PlanMessage,
+    /// What is said if none can be stored.
+    pub no_storage: PlanMessage,
+    /// How labels, titles of groups and choices are written. That of a pane is a title.
+    pub casing: PlanCasing,
+    /// The button that chooses a folder, which has an ellipsis, and what stands there without one.
+    pub folder: (&'static str, &'static str),
+    /// Why.
+    pub rule: MacosRule,
+}
+
+/// What a setting can be, without what is particular to one: `SettingType`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MacosSettingKind {
+    /// Yes or no.
+    Flag,
+    /// One of a few.
+    Choice,
+    /// A number.
+    Number,
+    /// A folder.
+    Directory,
+    /// Some text.
+    Text,
+}
+
+/// Which control shows one type of setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosSettingRowRule {
+    /// The type.
+    pub kind: MacosSettingKind,
+    /// Its control.
+    pub row: MacosSettingRow,
+    /// Why.
+    pub rule: MacosRule,
+}
+
+/// The controls there are, without what they say: `MacosSettingControl`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MacosSettingRow {
+    /// A checkbox.
+    Checkbox,
+    /// Radio buttons, or a pop-up button if they would be too many ([`MacosSettingsRule::radio_buttons_up_to`]).
+    OneOfSeveral,
+    /// A field with a stepper.
+    Stepper,
+    /// A text field.
+    TextField,
+    /// A folder and a button.
+    Folder,
+}
+
+/// What a setting is until somebody sets it that stands for a habit of the platform's (0048 section 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosSettingRoleRule {
+    /// The habit.
+    pub role: StandardSettingRole,
+    /// What people here are used to. `None`: nothing was found, and `rule` says where it was looked for. The declared default holds.
+    pub default: Option<ParamConstant>,
+    /// Why.
+    pub rule: MacosRule,
 }
 
 /// The kinds of value a person can be asked for: `ParamType` without what is
@@ -527,6 +657,10 @@ pub struct MacosJobRule {
     pub ended: MacosJobEndingWords,
     /// One of them in a list.
     pub row: MacosNodeRule<MacosJobRowPlan>,
+    /// Which things were not done as asked.
+    pub report: MacosNodeRule<MacosJobReportPlan>,
+    /// What an earlier run left behind.
+    pub leftover: MacosNodeRule<MacosLeftoverRowPlan>,
     /// The window for those that have none.
     pub progress_window: MacosNodeRule<MacosProgressWindowPlan>,
     /// The notifications of their ends.
@@ -556,6 +690,8 @@ pub struct MacosJobQuestionRules {
     pub entry_failed: MacosNodeRule<MacosEntryFailedPlan>,
     /// About doing it at all.
     pub go_ahead: MacosNodeRule<MacosGoAheadPlan>,
+    /// What form each has where there is no window for a sheet.
+    pub without_window: MacosNodeRule<MacosOwnWindowPlan>,
 }
 
 /// A piece of the plan that nothing in a definition has a say in, as it goes there.
@@ -630,12 +766,12 @@ impl MacosIdiomRules {
         let Self {
             roles, named_action, symbols, taken_shortcuts, wording,
             menus, catalog, groups, menu_title_is_taken, menu_bar, menu_separators,
-            toolbar, toolbar_is_about_content, toolbar_symbols, toolbar_twins, toolbar_search, toolbar_shape,
+            toolbar, toolbar_is_about_content, toolbar_symbols, toolbar_twins, toolbar_search, toolbar_inspector, toolbar_shape,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last,
-            browser_window, fact_sheet_window, housing, start_with_open_panel, start_without_open,
+            browser_window, fact_sheet_window, info_window_title, housing, start_with_open_panel, start_without_open,
             collection, columns, column_widths: _, column_width,
-            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_without_window, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, setting_default_as_declared, refusal_without_window,
+            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_without_window, unreadable, way_past, in_doubt, row_in_doubt, notice,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, setting_roles, setting_default_as_declared, refusal_without_window,
             scripting_suite, scripting_command, scripting_standard_verbs, scripting_class, app_intents, document_types, runtime_classes: _,
         } = self;
 
@@ -643,14 +779,14 @@ impl MacosIdiomRules {
             *named_action, taken_shortcuts.rule,
             wording.titles.1, wording.questions.1, wording.ellipsis, wording.no_access_keys,
             *menu_title_is_taken, *menu_bar, *menu_separators,
-            *toolbar_is_about_content, *toolbar_symbols, *toolbar_twins, *toolbar_search, toolbar_shape.rule,
+            *toolbar_is_about_content, *toolbar_symbols, *toolbar_twins, *toolbar_search, *toolbar_inspector, toolbar_shape.rule,
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last,
-            browser_window.rule, fact_sheet_window.rule, *start_with_open_panel, *start_without_open,
+            browser_window.rule, fact_sheet_window.rule, info_window_title.1, *start_with_open_panel, *start_without_open,
             *collection, *column_width,
-            *location, *filter, *detail_in_browser, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, *notice,
+            *location, filter.rule, filter.case, filter.nothing_found.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, unreadable.rule, *way_past, *in_doubt, row_in_doubt.rule, *notice,
             *open_lists_documents, *question,
-            jobs.rule, jobs.words.rule, jobs.row.rule, jobs.progress_window.rule, jobs.notification.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, *setting_default_as_declared, *refusal_without_window, quit_with_jobs.rule,
+            jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_window.rule, jobs.notification.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.without_window.rule, refusals.rule, settings.rule, *setting_default_as_declared, *refusal_without_window, quit_with_jobs.rule,
             *scripting_suite, *scripting_command, scripting_standard_verbs.rule, *scripting_class, *app_intents, document_types.rule,
         ];
         every.extend(roles.iter().map(|row| row.rule));
@@ -663,6 +799,8 @@ impl MacosIdiomRules {
         every.extend(columns.iter().map(|row| row.rule));
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));
+        every.extend(setting_rows.iter().map(|row| row.rule));
+        every.extend(setting_roles.iter().map(|row| row.rule));
 
         // Several rows of one table may be one rule: every symbol is.
         let mut distinct: Vec<MacosRule> = Vec::new();

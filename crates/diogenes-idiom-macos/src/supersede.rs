@@ -75,6 +75,12 @@ impl MacosResolver<'_> {
                 }
                 found
             }
+            (MacosOverrideChange::SettingDefault(value), DeclaredRef::Setting(id)) => {
+                let default = plan.setting_defaults.to_mut().iter_mut().find(|default| default.setting == id).ok_or(Refused::NothingToChange)?;
+                default.value = *value;
+                set(&mut default.because, because);
+                Ok(())
+            }
             (MacosOverrideChange::Authored(fragment), subject) => self.author(plan, subject, fragment, because),
             _ => Err(Refused::NothingToChange),
         }
@@ -152,8 +158,11 @@ impl MacosResolver<'_> {
             }
             DeclaredRef::Part(id) => {
                 let part = part_mut(plan, id)?;
-                let MacosPartRealisation::Placeholder(page) = &mut part.realised_as else { return Err(Refused::NothingToChange) };
-                page.heading = label.clone();
+                match &mut part.realised_as {
+                    MacosPartRealisation::Placeholder(page) => page.heading = label.clone(),
+                    MacosPartRealisation::Unreadable(alert) => alert.heading = label.clone(),
+                    _ => return Err(Refused::NothingToChange),
+                }
                 set(&mut part.because, because);
             }
             DeclaredRef::Question(id) => {

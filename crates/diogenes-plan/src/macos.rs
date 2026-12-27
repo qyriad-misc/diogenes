@@ -9,8 +9,8 @@
 use std::borrow::Cow;
 
 use diogenes_ui_model::{
-    ActionId, AppleEventCode, AutomationPropertySource, AutomationSubject, ChoiceId, CollectionId, ColumnId, DocumentKindId, FourCharCode,
-    ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId,
+    ActionId, AppleEventCode, AutomationPropertySource, AutomationSubject, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FourCharCode,
+    ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId,
 };
 
 use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
@@ -49,6 +49,11 @@ pub struct MacosPlan {
     pub refusals: MacosRefusalsPlan,
     /// What each setting offered here is until the person sets it (0048 section 3; C17).
     pub setting_defaults: Cow<'static, [SettingDefaultPlan]>,
+    /// The Settings window. `None` where no action that is offered presents it
+    /// ([`ShowSettingsWindow`](MacosActionEffect::ShowSettingsWindow)).
+    pub settings: Option<MacosSettingsPlan>,
+    /// How a row says that other programs may see something else in its place, whichever list it is in.
+    pub row_in_doubt: MacosRowInDoubtPlan,
     /// What scripts, Shortcuts and Siri call things (0002 D10.4, C9).
     pub automation: MacosAutomationPlan,
     /// `CFBundleDocumentTypes`: one per content type (0006 D4).
@@ -336,6 +341,10 @@ pub enum MacosCatalogItem {
     StartDictation,
     /// Emoji & Symbols, which AppKit adds to the Edit menu.
     EmojiAndSymbols,
+    /// `toggleInspector:`, which shows and hides the [`Inspector`](MacosPartRealisation::Inspector) of the window in front
+    /// (`NSSplitViewController`, since macOS 14). The realiser writes "Show Inspector" or "Hide Inspector" when the menu is validated:
+    /// the plan has the first. It is no action of the app's and no observable, since it is like how wide the pane is (0025 item 4.4).
+    ToggleInspector,
     /// `toggleToolbarShown:`.
     ToggleToolbar,
     /// `runToolbarCustomizationPalette:`.
@@ -429,9 +438,9 @@ pub enum MacosWindowKind {
     /// The window of a document, titled and given its proxy icon by its
     /// `NSDocument`, where it has one (0006 D2.1).
     Document,
-    /// An ordinary window about the front document, with this title.
+    /// An ordinary window about the front document, with this title. It stays about that document, whichever is in front later.
     Auxiliary {
-        /// Its title.
+        /// Its title. `{document}` in it is what the document's own window is called.
         title: PlanLabel,
     },
 }
@@ -447,8 +456,8 @@ pub struct MacosToolbarPlan {
     pub identifier: Cow<'static, str>,
     /// `toolbarDefaultItemIdentifiers:`, in order.
     pub default_items: Cow<'static, [MacosToolbarItemIdentifier]>,
-    /// `toolbarAllowedItemIdentifiers:` beyond AppKit's spaces: every item there
-    /// can be.
+    /// `toolbarAllowedItemIdentifiers:` beyond AppKit's own, which are its spaces and what
+    /// [`default_items`](Self::default_items) has of its others: every item there can be.
     pub allowed_items: Cow<'static, [MacosToolbarItemPlan]>,
     /// `allowsUserCustomization` and `autosavesConfiguration`.
     pub user_can_customize: bool,
@@ -468,6 +477,8 @@ pub enum MacosToolbarItemIdentifier {
     Space,
     /// `NSToolbarFlexibleSpaceItemIdentifier`: pushes what follows to the end.
     FlexibleSpace,
+    /// `NSToolbarToggleInspectorItemIdentifier`, which AppKit draws, names and connects, since macOS 14.
+    ToggleInspector,
 }
 
 /// One item the toolbar may hold.
@@ -548,13 +559,28 @@ pub enum MacosPartRealisation {
     /// An `NSTableView` or `NSOutlineView`, filling the window.
     Table(MacosTablePlan),
     /// The toolbar's [`SearchField`](MacosToolbarControl::SearchField) for this
-    /// part.
-    ToolbarSearchField,
+    /// part. It searches as somebody types. Its placeholder is AppKit's own.
+    ToolbarSearchField {
+        /// Whether "readme" finds "README". The store does what it is told, and is told nothing by default: whoever makes a
+        /// `FilterSpec` takes this from here (0047 item 9).
+        ignoring_case: bool,
+        /// What stands in place of the rows if it finds nothing.
+        nothing_found: MacosNothingFoundPlan,
+    },
     /// An `NSPathControl` along the bottom of the content, as Finder's path bar.
     PathBar,
     /// Rows of facts in an inspector: an
-    /// `NSSplitViewItem(inspectorWithViewController:)` at the trailing edge.
-    Inspector,
+    /// `NSSplitViewItem(inspectorWithViewController:)` at the trailing edge. A fact without a value has no row.
+    ///
+    /// [`ToggleInspector`](MacosCatalogItem::ToggleInspector) shows and hides it, and the split view's `autosaveName`, which is the wire id of the
+    /// part, remembers which. The realiser tells the store when it comes into view and when it goes (`Intent::FactsWatched`).
+    Inspector {
+        /// Whether it is there when the app is started for the first time. Later a new window begins as the last one was left
+        /// (0025 item 4.4).
+        shown_at_first: bool,
+        /// What heads the rows while several things are selected: "{count}" of them.
+        several_selected: PlanLabel,
+    },
     /// Rows of facts in an `NSGridView`, filling the window.
     FactGrid,
     /// A symbol, a heading, a text and a button, centred in place of the content.
@@ -562,7 +588,14 @@ pub enum MacosPartRealisation {
     Placeholder(MacosPlaceholderPlan),
     /// A line under the toolbar: an `NSTitlebarAccessoryViewController` with
     /// `layoutAttribute` `bottom`.
+    ///
+    /// Of this and the lines that the next two may put there, each is one of its own, in the order of the plan's parts.
     Notice(MacosNoticePlan),
+    /// What a document that could not be read shows: an alert, or a line above what there is (0020 item 1).
+    Unreadable(MacosUnreadablePlan),
+    /// What stands over contents that other programs may show differently: a line as a
+    /// [`Notice`](Self::Notice) is, without a button.
+    InDoubt(MacosInDoubtPlan),
     /// The view the binary registered for this part, at the bottom of the
     /// inspector (0002 D5.5). Its `because` is [`Because::Authored`].
     HandWritten,
@@ -640,7 +673,89 @@ pub struct MacosPlaceholderPlan {
     pub button: Option<ActionId>,
 }
 
+/// What is shown where the search field finds nothing in the whole of the document: as a [placeholder](MacosPlaceholderPlan) is, in
+/// place of the rows. The field keeps the keyboard. It says nothing of what is there without the filter, which may be a lot (0003 amendment 65).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosNothingFoundPlan {
+    /// Its symbol.
+    pub symbol: MacosSymbolName,
+    /// Its heading.
+    pub heading: PlanLabel,
+    /// The text under it: what to do.
+    pub explanation: PlanMessage,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// How a row says that the archive says two things about it (0024 item 3): `CollectionSnapshot::is_in_doubt`.
+///
+/// An emblem over the lower leading corner of the row's icon, half as high as that and in `systemYellow`, where Finder has the arrow of an alias. Never the
+/// colour alone: [`description`](Self::description) is the tool tip of the cell, and is part of its accessibility label.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosRowInDoubtPlan {
+    /// The symbol.
+    pub symbol: MacosSymbolName,
+    /// What it means.
+    pub description: PlanMessage,
+    /// Why so.
+    pub because: Because,
+}
+
+/// How it is said that a document could not be read (0020 item 1; 0024 item 3).
+///
+/// When, is the store's to say, of each document by itself: `StoreView::listing` is `Failed`. AppKit has made the document's window by then.
+///
+/// - **If nothing was read,** an `NSAlert` of the style `warning` is a sheet on that window. Its message text is [`heading`](Self::heading), its informative text the
+///   failure's `what` and, in a paragraph of its own, its `remedy`. Its first button is [`close`](Self::close), which Return and Escape press: it dispatches
+///   `Intent::CloseRequested` for the document, and the window goes with the sheet. While the failure says that there is a way past it (`JobFailure::way_past`),
+///   there is a second button for [`way_past`](Self::way_past), with that action's title and no key. It leaves the window where it is.
+/// - **If some was,** a line above the rows says [`incomplete`](Self::incomplete), without a button. The reason is in the job's row.
+///
+/// What the app declares as the way out, which opens another document, is no button here: closing is out, and "Open…" is in the File menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosUnreadablePlan {
+    /// The alert's message text.
+    pub heading: PlanLabel,
+    /// The title of the button that closes the document.
+    pub close: PlanLabel,
+    /// What the second button invokes.
+    pub way_past: Option<ActionId>,
+    /// `preventsApplicationTerminationWhenModal` of the sheet's window, as [`MacosRefusalsPlan`] has it (0039 item 5).
+    pub sheet_prevents_termination: bool,
+    /// What the line says.
+    pub incomplete: PlanLabel,
+}
+
+/// What is said over contents that other programs may show differently (0024 item 3).
+///
+/// When, and which of the two it says, is the store's to say, of each document by itself:
+/// `StoreView::contents_doubt`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosInDoubtPlan {
+    /// If the document says two things about what is in it.
+    pub described_in_more_than_one_way: PlanMessage,
+    /// If it was opened though it had been called damaged.
+    pub opened_though_damaged: PlanMessage,
+}
+
+impl MacosInDoubtPlan {
+    /// What it says for that reason.
+    pub fn message(&self, doubt: ContentsDoubt) -> &PlanMessage {
+        match doubt {
+            ContentsDoubt::DescribedInMoreThanOneWay => &self.described_in_more_than_one_way,
+            ContentsDoubt::OpenedThoughDamaged => &self.opened_though_damaged,
+        }
+    }
+}
+
 /// A lasting condition the user should know about.
+///
+/// It can come after the rows. If the pointer is over the table then, the row under it stays under it: the table is scrolled by as much as it
+/// loses at its top (0047 item 1). That holds for every line that comes there by itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosNoticePlan {
@@ -919,6 +1034,10 @@ pub struct MacosJobPresentationPlan {
     pub ended: MacosJobEndingWords,
     /// A job among others in a list, or by itself under a toolbar.
     pub row: MacosJobRowPlan,
+    /// Which things were not done as asked, and why.
+    pub report: MacosJobReportPlan,
+    /// What is told of the files that an earlier run of the app left behind.
+    pub leftover: MacosLeftoverRowPlan,
     /// The window for the jobs that have none.
     pub progress_window: MacosProgressWindowPlan,
     /// The notifications of their ends.
@@ -929,17 +1048,33 @@ pub struct MacosJobPresentationPlan {
 
 /// How a job has ended: a title that says which job, and more about it if there is more.
 ///
-/// An end *has something to tell* if there is more: the job failed, left entries out, or left
-/// behind what it could not remove. It is never shown as a plain success (0013 C11).
+/// An end *has something to tell* if there is more: the job failed, left behind what it could not remove, or did not do
+/// everything as it was asked (`JobAccountCounts::standing`). It is never shown as a plain success (0013 C11).
+///
+/// Of a job that is done there is a sentence for each `JobAccountClass` of which there was something, in the order in which they
+/// are here, for one thing and for `{count}` of them (0033 section 4). Each is whole, so that they can stand one after the other. The realiser
+/// matches on the class without a wildcard.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosJobEndingWords {
     /// It is done.
     pub completed: PlanLabel,
-    /// The more, if it left out one entry.
+    /// `LeftOut`: something is not there.
     pub left_out_one: PlanMessage,
-    /// If it left out `{count}` of them.
+    /// The same of several.
     pub left_out_many: PlanMessage,
+    /// `LeftIncomplete`: something is there that should not be.
+    pub left_incomplete_one: PlanMessage,
+    /// The same of several.
+    pub left_incomplete_many: PlanMessage,
+    /// `CalledOtherwise`: something is there under another name than in the list.
+    pub called_otherwise_one: PlanMessage,
+    /// The same of several.
+    pub called_otherwise_many: PlanMessage,
+    /// `KeptAsChosen`: what was there before stayed, as somebody wanted.
+    pub kept_as_chosen_one: PlanMessage,
+    /// The same of several.
+    pub kept_as_chosen_many: PlanMessage,
     /// It was cancelled. The more is what it left behind.
     pub cancelled: PlanLabel,
     /// It failed. The more is the failure's `what` and, in a paragraph of its own, its `remedy`.
@@ -967,8 +1102,15 @@ pub struct MacosJobQueuedWords {
 /// aside.
 ///
 /// Once it has ended with something to tell, the title of [`MacosJobEndingWords`] stands in place of
-/// the name and the rest in the line, and there is neither bar nor button. In a document's window
-/// that stays until the window closes or another job of the document takes its place.
+/// the name and the rest in the line, and there is no bar. In place of the other buttons there is a push button with the title
+/// [`details`](Self::details), if the names are there (`StoreView::job_account`), and at the end a borderless one that puts the row away:
+/// `Intent::EndedJobPutAway`. A job that failed or was cancelled has that one too (0033 section 5).
+///
+/// | `JobEndStanding` | The row | Goes |
+/// |---|---|---|
+/// | `Plain` | none. A notification, if the app is not in front | by itself |
+/// | `AsChosen` | the sentence, and no "Details" | by its button, with its window, or when another job of the document begins |
+/// | `NeedsAttention` | the sentences | by its button or with its window, and never because of another job |
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosJobRowPlan {
@@ -998,7 +1140,64 @@ pub struct MacosJobRowPlan {
     /// The title of the button that is there while `StoreView::has_questions_set_aside`. It
     /// dispatches `Intent::JobQuestionsBroughtBack`, and each such question is put again.
     pub answer: PlanLabel,
+    /// The title of the button that brings up [`MacosJobReportPlan`].
+    pub details: PlanLabel,
+    /// The symbol of the button that puts the row of a job away that has ended.
+    pub close_symbol: MacosSymbolName,
+    /// Its tool tip and accessibility label.
+    pub close: PlanLabel,
     /// Why such a row.
+    pub because: Because,
+}
+
+/// The report of a job that did not do everything as asked: a sheet with an `NSTableView` that can only be read, on the window that has the job's
+/// row, which may be the [`ProgressWindow`](MacosJobSurface::ProgressWindow) (0033 section 5). It is made of `StoreView::job_account`, and
+/// never comes by itself.
+///
+/// Above the table stands [`heading`](Self::heading), and under it at the trailing end the button [`close`](Self::close), which Return and Escape both press. The table has a
+/// section for each `JobAccountClass`, in their order, whose group row is the class' sentence of [`MacosJobEndingWords`]; of `KeptAsChosen` that row
+/// alone. A row is what the archive calls the thing, and under it, in the secondary label colour, why it is not there and what can be done (the failure's
+/// `what` and `remedy`) or [`now_called`](Self::now_called). ⌘C copies the text of the selected rows. All of it goes through `legible_text`. The sheet can be resized, and
+/// does not hold up a Quit (`preventsApplicationTerminationWhenModal` is `false`; 0039 item 5).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosJobReportPlan {
+    /// What stands above the list: `{archive}` is what the job worked on, since a sheet has no title and the window may have rows of several jobs.
+    pub heading: PlanLabel,
+    /// The width of its content at first, in points.
+    pub width: u32,
+    /// Its height.
+    pub height: u32,
+    /// Where a thing is that has another name: `{name}` is its place, from the destination on.
+    pub now_called: PlanMessage,
+    /// The last line of a section of which one thing is not named.
+    pub not_named_one: PlanMessage,
+    /// The same of `{count}`.
+    pub not_named_many: PlanMessage,
+    /// The one button.
+    pub close: PlanLabel,
+    /// Why so.
+    pub because: Because,
+}
+
+/// A row for each `StoreLeftover`: what an earlier run of the app made and could not remove (0033 section 6). It is under the toolbar of the first
+/// document's window there is, or in the [`ProgressWindow`](MacosJobSurface::ProgressWindow) if that is open. It never opens a window, is never an alert, and
+/// does not keep the app.
+///
+/// It is as the row of a job that has ended, with [`heading`](Self::heading) in place of the name. In its line are the places, one to a line, and then the
+/// message. Its close button has the symbol and the words of [`MacosJobRowPlan`], and dispatches `Intent::LeftoverPutAway`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosLeftoverRowPlan {
+    /// What it is about.
+    pub heading: PlanLabel,
+    /// `WillTryAgain`.
+    pub will_try_again: PlanMessage,
+    /// `GivenUp`.
+    pub given_up: PlanMessage,
+    /// The button that shows the first of the places in Finder: `activateFileViewerSelectingURLs:`.
+    pub show_in_finder: PlanLabel,
+    /// Why so.
     pub because: Because,
 }
 
@@ -1040,7 +1239,7 @@ pub struct MacosJobNotificationPlan {
 /// be left out (0018 item 4).
 ///
 /// Each is an `NSAlert`, as a sheet on a window of the job's document while there is one. Otherwise it
-/// is a window without a parent, shown at once and not asking for the focus. If its window closes, it is
+/// is a window of its own, as [`without_window`](Self::without_window) has it. If its window closes, it is
 /// not answered but put again without one (0027 items 2, 4). If the store withdraws the question, it
 /// is taken down and answers nothing. What Escape does is [`MacosJobQuestionLeft`]'s to say, and is
 /// the same whatever is checked (0028).
@@ -1055,6 +1254,11 @@ pub struct MacosJobQuestionsPlan {
     pub entry_failed: MacosEntryFailedPlan,
     /// `JobPromptQuestion::GoAhead`.
     pub go_ahead: MacosGoAheadPlan,
+    /// How each of them is put when no window has the job's document. Then the alert's
+    /// [`presented`](MacosAlertPlan::presented) does not apply; its texts, buttons, keys and accessory view do. Its title is
+    /// [`MacosJobPresentationPlan::one`], for the alerts do not name the archive. It is `closable` exactly if Escape sets the question aside, and closing
+    /// it does the same. The rest of its form is in 0039 items 1 to 4.
+    pub without_window: MacosOwnWindowPlan,
 }
 
 /// What Escape does to a job's question, and ⌘. with it. An alert that the program takes down says
@@ -1149,6 +1353,9 @@ pub struct MacosEntryFailedPlan {
 /// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{archive}`, `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
 ///
+/// Where the number that a text counts by is 1 it has another informative text: [`informative_text_of_one`](Self::informative_text_of_one), and that of
+/// [`MacosGoAheadWords`]. That number is `{entries}` where folders are asked about, and `{needed}` of files.
+///
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
 /// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
 /// part of the archive: so no text says that the archive *is* so much.
@@ -1157,6 +1364,8 @@ pub struct MacosEntryFailedPlan {
 pub struct MacosGoAheadPlan {
     /// The alert.
     pub alert: MacosAlertPlan,
+    /// In place of its informative text, if it is one item that would make so many.
+    pub informative_text_of_one: PlanMessage,
     /// What Escape does.
     pub left: MacosJobQuestionLeft,
     /// If there is no end of them in sight.
@@ -1177,6 +1386,8 @@ pub struct MacosGoAheadWords {
     pub message_text: PlanLabel,
     /// In place of its informative text.
     pub informative_text: PlanMessage,
+    /// In place of that, if the text counts by 1. `None` for sizes, which count nothing.
+    pub informative_text_of_one: Option<PlanMessage>,
 }
 
 /// What a button of a job's question tells the store.
@@ -1242,6 +1453,10 @@ pub struct MacosRefusalsPlan {
     /// If there are several, or what it was to be done to has no name to show, and all are of one operation with an
     /// `activity`: `{activity}`.
     pub same_operation: PlanLabel,
+    /// If all that is reported is about settings, and at least one of them is in force and could not be saved
+    /// (`SettingRefusalReason::NotKept`): that something was not done would be false. It goes by the *reason*, and not by there
+    /// being no operation (0047 item 3).
+    pub settings_not_saved: PlanLabel,
     /// Otherwise. It says no more than that something was not done.
     pub other: PlanLabel,
     /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of
@@ -1251,7 +1466,7 @@ pub struct MacosRefusalsPlan {
     pub lines: u32,
     /// The line after them if there are more: `{count}` of them.
     pub more: PlanMessage,
-    /// In place of the message of a refusal for the reason `Undeclared` or `BadArgument`, which was written for whoever
+    /// In place of the message of a refusal for the reason `Undeclared`, `BadSubject` or `BadArgument`, which was written for whoever
     /// wrote the call.
     pub mistake: PlanMessage,
     /// The one button.
@@ -1290,6 +1505,130 @@ pub enum MacosOwnWindowArrival {
     InFrontWithoutTheKeyboard,
     /// `makeKeyAndOrderFront`, and the app is asked to activate: it answers a gesture just made.
     WithTheKeyboard,
+}
+
+// ---- settings -----------------------------------------------------------------
+
+/// The Settings window (0045 section 7): an `NSWindow` with an `NSToolbar` of panes. It is one for the app, belongs to no document and is not
+/// restored at login. ⌘W closes it.
+///
+/// - `toolbarStyle` is `preference`, and the toolbar cannot be customised, hidden or without a selected item. Each pane is a button with its symbol and title.
+///   **With one pane only there is no toolbar.**
+/// - The title is the pane's, or [`title_of_one_pane`](Self::title_of_one_pane) where there is one.
+/// - It is as high as the pane, and not resizable. Its minimise and zoom buttons are dimmed (`isEnabled`): `styleMask` has neither.
+/// - It opens on the pane that was last looked at, by the pane's id in `NSUserDefaults`, and in the middle of the screen the first time.
+///
+/// Each control dispatches a `SettingsChangeRequested` with one change as soon as somebody has changed it, by
+/// `SettingChanger::SettingsPage`, and follows `StoreTurn::settings_changed`. It is bound to nothing: no Cocoa bindings (0045 section 5). What was
+/// stored is read again when the window opens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosSettingsPlan {
+    /// When a change is asked for.
+    pub taken: MacosSettingsTaken,
+    /// The window's title where there is one pane.
+    pub title_of_one_pane: PlanLabel,
+    /// The width of its content, in points, whichever pane it shows.
+    pub width: u32,
+    /// Its panes, in order.
+    pub panes: Cow<'static, [MacosSettingsPanePlan]>,
+    /// The line under a control whose setting an administrator has set (`objectIsForced(forKey:)`), in place of its explanation. The control is disabled.
+    pub locked: PlanMessage,
+    /// The line at the top of a pane while nothing can be stored (`SettingChangeable::NoStorage`), above controls that are all disabled. The
+    /// store has the reason, which is for the log. No single control says it, and no administrator is blamed.
+    pub no_storage: PlanMessage,
+    /// Why so.
+    pub because: Because,
+}
+
+/// When a change on a pane is taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosSettingsTaken {
+    /// With each change: the window has no "Apply" and no "Cancel".
+    AtOnce,
+}
+
+/// One pane.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosSettingsPanePlan {
+    /// Which page it shows. Its wire id is the toolbar item's identifier.
+    pub page: SettingsPageId,
+    /// The title of its button, and the window's while it shows.
+    pub title: PlanLabel,
+    /// The symbol of its button.
+    pub symbol: MacosSymbolName,
+    /// Its groups, in order, with more space between them than within one and no line or box.
+    pub groups: Cow<'static, [MacosSettingsGroupPlan]>,
+}
+
+/// Settings that belong together.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosSettingsGroupPlan {
+    /// Its title, if it has one: a line in the emphasised system font above its rows.
+    pub title: Option<PlanLabel>,
+    /// Its rows, in order.
+    pub rows: Cow<'static, [MacosSettingRowPlan]>,
+}
+
+/// One setting: a row of an `NSGridView` with two columns. In the first, aligned to its trailing edge, is the label with a colon, and in the second the control. A
+/// checkbox has its label as its title, and its first column is empty.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosSettingRowPlan {
+    /// The setting.
+    pub setting: SettingId,
+    /// The control.
+    pub control: MacosSettingControl,
+    /// Its label. The colon macOS puts after one is not in the text.
+    pub label: PlanLabel,
+    /// A line in the small system font and the secondary label colour under the control, if there is more to say.
+    pub explanation: Option<PlanMessage>,
+    /// Why this control.
+    pub because: Because,
+}
+
+/// AppKit's controls for something that is set, and not asked: what is set can be put back, so a control says what it
+/// is now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosSettingControl {
+    /// `NSButton` of type `switch`, a checkbox: yes or no.
+    Checkbox,
+    /// `NSButton`s of type `radio`, one under the other: one of these, in order.
+    RadioButtons {
+        /// They.
+        choices: Cow<'static, [MacosSettingChoicePlan]>,
+    },
+    /// `NSPopUpButton`: the same, where they are many.
+    PopUpButton {
+        /// They.
+        choices: Cow<'static, [MacosSettingChoicePlan]>,
+    },
+    /// `NSTextField` with an `NSStepper`: a number, by the bounds that the setting declares. What is typed is taken when somebody presses Return or
+    /// leaves the field.
+    Stepper,
+    /// `NSTextField`: text, which is taken when somebody presses Return or leaves the field.
+    TextField,
+    /// The folder's icon and name, and beside them a push button that opens an `NSOpenPanel` for another as a sheet.
+    Folder {
+        /// The button's title.
+        choose: PlanLabel,
+        /// What stands there while no folder is chosen.
+        none: PlanLabel,
+    },
+}
+
+/// One of the choices of a setting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosSettingChoicePlan {
+    /// The choice.
+    pub choice: ChoiceId,
+    /// What it says.
+    pub label: PlanLabel,
 }
 
 // ---- automation and the bundle ------------------------------------------------

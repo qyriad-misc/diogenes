@@ -5,16 +5,16 @@ use std::fmt;
 
 use diogenes_plan::macos::{
     MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosGoAheadPlan, MacosGoAheadWords, MacosJobAnswer, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobQuestionsPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
-    MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosToolbarControl, MacosToolbarItemIdentifier,
+    MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosOwnWindowArrival, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosToolbarControl, MacosToolbarItemIdentifier,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
-    ParamDefault, ParamId, PartId, SceneDeclaration, Platform,
+    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType,
 };
 
-use crate::resolve::is_offered;
-use crate::undeclared::{alerts_of, everything_said};
+use crate::resolve::{has_inspector, is_offered};
+use crate::undeclared::{alerts_of, everything_said, sentences_of};
 
 /// Something every plan has to satisfy and this one does not.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +61,10 @@ pub fn macos_conformance(plan: &MacosPlan, definition: &AppDefinition) -> Vec<Ma
     check.macos_toolbars_hold_what_they_allow();
     check.macos_no_toolbar_begins_with_one_symbol_twice();
     check.macos_nothing_has_a_mnemonic();
+    check.macos_an_inspector_can_be_shown_and_hidden();
+    check.macos_every_end_of_a_job_is_told();
+    check.macos_every_setting_on_a_page_has_a_row();
+    check.macos_nothing_is_without_words();
     check.failures
 }
 
@@ -113,7 +117,6 @@ impl<'a> Check<'a> {
                     parts.extend(browser.filter.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.detail.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.placeholders.iter().map(|part| (part.id, part.offered_on)));
-                    // No node for either yet (0020 item 1.1; 0024 item 3), so offering one here fails.
                     parts.extend(browser.unreadable.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.in_doubt.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.notices.iter().map(|part| (part.id, part.offered_on)));
@@ -160,6 +163,7 @@ impl<'a> Check<'a> {
                     }
                     MacosPartRealisation::Placeholder(page) => named.extend(page.button),
                     MacosPartRealisation::Notice(notice) => named.extend(notice.button),
+                    MacosPartRealisation::Unreadable(alert) => named.extend(alert.way_past),
                     _ => {}
                 }
             }
@@ -211,14 +215,19 @@ impl<'a> Check<'a> {
 
     /// The menu bar is macOS's surface that has everything, and every item of it can
     /// be reached by keyboard. So C3, that a toolbar and a context menu are never the
-    /// only way, follows from C2.
+    /// only way, follows from C2. What is only the way past a refusal is on the alert that
+    /// refuses, and in no menu (0024 item 3).
     fn c2_and_c3_the_menu_bar_has_every_action_once(&mut self) {
         let in_menu_bar = self.in_menu_bar();
         for declared in self.offered_actions() {
             if !self.plan.actions.iter().any(|action| action.action == declared.id) {
                 self.fail("C2", format!("the action `{}` is offered on macOS and is not in the plan", declared.id.0));
             }
+            let mut parts = self.plan.windows.iter().flat_map(|window| window.parts.iter());
+            let has_its_button = self.definition.is_only_a_way_past(declared.id)
+                && parts.any(|part| matches!(&part.realised_as, MacosPartRealisation::Unreadable(alert) if alert.way_past == Some(declared.id)));
             match in_menu_bar.iter().filter(|action| **action == declared.id).count() {
+                0 if has_its_button => {}
                 0 => self.fail("C2", format!("the action `{}` is not in the menu bar", declared.id.0)),
                 1 => {}
                 times => self.fail("MACOS", format!("the action `{}` is in the menu bar {times} times", declared.id.0)),
@@ -249,6 +258,8 @@ impl<'a> Check<'a> {
                     relevant.extend(ids(browser.collection.selection_actions));
                     relevant.push(browser.collection.activation);
                     relevant.extend(browser.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out));
+                    let unreadable = browser.unreadable.filter(|part| is_offered(part.offered_on));
+                    relevant.extend(unreadable.iter().flat_map(|part| part.way_out.into_iter().chain(part.way_past)));
                     relevant.extend(browser.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy));
                 }
             }
@@ -412,12 +423,13 @@ impl<'a> Check<'a> {
     /// 0030 item 4. Its type has one button, whose answer nobody hears. That it does not look like a question, that it says what was
     /// not done and why, and that one cause has one name, is for the words.
     fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
-        let MacosRefusalsPlan { one, same_operation, other, line, lines, more, mistake, close, sheet_prevents_termination: _, without_window: _, because: _ } = &self.plan.refusals;
+        let MacosRefusalsPlan { one, same_operation, settings_not_saved, other, line, lines, more, mistake, close, sheet_prevents_termination: _, without_window, because: _ } = &self.plan.refusals;
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
         let texts = [
             ("its heading for one thing", says(one), &["{activity}", "{archive}"][..]),
             ("its heading for one operation", says(same_operation), &["{activity}"]),
+            ("its heading for settings that were not saved", says(settings_not_saved), &[]),
             ("its heading for anything else", says(other), &[]),
             ("its line for each thing", says(line), &["{archive}", "{message}"]),
             ("its line for the rest", tells(more), &["{count}"]),
@@ -440,8 +452,16 @@ impl<'a> Check<'a> {
         if *heading != failed {
             self.fail("C16", format!("a refusal is headed “{heading}” and a job that failed “{failed}”: one cause would have two names"));
         }
+        // 0047 item 3: such a setting is in force, so that something was not done is false.
+        if says(settings_not_saved) == says(other) {
+            self.fail("C16", format!("of a setting that is in force and could not be saved it is said “{}”, as of what was not done", says(other)));
+        }
         if *lines == 0 {
             self.fail("C16", "of several things that were not done none is named".to_owned());
+        }
+        // 0039 item 6: it answers a gesture that somebody has just made.
+        if without_window.arrives != MacosOwnWindowArrival::WithTheKeyboard || without_window.width == 0 {
+            self.fail("C16", format!("a refusal without a window comes {:?} and is {} wide", without_window.arrives, without_window.width));
         }
     }
 
@@ -468,8 +488,16 @@ impl<'a> Check<'a> {
                 }
             }
         }
-        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &self.plan.job_questions;
+        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window } = &self.plan.job_questions;
         self.c12_a_doubt_is_put_in_numbers();
+        // 0039 item 6: nobody may be expecting it, and somebody may be typing. Its title is the only place that says which archive it is about.
+        if without_window.arrives != MacosOwnWindowArrival::InFrontWithoutTheKeyboard || without_window.width == 0 {
+            self.fail("C12", format!("a job's question without a window comes {:?} and is {} wide", without_window.arrives, without_window.width));
+        }
+        let one = render_label(&self.plan.job_presentation.one, self.definition.phrases);
+        if !one.contains("{archive}") {
+            self.fail("C12", format!("a question without a window is titled “{one}”, and does not say of which archive"));
+        }
         let of_jobs = [
             ("a name that is taken", &name_taken.alert, name_taken.left, &[MacosJobAnswer::Skip, MacosJobAnswer::KeepBoth, MacosJobAnswer::Replace][..]),
             ("a password", &password.alert, password.left, &[MacosJobAnswer::KeepLocked, MacosJobAnswer::Unlock]),
@@ -497,7 +525,7 @@ impl<'a> Check<'a> {
     /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A row that says
     /// that folders are made says how many.
     fn c12_a_doubt_is_put_in_numbers(&mut self) {
-        let MacosGoAheadPlan { alert, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
+        let MacosGoAheadPlan { alert, informative_text_of_one, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
         let words = |words: &MacosGoAheadWords| (render_label(&words.message_text, self.definition.phrases), render_message(&words.informative_text, self.definition.messages));
         let of_all = (render_label(&alert.message_text, self.definition.phrases), alert.informative_text.as_ref().map(|informative_text| render_message(informative_text, self.definition.messages)).unwrap_or_default());
         let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{archive}", "{destination}", "{needed}", "{free}"]);
@@ -513,6 +541,18 @@ impl<'a> Check<'a> {
             }
             for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
                 self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
+            }
+        }
+        // A number that may be 1 has a text for that, in which it is a word.
+        let of_one = [
+            ("many folders", Some(informative_text_of_one), &["{archive}", "{folders}"][..], "{entries}"),
+            ("many folders so far", so_far.informative_text_of_one.as_ref(), &["{archive}", "{folders}"], "{entries}"),
+            ("too few files", lacks_files.informative_text_of_one.as_ref(), &["{archive}", "{destination}", "{free}"], "{needed}"),
+        ];
+        for (of, text, arguments, counted) in of_one {
+            let text = text.map(|text| render_message(text, self.definition.messages)).unwrap_or_default();
+            if text.contains(counted) || !arguments.iter().all(|argument| text.contains(argument)) {
+                self.fail("C12", format!("the question whether to go ahead with {of} says “{text}” where it is one, which has to say {arguments:?} and not {counted}"));
             }
         }
         if *left == MacosJobQuestionLeft::SetsAside {
@@ -617,6 +657,95 @@ impl<'a> Check<'a> {
     fn macos_nothing_has_a_mnemonic(&mut self) {
         if everything_said(self.plan).0.iter().any(|label| label.access_key.is_some()) {
             self.fail("MACOS", "a label has an access key, and macOS has none".to_owned());
+        }
+    }
+
+    /// 0025 item 4.4: whether it is shown is the window's and no observable, so AppKit's own command is the only way to it.
+    fn macos_an_inspector_can_be_shown_and_hidden(&mut self) {
+        let is_there = self.plan.windows.iter().any(has_inspector);
+        let is_in_the_menus = self.menu_items().iter().any(|node| matches!(&node.item, MacosMenuItem::Catalog(catalog) if catalog.item == MacosCatalogItem::ToggleInspector));
+        if is_there != is_in_the_menus {
+            let says = if is_there { "a window has an inspector, and no menu shows and hides it" } else { "a menu shows and hides an inspector, and no window has one" };
+            self.fail("MACOS", says.to_owned());
+        }
+        for window in self.plan.windows.iter() {
+            let has_a_button = window.toolbar.iter().any(|toolbar| toolbar.default_items.contains(&MacosToolbarItemIdentifier::ToggleInspector));
+            if has_a_button && !has_inspector(window) {
+                self.fail("MACOS", format!("the toolbar of `{}` has a button for an inspector, which that window does not have", window.scene.0));
+            }
+        }
+    }
+
+    /// 0033 sections 4 and 5.
+    fn macos_every_end_of_a_job_is_told(&mut self) {
+        let presentation = &self.plan.job_presentation;
+        let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
+        let mut counted = sentences_of(&presentation.ended).map(|(what, one, many)| (what, tells(one), tells(many))).to_vec();
+        counted.push(("are not named in the report", tells(&presentation.report.not_named_one), tells(&presentation.report.not_named_many)));
+        for (what, one, many) in counted {
+            if one.contains("{count}") || !many.contains("{count}") {
+                self.fail("MACOS", format!("of things that {what} the plan says “{one}” of one and “{many}” of several, and only the second is to say how many"));
+            }
+        }
+        for (what, text, argument) in [
+            ("where a thing is now that has another name", tells(&presentation.report.now_called), "{name}"),
+            ("which archive a report is about", render_label(&presentation.report.heading, self.definition.phrases), "{archive}"),
+        ] {
+            if !text.contains(argument) {
+                self.fail("MACOS", format!("the plan does not say {what}: “{text}” has no {argument}"));
+            }
+        }
+    }
+
+    /// 0002 D6.2: a page shows every setting that is on it. One without a page is for scripts.
+    fn macos_every_setting_on_a_page_has_a_row(&mut self) {
+        let presents = self.plan.actions.iter().find(|action| action.effect == MacosActionEffect::ShowSettingsWindow);
+        let Some(settings) = &self.plan.settings else {
+            if let Some(action) = presents {
+                self.fail("MACOS", format!("the action `{}` shows the settings, and the plan has no window for them", action.action.0));
+            }
+            return;
+        };
+        if presents.is_none() {
+            self.fail("MACOS", "the plan has a window for settings, and no action shows it".to_owned());
+        }
+        let rows: Vec<_> = settings.panes.iter().flat_map(|pane| pane.groups.iter()).flat_map(|group| group.rows.iter()).collect();
+        let pages = self.definition.settings.pages.iter().filter(|page| is_offered(page.offered_on));
+        let groups = pages.flat_map(|page| page.groups).filter(|group| is_offered(group.offered_on));
+        let on_pages: Vec<_> = groups.flat_map(|group| group.settings).filter(|setting| is_offered(setting.offered_on)).collect();
+        for setting in &on_pages {
+            let its_rows: Vec<_> = rows.iter().filter(|row| row.setting == setting.id).collect();
+            let [row] = its_rows[..] else {
+                self.fail("MACOS", format!("the setting `{}` is on a page and has {} rows", setting.id.0, its_rows.len()));
+                continue;
+            };
+            let fits = match (&row.control, setting.value) {
+                (MacosSettingControl::Checkbox, SettingType::Flag)
+                | (MacosSettingControl::Stepper, SettingType::Number { .. })
+                | (MacosSettingControl::TextField, SettingType::Text)
+                | (MacosSettingControl::Folder { .. }, SettingType::Directory) => true,
+                (MacosSettingControl::RadioButtons { choices } | MacosSettingControl::PopUpButton { choices }, SettingType::Choice(declared)) => {
+                    let offered = declared.iter().filter(|choice| is_offered(choice.offered_on)).map(|choice| choice.id);
+                    offered.eq(choices.iter().map(|choice| choice.choice))
+                }
+                _ => false,
+            };
+            if !fits {
+                self.fail("MACOS", format!("the setting `{}` cannot be set to all that it can be with {:?}", setting.id.0, row.control));
+            }
+        }
+        for row in rows.iter().filter(|row| !on_pages.iter().any(|setting| setting.id == row.setting)) {
+            self.fail("MACOS", format!("the window for settings has a row for `{}`, which is on no page that is offered on macOS", row.setting.0));
+        }
+    }
+
+    /// A control without a name is one that VoiceOver is silent about.
+    fn macos_nothing_is_without_words(&mut self) {
+        let (labels, messages) = everything_said(self.plan);
+        let wordless = labels.into_iter().filter(|label| render_label(label, self.definition.phrases).is_empty()).count()
+            + messages.into_iter().filter(|message| render_message(message, self.definition.messages).is_empty()).count();
+        if wordless > 0 {
+            self.fail("MACOS", format!("{wordless} labels or messages of the plan say nothing"));
         }
     }
 }

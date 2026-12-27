@@ -76,6 +76,7 @@ fn default_items(plan: &MacosPlan) -> Vec<&str> {
             MacosToolbarItemIdentifier::Own(own) => own,
             MacosToolbarItemIdentifier::Space => " ",
             MacosToolbarItemIdentifier::FlexibleSpace => "<->",
+            MacosToolbarItemIdentifier::ToggleInspector => "(i)",
         })
         .collect()
 }
@@ -116,7 +117,7 @@ fn the_menu_bar_has_the_standard_menus_with_the_apps_own_between_them() {
         ("Herbarium", "About Herbarium, -, Settings…, -, Services, -, Hide Herbarium, Hide Others, Show All, -, Quit Herbarium"),
         ("File", "Open…, [Open Recent], -, Close, Rename…, -, Get Info"),
         ("Edit", "Undo, Redo, -, Cut, Copy, Paste, Delete…, Select All, -, Find, -, [Start Dictation], [Emoji & Symbols]"),
-        ("View", "Show Details, -, Show Toolbar, Customize Toolbar…, -, Enter Full Screen"),
+        ("View", "Show Details, -, Show Inspector, -, Show Toolbar, Customize Toolbar…, -, Enter Full Screen"),
         ("Herbarium", "Add Specimens…, Unlock…"),
         ("Specimen", "Export To…, Export Here, View"),
         ("Window", "Minimize, Zoom, -, Bring All to Front"),
@@ -135,9 +136,9 @@ fn appkit_finds_the_item_beside_which_it_puts_open_recent() {
 }
 
 #[test]
-fn the_toolbar_is_about_the_window_and_ends_with_search() {
+fn the_toolbar_is_about_the_window_and_ends_with_search_and_the_inspector() {
     let plan = plan();
-    assert_eq!(default_items(&plan), ["add-specimens", " ", "view-specimen", "export-to", "<->", "filter"]);
+    assert_eq!(default_items(&plan), ["add-specimens", " ", "view-specimen", "export-to", "<->", "filter", "(i)"]);
     // The user may add these, and never Open or Settings, which are not about it.
     let allowed: Vec<String> = toolbar(&plan).allowed_items.iter().map(|item| said(&item.label)).collect();
     assert_eq!(allowed, ["Add Specimens", "Get Info", "Show Details", "View", "Export To", "Export Here", "Delete", "Search"]);
@@ -459,10 +460,10 @@ fn an_empty_start_does_not_invoke_what_waits_for_a_document() {
     assert!(matches!(&failures[..], [failure] if failure.property == "C14"), "{failures:?}");
 }
 
-/// 0020 item 1.1, 0024 item 3: there is no node for either yet, and offering one here has to say so.
-#[test]
-fn a_refusal_that_is_offered_here_wants_a_node() {
-    let scenes = HERBARIUM_APP.scenes.iter().map(|scene| match *scene {
+/// The toy with an action that is only the way past a refusal, and both parts about refusals offered here.
+fn with_refusals() -> AppDefinition {
+    let toy = toy::with_a_way_past();
+    let scenes = toy.scenes.iter().map(|scene| match *scene {
         SceneDeclaration::Browser(mut browser) => {
             browser.unreadable.as_mut().unwrap().offered_on = PlatformSet::ALL;
             browser.in_doubt.as_mut().unwrap().offered_on = PlatformSet::ALL;
@@ -470,9 +471,43 @@ fn a_refusal_that_is_offered_here_wants_a_node() {
         }
         sheet => sheet,
     });
-    let definition = AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..HERBARIUM_APP };
-    let failures = macos_conformance(&resolve_macos(&definition, &MacosIdiomRules::STANDARD, &[]).plan, &definition);
-    assert_eq!(failures.iter().map(|failure| failure.property).collect::<Vec<_>>(), ["C10", "C10"], "{failures:?}");
+    AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..toy }
+}
+
+/// 0020 item 1, 0024 item 3, 0031 item 3.2.
+#[test]
+fn a_document_that_cannot_be_read_is_told_of_in_an_alert_with_a_way_past() {
+    let definition = with_refusals();
+    let resolution = resolve_macos(&definition, &MacosIdiomRules::STANDARD, &[]);
+    let plan = resolution.plan;
+    assert_eq!(resolution.diagnostics, []);
+    assert_eq!(macos_conformance(&plan, &definition), []);
+
+    let MacosPartRealisation::Unreadable(alert) = &part(&plan, PART_UNREADABLE).realised_as else { panic!("{:?}", part(&plan, PART_UNREADABLE)) };
+    assert_eq!((said(&alert.close).as_str(), alert.way_past, alert.sheet_prevents_termination), ("OK", Some(OPEN_ANYWAY), false));
+    assert_ne!(alert.heading, alert.incomplete);
+    let MacosPartRealisation::InDoubt(line) = &part(&plan, PART_IN_DOUBT).realised_as else { panic!("{:?}", part(&plan, PART_IN_DOUBT)) };
+    assert_ne!(line.message(ContentsDoubt::DescribedInMoreThanOneWay), line.message(ContentsDoubt::OpenedThoughDamaged));
+
+    let everywhere = |plan: &MacosPlan| format!("{:?}{:?}", plan.menu_bar, toolbar(plan));
+    assert!(!everywhere(&plan).contains("open-anyway"), "it is on the alert and nowhere else");
+
+    // Each of the three, taken away.
+    let failures = |spoil: &dyn Fn(&mut Vec<MacosPartPlan>)| {
+        let mut plan = plan.clone();
+        spoil(plan.windows.to_mut()[0].parts.to_mut());
+        macos_conformance(&plan, &definition).iter().map(|failure| failure.property).collect::<Vec<_>>()
+    };
+    assert_eq!(failures(&|parts| parts.retain(|part| part.part != PART_IN_DOUBT)), ["C10"]);
+    assert_eq!(failures(&|parts| parts.retain(|part| part.part != PART_UNREADABLE)), ["C2", "C10"]);
+    assert_eq!(failures(&|parts| for part in parts {
+        if let MacosPartRealisation::Unreadable(alert) = &mut part.realised_as { alert.way_past = None }
+    }), ["C2"]);
+
+    let heading = change(DeclaredRef::Part(PART_UNREADABLE), "macos.part.unreadable", MacosOverrideChange::Relabel(PlanLabel::platform("Not a Herbarium")));
+    let relabelled = resolve_macos(&definition, &MacosIdiomRules::STANDARD, &[heading]);
+    assert_eq!(relabelled.diagnostics, []);
+    assert!(matches!(&part(&relabelled.plan, PART_UNREADABLE).realised_as, MacosPartRealisation::Unreadable(alert) if said(&alert.heading) == "Not a Herbarium"));
 }
 
 /// 0027 item 3, C15: a notification alone is not sure to be seen. For a job that ends with its
@@ -538,7 +573,7 @@ fn a_job_shows_in_its_window_or_else_in_one_of_its_own() {
 /// decide about one (0028).
 #[test]
 fn a_running_job_asks_with_few_buttons_and_escape_costs_nothing() {
-    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = plan().job_questions;
+    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = plan().job_questions;
     let pressed_by = |alert: &MacosAlertPlan, key| alert.buttons.iter().filter(|button| button.key == key).map(|button| button.answer).collect::<Vec<_>>();
     for (alert, left, escape, enter) in [
         (&name_taken.alert, name_taken.left, None, None),
@@ -561,7 +596,7 @@ fn a_running_job_asks_with_few_buttons_and_escape_costs_nothing() {
 #[test]
 fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
     fn alert(plan: &mut MacosPlan, which: usize) -> &mut MacosAlertPlan {
-        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &mut plan.job_questions;
+        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = &mut plan.job_questions;
         [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert, &mut go_ahead.alert].into_iter().nth(which).unwrap()
     }
     for which in 0..4 {
@@ -589,7 +624,7 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
         failed_properties(&plan)
     };
     fn buttons(plan: &mut MacosPlan, which: usize) -> &mut Vec<MacosAlertButton> {
-        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &mut plan.job_questions;
+        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = &mut plan.job_questions;
         [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert, &mut go_ahead.alert].into_iter().nth(which).unwrap().buttons.to_mut()
     }
     fn button(plan: &mut MacosPlan, which: usize, answer: MacosJobAnswer) -> &mut MacosAlertButton {
@@ -640,7 +675,7 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
     assert!(failures(&|plan| plan.job_questions.go_ahead.left = MacosJobQuestionLeft::SetsAside).contains(&"C12"));
     assert_eq!(failures(&|plan| plan.job_presentation.row.making_folders = PlanLabel::platform("Making folders: {done}")), ["C12"]);
     // Two can be left, and would never be seen again.
-    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12"]);
+    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12", "MACOS"]);
 }
 
 // ---- asking for a folder, and what one symbol says ------------------------------------------
@@ -701,7 +736,7 @@ fn a_symbol_is_in_the_toolbar_once_and_the_other_can_be_added() {
     assert_eq!(resolution.diagnostics, []);
     let plan = resolution.plan;
     assert_eq!(macos_conformance(&plan, &definition), []);
-    assert_eq!(default_items(&plan), ["add-specimens", " ", "view-specimen", "<->", "filter"]);
+    assert_eq!(default_items(&plan), ["add-specimens", " ", "view-specimen", "<->", "filter", "(i)"]);
     let twin = toolbar(&plan).allowed_items.iter().find(|item| item.control == MacosToolbarControl::Button(HerbariumAction::ExportTo.id())).unwrap();
     assert!(matches!(twin.because, Because::Rule { rule: IdiomRuleId("macos.toolbar.one-symbol-once"), .. }), "{}", twin.because);
 
@@ -763,7 +798,7 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     assert_eq!(failures(&|told| told.other = words("Try Again?")), ["C16"]);
     assert_eq!(failures(&|told| told.close = words("Cancel")), ["C16"]);
     // It has no way out, or does not say what was not done, or why, or how much of it.
-    assert_eq!(failures(&|told| told.close = words("")), ["C16"]);
+    assert_eq!(failures(&|told| told.close = words("")), ["C16", "MACOS"], "and a button without a word is wrong anywhere");
     assert_eq!(failures(&|told| told.same_operation = words("It Has Failed")), ["C16"]);
     assert_eq!(failures(&|told| told.line = words("“{archive}”")), ["C16"]);
     assert_eq!(failures(&|told| told.more = told.mistake.clone()), ["C16"]);
@@ -795,4 +830,218 @@ fn a_setting_without_exactly_one_default_that_fits_does_not_conform() {
     assert_eq!(failures(&|defaults| defaults[0].value = ParamConstant::Number(71)), ["C17"]);
     assert_eq!(failures(&|defaults| defaults[0].value = ParamConstant::Flag(true)), ["C17"]);
     assert_eq!(failures(&|defaults| defaults[2].value = ParamConstant::Choice(ChoiceId("nobody-declared-it"))), ["C17"]);
+}
+
+/// The toy with a setting that people know from the apps of their platform.
+fn with_a_known_setting() -> AppDefinition {
+    const KNOWN: SettingDeclaration = SettingDeclaration {
+        label: PhraseKey("with-notes"),
+        role: Some(diogenes_ui_hints::StandardSettingRole::FoldersBeforeFiles),
+        // Otherwise than on macOS, so that it is seen which of the two is taken.
+        default: ParamConstant::Flag(true),
+        ..SettingDeclaration::new(SETTING_WITH_NOTES.id())
+    };
+    const PAGE: SettingsPageDeclaration = SettingsPageDeclaration {
+        title: PhraseKey("exporting"),
+        groups: &[SettingsGroupDeclaration { title: None, settings: &[KNOWN], offered_on: PlatformSet::ALL }],
+        ..SettingsPageDeclaration::new(PAGE_EXPORT)
+    };
+    AppDefinition { settings: SettingsDeclaration { pages: &[PAGE], without_page: &[] }, ..HERBARIUM_APP }
+}
+
+/// 0048 section 2.
+#[test]
+fn a_setting_with_a_role_is_what_people_are_used_to() {
+    let definition = with_a_known_setting();
+    let default = |rules: &MacosIdiomRules, overrides: &[MacosOverride]| {
+        let resolution = resolve_macos(&definition, rules, overrides);
+        (resolution.plan.setting_defaults[0].clone(), resolution.diagnostics)
+    };
+    let (standard, diagnostics) = default(&MacosIdiomRules::STANDARD, &[]);
+    assert_eq!((standard.value, diagnostics), (ParamConstant::Flag(false), vec![]));
+    let Because::Rule { rule: IdiomRuleId("macos.setting.folders-before-files"), cites } = standard.because else { panic!("{}", standard.because) };
+    assert!(cites.contains("Apple does not say what the default is"), "{cites}");
+
+    // A platform on which nothing was found has a row all the same, which says where it was looked for.
+    let mut without_a_habit = MacosIdiomRules::STANDARD;
+    without_a_habit.setting_roles.to_mut()[0].default = None;
+    let (declared, _) = default(&without_a_habit, &[]);
+    assert_eq!((declared.value, declared.because), (ParamConstant::Flag(true), standard.because));
+    without_a_habit.setting_roles.to_mut().clear();
+    assert!(matches!(default(&without_a_habit, &[]).1[..], [IdiomDiagnostic::Unanswered { .. }]));
+
+    // An app that knows better, one that agrees, and one that names a rule which does not decide it.
+    let subject = DeclaredRef::Setting(SETTING_WITH_NOTES.id());
+    let set = |rule, value| change(subject, rule, MacosOverrideChange::SettingDefault(ParamConstant::Flag(value)));
+    let (known_better, diagnostics) = default(&MacosIdiomRules::STANDARD, &[set("macos.setting.folders-before-files", true)]);
+    assert_eq!((known_better.value, diagnostics), (ParamConstant::Flag(true), vec![]));
+    assert!(matches!(known_better.because, Because::Override { .. }));
+    assert!(matches!(default(&MacosIdiomRules::STANDARD, &[set("macos.setting.folders-before-files", false)]).1[..], [IdiomDiagnostic::RedundantOverride { .. }]));
+    assert!(matches!(default(&MacosIdiomRules::STANDARD, &[set("macos.setting.default-as-declared", true)]).1[..], [IdiomDiagnostic::OverrideDidNotApply { .. }]));
+}
+
+/// What of a plan with one thing changed does not conform: the properties, and what is said of them.
+fn failures_with(change: impl Fn(&mut MacosPlan)) -> Vec<String> {
+    let mut plan = plan();
+    change(&mut plan);
+    macos_conformance(&plan, &HERBARIUM_APP).iter().map(ToString::to_string).collect()
+}
+
+fn assert_fails(property: &str, says: &str, change: impl Fn(&mut MacosPlan)) {
+    let failures = failures_with(change);
+    assert!(failures.len() == 1 && failures[0].starts_with(&format!("{property}: ")) && failures[0].contains(says), "{property}, “{says}”: {failures:#?}");
+}
+
+fn settings(plan: &mut MacosPlan) -> &mut MacosSettingsPlan {
+    plan.settings.as_mut().expect("the toy has an action that shows its settings")
+}
+
+/// 0045 section 7; 0002 D6.2.
+#[test]
+fn settings_are_panes_of_a_window() {
+    let plan = plan();
+    let settings = plan.settings.as_ref().expect("the toy has an action that shows its settings");
+    assert_eq!((settings.taken, said(&settings.title_of_one_pane).as_str()), (MacosSettingsTaken::AtOnce, "Herbarium Settings"));
+    let [pane] = &settings.panes[..] else { panic!("{:?}", settings.panes) };
+    assert_eq!((said(&pane.title).as_str(), pane.symbol.0.as_ref()), ("Exporting", "tray.and.arrow.up"));
+    let rows: Vec<Vec<_>> = pane.groups.iter().map(|group| group.rows.iter().map(|row| (row.setting, said(&row.label), &row.control)).collect()).collect();
+    let [scans, others] = &rows[..] else { panic!("{rows:?}") };
+    assert_eq!(scans[..], [
+        (SETTING_RESOLUTION.id(), "Resolution".to_owned(), &MacosSettingControl::Stepper),
+        (SETTING_WITH_NOTES.id(), "Include field notes".to_owned(), &MacosSettingControl::Checkbox),
+    ]);
+    assert!(matches!(others[0], (SETTING_CONTENT, _, MacosSettingControl::RadioButtons { choices }) if choices.len() == 2), "{others:?}");
+    assert!(matches!(others[1], (SETTING_FOLDER, _, MacosSettingControl::Folder { choose, .. }) if said(choose) == "Choose…"), "{others:?}");
+    assert!(matches!(others[2], (SETTING_CAPTION, _, MacosSettingControl::TextField)));
+    assert!(rows.iter().flatten().all(|(setting, _, _)| *setting != SETTING_TRUSTED_SOURCES), "one that no page shows is in none");
+
+    // A window that nothing shows is none.
+    let actions: Vec<_> = HERBARIUM_APP.actions.iter().filter(|action| action.effect != ActionEffect::Presents(Presentable::Settings)).copied().collect();
+    let without = AppDefinition { actions: actions.leak(), ..HERBARIUM_APP };
+    assert_eq!(resolve_macos(&without, &MacosIdiomRules::STANDARD, &[]).plan.settings, None);
+
+    // More than so many choices are a menu, and a type without a control is told of.
+    let mut rules = MacosIdiomRules::STANDARD;
+    rules.settings.radio_buttons_up_to = 1;
+    let of_choice = resolve_macos(&HERBARIUM_APP, &rules, &[]).plan.settings.unwrap().panes[0].groups[1].rows[0].control.clone();
+    assert!(matches!(of_choice, MacosSettingControl::PopUpButton { .. }));
+    rules.setting_rows.to_mut().retain(|row| row.kind != diogenes_idiom_macos::rules::MacosSettingKind::Flag);
+    let resolution = resolve_macos(&HERBARIUM_APP, &rules, &[]);
+    assert!(matches!(resolution.diagnostics[..], [IdiomDiagnostic::Unanswered { .. }]), "{:?}", resolution.diagnostics);
+}
+
+#[test]
+fn a_window_that_leaves_out_a_setting_does_not_conform() {
+    fn rows(plan: &mut MacosPlan, group: usize) -> &mut Vec<MacosSettingRowPlan> {
+        settings(plan).panes.to_mut()[0].groups.to_mut()[group].rows.to_mut()
+    }
+    assert_eq!(failures_with(|_| ()), [""; 0]);
+    assert_fails("MACOS", "has no window for them", |plan| plan.settings = None);
+    assert_fails("MACOS", "no action shows it", |plan| plan.actions.to_mut().iter_mut().filter(|action| action.effect == MacosActionEffect::ShowSettingsWindow).for_each(|action| action.effect = MacosActionEffect::StoreOnly));
+    assert_fails("MACOS", "`export-with-notes` is on a page and has 0 rows", |plan| drop(rows(plan, 0).remove(1)));
+    assert_fails("MACOS", "`export-with-notes` is on a page and has 2 rows", |plan| {
+        let again = rows(plan, 0)[1].clone();
+        rows(plan, 1).push(again);
+    });
+    assert_fails("MACOS", "cannot be set to all that it can be", |plan| rows(plan, 0)[1].control = MacosSettingControl::TextField);
+    assert_fails("MACOS", "cannot be set to all that it can be", |plan| {
+        let MacosSettingControl::RadioButtons { choices } = &mut rows(plan, 1)[0].control else { panic!("a choice of two is radio buttons") };
+        choices.to_mut().truncate(1);
+    });
+    assert_fails("MACOS", "`trusted-sources`, which is on no page", |plan| {
+        let of_none = MacosSettingRowPlan { setting: SETTING_TRUSTED_SOURCES, ..rows(plan, 1)[2].clone() };
+        rows(plan, 1).push(of_none);
+    });
+    assert_fails("MACOS", "say nothing", |plan| settings(plan).panes.to_mut()[0].title = PlanLabel::platform(""));
+}
+
+/// 0047 item 9.
+#[test]
+fn a_filter_ignores_case_and_says_so_if_it_finds_nothing() {
+    let plan = plan();
+    let MacosPartRealisation::ToolbarSearchField { ignoring_case, nothing_found } = &part(&plan, PART_FILTER).realised_as else { panic!("{:?}", part(&plan, PART_FILTER)) };
+    assert!(ignoring_case);
+    assert_eq!(said(&nothing_found.heading), "No Results");
+
+    let mut rules = MacosIdiomRules::STANDARD;
+    rules.filter.ignoring_case = false;
+    let exact = resolve_macos(&HERBARIUM_APP, &rules, &[]).plan;
+    assert!(matches!(part(&exact, PART_FILTER).realised_as, MacosPartRealisation::ToolbarSearchField { ignoring_case: false, .. }), "it is the rule that says it");
+}
+
+/// 0025 item 4.4: AppKit's own command, in the menu bar and at the end of the toolbar.
+#[test]
+fn an_inspector_can_be_shown_and_hidden() {
+    let plan = plan();
+    assert!(matches!(&part(&plan, PART_DETAILS).realised_as, MacosPartRealisation::Inspector { shown_at_first: false, several_selected } if said(several_selected) == "{count} Items"));
+    assert!(menu(&plan, "View").contains("Show Inspector"), "{}", menu(&plan, "View"));
+    assert_eq!(toolbar(&plan).default_items.last(), Some(&MacosToolbarItemIdentifier::ToggleInspector));
+
+    let is_it = |item: &MacosMenuItemPlan| matches!(&item.item, MacosMenuItem::Catalog(catalog) if catalog.item == MacosCatalogItem::ToggleInspector);
+    assert_fails("MACOS", "no menu shows and hides it", |plan| plan.menu_bar.menus.to_mut().iter_mut().for_each(|menu| menu.items.to_mut().retain(|item| !is_it(item))));
+    let failures = failures_with(|plan| plan.windows.to_mut()[0].parts.to_mut().retain(|part| part.part != PART_DETAILS));
+    assert!(failures.iter().any(|failure| failure.contains("no window has one")) && failures.iter().any(|failure| failure.contains("which that window does not have")), "{failures:#?}");
+
+    // Without facts beside the list there is neither.
+    let scenes = HERBARIUM_APP.scenes.iter().map(|scene| match *scene {
+        SceneDeclaration::Browser(browser) => SceneDeclaration::Browser(BrowserSceneDeclaration { detail: None, ..browser }),
+        sheet => sheet,
+    });
+    let without = AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..HERBARIUM_APP };
+    let plan = resolve_macos(&without, &MacosIdiomRules::STANDARD, &[]).plan;
+    assert!(!format!("{plan:?}").contains("ToggleInspector"));
+}
+
+/// Several of them can be open, and what one does to bring one up is no name for it.
+#[test]
+fn the_info_window_says_what_it_is_about() {
+    let plan = plan();
+    let window = plan.windows.iter().find(|window| window.scene == SCENE_PROPERTIES).unwrap();
+    assert!(matches!(&window.kind, MacosWindowKind::Auxiliary { title } if said(title) == "{document} Info"), "{:?}", window.kind);
+}
+
+/// 0047 item 3: the setting is in force, and only could not be saved.
+#[test]
+fn a_setting_that_was_not_saved_is_not_called_not_done() {
+    assert_eq!(said(&plan().refusals.settings_not_saved), "Settings Not Saved");
+    assert_fails("C16", "could not be saved", |plan| plan.refusals.settings_not_saved = plan.refusals.other.clone());
+    assert_fails("C16", "tells and does not ask", |plan| plan.refusals.settings_not_saved = PlanLabel::platform("Save Settings?"));
+}
+
+/// 0033 sections 4 and 5.
+#[test]
+fn an_end_that_does_not_say_how_many_does_not_conform() {
+    fn ended(plan: &mut MacosPlan) -> &mut MacosJobEndingWords {
+        &mut plan.job_presentation.ended
+    }
+    // Each class, with one in place of several and the other way round.
+    assert_fails("MACOS", "were left out", |plan| ended(plan).left_out_many = ended(plan).left_out_one.clone());
+    assert_fails("MACOS", "were left incomplete", |plan| ended(plan).left_incomplete_many = ended(plan).left_incomplete_one.clone());
+    assert_fails("MACOS", "have another name", |plan| ended(plan).called_otherwise_one = ended(plan).called_otherwise_many.clone());
+    assert_fails("MACOS", "were kept as chosen", |plan| ended(plan).kept_as_chosen_one = ended(plan).kept_as_chosen_many.clone());
+    let report = |plan: &mut MacosPlan, change: &dyn Fn(&mut MacosJobReportPlan)| change(&mut plan.job_presentation.report);
+    assert_fails("MACOS", "not named in the report", |plan| report(plan, &|report| report.not_named_many = report.not_named_one.clone()));
+    assert_fails("MACOS", "has no {name}", |plan| report(plan, &|report| report.now_called = report.not_named_one.clone()));
+    assert_fails("MACOS", "has no {archive}", |plan| report(plan, &|report| report.heading = PlanLabel::platform("Details")));
+    assert_fails("MACOS", "say nothing", |plan| plan.job_presentation.row.close = PlanLabel::platform(""));
+}
+
+/// "Extracting 1 items" is what this is for.
+#[test]
+fn a_question_whether_to_go_ahead_with_one_thing_has_words_for_it() {
+    let asks = |plan: &mut MacosPlan, change: &dyn Fn(&mut MacosGoAheadPlan)| change(&mut plan.job_questions.go_ahead);
+    assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.informative_text_of_one = asks.alert.informative_text.clone().unwrap()));
+    assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.so_far.informative_text_of_one = None));
+    assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.lacks_files.informative_text_of_one = Some(asks.lacks_files.informative_text.clone())));
+}
+
+/// 0039 item 6.
+#[test]
+fn a_question_without_a_window_takes_nobodys_keyboard() {
+    let own = plan().job_questions.without_window;
+    assert_eq!((own.width, own.arrives, own.succession_ms), (400, MacosOwnWindowArrival::InFrontWithoutTheKeyboard, 1000));
+    assert_fails("C12", "comes WithTheKeyboard", |plan| plan.job_questions.without_window.arrives = MacosOwnWindowArrival::WithTheKeyboard);
+    assert_fails("C12", "0 wide", |plan| plan.job_questions.without_window.width = 0);
+    assert_fails("C12", "does not say of which archive", |plan| plan.job_presentation.one = PlanLabel::platform("{activity}"));
+    assert_fails("C16", "comes InFrontWithoutTheKeyboard", |plan| plan.refusals.without_window.arrives = MacosOwnWindowArrival::InFrontWithoutTheKeyboard);
 }

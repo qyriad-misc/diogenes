@@ -10,13 +10,13 @@ use std::borrow::Cow;
 
 use diogenes_plan::macos::{
     MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosGoAheadPlan, MacosGoAheadWords, MacosFormControl,
-    MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
-    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosSymbolName, MacosToolbarStyle,
+    MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan,
+    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosNothingFoundPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
-use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
+use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
 use crate::rules::*;
 
@@ -152,6 +152,14 @@ impl MacosIdiomRules {
             "The search field is at the trailing end of the toolbar.",
             "https://developer.apple.com/design/human-interface-guidelines/search-fields",
         ),
+        // "The trailing edge contains important items that need to remain available, buttons that open nearby
+        // inspectors, an optional search field". That it is the last, above what it opens, is our own choice.
+        toolbar_inspector: MacosRule::new(
+            "macos.toolbar.shows-the-inspector",
+            "Where a window has an inspector, AppKit's own button for it ends the toolbar.",
+            "https://developer.apple.com/design/human-interface-guidelines/toolbars; the button: \
+             https://developer.apple.com/documentation/appkit/nstoolbaritem/identifier/toggleinspector",
+        ),
         toolbar_shape: MacosToolbarRule {
             style: MacosToolbarStyle::Unified,
             user_can_customize: true,
@@ -203,6 +211,13 @@ impl MacosIdiomRules {
                 "no source found; follows Finder's Get Info, a small window about something and not a dialog on it. The size is our own choice",
             ),
         },
+        // Finder's is "letters.zip Info", as remembered. "Get Info" is what one does, and several of these windows can be open at once.
+        info_window_title: ("{document} Info", MacosRule::new(
+            "macos.window.info-says-of-what",
+            "The window that Get Info brings up is called after the document it is about.",
+            "no source found; Apple calls such a window an Info window, \"which always maintains the same contents, even when the selected item \
+             changes\" (https://developer.apple.com/design/human-interface-guidelines/panels), and does not say how it is titled",
+        )),
         housing: Cow::Borrowed(&[
             MacosHousingRule {
                 sharing: DocumentWindowSharing::MayShare,
@@ -249,18 +264,40 @@ impl MacosIdiomRules {
             "Where in the folders one is needs no display: the outline shows it.",
             LISTS,
         ),
-        filter: MacosRule::new(
-            "macos.part.filter",
-            "A list is narrowed with the search field of the toolbar.",
-            "https://developer.apple.com/documentation/appkit/nssearchtoolbaritem",
-        ),
+        filter: MacosFilterRule {
+            ignoring_case: true,
+            // Accents do not count there either, which our filter has no word for: 0047 item 9 is about case alone.
+            case: MacosRule::new(
+                "macos.filter.ignores-case",
+                "What is typed is found whether or not it has the same capitals.",
+                "https://developer.apple.com/documentation/swift/stringprotocol/localizedstandardcontains(_:) (\"similar to how searches are done generally in \
+                 the system. The search is locale-aware, case and diacritic insensitive\"), as read on 2026-12-27",
+            ),
+            nothing_found: MacosNodeRule { rule: NOTHING_FOUND, node: MacosNothingFoundPlan {
+                symbol: MacosSymbolName(Cow::Borrowed("magnifyingglass")),
+                heading: PlanLabel::platform("No Results"),
+                explanation: tells("Check the spelling or try a new search."),
+                because: NOTHING_FOUND.because(),
+            } },
+            rule: MacosRule::new(
+                "macos.part.filter",
+                "A list is narrowed with the search field of the toolbar.",
+                "https://developer.apple.com/documentation/appkit/nssearchtoolbaritem",
+            ),
+        },
         // "If you have more information to display, consider using an inspector", of
         // facts about a window's contents.
-        detail_in_browser: MacosRule::new(
-            "macos.part.detail-in-an-inspector",
-            "Facts about the selection are in an inspector at the trailing side of the window.",
-            "https://developer.apple.com/design/human-interface-guidelines/windows#macOS",
-        ),
+        detail_in_browser: MacosInspectorRule {
+            // The guidelines say nothing of it. What the window is for is the list, and there is a button and a key for the facts.
+            shown_at_first: false,
+            // Finder's preview pane says "3 items" there, as remembered.
+            several_selected: "{count} Items",
+            rule: MacosRule::new(
+                "macos.part.detail-in-an-inspector",
+                "Facts about the selection are in an inspector at the trailing side of the window.",
+                "https://developer.apple.com/design/human-interface-guidelines/windows#macOS",
+            ),
+        },
         detail_in_fact_sheet: MacosRule::new(
             "macos.part.detail-in-fact-sheet",
             "Facts in a window of their own are a column of names and one of values.",
@@ -278,6 +315,31 @@ impl MacosIdiomRules {
             "A page that says no document is open is never seen, because without a document there is no window.",
             "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
         ),
+        // An open that fails hands its error to AppKit, which shows an alert. Ours is known only once the window is there.
+        unreadable: MacosUnreadableRule {
+            close: "OK",
+            sheet_prevents_termination: false,
+            rule: MacosRule::new(
+                "macos.part.unreadable",
+                "A document that cannot be read is told of in an alert, and closing that closes its window; what was read of one stays, under a line that says so.",
+                "docs/decisions/0020-realiser-gaps-gnome.md item 1; https://developer.apple.com/design/human-interface-guidelines/alerts",
+            ),
+        },
+        way_past: MacosRule::new(
+            "macos.part.way-past-is-the-second-button",
+            "What someone who knows better can do about it is the second button of that alert, and no key presses it.",
+            "docs/decisions/0024-contradictory-archives.md item 3",
+        ),
+        in_doubt: MacosRule::new(
+            "macos.part.in-doubt",
+            "That other apps may show something else is a line under the title bar for as long as the document is open.",
+            "docs/decisions/0024-contradictory-archives.md item 3",
+        ),
+        row_in_doubt: MacosNodeRule { rule: ROW_IN_DOUBT, node: MacosRowInDoubtPlan {
+            symbol: MacosSymbolName(Cow::Borrowed("exclamationmark.triangle.fill")),
+            description: tells("This archive says two different things about this item."),
+            because: ROW_IN_DOUBT.because(),
+        } },
         notice: MacosRule::new(
             "macos.part.notice",
             "A lasting condition is a line under the title bar.",
@@ -324,6 +386,12 @@ impl MacosIdiomRules {
                 completed: PlanLabel::platform("{activity} “{archive}” Has Finished"),
                 left_out_one: tells("One item was left out."),
                 left_out_many: tells("{count} items were left out."),
+                left_incomplete_one: tells("One unfinished file could not be removed."),
+                left_incomplete_many: tells("{count} unfinished files could not be removed."),
+                called_otherwise_one: tells("One item has another name here."),
+                called_otherwise_many: tells("{count} items have another name here."),
+                kept_as_chosen_one: tells("One item that was there already was kept, as you chose."),
+                kept_as_chosen_many: tells("{count} items that were there already were kept, as you chose."),
                 cancelled: PlanLabel::platform("{activity} “{archive}” Was Cancelled"),
                 failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
             },
@@ -342,7 +410,30 @@ impl MacosIdiomRules {
                 cancel_symbol: MacosSymbolName(Cow::Borrowed("xmark.circle.fill")),
                 cancel: PlanLabel::platform("Cancel"),
                 answer: PlanLabel::platform("Answer").with_ellipsis(),
+                // With an ellipsis, as 0033 section 5 has it: something comes up.
+                details: PlanLabel::platform("Details").with_ellipsis(),
+                close_symbol: MacosSymbolName(Cow::Borrowed("xmark")),
+                close: PlanLabel::platform("Close"),
                 because: JOB_ROW.because(),
+            } },
+            report: MacosNodeRule { rule: JOB_REPORT, node: MacosJobReportPlan {
+                heading: PlanLabel::platform("Not everything in “{archive}” is as you asked."),
+                // It fits on the smallest window of ours that can have the row, which is wider than high.
+                width: 480,
+                height: 360,
+                now_called: tells("It is now “{name}”."),
+                not_named_one: tells("One more is not named here."),
+                not_named_many: tells("{count} more are not named here."),
+                close: PlanLabel::platform("Close"),
+                because: JOB_REPORT.because(),
+            } },
+            leftover: MacosNodeRule { rule: LEFTOVER, node: MacosLeftoverRowPlan {
+                heading: PlanLabel::platform("Unfinished Files Left Behind"),
+                will_try_again: tells("The app will try again when it next starts."),
+                given_up: tells("If these folders come back, remove what is in them yourself."),
+                // The words of Safari's list of downloads and of Finder's own searches, as remembered.
+                show_in_finder: PlanLabel::platform("Show in Finder"),
+                because: LEFTOVER.because(),
             } },
             progress_window: MacosNodeRule { rule: PROGRESS_WINDOW, node: MacosProgressWindowPlan {
                 title: PlanLabel::platform("Activity"),
@@ -423,20 +514,31 @@ impl MacosIdiomRules {
                     ]),
                     presented: MacosPresentation::Sheet,
                 },
+                informative_text_of_one: tells("Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 left: MacosJobQuestionLeft::PressesItsButton,
                 so_far: MacosGoAheadWords {
                     message_text: PlanLabel::platform("Make more than {folders} folders?"),
                     informative_text: tells("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
+                    informative_text_of_one: Some(tells("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
                 },
                 lacks_bytes: MacosGoAheadWords {
                     message_text: PlanLabel::platform("Extract without enough space?"),
                     informative_text: tells("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
+                    informative_text_of_one: None,
                 },
                 lacks_files: MacosGoAheadWords {
                     message_text: PlanLabel::platform("Extract without enough space?"),
                     informative_text: tells("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                    informative_text_of_one: Some(tells("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")),
                 },
                 because: GO_AHEAD.because(),
+            } },
+            // Nobody has just asked for it: the job did.
+            without_window: MacosNodeRule { rule: QUESTION_WITHOUT_WINDOW, node: MacosOwnWindowPlan {
+                width: 400,
+                arrives: MacosOwnWindowArrival::InFrontWithoutTheKeyboard,
+                succession_ms: 1000,
+                because: QUESTION_WITHOUT_WINDOW.because(),
             } },
         },
         quit_with_jobs: MacosNodeRule { rule: QUIT_WITH_JOBS, node: MacosQuitQuestionPlan {
@@ -462,6 +564,7 @@ impl MacosIdiomRules {
         refusals: MacosNodeRule { rule: REFUSAL, node: MacosRefusalsPlan {
             one: PlanLabel::platform("{activity} “{archive}” Has Failed"),
             same_operation: PlanLabel::platform("{activity} Has Failed"),
+            settings_not_saved: PlanLabel::platform("Settings Not Saved"),
             other: PlanLabel::platform("This Was Not Done"),
             line: PlanLabel::platform("“{archive}”: {message}"),
             lines: 3,
@@ -473,6 +576,27 @@ impl MacosIdiomRules {
             without_window: MacosOwnWindowPlan { width: 400, arrives: MacosOwnWindowArrival::WithTheKeyboard, succession_ms: 0, because: REFUSAL_WITHOUT_WINDOW.because() },
             because: REFUSAL.because(),
         } },
+        settings: MacosSettingsRule {
+            taken: MacosSettingsTaken::AtOnce,
+            title_of_one_pane: MacosWords::AfterAppName("Settings"),
+            // Our own number, as wide as a label and a choice beside it need.
+            width: 520,
+            // "If you need to present more than about five options, consider using a component like a pop-up button instead" (`toggles`).
+            radio_buttons_up_to: 5,
+            // Apple's own words, by a person who asked what they mean: https://discussions.apple.com/thread/255172535.
+            locked: tells("This setting has been configured by a profile."),
+            no_storage: tells("Settings can’t be changed now, because they can’t be saved."),
+            // Finder's are written so in Apple's guide: "Keep folders on top", "In windows when sorting by name" (`mchlp1745`).
+            casing: PlanCasing::Sentence,
+            folder: ("Choose", "None"),
+            rule: MacosRule::new(
+                "macos.settings.window-of-panes",
+                "Settings are in a window of their own, with a pane for each kind that a toolbar leads to, and each holds as soon as it is changed.",
+                "https://developer.apple.com/design/human-interface-guidelines/settings#macOS; that it holds at once is docs/decisions/0045-how-settings-live.md section 5",
+            ),
+        },
+        setting_rows: Cow::Borrowed(SETTING_ROWS),
+        setting_roles: Cow::Borrowed(SETTING_ROLES),
         setting_default_as_declared: MacosRule::new(
             "macos.setting.default-as-declared",
             "A setting is what the app says it is until somebody sets it, if it stands for no habit of the platform's.",
@@ -638,6 +762,22 @@ const fn place_of_asked(asked: MacosAskedValue) -> usize {
     }
 }
 
+const fn place_of_setting(role: StandardSettingRole) -> usize {
+    match role {
+        StandardSettingRole::FoldersBeforeFiles => 0,
+    }
+}
+
+const fn place_of_setting_kind(kind: MacosSettingKind) -> usize {
+    match kind {
+        MacosSettingKind::Flag => 0,
+        MacosSettingKind::Choice => 1,
+        MacosSettingKind::Number => 2,
+        MacosSettingKind::Directory => 3,
+        MacosSettingKind::Text => 4,
+    }
+}
+
 /// In the order of the menu bar.
 const fn place_of_menu(menu: MacosStandardMenu) -> usize {
     match menu {
@@ -677,6 +817,8 @@ rows_are_in_place! {
     GATHERING, asked at place_of_asked, 10 rows;
     TOOLBAR, prominence at place_of_prominence, 3 rows;
     CONSEQUENCES, reversal at place_of_reversal, 2 rows;
+    SETTING_ROLES, role at place_of_setting, 1 rows;
+    SETTING_ROWS, kind at place_of_setting_kind, 5 rows;
 }
 
 // ---- keys -----------------------------------------------------------------------------
@@ -721,7 +863,6 @@ const TAKEN: &[MacosTakenShortcut] = &[
     taken!(option_command('f'), "Jump to the search field"),
     taken!(command('g'), "Find Next"),
     taken!(shift_command('g'), "Find Previous"),
-    taken!(option_command('i'), "Show Inspector"),
     taken!(command('j'), "Jump to Selection"),
     taken!(option_command('m'), "Minimize All"),
     taken!(command('p'), "Print"),
@@ -990,6 +1131,7 @@ const MENU_RULES: &[MacosMenuRule] = &[
         title: MacosWords::Words("View"),
         sections: Cow::Borrowed(&[
             &[MacosMenuEntry::Groups],
+            &[MacosMenuEntry::Supplied(MacosCatalogItem::ToggleInspector)],
             &[MacosMenuEntry::Supplied(MacosCatalogItem::ToggleToolbar), MacosMenuEntry::Supplied(MacosCatalogItem::CustomizeToolbar)],
             &[MacosMenuEntry::Supplied(MacosCatalogItem::ToggleFullScreen)],
         ]),
@@ -1167,6 +1309,15 @@ const CATALOG: &[MacosCatalogRule] = &[
             "macos.catalog.emoji-and-symbols",
             "AppKit adds Emoji & Symbols to the Edit menu.",
             EDIT_MENU,
+        ))
+    },
+    // "Show Inspector" and ⌥⌘I are in Apple's table of shortcuts. The table of the View menu has the sidebar's item, whose place this takes.
+    MacosCatalogRule {
+        supplied: MacosCatalogOccasion::WhereThereIsAnInspector,
+        ..supplied(MacosCatalogItem::ToggleInspector, "Show Inspector", Some(option_command('i')), MacosRule::new(
+            "macos.catalog.show-inspector",
+            "Where there is an inspector, the View menu can show and hide it, with ⌥⌘I.",
+            KEYBOARDS,
         ))
     },
     MacosCatalogRule {
@@ -1423,9 +1574,35 @@ const LEFT_BY_ESCAPE: &str = "https://developer.apple.com/design/human-interface
      docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Finder does was not found";
 const JOB_ROW: MacosRule = MacosRule::new(
     "macos.job.row",
-    "A running job has a row with its name, a bar, how much is done, a round button that cancels it, and one that brings back what it asked.",
+    "A running job has a row with its name, a bar, how much is done and a round button that cancels it, and one that has ended says how until it is closed.",
     "https://developer.apple.com/design/human-interface-guidelines/progress-indicators; what brings a question back is \
-     docs/decisions/0028-answers-to-a-jobs-question.md item 3",
+     docs/decisions/0028-answers-to-a-jobs-question.md item 3, and what closes it docs/decisions/0033-finished-with-remarks.md section 5",
+);
+/// "Present a sheet in a reasonable default size … it's a good idea to support resizing"; "the Cancel (or Close) button dismisses a sheet
+/// without saving any changes". "Consider letting people select and copy" what is useful (`labels`).
+const JOB_REPORT: MacosRule = MacosRule::new(
+    "macos.job.report-in-a-sheet",
+    "Which things a job did not do as asked is a list in a sheet on the window with its row, grouped by what became of them, and says of each why.",
+    "docs/decisions/0033-finished-with-remarks.md section 5; https://developer.apple.com/design/human-interface-guidelines/sheets#macOS",
+);
+const LEFTOVER: MacosRule = MacosRule::new(
+    "macos.job.leftovers-among-the-jobs",
+    "Files that an earlier run could not remove are told of in a row among the jobs, and never in an alert.",
+    "docs/decisions/0033-finished-with-remarks.md section 6",
+);
+/// Apple's view for it is SwiftUI's, and only an article has its words: "No results for “Zz”", "Check the spelling or try a new search"
+/// (<https://useyourloaf.com/blog/content-unavailable-views/>). What was typed is in the field, so the heading does not repeat it.
+const NOTHING_FOUND: MacosRule = MacosRule::new(
+    "macos.filter.page-if-nothing-found",
+    "A search that finds nothing has a page in place of the list that says so, and not that there is nothing.",
+    "https://developer.apple.com/documentation/swiftui/contentunavailableview/search; its words are from an account of it, \
+     https://useyourloaf.com/blog/content-unavailable-views/",
+);
+/// "Avoid relying solely on color to … communicate essential information" (`color`).
+const ROW_IN_DOUBT: MacosRule = MacosRule::new(
+    "macos.collection.emblem-if-in-doubt",
+    "An item about which the archive says two things has an emblem on its icon that says so in words as well.",
+    "docs/decisions/0024-contradictory-archives.md item 3; https://developer.apple.com/design/human-interface-guidelines/color",
 );
 const PROGRESS_WINDOW: MacosRule = MacosRule::new(
     "macos.job.window-without-close-button",
@@ -1485,6 +1662,46 @@ const REFUSAL_WITHOUT_WINDOW: MacosRule = MacosRule::new(
     "What was not done, asked for from outside the app's windows, is said in a window of its own, which has the keyboard and blocks nothing.",
     "docs/decisions/0039-a-question-without-a-window-on-macos.md items 1 and 6",
 );
+
+const QUESTION_WITHOUT_WINDOW: MacosRule = MacosRule::new(
+    "macos.job.question-is-a-window",
+    "What a job asks whose document has no window is asked in a window of its own, which comes to the front without the keyboard and blocks nothing.",
+    "docs/decisions/0039-a-question-without-a-window-on-macos.md items 1, 3 and 6",
+);
+
+// ---- settings --------------------------------------------------------------------------
+
+/// "To present a single setting that can be on or off, prefer a checkbox"; "prefer a set of radio buttons to present mutually exclusive
+/// options"; a switch is for "settings that you want to emphasize".
+const SETTING_ROWS: &[MacosSettingRowRule] = &[
+    setting_row(MacosSettingKind::Flag, MacosSettingRow::Checkbox),
+    setting_row(MacosSettingKind::Choice, MacosSettingRow::OneOfSeveral),
+    setting_row(MacosSettingKind::Number, MacosSettingRow::Stepper),
+    setting_row(MacosSettingKind::Directory, MacosSettingRow::Folder),
+    setting_row(MacosSettingKind::Text, MacosSettingRow::TextField),
+];
+
+const fn setting_row(kind: MacosSettingKind, row: MacosSettingRow) -> MacosSettingRowRule {
+    MacosSettingRowRule { kind, row, rule: MacosRule::new(
+        "macos.settings.control-by-type",
+        "A yes or no is a checkbox, one of up to five is chosen by radio buttons and one of more from a menu, and a number, a text or a folder has AppKit's control for it.",
+        "https://developer.apple.com/design/human-interface-guidelines/toggles#macOS",
+    ) }
+}
+
+/// Nobody of Apple's says what the default is. That it is off is by two accounts: the second of those cited read the key `_FXSortFoldersFirst` on
+/// Big Sur to Sonoma. Apple's page is that of macOS 27, as read on 2026-12-27.
+const SETTING_ROLES: &[MacosSettingRoleRule] = &[MacosSettingRoleRule {
+    role: StandardSettingRole::FoldersBeforeFiles,
+    default: Some(ParamConstant::Flag(false)),
+    rule: MacosRule::new(
+        "macos.setting.folders-before-files",
+        "Folders stand among the files, unless somebody has asked to keep them on top.",
+        "https://support.apple.com/guide/mac-help/mchlp1745/mac has the option (\"Keep folders on top\", since macOS 10.12), and Apple does not say what the \
+         default is; that it is off is by users' accounts: https://osxdaily.com/2018/02/26/keep-folders-on-top-sorting-name-mac-finder/ and \
+         https://macos-defaults.com/finder/_fxsortfoldersfirst.html",
+    ),
+}];
 
 const fn tells(text: &'static str) -> PlanMessage {
     PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed(text) }, shows_final_full_stop: true }

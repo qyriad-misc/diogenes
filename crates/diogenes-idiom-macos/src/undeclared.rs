@@ -2,7 +2,7 @@
 
 use diogenes_plan::macos::{
     MacosAlertPlan, MacosBeforeConsequence, MacosGatheringPanel, MacosJobEndingWords, MacosJobPresentationPlan, MacosJobQuestionsPlan, MacosMenuItem, MacosMenuPlan,
-    MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosWindowKind,
+    MacosLeftoverRowPlan, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosSettingsPlan, MacosWindowKind,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -46,9 +46,14 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                     messages.extend(&page.explanation);
                 }
                 MacosPartRealisation::Notice(notice) => messages.push(&notice.message),
-                MacosPartRealisation::ToolbarSearchField
-                | MacosPartRealisation::PathBar
-                | MacosPartRealisation::Inspector
+                MacosPartRealisation::Unreadable(alert) => labels.extend([&alert.heading, &alert.close, &alert.incomplete]),
+                MacosPartRealisation::InDoubt(line) => messages.extend([&line.described_in_more_than_one_way, &line.opened_though_damaged]),
+                MacosPartRealisation::ToolbarSearchField { ignoring_case: _, nothing_found } => {
+                    labels.push(&nothing_found.heading);
+                    messages.push(&nothing_found.explanation);
+                }
+                MacosPartRealisation::Inspector { shown_at_first: _, several_selected } => labels.push(several_selected),
+                MacosPartRealisation::PathBar
                 | MacosPartRealisation::FactGrid
                 | MacosPartRealisation::HandWritten
                 | MacosPartRealisation::NotRealisedHere => {}
@@ -82,26 +87,65 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     }
 
     // Without `..`, so that a new label cannot be left out.
-    let MacosJobPresentationPlan { one, waiting, ended, row, progress_window, notification: _, because: _ } = &plan.job_presentation;
-    let MacosJobEndingWords { completed, left_out_one, left_out_many, cancelled, failed } = ended;
-    labels.extend([one, waiting, completed, cancelled, failed, &progress_window.title]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
-    messages.extend([left_out_one, left_out_many]);
+    let MacosJobPresentationPlan { one, waiting, ended, row, report, leftover, progress_window, notification: _, because: _ } = &plan.job_presentation;
+    labels.extend([one, waiting, &ended.completed, &ended.cancelled, &ended.failed, &progress_window.title]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer, &row.details, &row.close]);
+    let MacosLeftoverRowPlan { heading, will_try_again, given_up, show_in_finder, because: _ } = leftover;
+    labels.extend([&report.heading, &report.close, heading, show_in_finder]);
+    messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, will_try_again, given_up]);
+    messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]));
 
-    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
+    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = &plan.job_questions;
     labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
     labels.extend([&password.field, &entry_failed.for_all, &plan.quit_with_jobs.of_several]);
-    messages.push(&password.after_a_wrong_one);
+    messages.extend([&password.after_a_wrong_one, &go_ahead.informative_text_of_one]);
     for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
         labels.push(&words.message_text);
         messages.push(&words.informative_text);
+        messages.extend(&words.informative_text_of_one);
     }
 
-    let MacosRefusalsPlan { one, same_operation, other, line, lines: _, more, mistake, close, sheet_prevents_termination: _, without_window: _, because: _ } = &plan.refusals;
-    labels.extend([one, same_operation, other, line, close]);
-    messages.extend([more, mistake]);
+    let MacosRefusalsPlan { one, same_operation, settings_not_saved, other, line, lines: _, more, mistake, close, sheet_prevents_termination: _, without_window: _, because: _ } = &plan.refusals;
+    labels.extend([one, same_operation, settings_not_saved, other, line, close]);
+    messages.extend([more, mistake, &plan.row_in_doubt.description]);
+
+    if let Some(MacosSettingsPlan { taken: _, title_of_one_pane, width: _, panes, locked, no_storage, because: _ }) = &plan.settings {
+        labels.push(title_of_one_pane);
+        messages.extend([locked, no_storage]);
+        labels.extend(panes.iter().map(|pane| &pane.title));
+        for group in panes.iter().flat_map(|pane| pane.groups.iter()) {
+            labels.extend(&group.title);
+            for row in group.rows.iter() {
+                labels.push(&row.label);
+                messages.extend(&row.explanation);
+                match &row.control {
+                    MacosSettingControl::RadioButtons { choices } | MacosSettingControl::PopUpButton { choices } => {
+                        labels.extend(choices.iter().map(|choice| &choice.label));
+                    }
+                    MacosSettingControl::Folder { choose, none } => labels.extend([choose, none]),
+                    MacosSettingControl::Checkbox | MacosSettingControl::Stepper | MacosSettingControl::TextField => {}
+                }
+            }
+        }
+    }
 
     (labels, messages)
+}
+
+/// What is said of each class of what a job did not do as asked, for one and for several. Without `..`, so that a class that is
+/// added is among them.
+pub(crate) fn sentences_of(ended: &MacosJobEndingWords) -> [(&'static str, &PlanMessage, &PlanMessage); 4] {
+    let MacosJobEndingWords {
+        completed: _, cancelled: _, failed: _,
+        left_out_one, left_out_many, left_incomplete_one, left_incomplete_many,
+        called_otherwise_one, called_otherwise_many, kept_as_chosen_one, kept_as_chosen_many,
+    } = ended;
+    [
+        ("were left out", left_out_one, left_out_many),
+        ("were left incomplete", left_incomplete_one, left_incomplete_many),
+        ("have another name", called_otherwise_one, called_otherwise_many),
+        ("were kept as chosen", kept_as_chosen_one, kept_as_chosen_many),
+    ]
 }
 
 fn in_menu<'a>(menu: &'a MacosMenuPlan, labels: &mut Vec<&'a PlanLabel>) {
@@ -123,7 +167,7 @@ pub(crate) fn alerts_of(plan: &MacosPlan) -> Vec<(&'static str, &MacosAlertPlan)
         MacosBeforeConsequence::Ask(alert) => Some((consequence.action.0, alert)),
         MacosBeforeConsequence::ProceedWithoutAsking => None,
     });
-    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
+    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = &plan.job_questions;
     let of_jobs = [("a name that is taken", &name_taken.alert), ("a password", &password.alert), ("an entry that failed", &entry_failed.alert), ("going ahead", &go_ahead.alert)];
     questions.chain(consequences).chain(of_jobs).chain([("quitting", &plan.quit_with_jobs.alert)]).collect()
 }
