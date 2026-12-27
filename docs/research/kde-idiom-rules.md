@@ -504,3 +504,15 @@ Ark 26.12.0, **read and not run**. Its search keeps the folders on the way to a 
 **A selected folder is extracted whole, with what the search hides:** `Part::getSelectedIndexes` maps the selection to the model behind the filter, and `Part::addChildren` walks that model ([part.cpp](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L1188)). Extracting by the button, by the dialog and by dragging all go through it. Ours takes only what was found (0003, amendment 63).
 
 *To falsify:* in Ark, a ZIP with `docs/a.txt` and `docs/deep/b.txt`; Ctrl+F, "b.txt", select `docs`, Extract; look whether `a.txt` is there.
+
+## 2026-12-27: how wide a column is in Ark and Dolphin, and what Qt looks at for it (motion 57)
+
+Ark and Dolphin 26.12.0, Qt 6.12.1. **Read;** Ark was seen by the review at the end of M3 (`docs/milestones/m3/review/kde-deep-names-in-ark.png`).
+
+- **`ResizeToContents` does not look at every row**, against what `kde.column.width-by-value` and `m3-kde-looked-at.md` W2 say. `resizeContentsPrecision` is 1000 rows by default, beginning with those in view; 0 is the visible ones, −1 all ([qheaderview.cpp](https://github.com/qt/qtbase/blob/v6.12.1/src/widgets/itemviews/qheaderview.cpp#L1323), `QTreeView::sizeHintForColumn`).
+  The indentation is part of the hint (`QTreeViewPrivate::widthHintForIndex`). A section in this mode cannot be dragged.
+- **Dolphin** measures titles and texts in the font, for 200 ms at the most, and gives the first column what is left. If that is too little it shrinks the first column down to `iconSize * 2 + 200` pixels, whatever the depth, and scrolls beyond that (`preferredColumnWidths`, `applyAutomaticColumnWidths` in [kitemlistview.cpp](https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/kitemlistview.cpp#L2673)).
+  Widths that somebody has dragged are kept in pixels, for the folder.
+- **`QTreeView::scrollTo` brings the beginning of the column into view** if the cell is wider than the viewport, and not the text of a deep row.
+
+*To falsify:* `kde-deep-names` in Dolphin (the folder unpacked, folders opened in the details view, window 616 wide); in Ark an archive of 40 levels, and the arrow keys down to the last.
