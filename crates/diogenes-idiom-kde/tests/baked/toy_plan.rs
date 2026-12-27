@@ -365,12 +365,118 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
         &[
             diogenes_plan::kde::KdeCatalogActionPlan {
                 name: diogenes_plan::kde::KdeActionName(
+                    alloc::borrow::Cow::Borrowed("sort"),
+                ),
+                made_by: diogenes_plan::kde::KdeCatalogActionMaker::ActionMenu {
+                    label: diogenes_plan::PlanLabel {
+                        text: diogenes_plan::PlanLabelText::Platform {
+                            text: alloc::borrow::Cow::Borrowed("Sort By"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: Some(
+                        diogenes_plan::kde::KdeIconName(
+                            alloc::borrow::Cow::Borrowed("view-sort"),
+                        ),
+                    ),
+                    items: alloc::borrow::Cow::Borrowed(
+                        &[
+                            diogenes_plan::kde::KdeMenuItem::Action(
+                                diogenes_plan::kde::KdeActionName(
+                                    alloc::borrow::Cow::Borrowed("sort_by_name"),
+                                ),
+                            ),
+                            diogenes_plan::kde::KdeMenuItem::Separator,
+                            diogenes_plan::kde::KdeMenuItem::Action(
+                                diogenes_plan::kde::KdeActionName(
+                                    alloc::borrow::Cow::Borrowed("ascending"),
+                                ),
+                            ),
+                        ],
+                    ),
+                },
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/research/kde.md §1.1",
+                },
+            },
+            diogenes_plan::kde::KdeCatalogActionPlan {
+                name: diogenes_plan::kde::KdeActionName(
+                    alloc::borrow::Cow::Borrowed("sort_by_name"),
+                ),
+                made_by: diogenes_plan::kde::KdeCatalogActionMaker::Custom(diogenes_plan::kde::KdeCatalogCustomAction {
+                    label: diogenes_plan::PlanLabel {
+                        text: diogenes_plan::PlanLabelText::Phrase {
+                            key: diogenes_ui_model::PhraseKey("name"),
+                            casing: diogenes_plan::PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                }),
+                effect: diogenes_plan::kde::KdeActionEffect::SortBy(
+                    diogenes_ui_model::CollectionId("specimens"),
+                    diogenes_ui_model::ColumnId("name"),
+                ),
+                category: Some(diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/research/kde.md §1.1",
+                },
+            },
+            diogenes_plan::kde::KdeCatalogActionPlan {
+                name: diogenes_plan::kde::KdeActionName(
+                    alloc::borrow::Cow::Borrowed("ascending"),
+                ),
+                made_by: diogenes_plan::kde::KdeCatalogActionMaker::Custom(diogenes_plan::kde::KdeCatalogCustomAction {
+                    label: diogenes_plan::PlanLabel {
+                        text: diogenes_plan::PlanLabelText::Platform {
+                            text: alloc::borrow::Cow::Borrowed("Ascending"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                }),
+                effect: diogenes_plan::kde::KdeActionEffect::SortDirection(
+                    diogenes_ui_model::CollectionId("specimens"),
+                    diogenes_ui_model::SortDirection::Ascending,
+                ),
+                category: Some(diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/research/kde.md §1.1",
+                },
+            },
+            diogenes_plan::kde::KdeCatalogActionPlan {
+                name: diogenes_plan::kde::KdeActionName(
                     alloc::borrow::Cow::Borrowed("options_show_menubar"),
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::KStandardAction(
                     diogenes_plan::kde::KdeStandardAction::ShowMenubar,
                 ),
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -384,6 +490,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     diogenes_plan::kde::KdeStandardAction::HamburgerMenu,
                 ),
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -395,6 +502,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::SetupGuiKeys,
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -406,6 +514,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::SetupGuiToolBar,
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -417,6 +526,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::MainWindow,
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -428,6 +538,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -439,6 +550,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -450,6 +562,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -461,6 +574,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -472,6 +586,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -1087,6 +1202,22 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                             width: diogenes_plan::kde::KdeColumnWidth::Remaining,
                                             shows_icon: true,
                                             initially_visible: true,
+                                            sort_words: Some(diogenes_plan::kde::KdeSortWords {
+                                                ascending: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("A-Z"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("Z-A"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: diogenes_plan::Because::Rule {
                                                 rule: diogenes_plan::IdiomRuleId(
                                                     "kde.column.by-value-type",
@@ -1107,6 +1238,22 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                             width: diogenes_plan::kde::KdeColumnWidth::Pixels(100u32),
                                             shows_icon: false,
                                             initially_visible: true,
+                                            sort_words: Some(diogenes_plan::kde::KdeSortWords {
+                                                ascending: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("A-Z"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("Z-A"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: diogenes_plan::Because::Rule {
                                                 rule: diogenes_plan::IdiomRuleId(
                                                     "kde.column.by-value-type",
@@ -1127,6 +1274,22 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                             width: diogenes_plan::kde::KdeColumnWidth::Pixels(150u32),
                                             shows_icon: false,
                                             initially_visible: true,
+                                            sort_words: Some(diogenes_plan::kde::KdeSortWords {
+                                                ascending: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("A-Z"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("Z-A"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: diogenes_plan::Because::Rule {
                                                 rule: diogenes_plan::IdiomRuleId(
                                                     "kde.column.by-value-type",
@@ -1147,6 +1310,22 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                             width: diogenes_plan::kde::KdeColumnWidth::Pixels(120u32),
                                             shows_icon: false,
                                             initially_visible: false,
+                                            sort_words: Some(diogenes_plan::kde::KdeSortWords {
+                                                ascending: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("A-Z"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("Z-A"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: diogenes_plan::Because::Rule {
                                                 rule: diogenes_plan::IdiomRuleId(
                                                     "kde.column.by-value-type",
@@ -1245,6 +1424,26 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                         cites: "docs/research/kde.md §1.1",
                                     },
                                 },
+                                sort_offer: diogenes_plan::PlannedSortOffer::EverySortable,
+                                column_memory: Some(diogenes_plan::PlannedColumnMemory {
+                                    remembered_as: alloc::borrow::Cow::Borrowed(
+                                        "specimen-list-columns",
+                                    ),
+                                    widths: diogenes_plan::PlannedWidthMemory::Kept,
+                                    reset: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Reset Columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "kde.collection.columns-remembered",
+                                        ),
+                                        cites: "docs/research/kde.md §1.1",
+                                    },
+                                }),
                             }),
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("kde.part.collection"),

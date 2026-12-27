@@ -25,7 +25,7 @@ pub mod ids;
 mod vocabulary {
     pub use std::borrow::Cow;
 
-    pub use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanPlaceholderCondition, SettingDefaultPlan};
+    pub use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, SettingDefaultPlan};
     pub use diogenes_ui_model::*;
 
     pub use super::ids::*;

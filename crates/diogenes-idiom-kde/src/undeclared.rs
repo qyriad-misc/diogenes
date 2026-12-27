@@ -60,8 +60,10 @@ impl<'a> Said<'a> {
         }));
         self.labels.extend(plan.catalog_actions.iter().filter_map(|action| match &action.made_by {
             KdeCatalogActionMaker::Custom(custom) => Some(&custom.label),
+            KdeCatalogActionMaker::ActionMenu { label, .. } => Some(label),
             _ => None,
         }));
+        self.labels.extend(plan.catalog_actions.iter().filter_map(|action| action.category.as_ref()));
         self.labels.extend(plan.jobs.iter().flat_map(|job| [&job.activity, &job.about_label, &job.destination_label]));
         self.labels.extend(plan.jobs.iter().filter_map(|job| job.go_on.as_ref()));
         let KdeJobQuestionsPlan { name_taken, password, entry_failed: _, go_ahead, while_unanswered } = &plan.job_questions;
@@ -171,6 +173,8 @@ impl<'a> Said<'a> {
         match part {
             KdePartRealisation::TreeView(view) => {
                 self.labels.extend(view.columns.iter().map(|column| &column.title));
+                self.labels.extend(view.columns.iter().filter_map(|column| column.sort_words.as_ref()).flat_map(|words| [&words.ascending, &words.descending]));
+                self.labels.extend(view.column_memory.iter().map(|memory| &memory.reset));
                 view.context_menu.iter().for_each(|menu| self.menu(menu));
                 self.labels.push(&view.empty.text);
             }

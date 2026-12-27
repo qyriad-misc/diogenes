@@ -14,7 +14,7 @@ use diogenes_plan::gnome::{
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
     GnomeNameOrder, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
-use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
+use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
@@ -308,6 +308,41 @@ impl GnomeIdiomRules {
             "A column is as wide as the widest text its format writes.",
             "docs/decisions/0043-a-narrow-window-on-gnome.md sections 1 and 2",
         ),
+        sorting: GnomeSortingRule {
+            offer: PlannedSortOffer::ShownColumns,
+            words: ("Sort", 's'),
+            ascending: "Ascending",
+            descending: "Descending",
+            when_not_there: GnomeWhenDisabled::Hidden,
+            rule: GnomeRule::new(
+                "gnome.collection.sort-by-command",
+                "What a click on a column's title does, a menu does too, for the columns that are there.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: \
+                 https://developer.gnome.org/hig/guidelines/keyboard.html",
+            ),
+        },
+        column_chooser: GnomeColumnChooserRule {
+            words: ("Visible Columns", 'v'),
+            move_up: "Move Up",
+            move_down: "Move Down",
+            rule: GnomeRule::new(
+                "gnome.collection.column-chooser",
+                "Which columns a list has, and in what order, is chosen in a dialog.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Files, as read on 2026-12-27: \
+                 https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/nautilus-column-chooser.blp",
+            ),
+        },
+        column_memory: GnomeColumnMemoryRule {
+            widths: PlannedWidthMemory::EndsWithTheWindow,
+            reset: "Reset Columns",
+            rule: GnomeRule::new(
+                "gnome.collection.columns-remembered",
+                "A new window has the columns that were chosen last, in their order but not in their widths, until they are reset.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 4; Files keeps the same two for all folders, as read on \
+                 2026-12-27 (`default-visible-columns`, `default-column-order`): \
+                 https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/data/org.gnome.nautilus.gschema.xml",
+            ),
+        },
         entry_transfer: GnomeTransferRule {
             drag: GnomeDragOutPolicy::ExtractAfterDrop,
             copy: GnomeCopyOutPolicy::ExtractOnPaste,

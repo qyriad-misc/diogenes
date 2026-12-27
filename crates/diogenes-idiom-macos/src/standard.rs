@@ -14,7 +14,7 @@ use diogenes_plan::macos::{
     MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosNothingFoundPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
 };
-use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
+use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
@@ -254,6 +254,36 @@ impl MacosIdiomRules {
         ),
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
+        sorting: MacosSortingRule {
+            offer: PlannedSortOffer::ShownColumns,
+            menu: "Sort By",
+            ascending: "Ascending",
+            descending: "Descending",
+            rule: MacosRule::new(
+                "macos.collection.sort-by-command",
+                "What a click on a column's heading does, the View menu does too, for the columns that are there.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": \
+                 https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+            ),
+        },
+        column_choice: MacosColumnChoiceRule {
+            menu: "Columns",
+            rule: MacosRule::new(
+                "macos.collection.columns-by-command",
+                "Columns are shown and put away in the View menu too, each with a check mark.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+            ),
+        },
+        column_memory: MacosColumnMemoryRule {
+            widths: PlannedWidthMemory::Kept,
+            reset: "Reset Columns",
+            rule: MacosRule::new(
+                "macos.collection.columns-remembered",
+                "A new window has the columns that were chosen last, in their order and as wide as they were, until they are reset.",
+                "https://developer.apple.com/documentation/appkit/nstableview/autosavetablecolumns; \
+                 docs/decisions/0056-columns-by-keys-and-remembered.md section 4",
+            ),
+        },
         column_width: MacosRule::new(
             "macos.column.width-by-value",
             "A column is as wide as the kind of value in it usually needs.",
@@ -1137,6 +1167,7 @@ const MENU_RULES: &[MacosMenuRule] = &[
         sections: Cow::Borrowed(&[
             &[MacosMenuEntry::Groups],
             &[MacosMenuEntry::Supplied(MacosCatalogItem::ToggleInspector)],
+            &[MacosMenuEntry::ListColumns],
             &[MacosMenuEntry::Supplied(MacosCatalogItem::ToggleToolbar), MacosMenuEntry::Supplied(MacosCatalogItem::CustomizeToolbar)],
             &[MacosMenuEntry::Supplied(MacosCatalogItem::ToggleFullScreen)],
         ]),

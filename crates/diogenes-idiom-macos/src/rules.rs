@@ -7,7 +7,7 @@ use diogenes_plan::macos::{
     MacosJobPasswordPlan, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosNothingFoundPlan,
     MacosOwnWindowPlan, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosToolbarStyle, MacosVisibilityPriority,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{AutomationSubject, CellValueType, DocumentWindowSharing, ParamConstant};
 
@@ -134,6 +134,12 @@ pub struct MacosIdiomRules {
     pub column_widths: MacosRuleTable<MacosColumnWidthRule>,
     /// Why a column that is simply shown is as wide as it is.
     pub column_width: MacosRule,
+    /// Sorting by commands, for whoever has no pointer for the header.
+    pub sorting: MacosSortingRule,
+    /// Choosing columns, likewise.
+    pub column_choice: MacosColumnChoiceRule,
+    /// What is kept of the columns that somebody chose.
+    pub column_memory: MacosColumnMemoryRule,
     /// Where in a hierarchy the list is.
     pub location: MacosRule,
     /// Narrowing the list by typing.
@@ -326,6 +332,43 @@ pub enum MacosMenuEntry {
     /// Every action of the groups this menu is home to that has no place by its
     /// role, in the definition's order.
     Groups,
+    /// The submenus with which a list is sorted and its columns are chosen.
+    ListColumns,
+}
+
+/// Sorting a list by commands (0056 section 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosSortingRule {
+    /// By which columns.
+    pub offer: PlannedSortOffer,
+    /// What the submenu is called.
+    pub menu: &'static str,
+    /// What the two directions are called.
+    pub ascending: &'static str,
+    /// The other.
+    pub descending: &'static str,
+    /// Why.
+    pub rule: MacosRule,
+}
+
+/// Showing columns and putting them away by commands (0056 section 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosColumnChoiceRule {
+    /// What the submenu is called.
+    pub menu: &'static str,
+    /// Why.
+    pub rule: MacosRule,
+}
+
+/// What is kept of a person's columns (0056 section 4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosColumnMemoryRule {
+    /// Whether how wide they are is.
+    pub widths: PlannedWidthMemory,
+    /// What puts all of it back.
+    pub reset: &'static str,
+    /// Why.
+    pub rule: MacosRule,
 }
 
 /// An item the platform supplies.
@@ -769,7 +812,7 @@ impl MacosIdiomRules {
             toolbar, toolbar_is_about_content, toolbar_symbols, toolbar_twins, toolbar_search, toolbar_inspector, toolbar_shape,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last,
             browser_window, fact_sheet_window, info_window_title, housing, start_with_open_panel, start_without_open,
-            collection, columns, column_widths: _, column_width,
+            collection, columns, column_widths: _, column_width, sorting, column_choice, column_memory,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_without_window, unreadable, way_past, in_doubt, row_in_doubt, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, setting_roles, setting_default_as_declared, refusal_without_window,
             scripting_suite, scripting_command, scripting_standard_verbs, scripting_class, app_intents, document_types, runtime_classes: _,
@@ -782,7 +825,7 @@ impl MacosIdiomRules {
             *toolbar_is_about_content, *toolbar_symbols, *toolbar_twins, *toolbar_search, *toolbar_inspector, toolbar_shape.rule,
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last,
             browser_window.rule, fact_sheet_window.rule, info_window_title.1, *start_with_open_panel, *start_without_open,
-            *collection, *column_width,
+            *collection, *column_width, sorting.rule, column_choice.rule, column_memory.rule,
             *location, filter.rule, filter.case, filter.nothing_found.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, unreadable.rule, *way_past, *in_doubt, row_in_doubt.rule, *notice,
             *open_lists_documents, *question,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_window.rule, jobs.notification.rule,

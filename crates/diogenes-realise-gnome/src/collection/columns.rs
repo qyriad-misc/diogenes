@@ -6,13 +6,12 @@ use std::rc::Rc;
 
 use diogenes_plan::gnome::{GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth};
 use diogenes_plan::render_label;
-use diogenes_store::{CellValue, Intent, SortSpec, legible_text};
+use diogenes_store::{CellValue, SortSpec, legible_text};
 use diogenes_ui_model::{CollectionDeclaration, ColumnDeclaration, ColumnSort, PhraseDeclaration, SortDirection};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use super::cell::{GnomeCollectionCell, GnomeColumnCells, GnomeColumnRoom, GnomeDoubtMark};
-use super::model::GnomeCollectionSource;
 use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings};
 use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel, GnomeRowObject};
 
@@ -20,10 +19,8 @@ use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel, GnomeRowObj
 const COLUMN_ACTIONS: &str = "columns";
 
 /// Puts the planned columns in the view.
-#[expect(clippy::too_many_arguments, reason = "one call, and each is something else of what a column is made of")]
 pub(super) fn append_columns(
     view: &gtk::ColumnView,
-    source: &GnomeCollectionSource,
     model: &GnomeCollectionModel,
     declaration: &'static CollectionDeclaration,
     plan: &GnomeColumnViewPlan,
@@ -51,7 +48,7 @@ pub(super) fn append_columns(
         rooms.push(room);
     }
     measure_rooms(view, rooms, format.get());
-    offer_columns(view, source, declaration, plan, phrases);
+    offer_columns(view, plan, phrases);
 }
 
 fn column(
@@ -145,31 +142,15 @@ fn token_sorter() -> gtk::CustomSorter {
 }
 
 /// Every column but the one with the icon is in the menu of every header, with a check mark while it is there: so whoever
-/// finds the list too wide can put one away (0043 section 5). A list that was sorted by one that is put away is
-/// sorted anew, since nothing would say any more by what it is.
-fn offer_columns(view: &gtk::ColumnView, source: &GnomeCollectionSource, declaration: &'static CollectionDeclaration, plan: &GnomeColumnViewPlan, phrases: &[PhraseDeclaration]) {
+/// finds the list too wide can put one away (0043 section 5).
+fn offer_columns(view: &gtk::ColumnView, plan: &GnomeColumnViewPlan, phrases: &[PhraseDeclaration]) {
     let menu = gio::Menu::new();
     let actions = gio::SimpleActionGroup::new();
     let columns = columns_of(view);
-    let by_name = plan.columns.iter().find(|planned| planned.shows_icon).map(|planned| planned.column);
     for planned in plan.columns.iter().filter(|planned| !planned.shows_icon) {
         let Some(column) = columns.iter().find(|column| column.id().as_deref() == Some(planned.column.0)) else { continue };
         actions.add_action(&gio::PropertyAction::new(planned.column.0, column, "visible"));
         menu.append(Some(&render_label(&planned.title, phrases)), Some(&format!("{COLUMN_ACTIONS}.{}", planned.column.0)));
-
-        let (store, document, collection, column_id) = (source.store.clone(), source.document, source.collection, planned.column);
-        let (default_column, default_direction) = declaration.default_sort;
-        let instead = if default_column == column_id {
-            by_name.map(|column| SortSpec { column, direction: SortDirection::Ascending })
-        } else {
-            Some(SortSpec { column: default_column, direction: default_direction })
-        };
-        column.connect_visible_notify(move |column| {
-            let is_sorted_by_it = || store.with(|store| store.view().sort_requested(document, collection).is_some_and(|sort| sort.column == column_id));
-            if let Some(sort) = instead.filter(|_| !column.is_visible() && is_sorted_by_it()) {
-                store.dispatch(Intent::SortRequested { document, collection, sort });
-            }
-        });
     }
     if menu.n_items() > 0 {
         view.insert_action_group(COLUMN_ACTIONS, Some(&actions));
@@ -177,7 +158,7 @@ fn offer_columns(view: &gtk::ColumnView, source: &GnomeCollectionSource, declara
     }
 }
 
-fn columns_of(view: &gtk::ColumnView) -> Vec<gtk::ColumnViewColumn> {
+pub(super) fn columns_of(view: &gtk::ColumnView) -> Vec<gtk::ColumnViewColumn> {
     view.columns().iter::<gtk::ColumnViewColumn>().filter_map(Result::ok).collect()
 }
 

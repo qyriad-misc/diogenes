@@ -10,7 +10,7 @@ use diogenes_kde_toolkit::{
     KdeSortOrder, KdeTextElideMode, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, new_menu, new_tree_view, qt,
 };
 use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
-use diogenes_plan::{render_label, render_message};
+use diogenes_plan::{ColumnThere, KeptColumns, render_label, render_message};
 use diogenes_store::{
     ActionContext, CollectionChange, CollectionSnapshot, CollectionTransition, DocumentId, DocumentListing, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow,
     Splice, Store, StoreHandle, StoreTurn, StoreView,
@@ -241,6 +241,31 @@ impl KdeCollectionAdapter {
         at.map_or(Ok(()), |at| self.state.put_column(ui, at, there))
     }
 
+    /// Every column, those that are not there too, in the order in which somebody has them, each as wide as they made it.
+    ///
+    /// # Errors
+    ///
+    /// If the view has been deleted, with its window.
+    pub fn columns_as_they_stand(&self, ui: KdeUiThread) -> Result<Vec<ColumnThere>, KdeQtObjectGone> {
+        self.state.columns.as_they_stand(ui)
+    }
+
+    /// Has the columns be what was kept of another view, or with nothing kept what the plan says. `complain` is told what in it makes
+    /// no sense. Nobody who [follows](Self::follow_columns) them hears of it.
+    ///
+    /// # Errors
+    ///
+    /// If the view has been deleted, with its window.
+    pub fn begin_with_columns(&self, ui: KdeUiThread, kept: &KeptColumns, complain: impl Fn(&dyn std::fmt::Display)) -> Result<(), KdeQtObjectGone> {
+        self.state.change_columns(ui, || self.state.columns.begin_with(ui, &self.state.model, kept, complain))
+    }
+
+    /// Runs `changed` whenever somebody has put a column away or asked for it, moved it, or changed how wide it is: once for each
+    /// pixel of a drag.
+    pub fn follow_columns(&self, changed: impl Fn(KdeUiThread) + 'static) {
+        self.state.columns.follow(changed);
+    }
+
     /// Why there is nothing in it, if it says so.
     pub fn says_that_it_is_empty(&self, ui: KdeUiThread) -> Option<String> {
         self.state.placeholder.label_text(ui).ok().filter(|_| self.state.said.get().is_some())
@@ -338,14 +363,18 @@ impl KdeAdapterState {
         menu.popup(ui, place)
     }
 
-    /// What is selected, and where the keyboard is, stay.
     fn put_column(&self, ui: KdeUiThread, column: usize, there: bool) -> Result<(), KdeQtObjectGone> {
+        self.change_columns(ui, || self.columns.put(ui, &self.model, column, there))
+    }
+
+    /// What is selected, and where the keyboard is, stay.
+    fn change_columns(&self, ui: KdeUiThread, change: impl FnOnce() -> Result<(), KdeQtObjectGone>) -> Result<(), KdeQtObjectGone> {
         let current = self.view.current_row(ui)?;
         self.replaying.set(true);
         let put = self.view.select_only_rows(ui, &self.model, &[]).and_then(|()| {
             // In its first column, which stays.
             current.map_or(Ok(()), |current| self.view.set_current_row(ui, &self.model, current))?;
-            self.columns.put(ui, &self.model, column, there)
+            change()
         });
         self.replaying.set(false);
         put?;

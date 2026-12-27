@@ -6,7 +6,8 @@
 use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage,
-    PlanMessageText, PlanPlaceholderCondition, SettingDefaultPlan,
+    PlanMessageText, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer,
+    PlannedWidthMemory, SettingDefaultPlan,
 };
 use diogenes_plan::windows::{
     WindowsAccelerator, WindowsAccessKey, WindowsActionEffect, WindowsActionPlan,
@@ -14,30 +15,30 @@ use diogenes_plan::windows::{
     WindowsCatalogCommandPlan, WindowsClassicMenu, WindowsClassicMenuItem,
     WindowsCollectionBandPlan, WindowsCollectionExtent, WindowsColumnPlan,
     WindowsCommandBandPlan, WindowsCommandBarItem, WindowsCommandBarLabels,
-    WindowsContextFlyoutPlan, WindowsCountWording, WindowsDispatchMethod,
-    WindowsEmptyListPlan, WindowsEmptyStartPlan, WindowsEntryFailedPlan,
-    WindowsFileDialogMode, WindowsFileDialogPlan, WindowsFileTypes, WindowsFramePlan,
-    WindowsGatheringPlan, WindowsGatheringStep, WindowsGlyph, WindowsGoAheadPlan,
-    WindowsGoAheadWords, WindowsHousing, WindowsInDoubtPlan, WindowsInfoBarPlan,
-    WindowsInfoBarSeverity, WindowsInitialFolder, WindowsJobAnswer,
-    WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan,
-    WindowsJobPlan, WindowsJobPresentationPlan, WindowsJobQuestionLeft,
-    WindowsJobQuestionsPlan, WindowsJobQueuedWords, WindowsJobReportPlan,
-    WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
-    WindowsLeftoverRowPlan, WindowsNameTakenPlan, WindowsPartPlan,
-    WindowsPartRealisation, WindowsPlacedAction, WindowsPlaceholderButton,
-    WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan, WindowsPlanCondition,
-    WindowsProgressFramePlan, WindowsPromptAnswer, WindowsPromptButton,
-    WindowsPromptPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsScenePlan,
-    WindowsSettingChoicePlan, WindowsSettingControl, WindowsSettingRowPlan,
-    WindowsSettingsGroupPlan, WindowsSettingsPagePlan, WindowsSettingsPlan,
-    WindowsSettingsTaken, WindowsStatusBandPlan, WindowsUnreadablePlan,
-    WindowsVirtualKey, WindowsWindowHousingPlan,
+    WindowsCommandMenuItem, WindowsCommandMenuPlan, WindowsContextFlyoutPlan,
+    WindowsCountWording, WindowsDispatchMethod, WindowsEmptyListPlan,
+    WindowsEmptyStartPlan, WindowsEntryFailedPlan, WindowsFileDialogMode,
+    WindowsFileDialogPlan, WindowsFileTypes, WindowsFramePlan, WindowsGatheringPlan,
+    WindowsGatheringStep, WindowsGlyph, WindowsGoAheadPlan, WindowsGoAheadWords,
+    WindowsHousing, WindowsInDoubtPlan, WindowsInfoBarPlan, WindowsInfoBarSeverity,
+    WindowsInitialFolder, WindowsJobAnswer, WindowsJobEndingWords,
+    WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobPlan,
+    WindowsJobPresentationPlan, WindowsJobQuestionLeft, WindowsJobQuestionsPlan,
+    WindowsJobQueuedWords, WindowsJobReportPlan, WindowsJobRowPlan, WindowsJobSurface,
+    WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan,
+    WindowsPartPlan, WindowsPartRealisation, WindowsPlacedAction,
+    WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan,
+    WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
+    WindowsPromptButton, WindowsPromptPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
+    WindowsScenePlan, WindowsSettingChoicePlan, WindowsSettingControl,
+    WindowsSettingRowPlan, WindowsSettingsGroupPlan, WindowsSettingsPagePlan,
+    WindowsSettingsPlan, WindowsSettingsTaken, WindowsStatusBandPlan,
+    WindowsUnreadablePlan, WindowsVirtualKey, WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
     OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
-    SettingsPageId,
+    SettingsPageId, SortDirection,
 };
 
 /// What Diogenes is on Windows.
@@ -51,7 +52,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         &[
                             WindowsPlacement::CommandBarPrimary {
                                 label: WindowsLabelPosition::Default,
-                                dynamic_overflow_order: Some(5u16),
+                                dynamic_overflow_order: Some(6u16),
                             },
                         ],
                     ),
@@ -116,7 +117,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 placed: WindowsPlacedAction {
                     action: ActionId("open-anyway"),
                     placements: Cow::Borrowed(&[]),
-                    access_key: Some(WindowsAccessKey('N')),
+                    access_key: Some(WindowsAccessKey('P')),
                     accelerator: None,
                     because: Because::Rule {
                         rule: IdiomRuleId("windows.action.named"),
@@ -145,7 +146,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         &[
                             WindowsPlacement::CommandBarPrimary {
                                 label: WindowsLabelPosition::Default,
-                                dynamic_overflow_order: Some(4u16),
+                                dynamic_overflow_order: Some(5u16),
                             },
                         ],
                     ),
@@ -178,7 +179,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         &[
                             WindowsPlacement::CommandBarPrimary {
                                 label: WindowsLabelPosition::Default,
-                                dynamic_overflow_order: Some(3u16),
+                                dynamic_overflow_order: Some(4u16),
                             },
                             WindowsPlacement::ContextFlyoutSecondary,
                         ],
@@ -212,7 +213,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         &[
                             WindowsPlacement::CommandBarPrimary {
                                 label: WindowsLabelPosition::Default,
-                                dynamic_overflow_order: Some(2u16),
+                                dynamic_overflow_order: Some(3u16),
                             },
                             WindowsPlacement::ContextFlyoutSecondary,
                         ],
@@ -313,7 +314,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 placed: WindowsPlacedAction {
                     action: ActionId("preferences"),
                     placements: Cow::Borrowed(&[WindowsPlacement::CommandBarSecondary]),
-                    access_key: Some(WindowsAccessKey('S')),
+                    access_key: Some(WindowsAccessKey('N')),
                     accelerator: None,
                     because: Because::Rule {
                         rule: IdiomRuleId("windows.command-bar.standard-commands-last"),
@@ -397,7 +398,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ellipsis: false,
                     access_key: None,
                 },
-                glyph: WindowsGlyph('\u{e78b}'),
+                glyph: Some(WindowsGlyph('\u{e78b}')),
                 placements: Cow::Borrowed(&[WindowsPlacement::CommandBarSecondary]),
                 access_key: Some(WindowsAccessKey('W')),
                 accelerator: Some(WindowsAccelerator {
@@ -423,7 +424,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ellipsis: false,
                     access_key: None,
                 },
-                glyph: WindowsGlyph('\u{e90d}'),
+                glyph: Some(WindowsGlyph('\u{e90d}')),
                 placements: Cow::Borrowed(
                     &[
                         WindowsPlacement::CommandBarPrimary {
@@ -445,6 +446,440 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.catalog.shows-the-details-pane"),
                     cites: "https://support.microsoft.com/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("name"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("name"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('N')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("size"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("size"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('S')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("modified"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("modified"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('M')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("kind"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("kind"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('T')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("packed-size"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("packed-size"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('P')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("ratio"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("ratio"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('C')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("created"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("created"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('R')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("encrypted"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("encrypted"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('E')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("comment"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("comment"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('O')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortDirection(
+                    CollectionId("entries"),
+                    SortDirection::Ascending,
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Ascending"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('A')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::SortDirection(
+                    CollectionId("entries"),
+                    SortDirection::Descending,
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Descending"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('D')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("size"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("size"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('S')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"allow users to add and remove columns\": https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("modified"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("modified"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('M')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"allow users to add and remove columns\": https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("kind"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("kind"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('T')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"allow users to add and remove columns\": https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("packed-size"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("packed-size"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('P')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"allow users to add and remove columns\": https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("ratio"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("ratio"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('C')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"allow users to add and remove columns\": https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("created"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("created"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('R')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"allow users to add and remove columns\": https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("encrypted"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("encrypted"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('E')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"allow users to add and remove columns\": https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("comment"),
+                ),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("comment"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('N')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"allow users to add and remove columns\": https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ResetColumns(CollectionId("entries")),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Reset columns"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarMenu]),
+                access_key: Some(WindowsAccessKey('O')),
+                accelerator: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.collection.columns-remembered"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 4",
                 },
             },
         ],
@@ -470,6 +905,93 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                         WindowsCommandBarItem::Action(ActionId("extract-here")),
                                         WindowsCommandBarItem::Action(ActionId("extract-to")),
                                         WindowsCommandBarItem::Separator,
+                                        WindowsCommandBarItem::Menu(WindowsCommandMenuPlan {
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Platform {
+                                                    text: Cow::Borrowed("Sort"),
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            glyph: Some(WindowsGlyph('\u{e8cb}')),
+                                            access_key: Some(WindowsAccessKey('S')),
+                                            dynamic_overflow_order: Some(2u16),
+                                            items: Cow::Borrowed(
+                                                &[
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("name"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("size"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("modified"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("kind"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("packed-size"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("ratio"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("created"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("encrypted"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("comment"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Separator,
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortDirection(
+                                                            CollectionId("entries"),
+                                                            SortDirection::Ascending,
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::SortDirection(
+                                                            CollectionId("entries"),
+                                                            SortDirection::Descending,
+                                                        ),
+                                                    ),
+                                                ],
+                                            ),
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("windows.collection.sort-by-command"),
+                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                                            },
+                                        }),
                                         WindowsCommandBarItem::Catalog(
                                             WindowsCatalogCommand::ToggleDetailsPane,
                                         ),
@@ -481,6 +1003,78 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                             WindowsCatalogCommand::NewWindow,
                                         ),
                                         WindowsCommandBarItem::Separator,
+                                        WindowsCommandBarItem::Menu(WindowsCommandMenuPlan {
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Platform {
+                                                    text: Cow::Borrowed("Columns"),
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            glyph: None,
+                                            access_key: Some(WindowsAccessKey('C')),
+                                            dynamic_overflow_order: None,
+                                            items: Cow::Borrowed(
+                                                &[
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("size"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("modified"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("kind"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("packed-size"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("ratio"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("created"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("encrypted"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("comment"),
+                                                        ),
+                                                    ),
+                                                    WindowsCommandMenuItem::Separator,
+                                                    WindowsCommandMenuItem::Catalog(
+                                                        WindowsCatalogCommand::ResetColumns(CollectionId("entries")),
+                                                    ),
+                                                ],
+                                            ),
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("windows.collection.columns-by-command"),
+                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"allow users to add and remove columns\": https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                                            },
+                                        }),
                                         WindowsCommandBarItem::Action(ActionId("properties")),
                                         WindowsCommandBarItem::Separator,
                                         WindowsCommandBarItem::Action(ActionId("preferences")),
@@ -704,6 +1298,22 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                         cites: "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, by an account: https://learn.microsoft.com/answers/questions/5923541/this-folder-is-empty",
                                     },
                                 },
+                                sort_offer: PlannedSortOffer::ShownColumns,
+                                column_memory: Some(PlannedColumnMemory {
+                                    remembered_as: Cow::Borrowed("entry-list-columns"),
+                                    widths: PlannedWidthMemory::Kept,
+                                    reset: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Reset columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("windows.collection.columns-remembered"),
+                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 4",
+                                    },
+                                }),
                             }),
                             WindowsBandPlan::Status(WindowsStatusBandPlan {
                                 items: WindowsCountWording {
@@ -827,6 +1437,176 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 },
                                 items: Cow::Borrowed(
                                     &[
+                                        WindowsClassicMenuItem::Submenu {
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Platform {
+                                                    text: Cow::Borrowed("Sort"),
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            access_key: Some(WindowsAccessKey('S')),
+                                            items: Cow::Borrowed(
+                                                &[
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("name"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('N')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("size"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('S')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("modified"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('M')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("kind"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('T')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("packed-size"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('P')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("ratio"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('C')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("created"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('R')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("encrypted"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('E')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortBy(
+                                                            CollectionId("entries"),
+                                                            ColumnId("comment"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('O')),
+                                                    },
+                                                    WindowsClassicMenuItem::Separator,
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortDirection(
+                                                            CollectionId("entries"),
+                                                            SortDirection::Ascending,
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('A')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::SortDirection(
+                                                            CollectionId("entries"),
+                                                            SortDirection::Descending,
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('D')),
+                                                    },
+                                                ],
+                                            ),
+                                        },
+                                        WindowsClassicMenuItem::Submenu {
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Platform {
+                                                    text: Cow::Borrowed("Columns"),
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            access_key: Some(WindowsAccessKey('C')),
+                                            items: Cow::Borrowed(
+                                                &[
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("size"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('S')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("modified"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('M')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("kind"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('T')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("packed-size"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('P')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("ratio"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('C')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("created"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('R')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("encrypted"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('E')),
+                                                    },
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::ShowColumn(
+                                                            CollectionId("entries"),
+                                                            ColumnId("comment"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('N')),
+                                                    },
+                                                    WindowsClassicMenuItem::Separator,
+                                                    WindowsClassicMenuItem::Catalog {
+                                                        command: WindowsCatalogCommand::ResetColumns(
+                                                            CollectionId("entries"),
+                                                        ),
+                                                        access_key: Some(WindowsAccessKey('O')),
+                                                    },
+                                                ],
+                                            ),
+                                        },
+                                        WindowsClassicMenuItem::Separator,
                                         WindowsClassicMenuItem::Catalog {
                                             command: WindowsCatalogCommand::ToggleDetailsPane,
                                             access_key: Some(WindowsAccessKey('D')),

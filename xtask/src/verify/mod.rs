@@ -25,6 +25,8 @@
 //! | `gnome_ends` | runs in which a job ends, with something to tell or without, and one whose window closes while it asks |
 //! | `gnome_facts` | runs in which somebody looks at what is known of an archive |
 //! | `gnome_list` | runs in which somebody finds their way in a list |
+//! | `kde_columns` | runs in which the list is sorted and its columns are chosen by keys, moved and made wider with the pointer, and found again |
+//! | `gnome_columns` | runs in which the list is sorted and its columns are chosen by keys alone, and found again |
 //! | `gnome_settings` | runs in which settings are changed, found again, not saved, and not there |
 //! | `gnome_waits`, `kde_waits` | runs with more jobs than may be at work, and an archive opened beside them |
 //! | `doubt` | runs with archives that contradict themselves, or are called damaged |
@@ -48,6 +50,7 @@ mod against_plan_kde;
 mod corpus;
 mod doubt;
 mod gnome;
+mod gnome_columns;
 mod gnome_ends;
 mod gnome_facts;
 mod gnome_jobs;
@@ -59,6 +62,7 @@ mod job_runs;
 mod kde;
 mod kde_jobs;
 mod kde_ends;
+mod kde_columns;
 mod kde_facts;
 mod kde_gallery;
 mod kde_list;

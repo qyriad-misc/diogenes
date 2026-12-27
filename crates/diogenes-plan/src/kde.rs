@@ -11,9 +11,9 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection};
 
-use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer};
 
 /// A whole application's interface on KDE Plasma.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -309,6 +309,19 @@ pub enum KdeActionEffect {
     /// Nothing by itself: the action is a `KRecentFilesAction`, whose menu lists the
     /// documents opened lately. Picking one opens it.
     OfferRecentDocuments,
+    /// Sorts the list of the current tab by this column: `Intent::SortRequested`, in the direction that is in force. If it is sorted by it
+    /// already, nothing happens. All that sort one list are an exclusive `QActionGroup`, in which the column that is sorted by is
+    /// checked, whoever asked for it. Disabled without a document, as the next three are (0056).
+    SortBy(CollectionId, ColumnId),
+    /// Turns the order round: `Intent::SortRequested` with the column that is in force. The two are a `QActionGroup` as well. Their
+    /// words are the [`sort_words`](KdeColumnPlan::sort_words) of the column that is sorted by, as in Dolphin, and those planned here
+    /// while nothing is sorted.
+    SortDirection(CollectionId, SortDirection),
+    /// Shows the column in the current tab, or puts it away. It has a check mark while the column is there.
+    ShowColumn(CollectionId, ColumnId),
+    /// Has the columns of the current tab be as planned, and [what is kept of them](KdeTreeViewPlan::column_memory) go. Its words are
+    /// `PlannedColumnMemory::reset`.
+    ResetColumns(CollectionId),
 }
 
 /// An action of the platform's, with no declared action behind it.
@@ -322,6 +335,9 @@ pub struct KdeCatalogActionPlan {
     /// What triggering it makes the toolkit do. No store knows of the action, so
     /// the realiser does this at once and is not asked to.
     pub effect: KdeActionEffect,
+    /// The heading that it stands under where the user gives actions shortcuts: a `KActionCategory`. `None`: with the app's others.
+    /// Two actions with the same words need one each, for nothing else there tells them apart.
+    pub category: Option<PlanLabel>,
     /// Why it is there.
     pub because: Because,
 }
@@ -351,6 +367,17 @@ pub enum KdeCatalogActionMaker {
     /// The realiser, with `KActionCollection::addAction`: KDE's apps have it, each its own, and
     /// the frameworks do not.
     Custom(KdeCatalogCustomAction),
+    /// The realiser: a `KActionMenu`, which is an action whose menu holds others, and stands in a menu by its name like any action.
+    /// Not a `<Menu>` of the `.rc`, because KDE's command bar titles a group of items by the action whose menu they are in
+    /// (<https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp>).
+    ActionMenu {
+        /// Its text.
+        label: PlanLabel,
+        /// Its icon.
+        icon: Option<KdeIconName>,
+        /// What is in its menu: actions of the catalog, and lines.
+        items: Cow<'static, [KdeMenuItem]>,
+    },
 }
 
 /// What a `QAction` has that the realiser makes and nobody declared.
@@ -767,6 +794,7 @@ pub struct KdePartPlan {
 
 /// The things a part can be on KDE. Each says where in the window it goes, so
 /// that no layout is left to the realiser.
+#[expect(clippy::large_enum_variant, reason = "a window has some eight of them, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdePartRealisation {
@@ -928,6 +956,10 @@ pub struct KdeTreeViewPlan {
     /// What is said if the document has nothing in it. Not before it has every row there is (`StoreView::has_every_row`), and not where a
     /// filter finds nothing: [`FilterBar`](KdePartRealisation::FilterBar) has words for that.
     pub empty: KdeViewPlaceholderPlan,
+    /// By which columns there is a command to sort.
+    pub sort_offer: PlannedSortOffer,
+    /// What a new tab takes over from the last change of columns. `None`: nothing is kept.
+    pub column_memory: Option<PlannedColumnMemory>,
 }
 
 /// `Qt::TextElideMode`.
@@ -980,8 +1012,21 @@ pub struct KdeColumnPlan {
     /// own out of the menu, too
     /// (`slotHeaderContextMenuRequested`, <https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinview.cpp#L1391>).
     pub initially_visible: bool,
+    /// What the two directions are called while the list is sorted by it. `None`: it cannot be sorted by.
+    pub sort_words: Option<KdeSortWords>,
     /// Why it stands here, like this.
     pub because: Because,
+}
+
+/// The two directions in which a list can be sorted by a column, in words that say what comes first of such values, as Dolphin has them
+/// (`slotSortRoleChanged`, <https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp>).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeSortWords {
+    /// "Smallest First".
+    pub ascending: PlanLabel,
+    /// "Largest First".
+    pub descending: PlanLabel,
 }
 
 /// The initial width of a section of the `QHeaderView`. The user can resize all

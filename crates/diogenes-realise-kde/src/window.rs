@@ -15,19 +15,21 @@ use diogenes_kde_toolkit::{
 };
 use diogenes_plan::PlacedIn;
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeBeforeClosingSeveral, KdeCloseSeveralPlan, KdeHousing, KdeSetupGuiOptions, KdeTabCommand, KdeWindowFrame, KdeWindowPlan,
+    KdeActionEffect, KdeBeforeClosingSeveral, KdeCloseSeveralPlan, KdeHousing, KdeSetupGuiOptions, KdeTabCommand, KdeTreeViewPlan, KdeWindowFrame, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
 use diogenes_store::{DocumentId, Intent, Store, StoreTurn, StoreView};
 
 use crate::actions::{KdeActionsOnTabs, KdeWindowActions, make_catalog_actions};
+use crate::collection::KdeCollectionAdapter;
+use crate::column_commands::KdeColumnActions;
 use crate::facts::KdeInfoPanel;
 use crate::job::KdeJobRows;
 use crate::menu_bar;
-use crate::page::{KdePage, KdePageTitle};
+use crate::page::{KdePage, KdePageTitle, planned_list};
 use crate::prompt::message_box::KdeButtonWords;
 use crate::shell::KdeShell;
-use crate::wording::{report, report_not_written};
+use crate::wording::{KdeWording, report, report_not_written};
 
 /// Which window: for the handlers that Qt keeps, and for the shell. No two have the same,
 /// closed ones included.
@@ -61,6 +63,8 @@ pub(crate) struct KdeSceneWindow {
     tab_menu: RefCell<Option<KdeQtParented<qt::QMenu>>>,
     /// That has been answered, or nobody is to be asked: it is closing.
     may_close: Cell<bool>,
+    /// What there is to do with the columns of the current page's list.
+    pub(crate) columns: KdeColumnActions,
     /// At its side, about the current page.
     pub(crate) panel: Option<KdeInfoPanel>,
     /// The jobs of its documents.
@@ -99,7 +103,7 @@ impl KdeSceneWindow {
         // Before `setupGUI`, which finds in the window's state whether it is there.
         let panel = KdeInfoPanel::new(ui, shell, plan, &widget, number)?;
         let weak = shell.weak();
-        let (for_the_menu_bar, on_tabs) = make_catalog_actions(ui, shell, &collection, panel.as_ref().map(|panel| &panel.panel), move |ui, effect| {
+        let (for_the_menu_bar, on_tabs, columns) = make_catalog_actions(ui, shell, &collection, panel.as_ref().map(|panel| &panel.panel), move |ui, effect| {
             if let Some(shell) = weak.upgrade() {
                 let window = shell.window(number);
                 let document = window.as_ref().and_then(|window| window.current_document(ui));
@@ -137,7 +141,7 @@ impl KdeSceneWindow {
             KdeWindowFrame::Dialog { .. } => report_not_written(format_args!("the scene `{}` as a dialog", plan.scene.0)),
         }
         let pages = RefCell::new(vec![KdeTab::new(Rc::new(empty))]);
-        Ok(Self { number, widget, plan, collection, actions, above_the_tabs, tabs, on_tabs, pages, question: RefCell::default(), tab_menu: RefCell::default(), may_close: Cell::default(), panel, jobs, hamburger_menu, led_menu: RefCell::default() })
+        Ok(Self { number, widget, plan, collection, actions, above_the_tabs, tabs, on_tabs, pages, question: RefCell::default(), tab_menu: RefCell::default(), may_close: Cell::default(), columns, panel, jobs, hamburger_menu, led_menu: RefCell::default() })
     }
 
     /// However it is asked for (the button, Close with one tab, Quit, the compositor, the end of
@@ -252,7 +256,7 @@ impl KdeSceneWindow {
             if let Some(shell) = weak.upgrade()
                 && let Some(window) = shell.window(number)
             {
-                let _ = shell.store.with(|store| window.be_about_the_current_page(ui, store.view())); // Gone: it is closing.
+                let _ = shell.store.with(|store| window.be_about_the_current_page(ui, shell.wording, store.view())); // Gone: it is closing.
                 shell.watch_facts(ui);
             }
         })?;
@@ -357,6 +361,17 @@ impl KdeSceneWindow {
         self.current_page(ui)?.document()
     }
 
+    /// The list of the page that is shown, with what the plan says of it.
+    pub(crate) fn current_list(&self, ui: KdeUiThread) -> Option<(Rc<KdeCollectionAdapter>, &'static KdeTreeViewPlan)> {
+        self.current_page(ui)?.collection().zip(planned_list(self.plan))
+    }
+
+    /// Has the actions about columns tell of the list that is shown.
+    pub(crate) fn show_columns(&self, ui: KdeUiThread, wording: KdeWording, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
+        let list = self.current_list(ui);
+        self.columns.show(ui, wording, view, list.as_ref().map(|(list, plan)| (&**list, *plan)))
+    }
+
     pub(crate) fn has_several_tabs(&self, ui: KdeUiThread) -> bool {
         self.tabs.tab_count(ui).is_ok_and(|count| count > 1)
     }
@@ -418,6 +433,9 @@ impl KdeSceneWindow {
             }
         };
         page.take_document(ui, shell, document)?;
+        if let Some((list, plan)) = page.collection().zip(planned_list(self.plan)) {
+            shell.begin_with_kept_columns(ui, &self.widget, &list, plan)?;
+        }
         self.show_page(ui, &page)?;
         Ok(page)
     }
@@ -460,7 +478,7 @@ impl KdeSceneWindow {
     }
 
     /// Everything that is compared and not announced: the pages, their tabs, the title.
-    pub(crate) fn show(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
+    pub(crate) fn show(&self, ui: KdeUiThread, wording: KdeWording, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
         for KdeTab { page, says } in self.tabs_in_order(ui) {
             page.show(ui, view)?;
             let title = page.title(view);
@@ -472,14 +490,15 @@ impl KdeSceneWindow {
                 *says.borrow_mut() = title;
             }
         }
-        self.be_about_the_current_page(ui, view)
+        self.be_about_the_current_page(ui, wording, view)
     }
 
     /// What of the window follows which page is shown.
-    fn be_about_the_current_page(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
+    fn be_about_the_current_page(&self, ui: KdeUiThread, wording: KdeWording, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
         let page = self.current_page(ui);
         self.widget.set_caption(ui, &page.as_ref().map(|page| page.title(view)).unwrap_or_default().name)?;
         self.show_facts(ui, view)?;
+        self.show_columns(ui, wording, view)?;
         self.actions.apply(ui, view, page.and_then(|page| page.document()), None)
     }
 
@@ -609,6 +628,11 @@ impl KdeShell {
                 }
             }
             KdeActionEffect::Quit => self.quit(),
+            KdeActionEffect::SortBy(..) | KdeActionEffect::SortDirection(..) | KdeActionEffect::ShowColumn(..) | KdeActionEffect::ResetColumns(..) => {
+                if let Some(window) = window {
+                    let _ = self.carry_out_on_columns(ui, window, effect); // Gone: as above.
+                }
+            }
             KdeActionEffect::SelectAll(collection) => {
                 let page = document.and_then(|document| self.window_of(document)?.page_of(document));
                 if let Some(page) = page {

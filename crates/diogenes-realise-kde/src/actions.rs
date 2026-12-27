@@ -3,11 +3,12 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtParented, KdeSidePanelMethods, KdeStandardKeys, KdeUiThread, qt};
-use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeCustomAction, KdeStandardAction, KdeStandardShortcut, KdeWithoutASelectionPlan};
+use diogenes_kde_toolkit::{KdeActionCategoryMethods, KdeActionCollectionMethods, KdeActionMenuMethods, KdeActionMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtParented, KdeSidePanelMethods, KdeStandardKeys, KdeUiThread, one_of_them_checked, qt};
+use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeCustomAction, KdeMenuItem, KdeStandardAction, KdeStandardShortcut, KdeWithoutASelectionPlan};
 use diogenes_store::{ChangeSet, DocumentId, StoreView};
 use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
 
+use crate::column_commands::KdeColumnActions;
 use crate::shell::KdeShell;
 use crate::window::KdeWindowNumber;
 use crate::wording::{report, report_not_written};
@@ -177,8 +178,9 @@ pub(crate) fn make_catalog_actions(
     collection: &Collection,
     panel: Option<&KdeQtParented<qt::QDockWidget>>,
     carry_out: impl Fn(KdeUiThread, KdeActionEffect) + Clone + 'static,
-) -> Result<(KdeMenuBarActions, KdeActionsOnTabs), KdeQtObjectGone> {
+) -> Result<(KdeMenuBarActions, KdeActionsOnTabs, KdeColumnActions), KdeQtObjectGone> {
     let (mut for_the_menu_bar, mut on_tabs) = (KdeMenuBarActions::default(), KdeActionsOnTabs::new());
+    let (mut on_columns, mut menus, mut categories) = (Vec::new(), Vec::new(), Vec::new());
     for planned in &*shell.plan.catalog_actions {
         let (made, standard) = match &planned.made_by {
             KdeCatalogActionMaker::KStandardAction(standard) => (add_standard(ui, collection, *standard, &planned.name)?, Some(*standard)),
@@ -208,6 +210,16 @@ pub(crate) fn make_catalog_actions(
                 }
                 (Some(action), None)
             }
+            KdeCatalogActionMaker::ActionMenu { label, icon, items } => {
+                let menu = collection.add_action_menu(ui, &planned.name.0)?;
+                let action: KdeQtParented<qt::QAction> = menu.upcast();
+                action.set_text(ui, &shell.wording.with_mnemonic(label))?;
+                if let Some(icon) = icon {
+                    action.set_icon_name(ui, &icon.0)?;
+                }
+                menus.push((menu, items));
+                continue;
+            }
             KdeCatalogActionMaker::SetupGuiKeys
             | KdeCatalogActionMaker::SetupGuiToolBar
             | KdeCatalogActionMaker::SetupGuiStatusBar
@@ -215,6 +227,17 @@ pub(crate) fn make_catalog_actions(
             | KdeCatalogActionMaker::MainWindow => continue,
         };
         let Some(action) = made else { continue };
+        if let Some(category) = &planned.category {
+            // One heading for all that are planned under the same words.
+            let at = match categories.iter().position(|(planned, _)| *planned == category) {
+                Some(at) => at,
+                None => {
+                    categories.push((category, collection.add_category(ui, &shell.wording.plain(category))?));
+                    categories.len() - 1
+                }
+            };
+            categories[at].1.take_action(ui, &planned.name.0, &action)?;
+        }
         match (planned.effect, standard) {
             (KdeActionEffect::FrameworkHandles, Some(KdeStandardAction::ShowMenubar)) => for_the_menu_bar.show_menu_bar = Some(action),
             (KdeActionEffect::FrameworkHandles, Some(KdeStandardAction::HamburgerMenu)) => for_the_menu_bar.hamburger_menu = action.downcast(ui)?,
@@ -225,11 +248,43 @@ pub(crate) fn make_catalog_actions(
                 action.on_triggered(ui, move |ui| carry_out(ui, effect))?;
                 if matches!(effect, KdeActionEffect::DetachTab | KdeActionEffect::MergeAllWindows | KdeActionEffect::ShowNextTab | KdeActionEffect::ShowPreviousTab) {
                     on_tabs.push((effect, action));
+                } else if KdeColumnActions::are_for(effect) {
+                    on_columns.push((effect, action));
                 }
             }
         }
     }
-    Ok((for_the_menu_bar, on_tabs))
+    // Once there are all, as for what drops down from a button.
+    for (menu, items) in menus {
+        for item in &**items {
+            match item {
+                KdeMenuItem::Separator => menu.add_line_to_menu(ui)?,
+                KdeMenuItem::Action(name) => match collection.action(ui, &name.0)? {
+                    Some(action) => menu.add_to_menu(ui, &action)?,
+                    None => report(format_args!("`{}` is to be in the menu of an action, and the window has no such action. This is a mistake in the resolver.", name.0)),
+                },
+                KdeMenuItem::Submenu(submenu) => report_not_written(format_args!("the menu `{}` in the menu of an action", submenu.name)),
+            }
+        }
+    }
+    be_checked_while_they_are_so(ui, collection, &on_columns)?;
+    Ok((for_the_menu_bar, on_tabs, KdeColumnActions::of(on_columns)))
+}
+
+/// By which column a list is sorted, and in which direction, is one of several; whether a column is there is a matter of its own.
+fn be_checked_while_they_are_so(ui: KdeUiThread, collection: &Collection, on_columns: &KdeActionsOnTabs) -> Result<(), KdeQtObjectGone> {
+    let (mut columns, mut directions) = (Vec::new(), Vec::new());
+    for (effect, action) in on_columns {
+        match effect {
+            KdeActionEffect::SortBy(..) => columns.push(action.clone()),
+            KdeActionEffect::SortDirection(..) => directions.push(action.clone()),
+            KdeActionEffect::ShowColumn(..) => {}
+            _ => continue,
+        }
+        action.set_checkable(ui, true)?;
+    }
+    one_of_them_checked(ui, collection, &columns)?;
+    one_of_them_checked(ui, collection, &directions)
 }
 
 /// `None`, and a report, if KDE makes none or calls it something else than the plan does:

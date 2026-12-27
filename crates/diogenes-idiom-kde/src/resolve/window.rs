@@ -52,6 +52,7 @@ impl<'a> KdeResolver<'a> {
         let collection = collection_of(actions, catalog);
         let mut own_menus = self.own_menus(actions);
         self.add_catalog_entries(&mut own_menus, &collection);
+        self.add_column_menus(&mut own_menus, &collection);
         let menu_bar = self.rules.standards.merged_menu_bar(&own_menus, &collection);
         for action in actions.iter().filter(|action| self.rules.standards.puts_in_a_menu(&action.name)) {
             let rule = self.rules.standards.placed;
@@ -548,6 +549,8 @@ impl<'a> KdeResolver<'a> {
             scrolls_by: self.rules.scrolls.by,
             opens_a_lone_folder: self.rules.opens_a_lone_folder.0 && shows == KdeCollectionExtent::Tree,
             empty: self.empty_view(scene),
+            sort_offer: self.rules.sorting.offer,
+            column_memory: self.column_memory(scene, collection),
         };
         for rule in [self.rules.elides.rule, self.rules.scrolls.rule, self.rules.opens_a_lone_folder.1, self.rules.empty.rule] {
             self.record(subject, &rule);
@@ -585,12 +588,14 @@ impl<'a> KdeResolver<'a> {
         let is_plain = !row.takes_the_rest && row.initially_visible;
         let rule = if is_plain { self.rules.column_width } else { row.rule };
         self.record(list, &rule);
+        let sort_words = self.sort_words(list, column);
         Some(KdeColumnPlan {
             column: column.id,
             title: self.plain_title(column.title),
             width,
             shows_icon: row.shows_icon,
             initially_visible: row.initially_visible,
+            sort_words,
             because: rule.because(),
         })
     }

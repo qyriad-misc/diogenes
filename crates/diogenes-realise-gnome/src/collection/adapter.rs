@@ -13,6 +13,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use super::cell::{GnomeCollectionCell, GnomeDoubtMark};
+use super::arrangement::GnomeListColumns;
 use super::columns::{append_columns, header_sort, row_factory, show_sort};
 use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings, knows_content_types};
 use super::model::{GnomeCollectionSource, GnomeShownFolder};
@@ -67,6 +68,7 @@ pub struct GnomeCollectionAdapterParts<'a> {
 pub struct GnomeCollectionAdapter {
     state: Rc<GnomeAdapterState>,
     widget: gtk::ScrolledWindow,
+    columns: Rc<GnomeListColumns>,
     /// Kept for its signal.
     _desktop: Option<gio::Settings>,
 }
@@ -127,7 +129,9 @@ impl GnomeCollectionAdapter {
         }
         let mark = GnomeDoubtMark { icon: row_in_doubt.icon.0.clone().into_owned(), place: row_in_doubt.place, meaning: render_message(&row_in_doubt.description, messages) };
         view.set_row_factory(Some(&row_factory(&model, plan, &mark)));
-        append_columns(&view, &source(), &model, declaration, plan, phrases, &mark, &format);
+        append_columns(&view, &model, declaration, plan, phrases, &mark, &format);
+
+        let columns = GnomeListColumns::of(&view, source(), declaration, plan);
 
         let state = Rc::new(GnomeAdapterState {
             source: source(),
@@ -158,7 +162,7 @@ impl GnomeCollectionAdapter {
 
         // The list has the keyboard, and never what scrolls it: there no key does anything. GTK would give it that after a menu.
         let widget = gtk::ScrolledWindow::builder().child(&state.view).hexpand(true).vexpand(true).focusable(false).build();
-        Self { state, widget, _desktop: desktop }
+        Self { state, widget, columns, _desktop: desktop }
     }
 
     /// What to put in the window.
@@ -169,6 +173,11 @@ impl GnomeCollectionAdapter {
     /// The view itself, for a context menu, a drag source, or to give it the focus.
     pub fn column_view(&self) -> &gtk::ColumnView {
         &self.state.view
+    }
+
+    /// Which columns it has, for whoever changes them by keys and whoever remembers them.
+    pub fn columns(&self) -> &Rc<GnomeListColumns> {
+        &self.columns
     }
 
     /// What the view shows.

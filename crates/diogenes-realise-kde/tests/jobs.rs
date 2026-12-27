@@ -821,6 +821,7 @@ mod linux {
             name: KdeActionName(Cow::Borrowed("detach_tab")),
             made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction { label: PlanLabel::platform("Detach Tab"), icon: None, keys_of: None, default_shortcuts: Cow::Borrowed(&[]) }),
             effect: KdeActionEffect::DetachTab,
+            category: None,
             because: BECAUSE,
         }]);
         plan.jobs = Cow::Owned(vec![job(OPERATION_OPEN), job(OPERATION_EXTRACT)]);

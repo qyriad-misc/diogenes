@@ -174,7 +174,7 @@ fn the_classic_menu_bar_can_hold_every_action() {
         .flat_map(|menu| menu.items.iter())
         .filter_map(|item| match item {
             WindowsClassicMenuItem::Action { action, .. } => Some(*action),
-            WindowsClassicMenuItem::Catalog { .. } | WindowsClassicMenuItem::Separator => None,
+            WindowsClassicMenuItem::Catalog { .. } | WindowsClassicMenuItem::Submenu { .. } | WindowsClassicMenuItem::Separator => None,
         })
         .collect();
     found.sort();
@@ -202,5 +202,6 @@ fn a_gnome_action_has_a_detailed_name() {
     let detailed: Vec<String> = written::GNOME_PLAN.actions.iter().take(3).map(|action| action.name.detailed()).collect();
     assert_eq!(detailed, ["app.open", "app.open-recent", "win.close"]);
     let catalog: Vec<String> = written::GNOME_PLAN.catalog_actions.iter().map(|action| action.detailed_name()).collect();
-    assert_eq!(catalog, ["app.shortcuts", "win.copy"]);
+    let of_the_list = ["win.sort-by-name::name", "win.sort-by-scan-size::scan-size", "win.sort-direction::ascending", "win.sort-direction::descending", "win.visible-columns"];
+    assert_eq!(catalog, [&["app.shortcuts", "win.copy"][..], &of_the_list].concat());
 }

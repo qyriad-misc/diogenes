@@ -1,7 +1,7 @@
 //! Applying an app's overrides to the plan the rules made (0001 D5.2–D5.3).
 
 use diogenes_plan::gnome::{
-    GnomeActionName, GnomeCommand, GnomeHeaderControl, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation,
+    GnomeActionName, GnomeCommand, GnomeHeaderControl, GnomeMenuEntry, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation,
     GnomePlan, GnomePlanCondition, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_plan::{Because, IdiomDiagnostic, PlanLabel};
@@ -153,7 +153,7 @@ impl GnomeResolver<'_> {
     /// Whether a section is the one of standard items, before which an app's own
     /// end.
     fn is_standard_tail(&self, section: &GnomeMenuSection) -> bool {
-        section.items.iter().any(|item| match item.command {
+        section.items.iter().filter_map(GnomeMenuEntry::as_item).any(|item| match item.command {
             GnomeCommand::Catalog(command) => self.rules.menu_tail.items.contains(&GnomeTailItem::Catalog(command)),
             GnomeCommand::Action(name) => self
                 .action(name.id)
@@ -198,6 +198,11 @@ fn is_action(command: GnomeCommand, id: ActionId) -> bool {
     matches!(command, GnomeCommand::Action(GnomeActionName { id: other, .. }) if other == id)
 }
 
+/// No declared action is in a submenu by any rule, so none is looked for there.
+fn entry_is_action(entry: &GnomeMenuEntry, id: ActionId) -> bool {
+    entry.as_item().is_some_and(|item| is_action(item.command, id))
+}
+
 fn menu_mut(window: &mut GnomeWindowPlan, surface: GnomeSurface) -> Option<&mut GnomeMenuPlan> {
     match surface {
         GnomeSurface::HeaderBarStart | GnomeSurface::HeaderBarEnd => None,
@@ -216,7 +221,7 @@ fn reason_there(window: &mut GnomeWindowPlan, surface: GnomeSurface, id: ActionI
         GnomeSurface::HeaderBarEnd => &window.header_bar.end,
         GnomeSurface::PrimaryMenu | GnomeSurface::ContextMenu => {
             let menu = menu_mut(window, surface)?;
-            return menu.sections.iter().flat_map(|section| section.items.iter()).find(|item| is_action(item.command, id)).map(|item| item.because);
+            return menu.sections.iter().flat_map(|section| section.items.iter()).filter_map(GnomeMenuEntry::as_item).find(|item| is_action(item.command, id)).map(|item| item.because);
         }
     };
     items.iter().find(|item| action_of(item.control) == Some(id)).map(|item| item.because)
@@ -231,7 +236,7 @@ fn take_off(window: &mut GnomeWindowPlan, surface: GnomeSurface, id: ActionId) -
         GnomeSurface::PrimaryMenu | GnomeSurface::ContextMenu => {
             if let Some(menu) = menu_mut(window, surface) {
                 for section in menu.sections.to_mut() {
-                    section.items.to_mut().retain(|item| !is_action(item.command, id));
+                    section.items.to_mut().retain(|entry| !entry_is_action(entry, id));
                 }
                 menu.sections.to_mut().retain(|section| !section.items.is_empty());
             }
@@ -249,8 +254,8 @@ fn insert_in_menu(
     let sections = menu.sections.to_mut();
     if let Some(other) = before {
         for section in sections.iter_mut() {
-            if let Some(index) = section.items.iter().position(|item| is_action(item.command, other)) {
-                section.items.to_mut().insert(index, item);
+            if let Some(index) = section.items.iter().position(|entry| entry_is_action(entry, other)) {
+                section.items.to_mut().insert(index, GnomeMenuEntry::Item(item));
                 return Ok(());
             }
         }
@@ -258,8 +263,8 @@ fn insert_in_menu(
     }
     // At the end of what is the app's own.
     match sections.iter().rposition(|section| !is_tail(section)) {
-        Some(index) => sections[index].items.to_mut().push(item),
-        None => sections.insert(0, GnomeMenuSection { label: None, items: vec![item].into() }),
+        Some(index) => sections[index].items.to_mut().push(GnomeMenuEntry::Item(item)),
+        None => sections.insert(0, GnomeMenuSection { label: None, items: vec![GnomeMenuEntry::Item(item)].into() }),
     }
     Ok(())
 }

@@ -2,7 +2,7 @@
 
 use diogenes_plan::windows::{
     WindowsBandPlan, WindowsBeforeConsequence, WindowsCaption, WindowsFileTypes, WindowsGatheringStep, WindowsJobEndingWords, WindowsJobPresentationPlan,
-    WindowsJobQuestionsPlan, WindowsLeftoverRowPlan, WindowsPartRealisation, WindowsPlan, WindowsRefusalsPlan, WindowsPromptPlan, WindowsSettingControl, WindowsSettingsPlan,
+    WindowsJobQuestionsPlan, WindowsLeftoverRowPlan, WindowsPartRealisation, WindowsPlan, WindowsRefusalsPlan, WindowsPromptPlan, WindowsSettingControl, WindowsSettingsPlan, WindowsClassicMenuItem
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -40,14 +40,20 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
             match band {
                 WindowsBandPlan::Collection(collection) => {
                     labels.extend(collection.columns.iter().map(|column| &column.title));
+                    labels.extend(collection.column_memory.iter().map(|memory| &memory.reset));
                     messages.push(&collection.empty_folder.text);
                 }
                 WindowsBandPlan::Status(status) => {
                     labels.extend([&status.items.one, &status.items.other, &status.selected.one, &status.selected.other]);
                 }
-                WindowsBandPlan::Commands(_) | WindowsBandPlan::WholeClient => {}
+                WindowsBandPlan::Commands(commands) => labels.extend(crate::wording::menus_in(commands).map(|menu| &menu.label)),
+                WindowsBandPlan::WholeClient => {}
             }
         }
+        labels.extend(scene.frame.classic_menu_bar.iter().flat_map(|menu| menu.items.iter()).filter_map(|item| match item {
+            WindowsClassicMenuItem::Submenu { title, .. } => Some(title),
+            _ => None,
+        }));
         for part in scene.parts.iter() {
             match &part.realised_as {
                 WindowsPartRealisation::SearchBox { placeholder, ignoring_case: _, nothing_found } => {

@@ -384,7 +384,13 @@
                         realised_as: MacosPartRealisation::Table(MacosTablePlan {
                             collection: SPECIMENS,
                             shows: MacosCollectionExtent::Outline,
-                            autosave_name: text!("specimens"),
+                            sort_offer: PlannedSortOffer::ShownColumns,
+                            column_memory: Some(PlannedColumnMemory {
+                                remembered_as: text!("specimens"),
+                                widths: PlannedWidthMemory::Kept,
+                                reset: words("Reset Columns"),
+                                because: rule("macos.collection.columns-remembered", "docs/decisions/0056-columns-by-keys-and-remembered.md"),
+                            }),
                             columns: list![
                                 column(COLUMN_NAME, "name", 320, true, true),
                                 column(COLUMN_SCAN_SIZE, "scan-size", 90, false, true),

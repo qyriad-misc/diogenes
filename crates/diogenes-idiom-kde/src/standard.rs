@@ -8,7 +8,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
+use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
     KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
@@ -282,6 +282,39 @@ impl KdeIdiomRules {
         },
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
+        sorting: KdeSortingRule {
+            offer: PlannedSortOffer::EverySortable,
+            menu: KdeActionMenuWords { name: "sort", text: "Sort By", icon: "view-sort", category: "Sorting" },
+            ascending: "Ascending",
+            descending: "Descending",
+            rule: KdeRule::new(
+                "kde.collection.sort-by-command",
+                "What a click on the header does, the View menu does too, for every column, whether it is there or not.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: \
+                 https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+            ),
+        },
+        sort_words: Cow::Borrowed(SORT_WORDS),
+        column_choice: KdeColumnChoiceRule {
+            menu: KdeActionMenuWords { name: "additional_info", text: "Show Additional Information", icon: "documentinfo", category: "Show Field" },
+            rule: KdeRule::new(
+                "kde.collection.columns-by-command",
+                "Columns are shown and put away in the View menu too, each with a check mark.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: \
+                 https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
+            ),
+        },
+        column_memory: KdeColumnMemoryRule {
+            widths: PlannedWidthMemory::Kept,
+            reset: "Reset Columns",
+            rule: KdeRule::new(
+                "kde.collection.columns-remembered",
+                "A new tab has the columns that were chosen last, in their order and as wide as they were, until they are reset.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 4; Dolphin keeps them for all folders alike by default \
+                 (`GlobalViewProps`), as read on 2026-12-27: \
+                 https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/dolphin_generalsettings.kcfg",
+            ),
+        },
         column_width: KdeRule::new(
             "kde.column.width-by-value",
             "A column is as wide as the kind of value in it usually needs.",
@@ -1679,6 +1712,17 @@ const COLUMNS: &[KdeColumnRule] = &[
             DOLPHIN_RC,
         ),
     },
+];
+
+/// Dolphin's words, and for a share and a yes or no, of which it has none, our own (0056 section 3).
+const SORT_WORDS: &[KdeSortWordsRule] = &[
+    KdeSortWordsRule { value: CellValueType::Text, ascending: "A-Z", descending: "Z-A" },
+    KdeSortWordsRule { value: CellValueType::Kind, ascending: "A-Z", descending: "Z-A" },
+    KdeSortWordsRule { value: CellValueType::ByteCount, ascending: "Smallest First", descending: "Largest First" },
+    KdeSortWordsRule { value: CellValueType::Count, ascending: "Smallest First", descending: "Largest First" },
+    KdeSortWordsRule { value: CellValueType::Timestamp, ascending: "Oldest First", descending: "Newest First" },
+    KdeSortWordsRule { value: CellValueType::Ratio, ascending: "Lowest First", descending: "Highest First" },
+    KdeSortWordsRule { value: CellValueType::Flag, ascending: "Ascending", descending: "Descending" },
 ];
 
 const COLUMN_WIDTHS: &[KdeColumnWidthRule] = &[

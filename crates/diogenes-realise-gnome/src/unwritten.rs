@@ -5,6 +5,8 @@
 
 use diogenes_plan::gnome::{GnomeActionEffect, GnomeCatalogAction, GnomeGatheringStep, GnomePartRealisation, GnomePlan};
 
+use diogenes_plan::PlannedWidthMemory;
+
 use crate::wording::warn_not_written;
 
 pub(crate) fn warn_what_is_not_written(plan: &GnomePlan) {
@@ -13,7 +15,8 @@ pub(crate) fn warn_what_is_not_written(plan: &GnomePlan) {
     }
     for planned in &*plan.catalog_actions {
         match planned.action {
-            GnomeCatalogAction::KeyboardShortcuts | GnomeCatalogAction::CloseWindow | GnomeCatalogAction::NewWindow | GnomeCatalogAction::ShowOperations | GnomeCatalogAction::GoUp | GnomeCatalogAction::ToggleUtilityPane => {}
+            GnomeCatalogAction::KeyboardShortcuts | GnomeCatalogAction::CloseWindow | GnomeCatalogAction::NewWindow | GnomeCatalogAction::ShowOperations | GnomeCatalogAction::GoUp | GnomeCatalogAction::ToggleUtilityPane
+            | GnomeCatalogAction::SortBy(..) | GnomeCatalogAction::SortDirection(..) | GnomeCatalogAction::ChooseColumns(_) => {}
             GnomeCatalogAction::CopyEntries => warn_not_written(format_args!("the command {:?}", planned.action)),
         }
     }
@@ -23,6 +26,9 @@ pub(crate) fn warn_what_is_not_written(plan: &GnomePlan) {
         }
     }
     for part in plan.windows.iter().flat_map(|window| &*window.parts) {
+        if matches!(&part.realised_as, GnomePartRealisation::ColumnView(view) if view.column_memory.as_ref().is_some_and(|memory| memory.widths == PlannedWidthMemory::Kept)) {
+            warn_not_written(format_args!("remembering how wide the columns of the list `{}` are", part.part.0));
+        }
         if matches!(&part.realised_as, GnomePartRealisation::ColumnView(view) if view.entry_transfer.is_some()) {
             warn_not_written(format_args!("what leaves the list `{}` by drag or by the clipboard", part.part.0));
         }

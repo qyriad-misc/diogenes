@@ -13,6 +13,7 @@ use diogenes_store::{
 };
 use diogenes_ui_model::{ActionId, AppDefinition, SceneDeclaration, SceneId};
 
+use crate::column_commands::KdeColumnMemory;
 use crate::facts::{KdeFactsDialog, KdeWatchedFacts};
 use crate::job::KdeShownJobs;
 use crate::leftovers::KdeToldLeftover;
@@ -45,6 +46,8 @@ pub(crate) struct KdeShell {
     pub(crate) watched_facts: RefCell<KdeWatchedFacts>,
     /// What earlier runs have left behind, as far as a window says it.
     pub(crate) leftovers: RefCell<Vec<KdeToldLeftover>>,
+    /// What a new list takes over of the columns of the last one that somebody changed.
+    pub(crate) columns: KdeColumnMemory,
     /// The log of the jobs. It writes what it is given if somebody has asked for it.
     log: RefCell<Option<KdeLogCategory>>,
     /// The first turn is over, and so there is or has been a window.
@@ -85,6 +88,7 @@ impl KdeShell {
             facts: RefCell::default(),
             watched_facts: RefCell::default(),
             leftovers: RefCell::default(),
+            columns: KdeColumnMemory::default(),
             log: RefCell::default(),
             has_begun: Cell::new(false),
             invoked: RefCell::default(),
@@ -182,6 +186,8 @@ impl KdeShell {
     /// borrowed.
     pub(crate) fn forget(&self, ui: KdeUiThread, closing: &Rc<KdeSceneWindow>) {
         self.windows.borrow_mut().retain(|window| !Rc::ptr_eq(window, closing));
+        // It may be the last one, and then nobody waits until its columns have settled.
+        self.columns.write(ui, &closing.widget);
         self.dismiss_what_is_asked_in(ui, closing);
         self.refusals.leave(closing);
     }
@@ -287,7 +293,7 @@ impl KdeShell {
         let windows = self.windows();
         let with_documents = windows.iter().filter(|window| !window.documents(ui).is_empty()).count();
         for window in windows {
-            let _ = window.show(ui, view).and_then(|()| window.offer_actions_on_tabs(ui, with_documents)); // Gone: closed just now.
+            let _ = window.show(ui, self.wording, view).and_then(|()| window.offer_actions_on_tabs(ui, with_documents)); // Gone: closed just now.
         }
         self.show_facts(ui, view);
         self.show_leftovers(ui, view);

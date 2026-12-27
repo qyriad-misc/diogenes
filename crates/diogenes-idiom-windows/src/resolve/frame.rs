@@ -51,7 +51,7 @@ impl<'a> WindowsResolver<'a> {
             caption: WindowsCaption::DocumentAndApplication,
             default_width: frame.width,
             default_height: frame.height,
-            frame: WindowsFramePlan { bands: bands.into(), classic_menu_bar: self.classic_menu_bar().into(), because: bands_rule.because() },
+            frame: WindowsFramePlan { bands: bands.into(), classic_menu_bar: self.classic_menu_bar(scene).into(), because: bands_rule.because() },
             parts: self.browser_parts(scene).into(),
             housing: self.housing(scene),
             because: frame.rule.because(),
@@ -91,6 +91,8 @@ impl<'a> WindowsResolver<'a> {
             columns: columns.into(),
             activation: part.activation,
             context_flyout: self.context_flyout(part, actions),
+            sort_offer: self.rules.sorting.offer,
+            column_memory: self.column_memory(part, collection),
         }
     }
 

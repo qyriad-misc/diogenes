@@ -3,7 +3,7 @@
 use diogenes_plan::windows::{
     WindowsActionPlan, WindowsCatalogCommand, WindowsCommandBandPlan, WindowsCommandBarItem, WindowsContextFlyoutPlan, WindowsLabelPosition, WindowsPlacement,
 };
-use diogenes_ui_hints::ActionProminence;
+use diogenes_ui_hints::{ActionProminence, StandardActionRole};
 use diogenes_ui_model::{ActionDeclaration, ActionId, ActionRelevance, BrowserSceneDeclaration, CollectionPart, DeclaredRef, OperationDeclaration};
 
 use super::{WindowsResolver, is_offered, lists, role_of};
@@ -71,7 +71,8 @@ impl<'a> WindowsResolver<'a> {
         primary.sort_by_key(|command| command.prominence != ActionProminence::InView);
         let supplied = self.supplied_here(scene);
         let (on_the_bar, in_the_overflow): (Vec<_>, Vec<_>) = supplied.into_iter().partition(|(_, primary)| primary.is_some());
-        let count = u16::try_from(primary.len() + on_the_bar.len()).unwrap_or(u16::MAX);
+        let sort_menu = self.sort_menu(scene);
+        let count = u16::try_from(primary.len() + on_the_bar.len() + usize::from(sort_menu.is_some())).unwrap_or(u16::MAX);
         for ((command, label), dynamic_overflow_order) in on_the_bar.iter().rev().zip(1..=count) {
             let on = WindowsPlacement::CommandBarPrimary { label: label.unwrap_or(WindowsLabelPosition::Default), dynamic_overflow_order: Some(dynamic_overflow_order) };
             self.supply(*command, on);
@@ -90,9 +91,11 @@ impl<'a> WindowsResolver<'a> {
             last_group = Some(action.group);
             primary_items.push(WindowsCommandBarItem::Action(action.id));
         }
-        if !primary_items.is_empty() && !on_the_bar.is_empty() {
+        if !primary_items.is_empty() && !(on_the_bar.is_empty() && sort_menu.is_none()) {
             primary_items.push(WindowsCommandBarItem::Separator);
         }
+        // It goes into the overflow after what stands behind it, and before the app's own.
+        primary_items.extend(sort_menu.map(|menu| menu.on_the_bar(u16::try_from(on_the_bar.len() + 1).ok())));
         primary_items.extend(on_the_bar.iter().map(|(command, _)| WindowsCommandBarItem::Catalog(*command)));
 
         let mut secondary: Vec<WindowsCommandBarItem> = in_the_overflow.iter().map(|(command, _)| WindowsCommandBarItem::Catalog(*command)).collect();
@@ -104,6 +107,12 @@ impl<'a> WindowsResolver<'a> {
             secondary.push(WindowsCommandBarItem::Separator);
         }
         secondary.extend(of_the_app);
+        // How the list is arranged stands before what is told of it.
+        if let Some(menu) = self.columns_menu(scene) {
+            let properties = self.action_with_role(StandardActionRole::Properties).map(|action| WindowsCommandBarItem::Action(action.id));
+            let place = secondary.iter().position(|item| Some(item) == properties.as_ref()).or_else(|| secondary.iter().position(|item| *item == WindowsCommandBarItem::Separator));
+            secondary.insert(place.unwrap_or(secondary.len()), menu.on_the_bar(None));
+        }
 
         let labels = self.rules.command_bar_labels;
         self.record(DeclaredRef::Scene(scene.id), &labels.1);

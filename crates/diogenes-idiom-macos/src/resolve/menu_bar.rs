@@ -33,7 +33,7 @@ impl<'a> MacosResolver<'a> {
             .flat_map(|menu| menu.sections.iter().flat_map(|section| section.iter()))
             .filter_map(|entry| match entry {
                 MacosMenuEntry::Role(role) | MacosMenuEntry::RoleElse(role, _) => self.action_with_role(*role),
-                MacosMenuEntry::Supplied(_) | MacosMenuEntry::Groups => None,
+                MacosMenuEntry::Supplied(_) | MacosMenuEntry::Groups | MacosMenuEntry::ListColumns => None,
             })
             .map(|action| action.id)
             .collect();
@@ -51,6 +51,7 @@ impl<'a> MacosResolver<'a> {
                             section.extend(self.item_with_role(role, actions, &row.rule).or_else(|| self.supplied(item, windows)));
                         }
                         MacosMenuEntry::Supplied(item) => section.extend(self.supplied(item, windows)),
+                        MacosMenuEntry::ListColumns => section.extend(self.column_menus()),
                         MacosMenuEntry::Groups => {
                             let here = homes.iter().filter(|(_, home, _)| *home == Home::Standard(row.menu));
                             for (index, (group, _, rule)) in here.enumerate() {

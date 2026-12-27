@@ -151,6 +151,12 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeCustomAction.label", &[], Presence::InOtherWords),
     shown("KdeCatalogActionPlan.name", &[], Presence::InOtherWords),
     shown("KdeCatalogCustomAction.label", &[], Presence::InOtherWords),
+    shown("KdeCatalogActionMaker::ActionMenu.label", &[], Presence::InOtherWords),
+    shown("PlannedColumnMemory.reset", &[], Presence::InOtherWords),
+    // Of the column that is sorted by, and the headings of the dialog for shortcuts: `columns-by-keys` compares both.
+    shown("KdeSortWords.ascending", &[], Presence::InOtherWords),
+    shown("KdeSortWords.descending", &[], Presence::InOtherWords),
+    shown("KdeCatalogActionPlan.category", &[], Presence::InOtherWords),
 ];
 
 const PLACES: &[PlaceShown] = &[
@@ -188,7 +194,22 @@ const REWORDED: &[Rewording] = &[
         of: &[],
         change: without_dots,
     },
+    Rewording {
+        case: SpecialCase { name: "the directions of a sort are worded by its column", kind: SpecialCaseKind::OnlyInProse, because: "while there is a list they have the words of the column that it is sorted by (KdeColumnPlan::sort_words). `columns-by-keys` compares those of two" },
+        roles: &["menu item"],
+        of: &["KdeMenuItem::Action"],
+        change: as_a_text_is_sorted,
+    },
 ];
+
+/// Every list here is sorted as an archive is at first: by its first column, a text.
+fn as_a_text_is_sorted(words: &str) -> String {
+    match words {
+        "Ascending" => "A-Z".to_owned(),
+        "Descending" => "Z-A".to_owned(),
+        other => other.to_owned(),
+    }
+}
 
 fn without_dots(words: &str) -> String {
     words.trim_end_matches('…').to_owned()
@@ -269,17 +290,18 @@ pub(super) const TABLES: DesktopTables = DesktopTables {
     by_tab: &[
         ReachedByTab {
             kind: "KdeWelcomePagePlan.button",
-            known_fault: Some(SpecialCase { name: "no key leads to the button of the page without an archive", kind: SpecialCaseKind::KnownFault, because: "Tab gives nothing in that window the keyboard, and Space after it presses nothing: the button is a QToolButton (`new_action_button` in crates/diogenes-realise-kde/src/page.rs). Ctrl+O does the same as the button" }),
+            passed_by: Some(SpecialCase { name: "no key leads to the button of the page without an archive", kind: SpecialCaseKind::KnownFault, because: "Tab gives nothing in that window the keyboard, and Space after it presses nothing: the button is a QToolButton (`new_action_button` in crates/diogenes-realise-kde/src/page.rs). Ctrl+O does the same as the button" }),
         },
         ReachedByTab {
             kind: "KdeColumnPlan.title",
-            known_fault: Some(SpecialCase { name: "no key leads to the titles of the columns", kind: SpecialCaseKind::KnownFault, because: "a list is sorted by a click on a title, and which columns there are is chosen in its menu, for which there is no key either (docs/milestones/m3/kde.md)" }),
+            passed_by: Some(SpecialCase { name: "Tab passes the titles of the columns by", kind: SpecialCaseKind::ToolkitChangesIt, because: "`QHeaderView` has no focus of its own (`setFocusPolicy(Qt::NoFocus)` in qheaderview.cpp). What a click there does, and its menu, the View menu's “Sort By” and “Show Additional Information” do by keys (0056)" }),
         },
         ReachedByTab {
             kind: "KdeToolBarItem::Action.name",
-            known_fault: Some(SpecialCase { name: "Tab passes the tool bar by", kind: SpecialCaseKind::ToolkitChangesIt, because: "Tab comes to no button of a QToolBar; each action is in a menu too, which has keys" }),
+            passed_by: Some(SpecialCase { name: "Tab passes the tool bar by", kind: SpecialCaseKind::ToolkitChangesIt, because: "Tab comes to no button of a QToolBar; each action is in a menu too, which has keys" }),
         },
     ],
+    needs_a_pointer: SpecialCase { name: "how wide a column is, and which stands before which", kind: SpecialCaseKind::NeedsAPointer, because: "an edge or a title is dragged, and no key does that in any app that was read (0056 Deferred 3)" },
     tells_keys: &["menu item"],
     one_key: Some(SpecialCase { name: "one way to invoke something", kind: SpecialCaseKind::ToolkitChangesIt, because: "Qt tells of an item's shortcut if it has one, and else of its access key, so the other of the two is not compared" }),
     has_keys_beside_it: &[],
@@ -487,7 +509,13 @@ impl WholePlanRun<'_> {
 
     /// The menus of the bar are in the tree before anybody opens one, and while the bar is hidden.
     fn menus(&self, report: &mut VerifyReport, now: &Situation) {
-        let planned = self.against.texts.under(&format!("{}.frame.menu_bar", self.window_at()));
+        // What is in the menu of an action is with that action, and in the bar where the action is.
+        let of_an_action = |text: &PlannedText| {
+            let action = text.invokes.as_deref().filter(|_| text.kind == "KdeMenuItem::Action");
+            action.map(|action| self.against.texts.under(&format!("catalog_actions[{action}].made_by"))).unwrap_or_default().into_iter().filter(|text| text.kind == "KdeMenuItem::Action")
+        };
+        let of_the_bar = self.against.texts.under(&format!("{}.frame.menu_bar", self.window_at()));
+        let planned = of_the_bar.into_iter().flat_map(|text| of_an_action(&text).collect::<Vec<_>>().into_iter().rev().chain([text]).rev()).collect();
         report.compared(self.scenario, "the whole of it (menus)", self.outcome("menus", planned, the_menu_bar, true, now));
     }
 

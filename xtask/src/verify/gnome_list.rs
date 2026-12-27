@@ -48,12 +48,13 @@ pub(super) fn compare_lists(checks: &GnomeChecks, staged: &StagedProduct, captur
     });
 
     super::gnome_facts::compare_facts(checks, staged, captures, settle_seconds, report);
+    super::gnome_columns::compare_columns(checks, staged, captures, settle_seconds, report);
     super::gnome_settings::compare_settings(checks, staged, captures, settle_seconds, report);
     compare_late_notice(checks, staged, &captures.join("notice-comes-late"), settle_seconds, &scratch, report);
     let _ = std::fs::remove_dir_all(&scratch);
 }
 
-fn planned_list(checks: &GnomeChecks) -> Result<&GnomeColumnViewPlan, String> {
+pub(super) fn planned_list(checks: &GnomeChecks) -> Result<&GnomeColumnViewPlan, String> {
     let parts = checks.window().parts.iter();
     parts.filter_map(|part| if let GnomePartRealisation::ColumnView(view) = &part.realised_as { Some(view) } else { None }).next().ok_or_else(|| "the plan has no list".to_owned())
 }
@@ -68,6 +69,13 @@ pub(super) fn rows(shown: &[AccessibleNode]) -> Vec<String> {
     let table = shown.iter().find_map(|window| window.find(|node| node.role == "tree table" && node.is_showing()));
     let list = table.and_then(|table| table.children.iter().find(|child| child.role == "list"));
     list.into_iter().flat_map(|list| &list.children).filter(|row| row.role == "table row").map(|row| row.name.clone()).collect()
+}
+
+/// The titles of its columns.
+pub(super) fn titles(shown: &[AccessibleNode]) -> Vec<String> {
+    let table = shown.iter().find_map(|window| window.find(|node| node.role == "tree table" && node.is_showing()));
+    let header = table.and_then(|table| table.children.iter().find(|row| row.role == "table row"));
+    header.into_iter().flat_map(|header| &header.children).map(|cell| cell.name.clone()).collect()
 }
 
 /// What GTK makes of a widget with the role `navigation`.
@@ -85,7 +93,7 @@ fn location(checks: &GnomeChecks) -> Result<String, String> {
 }
 
 /// What is shown is looked for until it is there: the rows come a turn after the gesture.
-fn expect(differences: &mut Vec<String>, session: &AppSession, capture: &str, what: &str, wanted: &[&str], found: impl Fn(&[AccessibleNode]) -> Vec<String>) -> Result<(), String> {
+pub(super) fn expect(differences: &mut Vec<String>, session: &AppSession, capture: &str, what: &str, wanted: &[&str], found: impl Fn(&[AccessibleNode]) -> Vec<String>) -> Result<(), String> {
     let mut last = Vec::new();
     for _ in 0..5 {
         last = found(&windows(session, capture)?);
@@ -174,11 +182,6 @@ fn sorted(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcom
 /// By the action that the header's menu has for it, as a person's click there comes to.
 fn a_column_goes(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let list = planned_list(checks)?;
-    let titles = |shown: &[AccessibleNode]| -> Vec<String> {
-        let table = shown.iter().find_map(|window| window.find(|node| node.role == "tree table" && node.is_showing()));
-        let header = table.and_then(|table| table.children.iter().find(|row| row.role == "table row"));
-        header.into_iter().flat_map(|header| &header.children).map(|cell| cell.name.clone()).collect()
-    };
     let planned: Vec<_> = list.columns.iter().filter(|column| column.initially_visible).collect();
     let goes = planned.last().filter(|column| !column.shows_icon).ok_or("the plan shows no column but the name")?;
     let stay: Vec<String> = planned.iter().filter(|column| column.column != goes.column).map(|column| words(&column.title)).collect();

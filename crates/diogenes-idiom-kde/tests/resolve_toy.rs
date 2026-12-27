@@ -147,7 +147,7 @@ fn the_menu_bar_is_what_a_window_made_of_it() {
     let plan = plan();
     assert_eq!(menu_bar(&plan), ["file", "edit", "view", "herbarium", "specimen", "settings", "help"]);
     assert_eq!(menu(&plan, "file"), ["new_window", "file_open", "file_open_recent", "----", "file_close", "----", "file_quit"]);
-    assert_eq!(menu(&plan, "view"), ["show-details", "----", "show_information_panel", "----", "detach_tab", "merge_all_windows", "activate_next_tab", "activate_prev_tab"]);
+    assert_eq!(menu(&plan, "view"), ["show-details", "----", "show_information_panel", "----", "sort", "additional_info", "----", "detach_tab", "merge_all_windows", "activate_next_tab", "activate_prev_tab"]);
     assert_eq!(menu(&plan, "herbarium"), ["add-specimens", "unlock", "properties"]);
     // KDE's file knows no place for deleting, though KDE makes the action.
     assert_eq!(menu(&plan, "specimen"), ["export-to", "export-here", "view-specimen", "deletefile"]);
@@ -502,7 +502,7 @@ fn conformant(overrides: &[KdeOverride]) -> KdePlan {
 }
 
 /// What of KDE's apps and not of its frameworks is in View, for facts beside a list and documents that share a window.
-const KDES_OWN_IN_VIEW: [&str; 6] = ["show_information_panel", "----", "detach_tab", "merge_all_windows", "activate_next_tab", "activate_prev_tab"];
+const KDES_OWN_IN_VIEW: [&str; 9] = ["show_information_panel", "----", "sort", "additional_info", "----", "detach_tab", "merge_all_windows", "activate_next_tab", "activate_prev_tab"];
 
 /// Ark has its panel's switch in Settings.
 #[test]
@@ -710,8 +710,8 @@ fn whether_documents_may_share_a_window_decides_how_they_are_housed() {
     // With no tabs there is nothing to do with one.
     assert_eq!(housed(&kept_apart).housing, KdeHousing::OneDocument);
     let plan = standard(&kept_apart);
-    assert!(!plan.catalog_actions.iter().any(|action| KDES_OWN_IN_VIEW[2..].contains(&&*action.name.0)));
-    assert_eq!(menu(&plan, "view"), ["show-details", "----", "show_information_panel"]);
+    assert!(!plan.catalog_actions.iter().any(|action| KDES_OWN_IN_VIEW[5..].contains(&&*action.name.0)));
+    assert_eq!(menu(&plan, "view"), ["show-details", "----", "show_information_panel", "----", "sort", "additional_info"]);
     assert_eq!(menu(&plan, "file")[0], "new_window", "a window more is another matter");
 }
 
@@ -1461,4 +1461,79 @@ fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_
     fails("C12", "into its own words", &|plan: &mut KdePlan| plan.job_questions.go_ahead.lacks_files.text = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));
     fails("C12", "nothing says what the button for that is called", &|plan: &mut KdePlan| plan.jobs.to_mut()[1].go_on = None);
     fails("C12", "never asks whether to go ahead", &|plan: &mut KdePlan| plan.jobs.to_mut()[0].go_on = Some(PlanLabel::platform("Open Anyway")));
+}
+
+// ---- columns by keys (0056) --------------------------------------------------------------
+
+fn supplied<'a>(plan: &'a KdePlan, name: &str) -> &'a KdeCatalogActionPlan {
+    plan.catalog_actions.iter().find(|action| action.name.0 == name).unwrap_or_else(|| panic!("there is no `{name}`"))
+}
+
+/// The words of a `KActionMenu`, and what is in it.
+fn action_menu<'a>(plan: &'a KdePlan, name: &str) -> (String, Vec<&'a str>) {
+    let KdeCatalogActionMaker::ActionMenu { label, items, .. } = &supplied(plan, name).made_by else { panic!("`{name}` has no menu") };
+    let items = items.iter().map(|item| match item {
+        KdeMenuItem::Action(name) => &*name.0,
+        KdeMenuItem::Separator => "----",
+        KdeMenuItem::Submenu(menu) => &*menu.name,
+    });
+    (render_label(label, HERBARIUM_APP.phrases), items.collect())
+}
+
+#[test]
+fn a_list_is_sorted_and_its_columns_are_chosen_in_the_view_menu() {
+    let plan = plan();
+    // Not by the kind, which is not sortable, though it can be shown; and the name cannot be put away.
+    assert_eq!(action_menu(&plan, "sort"), ("Sort By".to_owned(), vec!["sort_by_name", "sort_by_scan-size", "sort_by_collected", "----", "ascending", "descending"]));
+    assert_eq!(action_menu(&plan, "additional_info"), ("Show Additional Information".to_owned(), vec!["show_scan-size", "show_collected", "show_kind", "----", "reset_columns"]));
+
+    // One row "Scan Size" in the dialog for shortcuts sorts, and one shows.
+    let category = |name| supplied(&plan, name).category.as_ref().map(|category| render_label(category, HERBARIUM_APP.phrases));
+    assert_eq!([category("sort_by_scan-size"), category("show_scan-size"), category("sort")], [Some("Sorting".to_owned()), Some("Show Field".to_owned()), None]);
+
+    let list = list(&plan);
+    let words = |column| {
+        let words = list.columns.iter().find(|planned| planned.column == column)?.sort_words.as_ref()?;
+        Some([&words.ascending, &words.descending].map(|words| render_label(words, HERBARIUM_APP.phrases)))
+    };
+    assert_eq!(words(COLUMN_NAME), Some(["A-Z", "Z-A"].map(str::to_owned)));
+    assert_eq!(words(COLUMN_SCAN_SIZE), Some(["Smallest First", "Largest First"].map(str::to_owned)));
+    assert_eq!(words(COLUMN_COLLECTED), Some(["Oldest First", "Newest First"].map(str::to_owned)));
+    assert_eq!(words(COLUMN_KIND), None);
+
+    let memory = list.column_memory.as_ref().expect("the list has several columns");
+    assert_eq!((&*memory.remembered_as, memory.widths), ("specimen-list-columns", diogenes_plan::PlannedWidthMemory::Kept));
+    assert_eq!(list.sort_offer, diogenes_plan::PlannedSortOffer::EverySortable);
+}
+
+/// 0056 section 5: each thing that would leave somebody without a pointer behind, and what notices.
+#[test]
+fn a_column_that_no_key_reaches_is_noticed() {
+    let cases = [("C18", "sort", "sort_by_scan-size"), ("C18", "sort", "descending"), ("C18", "additional_info", "show_kind"), ("C19", "additional_info", "reset_columns")];
+    for (property, menu, gone) in cases {
+        let mut plan = plan();
+        let action = plan.catalog_actions.to_mut().iter_mut().find(|action| action.name.0 == menu).unwrap();
+        let KdeCatalogActionMaker::ActionMenu { items, .. } = &mut action.made_by else { panic!("`{menu}` has no menu") };
+        items.to_mut().retain(|item| !matches!(item, KdeMenuItem::Action(name) if name.0 == gone));
+        assert_eq!(failed_properties(&plan), [property], "{gone}");
+    }
+
+    // Nothing leads to either menu.
+    let mut without = plan();
+    let KdeWindowFrame::XmlGuiWindow(gui) = &mut without.windows.to_mut()[0].frame else { panic!("it has menus") };
+    let view = gui.menu_bar.to_mut().iter_mut().find(|menu| menu.name == "view").unwrap();
+    view.entries.to_mut().retain(|entry| !matches!(&entry.item, KdeMenuItem::Action(name) if name.0 == "sort" || name.0 == "additional_info"));
+    let failed = failed_properties(&without);
+    assert!(failed.contains(&"C18") && failed.contains(&"C19"), "{failed:?}");
+}
+
+#[test]
+fn two_rows_alike_in_the_dialog_for_shortcuts_are_noticed() {
+    let mut plan = plan();
+    for action in plan.catalog_actions.to_mut() {
+        action.category = None;
+    }
+    let failures = kde_conformance(&plan, &HERBARIUM_APP);
+    let alike: Vec<_> = failures.iter().filter(|failure| failure.problem.contains("dialog for shortcuts")).collect();
+    assert_eq!((alike.len(), failures.len()), (2, 2), "the size and the date: {failures:?}");
 }

@@ -4,15 +4,15 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCatalogCustomAction, KdeTreeViewPlan, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
-use diogenes_ui_hints::QuestionChoiceRole;
+use diogenes_ui_hints::{ColumnStanding, QuestionChoiceRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
-    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType,
+    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType, ColumnSort, SortDirection,
 };
 
 use crate::resolve::is_offered;
@@ -62,6 +62,10 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.c16_a_refusal_is_told_and_asks_nothing();
     check.c17_every_setting_has_one_default();
+    check.c18_columns_are_sorted_and_chosen_by_keys();
+    check.c19_what_is_kept_of_columns_can_be_put_back();
+    check.kde_what_is_kept_of_columns_has_a_name_of_its_own();
+    check.kde_no_two_rows_of_the_shortcuts_dialog_are_alike();
     check.kde_no_name_and_no_key_is_given_twice();
     check.kde_what_follows_the_selection_always_has_a_command();
     check.kde_nothing_is_placed_twice();
@@ -139,8 +143,17 @@ impl<'a> Check<'a> {
         })
     }
 
+    /// And in the menus of the actions there that have one.
     fn in_the_menu_bar(&self) -> Vec<&'a KdeActionName> {
-        self.windows_with_menus().flat_map(|gui| gui.menu_bar.iter()).flat_map(actions_in).collect()
+        let named = self.windows_with_menus().flat_map(|gui| gui.menu_bar.iter()).flat_map(actions_in);
+        named.flat_map(|name| std::iter::once(name).chain(self.in_the_menu_of(name))).collect()
+    }
+
+    /// What is in the menu of a `KActionMenu`.
+    fn in_the_menu_of(&self, name: &KdeActionName) -> Vec<&'a KdeActionName> {
+        let menu = self.plan.catalog_actions.iter().find(|action| action.name == *name).map(|action| &action.made_by);
+        let Some(KdeCatalogActionMaker::ActionMenu { items, .. }) = menu else { return Vec::new() };
+        items.iter().filter_map(|item| if let KdeMenuItem::Action(name) = item { Some(name) } else { None }).collect()
     }
 
     fn on_a_tool_bar(&self) -> Vec<&'a KdeActionName> {
@@ -804,6 +817,95 @@ impl<'a> Check<'a> {
         }
         for problem in problems {
             self.fail("KDE", problem);
+        }
+    }
+
+    fn lists(&self) -> impl Iterator<Item = &'a KdeTreeViewPlan> + use<'a> {
+        self.plan.windows.iter().flat_map(|window| window.parts.iter()).filter_map(|part| match &part.realised_as {
+            KdePartRealisation::TreeView(view) => Some(view),
+            _ => None,
+        })
+    }
+
+    /// Whether something in the menu bar does this.
+    fn can_be_done_by_keys(&self, effect: KdeActionEffect) -> bool {
+        let in_the_menu_bar = self.in_the_menu_bar();
+        self.plan.catalog_actions.iter().any(|action| action.effect == effect && in_the_menu_bar.contains(&&action.name))
+    }
+
+    /// 0056 section 5, 1: a click on the header sorts, and its menu chooses columns, and no key reaches either. So there is a command
+    /// for each in the menu bar.
+    fn c18_columns_are_sorted_and_chosen_by_keys(&mut self) {
+        for view in self.lists() {
+            let list = view.collection;
+            let Some(collection) = self.definition.collections.iter().find(|collection| collection.id == list) else { continue };
+            let there: Vec<_> = collection.columns.iter().filter(|column| is_offered(column.offered_on)).collect();
+            let sortable: Vec<_> = there.iter().filter(|column| column.sort != ColumnSort::NotSortable).collect();
+            for column in &sortable {
+                if !self.can_be_done_by_keys(KdeActionEffect::SortBy(list, column.id)) {
+                    self.fail("C18", format!("no key sorts the list of `{}` by its column `{}`: no menu has a command for that", list.0, column.id.0));
+                }
+            }
+            for direction in [SortDirection::Ascending, SortDirection::Descending] {
+                if !sortable.is_empty() && !self.can_be_done_by_keys(KdeActionEffect::SortDirection(list, direction)) {
+                    self.fail("C18", format!("no key puts the list of `{}` into the order {direction:?}: no menu has a command for that", list.0));
+                }
+            }
+            for column in there.iter().filter(|column| column.standing != ColumnStanding::Identifying) {
+                if !self.can_be_done_by_keys(KdeActionEffect::ShowColumn(list, column.id)) {
+                    self.fail("C18", format!("no key shows or hides the column `{}` of the list of `{}`: no menu has a command for that", column.id.0, list.0));
+                }
+            }
+        }
+        for action in self.plan.catalog_actions.iter() {
+            let (KdeActionEffect::SortBy(list, column) | KdeActionEffect::ShowColumn(list, column)) = action.effect else { continue };
+            if !self.lists().any(|view| view.collection == list && view.columns.iter().any(|planned| planned.column == column)) {
+                self.fail("C18", format!("`{}` is about the column `{}`, which no list of the plan has", action.name.0, column.0));
+            }
+        }
+    }
+
+    /// 0056 section 5, 2.
+    fn c19_what_is_kept_of_columns_can_be_put_back(&mut self) {
+        for view in self.lists() {
+            let Some(memory) = &view.column_memory else { continue };
+            if !self.can_be_done_by_keys(KdeActionEffect::ResetColumns(view.collection)) {
+                self.fail("C19", format!("the columns of the list of `{}` are remembered as `{}`, and no key puts them back", view.collection.0, memory.remembered_as));
+            }
+        }
+    }
+
+    /// It is in a group of its own of the app's file, where nothing else is but other lists.
+    fn kde_what_is_kept_of_columns_has_a_name_of_its_own(&mut self) {
+        let names: Vec<_> = self.lists().filter_map(|view| view.column_memory.as_ref()).map(|memory| &*memory.remembered_as).collect();
+        for (index, name) in names.iter().enumerate() {
+            if names[..index].contains(name) || name.is_empty() {
+                self.fail("KDE", format!("the columns of two lists are remembered as `{name}`, or those of one as nothing"));
+            }
+        }
+    }
+
+    /// A column has one command to sort by it and one to show it, which are called the same. In their menus that is clear; in the
+    /// dialog in which shortcuts are given only a heading tells them apart (0056 section 3).
+    fn kde_no_two_rows_of_the_shortcuts_dialog_are_alike(&mut self) {
+        let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
+        let own = self.plan.actions.iter().filter_map(|action| match &action.made_by {
+            KdeActionMaker::Custom(custom) => Some((&action.name, None, says(&custom.label))),
+            KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
+        });
+        let supplied = self.plan.catalog_actions.iter().filter_map(|action| match &action.made_by {
+            KdeCatalogActionMaker::Custom(KdeCatalogCustomAction { label, .. }) | KdeCatalogActionMaker::ActionMenu { label, .. } => {
+                Some((&action.name, action.category.as_ref().map(says), says(label)))
+            }
+            _ => None,
+        });
+        // What an author calls two actions of theirs is theirs to say, and none of those has a heading.
+        let declared = own.clone().count();
+        let rows: Vec<_> = own.chain(supplied).collect();
+        for (index, (name, category, text)) in rows.iter().enumerate().skip(declared) {
+            if let Some((other, ..)) = rows[..index].iter().find(|(_, other, same)| other == category && same == text) {
+                self.fail("KDE", format!("`{}` and `{}` are both called “{text}”, and stand under one heading in the dialog for shortcuts", other.0, name.0));
+            }
         }
     }
 

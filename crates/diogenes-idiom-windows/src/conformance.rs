@@ -5,19 +5,19 @@ use std::fmt;
 
 use diogenes_plan::windows::{
     WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsCatalogCommand, WindowsClassicMenuItem, WindowsCommandBarItem, WindowsGatheringStep, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsJobAnswer, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobQuestionsPlan, WindowsJobRowPlan, WindowsJobSurface,
-    WindowsKeyChord, WindowsLabelPosition, WindowsPartRealisation, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan, WindowsSettingControl,
+    WindowsKeyChord, WindowsLabelPosition, WindowsPartRealisation, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan, WindowsSettingControl, WindowsCollectionBandPlan
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
-use diogenes_ui_hints::QuestionChoiceRole;
+use diogenes_ui_hints::{ColumnStanding, QuestionChoiceRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
-    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType,
+    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType, ColumnSort, SortDirection
 };
 
 use crate::resolve::is_offered;
 use crate::rules::WindowsIdiomRules;
 use crate::undeclared::{everything_said, prompts_of, sentences_of};
-use crate::wording::{commands_in, surfaces_of};
+use crate::wording::{commands_in, surfaces_of, commands_of, menus_in};
 
 /// Something every plan has to satisfy and this one does not.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +61,9 @@ pub fn windows_conformance(plan: &WindowsPlan, definition: &AppDefinition) -> Ve
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.c16_a_refusal_is_told_and_asks_nothing();
     check.c17_every_setting_has_one_default();
+    check.c18_columns_are_sorted_and_chosen_by_keys();
+    check.c19_what_is_kept_of_columns_can_be_put_back();
+    check.windows_what_is_kept_of_columns_has_a_name_of_its_own();
     check.windows_no_key_is_given_twice();
     check.windows_text_fields_keep_their_keys();
     check.windows_no_access_key_is_given_twice();
@@ -129,7 +132,7 @@ impl<'a> Check<'a> {
         commands
             .filter_map(|command| match command {
                 WindowsCommandBarItem::Action(action) => Some(action),
-                WindowsCommandBarItem::Catalog(_) | WindowsCommandBarItem::Separator => None,
+                WindowsCommandBarItem::Catalog(_) | WindowsCommandBarItem::Menu(_) | WindowsCommandBarItem::Separator => None,
             })
             .collect()
     }
@@ -583,6 +586,75 @@ impl<'a> Check<'a> {
 
     // ---- 0005 D5.5 ----------------------------------------------------------------------
 
+    /// The lists of the plan, each with its frame.
+    fn lists(&self) -> impl Iterator<Item = (&'a WindowsScenePlan, &'a WindowsCollectionBandPlan)> + use<'a> {
+        self.plan.scenes.iter().flat_map(|scene| {
+            scene.frame.bands.iter().filter_map(move |band| match band {
+                WindowsBandPlan::Collection(collection) => Some((scene, collection)),
+                _ => None,
+            })
+        })
+    }
+
+    /// Whether keys reach the command in this frame, whichever chrome it has.
+    fn can_be_done_by_keys(scene: &WindowsScenePlan, command: WindowsCatalogCommand) -> bool {
+        let is_in_an_island = surfaces_of(scene).iter().flatten().any(|item| *item == WindowsCommandBarItem::Catalog(command));
+        let classic = scene.frame.classic_menu_bar.iter().flat_map(|menu| menus_in_classic(&menu.items)).flatten();
+        is_in_an_island && classic.into_iter().any(|item| matches!(item, WindowsClassicMenuItem::Catalog { command: other, .. } if *other == command))
+    }
+
+    /// 0056 section 5, 1: a click on a header sorts, and its menu chooses columns, and whether the header takes the keyboard nobody has seen
+    /// yet (its Deferred 1). So there is a command for each on the command bar and in the classic menu bar.
+    fn c18_columns_are_sorted_and_chosen_by_keys(&mut self) {
+        for (scene, band) in self.lists() {
+            let list = band.collection;
+            let Some(collection) = self.definition.collections.iter().find(|collection| collection.id == list) else { continue };
+            let there: Vec<_> = collection.columns.iter().filter(|column| is_offered(column.offered_on)).collect();
+            let sortable: Vec<_> = there.iter().filter(|column| column.sort != ColumnSort::NotSortable).collect();
+            for column in &sortable {
+                if !Self::can_be_done_by_keys(scene, WindowsCatalogCommand::SortBy(list, column.id)) {
+                    self.fail("C18", format!("no key sorts the list of `{}` by its column `{}`: one of the two chromes has no command for that", list.0, column.id.0));
+                }
+            }
+            for direction in [SortDirection::Ascending, SortDirection::Descending] {
+                if !sortable.is_empty() && !Self::can_be_done_by_keys(scene, WindowsCatalogCommand::SortDirection(list, direction)) {
+                    self.fail("C18", format!("no key puts the list of `{}` into the order {direction:?}: one of the two chromes has no command for that", list.0));
+                }
+            }
+            for column in there.iter().filter(|column| column.standing != ColumnStanding::Identifying) {
+                if !Self::can_be_done_by_keys(scene, WindowsCatalogCommand::ShowColumn(list, column.id)) {
+                    self.fail("C18", format!("no key shows or hides the column `{}` of the list of `{}`: one of the two chromes has no command for that", column.id.0, list.0));
+                }
+            }
+        }
+        for supplied in self.plan.catalog.iter() {
+            let (WindowsCatalogCommand::SortBy(list, column) | WindowsCatalogCommand::ShowColumn(list, column)) = supplied.command else { continue };
+            if !self.lists().any(|(_, band)| band.collection == list && band.columns.iter().any(|planned| planned.column == column)) {
+                self.fail("C18", format!("{:?} is about a column that no list of the plan has", supplied.command));
+            }
+        }
+    }
+
+    /// 0056 section 5, 2.
+    fn c19_what_is_kept_of_columns_can_be_put_back(&mut self) {
+        for (scene, band) in self.lists() {
+            let Some(memory) = &band.column_memory else { continue };
+            if !Self::can_be_done_by_keys(scene, WindowsCatalogCommand::ResetColumns(band.collection)) {
+                self.fail("C19", format!("the columns of the list of `{}` are remembered as `{}`, and no key puts them back in both chromes", band.collection.0, memory.remembered_as));
+            }
+        }
+    }
+
+    /// They have a key of the registry to themselves.
+    fn windows_what_is_kept_of_columns_has_a_name_of_its_own(&mut self) {
+        let names: Vec<_> = self.lists().filter_map(|(_, band)| band.column_memory.as_ref()).map(|memory| &*memory.remembered_as).collect();
+        for (index, name) in names.iter().enumerate() {
+            if names[..index].contains(name) || name.is_empty() {
+                self.fail("WINDOWS", format!("the columns of two lists are remembered as `{name}`, or those of one as nothing"));
+            }
+        }
+    }
+
     fn windows_no_key_is_given_twice(&mut self) {
         let of_actions = self.plan.actions.iter().filter_map(|action| action.placed.accelerator);
         let chords: Vec<WindowsKeyChord> = of_actions.chain(self.plan.catalog.iter().filter_map(|supplied| supplied.accelerator)).map(|keys| keys.chord).collect();
@@ -610,21 +682,28 @@ impl<'a> Check<'a> {
         let key_of = |command: &WindowsCommandBarItem| match command {
             WindowsCommandBarItem::Action(id) => plan.actions.iter().find(|action| action.placed.action == *id).and_then(|action| action.placed.access_key),
             WindowsCommandBarItem::Catalog(command) => plan.catalog.iter().find(|supplied| supplied.command == *command).and_then(|supplied| supplied.access_key),
+            WindowsCommandBarItem::Menu(menu) => menu.access_key,
             WindowsCommandBarItem::Separator => None,
         };
         let mut surfaces: Vec<(String, Vec<WindowsAccessKey>)> = Vec::new();
         for scene in plan.scenes.iter() {
+            // What opens a menu stands beside the commands of the bar, which are the first surface.
+            let commands = scene.frame.bands.iter().filter_map(|band| if let WindowsBandPlan::Commands(commands) = band { Some(commands) } else { None });
+            let mut openers: Vec<WindowsAccessKey> = commands.flat_map(menus_in).filter_map(|menu| menu.access_key).collect();
             for surface in surfaces_of(scene) {
-                surfaces.push((format!("one surface of `{}`", scene.scene.0), surface.iter().filter_map(key_of).collect()));
+                let keys = surface.iter().filter_map(key_of).chain(std::mem::take(&mut openers));
+                surfaces.push((format!("one surface of `{}`", scene.scene.0), keys.collect()));
             }
             let titles = scene.frame.classic_menu_bar.iter().filter_map(|menu| menu.title.access_key).map(WindowsAccessKey);
             surfaces.push((format!("the classic menu bar of `{}`", scene.scene.0), titles.collect()));
             for (index, menu) in scene.frame.classic_menu_bar.iter().enumerate() {
-                let keys = menu.items.iter().filter_map(|item| match item {
-                    WindowsClassicMenuItem::Action { access_key, .. } | WindowsClassicMenuItem::Catalog { access_key, .. } => *access_key,
-                    WindowsClassicMenuItem::Separator => None,
-                });
-                surfaces.push((format!("the classic menu {index} of `{}`", scene.scene.0), keys.collect()));
+                for items in menus_in_classic(&menu.items) {
+                    let keys = items.iter().filter_map(|item| match item {
+                        WindowsClassicMenuItem::Action { access_key, .. } | WindowsClassicMenuItem::Catalog { access_key, .. } | WindowsClassicMenuItem::Submenu { access_key, .. } => *access_key,
+                        WindowsClassicMenuItem::Separator => None,
+                    });
+                    surfaces.push((format!("the classic menu {index} of `{}`, or one in it,", scene.scene.0), keys.collect()));
+                }
             }
         }
         let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead: _ } = &plan.job_questions;
@@ -656,6 +735,7 @@ impl<'a> Check<'a> {
                 WindowsBandPlan::Commands(commands) => {
                     found.extend(commands_in(&commands.primary).map(|command| (command, "primary command")));
                     found.extend(commands_in(&commands.secondary).map(|command| (command, "secondary command")));
+                    found.extend(menus_in(commands).flat_map(commands_of).map(|command| (command, "in a menu of the command bar")));
                 }
                 WindowsBandPlan::Collection(collection) => {
                     if let Some(flyout) = &collection.context_flyout {
@@ -670,8 +750,8 @@ impl<'a> Check<'a> {
         let of_catalog = self.plan.catalog.iter().map(|supplied| (WindowsCommandBarItem::Catalog(supplied.command), format!("{:?}", supplied.command), &supplied.placements));
         for (command, name, placements) in of_actions.chain(of_catalog) {
             let says: Vec<&'static str> = placements.iter().filter_map(kind_of).collect();
-            for kind in ["primary command", "secondary command", "in the flyout's icon row", "in the flyout's list"] {
-                let is_there = found.contains(&(command, kind));
+            for kind in ["primary command", "secondary command", "in a menu of the command bar", "in the flyout's icon row", "in the flyout's list"] {
+                let is_there = found.iter().any(|(other, of)| *other == command && *of == kind);
                 if is_there != says.contains(&kind) {
                     let denies = if is_there { "a frame has it there and its placements do not" } else { "its placements say so and no frame has it there" };
                     self.fail("WINDOWS", format!("{name}, {kind}: {denies}"));
@@ -719,7 +799,8 @@ impl<'a> Check<'a> {
         }
         for supplied in self.plan.catalog.iter() {
             let is_it = |item: &WindowsClassicMenuItem| matches!(item, WindowsClassicMenuItem::Catalog { command, .. } if *command == supplied.command);
-            let mut items = self.plan.scenes.iter().flat_map(|scene| scene.frame.classic_menu_bar.iter()).flat_map(|menu| menu.items.iter());
+            let menus = self.plan.scenes.iter().flat_map(|scene| scene.frame.classic_menu_bar.iter()).flat_map(|menu| menus_in_classic(&menu.items));
+            let mut items = menus.flatten();
             if !items.any(is_it) {
                 self.fail("C3", format!("{:?} is in no classic menu", supplied.command));
             }
@@ -804,18 +885,25 @@ const fn kind_of(placement: &WindowsPlacement) -> Option<&'static str> {
     match placement {
         WindowsPlacement::CommandBarPrimary { .. } => Some("primary command"),
         WindowsPlacement::CommandBarSecondary => Some("secondary command"),
+        WindowsPlacement::CommandBarMenu => Some("in a menu of the command bar"),
         WindowsPlacement::ContextFlyoutPrimary => Some("in the flyout's icon row"),
         WindowsPlacement::ContextFlyoutSecondary => Some("in the flyout's list"),
         WindowsPlacement::AcceleratorOnly => None,
     }
 }
 
+/// The items of a classic menu, and those of each menu in it.
+fn menus_in_classic(items: &[WindowsClassicMenuItem]) -> Vec<&[WindowsClassicMenuItem]> {
+    let nested = items.iter().flat_map(|item| if let WindowsClassicMenuItem::Submenu { items, .. } = item { menus_in_classic(items) } else { Vec::new() });
+    std::iter::once(items).chain(nested).collect()
+}
+
 fn in_classic_menus(scene: &WindowsScenePlan) -> Vec<(ActionId, Option<WindowsAccessKey>)> {
-    let items = scene.frame.classic_menu_bar.iter().flat_map(|menu| menu.items.iter());
+    let items = scene.frame.classic_menu_bar.iter().flat_map(|menu| menus_in_classic(&menu.items)).flatten();
     items
         .filter_map(|item| match item {
             WindowsClassicMenuItem::Action { action, access_key } => Some((*action, *access_key)),
-            WindowsClassicMenuItem::Catalog { .. } | WindowsClassicMenuItem::Separator => None,
+            WindowsClassicMenuItem::Catalog { .. } | WindowsClassicMenuItem::Submenu { .. } | WindowsClassicMenuItem::Separator => None,
         })
         .collect()
 }

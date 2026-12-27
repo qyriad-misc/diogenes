@@ -163,7 +163,8 @@ pub enum ColumnSort {
 ///
 /// Named by 0002 D1 (`default_sort`) without a listing; two members are all it
 /// can mean.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_ui_model))]
 pub enum SortDirection {
     /// Smallest, earliest or alphabetically first at the top.
     Ascending,

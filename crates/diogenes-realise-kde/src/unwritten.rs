@@ -38,7 +38,11 @@ const fn is_written(effect: KdeActionEffect) -> bool {
         | KdeActionEffect::ShowConfigDialog
         | KdeActionEffect::ShowWindow(_)
         | KdeActionEffect::ToggleInfoPanel
-        | KdeActionEffect::SelectAll(_) => true,
+        | KdeActionEffect::SelectAll(_)
+        | KdeActionEffect::SortBy(..)
+        | KdeActionEffect::SortDirection(..)
+        | KdeActionEffect::ShowColumn(..)
+        | KdeActionEffect::ResetColumns(..) => true,
         KdeActionEffect::OfferRecentDocuments => false,
     }
 }

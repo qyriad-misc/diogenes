@@ -494,6 +494,7 @@ mod linux {
                 default_shortcuts: Cow::Borrowed(&[]),
             }),
             effect,
+            category: None,
             because: BECAUSE,
         };
         let mut plan = plan(KdeActionEffect::CloseWindow);

@@ -18,7 +18,7 @@ use diogenes_plan::windows::{
     WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
     WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsSettingsTaken, WindowsVirtualKey,
 };
-use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
+use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
@@ -295,6 +295,36 @@ impl WindowsIdiomRules {
         )),
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
+        sorting: WindowsSortingRule {
+            offer: PlannedSortOffer::ShownColumns,
+            menu: WindowsMenuWords { words: "Sort", access_key: 'S', glyph: Some('\u{E8CB}') }, // Sort
+            ascending: "Ascending",
+            descending: "Descending",
+            rule: WindowsRule::new(
+                "windows.collection.sort-by-command",
+                "What a click on a column's header does, a menu on the command bar does too, for the columns that are there.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a \
+                 menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+            ),
+        },
+        column_choice: WindowsColumnChoiceRule {
+            menu: WindowsMenuWords { words: "Columns", access_key: 'C', glyph: None },
+            rule: WindowsRule::new(
+                "windows.collection.columns-by-command",
+                "Columns are shown and put away in a menu of the command bar's overflow too, each with a check mark.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"allow users to add and remove columns\": \
+                 https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+            ),
+        },
+        column_memory: WindowsColumnMemoryRule {
+            widths: PlannedWidthMemory::Kept,
+            reset: "Reset columns",
+            rule: WindowsRule::new(
+                "windows.collection.columns-remembered",
+                "A new window has the columns that were chosen last, in their order and as wide as they were, until they are reset.",
+                "docs/decisions/0056-columns-by-keys-and-remembered.md section 4",
+            ),
+        },
         // "Choose default column widths appropriate for the longest data."
         column_width: WindowsRule::new(
             "windows.column.width-by-value",
@@ -771,6 +801,8 @@ const fn place_of_command(command: WindowsCatalogCommand) -> usize {
     match command {
         WindowsCatalogCommand::NewWindow => 0,
         WindowsCatalogCommand::ToggleDetailsPane => 1,
+        // Made of the columns that are declared, by the rules for them.
+        WindowsCatalogCommand::SortBy(..) | WindowsCatalogCommand::SortDirection(..) | WindowsCatalogCommand::ShowColumn(..) | WindowsCatalogCommand::ResetColumns(_) => usize::MAX,
     }
 }
 
@@ -1221,7 +1253,7 @@ const CLASSIC_MENUS: &[WindowsClassicMenuRule] = &[
         menu: WindowsStandardMenu::View,
         title: "View",
         access_key: 'V',
-        sections: Cow::Borrowed(&[&[WindowsMenuEntry::Groups], &[WindowsMenuEntry::Supplied(WindowsCatalogCommand::ToggleDetailsPane)]]),
+        sections: Cow::Borrowed(&[&[WindowsMenuEntry::Groups], &[WindowsMenuEntry::ListColumns], &[WindowsMenuEntry::Supplied(WindowsCatalogCommand::ToggleDetailsPane)]]),
         rule: WindowsRule::new(
             "windows.classic-menu.view",
             "The classic View menu has what changes how things look.",

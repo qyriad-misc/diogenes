@@ -120,7 +120,7 @@ fn the_menu_bar_has_the_standard_menus_with_the_apps_own_between_them() {
         ("Herbarium", "About Herbarium, -, Settings…, -, Services, -, Hide Herbarium, Hide Others, Show All, -, Quit Herbarium"),
         ("File", "Open…, [Open Recent], -, Close, Rename…, -, Get Info"),
         ("Edit", "Undo, Redo, -, Cut, Copy, Paste, Delete…, Select All, -, Find, -, [Start Dictation], [Emoji & Symbols]"),
-        ("View", "Show Details, -, Show Inspector, -, Show Toolbar, Customize Toolbar…, -, Enter Full Screen"),
+        ("View", "Show Details, -, Show Inspector, -, Sort By >, Columns >, -, Show Toolbar, Customize Toolbar…, -, Enter Full Screen"),
         ("Herbarium", "Add Specimens…, Unlock…"),
         ("Specimen", "Export To…, Export Here, View"),
         ("Window", "Minimize, Zoom, -, Bring All to Front"),
@@ -1075,4 +1075,48 @@ fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_
     assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_files.informative_text = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));
     assert_fails("C12", "nothing says what the button for that is called", |plan| plan.jobs.to_mut()[1].go_on = None);
     assert_fails("C12", "never asks whether to go ahead", |plan| plan.jobs.to_mut()[0].go_on = Some(PlanLabel::platform("Open Anyway")));
+}
+
+// ---- columns by keys (0056) --------------------------------------------------------------
+
+/// The submenus of the View menu that are called so.
+fn column_menu<'a>(plan: &'a MacosPlan, title: &str) -> &'a MacosMenuPlan {
+    let items = plan.menu_bar.menus.iter().flat_map(|menu| menu.items.iter());
+    items.filter_map(|item| if let MacosMenuItem::Submenu(menu) = &item.item { Some(menu) } else { None }).find(|menu| said(&menu.title) == title).expect("there is such a submenu")
+}
+
+#[test]
+fn a_list_is_sorted_and_its_columns_are_chosen_in_the_view_menu() {
+    let plan = plan();
+    assert_eq!(items(&plan, &column_menu(&plan, "Sort By").items), "Name, Scan Size, Collected, -, Ascending, Descending", "the kind is not sortable");
+    assert_eq!(items(&plan, &column_menu(&plan, "Columns").items), "Scan Size, Collected, Kind, -, Reset Columns", "the name cannot be put away");
+    let MacosPartRealisation::Table(table) = &part(&plan, PART_SPECIMENS).realised_as else { panic!("the list is a table") };
+    let memory = table.column_memory.as_ref().expect("the list has several columns");
+    assert_eq!((&*memory.remembered_as, memory.widths), (PART_SPECIMENS.0, diogenes_plan::PlannedWidthMemory::Kept));
+    assert_eq!(table.sort_offer, diogenes_plan::PlannedSortOffer::ShownColumns);
+}
+
+/// 0056 section 5: each thing that would leave somebody without a pointer behind, and what notices.
+#[test]
+fn a_column_that_no_key_reaches_is_noticed() {
+    fn without(items: &mut Vec<MacosMenuItemPlan>, gone: MacosCatalogItem) {
+        items.retain(|item| !matches!(&item.item, MacosMenuItem::Catalog(catalog) if catalog.item == gone));
+        for item in items {
+            if let MacosMenuItem::Submenu(menu) = &mut item.item {
+                without(menu.items.to_mut(), gone);
+            }
+        }
+    }
+    let cases = [
+        ("C18", MacosCatalogItem::SortBy(SPECIMENS, COLUMN_SCAN_SIZE)),
+        ("C18", MacosCatalogItem::SortDirection(SPECIMENS, SortDirection::Descending)),
+        ("C18", MacosCatalogItem::ShowColumn(SPECIMENS, COLUMN_KIND)),
+        ("C19", MacosCatalogItem::ResetColumns(SPECIMENS)),
+    ];
+    for (property, gone) in cases {
+        let mut plan = plan();
+        plan.menu_bar.menus.to_mut().iter_mut().for_each(|menu| without(menu.items.to_mut(), gone));
+        let failed: Vec<_> = macos_conformance(&plan, &HERBARIUM_APP).into_iter().map(|failure| failure.property).collect();
+        assert_eq!(failed, [property], "{gone:?}");
+    }
 }

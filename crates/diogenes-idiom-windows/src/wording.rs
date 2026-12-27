@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::windows::{
-    WindowsAccessKey, WindowsBandPlan, WindowsClassicMenu, WindowsClassicMenuItem, WindowsCommandBarItem, WindowsPartRealisation, WindowsPlan, WindowsScenePlan,
+    WindowsAccessKey, WindowsBandPlan, WindowsClassicMenu, WindowsClassicMenuItem, WindowsCommandBarItem, WindowsPartRealisation, WindowsPlan, WindowsScenePlan, WindowsCommandBandPlan, WindowsCommandMenuPlan, WindowsCommandMenuItem
 };
 use diogenes_plan::{PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, render_label};
 use diogenes_ui_model::{ActionId, MessageKey, PhraseDeclaration};
@@ -114,7 +114,11 @@ pub(crate) fn surfaces_of(scene: &WindowsScenePlan) -> Vec<Vec<WindowsCommandBar
     let mut in_band: Vec<WindowsCommandBarItem> = Vec::new();
     for band in scene.frame.bands.iter() {
         match band {
-            WindowsBandPlan::Commands(commands) => in_band.extend(commands_in(&commands.primary).chain(commands_in(&commands.secondary))),
+            WindowsBandPlan::Commands(commands) => {
+                in_band.extend(commands_in(&commands.primary).chain(commands_in(&commands.secondary)));
+                // Each is by itself while it is open.
+                surfaces.extend(menus_in(commands).map(|menu| commands_of(menu).collect()));
+            }
             WindowsBandPlan::Collection(collection) => {
                 let flyout = collection.context_flyout.iter();
                 surfaces.extend(flyout.map(|flyout| commands_in(&flyout.primary).chain(commands_in(&flyout.secondary)).collect()));
@@ -144,32 +148,76 @@ fn on_bars(in_band: &mut Vec<WindowsCommandBarItem>, buttons: impl IntoIterator<
 }
 
 pub(crate) fn commands_in(items: &[WindowsCommandBarItem]) -> impl Iterator<Item = WindowsCommandBarItem> {
-    items.iter().copied().filter(|item| *item != WindowsCommandBarItem::Separator)
+    items.iter().filter(|item| !matches!(item, WindowsCommandBarItem::Separator | WindowsCommandBarItem::Menu(_))).cloned()
+}
+
+/// The menus that drop from a command bar, those of the overflow too.
+pub(crate) fn menus_in(commands: &WindowsCommandBandPlan) -> impl Iterator<Item = &WindowsCommandMenuPlan> {
+    commands.primary.iter().chain(commands.secondary.iter()).filter_map(|item| match item {
+        WindowsCommandBarItem::Menu(menu) => Some(menu),
+        _ => None,
+    })
+}
+
+fn menus_of(scene: &WindowsScenePlan) -> impl Iterator<Item = &WindowsCommandMenuPlan> {
+    scene.frame.bands.iter().filter_map(|band| if let WindowsBandPlan::Commands(commands) = band { Some(commands) } else { None }).flat_map(menus_in)
+}
+
+/// The commands of such a menu.
+pub(crate) fn commands_of(menu: &WindowsCommandMenuPlan) -> impl Iterator<Item = WindowsCommandBarItem> {
+    menu.items.iter().filter_map(|item| match item {
+        WindowsCommandMenuItem::Catalog(command) => Some(WindowsCommandBarItem::Catalog(*command)),
+        WindowsCommandMenuItem::Separator => None,
+    })
 }
 
 pub(crate) fn actions_in(items: &[WindowsCommandBarItem]) -> impl Iterator<Item = ActionId> {
     items.iter().filter_map(|item| match item {
         WindowsCommandBarItem::Action(action) => Some(*action),
-        WindowsCommandBarItem::Catalog(_) | WindowsCommandBarItem::Separator => None,
+        WindowsCommandBarItem::Catalog(_) | WindowsCommandBarItem::Menu(_) | WindowsCommandBarItem::Separator => None,
     })
 }
 
 /// Settles every access key of commands and of the classic menu bar. `wish` is the
 /// letter a command would like.
 pub(crate) fn settle_access_keys(plan: &mut WindowsPlan, phrases: &[PhraseDeclaration], wish: impl Fn(WindowsCommandBarItem) -> Option<char>) {
-    let ids: Vec<WindowsCommandBarItem> = (plan.actions.iter().map(|action| WindowsCommandBarItem::Action(action.placed.action)))
+    // What opens a menu goes first, with the letter it has so far: it has few to choose from, and one press more leads on from it.
+    let menus: Vec<(usize, WindowsCommandBarItem)> = (plan.scenes.iter().enumerate())
+        .flat_map(|(at, scene)| menus_of(scene).map(move |menu| (at, WindowsCommandBarItem::Menu(menu.clone()))))
+        .collect();
+    let ids: Vec<WindowsCommandBarItem> = menus.iter().map(|(_, menu)| menu.clone()).chain(plan.actions.iter().map(|action| WindowsCommandBarItem::Action(action.placed.action)))
         .chain(plan.catalog.iter().map(|supplied| WindowsCommandBarItem::Catalog(supplied.command)))
         .collect();
-    let wishes: Vec<(String, Option<char>)> = (plan.actions.iter().map(|action| (render_label(&action.label, phrases), wish(WindowsCommandBarItem::Action(action.placed.action)))))
+    let of_a_menu = |menu: &WindowsCommandBarItem| match menu {
+        WindowsCommandBarItem::Menu(menu) => (render_label(&menu.label, phrases), menu.access_key.map(|key| key.0)),
+        _ => (String::new(), None),
+    };
+    let wishes: Vec<(String, Option<char>)> = menus.iter().map(|(_, menu)| of_a_menu(menu)).chain(plan.actions.iter().map(|action| (render_label(&action.label, phrases), wish(WindowsCommandBarItem::Action(action.placed.action)))))
         .chain(plan.catalog.iter().map(|supplied| (render_label(&supplied.label, phrases), wish(WindowsCommandBarItem::Catalog(supplied.command)))))
         .collect();
     let index_of = |command: &WindowsCommandBarItem| ids.iter().position(|other| other == command);
 
-    let surfaces: Vec<Vec<usize>> =
-        plan.scenes.iter().flat_map(surfaces_of).map(|surface| surface.iter().filter_map(index_of).collect()).collect();
+    let mut surfaces: Vec<Vec<usize>> = Vec::new();
+    for (at, scene) in plan.scenes.iter().enumerate() {
+        // The command bar is the first.
+        let first = surfaces.len();
+        surfaces.extend(surfaces_of(scene).iter().map(|surface| surface.iter().filter_map(index_of).collect::<Vec<usize>>()));
+        surfaces[first].extend((0..menus.len()).filter(|menu| menus[*menu].0 == at));
+    }
+    let mut settled = settle(&wishes, &surfaces).into_iter().map(|key| key.map(WindowsAccessKey));
+    for scene in plan.scenes.to_mut() {
+        for band in scene.frame.bands.to_mut() {
+            let WindowsBandPlan::Commands(commands) = band else { continue };
+            for item in commands.primary.to_mut().iter_mut().chain(commands.secondary.to_mut()) {
+                if let WindowsCommandBarItem::Menu(menu) = item {
+                    menu.access_key = settled.next().flatten();
+                }
+            }
+        }
+    }
     let access_keys = (plan.actions.to_mut().iter_mut().map(|action| &mut action.placed.access_key)).chain(plan.catalog.to_mut().iter_mut().map(|supplied| &mut supplied.access_key));
-    for (access_key, key) in access_keys.zip(settle(&wishes, &surfaces)) {
-        *access_key = key.map(WindowsAccessKey);
+    for (access_key, key) in access_keys.zip(settled) {
+        *access_key = key;
     }
 
     for scene in plan.scenes.to_mut() {
@@ -179,19 +227,34 @@ pub(crate) fn settle_access_keys(plan: &mut WindowsPlan, phrases: &[PhraseDeclar
         for (menu, key) in menus.iter_mut().zip(settle(&titles, &[everything])) {
             menu.title.access_key = key;
 
-            let mut items: Vec<(&mut Option<WindowsAccessKey>, usize)> = (menu.items.to_mut().iter_mut())
-                .filter_map(|item| match item {
-                    WindowsClassicMenuItem::Action { action, access_key } => index_of(&WindowsCommandBarItem::Action(*action)).map(|index| (access_key, index)),
-                    WindowsClassicMenuItem::Catalog { command, access_key } => index_of(&WindowsCommandBarItem::Catalog(*command)).map(|index| (access_key, index)),
-                    WindowsClassicMenuItem::Separator => None,
-                })
-                .collect();
-            let wanted: Vec<_> = items.iter().map(|(_, index)| wishes[*index].clone()).collect();
-            let everything = (0..items.len()).collect();
-            for ((access_key, _), key) in items.iter_mut().zip(settle(&wanted, &[everything])) {
-                **access_key = key.map(WindowsAccessKey);
-            }
+            settle_classic_menu(menu.items.to_mut(), &|command| index_of(command).map(|index| wishes[index].clone()), phrases);
         }
+    }
+}
+
+/// What something says, and the letter that it would like.
+type Wish = (String, Option<char>);
+
+/// The letters of a classic menu, and of those in it, each by itself.
+fn settle_classic_menu(items: &mut [WindowsClassicMenuItem], wish: &dyn Fn(&WindowsCommandBarItem) -> Option<Wish>, phrases: &[PhraseDeclaration]) {
+    let mut keys: Vec<(&mut Option<WindowsAccessKey>, Wish)> = Vec::new();
+    for item in items {
+        match item {
+            WindowsClassicMenuItem::Action { action, access_key } => keys.extend(wish(&WindowsCommandBarItem::Action(*action)).map(|wish| (access_key, wish))),
+            WindowsClassicMenuItem::Catalog { command, access_key } => keys.extend(wish(&WindowsCommandBarItem::Catalog(*command)).map(|wish| (access_key, wish))),
+            WindowsClassicMenuItem::Submenu { title, access_key, items } => {
+                settle_classic_menu(items.to_mut(), wish, phrases);
+                let words = render_label(title, phrases);
+                let wish = access_key.map(|key| key.0);
+                keys.push((access_key, (words, wish)));
+            }
+            WindowsClassicMenuItem::Separator => {}
+        }
+    }
+    let wanted: Vec<_> = keys.iter().map(|(_, wish)| wish.clone()).collect();
+    let everything = (0..keys.len()).collect();
+    for ((access_key, _), key) in keys.iter_mut().zip(settle(&wanted, &[everything])) {
+        **access_key = key.map(WindowsAccessKey);
     }
 }
 

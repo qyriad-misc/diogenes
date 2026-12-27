@@ -22,20 +22,20 @@ mod linux {
     use std::rc::Rc;
 
     use diogenes_kde_toolkit::{
-        KdeActionMethods, KdeMessageDialogAnswer, KdeMessageDialogMethods, KdeRowId, KdeSelectedRows, KdeTabWidgetMethods, KdeTreeViewMethods,
+        KdeActionMethods, KdeMessageDialogAnswer, KdeMessageDialogMethods, KdeRowId, KdeSelectedRows, KdeTabWidgetMethods, KdeTreeViewColumnMethods, KdeTreeViewMethods,
         KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods,
     };
     use diogenes_plan::kde::{
         KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction,
-        KdeCloseSeveralPlan, KdeCollectionExtent, KdeCustomAction, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeHousing, KdeKeySequence,
-        KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction, KdeStandardShortcut, KdeTabsPlan, KdeWindowHousingPlan, KdeWithoutASelectionPlan,
+        KdeCloseSeveralPlan, KdeCollectionExtent, KdeCustomAction, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeHousing, KdeKeySequence, KdeMenuItem,
+        KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction, KdeStandardShortcut, KdeTabsPlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWithoutASelectionPlan,
     };
-    use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanMessageText};
+    use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, KeptColumn, PlanLabel, PlanMessage, PlanMessageText};
     use diogenes_realise_kde::collection::KdeCollectionAdapter;
     use diogenes_realise_kde::{KdeRealisedApp, KdeWindowAndTabs};
-    use diogenes_store::testing::{self, ACTION_OPEN, COLLECTION, PARAM_FILE, PROTECTED, SYNTHETIC_APP, SyntheticCollection, SyntheticStep};
+    use diogenes_store::testing::{self, ACTION_OPEN, COLLECTION, COLUMN_NAME, COLUMN_SIZE, PARAM_FILE, PROTECTED, SYNTHETIC_APP, SyntheticCollection, SyntheticStep};
     use diogenes_store::{DocumentId, SnapshotRow, Splice, StoreHandle};
-    use diogenes_ui_model::{ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, PartId, SceneDeclaration};
+    use diogenes_ui_model::{ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, ColumnId, PartId, SceneDeclaration, SortDirection};
 
     use crate::app::{BECAUSE, QUIT, SCENE, action, choose, closed, documents, open_from_outside, plan, settings_file, settle, start};
     use crate::common::{self, DECLARATION};
@@ -45,6 +45,7 @@ mod linux {
     /// What can be done to everything, and what does the same to the selection if there is one.
     const PACK_ALL: ActionId = ActionId("pack-all");
     const PACK_SELECTION: ActionId = ActionId("pack-selection");
+    const KIND: ColumnId = ColumnId("kind");
     const REMEMBERED_AS: &str = "CloseWindowWithSeveralTabs";
 
     static DEFINITION: AppDefinition = AppDefinition {
@@ -89,6 +90,8 @@ mod linux {
         ("a window with several tabs asks before it closes", a_window_with_several_tabs_asks),
         ("a window that is told not to ask again does not", a_window_does_not_ask_again),
         ("a new window is empty, and takes its question with it", a_new_window_takes_its_question_with_it),
+        ("the commands for sorting and columns are about the tab that is shown", commands_for_columns_are_about_the_tab_that_is_shown),
+        ("a new list has the columns of the last change, until they are put back as planned", a_new_list_has_the_columns_of_the_last_change),
     ];
 
     pub fn run() -> ExitCode {
@@ -358,6 +361,109 @@ mod linux {
         ExitCode::SUCCESS
     }
 
+    /// 0056 section 1: all act on the view in front, and are disabled without a document.
+    fn commands_for_columns_are_about_the_tab_that_is_shown(ui: KdeUiThread, app: KdeRealisedApp, store: StoreHandle) -> ExitCode {
+        open_from_outside(ui, &store, &["/first.zip", "/second.zip"]);
+        let window = the_only_window(&app);
+        choose(ui, &window.widget, "new_window");
+        settle(ui);
+        let empty = &app.windows()[1];
+        for name in ["sort_by_size", "ascending", "show_size", "reset_columns"] {
+            assert!(!action(ui, empty, name).is_enabled(ui).unwrap(), "`{name}` has no list to act on");
+        }
+
+        let [first, second] = window.documents[..] else { panic!("two files are open") };
+        let of = |name: &str| action(ui, &window.widget, name);
+        let checked = || ["sort_by_name", "sort_by_size", "ascending", "descending", "show_size", "show_kind"].map(|name| of(name).is_checked(ui).unwrap());
+        let sort = |document| store.with(|store| store.view().sort_requested(document, COLLECTION).map(|sort| (sort.column, sort.direction)));
+        assert_eq!(checked(), [true, false, true, false, true, false]);
+        assert_eq!(of("descending").text(ui).unwrap(), "Z-A");
+
+        // The direction stays, and has other words.
+        choose(ui, &window.widget, "descending");
+        choose(ui, &window.widget, "sort_by_size");
+        settle(ui);
+        assert_eq!((sort(second), sort(first)), (Some((COLUMN_SIZE, SortDirection::Descending)), Some((COLUMN_NAME, SortDirection::Ascending))));
+        assert_eq!((checked(), of("descending").text(ui).unwrap()), ([false, true, false, true, true, false], "Largest First".to_owned()));
+        // What it is sorted by already is not asked for again, and keeps its mark.
+        choose(ui, &window.widget, "sort_by_size");
+        settle(ui);
+        assert_eq!(checked(), [false, true, false, true, true, false]);
+
+        // It can be sorted by what is not there: the mark says by what (0056 section 2).
+        choose(ui, &window.widget, "show_size");
+        choose(ui, &window.widget, "show_kind");
+        settle(ui);
+        assert_eq!((checked(), sort(second)), ([false, true, false, true, false, true], Some((COLUMN_SIZE, SortDirection::Descending))));
+
+        window.tabs.show_tab(ui, 0).unwrap();
+        settle(ui);
+        assert_eq!((checked(), of("descending").text(ui).unwrap()), ([true, false, true, false, true, false], "Z-A".to_owned()), "the other tab is as it was");
+        ExitCode::SUCCESS
+    }
+
+    /// 0056 section 4.
+    fn a_new_list_has_the_columns_of_the_last_change(ui: KdeUiThread, app: KdeRealisedApp, store: StoreHandle) -> ExitCode {
+        open_from_outside(ui, &store, &["/first.zip"]);
+        let list = |file: &str| {
+            open_from_outside(ui, &store, &[file]);
+            let window = app.windows_and_tabs().into_iter().max_by_key(|window| window.documents.last().copied()).unwrap();
+            (window.widget, window.list.expect("it has a document"))
+        };
+        let (window, first) = list("/first.zip");
+        let stand = |list: &KdeCollectionAdapter| list.columns_as_they_stand(ui).unwrap().into_iter().map(|there| KeptColumn::from(there).to_string()).collect::<Vec<_>>();
+        let as_planned = ["name", "size", "modified", "ratio", "-kind"];
+        assert_eq!(stand(&first), as_planned);
+        let first_widths = first.view().column_width(ui, 0).unwrap();
+
+        // As a person would: "Size" behind "Modified", the edge of "Ratio" dragged, "Size" put away and "Kind" asked for.
+        first.view().move_column(ui, 1, 2).unwrap();
+        first.view().set_column_width(ui, 3, 95).unwrap();
+        choose(ui, &window, "show_size");
+        choose(ui, &window, "show_kind");
+        let left = stand(&first);
+        assert_eq!(left, [&format!("name={first_widths}"), "modified=150", "-size=100", "ratio=95", "kind=150"]);
+
+        // Before anything is written, for a new list is of the same process.
+        let kept = || std::fs::read_to_string(settings_file(&DEFINITION)).unwrap_or_default().lines().find_map(|line| line.strip_prefix("list-columns=").map(str::to_owned));
+        assert_eq!(kept(), None);
+        let (_, second) = list("/second.zip");
+        assert_eq!(stand(&second), left);
+        // It comes back to where the person had it, and not where the plan has it.
+        second.put_column(ui, COLUMN_SIZE, true).unwrap();
+        assert_eq!(second.view().columns_as_they_stand(ui).unwrap(), [0, 2, 1, 3, 4], "the model has them in the plan's order");
+        assert_eq!(stand(&first), left, "one that is open does not change with another");
+
+        wait_until(ui, || kept().is_some());
+        assert_eq!(kept(), Some(stand(&second).join(",")));
+        second.view().set_column_width(ui, 3, 96).unwrap();
+        wait_until(ui, || kept().is_some_and(|kept| kept.contains("ratio=96")));
+
+        let (window, third) = list("/third.zip");
+        choose(ui, &window, "reset_columns");
+        settle(ui);
+        assert_eq!((stand(&third), kept()), (as_planned.map(str::to_owned).to_vec(), None));
+        assert_eq!(third.view().columns_as_they_stand(ui).unwrap(), [0, 1, 2, 3]);
+        assert_eq!(third.view().column_width(ui, 0).unwrap(), first_widths, "the first takes what the others leave again");
+        assert_eq!(stand(&list("/fourth.zip").1), as_planned);
+
+        // And what is not written yet is written when its window closes.
+        third.put_column(ui, KIND, true).unwrap();
+        assert!(window.close(ui).unwrap());
+        assert_eq!(kept().as_deref(), Some("name,size,modified,ratio,kind"));
+        settle(ui);
+        ExitCode::SUCCESS
+    }
+
+    fn wait_until(ui: KdeUiThread, is_so: impl Fn() -> bool) {
+        let began = std::time::Instant::now();
+        while !is_so() {
+            assert!(began.elapsed().as_secs() < 10, "it did not come");
+            settle(ui);
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+
     // ---- what the cases use ---------------------------------------------------------------
 
     fn the_only_window(app: &KdeRealisedApp) -> KdeWindowAndTabs {
@@ -373,9 +479,10 @@ mod linux {
     /// As far as the realiser looks at one.
     fn plan_with_tabs() -> KdePlan {
         let named = |name: &'static str| KdeActionName(Cow::Borrowed(name));
+        let item = |name| KdeMenuItem::Action(named(name));
         let button = |text| KdeGuiItem::Custom { label: PlanLabel::platform(text), icon: None };
         let own = |id: ActionId, made_by, effect| KdeActionPlan { action: id, name: named(id.0), made_by, effect, description: None, because: BECAUSE };
-        let supplied = |name, made_by, effect| KdeCatalogActionPlan { name: named(name), made_by, effect, because: BECAUSE };
+        let supplied = |name, made_by, effect| KdeCatalogActionPlan { name: named(name), made_by, effect, category: None, because: BECAUSE };
         let ours = |text, keys_of| {
             KdeCatalogActionMaker::Custom(KdeCatalogCustomAction { label: PlanLabel::platform(text), icon: None, keys_of, default_shortcuts: Cow::Borrowed(&[]) })
         };
@@ -404,6 +511,18 @@ mod linux {
             supplied("merge_all_windows", ours("Merge All Windows", None), KdeActionEffect::MergeAllWindows),
             supplied("activate_next_tab", ours("Next", Some(KdeStandardShortcut::TabNext)), KdeActionEffect::ShowNextTab),
             supplied("activate_prev_tab", ours("Previous", Some(KdeStandardShortcut::TabPrev)), KdeActionEffect::ShowPreviousTab),
+            supplied(
+                "sort",
+                KdeCatalogActionMaker::ActionMenu { label: PlanLabel::platform("Sort By"), icon: None, items: vec![item("sort_by_name"), item("sort_by_size"), KdeMenuItem::Separator, item("descending")].into() },
+                KdeActionEffect::FrameworkHandles,
+            ),
+            KdeCatalogActionPlan { category: Some(PlanLabel::platform("Sorting")), ..supplied("sort_by_name", ours("Name", None), KdeActionEffect::SortBy(COLLECTION, COLUMN_NAME)) },
+            KdeCatalogActionPlan { category: Some(PlanLabel::platform("Sorting")), ..supplied("sort_by_size", ours("Size", None), KdeActionEffect::SortBy(COLLECTION, COLUMN_SIZE)) },
+            supplied("ascending", ours("Ascending", None), KdeActionEffect::SortDirection(COLLECTION, SortDirection::Ascending)),
+            supplied("descending", ours("Descending", None), KdeActionEffect::SortDirection(COLLECTION, SortDirection::Descending)),
+            KdeCatalogActionPlan { category: Some(PlanLabel::platform("Show Field")), ..supplied("show_size", ours("Size", None), KdeActionEffect::ShowColumn(COLLECTION, COLUMN_SIZE)) },
+            supplied("show_kind", ours("Kind", None), KdeActionEffect::ShowColumn(COLLECTION, KIND)),
+            supplied("reset_columns", ours("Reset Columns", None), KdeActionEffect::ResetColumns(COLLECTION)),
         ]);
         plan.gathering = Cow::Owned(vec![KdeGatheringPlan {
             action: ACTION_OPEN,
@@ -422,6 +541,9 @@ mod linux {
             realised_as: KdePartRealisation::TreeView(common::plan(KdeCollectionExtent::Flat)),
             because: BECAUSE,
         }]);
+        // Or KDE keeps nothing of a window, nor what is noted beside it.
+        let KdeWindowFrame::XmlGuiWindow(gui) = &mut window.frame else { panic!("it is a main window") };
+        gui.setup_gui.save = true;
         window.housing = Some(KdeWindowHousingPlan {
             housing: KdeHousing::Tabs(KdeTabsPlan {
                 placement: DocumentPlacementPlan { asked_in_a_window: DocumentPlacement::SameWindow, rest_of_a_request: DocumentPlacement::SameWindow },

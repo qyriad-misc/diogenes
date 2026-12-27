@@ -2,6 +2,7 @@
 //! code is only how the rows are looked up and in what order things are put.
 
 mod asking;
+mod columns;
 mod settings;
 mod window;
 
@@ -436,7 +437,16 @@ impl<'a> KdeResolver<'a> {
             {
                 custom.default_shortcuts = Cow::Borrowed(&[]);
             }
-            catalog.push(KdeCatalogActionPlan { name: KdeActionName(Cow::Borrowed(row.name)), made_by, effect: row.effect, because: row.rule.because() });
+            catalog.push(KdeCatalogActionPlan { name: KdeActionName(Cow::Borrowed(row.name)), made_by, effect: row.effect, category: None, because: row.rule.because() });
+        }
+        for command in self.column_commands() {
+            if let Some(declared) = actions.iter().find(|action| action.name == command.name) {
+                self.unanswered(
+                    DeclaredRef::Action(declared.action),
+                    "the commands that arrange a list have one of that name, and a collection can hold only one: give it another wire id",
+                );
+            }
+            catalog.push(command);
         }
         catalog
     }

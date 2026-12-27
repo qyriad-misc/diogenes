@@ -40,6 +40,7 @@
 mod actions;
 mod arrivals;
 pub mod collection;
+mod column_commands;
 mod context_menu;
 mod facts;
 mod failure;

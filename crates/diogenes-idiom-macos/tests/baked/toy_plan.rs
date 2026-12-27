@@ -1416,7 +1416,24 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             realised_as: diogenes_plan::macos::MacosPartRealisation::Table(diogenes_plan::macos::MacosTablePlan {
                                 collection: diogenes_ui_model::CollectionId("specimens"),
                                 shows: diogenes_plan::macos::MacosCollectionExtent::Outline,
-                                autosave_name: alloc::borrow::Cow::Borrowed("specimens"),
+                                sort_offer: diogenes_plan::PlannedSortOffer::ShownColumns,
+                                column_memory: Some(diogenes_plan::PlannedColumnMemory {
+                                    remembered_as: alloc::borrow::Cow::Borrowed("specimens"),
+                                    widths: diogenes_plan::PlannedWidthMemory::Kept,
+                                    reset: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Reset Columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "macos.collection.columns-remembered",
+                                        ),
+                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md",
+                                    },
+                                }),
                                 columns: alloc::borrow::Cow::Borrowed(
                                     &[
                                         diogenes_plan::macos::MacosColumnPlan {

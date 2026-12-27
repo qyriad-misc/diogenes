@@ -141,20 +141,29 @@ pub(crate) fn export_catalog_actions(
     carry_out: impl Fn(&GnomeShell, GnomeCatalogAction) + Clone + 'static,
 ) -> Vec<(GnomeCatalogAction, gio::SimpleAction)> {
     let mut exported = Vec::new();
-    for planned in shell.plan.catalog_actions.iter().filter(|planned| planned.group == group) {
+    let in_group: Vec<&GnomeCatalogActionPlan> = shell.plan.catalog_actions.iter().filter(|planned| planned.group == group).collect();
+    // Several commands may be one action, each with a target of its own.
+    for (index, planned) in in_group.iter().enumerate().filter(|(index, planned)| !in_group[..*index].iter().any(|other| other.name == planned.name)) {
+        let commands: Vec<GnomeCatalogAction> = in_group[index..].iter().filter(|other| other.name == planned.name).map(|other| other.action).collect();
         let action = match planned.action {
             // It has a tick. Whose pane it is keeps it.
             GnomeCatalogAction::ToggleUtilityPane => gio::SimpleAction::new_stateful(&planned.name, None, &false.to_variant()),
+            // Its state is the target of the item that is marked. Whose list it is keeps it (`GnomeColumnCommands`).
+            _ if planned.action.target().is_some() => gio::SimpleAction::new_stateful(&planned.name, Some(glib::VariantTy::STRING), &"".to_variant()),
             _ => gio::SimpleAction::new(&planned.name, None),
         };
-        let (shell, carry_out, catalog) = (shell.weak(), carry_out.clone(), planned.action);
-        action.connect_activate(move |_, _| {
-            if let Some(shell) = shell.upgrade() {
-                carry_out(&shell, catalog);
+        let (shell, carry_out, meant) = (shell.weak(), carry_out.clone(), commands.clone());
+        action.connect_activate(move |_, target| {
+            // The bus may give one that no item has, and then nothing is meant.
+            let target = target.and_then(glib::Variant::str);
+            if let Some(shell) = shell.upgrade()
+                && let Some(command) = meant.iter().find(|command| command.target() == target)
+            {
+                carry_out(&shell, *command);
             }
         });
         map.add_action(&action);
-        exported.push((catalog, action));
+        exported.extend(commands.into_iter().map(|command| (command, action.clone())));
     }
     exported
 }

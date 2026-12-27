@@ -8,7 +8,7 @@ use diogenes_plan::windows::{
     WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
     WindowsSettingsTaken,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
@@ -139,6 +139,12 @@ pub struct WindowsIdiomRules {
     pub column_widths: WindowsRuleTable<WindowsColumnWidthRule>,
     /// Why a column that is simply shown is as wide as it is.
     pub column_width: WindowsRule,
+    /// Sorting by commands, for whoever has no pointer for the header.
+    pub sorting: WindowsSortingRule,
+    /// Choosing columns, likewise.
+    pub column_choice: WindowsColumnChoiceRule,
+    /// What is kept of the columns that somebody chose.
+    pub column_memory: WindowsColumnMemoryRule,
     /// Where in a hierarchy the list is.
     pub location: WindowsRule,
     /// Narrowing the list by typing.
@@ -385,6 +391,8 @@ pub enum WindowsMenuEntry {
     /// Every action of the groups this menu is home to that has no place by its
     /// role, in the definition's order.
     Groups,
+    /// The submenus with which a list is sorted and its columns are chosen.
+    ListColumns,
 }
 
 /// Where the actions of a group are in the classic menu bar.
@@ -711,6 +719,52 @@ pub struct WindowsNodeRule<Node> {
     pub rule: WindowsRule,
 }
 
+/// A menu on the command bar, and in the classic View menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsMenuWords {
+    /// What it is called.
+    pub words: &'static str,
+    /// The letter that it would like.
+    pub access_key: char,
+    /// Its glyph.
+    pub glyph: Option<char>,
+}
+
+/// Sorting a list by commands (0056 section 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsSortingRule {
+    /// By which columns.
+    pub offer: PlannedSortOffer,
+    /// The menu, among the primary commands just before what Windows supplies there.
+    pub menu: WindowsMenuWords,
+    /// What the two directions are called.
+    pub ascending: &'static str,
+    /// The other.
+    pub descending: &'static str,
+    /// Why.
+    pub rule: WindowsRule,
+}
+
+/// Showing columns and putting them away by commands (0056 section 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsColumnChoiceRule {
+    /// The menu, among the secondary commands.
+    pub menu: WindowsMenuWords,
+    /// Why.
+    pub rule: WindowsRule,
+}
+
+/// What is kept of a person's columns (0056 section 4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsColumnMemoryRule {
+    /// Whether how wide they are is.
+    pub widths: PlannedWidthMemory,
+    /// What puts all of it back.
+    pub reset: &'static str,
+    /// Why.
+    pub rule: WindowsRule,
+}
+
 impl WindowsIdiomRules {
     /// Every row, whatever its table: what a check of the citations goes through.
     pub fn every_rule(&self) -> Vec<WindowsRule> {
@@ -721,7 +775,7 @@ impl WindowsIdiomRules {
             classic_menus, groups, menu_title_is_taken,
             flyout, flyout_icon_row, flyout_last,
             browser_frame, fact_sheet_frame, properties_caption, housing, bands, status, empty_start,
-            collection, hierarchy, empty_folder, columns, column_widths: _, column_width,
+            collection, hierarchy, empty_folder, columns, column_widths: _, column_width, sorting, column_choice, column_memory,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, row_in_doubt, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, setting_roles, setting_default_as_declared, automation,
         } = self;
@@ -733,7 +787,7 @@ impl WindowsIdiomRules {
             *menu_title_is_taken,
             *flyout, flyout_icon_row.rule, flyout_last.rule,
             browser_frame.rule, fact_sheet_frame.rule, properties_caption.1, *bands, status.rule, *empty_start,
-            *collection, hierarchy.rule, empty_folder.1, *column_width,
+            *collection, hierarchy.rule, empty_folder.1, *column_width, sorting.rule, column_choice.rule, column_memory.rule,
             *location, filter.rule, filter.case, filter.nothing_found.1, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, *unreadable, *way_past, *in_doubt, row_in_doubt.rule, notice.rule,
             *open_lists_documents, *question, *automation,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_frame.rule, jobs.notification.rule,

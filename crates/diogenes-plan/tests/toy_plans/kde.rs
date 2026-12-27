@@ -41,7 +41,18 @@
     }
     helper! {
         fn free(name: &'static str, made_by: KdeCatalogActionMaker) -> KdeCatalogActionPlan {
-            KdeCatalogActionPlan { name: KdeActionName(text!(name)), made_by, effect: KdeActionEffect::FrameworkHandles, because: rule("kde.catalog.frameworks", FREE_ACTIONS) }
+            KdeCatalogActionPlan { name: KdeActionName(text!(name)), made_by, effect: KdeActionEffect::FrameworkHandles, category: None, because: rule("kde.catalog.frameworks", FREE_ACTIONS) }
+        }
+    }
+    helper! {
+        fn sorts(name: &'static str, label: PlanLabel, effect: KdeActionEffect) -> KdeCatalogActionPlan {
+            KdeCatalogActionPlan {
+                name: KdeActionName(text!(name)),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction { label, icon: None, keys_of: None, default_shortcuts: list![] }),
+                effect,
+                category: Some(words("Sorting")),
+                because: rule("kde.collection.sort-by-command", IDIOMS),
+            }
         }
     }
     // An entry of a menu that `ui_standards.rc` makes for us.
@@ -86,6 +97,7 @@
                 width,
                 shows_icon,
                 initially_visible,
+                sort_words: Some(KdeSortWords { ascending: words("A-Z"), descending: words("Z-A") }),
                 because: rule("kde.column.by-value-type", ARK_PART),
             }
         }
@@ -174,6 +186,19 @@
             },
         ],
         catalog_actions: list![
+            KdeCatalogActionPlan {
+                name: KdeActionName(text!("sort")),
+                made_by: KdeCatalogActionMaker::ActionMenu {
+                    label: words("Sort By"),
+                    icon: Some(KdeIconName(text!("view-sort"))),
+                    items: list![KdeMenuItem::Action(KdeActionName(text!("sort_by_name"))), KdeMenuItem::Separator, KdeMenuItem::Action(KdeActionName(text!("ascending")))],
+                },
+                effect: KdeActionEffect::FrameworkHandles,
+                category: None,
+                because: rule("kde.collection.sort-by-command", IDIOMS),
+            },
+            sorts("sort_by_name", title("name"), KdeActionEffect::SortBy(SPECIMENS, COLUMN_NAME)),
+            sorts("ascending", words("Ascending"), KdeActionEffect::SortDirection(SPECIMENS, SortDirection::Ascending)),
             free("options_show_menubar", KdeCatalogActionMaker::KStandardAction(KdeStandardAction::ShowMenubar)),
             free("hamburger_menu", KdeCatalogActionMaker::KStandardAction(KdeStandardAction::HamburgerMenu)),
             free("options_configure_keybinding", KdeCatalogActionMaker::SetupGuiKeys),
@@ -333,6 +358,13 @@
                             elides: KdeTextElide::Middle,
                             scrolls_by: KdeScrollStep::Pixels,
                             empty: KdeViewPlaceholderPlan { text: words("Herbarium is empty"), because: rule("kde.collection.empty-view-says-so", IDIOMS) },
+                            sort_offer: PlannedSortOffer::EverySortable,
+                            column_memory: Some(PlannedColumnMemory {
+                                remembered_as: text!("specimen-list-columns"),
+                                widths: PlannedWidthMemory::Kept,
+                                reset: words("Reset Columns"),
+                                because: rule("kde.collection.columns-remembered", IDIOMS),
+                            }),
                         }),
                         because: rule("kde.part.collection", ARK_PART),
                     },

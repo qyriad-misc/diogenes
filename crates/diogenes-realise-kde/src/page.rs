@@ -278,7 +278,7 @@ impl KdePage {
     }
 }
 
-fn planned_list(plan: &'static KdeWindowPlan) -> Option<&'static KdeTreeViewPlan> {
+pub(crate) fn planned_list(plan: &'static KdeWindowPlan) -> Option<&'static KdeTreeViewPlan> {
     plan.parts.iter().find_map(|part| if let KdePartRealisation::TreeView(plan) = &part.realised_as { Some(plan) } else { None })
 }
 

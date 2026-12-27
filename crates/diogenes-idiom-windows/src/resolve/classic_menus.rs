@@ -3,7 +3,7 @@
 
 use diogenes_plan::PlanLabel;
 use diogenes_plan::windows::{WindowsClassicMenu, WindowsClassicMenuItem};
-use diogenes_ui_model::{ActionDeclaration, ActionGroupDeclaration, ActionId, DeclaredRef, PhraseKey};
+use diogenes_ui_model::{ActionDeclaration, ActionGroupDeclaration, ActionId, BrowserSceneDeclaration, DeclaredRef, PhraseKey};
 
 use super::{WindowsResolver, is_offered};
 use crate::rules::{WindowsMenuEntry, WindowsRule, WindowsStandardMenu};
@@ -22,13 +22,13 @@ type Homes<'a> = [(&'a ActionGroupDeclaration, Home, WindowsRule)];
 impl<'a> WindowsResolver<'a> {
     /// An action whose role has a place in the standard menus is there, whatever its
     /// group; the others are where their group is.
-    pub(super) fn classic_menu_bar(&mut self) -> Vec<WindowsClassicMenu> {
+    pub(super) fn classic_menu_bar(&mut self, scene: &BrowserSceneDeclaration) -> Vec<WindowsClassicMenu> {
         let homes = self.homes();
         let by_role: Vec<ActionId> = (self.rules.classic_menus.iter())
             .flat_map(|menu| menu.sections.iter().flat_map(|section| section.iter()))
             .filter_map(|entry| match entry {
                 WindowsMenuEntry::Role(role) => self.action_with_role(*role),
-                WindowsMenuEntry::Supplied(_) | WindowsMenuEntry::Groups => None,
+                WindowsMenuEntry::Supplied(_) | WindowsMenuEntry::Groups | WindowsMenuEntry::ListColumns => None,
             })
             .map(|action| action.id)
             .collect();
@@ -51,6 +51,7 @@ impl<'a> WindowsResolver<'a> {
                             section.push(WindowsClassicMenuItem::Catalog { command: *command, access_key: None });
                         }
                         WindowsMenuEntry::Supplied(_) => {}
+                        WindowsMenuEntry::ListColumns => section.extend(self.classic_column_menus(scene)),
                         WindowsMenuEntry::Groups => {
                             for (group, _, rule) in homes.iter().filter(|(_, home, _)| *home == Home::Standard(row.menu)) {
                                 sections.push(std::mem::take(&mut section));

@@ -7,7 +7,8 @@ use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, DocumentPlacement, DocumentPlacementPlan, IdiomRuleId, PlanCasing,
     PlanDigest, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText,
-    PlanPlaceholderCondition, SettingDefaultPlan,
+    PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory,
+    SettingDefaultPlan,
 };
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeActivationGesture,
@@ -29,16 +30,16 @@ use diogenes_plan::kde::{
     KdeRowInDoubtPlan, KdeScrollStep, KdeSettingChoicePlan, KdeSettingControl,
     KdeSettingNotWrittenPlan, KdeSettingRowPlan, KdeSettingsGroupPlan,
     KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken, KdeSetupGuiOptions,
-    KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabsPlan,
-    KdeTextElide, KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan,
-    KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan,
-    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
-    KdeWithoutASelectionPlan, KdeXmlGuiPlan,
+    KdeSortWords, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem,
+    KdeTabsPlan, KdeTextElide, KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan,
+    KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan,
+    KdeViewPlaceholderPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan,
+    KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, MessageKey,
     ObservableId, OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId,
-    SettingId, SettingsPageId,
+    SettingId, SettingsPageId, SortDirection,
 };
 
 /// What Diogenes is on KDE Plasma.
@@ -291,6 +292,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ),
                 }),
                 effect: KdeActionEffect::NewWindow,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.new-window"),
                     cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
@@ -313,6 +315,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ),
                 }),
                 effect: KdeActionEffect::ToggleInfoPanel,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.show-information-panel"),
                     cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L2403",
@@ -333,6 +336,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     default_shortcuts: Cow::Borrowed(&[]),
                 }),
                 effect: KdeActionEffect::DetachTab,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.detach-tab"),
                     cites: "https://invent.kde.org/utilities/konsole/-/blob/v26.12.0/desktop/konsoleui.rc#L33",
@@ -353,6 +357,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     default_shortcuts: Cow::Borrowed(&[]),
                 }),
                 effect: KdeActionEffect::MergeAllWindows,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.merge-all-windows"),
                     cites: "docs/decisions/0021-windows-tabs-documents.md section 5: no app of KDE's was found to have it, and it is macOS' word for the way back that the owner asked for (0019 D7, D1.2)",
@@ -375,6 +380,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ),
                 }),
                 effect: KdeActionEffect::ShowNextTab,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.next-and-previous-tab"),
                     cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
@@ -397,6 +403,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ),
                 }),
                 effect: KdeActionEffect::ShowPreviousTab,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.next-and-previous-tab"),
                     cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
@@ -408,6 +415,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     KdeStandardAction::ShowMenubar,
                 ),
                 effect: KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.show-menubar"),
                     cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/mainwindow.cpp",
@@ -419,6 +427,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     KdeStandardAction::HamburgerMenu,
                 ),
                 effect: KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.hamburger-menu"),
                     cites: "https://develop.kde.org/hig/layout_and_nav/#menus",
@@ -430,6 +439,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     KdeStandardAction::Close,
                 ),
                 effect: KdeActionEffect::CloseTabElseWindow,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.close-tab-else-window"),
                     cites: "docs/decisions/0019-owner-directions-2026-12-25.md D2; closes the tab, and with the last tab the window, as Dolphin does: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphintabwidget.cpp#L397",
@@ -439,6 +449,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("options_configure_keybinding")),
                 made_by: KdeCatalogActionMaker::SetupGuiKeys,
                 effect: KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.main-window"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp",
@@ -448,6 +459,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("options_configure_toolbars")),
                 made_by: KdeCatalogActionMaker::SetupGuiToolBar,
                 effect: KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.main-window"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp",
@@ -457,6 +469,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("open_kcommand_bar")),
                 made_by: KdeCatalogActionMaker::MainWindow,
                 effect: KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.main-window"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp",
@@ -466,6 +479,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("help_contents")),
                 made_by: KdeCatalogActionMaker::HelpMenu,
                 effect: KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
@@ -475,6 +489,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("help_whats_this")),
                 made_by: KdeCatalogActionMaker::HelpMenu,
                 effect: KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
@@ -484,6 +499,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("help_report_bug")),
                 made_by: KdeCatalogActionMaker::HelpMenu,
                 effect: KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
@@ -493,6 +509,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("switch_application_language")),
                 made_by: KdeCatalogActionMaker::HelpMenu,
                 effect: KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
@@ -502,9 +519,732 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("help_about_kde")),
                 made_by: KdeCatalogActionMaker::HelpMenu,
                 effect: KdeActionEffect::FrameworkHandles,
+                category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("sort")),
+                made_by: KdeCatalogActionMaker::ActionMenu {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Sort By"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: Some(KdeIconName(Cow::Borrowed("view-sort"))),
+                    items: Cow::Borrowed(
+                        &[
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("sort_by_name")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("sort_by_size")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("sort_by_modified")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("sort_by_kind")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("sort_by_packed-size")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("sort_by_ratio")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("sort_by_created")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("sort_by_encrypted")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("sort_by_comment")),
+                            ),
+                            KdeMenuItem::Separator,
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("ascending")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("descending")),
+                            ),
+                        ],
+                    ),
+                },
+                effect: KdeActionEffect::FrameworkHandles,
+                category: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("sort_by_name")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("name"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("name"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("sort_by_size")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("size"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("size"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("sort_by_modified")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("modified"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("modified"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("sort_by_kind")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("kind"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("kind"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("sort_by_packed-size")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("packed-size"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("packed-size"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("sort_by_ratio")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("ratio"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("ratio"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("sort_by_created")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("created"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("created"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("sort_by_encrypted")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("encrypted"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("encrypted"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("sort_by_comment")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("comment"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("comment"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("ascending")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Ascending"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortDirection(
+                    CollectionId("entries"),
+                    SortDirection::Ascending,
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("descending")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Descending"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::SortDirection(
+                    CollectionId("entries"),
+                    SortDirection::Descending,
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Sorting"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("additional_info")),
+                made_by: KdeCatalogActionMaker::ActionMenu {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Show Additional Information"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: Some(KdeIconName(Cow::Borrowed("documentinfo"))),
+                    items: Cow::Borrowed(
+                        &[
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("show_size")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("show_modified")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("show_kind")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("show_packed-size")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("show_ratio")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("show_created")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("show_encrypted")),
+                            ),
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("show_comment")),
+                            ),
+                            KdeMenuItem::Separator,
+                            KdeMenuItem::Action(
+                                KdeActionName(Cow::Borrowed("reset_columns")),
+                            ),
+                        ],
+                    ),
+                },
+                effect: KdeActionEffect::FrameworkHandles,
+                category: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("show_size")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("size"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("size"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Show Field"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("show_modified")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("modified"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("modified"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Show Field"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("show_kind")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("kind"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("kind"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Show Field"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("show_packed-size")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("packed-size"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("packed-size"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Show Field"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("show_ratio")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("ratio"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("ratio"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Show Field"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("show_created")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("created"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("created"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Show Field"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("show_encrypted")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("encrypted"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("encrypted"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Show Field"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("show_comment")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("comment"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::ShowColumn(
+                    CollectionId("entries"),
+                    ColumnId("comment"),
+                ),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Show Field"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.columns-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("reset_columns")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Reset Columns"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: None,
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::ResetColumns(CollectionId("entries")),
+                category: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Show Field"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.collection.columns-remembered"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 4; Dolphin keeps them for all folders alike by default (`GlobalViewProps`), as read on 2026-12-27: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/dolphin_generalsettings.kcfg",
                 },
             },
         ],
@@ -692,6 +1432,34 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.catalog.show-information-panel"),
                                                 cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L2403",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Separator,
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.menu.groups-apart"),
+                                                cites: "https://develop.kde.org/hig/layout_and_nav/#grouping",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("sort")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.collection.sort-by-command"),
+                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("additional_info")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.collection.columns-by-command"),
+                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
                                             },
                                         },
                                         KdeMenuEntry {
@@ -1090,6 +1858,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             width: KdeColumnWidth::Remaining,
                                             shows_icon: true,
                                             initially_visible: true,
+                                            sort_words: Some(KdeSortWords {
+                                                ascending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("A-Z"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Z-A"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.identifying-takes-the-rest"),
                                                 cites: "no source found; that the name is first and has the icon is so in Ark and Dolphin. That it takes the rest is our own choice, because it is the longest and the one that says which row this is",
@@ -1108,6 +1892,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             width: KdeColumnWidth::Pixels(100u32),
                                             shows_icon: false,
                                             initially_visible: true,
+                                            sort_words: Some(KdeSortWords {
+                                                ascending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Smallest First"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Largest First"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.width-by-value"),
                                                 cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
@@ -1126,6 +1926,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             width: KdeColumnWidth::Pixels(150u32),
                                             shows_icon: false,
                                             initially_visible: true,
+                                            sort_words: Some(KdeSortWords {
+                                                ascending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Oldest First"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Newest First"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.width-by-value"),
                                                 cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
@@ -1144,6 +1960,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             width: KdeColumnWidth::Pixels(150u32),
                                             shows_icon: false,
                                             initially_visible: true,
+                                            sort_words: Some(KdeSortWords {
+                                                ascending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("A-Z"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Z-A"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.width-by-value"),
                                                 cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
@@ -1162,6 +1994,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             width: KdeColumnWidth::Pixels(100u32),
                                             shows_icon: false,
                                             initially_visible: false,
+                                            sort_words: Some(KdeSortWords {
+                                                ascending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Smallest First"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Largest First"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.on-request-hidden"),
                                                 cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
@@ -1180,6 +2028,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             width: KdeColumnWidth::Pixels(100u32),
                                             shows_icon: false,
                                             initially_visible: false,
+                                            sort_words: Some(KdeSortWords {
+                                                ascending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Lowest First"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Highest First"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.on-request-hidden"),
                                                 cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
@@ -1198,6 +2062,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             width: KdeColumnWidth::Pixels(150u32),
                                             shows_icon: false,
                                             initially_visible: false,
+                                            sort_words: Some(KdeSortWords {
+                                                ascending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Oldest First"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Newest First"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.on-request-hidden"),
                                                 cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
@@ -1216,6 +2096,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             width: KdeColumnWidth::Pixels(100u32),
                                             shows_icon: false,
                                             initially_visible: false,
+                                            sort_words: Some(KdeSortWords {
+                                                ascending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Ascending"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Descending"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.on-request-hidden"),
                                                 cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
@@ -1234,6 +2130,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             width: KdeColumnWidth::Pixels(150u32),
                                             shows_icon: false,
                                             initially_visible: false,
+                                            sort_words: Some(KdeSortWords {
+                                                ascending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("A-Z"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                descending: PlanLabel {
+                                                    text: PlanLabelText::Platform {
+                                                        text: Cow::Borrowed("Z-A"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.on-request-hidden"),
                                                 cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
@@ -1290,6 +2202,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                         cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinview.cpp#L3043",
                                     },
                                 },
+                                sort_offer: PlannedSortOffer::EverySortable,
+                                column_memory: Some(PlannedColumnMemory {
+                                    remembered_as: Cow::Borrowed("entry-list-columns"),
+                                    widths: PlannedWidthMemory::Kept,
+                                    reset: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Reset Columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("kde.collection.columns-remembered"),
+                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 4; Dolphin keeps them for all folders alike by default (`GlobalViewProps`), as read on 2026-12-27: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/dolphin_generalsettings.kcfg",
+                                    },
+                                }),
                             }),
                             because: Because::Rule {
                                 rule: IdiomRuleId("kde.part.collection"),
@@ -2941,5 +3869,5 @@ pub static KDE_PLAN: KdePlan = KdePlan {
 
 /// The digest in `diogenesui.rc`: of the file, not of the plan.
 pub const KDE_XMLGUI_RC_DIGEST: PlanDigest = PlanDigest(
-    Cow::Borrowed("272514f77b458b48"),
+    Cow::Borrowed("60f772344e8e2778"),
 );

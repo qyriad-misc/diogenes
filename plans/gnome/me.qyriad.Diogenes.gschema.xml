@@ -28,8 +28,13 @@
       <summary>Whether a new window has its side pane open</summary>
       <description>As the last window was left. The app sets it by itself.</description>
     </key>
+    <key name="entry-list-columns" type="as">
+      <default>[]</default>
+      <summary>The columns of a new window's list</summary>
+      <description>As they were last chosen, in their order, and those with a “-” hidden. Nothing: as the app has them at first. The app sets it by itself.</description>
+    </key>
     <key name="plan-digest" type="s">
-      <default>'7da93a155d5f65e2'</default>
+      <default>'8027685b2620925d'</default>
       <summary>Which schema this is</summary>
       <description>For the app, which compares it with the one that it was built with. Setting it changes nothing.</description>
     </key>

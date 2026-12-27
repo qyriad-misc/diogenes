@@ -3,6 +3,7 @@
 
 mod asking;
 mod automation;
+mod columns;
 mod menu_bar;
 mod settings;
 mod window;

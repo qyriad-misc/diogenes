@@ -11,8 +11,8 @@ use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::GNOME_OVERRIDES;
 use diogenes_idiom_gnome::{GnomeIdiomRules, resolve_gnome};
 use diogenes_plan::gnome::{
-    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCatalogAction, GnomeCollectionExtent, GnomeCommand, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringStep, GnomeHeaderControl,
-    GnomeHeaderItem, GnomeJobAnswer, GnomeMenuPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
+    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnViewPlan, GnomeCommand, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringStep, GnomeHeaderControl,
+    GnomeHeaderItem, GnomeJobAnswer, GnomeMenuEntry, GnomeMenuPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
     GnomeStatusPagePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
@@ -82,6 +82,13 @@ impl GnomeChecks {
         }
     }
 
+    fn menu_entry<'a>(&'a self, entry: &'a GnomeMenuEntry) -> PlannedCommand<'a> {
+        match entry {
+            GnomeMenuEntry::Item(item) => self.command(item.command),
+            GnomeMenuEntry::Submenu(submenu) => PlannedCommand { id: "submenu".to_owned(), label: &submenu.label, accelerators: &[], role: "menu item" },
+        }
+    }
+
     fn planned_actions(&self, group: GnomeActionGroup, has_document: bool) -> Vec<PlannedAction> {
         let own = self.plan.actions.iter().filter(|action| action.name.group == group).map(|action| PlannedAction::declared(action.name.id.0.to_owned(), action.name.id, has_document));
         let catalog = self.plan.catalog_actions.iter().filter(|action| action.group == group).map(|action| match action.action {
@@ -89,9 +96,23 @@ impl GnomeChecks {
             GnomeCatalogAction::GoUp => PlannedAction { name: action.name.to_string(), is_enabled: Some(false) },
             // Of no document there is nothing to tell.
             GnomeCatalogAction::ToggleUtilityPane => PlannedAction { name: action.name.to_string(), is_enabled: Some(has_document) },
+            // About a list, and by a column only while that is there.
+            GnomeCatalogAction::SortBy(collection, column) => {
+                let is_there = |view: &GnomeColumnViewPlan| view.collection == collection && view.columns.iter().any(|planned| planned.column == column && planned.initially_visible);
+                let is_there = self.window().parts.iter().any(|part| matches!(&part.realised_as, GnomePartRealisation::ColumnView(view) if is_there(view)));
+                PlannedAction { name: action.name.to_string(), is_enabled: Some(has_document && is_there) }
+            }
+            GnomeCatalogAction::SortDirection(..) | GnomeCatalogAction::ChooseColumns(_) => PlannedAction { name: action.name.to_string(), is_enabled: Some(has_document) },
             _ => PlannedAction::of_the_catalog(action.name.to_string()),
         });
-        own.chain(catalog).collect()
+        // Several commands may be one action, each with a target of its own.
+        let mut planned: Vec<PlannedAction> = Vec::new();
+        for action in own.chain(catalog) {
+            if !planned.contains(&action) {
+                planned.push(action);
+            }
+        }
+        planned
     }
 
     /// Where GTK exports a group.
@@ -181,7 +202,7 @@ impl GnomeChecks {
             if !planned.is_empty() {
                 planned.push(None);
             }
-            planned.extend(section.items.iter().map(|item| Some(self.command(item.command))));
+            planned.extend(section.items.iter().map(|entry| Some(self.menu_entry(entry))));
         }
         compare_menu(&planned, &rows)
     }
@@ -717,6 +738,7 @@ mod tests {
     /// As `menu-items.py` printed it on 2026-12-27 with GTK 4.24.1.
     const MENU: &str = r#"[{"role": "menu item", "name": "", "keys": "Control+N Alt+n"}, {"role": "menu item", "name": "", "keys": "Control+O Alt+o"}, {"role": "separator", "name": "", "keys": ""},
         {"role": "menu item", "name": "", "keys": "Control+E Alt+e"}, {"role": "menu item", "name": "", "keys": "Control+F Alt+s"}, {"role": "menu item", "name": "", "keys": "Alt+Enter Alt+r"}, {"role": "separator", "name": "", "keys": ""},
+        {"role": "menu item", "name": "", "keys": "Alt+t"}, {"role": "menu item", "name": "", "keys": "Alt+v"}, {"role": "separator", "name": "", "keys": ""},
         {"role": "check menu item", "name": "", "keys": "F9 Alt+d"}, {"role": "separator", "name": "", "keys": ""},
         {"role": "menu item", "name": "", "keys": "Control+, Alt+p"}, {"role": "menu item", "name": "", "keys": "Control+? Alt+k"}, {"role": "menu item", "name": "", "keys": "Alt+a"}]"#;
 
@@ -728,7 +750,7 @@ mod tests {
             if !planned.is_empty() {
                 planned.push(None);
             }
-            planned.extend(section.items.iter().map(|item| Some(checks.command(item.command))));
+            planned.extend(section.items.iter().map(|entry| Some(checks.menu_entry(entry))));
         }
         compare_menu(&planned, rows)
     }
@@ -737,15 +759,15 @@ mod tests {
     fn the_items_of_a_menu_are_known_by_their_keys_while_gtk_names_none() {
         let mut rows: Vec<GtkMenuRow> = serde_json::from_str(MENU).unwrap();
         let agreed = compare_with(&rows).unwrap();
-        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.new-window app.open | win.extract-all win.find win.properties | win.side-pane | app.preferences app.shortcuts app.about (known by their keys")), "{agreed:?}");
+        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.new-window app.open | win.extract-all win.find win.properties | submenu win.visible-columns | win.side-pane | app.preferences app.shortcuts app.about (known by their keys")), "{agreed:?}");
 
         // Should GTK name them one day, the name counts.
-        rows[11].name = "Credits".to_owned();
+        rows[14].name = "Credits".to_owned();
         assert!(format!("{:?}", compare_with(&rows)).contains("calls it “About Diogenes”; there is “Credits”"));
 
-        rows[11].name.clear();
-        rows.swap(10, 11);
-        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 11"));
+        rows[14].name.clear();
+        rows.swap(13, 14);
+        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 14"));
         rows.pop();
         assert!(format!("{:?}", compare_with(&rows)).contains("the open menu has"));
     }

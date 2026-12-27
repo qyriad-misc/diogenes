@@ -48,12 +48,12 @@ pub(super) fn compare_lists(checks: &KdeChecks, staged: &StagedProduct, captures
     let _ = std::fs::remove_dir_all(&scratch);
 }
 
-fn planned_list(checks: &KdeChecks) -> Result<&KdeTreeViewPlan, String> {
+pub(super) fn planned_list(checks: &KdeChecks) -> Result<&KdeTreeViewPlan, String> {
     let parts = checks.plan().windows.iter().flat_map(|window| window.parts.iter());
     parts.filter_map(|part| if let KdePartRealisation::TreeView(view) = &part.realised_as { Some(view) } else { None }).next().ok_or_else(|| "the plan has no list".to_owned())
 }
 
-fn list_of(shown: &[AccessibleNode]) -> Option<&AccessibleNode> {
+pub(super) fn list_of(shown: &[AccessibleNode]) -> Option<&AccessibleNode> {
     shown.iter().find_map(|window| window.find(|node| matches!(node.role.as_str(), "tree" | "tree table") && node.is_showing()))
 }
 
@@ -171,7 +171,7 @@ fn columns(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome
 
 /// Where what is in the window begins on the output of 1280 × 800: KWin puts it in the middle, and the picture that is taken of it as it
 /// starts has KWin's title bar.
-fn place_of_the_window(session: &AppSession, shown: &[AccessibleNode]) -> Result<(i32, i32), String> {
+pub(super) fn place_of_the_window(session: &AppSession, shown: &[AccessibleNode]) -> Result<(i32, i32), String> {
     let (width, height) = Screenshot::read(&session.capture(SCREENSHOT))?.size();
     let content = shown.first().and_then(|window| window.extents).ok_or("the window does not say how large it is")?;
     Ok(((1280 - width) / 2, (800 - height) / 2 + height - content.height))

@@ -8,9 +8,9 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection};
 
-use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, SettingDefaultPlan};
 
 /// A whole application's interface on GNOME.
 ///
@@ -216,9 +216,14 @@ pub struct GnomeCatalogActionPlan {
 }
 
 impl GnomeCatalogActionPlan {
-    /// GIO's *detailed name*: `app.shortcuts`.
+    /// GIO's *detailed name*: `app.shortcuts`, or, with the [target](GnomeCatalogAction::target) that its menu item gives,
+    /// `win.sort-by-size::size`.
     pub fn detailed_name(&self) -> String {
-        self.group.detailed_name_of(&self.name)
+        let name = self.group.detailed_name_of(&self.name);
+        match self.action.target() {
+            Some(target) => format!("{name}::{target}"),
+            None => name,
+        }
     }
 }
 
@@ -251,6 +256,30 @@ pub enum GnomeCatalogAction {
     /// Goes to the folder that the one shown is in: `Intent::LocationRequested`. Insensitive where there is none. The way out of a
     /// folder for whoever does not use a pointer, beside the [`PathBar`](GnomePartRealisation::PathBar); in no menu, as in Files.
     GoUp,
+    /// Sorts the list by this column: `Intent::SortRequested`, in the direction that is in force. If it is sorted by it already, nothing
+    /// happens. A `GAction` of its own for each column, disabled while its column is not there, because an action with a target cannot
+    /// hide a single one of its items. The state of each is the wire id of the column that the list is sorted by, and its
+    /// [target](Self::target) its own, which makes radio items of them (0056).
+    SortBy(CollectionId, ColumnId),
+    /// Turns the order round: `Intent::SortRequested` with the column that is in force. The two are one `GAction`, whose state is the
+    /// direction that is in force and whose target is the one of the item.
+    SortDirection(CollectionId, SortDirection),
+    /// Presents the dialog of [`GnomeColumnViewPlan::chooser`], in which columns are shown, hidden and moved.
+    ChooseColumns(CollectionId),
+}
+
+impl GnomeCatalogAction {
+    /// What a menu item gives the `GAction` when it is chosen, a text, and by which it is marked while that is the action's state.
+    /// `None` for an action that takes nothing.
+    pub const fn target(self) -> Option<&'static str> {
+        match self {
+            Self::SortBy(_, column) => Some(column.0),
+            Self::SortDirection(_, SortDirection::Ascending) => Some("ascending"),
+            Self::SortDirection(_, SortDirection::Descending) => Some("descending"),
+            Self::KeyboardShortcuts | Self::NewWindow | Self::ShowOperations | Self::CopyEntries | Self::CloseWindow | Self::ToggleUtilityPane | Self::GoUp
+            | Self::ChooseColumns(_) => None,
+        }
+    }
 }
 
 /// Keys, as `gtk_accelerator_parse` reads them: `<Control>o`, `F1`.
@@ -329,8 +358,61 @@ pub struct GnomeMenuPlan {
 pub struct GnomeMenuSection {
     /// A heading, seldom wanted.
     pub label: Option<PlanLabel>,
+    /// What is in it, in order.
+    pub items: Cow<'static, [GnomeMenuEntry]>,
+}
+
+/// What a section of a `GMenu` holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeMenuEntry {
+    /// An item.
+    Item(GnomeMenuItem),
+    /// An item that opens a menu of its own.
+    Submenu(GnomeSubmenuPlan),
+}
+
+impl GnomeMenuEntry {
+    /// The item, if it is one.
+    pub fn as_item(&self) -> Option<&GnomeMenuItem> {
+        match self {
+            Self::Item(item) => Some(item),
+            Self::Submenu(_) => None,
+        }
+    }
+}
+
+/// A menu in a menu.
+///
+/// Its sections hold items only: the guidelines do not want a submenu in a submenu
+/// (<https://developer.gnome.org/hig/patterns/controls/menus.html>), so the type has none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeSubmenuPlan {
+    /// What opens it.
+    pub label: PlanLabel,
+    /// Its sections, separated by lines.
+    pub sections: Cow<'static, [GnomeSubmenuSection]>,
+    /// Why there is one.
+    pub because: Because,
+}
+
+/// A section of a submenu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeSubmenuSection {
     /// Its items, in order.
     pub items: Cow<'static, [GnomeMenuItem]>,
+}
+
+impl GnomeMenuPlan {
+    /// Every item, those in submenus too, from top to bottom.
+    pub fn every_item(&self) -> impl Iterator<Item = &GnomeMenuItem> {
+        self.sections.iter().flat_map(|section| section.items.iter()).flat_map(|entry| match entry {
+            GnomeMenuEntry::Item(item) => vec![item],
+            GnomeMenuEntry::Submenu(submenu) => submenu.sections.iter().flat_map(|section| section.items.iter()).collect(),
+        })
+    }
 }
 
 /// One item of a `GMenu`. Its words are those of its command.
@@ -525,6 +607,7 @@ pub struct GnomePartPlan {
 
 /// The things a part can be on GNOME. Each says where in the window it goes, so
 /// that no layout is left to the realiser.
+#[expect(clippy::large_enum_variant, reason = "a window has some eight of them, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub enum GnomePartRealisation {
@@ -628,6 +711,30 @@ pub struct GnomeColumnViewPlan {
     pub entry_transfer: Option<GnomeEntryTransferPlan>,
     /// What stands in place of the rows if there are none, and none are to come.
     pub empty: GnomeEmptyListPlan,
+    /// By which columns there is a command to sort.
+    pub sort_offer: PlannedSortOffer,
+    /// The dialog in which columns are chosen and moved. `None` for a list with one column.
+    pub chooser: Option<GnomeColumnChooserPlan>,
+    /// What a new window takes over from the last change of columns. `None`: nothing is kept.
+    pub column_memory: Option<PlannedColumnMemory>,
+}
+
+/// The `AdwDialog` in which a person chooses the columns of a list and their order, as Files' (0056 section 3).
+///
+/// It has a row with a switch for every column but the identifying one, in the order in which they stand, those that are not there
+/// too, and on each row two buttons with these words as tooltip and accessible name. The first cannot go up, nor the last down. At the
+/// end stands the button [`PlannedColumnMemory::reset`], if there is a memory. Every change is in force at once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeColumnChooserPlan {
+    /// Its title.
+    pub title: PlanLabel,
+    /// The button that moves a column one place towards the beginning.
+    pub move_up: PlanLabel,
+    /// The button that moves it one place towards the end.
+    pub move_down: PlanLabel,
+    /// Why there is one.
+    pub because: Because,
 }
 
 /// What is shown where a document, or the folder that is open in it, has nothing in it: an `AdwStatusPage` in the style class `compact`, in

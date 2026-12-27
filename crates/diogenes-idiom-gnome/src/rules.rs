@@ -7,7 +7,7 @@ use diogenes_plan::gnome::{
     GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
     GnomeJobReportPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeLeftoverRowPlan, GnomeNameOrder, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClosePlan,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
@@ -152,6 +152,12 @@ pub struct GnomeIdiomRules {
     pub column_widths: GnomeRuleTable<GnomeColumnWidthRule>,
     /// Where the width of a column comes from that does not take what is left.
     pub column_width: GnomeRule,
+    /// Sorting by commands, for whoever has no pointer for the column titles.
+    pub sorting: GnomeSortingRule,
+    /// Choosing columns, likewise.
+    pub column_chooser: GnomeColumnChooserRule,
+    /// What is kept of the columns that somebody chose.
+    pub column_memory: GnomeColumnMemoryRule,
     /// How items are taken out by drag and by clipboard.
     pub entry_transfer: GnomeTransferRule,
     /// Where in a hierarchy the list is.
@@ -783,6 +789,47 @@ pub struct GnomeNodeRule<Node> {
     pub rule: GnomeRule,
 }
 
+/// Sorting a list by commands (0056 section 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeSortingRule {
+    /// By which columns.
+    pub offer: PlannedSortOffer,
+    /// What the submenu is called, and the letter that it would like.
+    pub words: (&'static str, char),
+    /// What the two directions are called.
+    pub ascending: &'static str,
+    /// The other.
+    pub descending: &'static str,
+    /// What becomes of an item whose column is not there.
+    pub when_not_there: GnomeWhenDisabled,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
+/// The dialog in which columns are chosen (0056 section 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeColumnChooserRule {
+    /// What it is called, and the letter that its command would like.
+    pub words: (&'static str, char),
+    /// The button that moves a column up.
+    pub move_up: &'static str,
+    /// The button that moves it down.
+    pub move_down: &'static str,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
+/// What is kept of a person's columns (0056 section 4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeColumnMemoryRule {
+    /// Whether how wide they are is.
+    pub widths: PlannedWidthMemory,
+    /// The button that puts all of it back.
+    pub reset: &'static str,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
 impl GnomeIdiomRules {
     /// Every row, whatever its table: what a check of the citations goes through.
     pub fn every_rule(&self) -> Vec<GnomeRule> {
@@ -793,7 +840,7 @@ impl GnomeIdiomRules {
             primary_menu, menu_new_window_first, menu_by_group, groups, menu_omits, menu_tail, menu_leaves_out_selection, menu_when_disabled,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog,
             browser_window, fact_sheet_window, fact_sheet_subtitle: _, housing, dialog_header, empty_start,
-            collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
+            collection, hierarchy, activation, selection, columns, column_widths: _, column_width, sorting, column_chooser, column_memory, entry_transfer,
             location, empty_list, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, row_in_doubt, setting_roles, setting_default_as_declared, name_order, automation,
         } = self;
@@ -805,7 +852,7 @@ impl GnomeIdiomRules {
             *primary_menu, *menu_new_window_first, *menu_by_group, menu_omits.rule, menu_tail.rule, *menu_leaves_out_selection, menu_when_disabled.rule,
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last, *shortcuts_dialog,
             browser_window.rule, fact_sheet_window.rule, *dialog_header, *empty_start,
-            *collection, hierarchy.rule, activation.rule, selection.rule, *column_width, entry_transfer.rule,
+            *collection, hierarchy.rule, activation.rule, selection.rule, *column_width, sorting.rule, column_chooser.rule, column_memory.rule, entry_transfer.rule,
             *location, empty_list.rule, filter.rule, filter.case, filter.nothing_found.rule, settings.rule, row_in_doubt.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
             jobs.words.rule, jobs.row.rule, jobs.toast.rule, jobs.report.rule, jobs.leftover.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,

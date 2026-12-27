@@ -3,6 +3,7 @@
 
 mod asking;
 mod classic_menus;
+mod columns;
 mod commands;
 mod frame;
 mod settings;
@@ -132,13 +133,14 @@ impl<'a> WindowsResolver<'a> {
             catalog.push(WindowsCatalogCommandPlan {
                 command: row.command,
                 label: wording::words(row.words),
-                glyph: WindowsGlyph(row.glyph),
+                glyph: Some(WindowsGlyph(row.glyph)),
                 placements: placements.into(),
                 access_key: None,
                 accelerator: row.accelerator.filter(is_free).map(|chord| self.accelerator(chord)),
                 because: row.rule.because(),
             });
         }
+        catalog.extend(self.column_commands());
         catalog
     }
 
@@ -243,8 +245,14 @@ impl<'a> WindowsResolver<'a> {
     pub(crate) fn wished_access_key(&self, command: WindowsCommandBarItem) -> Option<char> {
         let action = match command {
             WindowsCommandBarItem::Action(action) => action,
-            WindowsCommandBarItem::Catalog(command) => return self.rules.catalog.iter().find(|row| row.command == command)?.access_key,
-            WindowsCommandBarItem::Separator => return None,
+            WindowsCommandBarItem::Catalog(command) => {
+                return match command {
+                    WindowsCatalogCommand::SortBy(..) | WindowsCatalogCommand::SortDirection(..) | WindowsCatalogCommand::ShowColumn(..) | WindowsCatalogCommand::ResetColumns(_) => None,
+                    WindowsCatalogCommand::NewWindow | WindowsCatalogCommand::ToggleDetailsPane => self.rules.catalog.iter().find(|row| row.command == command)?.access_key,
+                };
+            }
+            // Its row has it, and it is settled after the commands.
+            WindowsCommandBarItem::Menu(_) | WindowsCommandBarItem::Separator => return None,
         };
         match self.action(action)?.naming {
             ActionNaming::Standard(role) => self.rules.roles.iter().find(|row| row.role == role)?.access_key,

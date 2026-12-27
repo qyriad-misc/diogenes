@@ -6,7 +6,8 @@
 use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage,
-    PlanMessageText, SettingDefaultPlan,
+    PlanMessageText, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory,
+    SettingDefaultPlan,
 };
 use diogenes_plan::macos::{
     MacosActionEffect, MacosActionPlan, MacosActionSelector, MacosAlertAnswer,
@@ -36,7 +37,7 @@ use diogenes_plan::macos::{
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationSubject, ChoiceId, CollectionId, ColumnId,
     DocumentKindId, FourCharCode, MessageKey, ObservableId, OperationId, ParamConstant,
-    ParamId, PartId, PhraseKey, SceneId, SettingId, SettingsPageId,
+    ParamId, PartId, PhraseKey, SceneId, SettingId, SettingsPageId, SortDirection,
 };
 
 /// What Diogenes is on macOS.
@@ -873,6 +874,516 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                 },
                             },
                             MacosMenuItemPlan {
+                                item: MacosMenuItem::Submenu(MacosMenuPlan {
+                                    role: MacosMenuRole::Ordinary,
+                                    title: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Sort By"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    items: Cow::Borrowed(
+                                        &[
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortBy(
+                                                        CollectionId("entries"),
+                                                        ColumnId("name"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("name"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortBy(
+                                                        CollectionId("entries"),
+                                                        ColumnId("size"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("size"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortBy(
+                                                        CollectionId("entries"),
+                                                        ColumnId("modified"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("modified"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortBy(
+                                                        CollectionId("entries"),
+                                                        ColumnId("kind"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("kind"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortBy(
+                                                        CollectionId("entries"),
+                                                        ColumnId("packed-size"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("packed-size"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortBy(
+                                                        CollectionId("entries"),
+                                                        ColumnId("ratio"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("ratio"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortBy(
+                                                        CollectionId("entries"),
+                                                        ColumnId("created"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("created"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortBy(
+                                                        CollectionId("entries"),
+                                                        ColumnId("encrypted"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("encrypted"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortBy(
+                                                        CollectionId("entries"),
+                                                        ColumnId("comment"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("comment"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Separator,
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.menu.separate-groups"),
+                                                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortDirection(
+                                                        CollectionId("entries"),
+                                                        SortDirection::Ascending,
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Platform {
+                                                            text: Cow::Borrowed("Ascending"),
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::SortDirection(
+                                                        CollectionId("entries"),
+                                                        SortDirection::Descending,
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Platform {
+                                                            text: Cow::Borrowed("Descending"),
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                },
+                                            },
+                                        ],
+                                    ),
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                    },
+                                }),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.collection.sort-by-command"),
+                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Submenu(MacosMenuPlan {
+                                    role: MacosMenuRole::Ordinary,
+                                    title: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    items: Cow::Borrowed(
+                                        &[
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::ShowColumn(
+                                                        CollectionId("entries"),
+                                                        ColumnId("size"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("size"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.columns-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::ShowColumn(
+                                                        CollectionId("entries"),
+                                                        ColumnId("modified"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("modified"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.columns-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::ShowColumn(
+                                                        CollectionId("entries"),
+                                                        ColumnId("kind"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("kind"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.columns-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::ShowColumn(
+                                                        CollectionId("entries"),
+                                                        ColumnId("packed-size"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("packed-size"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.columns-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::ShowColumn(
+                                                        CollectionId("entries"),
+                                                        ColumnId("ratio"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("ratio"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.columns-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::ShowColumn(
+                                                        CollectionId("entries"),
+                                                        ColumnId("created"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("created"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.columns-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::ShowColumn(
+                                                        CollectionId("entries"),
+                                                        ColumnId("encrypted"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("encrypted"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.columns-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::ShowColumn(
+                                                        CollectionId("entries"),
+                                                        ColumnId("comment"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Phrase {
+                                                            key: PhraseKey("comment"),
+                                                            casing: PlanCasing::Title,
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.columns-by-command"),
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Separator,
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.menu.separate-groups"),
+                                                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                                                },
+                                            },
+                                            MacosMenuItemPlan {
+                                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                                    item: MacosCatalogItem::ResetColumns(
+                                                        CollectionId("entries"),
+                                                    ),
+                                                    label: PlanLabel {
+                                                        text: PlanLabelText::Platform {
+                                                            text: Cow::Borrowed("Reset Columns"),
+                                                        },
+                                                        ellipsis: false,
+                                                        access_key: None,
+                                                    },
+                                                    key_equivalent: None,
+                                                }),
+                                                made_by: MacosMenuItemMaker::Realiser,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("macos.collection.columns-remembered"),
+                                                    cites: "https://developer.apple.com/documentation/appkit/nstableview/autosavetablecolumns; docs/decisions/0056-columns-by-keys-and-remembered.md section 4",
+                                                },
+                                            },
+                                        ],
+                                    ),
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("macos.collection.columns-by-command"),
+                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+                                    },
+                                }),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.collection.columns-by-command"),
+                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Separator,
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.separate-groups"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                                },
+                            },
+                            MacosMenuItemPlan {
                                 item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
                                     item: MacosCatalogItem::ToggleToolbar,
                                     label: PlanLabel {
@@ -1269,7 +1780,22 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                             realised_as: MacosPartRealisation::Table(MacosTablePlan {
                                 collection: CollectionId("entries"),
                                 shows: MacosCollectionExtent::Outline,
-                                autosave_name: Cow::Borrowed("entry-list"),
+                                sort_offer: PlannedSortOffer::ShownColumns,
+                                column_memory: Some(PlannedColumnMemory {
+                                    remembered_as: Cow::Borrowed("entry-list"),
+                                    widths: PlannedWidthMemory::Kept,
+                                    reset: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Reset Columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("macos.collection.columns-remembered"),
+                                        cites: "https://developer.apple.com/documentation/appkit/nstableview/autosavetablecolumns; docs/decisions/0056-columns-by-keys-and-remembered.md section 4",
+                                    },
+                                }),
                                 columns: Cow::Borrowed(
                                     &[
                                         MacosColumnPlan {

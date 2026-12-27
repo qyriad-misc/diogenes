@@ -20,7 +20,9 @@
 //! this module, and one function, [`place_document`], which evaluates a datum of
 //! theirs so that realisers go on holding no rules (0001 D3.2, amended by 0021). What
 //! each setting is until somebody sets it is said in one type too
-//! ([`SettingDefaultPlan`]; 0048 section 3): it has no noun of a platform.
+//! ([`SettingDefaultPlan`]; 0048 section 3): it has no noun of a platform. Nor has
+//! what a person does to a list's columns ([`PlannedSortOffer`],
+//! [`PlannedColumnMemory`], and [`KeptColumns`], which is what is written of it; 0056).
 //! Nothing else. Two of them having a type of
 //! similar shape is not duplication to be factored out: a `KMessageBox` and an
 //! `AdwAlertDialog` differ in what can be said about them, and a common type
@@ -70,6 +72,7 @@
 #![deny(missing_docs)]
 
 mod because;
+mod columns;
 mod condition;
 mod digest;
 pub mod gnome;
@@ -82,6 +85,9 @@ pub mod windows;
 mod wording;
 
 pub use because::{Because, IdiomRuleId};
+pub use columns::{
+    ColumnThere, KeptColumn, KeptColumnProblem, KeptColumns, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, columns_remembered_as,
+};
 pub use condition::PlanPlaceholderCondition;
 pub use digest::{PlanDigest, PlanSealedArtifact};
 pub use housing::{DocumentPlacement, DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};

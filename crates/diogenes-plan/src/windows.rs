@@ -12,10 +12,10 @@
 use std::borrow::Cow;
 
 use diogenes_ui_model::{
-    ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId,
+    ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection
 };
 
-use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer};
 
 /// A whole application's interface on Windows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -115,6 +115,8 @@ pub enum WindowsPlacement {
     ContextFlyoutPrimary,
     /// In the list of a `CommandBarFlyout`.
     ContextFlyoutSecondary,
+    /// In a menu that drops from a button of the command bar: [`WindowsCommandMenuPlan`].
+    CommandBarMenu,
     /// Nowhere but its keys. (It is still in the classic menu bar.)
     AcceleratorOnly,
 }
@@ -297,8 +299,8 @@ pub struct WindowsCatalogCommandPlan {
     pub command: WindowsCatalogCommand,
     /// What it is called. Its `access_key` is `None`, as an action's is.
     pub label: PlanLabel,
-    /// Its glyph.
-    pub glyph: WindowsGlyph,
+    /// Its glyph. `None` for one that is only in menus.
+    pub glyph: Option<WindowsGlyph>,
     /// Everywhere it is, as of an action. (It is in the classic menu bar as well.)
     pub placements: Cow<'static, [WindowsPlacement]>,
     /// Its key tip on a WinUI surface.
@@ -319,6 +321,19 @@ pub enum WindowsCatalogCommand {
     /// item with a check mark (`MF_CHECKED`). It is disabled while the frame is too narrow for the pane
     /// ([`shown_when`](WindowsPartRealisation::DetailsPane)). It is no action of the app's and no observable, since it is like how wide the pane is (0025 item 4.4).
     ToggleDetailsPane,
+    /// Sorts the list of the frame in front by this column: `Intent::SortRequested`, in the direction that is in force. If it is sorted by
+    /// it already, nothing happens. Those that sort one list are radio items (`RadioMenuFlyoutItem`, `MFT_RADIOCHECK`), and the column that
+    /// is sorted by is marked, whoever asked for it. It is disabled while its column is not there, and this and the next three without a
+    /// document. Its `AutomationId` is `sort-by-<column>` (0056).
+    SortBy(CollectionId, ColumnId),
+    /// Turns the order round: `Intent::SortRequested` with the column that is in force. The two are radio items as well: `sort-ascending`
+    /// and `sort-descending`.
+    SortDirection(CollectionId, SortDirection),
+    /// Shows the column in the frame in front, or puts it away. It has a check mark while the column is there: `show-<column>`.
+    ShowColumn(CollectionId, ColumnId),
+    /// Has the columns of the frame in front be as planned, and [what is kept of them](WindowsCollectionBandPlan::column_memory) go:
+    /// `reset-columns`.
+    ResetColumns(CollectionId),
 }
 
 // ---- frames and bands ---------------------------------------------------------
@@ -461,7 +476,7 @@ pub enum WindowsCommandBarLabels {
 }
 
 /// One command of a command bar or flyout.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub enum WindowsCommandBarItem {
     /// An `AppBarButton`. One that cannot be invoked stays, disabled, on a command
@@ -469,7 +484,37 @@ pub enum WindowsCommandBarItem {
     Action(ActionId),
     /// One that no app declares.
     Catalog(WindowsCatalogCommand),
+    /// A button that opens a menu. On a command bar only.
+    Menu(WindowsCommandMenuPlan),
     /// An `AppBarSeparator`.
+    Separator,
+}
+
+/// An `AppBarButton` with a `MenuFlyout`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsCommandMenuPlan {
+    /// What the button is called. Its `access_key` is `None`, as an action's is.
+    pub label: PlanLabel,
+    /// Its glyph. `None` in the overflow, where a row needs none.
+    pub glyph: Option<WindowsGlyph>,
+    /// Its key tip.
+    pub access_key: Option<WindowsAccessKey>,
+    /// `DynamicOverflowOrder`, among the primary commands, as [`WindowsPlacement::CommandBarPrimary`] has it.
+    pub dynamic_overflow_order: Option<u16>,
+    /// What is in the menu, in order.
+    pub items: Cow<'static, [WindowsCommandMenuItem]>,
+    /// Why there is one, there.
+    pub because: Because,
+}
+
+/// What such a menu holds. The words and the key tip are the command's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsCommandMenuItem {
+    /// A `MenuFlyoutItem`, or the kind of it that the command has a mark by.
+    Catalog(WindowsCatalogCommand),
+    /// A `MenuFlyoutSeparator`.
     Separator,
 }
 
@@ -491,6 +536,11 @@ pub struct WindowsCollectionBandPlan {
     pub context_flyout: Option<WindowsContextFlyoutPlan>,
     /// What stands in the list where the folder that is open has nothing in it.
     pub empty_folder: WindowsEmptyListPlan,
+    /// By which columns there is a command to sort.
+    pub sort_offer: PlannedSortOffer,
+    /// What a new frame takes over from the last change of columns, widths in effective pixels: a `REG_MULTI_SZ` of that name in
+    /// `HKCU\Software\<the app's id>\Columns`, beside the key of the settings and not in it. `None`: nothing is kept.
+    pub column_memory: Option<PlannedColumnMemory>,
 }
 
 /// What a list without rows says: the text that the control asks for with `LVN_GETEMPTYMARKUP`, centred (`EMF_CENTERED`). It is markup there, so `<`, `>` and
@@ -565,7 +615,7 @@ pub struct WindowsClassicMenu {
 }
 
 /// An item of a classic menu.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub enum WindowsClassicMenuItem {
     /// `MF_STRING`. Its text and keys are the action's. Greyed while it cannot
@@ -582,6 +632,15 @@ pub enum WindowsClassicMenuItem {
         command: WindowsCatalogCommand,
         /// Its letter within this menu.
         access_key: Option<WindowsAccessKey>,
+    },
+    /// `MF_POPUP`: a menu in the menu.
+    Submenu {
+        /// Its title. Its `access_key` is `None`.
+        title: PlanLabel,
+        /// Its letter within this menu.
+        access_key: Option<WindowsAccessKey>,
+        /// Its items, in order.
+        items: Cow<'static, [WindowsClassicMenuItem]>,
     },
     /// `MF_SEPARATOR`.
     Separator,

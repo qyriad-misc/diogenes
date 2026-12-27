@@ -134,6 +134,10 @@ impl KdeChecks {
             planned if wants_several(action.effect) => PlannedAction { is_enabled: Some(false), ..planned },
             // There is a panel only beside a document.
             planned if action.effect == KdeActionEffect::ToggleInfoPanel => PlannedAction { is_enabled: Some(has_document), ..planned },
+            // About a list.
+            planned if matches!(action.effect, KdeActionEffect::SortBy(..) | KdeActionEffect::SortDirection(..) | KdeActionEffect::ShowColumn(..) | KdeActionEffect::ResetColumns(..)) => {
+                PlannedAction { is_enabled: Some(has_document), ..planned }
+            }
             planned => planned,
         });
         own.chain(supplied).collect()
@@ -156,6 +160,7 @@ impl KdeChecks {
         let supplied = self.plan.catalog_actions.iter().map(|action| {
             let words = match &action.made_by {
                 KdeCatalogActionMaker::Custom(custom) => Ok(label(&custom.label)),
+                KdeCatalogActionMaker::ActionMenu { label: words, .. } => Ok(label(words)),
                 _ => kde_s(&action.name),
             };
             (action.name.0.to_string(), words)
@@ -305,7 +310,7 @@ impl DesktopChecks for KdeChecks {
 
     fn out_of_reach(&self) -> &'static [&'static str] {
         &[
-            "the shortcuts dialog: verify does not open it. The About dialog is looked through for made-up words, and the plan does not say what it has",
+            "what the shortcuts dialog has beside the commands for columns, and which keys. The About dialog is looked through for made-up words, and the plan does not say what it has",
             "the message for an archive that cannot be read: no run has one",
             "what Plasma makes of a job: its list of them is stood in for, and what that was sent is compared",
             "what a job asks when an entry fails, or for a password: a full disk and a locked archive have no place here",
@@ -513,6 +518,7 @@ impl DesktopChecks for KdeChecks {
 
     fn compare_lists(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
         super::kde_list::compare_lists(self, staged, captures, settle_seconds, report);
+        super::kde_columns::compare_columns(self, staged, captures, settle_seconds, report);
         super::kde_settings::compare_settings(self, staged, captures, settle_seconds, report);
         super::kde_facts::compare_facts(self, staged, captures, settle_seconds, report);
         super::kde_gallery::compare_gallery(self, staged, captures, settle_seconds, report);
@@ -696,7 +702,7 @@ mod tests {
 
     #[test]
     fn a_menu_without_an_entry_and_a_line_too_many_are_said() {
-        let without_close = EMPTY.replace("          menu item \"Close\" [not-showing] (Press) @4,67 190x29\n", "");
+        let without_close = EMPTY.replace("          menu item \"Close\" keys='Ctrl+W' [not-showing] (Press) @4,67 190x29\n", "");
         let said = compare_bars(&without_close).to_string();
         assert!(said.contains("the plan places `file_close` in the menu “File”; the accessibility tree has no entry named “Close” there"), "{said}");
         assert!(!said.contains("an entry named “(line)”"), "both lines are planned: {said}");

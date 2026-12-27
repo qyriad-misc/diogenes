@@ -59,6 +59,7 @@ fn commands(plan: &WindowsPlan, items: &[WindowsCommandBarItem]) -> String {
     let words = items.iter().map(|item| match item {
         WindowsCommandBarItem::Action(id) => marked(&action(plan, *id).label, action(plan, *id).placed.access_key),
         WindowsCommandBarItem::Catalog(command) => marked(&supplied(plan, *command).label, supplied(plan, *command).access_key),
+        WindowsCommandBarItem::Menu(menu) => format!("{} >", marked(&menu.label, menu.access_key)),
         WindowsCommandBarItem::Separator => "-".to_owned(),
     });
     words.collect::<Vec<_>>().join(", ")
@@ -88,6 +89,7 @@ fn classic_menu_bar(plan: &WindowsPlan) -> Vec<(String, String)> {
         let items = menu.items.iter().map(|item| match item {
             WindowsClassicMenuItem::Action { action: id, access_key } => marked(&action(plan, *id).label, *access_key),
             WindowsClassicMenuItem::Catalog { command, access_key } => marked(&supplied(plan, *command).label, *access_key),
+            WindowsClassicMenuItem::Submenu { title, access_key, .. } => format!("{} >", marked(title, *access_key)),
             WindowsClassicMenuItem::Separator => "-".to_owned(),
         });
         let title = render_label_with_mnemonic(&menu.title, HERBARIUM_APP.phrases, PlanMnemonicMarker::Ampersand);
@@ -116,8 +118,8 @@ fn the_same_arguments_give_the_same_plan() {
 fn the_command_bar_has_what_matters_and_the_overflow_ends_with_exit() {
     let plan = plan();
     let band = command_band(&plan);
-    assert_eq!(commands(&plan, &band.primary), "&Open…, -, &Add specimens…, -, &View, -, Ope&n recent, -, E&xport to…, -, &Details");
-    assert_eq!(commands(&plan, &band.secondary), "Ne&w window, -, P&roperties, &Unlock…, -, &Show details, -, Se&ttings, About &Herbarium, -, &Exit");
+    assert_eq!(commands(&plan, &band.primary), "&Open…, -, &Add specimens…, -, &View, -, Ope&n recent, -, E&xport to…, -, &Sort >, &Details");
+    assert_eq!(commands(&plan, &band.secondary), "Ne&w window, -, &Columns >, P&roperties, &Unlock…, -, S&how details, -, Se&ttings, A&bout Herbarium, -, &Exit");
 }
 
 /// "Lower goes into the overflow sooner", and what only matters if there is room has no
@@ -134,13 +136,16 @@ fn the_last_primary_command_leaves_first() {
     assert_eq!(
         placed,
         [
-            (HerbariumAction::Open.id(), WindowsLabelPosition::Default, Some(6)),
-            (HerbariumAction::OpenRecent.id(), WindowsLabelPosition::Collapsed, Some(3)),
-            (HerbariumAction::AddSpecimens.id(), WindowsLabelPosition::Default, Some(5)),
-            (HerbariumAction::ExportTo.id(), WindowsLabelPosition::Collapsed, Some(2)),
-            (HerbariumAction::ViewSpecimen.id(), WindowsLabelPosition::Default, Some(4)),
+            (HerbariumAction::Open.id(), WindowsLabelPosition::Default, Some(7)),
+            (HerbariumAction::OpenRecent.id(), WindowsLabelPosition::Collapsed, Some(4)),
+            (HerbariumAction::AddSpecimens.id(), WindowsLabelPosition::Default, Some(6)),
+            (HerbariumAction::ExportTo.id(), WindowsLabelPosition::Collapsed, Some(3)),
+            (HerbariumAction::ViewSpecimen.id(), WindowsLabelPosition::Default, Some(5)),
         ],
     );
+    // And after what Windows has at the end of the bar, the menu beside it (0056).
+    let sort = command_band(&plan).primary.iter().find_map(|item| if let WindowsCommandBarItem::Menu(menu) = item { Some(menu) } else { None });
+    assert_eq!(sort.map(|menu| (said(&menu.label), menu.dynamic_overflow_order)), Some(("Sort".to_owned(), Some(2))));
 }
 
 /// The definition lists what can be done to a selection; the flyout has what opens an
@@ -164,7 +169,7 @@ fn the_classic_menu_bar_is_complete_and_in_the_standard_order() {
     let expected = [
         ("&File", "Ne&w window, &Open…, Ope&n recent, &Close, -, P&roperties, -, E&xit"),
         ("&Edit", "&Delete…, -, &Find"),
-        ("&View", "&Show details, -, &Details"),
+        ("&View", "S&how details, -, &Sort >, &Columns >, -, &Details"),
         ("He&rbarium", "&Add specimens…, &Unlock…"),
         ("&Specimen", "E&xport to…, &Export here, &View"),
         ("&Tools", "&Settings"),
@@ -293,8 +298,8 @@ fn an_override_moves_a_command_to_the_overflow() {
     assert_eq!(resolution.diagnostics, []);
     let plan = &resolution.plan;
     let band = command_band(plan);
-    assert_eq!(commands(plan, &band.primary), "&Open…, -, &Add specimens…, -, &View, -, E&xport to…, -, &Details");
-    assert_eq!(commands(plan, &band.secondary), "Ne&w window, -, P&roperties, &Unlock…, -, &Show details, Ope&n recent, -, Se&ttings, About &Herbarium, -, &Exit");
+    assert_eq!(commands(plan, &band.primary), "&Open…, -, &Add specimens…, -, &View, -, E&xport to…, -, &Sort >, &Details");
+    assert_eq!(commands(plan, &band.secondary), "Ne&w window, -, &Columns >, P&roperties, &Unlock…, -, S&how details, Ope&n recent, -, Se&ttings, A&bout Herbarium, -, &Exit");
     let placed = &action(plan, HerbariumAction::OpenRecent.id()).placed;
     assert!(matches!(placed.because, Because::Override { supersedes: IdiomRuleId("windows.command-bar.if-room-without-label"), .. }));
     assert_eq!(windows_conformance(plan, &HERBARIUM_APP), []);
@@ -1091,4 +1096,73 @@ fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_
     assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_files.body = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));
     assert_fails("C12", "nothing says what the button for that is called", |plan| plan.jobs.to_mut()[1].go_on = None);
     assert_fails("C12", "never asks whether to go ahead", |plan| plan.jobs.to_mut()[0].go_on = Some(PlanLabel::platform("Open anyway")));
+}
+
+// ---- columns by keys (0056) --------------------------------------------------------------
+
+fn command_menu<'a>(items: &'a [WindowsCommandBarItem], title: &str) -> &'a WindowsCommandMenuPlan {
+    items.iter().find_map(|item| if let WindowsCommandBarItem::Menu(menu) = item { Some(menu) } else { None }).filter(|menu| said(&menu.label) == title).expect("there is such a menu")
+}
+
+#[test]
+fn a_list_is_sorted_and_its_columns_are_chosen_from_the_command_bar_and_the_classic_menu() {
+    let plan = plan();
+    let in_a_menu = |menu: &WindowsCommandMenuPlan| {
+        let words = menu.items.iter().map(|item| match item {
+            WindowsCommandMenuItem::Catalog(command) => marked(&supplied(&plan, *command).label, supplied(&plan, *command).access_key),
+            WindowsCommandMenuItem::Separator => "-".to_owned(),
+        });
+        words.collect::<Vec<_>>().join(", ")
+    };
+    let band = command_band(&plan);
+    let (sort, columns) = (command_menu(&band.primary, "Sort"), command_menu(&band.secondary, "Columns"));
+    assert_eq!(in_a_menu(sort).replace('&', ""), "Name, Scan size, Collected, -, Ascending, Descending", "the kind is not sortable");
+    assert_eq!(in_a_menu(columns).replace('&', ""), "Scan size, Collected, Kind, -, Reset columns", "the name cannot be put away");
+    assert!(sort.items.iter().chain(columns.items.iter()).all(|item| matches!(item, WindowsCommandMenuItem::Separator) || matches!(item, WindowsCommandMenuItem::Catalog(command) if supplied(&plan, *command).access_key.is_some())));
+
+    let view = plan.scenes[0].frame.classic_menu_bar.iter().find(|menu| said(&menu.title) == "View").expect("there is a View menu");
+    let classic: Vec<_> = view.items.iter().filter_map(|item| if let WindowsClassicMenuItem::Submenu { title, items, .. } = item { Some((said(title), items.len())) } else { None }).collect();
+    assert_eq!(classic, [("Sort".to_owned(), sort.items.len()), ("Columns".to_owned(), columns.items.len())], "both chromes have the same");
+
+    let list = plan.scenes[0].frame.bands.iter().find_map(|band| if let WindowsBandPlan::Collection(list) = band { Some(list) } else { None }).expect("there is a list");
+    let memory = list.column_memory.as_ref().expect("the list has several columns");
+    assert_eq!((&*memory.remembered_as, memory.widths), ("specimen-list-columns", diogenes_plan::PlannedWidthMemory::Kept));
+    assert_eq!(list.sort_offer, diogenes_plan::PlannedSortOffer::ShownColumns);
+}
+
+/// 0056 section 5: each thing that would leave somebody without a pointer behind, in either chrome, and what notices.
+#[test]
+fn a_column_that_no_key_reaches_is_noticed() {
+    fn without(items: &mut Vec<WindowsClassicMenuItem>, gone: WindowsCatalogCommand) {
+        items.retain(|item| !matches!(item, WindowsClassicMenuItem::Catalog { command, .. } if *command == gone));
+        for item in items {
+            if let WindowsClassicMenuItem::Submenu { items, .. } = item {
+                without(items.to_mut(), gone);
+            }
+        }
+    }
+    let cases = [
+        ("C18", WindowsCatalogCommand::SortBy(SPECIMENS, COLUMN_SCAN_SIZE)),
+        ("C18", WindowsCatalogCommand::SortDirection(SPECIMENS, SortDirection::Descending)),
+        ("C18", WindowsCatalogCommand::ShowColumn(SPECIMENS, COLUMN_KIND)),
+        ("C19", WindowsCatalogCommand::ResetColumns(SPECIMENS)),
+    ];
+    for (property, gone) in cases {
+        let mut classic = plan();
+        classic.scenes.to_mut()[0].frame.classic_menu_bar.to_mut().iter_mut().for_each(|menu| without(menu.items.to_mut(), gone));
+        // That every command is in a classic menu is another property's.
+        assert_eq!(failed_properties(&classic), [property, "C3"], "{gone:?}");
+
+        let mut island = plan();
+        for band in island.scenes.to_mut()[0].frame.bands.to_mut() {
+            let WindowsBandPlan::Commands(commands) = band else { continue };
+            for item in commands.primary.to_mut().iter_mut().chain(commands.secondary.to_mut()) {
+                if let WindowsCommandBarItem::Menu(menu) = item {
+                    menu.items.to_mut().retain(|item| *item != WindowsCommandMenuItem::Catalog(gone));
+                }
+            }
+        }
+        // And that a command is where it says it is.
+        assert_eq!(failed_properties(&island), [property, "WINDOWS"], "{gone:?}");
+    }
 }

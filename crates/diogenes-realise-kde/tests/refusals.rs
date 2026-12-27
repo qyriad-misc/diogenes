@@ -254,6 +254,7 @@ mod linux {
             name: KdeActionName(Cow::Borrowed(name)),
             made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction { label: PlanLabel::platform(name), icon: None, keys_of: None, default_shortcuts: Cow::Borrowed(&[]) }),
             effect,
+            category: None,
             because: BECAUSE,
         };
         plan.catalog_actions = Cow::Owned(vec![command("detach_tab", KdeActionEffect::DetachTab), command("merge_all_windows", KdeActionEffect::MergeAllWindows)]);

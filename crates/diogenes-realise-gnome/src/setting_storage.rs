@@ -11,14 +11,14 @@
 //!   read the desktop's settings on the UI thread. So the thread here has an object of its own for the same file.
 
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, channel, sync_channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use diogenes_plan::PlanDigest;
+use diogenes_plan::{KeptColumn, KeptColumns, PlanDigest, PlannedColumnMemory};
 use diogenes_plan::gnome::{GnomeNoStorageWords, GnomePartRealisation, GnomePlan};
 use diogenes_store::{
     Message, NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingNotKept, SettingNotSaved, SettingStorage, SettingTarget, SettingValue, SettingsWrite,
@@ -28,6 +28,7 @@ use diogenes_ui_model::{AppDefinition, Platform, SettingDeclaration, SettingId};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::collection::GnomeListColumns;
 use crate::wording::{GnomeWording, fill};
 
 /// How long somebody who has quit waits for a setting (0045 section 1).
@@ -48,8 +49,8 @@ pub struct GnomeSettingStorage {
     memory: GnomeWindowMemory,
 }
 
-/// What a window remembers of itself for the next one: whether its side pane is there (0025 item 4.4). It is no setting, and the store does not know of it. It is
-/// stored in the same place, and written by the same thread. Clones share it.
+/// What a window remembers of itself for the next one: whether its side pane is there (0025 item 4.4), and which columns its list has, in what order (0056
+/// section 4). It is no setting, and the store does not know of it. It is stored in the same place, and written by the same thread. Clones share it.
 ///
 /// Where nothing can be stored it lasts as long as the process.
 #[derive(Debug, Clone, Default)]
@@ -58,9 +59,28 @@ pub struct GnomeWindowMemory(Rc<RefCell<GnomeRemembered>>);
 #[derive(Debug, Default)]
 struct GnomeRemembered {
     pane_is_shown: Option<bool>,
-    /// Its key, and who writes it.
-    stored_by: Option<(&'static str, Sender<GnomeStorageTask>, glib::MainContext)>,
+    /// By the key they are kept under, as `KeptColumns` writes them. A key that is not here has none: the columns are as planned.
+    columns: BTreeMap<&'static str, Vec<String>>,
+    /// The keys whose columns are to be written once nothing has changed for a while.
+    unwritten_columns: BTreeSet<&'static str>,
+    writes_columns_at: Option<glib::SourceId>,
+    pane_key: Option<&'static str>,
+    /// Who writes it.
+    stored_by: Option<(Sender<GnomeStorageTask>, glib::MainContext)>,
 }
+
+impl GnomeRemembered {
+    fn has_written(&self, task: GnomeStorageTask) {
+        if let Some((tasks, context)) = &self.stored_by
+            && tasks.send(task).is_ok()
+        {
+            context.wakeup();
+        }
+    }
+}
+
+/// How long nothing has to change before columns are written. A drag, or somebody going through the dialog, changes them several times.
+const COLUMNS_ARE_LEFT_ALONE_FOR: Duration = Duration::from_millis(500);
 
 impl GnomeWindowMemory {
     /// `None`: nobody has ever said.
@@ -73,10 +93,62 @@ impl GnomeWindowMemory {
         if remembered.pane_is_shown.replace(is_shown) == Some(is_shown) {
             return;
         }
-        if let Some((key, tasks, context)) = &remembered.stored_by
-            && tasks.send(GnomeStorageTask::RememberPane { key, is_shown }).is_ok()
-        {
-            context.wakeup();
+        if let Some(key) = remembered.pane_key {
+            remembered.has_written(GnomeStorageTask::RememberPane { key, is_shown });
+        }
+    }
+
+    /// Has a list that begins have the columns that were chosen last, and remembers what somebody does to them from then on.
+    pub fn begin_columns(&self, columns: &GnomeListColumns, kept: &'static PlannedColumnMemory) {
+        let key = &*kept.remembered_as;
+        columns.begin_with(&self.columns(key), key);
+        let memory = self.clone();
+        columns.follow(move |there| memory.remember_columns(key, KeptColumns { columns: there.iter().copied().map(KeptColumn::from).collect() }.written()));
+    }
+
+    /// Puts them back as planned, in this list and in what is kept.
+    pub fn reset_columns(&self, columns: &GnomeListColumns, kept: &'static PlannedColumnMemory) {
+        columns.as_planned();
+        // After what the list has said of its change.
+        self.remember_columns(&kept.remembered_as, Vec::new());
+    }
+
+    /// What `KeptColumns` wrote. Nothing: as planned.
+    fn columns(&self, key: &str) -> Vec<String> {
+        self.0.borrow().columns.get(key).cloned().unwrap_or_default()
+    }
+
+    /// A window that is made from now on begins with these. Nothing, and it begins as planned: then nothing is kept, so that what a later version
+    /// has at first reaches whoever never chose.
+    fn remember_columns(&self, key: &'static str, columns: Vec<String>) {
+        let mut remembered = self.0.borrow_mut();
+        let before = if columns.is_empty() { remembered.columns.remove(key) } else { remembered.columns.insert(key, columns) };
+        if before.unwrap_or_default() == remembered.columns.get(key).map_or(&[][..], Vec::as_slice) {
+            return;
+        }
+        remembered.unwritten_columns.insert(key);
+        if let Some(later) = remembered.writes_columns_at.take() {
+            later.remove();
+        }
+        let weak = Rc::downgrade(&self.0);
+        remembered.writes_columns_at = Some(glib::timeout_add_local_once(COLUMNS_ARE_LEFT_ALONE_FOR, move || {
+            if let Some(remembered) = weak.upgrade() {
+                // It has fired, and is no more.
+                remembered.borrow_mut().writes_columns_at = None;
+                Self(remembered).write_columns();
+            }
+        }));
+    }
+
+    /// Has them written now, if they are not: when a view goes, and at the end.
+    pub(crate) fn write_columns(&self) {
+        let mut remembered = self.0.borrow_mut();
+        if let Some(later) = remembered.writes_columns_at.take() {
+            later.remove();
+        }
+        for key in std::mem::take(&mut remembered.unwritten_columns) {
+            let columns = remembered.columns.get(key).cloned().unwrap_or_default();
+            remembered.has_written(GnomeStorageTask::RememberColumns { key, columns });
         }
     }
 }
@@ -84,6 +156,35 @@ impl GnomeWindowMemory {
 /// The key of the plan for that. All panes have one.
 fn pane_key(plan: &'static GnomePlan) -> Option<&'static str> {
     plan.windows.iter().flat_map(|window| window.parts.iter()).find_map(|part| if let GnomePartRealisation::UtilityPane { remembered_as, .. } = &part.realised_as { Some(&**remembered_as) } else { None })
+}
+
+/// The keys of the plan for the columns of its lists.
+fn column_keys(plan: &'static GnomePlan) -> Vec<&'static str> {
+    let mut keys: Vec<&'static str> = Vec::new();
+    for part in plan.windows.iter().flat_map(|window| window.parts.iter()) {
+        if let GnomePartRealisation::ColumnView(view) = &part.realised_as
+            && let Some(memory) = &view.column_memory
+            && !keys.contains(&&*memory.remembered_as)
+        {
+            keys.push(&memory.remembered_as);
+        }
+    }
+    keys
+}
+
+/// The keys that are no settings.
+#[derive(Debug, Clone)]
+struct GnomeMemoryKeys {
+    pane: Option<&'static str>,
+    columns: Vec<&'static str>,
+}
+
+/// What there is under them.
+#[derive(Debug, Clone, Default)]
+struct GnomeMemoryRead {
+    /// Whether the last window had its pane, if anybody has ever said.
+    pane_is_shown: Option<bool>,
+    columns: BTreeMap<&'static str, Vec<String>>,
 }
 
 /// From where, and to where.
@@ -125,6 +226,8 @@ enum GnomeStorageTask {
     Keep(SettingsWrite),
     ReadAgain,
     RememberPane { key: &'static str, is_shown: bool },
+    /// None at all: the key goes.
+    RememberColumns { key: &'static str, columns: Vec<String> },
 }
 
 /// What somebody has set and is not known to be stored, by the latest write of each setting.
@@ -205,10 +308,10 @@ impl SettingStorage for GnomeSettingStorage {
             // A clause after "could not be saved: ".
             let not_written = GnomeWording::of(declared).message(&self.plan.refusals.setting_not_written);
             let words = self.words(declared);
-            let pane = pane_key(self.plan);
+            let keys = GnomeMemoryKeys { pane: pane_key(self.plan), columns: column_keys(self.plan) };
             move || {
                 let _is_alive = is_alive;
-                let begun = context.with_thread_default(|| match GnomeStoredSettings::open(&place, &schema, declared, pane, words) {
+                let begun = context.with_thread_default(|| match GnomeStoredSettings::open(&place, &schema, declared, keys, words) {
                     Ok(settings) => settings.serve(&context, &to_do, &says_what_is_there, &GnomeStorageAnswers { inbox, owed, not_written }),
                     Err(because) => {
                         let _ = says_what_is_there.send(Err(because));
@@ -221,9 +324,9 @@ impl SettingStorage for GnomeSettingStorage {
         // A program that starts waits for this, and reading is quick: dconf maps a file, and the other place is one.
         let because = match begun {
             Ok(_) => match first.recv() {
-                Ok(Ok((held, pane_is_shown))) => {
-                    let stored_by = pane_key(self.plan).map(|key| (key, tasks.clone(), context.clone()));
-                    *self.memory.0.borrow_mut() = GnomeRemembered { pane_is_shown, stored_by };
+                Ok(Ok((held, GnomeMemoryRead { pane_is_shown, columns }))) => {
+                    let stored_by = Some((tasks.clone(), context.clone()));
+                    *self.memory.0.borrow_mut() = GnomeRemembered { pane_is_shown, columns, pane_key: pane_key(self.plan), stored_by, ..GnomeRemembered::default() };
                     self.thread = Some(GnomeStorageThread { tasks, context, ended, owed, inbox });
                     return held;
                 }
@@ -260,6 +363,7 @@ impl SettingStorage for GnomeSettingStorage {
 
     fn finish(self: Box<Self>) -> Vec<SettingNotSaved> {
         let Some(GnomeStorageThread { tasks, context, ended, owed, inbox: _ }) = self.thread else { return Vec::new() };
+        self.memory.write_columns();
         // With the last who could ask for something, the thread ends.
         drop(tasks);
         self.memory.0.borrow_mut().stored_by = None;
@@ -279,8 +383,8 @@ struct GnomeStorageAnswers {
     not_written: String,
 }
 
-/// The settings, and whether the last window had its pane.
-type GnomeFirstReading = (Vec<(SettingId, ObservedSetting)>, Option<bool>);
+/// The settings, and what windows remember.
+type GnomeFirstReading = (Vec<(SettingId, ObservedSetting)>, GnomeMemoryRead);
 
 /// The settings on their thread, which is the only one that has them.
 #[derive(Debug)]
@@ -291,15 +395,15 @@ struct GnomeStoredSettings {
     folder: Option<(gio::File, String)>,
     /// What the store was told last.
     told: BTreeMap<SettingId, ObservedSetting>,
-    /// Whether the last window had its pane, if anybody has ever said.
-    pane_is_shown: Option<bool>,
+    /// What windows remembered as this began.
+    remembered: GnomeMemoryRead,
     /// GLib has said something since that was read. What it said is not used: everything is read again (0045 section 3, item 3).
     has_news: Rc<Cell<bool>>,
 }
 
 impl GnomeStoredSettings {
     /// `Err`: why there is nothing to store in, as the end of a sentence.
-    fn open(place: &GnomeSettingsPlace, digest: &PlanDigest, definition: &'static AppDefinition, pane: Option<&'static str>, words: GnomeNoStorageTexts) -> Result<Self, String> {
+    fn open(place: &GnomeSettingsPlace, digest: &PlanDigest, definition: &'static AppDefinition, keys: GnomeMemoryKeys, words: GnomeNoStorageTexts) -> Result<Self, String> {
         let id = definition.identity.id;
         let file = format!("{id}.gschema.xml");
         let source = match &place.schemas {
@@ -314,7 +418,7 @@ impl GnomeStoredSettings {
         let declared: Vec<_> = definition.settings.offered_on(Platform::Gnome).collect();
         let found = schema.has_key(PlanDigest::GSETTINGS_KEY).then(|| schema.key(PlanDigest::GSETTINGS_KEY).default_value().get::<String>()).flatten();
         // By the digest no key can be missing; and GLib ends the process for one that is.
-        if found.as_deref() != Some(&*digest.0) || declared.iter().map(|setting| setting.id.0).chain(pane).any(|key| !schema.has_key(key)) {
+        if found.as_deref() != Some(&*digest.0) || declared.iter().map(|setting| setting.id.0).chain(keys.pane).chain(keys.columns.iter().copied()).any(|key| !schema.has_key(key)) {
             return Err(format!(
                 "the file `{file}` that is installed belongs to another version of this app (it says {}, and this version needs {}); install the app again",
                 found.as_deref().unwrap_or("nothing"),
@@ -332,19 +436,22 @@ impl GnomeStoredSettings {
         settings.connect_changed(None, move |_, _| heard.set(true));
         let heard = Rc::clone(&has_news);
         settings.connect_writable_changed(None, move |_, _| heard.set(true));
-        let pane_is_shown = pane.and_then(|key| settings.user_value(key)?.get());
+        let remembered = GnomeMemoryRead {
+            pane_is_shown: keys.pane.and_then(|key| settings.user_value(key)?.get()),
+            columns: keys.columns.iter().filter_map(|key| Some((*key, settings.user_value(key)?.get()?))).collect(),
+        };
         let folder = place.keyfile.as_ref().and_then(|file| file.parent()).map(|folder| {
             let named = legible_text(&folder.to_string_lossy()).into_owned();
             (gio::File::for_path(folder), fill(&words.folder_is_closed, &[("folder", &named)]))
         });
-        let mut this = Self { settings, declared, folder, told: BTreeMap::new(), pane_is_shown, has_news };
+        let mut this = Self { settings, declared, folder, told: BTreeMap::new(), remembered, has_news };
         this.told = this.read_all().collect();
         Ok(this)
     }
 
     /// Until there is nobody left to ask for anything.
     fn serve(mut self, context: &glib::MainContext, to_do: &Receiver<GnomeStorageTask>, first: &SyncSender<Result<GnomeFirstReading, String>>, answers: &GnomeStorageAnswers) {
-        let _ = first.send(Ok((self.told.clone().into_iter().collect(), self.pane_is_shown)));
+        let _ = first.send(Ok((self.told.clone().into_iter().collect(), self.remembered.clone())));
         loop {
             match to_do.try_recv() {
                 Ok(GnomeStorageTask::Keep(write)) => {
@@ -358,6 +465,14 @@ impl GnomeStoredSettings {
                 Ok(GnomeStorageTask::RememberPane { key, is_shown }) => {
                     // As with the size of any window: nobody is told if it is lost, and GLib writes down why.
                     let _ = self.settings.set_boolean(key, is_shown);
+                }
+                Ok(GnomeStorageTask::RememberColumns { key, columns }) => {
+                    if columns.is_empty() {
+                        self.settings.reset(key);
+                    } else if let Err(error) = self.settings.set_strv(key, columns) {
+                        let because = if self.settings.is_writable(key) { error.to_string() } else { "the administrator of this computer has set it".to_owned() };
+                        glib::g_warning!("diogenes", "which columns the list has could not be remembered as `{key}`, so the next window has others: {because}");
+                    }
                 }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                     // Of a setting each write has waited for this already.
@@ -592,6 +707,7 @@ mod tests {
                     <key name="folder" type="s"><default>''</default></key>
                     <key name="note" type="s"><default>'none'</default></key>
                     <key name="side-pane-shown" type="b"><default>false</default></key>
+                    <key name="specimen-list-columns" type="as"><default>[]</default></key>
                     <key name="plan-digest" type="s"><default>'{DIGEST}'</default></key>
                 </schema></schemalist>"#,
                 id.replace('.', "/")
@@ -730,6 +846,49 @@ mod tests {
         let (_storage, memory) = start(GnomeSettingsPlace { schemas: Some(scratch.0.join("kept")), ..scratch.place() });
         memory.remember_pane(true);
         assert_eq!(memory.pane_is_shown(), Some(true));
+    }
+
+    /// 0056 section 4: not for each step of a change, and in any case before the end. A reset leaves no key.
+    #[gtk::test]
+    fn columns_are_written_once_they_are_left_alone_and_at_the_end() {
+        const KEY: &str = "specimen-list-columns";
+        let scratch = Scratch::new();
+        let start = || {
+            let storage = GnomeSettingStorage { place: scratch.place(), ..GnomeSettingStorage::new(&PLAN, PlanDigest(DIGEST.into())) };
+            let memory = storage.window_memory();
+            let mut storage: Box<dyn SettingStorage> = Box::new(storage);
+            storage.start(&SYNTHETIC_APP, StoreInbox::new(Arc::new(CountingWaker::default())));
+            (storage, memory)
+        };
+        let columns = |texts: &[&str]| texts.iter().map(|text| (*text).to_owned()).collect::<Vec<_>>();
+        let wait = |duration: Duration, until: &dyn Fn() -> bool| {
+            let end = Instant::now() + duration;
+            while Instant::now() < end && !until() {
+                glib::MainContext::default().iteration(false);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            until()
+        };
+
+        let (storage, memory) = start();
+        assert_eq!(memory.columns(KEY), columns(&[]));
+        memory.remember_columns(KEY, columns(&["name", "size"]));
+        assert_eq!(memory.columns(KEY), columns(&["name", "size"]), "the next window has them at once");
+        memory.remember_columns(KEY, columns(&["name", "-size"]));
+        assert_eq!(memory.0.borrow().unwritten_columns.len(), 1, "nothing is written yet");
+        assert!(wait(Duration::from_secs(10), &|| scratch.stored().contains("specimen-list-columns=['name', '-size']")), "{}", scratch.stored());
+        memory.remember_columns(KEY, columns(&["-size", "name"]));
+        assert_eq!(storage.finish(), []);
+        assert!(scratch.stored().contains("specimen-list-columns=['-size', 'name']"), "{}", scratch.stored());
+
+        let (storage, memory) = start();
+        assert_eq!(memory.columns(KEY), columns(&["-size", "name"]));
+        memory.remember_columns(KEY, columns(&[]));
+        assert_eq!(storage.finish(), []);
+        assert!(!scratch.stored().contains(KEY), "a later version's better default reaches whoever never chose: {}", scratch.stored());
+        let (storage, memory) = start();
+        assert_eq!(memory.columns(KEY), columns(&[]));
+        storage.finish();
     }
 
     #[test]

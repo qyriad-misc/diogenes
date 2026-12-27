@@ -89,6 +89,7 @@ pub enum GnomeSurface {
 }
 
 /// A hand-written piece of a [`GnomePlan`](diogenes_plan::gnome::GnomePlan).
+#[expect(clippy::large_enum_variant, reason = "as above")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GnomeAuthoredFragment {
     /// For a scene: its whole window.

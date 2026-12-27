@@ -10,18 +10,21 @@
 
 mod common;
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::{Believer, DECLARATION, Stage, entry_at};
+use diogenes_plan::{PlanLabel, PlannedColumnMemory, PlannedWidthMemory};
+use diogenes_realise_gnome::GnomeWindowMemory;
 use diogenes_realise_gnome::collection::{GnomeSteadyList, LONGEST_SPLICE_IN_ONE_SIGNAL};
-use diogenes_store::testing::{COLUMN_NAME, COLUMN_SIZE, CountingWaker, SyntheticCollection, SyntheticStep};
+use diogenes_store::testing::{COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE, CountingWaker, SyntheticCollection, SyntheticStep};
 use diogenes_store::{
     CellValue, DerivationRequest, Effect, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreDiagnostic,
 };
-use diogenes_ui_model::SortDirection;
+use diogenes_ui_model::{ColumnId, SortDirection};
 use gtk::glib;
 use gtk::prelude::*;
 
@@ -884,4 +887,113 @@ fn a_list_that_is_out_of_its_window_goes_on() {
             stage.check_against_snapshot();
         }
     }
+}
+
+// ---- which columns there are (0056) ----------------------------------------
+
+/// `name -kind size`: one that is not there has a `-`.
+fn arranged(stage: &Stage) -> String {
+    let there = stage.adapter.columns().there();
+    there.iter().map(|there| format!("{}{}", if there.is_there { "" } else { "-" }, there.column.0)).collect::<Vec<_>>().join(" ")
+}
+
+const AS_PLANNED: &str = "name size modified ratio -kind";
+
+#[gtk::test]
+fn a_column_changes_places_whether_it_is_there_or_not() {
+    let stage = stage_with(40, 4);
+    let shown = Shown::new(&stage);
+    let columns = stage.adapter.columns();
+    let heard = Rc::new(Cell::new(0));
+    let hears = Rc::clone(&heard);
+    columns.follow(move |_| hears.set(hears.get() + 1));
+    assert_eq!(arranged(&stage), AS_PLANNED);
+
+    columns.step(COLUMN_SIZE, true);
+    assert_eq!((arranged(&stage).as_str(), heard.get()), ("name modified size ratio -kind", 1), "one change is heard of once");
+    columns.show(COLUMN_SIZE, false);
+    columns.step(COLUMN_SIZE, true);
+    columns.show(COLUMN_SIZE, true);
+    assert_eq!(arranged(&stage), "name modified ratio size -kind", "one that is away keeps its place, and can be moved");
+
+    // At either end there is nothing to change places with, and nobody moves the name.
+    let before = heard.get();
+    columns.step(COLUMN_MODIFIED, false);
+    columns.step(ColumnId("kind"), true);
+    columns.step(COLUMN_NAME, true);
+    assert_eq!((arranged(&stage).as_str(), heard.get()), ("name modified ratio size -kind", before));
+
+    // As a drag does it: GTK takes it out and puts it in, and of the moment between nobody hears.
+    let view = stage.adapter.column_view();
+    let name = view.columns().item(0).and_downcast::<gtk::ColumnViewColumn>().unwrap();
+    view.insert_column(2, &name);
+    assert_eq!((arranged(&stage).as_str(), heard.get()), ("modified ratio name size -kind", before + 1));
+    // The name stands still between two that change places over it.
+    columns.step(COLUMN_SIZE, false);
+    assert_eq!(arranged(&stage), "modified size name ratio -kind");
+    shown.settle();
+    stage.check_against_snapshot();
+}
+
+/// The arrow is on the column, and the column may go for a walk.
+#[gtk::test]
+fn a_list_stays_sorted_by_a_column_that_is_moved() {
+    let stage = stage_with(40, 4);
+    let _shown = Shown::new(&stage);
+    stage.store.dispatch(Intent::SortRequested { document: stage.document, collection: COLLECTION, sort: SortSpec { column: COLUMN_SIZE, direction: SortDirection::Descending } });
+    stage.turn();
+    stage.adapter.columns().step(COLUMN_SIZE, true);
+    stage.turn();
+    let sorter = stage.adapter.column_view().sorter().and_downcast::<gtk::ColumnViewSorter>().unwrap();
+    assert_eq!(sorter.primary_sort_column().and_then(|column| column.id()).as_deref(), Some("size"));
+    assert_eq!(sorter.primary_sort_order(), gtk::SortType::Descending);
+    assert_eq!(stage.store.with(|store| store.view().sort_requested(stage.document, COLLECTION).unwrap().column), COLUMN_SIZE);
+}
+
+/// 0056 section 5: hide and move; a new view has it; reset; a new view is the plan's first one.
+#[gtk::test]
+fn a_new_list_has_the_columns_that_were_chosen_last_until_they_are_reset() {
+    static KEPT: PlannedColumnMemory = PlannedColumnMemory {
+        remembered_as: Cow::Borrowed("rows-columns"),
+        widths: PlannedWidthMemory::EndsWithTheWindow,
+        reset: PlanLabel::platform("Reset Columns"),
+        because: diogenes_plan::Because::Authored { reason: "a test has no definition a plan could be resolved from" },
+    };
+    let memory = GnomeWindowMemory::default();
+    let begun = || {
+        let stage = stage_with(40, 4);
+        memory.begin_columns(stage.adapter.columns(), &KEPT);
+        stage
+    };
+
+    let first = begun();
+    assert_eq!(arranged(&first), AS_PLANNED);
+    first.adapter.columns().show(COLUMN_SIZE, false);
+    first.adapter.columns().show(ColumnId("kind"), true);
+    first.adapter.columns().step(ColumnId("kind"), false);
+    let left = "name -size modified kind ratio";
+    assert_eq!(arranged(&first), left);
+
+    let second = begun();
+    assert_eq!(arranged(&second), left);
+    // Each has its own.
+    second.adapter.columns().show(COLUMN_MODIFIED, false);
+    assert_eq!(arranged(&first), left);
+    assert_eq!(arranged(&begun()), "name -size -modified kind ratio", "the last change counts");
+
+    memory.reset_columns(second.adapter.columns(), &KEPT);
+    assert_eq!(arranged(&second), AS_PLANNED);
+    assert_eq!(arranged(&begun()), AS_PLANNED);
+}
+
+/// The declared order may be by a column that somebody has put away for good.
+#[gtk::test]
+fn a_list_never_begins_sorted_by_a_column_that_is_not_there() {
+    let stage = stage_with(40, 4);
+    let sort = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Ascending };
+    stage.store.dispatch(Intent::SortRequested { document: stage.document, collection: COLLECTION, sort });
+    stage.adapter.columns().begin_with(&["name".to_owned(), "-size".to_owned()], "a-test");
+    stage.turn();
+    assert_eq!(stage.store.with(|store| store.view().sort_requested(stage.document, COLLECTION).unwrap().column), COLUMN_NAME);
+    assert_eq!(arranged(&stage), "name -size modified ratio -kind", "what was not known is as planned");
 }

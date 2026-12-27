@@ -24,6 +24,18 @@ catalog_actions:
   - action: CloseWindow, group: Win, name: "close", label: “Close Window”, accelerators: [<Control>w]  [gnome.catalog.every-window-closes]
   - action: ToggleUtilityPane, group: Win, name: "side-pane", label: “Side Pane” (access key d), accelerators: [F9]  [gnome.catalog.side-pane]
   - action: GoUp, group: Win, name: "go-up", label: “Go Up”, accelerators: [<Alt>Up]  [gnome.catalog.go-up]
+  - action: SortBy entries, name, group: Win, name: "sort-by-name", label: “Name” (access key n), accelerators: none  [gnome.collection.sort-by-command]
+  - action: SortBy entries, size, group: Win, name: "sort-by-size", label: “Size” (access key s), accelerators: none  [gnome.collection.sort-by-command]
+  - action: SortBy entries, modified, group: Win, name: "sort-by-modified", label: “Modified” (access key m), accelerators: none  [gnome.collection.sort-by-command]
+  - action: SortBy entries, kind, group: Win, name: "sort-by-kind", label: “Type” (access key p), accelerators: none  [gnome.collection.sort-by-command]
+  - action: SortBy entries, packed-size, group: Win, name: "sort-by-packed-size", label: “Packed Size” (access key c), accelerators: none  [gnome.collection.sort-by-command]
+  - action: SortBy entries, ratio, group: Win, name: "sort-by-ratio", label: “Packed To” (access key k), accelerators: none  [gnome.collection.sort-by-command]
+  - action: SortBy entries, created, group: Win, name: "sort-by-created", label: “Created” (access key r), accelerators: none  [gnome.collection.sort-by-command]
+  - action: SortBy entries, encrypted, group: Win, name: "sort-by-encrypted", label: “Encrypted” (access key e), accelerators: none  [gnome.collection.sort-by-command]
+  - action: SortBy entries, comment, group: Win, name: "sort-by-comment", label: “Comment” (access key o), accelerators: none  [gnome.collection.sort-by-command]
+  - action: SortDirection entries, Ascending, group: Win, name: "sort-direction", label: “Ascending” (access key a), accelerators: none  [gnome.collection.sort-by-command]
+  - action: SortDirection entries, Descending, group: Win, name: "sort-direction", label: “Descending” (access key d), accelerators: none  [gnome.collection.sort-by-command]
+  - action: ChooseColumns entries, group: Win, name: "visible-columns", label: “Visible Columns…” (access key v), accelerators: none  [gnome.collection.column-chooser]
 
 windows:
   - scene: browser, shape: ApplicationWindow, default_width: 890, default_height: 550  [gnome.window.browser]
@@ -39,24 +51,44 @@ windows:
       sections:
         - label: none
           items:
-            - command: Catalog NewWindow, when_disabled: Insensitive  [gnome.menu.new-window-first]
-            - command: Action app.open, when_disabled: Insensitive  [gnome.menu.by-group]
+            - Item, command: Catalog NewWindow, when_disabled: Insensitive  [gnome.menu.new-window-first]
+            - Item, command: Action app.open, when_disabled: Insensitive  [gnome.menu.by-group]
         - label: none
           items:
-            - command: Action win.extract-all, when_disabled: Insensitive  [gnome.menu.by-group]
-            - command: Action win.find, when_disabled: Insensitive  [gnome.menu.by-group]
-            - command: Action win.properties, when_disabled: Insensitive  [gnome.menu.by-group]
+            - Item, command: Action win.extract-all, when_disabled: Insensitive  [gnome.menu.by-group]
+            - Item, command: Action win.find, when_disabled: Insensitive  [gnome.menu.by-group]
+            - Item, command: Action win.properties, when_disabled: Insensitive  [gnome.menu.by-group]
         - label: none
           items:
-            - command: Catalog ToggleUtilityPane, when_disabled: Insensitive  [gnome.catalog.side-pane]
+            - Submenu, label: “Sort” (access key t)  [gnome.collection.sort-by-command]
+              sections:
+                -
+                  items:
+                    - command: Catalog SortBy entries, name, when_disabled: Hidden  [gnome.collection.sort-by-command]
+                    - command: Catalog SortBy entries, size, when_disabled: Hidden  [gnome.collection.sort-by-command]
+                    - command: Catalog SortBy entries, modified, when_disabled: Hidden  [gnome.collection.sort-by-command]
+                    - command: Catalog SortBy entries, kind, when_disabled: Hidden  [gnome.collection.sort-by-command]
+                    - command: Catalog SortBy entries, packed-size, when_disabled: Hidden  [gnome.collection.sort-by-command]
+                    - command: Catalog SortBy entries, ratio, when_disabled: Hidden  [gnome.collection.sort-by-command]
+                    - command: Catalog SortBy entries, created, when_disabled: Hidden  [gnome.collection.sort-by-command]
+                    - command: Catalog SortBy entries, encrypted, when_disabled: Hidden  [gnome.collection.sort-by-command]
+                    - command: Catalog SortBy entries, comment, when_disabled: Hidden  [gnome.collection.sort-by-command]
+                -
+                  items:
+                    - command: Catalog SortDirection entries, Ascending, when_disabled: Insensitive  [gnome.collection.sort-by-command]
+                    - command: Catalog SortDirection entries, Descending, when_disabled: Insensitive  [gnome.collection.sort-by-command]
+            - Item, command: Catalog ChooseColumns entries, when_disabled: Insensitive  [gnome.collection.column-chooser]
         - label: none
           items:
-            - command: Action app.preferences, when_disabled: Insensitive  [gnome.menu.standard-tail]
-            - command: Catalog KeyboardShortcuts, when_disabled: Insensitive  [gnome.menu.standard-tail]
-            - command: Action app.about, when_disabled: Insensitive  [gnome.menu.standard-tail]
+            - Item, command: Catalog ToggleUtilityPane, when_disabled: Insensitive  [gnome.catalog.side-pane]
+        - label: none
+          items:
+            - Item, command: Action app.preferences, when_disabled: Insensitive  [gnome.menu.standard-tail]
+            - Item, command: Catalog KeyboardShortcuts, when_disabled: Insensitive  [gnome.menu.standard-tail]
+            - Item, command: Action app.about, when_disabled: Insensitive  [gnome.menu.standard-tail]
     parts:
       - part: entry-list  [gnome.part.collection]
-        realised_as: ColumnView, collection: entries, shows: OneFolder, activation: open-entry, activation_gesture: DoubleClick, selection: Extended, entry_transfer: none
+        realised_as: ColumnView, collection: entries, shows: OneFolder, activation: open-entry, activation_gesture: DoubleClick, selection: Extended, entry_transfer: none, sort_offer: ShownColumns
           columns:
             - column: name, title: “Name”, width: Expand { least_characters: 16 }, shows_icon: true, initially_visible: true  [gnome.column.identifying-expands]
             - column: size, title: “Size”, width: WidestOfFormat, shows_icon: false, initially_visible: true  [gnome.column.width-by-value]
@@ -71,12 +103,14 @@ windows:
             sections:
               - label: none
                 items:
-                  - command: Action win.open-entry, when_disabled: Insensitive  [gnome.context-menu.activation-first]
+                  - Item, command: Action win.open-entry, when_disabled: Insensitive  [gnome.context-menu.activation-first]
               - label: none
                 items:
-                  - command: Action win.extract-here, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
-                  - command: Action win.extract-to, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
+                  - Item, command: Action win.extract-here, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
+                  - Item, command: Action win.extract-to, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
           empty: icon: folder-symbolic, document: “Archive is Empty”, folder: “Folder is Empty”  [gnome.collection.page-if-empty]
+          chooser: title: “Visible Columns”, move_up: “Move Up”, move_down: “Move Down”  [gnome.collection.column-chooser]
+          column_memory: remembered_as: "entry-list-columns", widths: EndsWithTheWindow, reset: “Reset Columns”  [gnome.collection.columns-remembered]
       - part: location, realised_as: PathBar { name: “Location” }  [gnome.part.location]
       - part: filter  [gnome.part.filter]
         realised_as: SearchBar, placeholder: “Search Files”, ignoring_case: true

@@ -96,9 +96,9 @@ impl WindowsResolver<'_> {
             return Err(Refused::Impossible("it has no glyph that a button without its words could show: place it in the overflow or the flyout's list"));
         }
 
-        let is_tail = |item: WindowsCommandBarItem| {
+        let is_tail = |item: &WindowsCommandBarItem| {
             let WindowsCommandBarItem::Action(action) = item else { return false };
-            let role = self.action(action).and_then(role_of);
+            let role = self.action(*action).and_then(role_of);
             role.is_some_and(|role| self.rules.overflow_tail.sections.iter().any(|section| section.contains(&role)))
         };
         for scene in plan.scenes.to_mut() {
@@ -106,7 +106,7 @@ impl WindowsResolver<'_> {
                 match band {
                     WindowsBandPlan::Commands(WindowsCommandBandPlan { primary, secondary, .. }) => {
                         // What Windows supplies stays behind it.
-                        put(primary.to_mut(), id, is_primary, |item| matches!(item, WindowsCommandBarItem::Catalog(_)));
+                        put(primary.to_mut(), id, is_primary, |item| matches!(item, WindowsCommandBarItem::Catalog(_) | WindowsCommandBarItem::Menu(_)));
                         put(secondary.to_mut(), id, on(|placement| *placement == WindowsPlacement::CommandBarSecondary), is_tail);
                     }
                     WindowsBandPlan::Collection(collection) => {
@@ -224,24 +224,24 @@ fn part_mut(plan: &mut WindowsPlan, id: PartId) -> Result<&mut WindowsPartPlan, 
 }
 
 /// A list in which one item can stand in front of another.
-trait Item: Copy + PartialEq {
+trait Item: Clone + PartialEq {
     const SEPARATOR: Self;
-    fn is(self, action: ActionId) -> bool;
+    fn is(&self, action: ActionId) -> bool;
 }
 
 impl Item for WindowsCommandBarItem {
     const SEPARATOR: Self = Self::Separator;
 
-    fn is(self, action: ActionId) -> bool {
-        self == Self::Action(action)
+    fn is(&self, action: ActionId) -> bool {
+        *self == Self::Action(action)
     }
 }
 
 impl Item for WindowsClassicMenuItem {
     const SEPARATOR: Self = Self::Separator;
 
-    fn is(self, action: ActionId) -> bool {
-        matches!(self, Self::Action { action: other, .. } if other == action)
+    fn is(&self, action: ActionId) -> bool {
+        matches!(self, Self::Action { action: other, .. } if *other == action)
     }
 }
 
@@ -284,12 +284,12 @@ fn move_before<I: Item>(items: &mut Vec<I>, id: ActionId, other: ActionId) -> bo
 }
 
 /// Sees to it that the action is in the list, or is not.
-fn put(items: &mut Vec<WindowsCommandBarItem>, id: ActionId, is_wanted: bool, is_tail: impl Fn(WindowsCommandBarItem) -> bool) {
+fn put(items: &mut Vec<WindowsCommandBarItem>, id: ActionId, is_wanted: bool, is_tail: impl Fn(&WindowsCommandBarItem) -> bool) {
     if !is_wanted {
         take_out(items, id);
     } else if !actions_in(items).any(|action| action == id) {
         // Behind the last that is not a standard command.
-        let last = items.iter().rposition(|item| *item != WindowsCommandBarItem::Separator && !is_tail(*item));
+        let last = items.iter().rposition(|item| *item != WindowsCommandBarItem::Separator && !is_tail(item));
         match last {
             Some(last) => items.insert(last + 1, WindowsCommandBarItem::Action(id)),
             None => {

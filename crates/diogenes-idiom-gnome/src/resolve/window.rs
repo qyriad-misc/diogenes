@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionPlan, GnomeBannerPlan, GnomeCatalogAction, GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan,
     GnomeColumnWidth, GnomeCommand, GnomeEmptyListPlan, GnomeEntryTransferPlan, GnomeFactRowPlan, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeIconName,
-    GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation, GnomePlanCondition, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeMenuEntry, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation, GnomePlanCondition, GnomeStatusPageButton, GnomeStatusPagePlan,
     GnomeInDoubtPlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_plan::{Because, PlanLabel};
@@ -215,13 +215,20 @@ impl<'a> GnomeResolver<'a> {
         }
         // The app may have no group for it.
         let side_pane = GnomeCommand::Catalog(GnomeCatalogAction::ToggleUtilityPane);
-        let has_it = sections.iter().any(|section: &GnomeMenuSection| section.items.iter().any(|item| item.command == side_pane));
+        let has_side_pane = |section: &GnomeMenuSection| section.items.iter().filter_map(GnomeMenuEntry::as_item).any(|item| item.command == side_pane);
+        let has_it = sections.iter().any(has_side_pane);
         if let Some(action) = catalog.iter().find(|action| action.action == GnomeCatalogAction::ToggleUtilityPane).filter(|_| !has_it) {
             push_section(&mut sections, vec![self.menu_item(side_pane, action.because)]);
         }
+        // How the list is arranged, before what stands beside it.
+        let arranges = self.column_menu(scene, catalog);
+        if !arranges.is_empty() {
+            let place = sections.iter().position(has_side_pane).unwrap_or(sections.len());
+            sections.insert(place, GnomeMenuSection { label: None, items: arranges.into() });
+        }
         push_section(&mut sections, tail);
         if let Some(item) = new_window {
-            sections.insert(0, GnomeMenuSection { label: None, items: vec![item].into() });
+            sections.insert(0, GnomeMenuSection { label: None, items: vec![GnomeMenuEntry::Item(item)].into() });
         }
 
         for (action, rule) in decided {
@@ -427,7 +434,11 @@ impl<'a> GnomeResolver<'a> {
         self.record(subject, &empty.rule);
         let noun = self.definition.documents.iter().find(|kind| kind.id == scene.document).map(|kind| self.heading_text(kind.noun.one));
         let is_empty = |noun: &str| wording::words(format!("{noun} {}", empty.is_empty));
+        let (chooser, column_memory) = self.chosen_columns(scene, collection);
         let view = GnomeColumnViewPlan {
+            sort_offer: self.rules.sorting.offer,
+            chooser,
+            column_memory,
             collection: collection.id,
             shows: self.extent(collection),
             columns: columns.into(),
@@ -546,6 +557,6 @@ impl<'a> GnomeResolver<'a> {
 /// An empty section would be a line with nothing between it and the next.
 fn push_section(sections: &mut Vec<GnomeMenuSection>, items: Vec<GnomeMenuItem>) {
     if !items.is_empty() {
-        sections.push(GnomeMenuSection { label: None, items: items.into() });
+        sections.push(GnomeMenuSection { label: None, items: items.into_iter().map(GnomeMenuEntry::Item).collect() });
     }
 }

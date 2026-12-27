@@ -17,11 +17,13 @@ use gtk::{gio, glib};
 
 use crate::actions::{GnomeExportedActions, export_catalog_actions, planned_action};
 use crate::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, GnomeSteadyList};
+use crate::column_commands::{GnomeColumnCommands, choose_columns};
 use crate::context_menu::GnomeContextMenu;
 use crate::facts::{GnomeFactsPane, pane_conditions};
 use crate::header::GnomeHeaderBar;
 use crate::location::GnomePathBar;
 use crate::search::GnomeSearch;
+use crate::setting_storage::GnomeWindowMemory;
 use crate::shell::GnomeShell;
 use crate::width::GnomeWindowWidth;
 use crate::wording::{GnomeWording, name_of, warn_not_written};
@@ -43,6 +45,10 @@ pub(crate) struct GnomeSceneWindow {
     pub(crate) toasts: adw::ToastOverlay,
     content: adw::ToolbarView,
     actions: GnomeExportedActions,
+    /// With which its list is sorted and has its columns chosen.
+    column_commands: Rc<GnomeColumnCommands>,
+    /// The dialog for that, as long as there is one.
+    chooser: glib::WeakRef<adw::Dialog>,
     /// The way out of a folder, if the plan has one: enabled while there is a folder to come out of.
     go_up: Option<gio::SimpleAction>,
     /// Where in the document's folders one is, in place of the title.
@@ -74,6 +80,17 @@ struct GnomeShownCollection {
     widget: adw::Bin,
     steady: GnomeSteadyList,
     adapter: Rc<GnomeCollectionAdapter>,
+    _remembers: GnomeRemembersAtTheEnd,
+}
+
+/// What somebody did to the columns of a list is written when the list goes, however lately they did it (0056 section 4).
+#[derive(Debug)]
+struct GnomeRemembersAtTheEnd(GnomeWindowMemory);
+
+impl Drop for GnomeRemembersAtTheEnd {
+    fn drop(&mut self) {
+        self.0.write_columns();
+    }
 }
 
 impl GnomeSceneWindow {
@@ -112,6 +129,7 @@ impl GnomeSceneWindow {
         if let Some(pane) = &pane {
             content.set_content(Some(&pane.split));
         }
+        let column_commands = GnomeColumnCommands::of(&catalog);
         let go_up = of_the_catalog(GnomeCatalogAction::GoUp);
         if let Some(go_up) = &go_up {
             go_up.set_enabled(false);
@@ -215,6 +233,8 @@ impl GnomeSceneWindow {
             toasts,
             content,
             actions,
+            column_commands,
+            chooser: glib::WeakRef::new(),
             go_up,
             path,
             search,
@@ -237,16 +257,25 @@ impl GnomeSceneWindow {
     /// one.
     pub(crate) fn take_document(&self, shell: &GnomeShell, document: DocumentId) {
         self.document.set(Some(document));
+        // It is about the columns of a list that goes.
+        if let Some(chooser) = self.chooser.upgrade() {
+            chooser.force_close();
+        }
 
         let collection = planned_list(self.plan).and_then(|plan| {
             let adapter = Rc::new(collection_adapter(shell, document, plan)?);
+            let columns = adapter.columns();
+            if let Some(kept) = &plan.column_memory {
+                shell.memory.begin_columns(columns, kept);
+            }
+            self.column_commands.take(columns, &shell.store, document);
             let steady = GnomeSteadyList::new(adapter.widget());
             let widget = adw::Bin::builder().child(&steady).build();
             let context_menu = plan.context_menu.as_ref().map(|menu| GnomeContextMenu::attach(&adapter, &widget, shell.plan, menu, shell.wording));
             if let Some(search) = &self.search {
                 search.look_through(document, adapter.column_view(), &widget);
             }
-            Some(GnomeShownCollection { _context_menu: context_menu, widget, steady, adapter })
+            Some(GnomeShownCollection { _context_menu: context_menu, widget, steady, adapter, _remembers: GnomeRemembersAtTheEnd(shell.memory.clone()) })
         });
         let before = self.collection.replace(collection);
         if let Some(pane) = &self.pane {
@@ -268,6 +297,24 @@ impl GnomeSceneWindow {
             collection.adapter.apply(store, turn);
         }
         self.actions.apply(store.view(), self.document.get(), turn);
+        self.column_commands.show(store.view(), self.document.get());
+    }
+
+    /// `GnomeCatalogAction::SortBy` and `SortDirection`.
+    pub(crate) fn sort(&self, shell: &GnomeShell, command: GnomeCatalogAction) {
+        if let Some(document) = self.document.get() {
+            GnomeColumnCommands::sort(command, &shell.store, document);
+        }
+    }
+
+    /// `GnomeCatalogAction::ChooseColumns`.
+    pub(crate) fn choose_columns(&self, shell: &GnomeShell) {
+        let columns = self.collection.borrow().as_ref().map(|collection| Rc::clone(collection.adapter.columns()));
+        let list = planned_list(self.plan);
+        if let (Some(columns), Some(list), Some(chooser)) = (columns, list, list.and_then(|list| list.chooser.as_ref())) {
+            let dialog = choose_columns(&self.widget, list, chooser, &columns, &shell.memory, self.wording);
+            self.chooser.set(Some(&dialog));
+        }
     }
 
     /// Reveals what narrows the list.
@@ -646,6 +693,16 @@ impl GnomeShell {
             GnomeCatalogAction::ToggleUtilityPane => {
                 if let Some(window) = window.and_then(|window| self.scene_window(window)) {
                     window.toggle_pane();
+                }
+            }
+            GnomeCatalogAction::SortBy(..) | GnomeCatalogAction::SortDirection(..) => {
+                if let Some(window) = window.and_then(|window| self.scene_window(window)) {
+                    window.sort(self, action);
+                }
+            }
+            GnomeCatalogAction::ChooseColumns(_) => {
+                if let Some(window) = window.and_then(|window| self.scene_window(window)) {
+                    window.choose_columns(self);
                 }
             }
             GnomeCatalogAction::CopyEntries => {

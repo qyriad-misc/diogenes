@@ -12,8 +12,8 @@ use diogenes_kde_toolkit::{
     KdeApplication, KdeApplicationIdentity, KdeMainWindowMethods, KdeQtParented, KdeRowId, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods,
     new_xml_gui_window, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeIconName, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
-use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeIconName, KdeRowInDoubtPlan, KdeScrollStep, KdeSortWords, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
+use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_realise_kde::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 use diogenes_store::testing::{self, RecordingApplication, RecordingExecutor, SYNTHETIC_APP, SyntheticStep};
 use diogenes_store::{
@@ -44,7 +44,7 @@ pub fn identity(component_name: &'static str) -> KdeApplicationIdentity<'static>
 }
 
 fn column(column: ColumnId, title: &'static str, width: KdeColumnWidth) -> KdeColumnPlan {
-    KdeColumnPlan { column, title: PlanLabel::platform(title), width, shows_icon: false, initially_visible: true, because: BECAUSE }
+    KdeColumnPlan { column, title: PlanLabel::platform(title), width, shows_icon: false, initially_visible: true, sort_words: Some(KdeSortWords { ascending: PlanLabel::platform("A-Z"), descending: PlanLabel::platform("Z-A") }), because: BECAUSE }
 }
 
 pub fn row_in_doubt() -> KdeRowInDoubtPlan {
@@ -59,7 +59,10 @@ pub fn plan(shows: KdeCollectionExtent) -> KdeTreeViewPlan {
         shows,
         columns: Cow::Owned(vec![
             KdeColumnPlan { shows_icon: true, ..column(testing::COLUMN_NAME, "Name", KdeColumnWidth::Remaining) },
-            column(testing::COLUMN_SIZE, "Size", KdeColumnWidth::Pixels(100)),
+            KdeColumnPlan {
+                sort_words: Some(KdeSortWords { ascending: PlanLabel::platform("Smallest First"), descending: PlanLabel::platform("Largest First") }),
+                ..column(testing::COLUMN_SIZE, "Size", KdeColumnWidth::Pixels(100))
+            },
             column(testing::COLUMN_MODIFIED, "Modified", KdeColumnWidth::Pixels(150)),
             column(testing::COLUMN_RATIO, "Ratio", KdeColumnWidth::Pixels(80)),
             KdeColumnPlan { initially_visible: false, ..column(ColumnId("kind"), "Kind", KdeColumnWidth::Pixels(150)) },
@@ -71,6 +74,8 @@ pub fn plan(shows: KdeCollectionExtent) -> KdeTreeViewPlan {
         elides: KdeTextElide::Middle,
         scrolls_by: KdeScrollStep::Pixels,
         empty: KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing is in it"), because: BECAUSE },
+        sort_offer: PlannedSortOffer::EverySortable,
+        column_memory: Some(PlannedColumnMemory { remembered_as: "list-columns".into(), widths: PlannedWidthMemory::Kept, reset: PlanLabel::platform("Reset Columns"), because: BECAUSE }),
     }
 }
 

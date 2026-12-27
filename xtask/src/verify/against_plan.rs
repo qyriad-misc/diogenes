@@ -388,6 +388,13 @@ impl PlannedTexts {
 
     /// Which one of a list it is, if it can be said better than by counting.
     fn which(&self, node: &PlanNode) -> Option<String> {
+        // `Item(GnomeMenuItem { … })`: what is inside says which it is.
+        if let (Some(_), [(field, PlanValue::Node(inner))]) = (&node.variant, node.fields.as_slice())
+            && field.is_empty()
+            && inner.variant.is_none()
+        {
+            return self.which(inner).or_else(|| (self.command_named)(node));
+        }
         let first = node.fields.first().map(|(_, value)| value);
         in_a_word(node, &ARCHIVER).or_else(|| node.fields.iter().find_map(|(_, value)| self.names_a_command(value))).or_else(|| match first {
             Some(PlanValue::Word(word)) => Some(word.clone()),
@@ -415,6 +422,8 @@ pub(super) enum SpecialCaseKind {
     WordsOfTheData,
     /// When it shows is said in the documentation of the plan's type, which only a person can read.
     OnlyInProse,
+    /// What a person can do with a pointer and not with keys, though the plan is followed.
+    NeedsAPointer,
     /// The realiser does something else than the plan. No excuse: it is here so that nothing new hides behind it, and goes when that is mended.
     KnownFault,
 }
@@ -426,6 +435,7 @@ impl SpecialCaseKind {
             Self::WordsOfTheToolkit => "the toolkit's own words",
             Self::WordsOfTheData => "what comes at run time",
             Self::OnlyInProse => "when it shows is said in the plan's documentation, and not in the plan",
+            Self::NeedsAPointer => "what still needs a pointer",
             Self::KnownFault => "KNOWN FAULTS: the realiser does something else than the plan",
         }
     }
@@ -502,6 +512,10 @@ pub(super) struct Situation {
     /// Beside the list.
     pub has_pane: bool,
     pub every_column: bool,
+    /// The menu "Sort" of the primary menu is open, in place of that.
+    pub has_submenu: bool,
+    /// The dialog in which columns are chosen is what is looked at.
+    pub chooses_columns: bool,
     /// The parts that the document has occasion for: `in-doubt`.
     pub notices: &'static [&'static str],
 }
@@ -534,8 +548,10 @@ pub(super) struct DesktopTables {
     pub nameless: Option<Nameless>,
     /// Where something says what the engine has said: why it failed, and what can be done.
     pub of_the_engine: SpecialCase,
-    /// Kinds of thing that Tab should lead to, since a person can do something with them, and a fault where it is known that it does not.
+    /// Kinds of thing that Tab should lead to, since a person can do something with them, and why it does not where that is known.
     pub by_tab: &'static [ReachedByTab],
+    /// What no key does in a window with a list, for whoever reads this.
+    pub needs_a_pointer: SpecialCase,
     /// Roles that a person can do something with, so that one that nothing planned accounts for is a control too many.
     pub controls: &'static [&'static str],
 }
@@ -554,7 +570,8 @@ pub(super) struct Rewording {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct ReachedByTab {
     pub kind: &'static str,
-    pub known_fault: Option<SpecialCase>,
+    /// Why it does not, where that is known.
+    pub passed_by: Option<SpecialCase>,
 }
 
 /// A stop of the keyboard on its way through a window (`tab-walk.py`).
@@ -642,7 +659,7 @@ impl DesktopTables {
         });
         let places = self.places.iter().map(|place| SpecialCase { name: place.at, kind: SpecialCaseKind::OnlyInProse, because: place.because });
         let instead = self.instead.iter().map(|one| SpecialCase { name: one.kind, kind: SpecialCaseKind::OnlyInProse, because: one.because });
-        let of_the_toolkit = self.reworded.iter().map(|rewording| rewording.case).chain(self.nameless.map(|nameless| nameless.case)).chain([self.together.case, self.of_the_engine]).chain(self.one_key).chain(self.by_tab.iter().filter_map(|reached| reached.known_fault));
+        let of_the_toolkit = self.reworded.iter().map(|rewording| rewording.case).chain(self.nameless.map(|nameless| nameless.case)).chain([self.together.case, self.of_the_engine, self.needs_a_pointer]).chain(self.one_key).chain(self.by_tab.iter().filter_map(|reached| reached.passed_by));
         let mut cases: Vec<SpecialCase> = self.unplanned.iter().map(|words| words.case).chain(of_the_toolkit).chain(in_prose).chain(places).chain(instead).collect();
         cases.sort_by_key(|case| case.kind);
         cases
@@ -780,6 +797,9 @@ impl AgainstPlan<'_> {
     pub(super) fn compare_tab_stops(&self, planned: &[PlannedText], situation: &Situation, enabled: &BTreeMap<String, bool>, stops: &[TabStop]) -> ComparisonOutcome {
         let mut differences = Vec::new();
         let mut reached = Vec::new();
+        if situation.has_document {
+            self.met.met(&self.tables.needs_a_pointer);
+        }
         for text in planned {
             let (Some(by_tab), Some(shown)) = (self.tables.by_tab.iter().find(|by_tab| by_tab.kind == text.kind), self.tables.shown_as(text)) else { continue };
             let cannot_be_used = text.invokes.as_ref().is_some_and(|action| enabled.get(action) == Some(&false));
@@ -787,9 +807,9 @@ impl AgainstPlan<'_> {
                 continue;
             }
             let is_a_stop = stops.iter().any(|stop| shown.roles.contains(&stop.role.as_str()) && text.words.is(&stop.name, &self.texts.known));
-            match (&by_tab.known_fault, is_a_stop) {
+            match (&by_tab.passed_by, is_a_stop) {
                 (_, true) => reached.push(format!("“{}”", text.words)),
-                (Some(fault), false) => self.met.met(fault),
+                (Some(why), false) => self.met.met(why),
                 (None, false) => differences.push(format!("Tab goes round the window and never comes to `{}` (“{}”), with which a person can do something", text.at, text.words)),
             }
         }

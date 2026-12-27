@@ -6,39 +6,40 @@
 use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanDigest, PlanLabel, PlanLabelText, PlanMessage,
-    PlanMessageText, PlanPlaceholderCondition, SettingDefaultPlan,
+    PlanMessageText, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer,
+    PlannedWidthMemory, SettingDefaultPlan,
 };
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName,
     GnomeActionPlan, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan,
     GnomeAlertResponse, GnomeAutomationPlan, GnomeBannerPlan, GnomeCatalogAction,
-    GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan,
-    GnomeColumnWidth, GnomeCommand, GnomeDbusMethod, GnomeEmptyListPlan,
-    GnomeEmptyStartPlan, GnomeEntryFailedPlan, GnomeFactRowPlan, GnomeFileDialogMode,
-    GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan, GnomeGatheringStep,
-    GnomeGoAheadPlan, GnomeGoAheadWords, GnomeHeaderBarPlan, GnomeHeaderControl,
-    GnomeHeaderFace, GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan,
-    GnomeInhibitFlag, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan,
-    GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobPlan,
-    GnomeJobPresentationPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan,
-    GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface,
-    GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
-    GnomeLeftoverRowPlan, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder,
-    GnomeNameOrderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan,
-    GnomePartPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
-    GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace,
-    GnomeSelectionIdiom, GnomeSettingChoicePlan, GnomeSettingControl,
-    GnomeSettingRowPlan, GnomeSettingsGroupPlan, GnomeSettingsPagePlan,
-    GnomeSettingsPlan, GnomeSettingsTaken, GnomeShortcutsDialogPlan,
-    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
-    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowAskedToClose,
-    GnomeWindowAskedToClosePlan, GnomeWindowHousingPlan, GnomeWindowPlan,
-    GnomeWindowShape, GnomeWindowTitle,
+    GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnChooserPlan,
+    GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeCommand,
+    GnomeDbusMethod, GnomeEmptyListPlan, GnomeEmptyStartPlan, GnomeEntryFailedPlan,
+    GnomeFactRowPlan, GnomeFileDialogMode, GnomeFileDialogPlan, GnomeFileFilter,
+    GnomeGatheringPlan, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
+    GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem,
+    GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeInhibitFlag, GnomeJobAnswer,
+    GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan,
+    GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionLeft,
+    GnomeJobQuestionsPlan, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan,
+    GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown,
+    GnomeKeepBothPlan, GnomeLeftoverRowPlan, GnomeMenuEntry, GnomeMenuItem,
+    GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder, GnomeNameOrderPlan,
+    GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePartPlan,
+    GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeRefusalsPlan,
+    GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
+    GnomeSettingChoicePlan, GnomeSettingControl, GnomeSettingRowPlan,
+    GnomeSettingsGroupPlan, GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken,
+    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
+    GnomeStatusPagePlan, GnomeSubmenuPlan, GnomeSubmenuSection, GnomeUnreadablePlan,
+    GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
+    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, MessageKey,
     ObservableId, OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId,
-    SettingId, SettingsPageId,
+    SettingId, SettingsPageId, SortDirection,
 };
 
 /// What Diogenes is on GNOME.
@@ -396,6 +397,252 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c (\"slot.up\", \"<alt>Up\"), as read on 2026-12-27",
                 },
             },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("name"),
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-by-name"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("name"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('n'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("size"),
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-by-size"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("size"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('s'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("modified"),
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-by-modified"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("modified"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('m'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("kind"),
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-by-kind"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("kind"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('p'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("packed-size"),
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-by-packed-size"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("packed-size"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('c'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("ratio"),
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-by-ratio"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("ratio"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('k'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("created"),
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-by-created"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("created"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('r'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("encrypted"),
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-by-encrypted"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("encrypted"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('e'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortBy(
+                    CollectionId("entries"),
+                    ColumnId("comment"),
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-by-comment"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("comment"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('o'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortDirection(
+                    CollectionId("entries"),
+                    SortDirection::Ascending,
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-direction"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Ascending"),
+                    },
+                    ellipsis: false,
+                    access_key: Some('a'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::SortDirection(
+                    CollectionId("entries"),
+                    SortDirection::Descending,
+                ),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("sort-direction"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Descending"),
+                    },
+                    ellipsis: false,
+                    access_key: Some('d'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::ChooseColumns(CollectionId("entries")),
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("visible-columns"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Visible Columns"),
+                    },
+                    ellipsis: true,
+                    access_key: Some('v'),
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.collection.column-chooser"),
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Files, as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/nautilus-column-chooser.blp",
+                },
+            },
         ],
     ),
     windows: Cow::Borrowed(
@@ -540,7 +787,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 label: None,
                                 items: Cow::Borrowed(
                                     &[
-                                        GnomeMenuItem {
+                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                             command: GnomeCommand::Catalog(
                                                 GnomeCatalogAction::NewWindow,
                                             ),
@@ -549,8 +796,8 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 rule: IdiomRuleId("gnome.menu.new-window-first"),
                                                 cites: "no source found; the guidelines have no such item. Follows Image Viewer, as read on 2026-12-26: https://gitlab.gnome.org/GNOME/loupe/-/blob/main/src/widgets/image_window.ui",
                                             },
-                                        },
-                                        GnomeMenuItem {
+                                        }),
+                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                             command: GnomeCommand::Action(GnomeActionName {
                                                 group: GnomeActionGroup::App,
                                                 id: ActionId("open"),
@@ -560,7 +807,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 rule: IdiomRuleId("gnome.menu.by-group"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
+                                        }),
                                     ],
                                 ),
                             },
@@ -568,7 +815,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 label: None,
                                 items: Cow::Borrowed(
                                     &[
-                                        GnomeMenuItem {
+                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                             command: GnomeCommand::Action(GnomeActionName {
                                                 group: GnomeActionGroup::Win,
                                                 id: ActionId("extract-all"),
@@ -578,8 +825,8 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 rule: IdiomRuleId("gnome.menu.by-group"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
-                                        GnomeMenuItem {
+                                        }),
+                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                             command: GnomeCommand::Action(GnomeActionName {
                                                 group: GnomeActionGroup::Win,
                                                 id: ActionId("find"),
@@ -589,8 +836,8 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 rule: IdiomRuleId("gnome.menu.by-group"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
-                                        GnomeMenuItem {
+                                        }),
+                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                             command: GnomeCommand::Action(GnomeActionName {
                                                 group: GnomeActionGroup::Win,
                                                 id: ActionId("properties"),
@@ -600,7 +847,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 rule: IdiomRuleId("gnome.menu.by-group"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
+                                        }),
                                     ],
                                 ),
                             },
@@ -608,7 +855,196 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 label: None,
                                 items: Cow::Borrowed(
                                     &[
-                                        GnomeMenuItem {
+                                        GnomeMenuEntry::Submenu(GnomeSubmenuPlan {
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Platform {
+                                                    text: Cow::Borrowed("Sort"),
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('t'),
+                                            },
+                                            sections: Cow::Borrowed(
+                                                &[
+                                                    GnomeSubmenuSection {
+                                                        items: Cow::Borrowed(
+                                                            &[
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortBy(
+                                                                            CollectionId("entries"),
+                                                                            ColumnId("name"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Hidden,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortBy(
+                                                                            CollectionId("entries"),
+                                                                            ColumnId("size"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Hidden,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortBy(
+                                                                            CollectionId("entries"),
+                                                                            ColumnId("modified"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Hidden,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortBy(
+                                                                            CollectionId("entries"),
+                                                                            ColumnId("kind"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Hidden,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortBy(
+                                                                            CollectionId("entries"),
+                                                                            ColumnId("packed-size"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Hidden,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortBy(
+                                                                            CollectionId("entries"),
+                                                                            ColumnId("ratio"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Hidden,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortBy(
+                                                                            CollectionId("entries"),
+                                                                            ColumnId("created"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Hidden,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortBy(
+                                                                            CollectionId("entries"),
+                                                                            ColumnId("encrypted"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Hidden,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortBy(
+                                                                            CollectionId("entries"),
+                                                                            ColumnId("comment"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Hidden,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                            ],
+                                                        ),
+                                                    },
+                                                    GnomeSubmenuSection {
+                                                        items: Cow::Borrowed(
+                                                            &[
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortDirection(
+                                                                            CollectionId("entries"),
+                                                                            SortDirection::Ascending,
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Insensitive,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                                GnomeMenuItem {
+                                                                    command: GnomeCommand::Catalog(
+                                                                        GnomeCatalogAction::SortDirection(
+                                                                            CollectionId("entries"),
+                                                                            SortDirection::Descending,
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: GnomeWhenDisabled::Insensitive,
+                                                                    because: Because::Rule {
+                                                                        rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                    },
+                                                                },
+                                                            ],
+                                                        ),
+                                                    },
+                                                ],
+                                            ),
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.collection.sort-by-command"),
+                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                            },
+                                        }),
+                                        GnomeMenuEntry::Item(GnomeMenuItem {
+                                            command: GnomeCommand::Catalog(
+                                                GnomeCatalogAction::ChooseColumns(CollectionId("entries")),
+                                            ),
+                                            when_disabled: GnomeWhenDisabled::Insensitive,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.collection.column-chooser"),
+                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Files, as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/nautilus-column-chooser.blp",
+                                            },
+                                        }),
+                                    ],
+                                ),
+                            },
+                            GnomeMenuSection {
+                                label: None,
+                                items: Cow::Borrowed(
+                                    &[
+                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                             command: GnomeCommand::Catalog(
                                                 GnomeCatalogAction::ToggleUtilityPane,
                                             ),
@@ -617,7 +1053,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 rule: IdiomRuleId("gnome.catalog.side-pane"),
                                                 cites: "https://developer.gnome.org/hig/patterns/containers/utility-panes.html",
                                             },
-                                        },
+                                        }),
                                     ],
                                 ),
                             },
@@ -625,7 +1061,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 label: None,
                                 items: Cow::Borrowed(
                                     &[
-                                        GnomeMenuItem {
+                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                             command: GnomeCommand::Action(GnomeActionName {
                                                 group: GnomeActionGroup::App,
                                                 id: ActionId("preferences"),
@@ -635,8 +1071,8 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 rule: IdiomRuleId("gnome.menu.standard-tail"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
-                                        GnomeMenuItem {
+                                        }),
+                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                             command: GnomeCommand::Catalog(
                                                 GnomeCatalogAction::KeyboardShortcuts,
                                             ),
@@ -645,8 +1081,8 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 rule: IdiomRuleId("gnome.menu.standard-tail"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
-                                        GnomeMenuItem {
+                                        }),
+                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                             command: GnomeCommand::Action(GnomeActionName {
                                                 group: GnomeActionGroup::App,
                                                 id: ActionId("about"),
@@ -656,7 +1092,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 rule: IdiomRuleId("gnome.menu.standard-tail"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
+                                        }),
                                     ],
                                 ),
                             },
@@ -852,7 +1288,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 label: None,
                                                 items: Cow::Borrowed(
                                                     &[
-                                                        GnomeMenuItem {
+                                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                                             command: GnomeCommand::Action(GnomeActionName {
                                                                 group: GnomeActionGroup::Win,
                                                                 id: ActionId("open-entry"),
@@ -862,7 +1298,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                 rule: IdiomRuleId("gnome.context-menu.activation-first"),
                                                                 cites: "no source found; follows File Roller, whose \"Open\" heads both its context menus, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/ui/menus.ui",
                                                             },
-                                                        },
+                                                        }),
                                                     ],
                                                 ),
                                             },
@@ -870,7 +1306,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 label: None,
                                                 items: Cow::Borrowed(
                                                     &[
-                                                        GnomeMenuItem {
+                                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                                             command: GnomeCommand::Action(GnomeActionName {
                                                                 group: GnomeActionGroup::Win,
                                                                 id: ActionId("extract-here"),
@@ -880,8 +1316,8 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                 rule: IdiomRuleId("gnome.context-menu.by-relevance"),
                                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                                             },
-                                                        },
-                                                        GnomeMenuItem {
+                                                        }),
+                                                        GnomeMenuEntry::Item(GnomeMenuItem {
                                                             command: GnomeCommand::Action(GnomeActionName {
                                                                 group: GnomeActionGroup::Win,
                                                                 id: ActionId("extract-to"),
@@ -891,7 +1327,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                 rule: IdiomRuleId("gnome.context-menu.by-relevance"),
                                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                                             },
-                                                        },
+                                                        }),
                                                     ],
                                                 ),
                                             },
@@ -924,6 +1360,49 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                         cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html; the words, their capitals and the picture are Files': https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-files-view.c (\"Folder is Empty\"), as read on 2026-12-27",
                                     },
                                 },
+                                sort_offer: PlannedSortOffer::ShownColumns,
+                                chooser: Some(GnomeColumnChooserPlan {
+                                    title: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Visible Columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    move_up: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Move Up"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    move_down: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Move Down"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.collection.column-chooser"),
+                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Files, as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/nautilus-column-chooser.blp",
+                                    },
+                                }),
+                                column_memory: Some(PlannedColumnMemory {
+                                    remembered_as: Cow::Borrowed("entry-list-columns"),
+                                    widths: PlannedWidthMemory::EndsWithTheWindow,
+                                    reset: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Reset Columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.collection.columns-remembered"),
+                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 4; Files keeps the same two for all folders, as read on 2026-12-27 (`default-visible-columns`, `default-column-order`): https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/data/org.gnome.nautilus.gschema.xml",
+                                    },
+                                }),
                             }),
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.collection"),
@@ -2996,5 +3475,5 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
 
 /// The digest in `me.qyriad.Diogenes.gschema.xml`: of the file, not of the plan.
 pub const GNOME_GSETTINGS_SCHEMA_DIGEST: PlanDigest = PlanDigest(
-    Cow::Borrowed("7da93a155d5f65e2"),
+    Cow::Borrowed("8027685b2620925d"),
 );

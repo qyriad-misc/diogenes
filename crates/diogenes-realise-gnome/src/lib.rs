@@ -38,6 +38,7 @@
 
 mod actions;
 pub mod collection;
+mod column_commands;
 mod context_menu;
 mod dialogs;
 mod facts;

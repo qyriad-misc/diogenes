@@ -41,7 +41,10 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
         labels.extend(window.toolbar.iter().flat_map(|toolbar| toolbar.allowed_items.iter()).map(|item| &item.label));
         for part in window.parts.iter() {
             match &part.realised_as {
-                MacosPartRealisation::Table(table) => labels.extend(table.columns.iter().map(|column| &column.title)),
+                MacosPartRealisation::Table(table) => {
+                    labels.extend(table.columns.iter().map(|column| &column.title));
+                    labels.extend(table.column_memory.iter().map(|memory| &memory.reset));
+                }
                 MacosPartRealisation::Placeholder(page) => {
                     labels.push(&page.heading);
                     messages.extend(&page.explanation);

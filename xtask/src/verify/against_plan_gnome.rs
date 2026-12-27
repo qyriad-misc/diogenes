@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use archiver_definition::ARCHIVER;
-use diogenes_plan::gnome::{GnomeActionEffect, GnomeActionGroup, GnomeCatalogAction, GnomeGatheringStep, GnomeHeaderControl, GnomePartRealisation, GnomePlan};
+use diogenes_plan::gnome::{GnomeActionEffect, GnomeActionGroup, GnomeCatalogAction, GnomeGatheringStep, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomePlan};
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::against_plan::{
@@ -18,7 +18,7 @@ use super::job_runs::{ask_helper, make_with_helper};
 use super::report::{ComparisonOutcome, VerifyReport};
 use super::session::{AppSession, SessionRequest};
 use super::{BusObject, DesktopChecks, SessionNoise, call, compare_printed, quit, results_in};
-use crate::plan::{PlanNode, PlanValue, as_tree};
+use crate::plan::{PlanNode, PlanValue, as_tree, command_with_its_column};
 use crate::stage::{StagedProduct, repository_root};
 
 // ---- what the plan does not say -----------------------------------------------
@@ -44,7 +44,12 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeHeaderControl::SearchToggle.action", &[], Presence::InOtherWords),
     shown("GnomeWindowTitle::OverTheDocument.title", LABEL, Presence::Always),
     shown("GnomeWindowTitle::OverTheDocument.subtitle", LABEL, Presence::Always),
-    shown("GnomeMenuItem.command", &["menu item", "check menu item"], Presence::Always),
+    shown("GnomeMenuItem.command", &["menu item", "check menu item", "radio menu item"], Presence::Always),
+    shown("GnomeSubmenuPlan.label", &["menu item"], Presence::Always),
+    shown("GnomeColumnChooserPlan.title", LABEL, Presence::Always),
+    shown("GnomeColumnChooserPlan.move_up", BUTTON, Presence::Always),
+    shown("GnomeColumnChooserPlan.move_down", BUTTON, Presence::Always),
+    shown("PlannedColumnMemory.reset", BUTTON, Presence::Always),
     shown("GnomePartRealisation::PathBar.name", &["filler"], Presence::Always),
     shown("GnomePartRealisation::SearchBar.placeholder", &["entry", "text"], Presence::Always),
     shown("GnomeNothingFoundPlan.title", LABEL, Presence::Always),
@@ -169,6 +174,9 @@ const SHOWN_AS: &[ShownAs] = &[
 const PLACES: &[PlaceShown] = &[
     PlaceShown { at: "parts[entry-list]", because: "a list is there while there is a document to list", holds: |now| now.has_document },
     PlaceShown { at: "realised_as.columns[", because: "a page “in place of the rows” is in place of the titles of the columns too (GnomeNothingFoundPlan, GnomeEmptyListPlan): not said there", holds: |now| !now.nothing_found && !now.empty_folder && !now.empty_archive },
+    PlaceShown { at: "].sections[", because: "what is in a submenu is there once that has been opened, in place of the menu it is in (GnomeSubmenuPlan)", holds: |now| now.has_submenu },
+    PlaceShown { at: "realised_as.chooser", because: "the dialog for the columns is there when somebody has asked for it (GnomeColumnChooserPlan)", holds: |now| now.chooses_columns },
+    PlaceShown { at: "realised_as.column_memory", because: "the dialog for the columns is there when somebody has asked for it (GnomeColumnChooserPlan)", holds: |now| now.chooses_columns },
     PlaceShown { at: "parts[location]", because: "the path stands in place of the title while a document is open (GnomePartRealisation::PathBar)", holds: |now| now.has_document },
     PlaceShown { at: "parts[filter]", because: "the search bar is there once its action or typing has revealed it (GnomePartRealisation::SearchBar)", holds: |now| now.searches },
     PlaceShown { at: "realised_as.nothing_found", because: "its page is for a filter that finds nothing (GnomeNothingFoundPlan)", holds: |now| now.nothing_found },
@@ -215,6 +223,9 @@ const UNPLANNED: &[UnplannedWords] = &[
     }),
     case("keys", SpecialCaseKind::WordsOfTheToolkit, "the dialog of shortcuts has the plan's keys in GTK's words, whole and one by one. That they are the plan's is compared", |seen| seen.node.role == "label" && seen.is_in_named("dialog", "Keyboard Shortcuts") && seen.is_in("list item")),
     case("the search in the dialog of shortcuts", SpecialCaseKind::WordsOfTheToolkit, "libadwaita brings it", |seen| seen.text == "Search shortcuts" && seen.is_in_named("dialog", "Keyboard Shortcuts")),
+    case("the rows of the dialog for columns", SpecialCaseKind::OnlyInProse, "there is a row for each column but the first, with a switch called as the column and the same two buttons on each (GnomeColumnChooserPlan). `columns-by-keys` compares which they are", |seen| {
+        matches!(seen.node.role.as_str(), "switch" | "button") && seen.is_in_named("dialog", "Visible Columns") && seen.is_in("list item")
+    }),
     case("the About dialog", SpecialCaseKind::WordsOfTheToolkit, "libadwaita words the ways to its pages", |seen| matches!(seen.text, "About" | "Report an Issue" | "Credits" | "Legal" | "Details") && (seen.node.role == "dialog" || seen.is_in_named("dialog", ABOUT))),
     case("the desktop portal's file dialog", SpecialCaseKind::WordsOfTheToolkit, "it is another process, to which the app gives a title, a button and filters", |seen| seen.is_in("file chooser")),
     case("a toast's close button", SpecialCaseKind::WordsOfTheToolkit, "libadwaita words it", |seen| seen.node.role == "button" && seen.text == "Dismiss" && seen.ancestors.iter().any(|toast| toast.role == "alert" && toast.name.is_empty())),
@@ -239,21 +250,22 @@ pub(super) const TABLES: DesktopTables = DesktopTables {
     },
     nameless: Some(Nameless {
         case: SpecialCase { name: "items of menus have no name", kind: SpecialCaseKind::ToolkitChangesIt, because: "GTK gives them none, so each is known by its access key (docs/research/plan-against-accessibility.md, 1)" },
-        roles: &["menu item", "check menu item"],
+        roles: &["menu item", "check menu item", "radio menu item"],
     }),
     by_tab: &[
-        ReachedByTab { kind: "GnomeHeaderItem.tooltip", known_fault: None },
-        ReachedByTab { kind: "GnomeStatusPageButton.action", known_fault: None },
+        ReachedByTab { kind: "GnomeHeaderItem.tooltip", passed_by: None },
+        ReachedByTab { kind: "GnomeStatusPageButton.action", passed_by: None },
         ReachedByTab {
             kind: "GnomeColumnPlan.title",
-            known_fault: Some(SpecialCase { name: "no key leads to the titles of the columns", kind: SpecialCaseKind::KnownFault, because: "a list is sorted by a click on a title, and Tab passes them by (docs/milestones/m3/gnome.md)" }),
+passed_by: Some(SpecialCase { name: "Tab passes the titles of the columns by", kind: SpecialCaseKind::ToolkitChangesIt, because: "`GtkColumnView` lets its header have no focus (gtkcolumnview.c). What a click there does, the menu \"Sort\" and the dialog \"Visible Columns\" do by keys (0056)" }),
         },
     ],
     of_the_engine: SpecialCase { name: "what the engine says", kind: SpecialCaseKind::WordsOfTheData, because: "why something failed, and what can be done about it, is written where it fails. The plan says where it stands, and the text has to be in the sources of a crate without widgets" },
-    tells_keys: &["menu item", "check menu item"],
+    tells_keys: &["menu item", "check menu item", "radio menu item"],
+    needs_a_pointer: SpecialCase { name: "how wide a column is", kind: SpecialCaseKind::NeedsAPointer, because: "its edge is dragged, and no key does that in any app that was read (0056 Deferred 3)" },
     one_key: None,
     has_keys_beside_it: &["GnomeShortcutsSection.items"],
-    controls: &["button", "toggle button", "check box", "switch", "combo box", "menu item", "check menu item", "entry", "text", "password text", "link"],
+    controls: &["button", "toggle button", "check box", "switch", "combo box", "menu item", "check menu item", "radio menu item", "entry", "text", "password text", "link"],
 };
 
 fn holds(condition: &PlanValue, now: &Situation) -> bool {
@@ -283,9 +295,20 @@ fn command_named(node: &PlanNode) -> Option<String> {
         ("GnomeCommand", Some("Action")) => command_named(node.fields.first()?.1.as_node()?),
         ("GnomeCommand", Some("Catalog")) => match &node.fields.first()?.1 {
             PlanValue::Word(action) => Some(action.clone()),
+            PlanValue::Node(about_a_list) => command_with_its_column(about_a_list),
             _ => None,
         },
         _ => None,
+    }
+}
+
+/// A command of the platform's by the name that [`command_named`] reads out of the plan.
+fn name_of_catalog(action: GnomeCatalogAction) -> String {
+    match action {
+        GnomeCatalogAction::SortBy(_, column) => format!("SortBy {}", column.0),
+        GnomeCatalogAction::SortDirection(_, direction) => format!("SortDirection {direction:?}"),
+        GnomeCatalogAction::ChooseColumns(_) => "ChooseColumns".to_owned(),
+        other => format!("{other:?}"),
     }
 }
 
@@ -298,7 +321,7 @@ pub(super) fn planned_texts(plan: &GnomePlan) -> PlannedTexts {
         keys_in_words: keys.and_then(accelerator_as_gtk_says_it).map(|keys| keys.replace("Control+", "Ctrl+").replace("Enter", "Return")),
     };
     let own = plan.actions.iter().map(|action| (action.name.detailed(), text(&action.label, action.accelerators.first())));
-    let catalog = plan.catalog_actions.iter().map(|action| (format!("{:?}", action.action), text(&action.label, action.accelerators.first())));
+    let catalog = plan.catalog_actions.iter().map(|action| (name_of_catalog(action.action), text(&action.label, action.accelerators.first())));
     PlannedTexts::new(as_tree(plan), own.chain(catalog).collect(), command_named)
 }
 
@@ -477,8 +500,9 @@ impl WholePlanRun<'_> {
             enabled.extend(described.into_iter().map(|(name, (is_enabled, ..))| (format!("{prefix}.{name}"), is_enabled)));
         }
         for action in &*self.checks.plan().catalog_actions {
-            if let Some(is_enabled) = enabled.get(&action.detailed_name()).copied() {
-                enabled.insert(format!("{:?}", action.action), is_enabled);
+            let exported_as = format!("{}.{}", format!("{:?}", action.group).to_lowercase(), action.name);
+            if let Some(is_enabled) = enabled.get(&exported_as).copied() {
+                enabled.insert(name_of_catalog(action.action), is_enabled);
             }
         }
         Ok(enabled)
@@ -499,6 +523,19 @@ impl WholePlanRun<'_> {
         if self.done(report, "opening the primary menu", self.session.press("toggle button", &button)) {
             self.compare(report, "primary-menu", self.against.texts.under(&format!("{}.primary_menu", self.window_at())), the_menu, now);
             self.done(report, "closing the primary menu", self.keys(&["Escape", "wait:300"]));
+        }
+        // The keyboard is on the first item, and a submenu is opened by its letter.
+        let submenus = self.checks.window().primary_menu.iter().flat_map(|menu| menu.sections.iter()).flat_map(|section| section.items.iter());
+        for submenu in submenus.filter_map(|entry| if let GnomeMenuEntry::Submenu(submenu) = entry { Some(submenu) } else { None }) {
+            let Some(letter) = submenu.label.access_key else { continue };
+            if self.done(report, "opening a submenu", self.keys(&["F10", "wait:500", &letter.to_string(), "wait:500"])) {
+                let within: Vec<PlannedText> = self.against.texts.under(&format!("{}.primary_menu", self.window_at())).into_iter()
+                    // GTK has what opened it at its top, as the way back.
+                    .filter(|text| text.at.contains("].sections[") || text.kind == "GnomeSubmenuPlan.label")
+                    .collect();
+                self.compare(report, &format!("submenu-{}", label(&submenu.label).to_lowercase()), within, the_menu, &Situation { has_submenu: true, ..now.clone() });
+                self.done(report, "closing a submenu", self.keys(&["Escape", "wait:300", "Escape", "wait:300"]));
+            }
         }
     }
 
@@ -594,6 +631,11 @@ impl WholePlanRun<'_> {
             self.compare(report, "nothing-found", self.of_the_window(), the_window, &Situation { searches: true, nothing_found: true, ..now.clone() });
             self.done(report, "leaving the search", self.keys(&["Escape", "wait:300", "Escape", "wait:300"]));
         }
+        if self.done(report, "asking for the dialog for columns", self.checks.activate_named(self.session, GnomeActionGroup::Win, &self.catalog_of(|action| matches!(action, GnomeCatalogAction::ChooseColumns(_))))) {
+            let within: Vec<PlannedText> = self.of_the_window().into_iter().filter(|text| text.at.contains("realised_as.chooser") || text.at.contains("realised_as.column_memory")).collect();
+            self.compare(report, "visible-columns", within, the_dialog, &Situation { chooses_columns: true, ..now.clone() });
+            self.done(report, "closing the dialog for columns", self.keys(&["Escape", "wait:500"]));
+        }
         // These leave the keyboard elsewhere than in the list.
         self.primary_menu(report, &now);
         self.what_is_presented(report, &now, GnomeActionGroup::Win);
@@ -601,7 +643,11 @@ impl WholePlanRun<'_> {
     }
 
     fn catalog(&self, wanted: GnomeCatalogAction) -> String {
-        self.checks.plan().catalog_actions.iter().find(|action| action.action == wanted).map(|action| action.name.to_string()).unwrap_or_default()
+        self.catalog_of(|action| action == wanted)
+    }
+
+    fn catalog_of(&self, is_wanted: impl Fn(GnomeCatalogAction) -> bool) -> String {
+        self.checks.plan().catalog_actions.iter().find(|action| is_wanted(action.action)).map(|action| action.name.to_string()).unwrap_or_default()
     }
 
     fn reached_by_keys(&self, now: &Situation) -> Result<ComparisonOutcome, String> {

@@ -21,7 +21,7 @@ pub fn gnome_gsettings_schema_file(definition: &AppDefinition) -> String {
 /// The bounds and the choices are in it, so `gsettings set` refuses nonsense where it is typed. What each setting is until
 /// somebody sets it comes from the *plan*, and never from the declaration: the two may differ (0048 section 3).
 ///
-/// And one for each thing that a window remembers of itself: whether its side pane is there.
+/// And one for each thing that a window remembers of itself: whether its side pane is there, and which columns its list has.
 ///
 /// Its digest is the default of its key [`PlanDigest::GSETTINGS_KEY`]. [`PlanDigest::seal`] puts it there.
 ///
@@ -52,6 +52,12 @@ pub fn emit_gnome_gsettings_schema(plan: &GnomePlan, definition: &AppDefinition)
             in_xml(name)
         ));
     }
+    for name in remembered_columns(plan) {
+        text.push_str(&format!(
+            "    <key name=\"{}\" type=\"as\">\n      <default>[]</default>\n      <summary>The columns of a new window's list</summary>\n      <description>As they were last chosen, in their order, and those with a “-” hidden. Nothing: as the app has them at first. The app sets it by itself.</description>\n    </key>\n",
+            in_xml(name)
+        ));
+    }
     text.push_str(&format!(
         "    \
     <key name=\"{}\" type=\"s\">
@@ -66,6 +72,20 @@ pub fn emit_gnome_gsettings_schema(plan: &GnomePlan, definition: &AppDefinition)
         PlanDigest::BLANK,
     ));
     PlanDigest::seal(&text)
+}
+
+/// Under what the columns of the plan's lists are remembered (0056 section 4). Each name once.
+fn remembered_columns(plan: &GnomePlan) -> Vec<&str> {
+    let mut names: Vec<&str> = Vec::new();
+    for part in plan.windows.iter().flat_map(|window| window.parts.iter()) {
+        if let GnomePartRealisation::ColumnView(view) = &part.realised_as
+            && let Some(memory) = &view.column_memory
+            && !names.contains(&&*memory.remembered_as)
+        {
+            names.push(&memory.remembered_as);
+        }
+    }
+    names
 }
 
 /// Whether the panes of the plan are there is remembered, and is no setting (0025 item 4.4). Each name once.

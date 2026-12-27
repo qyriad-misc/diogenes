@@ -6,6 +6,7 @@
 //! | [`GnomeCollectionAdapter`] | Owns the view and the model; replays the store's transitions; the only thing that makes the model signal |
 //! | [`GnomeCollectionModel`] | The one GObject that is both `GListModel` and `GtkSelectionModel` |
 //! | [`GnomeRowObject`] | What GTK is given for a row: who the entry is, and nothing about it |
+//! | [`GnomeListColumns`] | Which columns there are and in what order; the only place that hears of a change |
 //! | [`GnomeCellFormat`] | How a typed value reads on GNOME |
 //!
 //! The toolkit owns gestures and the store owns facts. A click on a header, a
@@ -28,6 +29,7 @@
 //!   [`GnomeCollectionAdapter::column_view`], or Ctrl+A, which GTK binds.
 
 mod adapter;
+mod arrangement;
 mod cell;
 mod columns;
 mod format;
@@ -36,6 +38,7 @@ mod row;
 mod steady;
 
 pub use adapter::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, LONGEST_SPLICE_IN_ONE_SIGNAL};
+pub use arrangement::GnomeListColumns;
 pub use format::{GnomeCellFormat, GnomeClockFormat};
 pub use model::{GnomeCollectionModel, GnomeRowObjectCensus};
 pub use row::GnomeRowObject;

@@ -33,6 +33,7 @@ mod tree;
 use files::{FileState, planned_files, plans_directory, strangers};
 use platforms::ResolvedPlatform;
 pub use outline::in_a_word;
+pub use surfaces::command_with_its_column;
 pub use tree::{PlanNode, PlanValue};
 
 #[derive(Debug, clap::Args)]

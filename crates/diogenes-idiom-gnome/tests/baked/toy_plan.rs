@@ -431,6 +431,107 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     cites: "docs/decisions/0010-gnome-frontend.md D5.9",
                 },
             },
+            diogenes_plan::gnome::GnomeCatalogActionPlan {
+                action: diogenes_plan::gnome::GnomeCatalogAction::SortBy(
+                    diogenes_ui_model::CollectionId("specimens"),
+                    diogenes_ui_model::ColumnId("name"),
+                ),
+                group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                name: alloc::borrow::Cow::Borrowed("sort-by-name"),
+                label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("name"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                accelerators: alloc::borrow::Cow::Borrowed(&[]),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                },
+            },
+            diogenes_plan::gnome::GnomeCatalogActionPlan {
+                action: diogenes_plan::gnome::GnomeCatalogAction::SortBy(
+                    diogenes_ui_model::CollectionId("specimens"),
+                    diogenes_ui_model::ColumnId("scan-size"),
+                ),
+                group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                name: alloc::borrow::Cow::Borrowed("sort-by-scan-size"),
+                label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("scan-size"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                accelerators: alloc::borrow::Cow::Borrowed(&[]),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                },
+            },
+            diogenes_plan::gnome::GnomeCatalogActionPlan {
+                action: diogenes_plan::gnome::GnomeCatalogAction::SortDirection(
+                    diogenes_ui_model::CollectionId("specimens"),
+                    diogenes_ui_model::SortDirection::Ascending,
+                ),
+                group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                name: alloc::borrow::Cow::Borrowed("sort-direction"),
+                label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Ascending"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                accelerators: alloc::borrow::Cow::Borrowed(&[]),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                },
+            },
+            diogenes_plan::gnome::GnomeCatalogActionPlan {
+                action: diogenes_plan::gnome::GnomeCatalogAction::SortDirection(
+                    diogenes_ui_model::CollectionId("specimens"),
+                    diogenes_ui_model::SortDirection::Descending,
+                ),
+                group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                name: alloc::borrow::Cow::Borrowed("sort-direction"),
+                label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Descending"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                accelerators: alloc::borrow::Cow::Borrowed(&[]),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                },
+            },
+            diogenes_plan::gnome::GnomeCatalogActionPlan {
+                action: diogenes_plan::gnome::GnomeCatalogAction::ChooseColumns(
+                    diogenes_ui_model::CollectionId("specimens"),
+                ),
+                group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                name: alloc::borrow::Cow::Borrowed("visible-columns"),
+                label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Visible Columns"),
+                    },
+                    ellipsis: true,
+                    access_key: None,
+                },
+                accelerators: alloc::borrow::Cow::Borrowed(&[]),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId("gnome.collection.sort-by-command"),
+                    cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                },
+            },
         ],
     ),
     windows: alloc::borrow::Cow::Borrowed(
@@ -585,7 +686,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 label: None,
                                 items: alloc::borrow::Cow::Borrowed(
                                     &[
-                                        diogenes_plan::gnome::GnomeMenuItem {
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                 group: diogenes_plan::gnome::GnomeActionGroup::App,
                                                 id: diogenes_ui_model::ActionId("open"),
@@ -597,8 +698,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
-                                        diogenes_plan::gnome::GnomeMenuItem {
+                                        }),
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                 group: diogenes_plan::gnome::GnomeActionGroup::App,
                                                 id: diogenes_ui_model::ActionId("open-recent"),
@@ -610,7 +711,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
+                                        }),
                                     ],
                                 ),
                             },
@@ -618,7 +719,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 label: None,
                                 items: alloc::borrow::Cow::Borrowed(
                                     &[
-                                        diogenes_plan::gnome::GnomeMenuItem {
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                 group: diogenes_plan::gnome::GnomeActionGroup::Win,
                                                 id: diogenes_ui_model::ActionId("add-specimens"),
@@ -628,8 +729,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 rule: diogenes_plan::IdiomRuleId("gnome.menu.by-group"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
-                                        diogenes_plan::gnome::GnomeMenuItem {
+                                        }),
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                 group: diogenes_plan::gnome::GnomeActionGroup::Win,
                                                 id: diogenes_ui_model::ActionId("unlock"),
@@ -639,8 +740,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 rule: diogenes_plan::IdiomRuleId("gnome.menu.by-group"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
-                                        diogenes_plan::gnome::GnomeMenuItem {
+                                        }),
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                 group: diogenes_plan::gnome::GnomeActionGroup::Win,
                                                 id: diogenes_ui_model::ActionId("find"),
@@ -650,8 +751,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 rule: diogenes_plan::IdiomRuleId("gnome.menu.by-group"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
-                                        diogenes_plan::gnome::GnomeMenuItem {
+                                        }),
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                 group: diogenes_plan::gnome::GnomeActionGroup::Win,
                                                 id: diogenes_ui_model::ActionId("properties"),
@@ -661,7 +762,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 rule: diogenes_plan::IdiomRuleId("gnome.menu.by-group"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
+                                        }),
                                     ],
                                 ),
                             },
@@ -669,7 +770,119 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 label: None,
                                 items: alloc::borrow::Cow::Borrowed(
                                     &[
-                                        diogenes_plan::gnome::GnomeMenuItem {
+                                        diogenes_plan::gnome::GnomeMenuEntry::Submenu(diogenes_plan::gnome::GnomeSubmenuPlan {
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Platform {
+                                                    text: alloc::borrow::Cow::Borrowed("Sort"),
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            sections: alloc::borrow::Cow::Borrowed(
+                                                &[
+                                                    diogenes_plan::gnome::GnomeSubmenuSection {
+                                                        items: alloc::borrow::Cow::Borrowed(
+                                                            &[
+                                                                diogenes_plan::gnome::GnomeMenuItem {
+                                                                    command: diogenes_plan::gnome::GnomeCommand::Catalog(
+                                                                        diogenes_plan::gnome::GnomeCatalogAction::SortBy(
+                                                                            diogenes_ui_model::CollectionId("specimens"),
+                                                                            diogenes_ui_model::ColumnId("name"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: diogenes_plan::gnome::GnomeWhenDisabled::Hidden,
+                                                                    because: diogenes_plan::Because::Rule {
+                                                                        rule: diogenes_plan::IdiomRuleId(
+                                                                            "gnome.collection.sort-by-command",
+                                                                        ),
+                                                                        cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                                                                    },
+                                                                },
+                                                                diogenes_plan::gnome::GnomeMenuItem {
+                                                                    command: diogenes_plan::gnome::GnomeCommand::Catalog(
+                                                                        diogenes_plan::gnome::GnomeCatalogAction::SortBy(
+                                                                            diogenes_ui_model::CollectionId("specimens"),
+                                                                            diogenes_ui_model::ColumnId("scan-size"),
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: diogenes_plan::gnome::GnomeWhenDisabled::Hidden,
+                                                                    because: diogenes_plan::Because::Rule {
+                                                                        rule: diogenes_plan::IdiomRuleId(
+                                                                            "gnome.collection.sort-by-command",
+                                                                        ),
+                                                                        cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                                                                    },
+                                                                },
+                                                            ],
+                                                        ),
+                                                    },
+                                                    diogenes_plan::gnome::GnomeSubmenuSection {
+                                                        items: alloc::borrow::Cow::Borrowed(
+                                                            &[
+                                                                diogenes_plan::gnome::GnomeMenuItem {
+                                                                    command: diogenes_plan::gnome::GnomeCommand::Catalog(
+                                                                        diogenes_plan::gnome::GnomeCatalogAction::SortDirection(
+                                                                            diogenes_ui_model::CollectionId("specimens"),
+                                                                            diogenes_ui_model::SortDirection::Ascending,
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: diogenes_plan::gnome::GnomeWhenDisabled::Insensitive,
+                                                                    because: diogenes_plan::Because::Rule {
+                                                                        rule: diogenes_plan::IdiomRuleId(
+                                                                            "gnome.collection.sort-by-command",
+                                                                        ),
+                                                                        cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                                                                    },
+                                                                },
+                                                                diogenes_plan::gnome::GnomeMenuItem {
+                                                                    command: diogenes_plan::gnome::GnomeCommand::Catalog(
+                                                                        diogenes_plan::gnome::GnomeCatalogAction::SortDirection(
+                                                                            diogenes_ui_model::CollectionId("specimens"),
+                                                                            diogenes_ui_model::SortDirection::Descending,
+                                                                        ),
+                                                                    ),
+                                                                    when_disabled: diogenes_plan::gnome::GnomeWhenDisabled::Insensitive,
+                                                                    because: diogenes_plan::Because::Rule {
+                                                                        rule: diogenes_plan::IdiomRuleId(
+                                                                            "gnome.collection.sort-by-command",
+                                                                        ),
+                                                                        cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                                                                    },
+                                                                },
+                                                            ],
+                                                        ),
+                                                    },
+                                                ],
+                                            ),
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "gnome.collection.sort-by-command",
+                                                ),
+                                                cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                                            },
+                                        }),
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
+                                            command: diogenes_plan::gnome::GnomeCommand::Catalog(
+                                                diogenes_plan::gnome::GnomeCatalogAction::ChooseColumns(
+                                                    diogenes_ui_model::CollectionId("specimens"),
+                                                ),
+                                            ),
+                                            when_disabled: diogenes_plan::gnome::GnomeWhenDisabled::Insensitive,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "gnome.collection.column-chooser",
+                                                ),
+                                                cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                                            },
+                                        }),
+                                    ],
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeMenuSection {
+                                label: None,
+                                items: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                 group: diogenes_plan::gnome::GnomeActionGroup::Win,
                                                 id: diogenes_ui_model::ActionId("show-details"),
@@ -679,7 +892,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 rule: diogenes_plan::IdiomRuleId("gnome.menu.by-group"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
+                                        }),
                                     ],
                                 ),
                             },
@@ -687,7 +900,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 label: None,
                                 items: alloc::borrow::Cow::Borrowed(
                                     &[
-                                        diogenes_plan::gnome::GnomeMenuItem {
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                 group: diogenes_plan::gnome::GnomeActionGroup::App,
                                                 id: diogenes_ui_model::ActionId("preferences"),
@@ -699,8 +912,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
-                                        diogenes_plan::gnome::GnomeMenuItem {
+                                        }),
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                             command: diogenes_plan::gnome::GnomeCommand::Catalog(
                                                 diogenes_plan::gnome::GnomeCatalogAction::KeyboardShortcuts,
                                             ),
@@ -711,8 +924,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
-                                        diogenes_plan::gnome::GnomeMenuItem {
+                                        }),
+                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                 group: diogenes_plan::gnome::GnomeActionGroup::App,
                                                 id: diogenes_ui_model::ActionId("about"),
@@ -724,7 +937,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                             },
-                                        },
+                                        }),
                                     ],
                                 ),
                             },
@@ -840,7 +1053,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 label: None,
                                                 items: alloc::borrow::Cow::Borrowed(
                                                     &[
-                                                        diogenes_plan::gnome::GnomeMenuItem {
+                                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                                 group: diogenes_plan::gnome::GnomeActionGroup::Win,
                                                                 id: diogenes_ui_model::ActionId("view-specimen"),
@@ -852,7 +1065,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                                 ),
                                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                                             },
-                                                        },
+                                                        }),
                                                     ],
                                                 ),
                                             },
@@ -860,7 +1073,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 label: None,
                                                 items: alloc::borrow::Cow::Borrowed(
                                                     &[
-                                                        diogenes_plan::gnome::GnomeMenuItem {
+                                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                                 group: diogenes_plan::gnome::GnomeActionGroup::Win,
                                                                 id: diogenes_ui_model::ActionId("export-to"),
@@ -872,8 +1085,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                                 ),
                                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                                             },
-                                                        },
-                                                        diogenes_plan::gnome::GnomeMenuItem {
+                                                        }),
+                                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                                 group: diogenes_plan::gnome::GnomeActionGroup::Win,
                                                                 id: diogenes_ui_model::ActionId("export-here"),
@@ -885,8 +1098,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                                 ),
                                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                                             },
-                                                        },
-                                                        diogenes_plan::gnome::GnomeMenuItem {
+                                                        }),
+                                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                                             command: diogenes_plan::gnome::GnomeCommand::Catalog(
                                                                 diogenes_plan::gnome::GnomeCatalogAction::CopyEntries,
                                                             ),
@@ -897,7 +1110,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                                 ),
                                                                 cites: "docs/decisions/0010-gnome-frontend.md D5.9",
                                                             },
-                                                        },
+                                                        }),
                                                     ],
                                                 ),
                                             },
@@ -905,7 +1118,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 label: None,
                                                 items: alloc::borrow::Cow::Borrowed(
                                                     &[
-                                                        diogenes_plan::gnome::GnomeMenuItem {
+                                                        diogenes_plan::gnome::GnomeMenuEntry::Item(diogenes_plan::gnome::GnomeMenuItem {
                                                             command: diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
                                                                 group: diogenes_plan::gnome::GnomeActionGroup::Win,
                                                                 id: diogenes_ui_model::ActionId("discard"),
@@ -917,7 +1130,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                                 ),
                                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
                                                             },
-                                                        },
+                                                        }),
                                                     ],
                                                 ),
                                             },
@@ -968,6 +1181,55 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                         cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
                                     },
                                 },
+                                sort_offer: diogenes_plan::PlannedSortOffer::ShownColumns,
+                                chooser: Some(diogenes_plan::gnome::GnomeColumnChooserPlan {
+                                    title: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Visible Columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    move_up: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Move Up"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    move_down: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Move Down"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.collection.column-chooser",
+                                        ),
+                                        cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                                    },
+                                }),
+                                column_memory: Some(diogenes_plan::PlannedColumnMemory {
+                                    remembered_as: alloc::borrow::Cow::Borrowed(
+                                        "specimen-list-columns",
+                                    ),
+                                    widths: diogenes_plan::PlannedWidthMemory::EndsWithTheWindow,
+                                    reset: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Reset Columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.collection.columns-remembered",
+                                        ),
+                                        cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                                    },
+                                }),
                             }),
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("gnome.part.collection"),

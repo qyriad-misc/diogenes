@@ -2,7 +2,7 @@
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{
-    GnomeActionName, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeMenuPlan, GnomePlan, GnomePlanCondition, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
+    GnomeActionName, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeMenuEntry, GnomeMenuItem, GnomeMenuPlan, GnomePlan, GnomePlanCondition, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
 };
 use diogenes_store::StoreHandle;
 use gtk::{gio, glib};
@@ -131,18 +131,33 @@ pub(crate) fn menu_model(plan: &GnomePlan, menu: &GnomeMenuPlan, wording: GnomeW
     for planned in &*menu.sections {
         let section = gio::Menu::new();
         for planned in &*planned.items {
-            let Some((name, label)) = resolve_command(plan, planned.command) else { continue };
-            let item = gio::MenuItem::new(Some(&wording.with_mnemonic(label)), Some(&name));
-            match planned.when_disabled {
-                GnomeWhenDisabled::Insensitive => {}
-                GnomeWhenDisabled::Hidden => item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant())),
+            match planned {
+                GnomeMenuEntry::Item(planned) => append_item(&section, plan, planned, wording),
+                GnomeMenuEntry::Submenu(planned) => {
+                    let submenu = gio::Menu::new();
+                    for planned in &*planned.sections {
+                        let section = gio::Menu::new();
+                        planned.items.iter().for_each(|item| append_item(&section, plan, item, wording));
+                        submenu.append_section(None, &section);
+                    }
+                    section.append_submenu(Some(&wording.with_mnemonic(&planned.label)), &submenu);
+                }
             }
-            section.append_item(&item);
         }
         let label = planned.label.as_ref().map(|label| wording.plain(label));
         model.append_section(label.as_deref(), &section);
     }
     model
+}
+
+fn append_item(section: &gio::Menu, plan: &GnomePlan, planned: &GnomeMenuItem, wording: GnomeWording) {
+    let Some((name, label)) = resolve_command(plan, planned.command) else { return };
+    let item = gio::MenuItem::new(Some(&wording.with_mnemonic(label)), Some(&name));
+    match planned.when_disabled {
+        GnomeWhenDisabled::Insensitive => {}
+        GnomeWhenDisabled::Hidden => item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant())),
+    }
+    section.append_item(&item);
 }
 
 #[cfg(test)]
@@ -171,12 +186,38 @@ mod tests {
         let wording = GnomeWording { phrases: &[], messages: &[] };
 
         let made = read(&menu_model(plan, planned, wording));
-        let expected: Vec<Vec<_>> = planned
-            .sections
-            .iter()
-            .map(|section| section.items.iter().map(|item| resolve_command(plan, item.command).expect("planned")).map(|(name, label)| (name, wording.with_mnemonic(label))).collect())
-            .collect();
+        let named = |item: &GnomeMenuItem| {
+            let (name, label) = resolve_command(plan, item.command).expect("planned");
+            // GIO takes a detailed name apart.
+            (name.split("::").next().unwrap_or_default().to_owned(), wording.with_mnemonic(label))
+        };
+        let entry = |entry: &GnomeMenuEntry| match entry {
+            GnomeMenuEntry::Item(item) => named(item),
+            GnomeMenuEntry::Submenu(submenu) => (String::new(), wording.with_mnemonic(&submenu.label)),
+        };
+        let expected: Vec<Vec<_>> = planned.sections.iter().map(|section| section.items.iter().map(entry).collect()).collect();
         assert_eq!(made, expected);
         assert_eq!(made[0][0].0, "app.open");
+    }
+
+    /// An item is marked by what it gives, and goes with its column.
+    #[test]
+    fn a_submenu_has_its_sections_and_each_item_its_target() {
+        let plan = &toy_plans::written::GNOME_PLAN;
+        let planned = plan.windows[0].primary_menu.as_ref().expect("the toy's browser has a primary menu");
+        let menu = menu_model(plan, planned, GnomeWording { phrases: &[], messages: &[] });
+        let sections = (0..menu.n_items()).filter_map(|at| menu.item_link(at, "section"));
+        let submenu = sections.flat_map(|section| (0..section.n_items()).filter_map(|at| section.item_link(at, "submenu")).collect::<Vec<_>>()).next().expect("there is one");
+
+        let text = |model: &gio::MenuModel, at, attribute| model.item_attribute_value(at, attribute, None).and_then(|value| value.get::<String>()).unwrap_or_default();
+        let read: Vec<Vec<_>> = (0..submenu.n_items())
+            .map(|at| submenu.item_link(at, "section").expect("it is made of sections"))
+            .map(|section| (0..section.n_items()).map(|at| ["action", "target", "hidden-when"].map(|attribute| text(&section, at, attribute))).collect())
+            .collect();
+        let expected = [
+            vec![["win.sort-by-name", "name", "action-disabled"], ["win.sort-by-scan-size", "scan-size", "action-disabled"]],
+            vec![["win.sort-direction", "ascending", ""], ["win.sort-direction", "descending", ""]],
+        ];
+        assert_eq!(read, expected);
     }
 }

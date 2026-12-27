@@ -2,6 +2,7 @@
 //! code is only how the rows are looked up and in what order things are put.
 
 mod asking;
+mod columns;
 mod settings;
 mod window;
 
@@ -334,7 +335,8 @@ impl<'a> GnomeResolver<'a> {
         let has_folders = self.browsers().any(|browser| self.goes_into_folders(browser));
         let has_lasting_job = self.definition.operations.iter().filter(|operation| is_offered(operation.offered_on)).any(outlives_windows);
 
-        self.rules
+        let supplied = self
+            .rules
             .catalog
             .iter()
             .filter(|row| match row.supplied {
@@ -357,8 +359,8 @@ impl<'a> GnomeResolver<'a> {
                     row.accelerators.iter().map(|&keys| GnomeAccelerator(Cow::Borrowed(keys))).collect::<Vec<_>>().into()
                 },
                 because: row.rule.because(),
-            })
-            .collect()
+            });
+        supplied.chain(self.column_commands()).collect()
     }
 
     fn check_catalog_names(&mut self, actions: &[GnomeActionPlan], catalog: &[GnomeCatalogActionPlan]) {

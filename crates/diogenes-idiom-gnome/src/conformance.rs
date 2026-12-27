@@ -4,18 +4,19 @@
 use std::fmt;
 
 use diogenes_plan::gnome::{
-    GnomeActionEffect, GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
+    GnomeActionEffect, GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomeMenuPlan, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
     GnomeHeaderControl, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl, GnomeWindowTitle,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
+use diogenes_ui_hints::ColumnStanding;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobDoubts, OperationRuns, OperationScripting, ParamBinding,
-    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType,
+    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType, SortDirection, ColumnSort,
 };
 
 use crate::resolve::{is_offered, outlives_windows};
 use crate::undeclared::{everything_said, sentences_of};
-use crate::wording::{commands_in, menus_of};
+use crate::wording::{commands_in, menus_of, seen_together, submenus_of};
 
 /// Something every plan has to satisfy and this one does not.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,10 +59,13 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.c16_a_refusal_is_told_and_asks_nothing();
     check.c17_every_setting_has_one_default();
+    check.c18_columns_are_sorted_and_chosen_by_keys();
+    check.c19_what_is_kept_of_columns_can_be_put_back();
     check.gnome_no_name_and_no_key_is_given_twice();
+    check.gnome_the_primary_menu_is_no_longer_than_twelve();
     check.gnome_every_end_of_a_job_is_told();
     check.gnome_every_setting_on_a_page_has_a_row();
-    check.gnome_a_pane_is_remembered_by_a_name_of_its_own();
+    check.gnome_what_a_window_remembers_has_a_name_of_its_own();
     check.gnome_nothing_is_without_words();
     check.failures
 }
@@ -493,6 +497,71 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// The lists of the plan, each with the menu of its window.
+    fn lists(&self) -> impl Iterator<Item = (&'a GnomeColumnViewPlan, Option<&'a GnomeMenuPlan>)> + use<'a> {
+        self.plan.windows.iter().flat_map(|window| {
+            window.parts.iter().filter_map(|part| match &part.realised_as {
+                GnomePartRealisation::ColumnView(view) => Some((view, window.primary_menu.as_ref())),
+                _ => None,
+            })
+        })
+    }
+
+    /// 0056 section 5, 1: a click on a column's title sorts, and its menu chooses columns, and no key reaches either. So there is a
+    /// command for each in the menu that F10 opens.
+    fn c18_columns_are_sorted_and_chosen_by_keys(&mut self) {
+        for (view, menu) in self.lists() {
+            let list = view.collection;
+            let Some(collection) = self.definition.collections.iter().find(|collection| collection.id == list) else { continue };
+            let in_the_menu = |action| menu.is_some_and(|menu| commands_in(menu).contains(&GnomeCommand::Catalog(action)));
+            let there: Vec<_> = collection.columns.iter().filter(|column| is_offered(column.offered_on)).collect();
+
+            let sortable: Vec<_> = there.iter().filter(|column| column.sort != ColumnSort::NotSortable).collect();
+            for column in &sortable {
+                if !in_the_menu(GnomeCatalogAction::SortBy(list, column.id)) {
+                    self.fail("C18", format!("no key sorts the list of `{}` by its column `{}`: no menu has a command for that", list.0, column.id.0));
+                }
+            }
+            for direction in [SortDirection::Ascending, SortDirection::Descending] {
+                if !sortable.is_empty() && !in_the_menu(GnomeCatalogAction::SortDirection(list, direction)) {
+                    self.fail("C18", format!("no key puts the list of `{}` into the order {direction:?}: no menu has a command for that", list.0));
+                }
+            }
+            let can_choose = view.chooser.is_some() && in_the_menu(GnomeCatalogAction::ChooseColumns(list));
+            if there.iter().any(|column| column.standing != ColumnStanding::Identifying) && !can_choose {
+                self.fail("C18", format!("no key shows or hides a column of the list of `{}`: there is no dialog for it, or no menu leads there", list.0));
+            }
+        }
+        for action in self.plan.catalog_actions.iter().map(|action| action.action) {
+            let GnomeCatalogAction::SortBy(list, column) = action else { continue };
+            if !self.lists().any(|(view, _)| view.collection == list && view.columns.iter().any(|planned| planned.column == column)) {
+                self.fail("C18", format!("a command sorts the list of `{}` by the column `{}`, which no list of the plan has", list.0, column.0));
+            }
+        }
+    }
+
+    /// 0056 section 5, 2: the button is in the dialog, so the dialog has to be in reach.
+    fn c19_what_is_kept_of_columns_can_be_put_back(&mut self) {
+        for (view, menu) in self.lists() {
+            let Some(memory) = &view.column_memory else { continue };
+            let leads_there = menu.is_some_and(|menu| commands_in(menu).contains(&GnomeCommand::Catalog(GnomeCatalogAction::ChooseColumns(view.collection))));
+            if view.chooser.is_none() || !leads_there {
+                self.fail("C19", format!("the columns of the list of `{}` are remembered as `{}`, and no key puts them back", view.collection.0, memory.remembered_as));
+            }
+        }
+    }
+
+    /// "Between three and twelve items" (<https://developer.gnome.org/hig/patterns/controls/menus.html>). Whoever adds the thirteenth
+    /// moves the commands about the document into a menu of their own (0056).
+    fn gnome_the_primary_menu_is_no_longer_than_twelve(&mut self) {
+        for window in self.plan.windows.iter() {
+            let entries = window.primary_menu.iter().flat_map(|menu| menu.sections.iter()).map(|section| section.items.len()).sum::<usize>();
+            if entries > 12 {
+                self.fail("GNOME", format!("the primary menu of the window `{}` has {entries} items, and twelve are allowed", window.scene.0));
+            }
+        }
+    }
+
     /// 0034 item 6: a job that waits says why.
     fn c12_every_wait_has_a_reason(&mut self) {
         let GnomeJobQueuedWords { at_once, same_device, unfinished } = &self.plan.job_presentation.row.queued;
@@ -698,11 +767,20 @@ impl<'a> Check<'a> {
     }
 
     /// 0025 item 4.4: what a window remembers of itself is no setting, and is in one schema with them.
-    fn gnome_a_pane_is_remembered_by_a_name_of_its_own(&mut self) {
+    fn gnome_what_a_window_remembers_has_a_name_of_its_own(&mut self) {
+        let mut names: Vec<(&str, PartId)> = Vec::new();
         for part in self.plan.windows.iter().flat_map(|window| window.parts.iter()) {
-            let GnomePartRealisation::UtilityPane { remembered_as, .. } = &part.realised_as else { continue };
+            let (what, remembered_as) = match &part.realised_as {
+                GnomePartRealisation::UtilityPane { remembered_as, .. } => ("whether the pane is there", remembered_as),
+                GnomePartRealisation::ColumnView(GnomeColumnViewPlan { column_memory: Some(memory), .. }) => ("which columns the list has", &memory.remembered_as),
+                _ => continue,
+            };
+            if let Some((name, other)) = names.iter().find(|(name, other)| name == remembered_as && *other != part.part) {
+                self.fail("GNOME", format!("the parts `{}` and `{}` are both remembered as `{name}`", other.0, part.part.0));
+            }
+            names.push((remembered_as, part.part));
             if self.definition.settings.offered_on(Platform::Gnome).any(|setting| setting.id.0 == *remembered_as) || &**remembered_as == diogenes_plan::PlanDigest::GSETTINGS_KEY {
-                self.fail("GNOME", format!("whether the pane `{}` is there is remembered as `{remembered_as}`, which is the name of something else that is stored", part.part.0));
+                self.fail("GNOME", format!("of the part `{}` it is remembered {what} as `{remembered_as}`, which is the name of something else that is stored", part.part.0));
             }
         }
     }
@@ -762,7 +840,10 @@ impl<'a> Check<'a> {
     fn gnome_no_name_and_no_key_is_given_twice(&mut self) {
         let (actions, catalog) = (&self.plan.actions, &self.plan.catalog_actions);
         let mut names: Vec<(GnomeActionGroup, &str)> = actions.iter().map(|action| (action.name.group, action.name.id.0)).collect();
-        names.extend(catalog.iter().map(|action| (action.group, &*action.name)));
+        // The directions of one list are one action, with a target.
+        let is_the_same_action = |index: usize| matches!(catalog[index].action, GnomeCatalogAction::SortDirection(list, SortDirection::Descending)
+            if catalog[..index].iter().any(|other| other.action == GnomeCatalogAction::SortDirection(list, SortDirection::Ascending) && other.name == catalog[index].name));
+        names.extend(catalog.iter().enumerate().filter(|(index, _)| !is_the_same_action(*index)).map(|(_, action)| (action.group, &*action.name)));
         for (index, (group, name)) in names.iter().enumerate() {
             if names[..index].contains(&(*group, name)) {
                 self.fail("GNOME", format!("two actions of the group {group:?} are named `{name}`"));
@@ -800,17 +881,26 @@ impl<'a> Check<'a> {
         }
 
         for menu in menus_of(self.plan) {
-            let access_keys: Vec<char> = commands_in(menu)
-                .into_iter()
-                .filter_map(|command| match command {
-                    GnomeCommand::Action(name) => actions.iter().find(|action| action.name == name).map(|action| &action.label),
-                    GnomeCommand::Catalog(wanted) => catalog.iter().find(|action| action.action == wanted).map(|action| &action.label),
-                })
-                .filter_map(|label| label.access_key)
-                .collect();
-            for (index, key) in access_keys.iter().enumerate() {
-                if access_keys[..index].contains(key) {
-                    self.fail("GNOME", format!("two items of one menu have the access key `{key}`"));
+            for (which, commands) in seen_together(menu).into_iter().enumerate() {
+                let mut access_keys: Vec<char> = commands
+                    .into_iter()
+                    .filter_map(|command| match command {
+                        GnomeCommand::Action(name) => actions.iter().find(|action| action.name == name).map(|action| &action.label),
+                        GnomeCommand::Catalog(wanted) => catalog.iter().find(|action| action.action == wanted).map(|action| &action.label),
+                    })
+                    .filter_map(|label| label.access_key)
+                    .collect();
+                // What opens the submenus is in sight with the menu's own items, which come first, and one of them with its own: as the way
+                // back.
+                let openers = submenus_of(menu).filter_map(|submenu| submenu.label.access_key);
+                match which.checked_sub(1) {
+                    None => access_keys.extend(openers),
+                    Some(submenu) => access_keys.extend(submenus_of(menu).nth(submenu).and_then(|submenu| submenu.label.access_key)),
+                }
+                for (index, key) in access_keys.iter().enumerate() {
+                    if access_keys[..index].contains(key) {
+                        self.fail("GNOME", format!("two items of one menu have the access key `{key}`"));
+                    }
                 }
             }
         }

@@ -132,14 +132,26 @@ fn command_named(node: &PlanNode, names: &PlacedNames) -> Option<PlacedCommand> 
         "GnomeCommand" if node.variant.as_deref() == Some("Catalog") => catalog_word(&node.fields.first()?.1),
         "MacosCatalogItemPlan" => catalog_word(node.field("item")?),
         "WindowsCommandBarItem" if node.variant.as_deref() == Some("Catalog") => catalog_word(&node.fields.first()?.1),
+        "WindowsCommandMenuItem" if node.variant.as_deref() == Some("Catalog") => catalog_word(&node.fields.first()?.1),
         "WindowsClassicMenuItem" if node.variant.as_deref() == Some("Catalog") => catalog_word(node.field("command")?),
         _ => None,
     }
 }
 
+/// `SortBy size`: a command about a list, without which list, since a window has one.
+pub fn command_with_its_column(node: &PlanNode) -> Option<String> {
+    let about = match node.fields.get(1).map(|(_, value)| value) {
+        Some(PlanValue::Word(word)) => Some(word.as_str()),
+        Some(value) => value.as_name(),
+        None => None,
+    };
+    Some([node.variant.as_deref(), about].into_iter().flatten().collect::<Vec<_>>().join(" ")).filter(|command| !command.is_empty())
+}
+
 fn catalog_word(value: &PlanValue) -> Option<PlacedCommand> {
     match value {
         PlanValue::Word(word) => Some(PlacedCommand::Catalog(word.clone())),
+        PlanValue::Node(node) => command_with_its_column(node).map(PlacedCommand::Catalog),
         _ => None,
     }
 }

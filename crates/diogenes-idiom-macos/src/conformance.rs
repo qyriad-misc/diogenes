@@ -5,12 +5,13 @@ use std::fmt;
 
 use diogenes_plan::macos::{
     MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosGoAheadPlan, MacosGoAheadWords, MacosJobAnswer, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobQuestionsPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
-    MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosOwnWindowArrival, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosToolbarControl, MacosToolbarItemIdentifier,
+    MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosOwnWindowArrival, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosToolbarControl, MacosToolbarItemIdentifier, MacosTablePlan, MacosCatalogItemPlan
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
+use diogenes_ui_hints::ColumnStanding;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
-    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType,
+    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType, ColumnSort, SortDirection
 };
 
 use crate::resolve::{has_inspector, is_offered};
@@ -57,6 +58,9 @@ pub fn macos_conformance(plan: &MacosPlan, definition: &AppDefinition) -> Vec<Ma
     check.c16_a_refusal_is_told_and_asks_nothing();
     check.c17_every_setting_has_one_default();
     check.macos_the_menu_bar_is_complete();
+    check.c18_columns_are_sorted_and_chosen_by_keys();
+    check.c19_what_is_kept_of_columns_can_be_put_back();
+    check.macos_what_is_kept_of_columns_has_a_name_of_its_own();
     check.macos_no_key_is_given_twice();
     check.macos_toolbars_hold_what_they_allow();
     check.macos_no_toolbar_begins_with_one_symbol_twice();
@@ -633,6 +637,70 @@ impl<'a> Check<'a> {
             let is_appkits = matches!(&item.item, MacosMenuItem::Catalog(catalog) if catalog.item == MacosCatalogItem::OpenRecent);
             if is_appkits && item.made_by != MacosMenuItemMaker::AppKit {
                 self.fail("MACOS", "the plan has the realiser make Open Recent, which AppKit adds as well, so that there would be two".to_owned());
+            }
+        }
+    }
+
+    fn lists(&self) -> impl Iterator<Item = &'a MacosTablePlan> + use<'a> {
+        self.plan.windows.iter().flat_map(|window| window.parts.iter()).filter_map(|part| match &part.realised_as {
+            MacosPartRealisation::Table(table) => Some(table),
+            _ => None,
+        })
+    }
+
+    /// Whether the menu bar has it, all of which keys reach.
+    fn can_be_done_by_keys(&self, item: MacosCatalogItem) -> bool {
+        self.menu_items().iter().any(|node| matches!(&node.item, MacosMenuItem::Catalog(catalog) if catalog.item == item))
+    }
+
+    /// 0056 section 5, 1: a click on a column's heading sorts, and its menu chooses columns, and no key is known to reach either. So there
+    /// is a command for each in the menu bar.
+    fn c18_columns_are_sorted_and_chosen_by_keys(&mut self) {
+        for table in self.lists() {
+            let list = table.collection;
+            let Some(collection) = self.definition.collections.iter().find(|collection| collection.id == list) else { continue };
+            let there: Vec<_> = collection.columns.iter().filter(|column| is_offered(column.offered_on)).collect();
+            let sortable: Vec<_> = there.iter().filter(|column| column.sort != ColumnSort::NotSortable).collect();
+            for column in &sortable {
+                if !self.can_be_done_by_keys(MacosCatalogItem::SortBy(list, column.id)) {
+                    self.fail("C18", format!("no key sorts the list of `{}` by its column `{}`: no menu has a command for that", list.0, column.id.0));
+                }
+            }
+            for direction in [SortDirection::Ascending, SortDirection::Descending] {
+                if !sortable.is_empty() && !self.can_be_done_by_keys(MacosCatalogItem::SortDirection(list, direction)) {
+                    self.fail("C18", format!("no key puts the list of `{}` into the order {direction:?}: no menu has a command for that", list.0));
+                }
+            }
+            for column in there.iter().filter(|column| column.standing != ColumnStanding::Identifying) {
+                if !self.can_be_done_by_keys(MacosCatalogItem::ShowColumn(list, column.id)) {
+                    self.fail("C18", format!("no key shows or hides the column `{}` of the list of `{}`: no menu has a command for that", column.id.0, list.0));
+                }
+            }
+        }
+        for item in self.menu_items() {
+            let MacosMenuItem::Catalog(MacosCatalogItemPlan { item: MacosCatalogItem::SortBy(list, column) | MacosCatalogItem::ShowColumn(list, column), .. }) = &item.item else { continue };
+            if !self.lists().any(|table| table.collection == *list && table.columns.iter().any(|planned| planned.column == *column)) {
+                self.fail("C18", format!("a menu has a command about the column `{}`, which no list of the plan has", column.0));
+            }
+        }
+    }
+
+    /// 0056 section 5, 2.
+    fn c19_what_is_kept_of_columns_can_be_put_back(&mut self) {
+        for table in self.lists() {
+            let Some(memory) = &table.column_memory else { continue };
+            if !self.can_be_done_by_keys(MacosCatalogItem::ResetColumns(table.collection)) {
+                self.fail("C19", format!("the columns of the list of `{}` are remembered as `{}`, and no key puts them back", table.collection.0, memory.remembered_as));
+            }
+        }
+    }
+
+    /// Two tables with one `autosaveName` would overwrite each other's.
+    fn macos_what_is_kept_of_columns_has_a_name_of_its_own(&mut self) {
+        let names: Vec<_> = self.lists().filter_map(|table| table.column_memory.as_ref()).map(|memory| &*memory.remembered_as).collect();
+        for (index, name) in names.iter().enumerate() {
+            if names[..index].contains(name) || name.is_empty() {
+                self.fail("MACOS", format!("the columns of two lists are remembered as `{name}`, or those of one as nothing"));
             }
         }
     }

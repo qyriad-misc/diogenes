@@ -1,4 +1,4 @@
-# application "diogenes" pid=27910 toolkit=Qt 6.12.1
+# application "diogenes" pid=27040 toolkit=Qt 6.12.1
 application "diogenes" {Application}
   frame "Diogenes" [active] @0,0 846x558
     panel "Information" [not-showing] @0,0 100x30
@@ -39,9 +39,14 @@ application "diogenes" {Application}
       button "Close" desc='Closes the dock widget' [not-showing] (Press) @0,0 0x0
       button "Float" desc='Undocks and re-attaches the dock widget' [not-showing] (Press) @0,0 0x0
     filler @0,46 846x512
+      filler @0,46 846x0
       filler [focusable] (Set Focus) @0,46 846x512
         layered pane @0,46 846x512
           filler @0,46 846x512
+            panel "Note" [not-showing] @0,0 0x0
+              label [not-showing] @0,0 0x0
+              label [focusable,not-showing] (Set Focus) @0,0 0x0
+              button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
             panel "Note" [not-showing] @0,0 0x0
               label [not-showing] @0,0 0x0
               label [focusable,not-showing] (Set Focus) @0,0 0x0
@@ -66,59 +71,86 @@ application "diogenes" {Application}
                   label [not-showing] @0,0 0x0
                   label [focusable,not-showing] (Set Focus) @0,0 0x0
                 label "Open an archive to see what is in it." @6,356 834x18
-                button "Open" desc='Open an existing document' [focusable] (Press,Set Focus) @385,380 76x34
+                button "Open" desc='Open an existing document' keys='Alt+O' [focusable] (Press,Set Focus) @385,380 76x34
         page tab list [focusable,not-showing] (Set Focus) {Selection} @0,0 0x0
           page tab [focused,selected,focusable,selectable,not-showing] (Press) @0,46 80x30
           button "Scroll Left" [focusable,not-showing] (Press,Set Focus) @0,0 0x0
           button "Scroll Right" [focusable,not-showing] (Press,Set Focus) @0,0 0x0
     menu bar [not-showing] @0,0 0x0
-      menu item "File" [not-showing] (Show Menu) @0,0 41x30
+      menu item "File" keys='Alt+F' [not-showing] (Show Menu) @0,0 41x30
         popup menu [not-showing] @0,0 0x0
-          menu item "New Window" [not-showing] (Press) @4,4 190x29
-          menu item "Open…" [not-showing] (Press) @4,33 190x29
+          menu item "New Window" keys='Ctrl+N' [not-showing] (Press) @4,4 190x29
+          menu item "Open…" keys='Ctrl+O' [not-showing] (Press) @4,33 190x29
           separator [not-showing,insensitive] @4,62 190x5
-          menu item "Close" [not-showing] (Press) @4,67 190x29
+          menu item "Close" keys='Ctrl+W' [not-showing] (Press) @4,67 190x29
           separator [not-showing,insensitive] @4,96 190x5
-          menu item "Quit" [not-showing] (Press) @4,101 190x29
-      menu item "Edit" [not-showing] (Show Menu) @41,0 44x30
+          menu item "Quit" keys='Ctrl+Q' [not-showing] (Press) @4,101 190x29
+      menu item "Edit" keys='Alt+E' [not-showing] (Show Menu) @41,0 44x30
         popup menu [not-showing] @0,0 0x0
-          menu item "Find…" [not-showing,insensitive] (Press) @4,4 163x29
+          menu item "Find…" keys='Ctrl+F' [not-showing,insensitive] (Press) @4,4 163x29
           separator [not-showing,insensitive] @4,33 163x5
-          menu item "Open" [not-showing,insensitive] (Press) @4,38 163x29
-          menu item "Extract Here" [not-showing,insensitive] (Press) @4,67 163x29
-          menu item "Extract…" [not-showing,insensitive] (Press) @4,96 163x29
-      menu item "View" [not-showing] (Show Menu) @85,0 50x30
+          menu item "Open" keys='Alt+O' [not-showing,insensitive] (Press) @4,38 163x29
+          menu item "Extract Here" keys='Alt+H' [not-showing,insensitive] (Press) @4,67 163x29
+          menu item "Extract…" keys='Ctrl+E' [not-showing,insensitive] (Press) @4,96 163x29
+      menu item "View" keys='Alt+V' [not-showing] (Show Menu) @85,0 50x30
         popup menu [not-showing] @0,0 0x0
-          menu item "Show Information Panel" [not-showing,insensitive] (Press) @4,4 318x29
-          separator [not-showing,insensitive] @4,33 318x5
-          menu item "Detach Tab" [not-showing,insensitive] (Press) @4,38 318x29
-          menu item "Merge All Windows" [not-showing,insensitive] (Press) @4,67 318x29
-          menu item "Go to Next Tab" [not-showing,insensitive] (Press) @4,96 318x29
-          menu item "Go to Previous Tab" [not-showing,insensitive] (Press) @4,125 318x29
+          menu item "Show Information Panel" keys='F11' [not-showing,insensitive] (Press) @4,4 330x29
+          separator [not-showing,insensitive] @4,33 330x5
+          menu item "Sort By" [not-showing] (Show Menu) @4,38 330x29
+            popup menu [not-showing] @0,0 0x0
+              menu item "Name" [not-showing,insensitive] (Press) @4,4 124x29
+              menu item "Size" [not-showing,insensitive] (Press) @4,33 124x29
+              menu item "Modified" [not-showing,insensitive] (Press) @4,62 124x29
+              menu item "Type" [not-showing,insensitive] (Press) @4,91 124x29
+              menu item "Packed Size" [not-showing,insensitive] (Press) @4,120 124x29
+              menu item "Packed To" [not-showing,insensitive] (Press) @4,149 124x29
+              menu item "Created" [not-showing,insensitive] (Press) @4,178 124x29
+              menu item "Encrypted" [not-showing,insensitive] (Press) @4,207 124x29
+              menu item "Comment" [not-showing,insensitive] (Press) @4,236 124x29
+              separator [not-showing,insensitive] @4,265 124x5
+              menu item "Ascending" [not-showing,insensitive] (Press) @4,270 124x29
+              menu item "Descending" [not-showing,insensitive] (Press) @4,299 124x29
+          menu item "Show Additional Information" [not-showing] (Show Menu) @4,67 330x29
+            popup menu [not-showing] @0,0 0x0
+              menu item "Size" [not-showing,insensitive] (Press) @4,4 143x29
+              menu item "Modified" [not-showing,insensitive] (Press) @4,33 143x29
+              menu item "Type" [not-showing,insensitive] (Press) @4,62 143x29
+              menu item "Packed Size" [not-showing,insensitive] (Press) @4,91 143x29
+              menu item "Packed To" [not-showing,insensitive] (Press) @4,120 143x29
+              menu item "Created" [not-showing,insensitive] (Press) @4,149 143x29
+              menu item "Encrypted" [not-showing,insensitive] (Press) @4,178 143x29
+              menu item "Comment" [not-showing,insensitive] (Press) @4,207 143x29
+              separator [not-showing,insensitive] @4,236 143x5
+              menu item "Reset Columns" [not-showing,insensitive] (Press) @4,241 143x29
+          separator [not-showing,insensitive] @4,96 330x5
+          menu item "Detach Tab" [not-showing,insensitive] (Press) @4,101 330x29
+          menu item "Merge All Windows" [not-showing,insensitive] (Press) @4,130 330x29
+          menu item "Go to Next Tab" keys='Ctrl+PgDown' [not-showing,insensitive] (Press) @4,159 330x29
+          menu item "Go to Previous Tab" keys='Ctrl+PgUp' [not-showing,insensitive] (Press) @4,188 330x29
       menu item "Archive" [not-showing] (Show Menu) @135,0 65x30
         popup menu [not-showing] @0,0 0x0
-          menu item "Extract All…" [not-showing,insensitive] (Press) @4,4 210x29
-          menu item "Properties" [not-showing,insensitive] (Press) @4,33 210x29
-      menu item "Settings" [not-showing] (Show Menu) @200,0 70x30
+          menu item "Extract All…" keys='Ctrl+Shift+E' [not-showing,insensitive] (Press) @4,4 210x29
+          menu item "Properties" keys='Alt+Return' [not-showing,insensitive] (Press) @4,33 210x29
+      menu item "Settings" keys='Alt+S' [not-showing] (Show Menu) @200,0 70x30
         popup menu [not-showing] @0,0 0x0
-          menu item "Show Menubar" [not-showing] (Press) @4,4 352x29
+          menu item "Show Menubar" keys='Ctrl+M' [not-showing] (Press) @4,4 352x29
           menu item "Show Toolbar" [checked,not-showing] (Press) @4,33 352x29
           separator [not-showing,insensitive] @4,62 352x5
-          menu item "Configure Language…" [not-showing] (Press) @4,67 352x29
-          menu item "Configure Keyboard Shortcuts…" [not-showing] (Press) @4,96 352x29
-          menu item "Configure Toolbars…" [not-showing] (Press) @4,125 352x29
-          menu item "Configure Diogenes…" [not-showing] (Press) @4,154 352x29
+          menu item "Configure Language…" keys='Alt+L' [not-showing] (Press) @4,67 352x29
+          menu item "Configure Keyboard Shortcuts…" keys='Ctrl+Alt+,' [not-showing] (Press) @4,96 352x29
+          menu item "Configure Toolbars…" keys='Alt+B' [not-showing] (Press) @4,125 352x29
+          menu item "Configure Diogenes…" keys='Ctrl+Shift+,' [not-showing] (Press) @4,154 352x29
       separator [not-showing,insensitive]
-      menu item "Help" [not-showing] (Show Menu) @270,0 49x30
+      menu item "Help" keys='Alt+H' [not-showing] (Show Menu) @270,0 49x30
         popup menu [not-showing] @0,0 0x0
-          menu item "Diogenes Handbook" [not-showing] (Press) @4,4 250x29
-          menu item "What's This?" [not-showing] (Press) @4,33 250x29
-          menu item "Find Action…" [not-showing] (Press) @4,62 250x29
+          menu item "Diogenes Handbook" keys='F1' [not-showing] (Press) @4,4 250x29
+          menu item "What's This?" keys='Shift+F1' [not-showing] (Press) @4,33 250x29
+          menu item "Find Action…" keys='Ctrl+Alt+I' [not-showing] (Press) @4,62 250x29
           separator [not-showing,insensitive] @4,91 250x5
-          menu item "Report Bug…" [not-showing] (Press) @4,96 250x29
+          menu item "Report Bug…" keys='Alt+R' [not-showing] (Press) @4,96 250x29
           separator [not-showing,insensitive] @4,125 250x5
-          menu item "About Diogenes" [not-showing] (Press) @4,130 250x29
-          menu item "About KDE" [not-showing] (Press) @4,159 250x29
+          menu item "About Diogenes" keys='Alt+A' [not-showing] (Press) @4,130 250x29
+          menu item "About KDE" keys='Alt+K' [not-showing] (Press) @4,159 250x29
     tool bar "Main Toolbar" @0,0 846x46
       check box [not-showing] (Toggle,Press) @0,0 0x0
       button "Open" desc='Open an existing document' [focusable] @6,6 78x34
@@ -129,7 +161,7 @@ application "diogenes" {Application}
       filler @239,6 8x34
       push button menu "Extract Here" desc='Extract Here' [focusable,insensitive] @247,6 139x34
         popup menu [not-showing] @0,0 0x0
-          menu item "Extract…" [not-showing,insensitive] (Press) @4,96 163x29
+          menu item "Extract…" keys='Ctrl+E' [not-showing,insensitive] (Press) @4,96 163x29
       filler @386,6 420x34
       push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
     filler [not-showing] @0,0 0x0

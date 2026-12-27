@@ -536,7 +536,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                     ellipsis: false,
                     access_key: None,
                 },
-                glyph: diogenes_plan::windows::WindowsGlyph('\u{e78b}'),
+                glyph: Some(diogenes_plan::windows::WindowsGlyph('\u{e78b}')),
                 placements: alloc::borrow::Cow::Borrowed(
                     &[diogenes_plan::windows::WindowsPlacement::CommandBarSecondary],
                 ),
@@ -564,7 +564,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                     ellipsis: false,
                     access_key: None,
                 },
-                glyph: diogenes_plan::windows::WindowsGlyph('\u{e90d}'),
+                glyph: Some(diogenes_plan::windows::WindowsGlyph('\u{e90d}')),
                 placements: alloc::borrow::Cow::Borrowed(
                     &[
                         diogenes_plan::windows::WindowsPlacement::CommandBarPrimary {
@@ -578,6 +578,32 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId(
                         "windows.catalog.shows-the-details-pane",
+                    ),
+                    cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                },
+            },
+            diogenes_plan::windows::WindowsCatalogCommandPlan {
+                command: diogenes_plan::windows::WindowsCatalogCommand::SortBy(
+                    diogenes_ui_model::CollectionId("specimens"),
+                    diogenes_ui_model::ColumnId("scan-size"),
+                ),
+                label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("scan-size"),
+                        casing: diogenes_plan::PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: None,
+                placements: alloc::borrow::Cow::Borrowed(
+                    &[diogenes_plan::windows::WindowsPlacement::CommandBarMenu],
+                ),
+                access_key: Some(diogenes_plan::windows::WindowsAccessKey('S')),
+                accelerator: None,
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId(
+                        "windows.collection.sort-by-command",
                     ),
                     cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
                 },
@@ -633,6 +659,36 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                         diogenes_plan::windows::WindowsCommandBarItem::Action(
                                             diogenes_ui_model::ActionId("properties"),
                                         ),
+                                        diogenes_plan::windows::WindowsCommandBarItem::Menu(diogenes_plan::windows::WindowsCommandMenuPlan {
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Platform {
+                                                    text: alloc::borrow::Cow::Borrowed("Sort"),
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            glyph: None,
+                                            access_key: Some(
+                                                diogenes_plan::windows::WindowsAccessKey('T'),
+                                            ),
+                                            dynamic_overflow_order: None,
+                                            items: alloc::borrow::Cow::Borrowed(
+                                                &[
+                                                    diogenes_plan::windows::WindowsCommandMenuItem::Catalog(
+                                                        diogenes_plan::windows::WindowsCatalogCommand::SortBy(
+                                                            diogenes_ui_model::CollectionId("specimens"),
+                                                            diogenes_ui_model::ColumnId("scan-size"),
+                                                        ),
+                                                    ),
+                                                ],
+                                            ),
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "windows.collection.sort-by-command",
+                                                ),
+                                                cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                                            },
+                                        }),
                                         diogenes_plan::windows::WindowsCommandBarItem::Separator,
                                         diogenes_plan::windows::WindowsCommandBarItem::Action(
                                             diogenes_ui_model::ActionId("preferences"),
@@ -775,6 +831,26 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                         cites: "docs/research/windows.md §1.2",
                                     },
                                 },
+                                sort_offer: diogenes_plan::PlannedSortOffer::ShownColumns,
+                                column_memory: Some(diogenes_plan::PlannedColumnMemory {
+                                    remembered_as: alloc::borrow::Cow::Borrowed(
+                                        "specimen-list-columns",
+                                    ),
+                                    widths: diogenes_plan::PlannedWidthMemory::Kept,
+                                    reset: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Reset columns"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "windows.collection.columns-remembered",
+                                        ),
+                                        cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                                    },
+                                }),
                             }),
                             diogenes_plan::windows::WindowsBandPlan::Status(diogenes_plan::windows::WindowsStatusBandPlan {
                                 items: diogenes_plan::windows::WindowsCountWording {
@@ -850,6 +926,31 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                             ),
                                         },
                                         diogenes_plan::windows::WindowsClassicMenuItem::Separator,
+                                        diogenes_plan::windows::WindowsClassicMenuItem::Submenu {
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Platform {
+                                                    text: alloc::borrow::Cow::Borrowed("Sort"),
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            access_key: Some(
+                                                diogenes_plan::windows::WindowsAccessKey('T'),
+                                            ),
+                                            items: alloc::borrow::Cow::Borrowed(
+                                                &[
+                                                    diogenes_plan::windows::WindowsClassicMenuItem::Catalog {
+                                                        command: diogenes_plan::windows::WindowsCatalogCommand::SortBy(
+                                                            diogenes_ui_model::CollectionId("specimens"),
+                                                            diogenes_ui_model::ColumnId("scan-size"),
+                                                        ),
+                                                        access_key: Some(
+                                                            diogenes_plan::windows::WindowsAccessKey('S'),
+                                                        ),
+                                                    },
+                                                ],
+                                            ),
+                                        },
                                         diogenes_plan::windows::WindowsClassicMenuItem::Action {
                                             action: diogenes_ui_model::ActionId("preferences"),
                                             access_key: Some(

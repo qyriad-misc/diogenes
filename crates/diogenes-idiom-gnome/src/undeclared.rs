@@ -44,6 +44,8 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                 GnomePartRealisation::ColumnView(view) => {
                     labels.extend(view.columns.iter().map(|column| &column.title));
                     labels.extend([&view.empty.document, &view.empty.folder]);
+                    labels.extend(view.chooser.iter().flat_map(|chooser| [&chooser.title, &chooser.move_up, &chooser.move_down]));
+                    labels.extend(view.column_memory.iter().map(|memory| &memory.reset));
                 }
                 GnomePartRealisation::PathBar { name } => labels.push(name),
                 GnomePartRealisation::SearchBar { placeholder, ignoring_case: _, nothing_found } => {
@@ -69,6 +71,7 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     }
     for menu in crate::wording::menus_of(plan) {
         labels.extend(menu.sections.iter().filter_map(|section| section.label.as_ref()));
+        labels.extend(crate::wording::submenus_of(menu).map(|submenu| &submenu.label));
     }
 
     for step in plan.gathering.iter().flat_map(|gathering| gathering.steps.iter()) {

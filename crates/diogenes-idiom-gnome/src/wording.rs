@@ -1,7 +1,7 @@
 //! What the resolver does with words: the plan's label for a declared phrase, the
 //! full stop GNOME leaves out, and access keys.
 
-use diogenes_plan::gnome::{GnomeCommand, GnomeMenuPlan, GnomePartRealisation, GnomePlan};
+use diogenes_plan::gnome::{GnomeCommand, GnomeMenuEntry, GnomeMenuPlan, GnomePartRealisation, GnomePlan, GnomeSubmenuPlan, GnomeWindowPlan};
 use diogenes_plan::{PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, render_label};
 use diogenes_ui_model::{MessageDeclaration, MessageKey, PhraseDeclaration};
 use std::borrow::Cow;
@@ -86,7 +86,9 @@ pub(crate) fn give_access_keys(labels: &mut [&mut PlanLabel], phrases: &[PhraseD
 /// A command has one label in every menu it is in, so its key must be free in all
 /// of them. One that is in no menu and on no button has none: nothing shows it.
 pub(crate) fn settle_access_keys(plan: &mut GnomePlan, phrases: &[PhraseDeclaration]) {
-    let menus: Vec<Vec<GnomeCommand>> = menus_of(plan).into_iter().map(commands_in).collect();
+    let menus: Vec<Vec<GnomeCommand>> = menus_of(plan).into_iter().flat_map(seen_together).collect();
+    let in_submenus: Vec<GnomeCommand> =
+        menus_of(plan).into_iter().flat_map(submenus_of).flat_map(|submenu| submenu.sections.iter()).flat_map(|section| section.items.iter()).map(|item| item.command).collect();
     let on_buttons = commands_on_buttons(plan);
 
     let commands: Vec<GnomeCommand> = (plan.actions.iter().map(|action| GnomeCommand::Action(action.name)))
@@ -99,17 +101,24 @@ pub(crate) fn settle_access_keys(plan: &mut GnomePlan, phrases: &[PhraseDeclarat
     // Those that get what they would like first, and then the others: so that a
     // label without a preference does not take the letter of one that has it.
     let mut settled: Vec<Option<char>> = vec![None; commands.len()];
-    for only_preferred in [true, false] {
+    // What is in a submenu comes after everything else, and yields to what opens it: that has few letters left to choose from, and
+    // while it is open GTK has it at the top of the submenu, with its letter, as the way back.
+    let mut openers: Vec<(GnomeCommand, char)> = Vec::new();
+    for (in_a_submenu, only_preferred) in [(false, true), (false, false), (true, true), (true, false)] {
+        if (in_a_submenu, only_preferred) == (true, true) {
+            openers = settle_openers(plan.windows.to_mut(), phrases, |command| commands.iter().position(|other| *other == command).and_then(|index| settled[index]));
+        }
         for index in 0..commands.len() {
             let command = commands[index];
             let its_menus: Vec<&Vec<GnomeCommand>> = menus.iter().filter(|menu| menu.contains(&command)).collect();
-            if settled[index].is_some() || (its_menus.is_empty() && !on_buttons.contains(&command)) {
+            if settled[index].is_some() || (its_menus.is_empty() && !on_buttons.contains(&command)) || in_submenus.contains(&command) != in_a_submenu {
                 continue;
             }
 
             let taken: Vec<char> = (0..commands.len())
                 .filter(|&other| its_menus.iter().any(|menu| menu.contains(&commands[other])))
                 .filter_map(|other| settled[other])
+                .chain(openers.iter().filter(|(inside, _)| *inside == command).map(|(_, key)| *key))
                 .collect();
             let preferred = labels[index].access_key;
             let chosen = choose_access_key(&render_label(labels[index], phrases), preferred, &taken);
@@ -118,9 +127,26 @@ pub(crate) fn settle_access_keys(plan: &mut GnomePlan, phrases: &[PhraseDeclarat
             }
         }
     }
-    for (label, key) in labels.iter_mut().zip(settled) {
-        label.access_key = key;
+    for (label, key) in labels.iter_mut().zip(&settled) {
+        label.access_key = *key;
     }
+}
+
+/// What opens a submenu has the words of no command, and yields to the other items beside it. Answers with each command that is in
+/// one, and the letter of what opens that.
+fn settle_openers(windows: &mut [GnomeWindowPlan], phrases: &[PhraseDeclaration], key_of: impl Fn(GnomeCommand) -> Option<char>) -> Vec<(GnomeCommand, char)> {
+    let mut openers = Vec::new();
+    for menu in windows.iter_mut().filter_map(|window| window.primary_menu.as_mut()) {
+        let mut taken: Vec<char> = seen_together(menu).remove(0).into_iter().filter_map(&key_of).collect();
+        for entry in menu.sections.to_mut().iter_mut().flat_map(|section| section.items.to_mut()) {
+            let GnomeMenuEntry::Submenu(submenu) = entry else { continue };
+            submenu.label.access_key = choose_access_key(&render_label(&submenu.label, phrases), submenu.label.access_key, &taken);
+            let Some(key) = submenu.label.access_key else { continue };
+            taken.push(key);
+            openers.extend(submenu.sections.iter().flat_map(|section| section.items.iter()).map(|item| (item.command, key)));
+        }
+    }
+    openers
 }
 
 /// Every menu of the plan.
@@ -136,9 +162,24 @@ pub(crate) fn menus_of(plan: &GnomePlan) -> Vec<&GnomeMenuPlan> {
     menus
 }
 
-/// What a menu offers, from top to bottom.
+/// What a menu offers, from top to bottom, and in its submenus.
 pub(crate) fn commands_in(menu: &GnomeMenuPlan) -> Vec<GnomeCommand> {
-    menu.sections.iter().flat_map(|section| section.items.iter()).map(|item| item.command).collect()
+    menu.every_item().map(|item| item.command).collect()
+}
+
+pub(crate) fn submenus_of(menu: &GnomeMenuPlan) -> impl Iterator<Item = &GnomeSubmenuPlan> {
+    menu.sections.iter().flat_map(|section| section.items.iter()).filter_map(|entry| match entry {
+        GnomeMenuEntry::Submenu(submenu) => Some(submenu),
+        GnomeMenuEntry::Item(_) => None,
+    })
+}
+
+/// The commands that are in sight at one time, and so may not share a letter: the menu's own, first, and those of each submenu, which
+/// takes the menu's place while it is open. What opens that is in sight with both.
+pub(crate) fn seen_together(menu: &GnomeMenuPlan) -> Vec<Vec<GnomeCommand>> {
+    let own = menu.sections.iter().flat_map(|section| section.items.iter()).filter_map(GnomeMenuEntry::as_item).map(|item| item.command).collect();
+    let nested = submenus_of(menu).map(|submenu| submenu.sections.iter().flat_map(|section| section.items.iter()).map(|item| item.command).collect());
+    std::iter::once(own).chain(nested).collect()
 }
 
 /// The commands whose words are on a button of a page or a banner.

@@ -10,10 +10,10 @@ use std::borrow::Cow;
 
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationPropertySource, AutomationSubject, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FourCharCode,
-    ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId,
+    ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection
 };
 
-use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer};
 
 /// A whole application's interface on macOS.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -359,6 +359,17 @@ pub enum MacosCatalogItem {
     BringAllToFront,
     /// `showHelp:`.
     ShowHelp,
+    /// Sorts the list of the window in front by this column: `Intent::SortRequested`, in the direction that is in force. If it is sorted
+    /// by it already, nothing happens. No selector of AppKit's: the realiser has one for each of these four, and its window controller
+    /// answers. The item is marked (`NSMenuItem.state`) while the list is sorted by it, whoever asked for that; it is disabled while its
+    /// column is not there, and all of them without a document (0056).
+    SortBy(CollectionId, ColumnId),
+    /// Turns the order round: `Intent::SortRequested` with the column that is in force. The one that holds is marked.
+    SortDirection(CollectionId, SortDirection),
+    /// Shows the column in the window in front, or puts it away: `NSTableColumn.isHidden`. It is marked while the column is there.
+    ShowColumn(CollectionId, ColumnId),
+    /// Has the columns of the window in front be as planned, and [what is kept of them](MacosTablePlan::column_memory) go.
+    ResetColumns(CollectionId),
 }
 
 // ---- windows and their toolbars -----------------------------------------------
@@ -611,9 +622,17 @@ pub struct MacosTablePlan {
     pub collection: CollectionId,
     /// How it shows a hierarchy, which is also which class it is.
     pub shows: MacosCollectionExtent,
-    /// `autosaveName`: the widths, order and visibility the user chose are
-    /// remembered under it.
-    pub autosave_name: Cow<'static, str>,
+    /// By which columns there is a command to sort. The menu of the header is AppKit's own, by
+    /// `tableView(_:userCanChangeVisibilityOf:)`, which refuses the column that has the icon.
+    pub sort_offer: PlannedSortOffer,
+    /// What a new window takes over from the last change of columns. `None`: nothing is kept.
+    ///
+    /// AppKit keeps it, under `autosaveName`, with `autosaveTableColumns` on. It keeps the sort descriptors as well
+    /// (<https://developer.apple.com/documentation/appkit/nstableview/autosavetablecolumns>), which nobody wants here: after the
+    /// realiser has turned that on it sets `sortDescriptors` from the store, and takes no `sortDescriptorsDidChange` that comes while
+    /// it does so for a person's. If these cannot be told apart, it writes [`KeptColumns`](crate::KeptColumns) itself under the same
+    /// name (0056 section 4).
+    pub column_memory: Option<PlannedColumnMemory>,
     /// Its columns, in order.
     pub columns: Cow<'static, [MacosColumnPlan]>,
     /// What `doubleAction` invokes, and ⌘↓. Not ⌘O as well, as in Finder: that

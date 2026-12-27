@@ -20,8 +20,25 @@
         }
     }
     helper! {
-        fn item(command: GnomeCommand, because: Because) -> GnomeMenuItem {
-            GnomeMenuItem { command, when_disabled: GnomeWhenDisabled::Insensitive, because }
+        fn item(command: GnomeCommand, because: Because) -> GnomeMenuEntry {
+            GnomeMenuEntry::Item(GnomeMenuItem { command, when_disabled: GnomeWhenDisabled::Insensitive, because })
+        }
+    }
+    helper! {
+        fn on_the_list(action: GnomeCatalogAction, name: &'static str, label: PlanLabel) -> GnomeCatalogActionPlan {
+            GnomeCatalogActionPlan {
+                action,
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed(name),
+                label,
+                accelerators: Cow::Borrowed(&[]),
+                because: rule("gnome.collection.sort-by-command", KEYBOARD),
+            }
+        }
+    }
+    helper! {
+        fn sorts(action: GnomeCatalogAction, when_disabled: GnomeWhenDisabled) -> GnomeMenuItem {
+            GnomeMenuItem { command: GnomeCommand::Catalog(action), when_disabled, because: rule("gnome.collection.sort-by-command", KEYBOARD) }
         }
     }
     helper! {
@@ -196,6 +213,11 @@
                 accelerators: list![GnomeAccelerator(text!("<Control>c"))],
                 because: rule("gnome.catalog.copy-where-dragging-out", "docs/decisions/0010-gnome-frontend.md D5.9"),
             },
+            on_the_list(GnomeCatalogAction::SortBy(SPECIMENS, COLUMN_NAME), "sort-by-name", title("name")),
+            on_the_list(GnomeCatalogAction::SortBy(SPECIMENS, COLUMN_SCAN_SIZE), "sort-by-scan-size", title("scan-size")),
+            on_the_list(GnomeCatalogAction::SortDirection(SPECIMENS, SortDirection::Ascending), "sort-direction", words("Ascending")),
+            on_the_list(GnomeCatalogAction::SortDirection(SPECIMENS, SortDirection::Descending), "sort-direction", words("Descending")),
+            on_the_list(GnomeCatalogAction::ChooseColumns(SPECIMENS), "visible-columns", words("Visible Columns").with_ellipsis()),
         ],
         windows: list![
             GnomeWindowPlan {
@@ -276,6 +298,30 @@
                         },
                         GnomeMenuSection {
                             label: None,
+                            items: list![
+                                GnomeMenuEntry::Submenu(GnomeSubmenuPlan {
+                                    label: words("Sort"),
+                                    sections: list![
+                                        GnomeSubmenuSection {
+                                            items: list![
+                                                sorts(GnomeCatalogAction::SortBy(SPECIMENS, COLUMN_NAME), GnomeWhenDisabled::Hidden),
+                                                sorts(GnomeCatalogAction::SortBy(SPECIMENS, COLUMN_SCAN_SIZE), GnomeWhenDisabled::Hidden),
+                                            ],
+                                        },
+                                        GnomeSubmenuSection {
+                                            items: list![
+                                                sorts(GnomeCatalogAction::SortDirection(SPECIMENS, SortDirection::Ascending), GnomeWhenDisabled::Insensitive),
+                                                sorts(GnomeCatalogAction::SortDirection(SPECIMENS, SortDirection::Descending), GnomeWhenDisabled::Insensitive),
+                                            ],
+                                        },
+                                    ],
+                                    because: rule("gnome.collection.sort-by-command", KEYBOARD),
+                                }),
+                                item(GnomeCommand::Catalog(GnomeCatalogAction::ChooseColumns(SPECIMENS)), rule("gnome.collection.column-chooser", KEYBOARD)),
+                            ],
+                        },
+                        GnomeMenuSection {
+                            label: None,
                             items: list![item(
                                 GnomeCommand::Action(win(HerbariumAction::ShowDetails)),
                                 rule("gnome.menu.by-group", MENUS)
@@ -296,6 +342,19 @@
                     GnomePartPlan {
                         part: PART_SPECIMENS,
                         realised_as: GnomePartRealisation::ColumnView(GnomeColumnViewPlan {
+                            sort_offer: PlannedSortOffer::ShownColumns,
+                            chooser: Some(GnomeColumnChooserPlan {
+                                title: words("Visible Columns"),
+                                move_up: words("Move Up"),
+                                move_down: words("Move Down"),
+                                because: rule("gnome.collection.column-chooser", KEYBOARD),
+                            }),
+                            column_memory: Some(PlannedColumnMemory {
+                                remembered_as: text!("specimen-list-columns"),
+                                widths: PlannedWidthMemory::EndsWithTheWindow,
+                                reset: words("Reset Columns"),
+                                because: rule("gnome.collection.columns-remembered", KEYBOARD),
+                            }),
                             collection: SPECIMENS,
                             shows: GnomeCollectionExtent::OneFolder,
                             columns: list![
