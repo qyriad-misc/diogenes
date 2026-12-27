@@ -10,15 +10,17 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
-use archiver_definition::ids::{CHOICE_EXTRACT_HERE, CHOICE_SHOW, ENTRIES, GROUP_FOLDERS_FIRST, WHEN_A_FILE_MANAGER_OPENS};
+use archiver_definition::ids::{
+    CHOICE_DIGIT_BY_DIGIT, CHOICE_EXTRACT_HERE, CHOICE_NUMBERS_BY_VALUE, CHOICE_SHOW, COLUMN_NAME, ENTRIES, GROUP_FOLDERS_FIRST, ORDER_OF_NAMES, WHEN_A_FILE_MANAGER_OPENS,
+};
 use diogenes_store::testing::RecordingSettingStorage;
 use diogenes_store::{
-    DocumentId, DocumentLocation, EntryArrangement, Intent, NoSettingStorage, ObservedSetting, OpenDisposition, OpenDispositionPolicy, OperationRefusalReason, RequestOrigin, SettingChange, SettingChanger, SettingDefaults,
-    SettingRefusalReason, SettingTarget, SettingValue, StoreDiagnostic, StoredSetting,
+    CellValue, DocumentId, DocumentLocation, EntryArrangement, Intent, NameOrder, NoSettingStorage, ObservedSetting, OpenDisposition, OpenDispositionPolicy, OperationRefusalReason, RequestOrigin, SettingChange, SettingChanger, SettingDefaults,
+    SettingRefusalReason, SettingTarget, SettingValue, SnapshotRow, StoreDiagnostic, StoredSetting,
 };
 
 use diogenes_ui_model::{ParamConstant, Platform};
-use session::{HeadlessSession, is_listed};
+use session::HeadlessSession;
 
 const PATIENCE: Duration = Duration::from_secs(60);
 
@@ -97,7 +99,7 @@ impl HeadlessSession {
     fn open(&mut self, path: &Path) -> DocumentId {
         self.store.dispatch(Intent::OpenRequested { locations: vec![DocumentLocation::File(path.to_owned())], origin: RequestOrigin::OpenPanel, beside: None });
         let document = self.store.with(|store| store.view().document_at(&DocumentLocation::File(path.to_owned()))).unwrap();
-        assert!(self.run_until(PATIENCE, |store, shown| is_listed(store, shown, document)), "it is never listed");
+        assert!(self.run_until(PATIENCE, |store, _| store.view().has_every_row(document)), "it is never listed");
         document
     }
 
@@ -136,6 +138,32 @@ fn folders_come_first_in_every_archive_that_is_open_and_in_the_next() {
     assert!(session.run_until(PATIENCE, |store, _| !store.view().setting(GROUP_FOLDERS_FIRST)));
     assert!(session.run_until(PATIENCE, is_so(false)));
     assert_eq!(session.names(three), ["a.txt", "b"]);
+}
+
+/// 0047 item 10, from the control to the rows, in every folder. What moves are names with digits.
+#[test]
+fn numbers_in_names_are_read_as_the_person_has_set_it() {
+    let folder = Folder::new("order-of-names");
+    let archive = folder.zip("one.zip", &["img10", "#notes#", "img2", "\u{e9}t\u{e9}", "a/", "a/7", "a/12", "z"]);
+    let storage = RecordingSettingStorage::default();
+    let mut session = with_storage(&storage);
+    let document = session.open(&archive);
+    let order = |session: &HeadlessSession| {
+        let shown = session.shown.lists[&document].clone();
+        let name = |entry| if let CellValue::Text(name) = shown.cell(entry, COLUMN_NAME) { name.to_owned() } else { panic!("{entry:?}") };
+        let in_folder: Vec<_> = (0..shown.child_count(None)).map(|row| shown.child_at(None, SnapshotRow::new(row))).filter(|entry| shown.is_expandable(*entry)).flat_map(|folder| (0..2).map(move |row| (folder, row))).map(|(folder, row)| name(shown.child_at(Some(folder), SnapshotRow::new(row)))).collect();
+        (session.names(document), in_folder)
+    };
+    let by_value = (["#notes#", "a", "\u{e9}t\u{e9}", "img2", "img10", "z"].map(str::to_owned).to_vec(), ["7", "12"].map(str::to_owned).to_vec());
+    let by_digit = (["#notes#", "a", "\u{e9}t\u{e9}", "img10", "img2", "z"].map(str::to_owned).to_vec(), ["12", "7"].map(str::to_owned).to_vec());
+    assert_eq!(order(&session), by_value, "as it is declared");
+
+    for (choice, names, expected) in [(CHOICE_DIGIT_BY_DIGIT, NameOrder::DigitByDigit, &by_digit), (CHOICE_NUMBERS_BY_VALUE, NameOrder::NumbersByValue, &by_value)] {
+        let changes = vec![SettingChange { setting: ORDER_OF_NAMES.id(), to: SettingTarget::Value(SettingValue::Choice(choice)) }];
+        session.store.dispatch(Intent::SettingsChangeRequested { changes, by: SettingChanger::SettingsPage });
+        assert!(session.run_until(PATIENCE, |_, shown| shown.lists[&document].arrangement().names == names), "the rows never came");
+        assert_eq!(order(&session), *expected);
+    }
 }
 
 /// 0048 section 4: what a platform's plan says a setting is, from the first row on, until the person says otherwise.

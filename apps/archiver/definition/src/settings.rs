@@ -17,6 +17,17 @@ pub(crate) const SETTINGS: SettingsDeclaration = SettingsDeclaration {
                 // (`StandardSettingRole::FoldersBeforeFiles`) and differ in it. Whether it may start as each has it
                 // is asked of the owner, and until they answer the setting has no role (0048 section 6).
                 SettingDeclaration { label: PHRASE_GROUP_FOLDERS_FIRST, ..SettingDeclaration::new(GROUP_FOLDERS_FIRST.id()) },
+                // By an example, which says more than "natural" does. No platform has a habit of its own in this: which
+                // of its orders is meant by either is in its plan, where it has one (0048 section 5).
+                SettingDeclaration {
+                    label: PHRASE_ORDER_OF_NAMES,
+                    value: SettingType::Choice(&[
+                        ChoiceDeclaration { label: PHRASE_NUMBERS_BY_VALUE, ..ChoiceDeclaration::new(CHOICE_NUMBERS_BY_VALUE) },
+                        ChoiceDeclaration { label: PHRASE_DIGIT_BY_DIGIT, ..ChoiceDeclaration::new(CHOICE_DIGIT_BY_DIGIT) },
+                    ]),
+                    default: ParamConstant::Choice(CHOICE_NUMBERS_BY_VALUE),
+                    ..SettingDeclaration::new(ORDER_OF_NAMES.id())
+                },
                 // The choices are those that the app can do. Asking, and finding the best place to
                 // extract to, are added by whoever writes them (roadmap package M5.B).
                 SettingDeclaration {

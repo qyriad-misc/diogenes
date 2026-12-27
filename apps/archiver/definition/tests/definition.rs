@@ -1,6 +1,6 @@
 //! What roadmap package M1.A promises about the definition.
 
-use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SHEET_ARCHIVE_FACTS, SHEET_DETAILS};
+use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, CHOICE_NUMBERS_BY_VALUE, CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SHEET_ARCHIVE_FACTS, SHEET_DETAILS};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
 use diogenes_ui_hints::ColumnStanding;
 use diogenes_ui_model::{
@@ -127,11 +127,13 @@ fn its_version_is_the_workspaces() {
 #[test]
 fn the_ids_that_settings_are_stored_under_are_for_keeps() {
     let settings: Vec<_> = ARCHIVER.settings.offered_on(Platform::Kde).collect();
-    assert_eq!(settings.iter().map(|setting| setting.id.0).collect::<Vec<_>>(), ["group-folders-first", "when-a-file-manager-opens"]);
+    assert_eq!(settings.iter().map(|setting| setting.id.0).collect::<Vec<_>>(), ["group-folders-first", "order-of-names", "when-a-file-manager-opens"]);
     assert_eq!((settings[0].value, settings[0].default), (SettingType::Flag, ParamConstant::Flag(false)), "0019 D12: \"no folders-first: Perfect\"");
-    let SettingType::Choice(choices) = settings[1].value else { panic!("{:?}", settings[1]) };
-    assert_eq!(choices.iter().map(|choice| choice.id.0).collect::<Vec<_>>(), ["show", "extract-here"]);
-    assert_eq!(settings[1].default, ParamConstant::Choice(CHOICE_SHOW));
+    for (setting, ids, default) in [(settings[1], ["numbers-by-value", "digit-by-digit"], CHOICE_NUMBERS_BY_VALUE), (settings[2], ["show", "extract-here"], CHOICE_SHOW)] {
+        let SettingType::Choice(choices) = setting.value else { panic!("{setting:?}") };
+        assert_eq!(choices.iter().map(|choice| choice.id.0).collect::<Vec<_>>(), ids);
+        assert_eq!(setting.default, ParamConstant::Choice(default));
+    }
     for platform in Platform::ALL {
         assert_eq!(ARCHIVER.settings.offered_on(*platform).count(), settings.len(), "{platform:?}");
     }

@@ -13,7 +13,7 @@
 use std::path::Path;
 
 use archiver_definition::ArchiverOperation;
-use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, GROUP_FOLDERS_FIRST, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SOME_FILES_CANNOT_BE_EXTRACTED};
+use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, ARCHIVE_CAN_BE_OPENED_ANYWAY, CHOICE_DIGIT_BY_DIGIT, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, GROUP_FOLDERS_FIRST, ORDER_OF_NAMES, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SOME_FILES_CANNOT_BE_EXTRACTED};
 use diogenes_archive_model::{ArchiveEncryptionExtent, ArchiveReadingChoice, ArchiveReported, ArchiveSessionFacts};
 use diogenes_ui_model::CollectionId;
 use diogenes_store::job::{JobConflictPolicy, JobFailureWayPast, JobId, JobWireOsString, JobWirePath};
@@ -118,10 +118,14 @@ impl StoreApplication for ArchiverApplication {
         }
     }
 
-    /// As the person has set it, for every archive alike. Of the order of names nobody can set
-    /// anything yet.
+    /// As the person has set it, for every archive alike.
     fn arrangement(&self, _document: DocumentId, _collection: CollectionId, view: StoreView<'_>) -> CollectionArrangement {
-        CollectionArrangement { folders_first: view.setting(GROUP_FOLDERS_FIRST), names: NameOrder::NumbersByValue }
+        let names = match view.setting(ORDER_OF_NAMES) {
+            CHOICE_DIGIT_BY_DIGIT => NameOrder::DigitByDigit,
+            // The other of the two, and the store lets it be no third.
+            _ => NameOrder::NumbersByValue,
+        };
+        CollectionArrangement { folders_first: view.setting(GROUP_FOLDERS_FIRST), names }
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {

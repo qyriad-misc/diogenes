@@ -142,6 +142,12 @@ pub const PART_IN_DOUBT: PartId = PartId("in-doubt");
 pub const SETTINGS_PAGE_GENERAL: SettingsPageId = SettingsPageId("general");
 /// Folders stand before everything else in a list, whatever it is sorted by.
 pub const GROUP_FOLDERS_FIRST: Setting<bool> = Setting::new(SettingId("group-folders-first"));
+/// How two names compare in a list: one of the two below (0047 item 10; 0048 section 5).
+pub const ORDER_OF_NAMES: Setting<ChoiceId> = Setting::new(SettingId("order-of-names"));
+/// A run of digits counts as the number it writes, so 2 comes before 10.
+pub const CHOICE_NUMBERS_BY_VALUE: ChoiceId = ChoiceId("numbers-by-value");
+/// Digits are characters like any other, so 10 comes before 2.
+pub const CHOICE_DIGIT_BY_DIGIT: ChoiceId = ChoiceId("digit-by-digit");
 /// What to do with an archive that a file manager hands over and that is not open yet: one of the two
 /// below (0013).
 pub const WHEN_A_FILE_MANAGER_OPENS: Setting<ChoiceId> = Setting::new(SettingId("when-a-file-manager-opens"));
@@ -210,6 +216,9 @@ pub const PHRASE_ARCHIVE_UNREADABLE: PhraseKey = PhraseKey("archive-unreadable")
 pub const PHRASE_ARCHIVE_INCOMPLETE: PhraseKey = PhraseKey("archive-incomplete");
 pub const PHRASE_GENERAL: PhraseKey = PhraseKey("general");
 pub const PHRASE_GROUP_FOLDERS_FIRST: PhraseKey = PhraseKey("group-folders-first");
+pub const PHRASE_ORDER_OF_NAMES: PhraseKey = PhraseKey("order-of-names");
+pub const PHRASE_NUMBERS_BY_VALUE: PhraseKey = PhraseKey("numbers-by-value");
+pub const PHRASE_DIGIT_BY_DIGIT: PhraseKey = PhraseKey("digit-by-digit");
 pub const PHRASE_WHEN_A_FILE_MANAGER_OPENS: PhraseKey = PhraseKey("when-a-file-manager-opens");
 pub const PHRASE_SHOW_ITS_FILES: PhraseKey = PhraseKey("show-its-files");
 pub const PHRASE_EXTRACT_IT_HERE: PhraseKey = PhraseKey("extract-it-here");
