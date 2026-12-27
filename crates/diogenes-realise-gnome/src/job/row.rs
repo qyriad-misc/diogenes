@@ -14,10 +14,13 @@ use super::report::GnomeJobReports;
 use super::words::standing_of;
 use super::{GnomeJobWords, ShownJob};
 
-/// The space between and around rows. The plan says that there is a row and not what
+/// The space around rows and within them. The plan says that there is a row and not what
 /// room it has; these are the steps GNOME's own spacing goes in.
 const ROW_SPACING: i32 = 12;
 const LINE_SPACING: i32 = 6;
+/// Between one row and the next. More than the empty line within the words of a failure, or the next row's name would be read as one more
+/// paragraph of them.
+const BETWEEN_ROWS: i32 = 24;
 /// Where the words wrap, in characters. With the round button beside them they fit on a screen of 360 pixels: a popover that has to be made
 /// narrower than it wants to be does not become taller for it, and cuts off the last lines (GTK 4.24.1). At 34 it lost most of "Open Folder"
 /// below a long path.
@@ -41,7 +44,7 @@ impl GnomeJobList {
     pub(super) fn new(words: GnomeJobWords, store: &StoreHandle, reports: &GnomeJobReports) -> Self {
         let rows_box = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
-            .spacing(ROW_SPACING)
+            .spacing(BETWEEN_ROWS)
             .margin_top(ROW_SPACING)
             .margin_bottom(ROW_SPACING)
             .margin_start(ROW_SPACING)
@@ -328,6 +331,17 @@ mod tests {
         assert_eq!(of(0, JobTotal::Known(0)), None);
         assert_eq!(of(1, JobTotal::AtLeast(4)), None);
         assert_eq!(of(1, JobTotal::Unknown), None);
+    }
+
+    #[gtk::test]
+    fn two_rows_are_further_from_each_other_than_two_paragraphs_of_one() {
+        let height = |text: &str| {
+            let line = row_label();
+            line.set_label(text);
+            line.measure(gtk::Orientation::Vertical, -1).1
+        };
+        let empty_line = height("It failed.\n\nTry again.") - height("It failed.\nTry again.");
+        assert!(empty_line > 0 && BETWEEN_ROWS > empty_line, "{BETWEEN_ROWS} pixels between rows, and {empty_line} between paragraphs");
     }
 
     /// On a screen of 360 pixels: what the popover, the space around the rows and the round button leave of it, as seen in the app (GTK 4.24.1).
