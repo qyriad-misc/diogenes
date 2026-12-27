@@ -3,8 +3,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use diogenes_kde_toolkit::{KdeActionCategoryMethods, KdeActionCollectionMethods, KdeActionMenuMethods, KdeActionMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtParented, KdeSidePanelMethods, KdeStandardKeys, KdeUiThread, one_of_them_checked, qt};
-use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeCustomAction, KdeMenuItem, KdeStandardAction, KdeStandardShortcut, KdeWithoutASelectionPlan};
+use diogenes_kde_toolkit::{KdeActionCategoryMethods, KdeActionCollectionMethods, KdeActionMenuMethods, KdeActionMethods, KdeMenuButtonOpens, KdeMenuMethods, KdeQtObjectGone, KdeQtParented, KdeSidePanelMethods, KdeStandardKeys, KdeUiThread, one_of_them_checked, qt};
+use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeCustomAction, KdeMenuButton, KdeMenuItem, KdeStandardAction, KdeStandardShortcut, KdeWithoutASelectionPlan};
 use diogenes_store::{ChangeSet, DocumentId, StoreView};
 use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
 
@@ -208,8 +208,12 @@ pub(crate) fn make_catalog_actions(
                 }
                 (Some(action), None)
             }
-            KdeCatalogActionMaker::ActionMenu { label, icon, items } => {
-                let menu = collection.add_action_menu(ui, &planned.name.0)?;
+            KdeCatalogActionMaker::ActionMenu { label, icon, items, button } => {
+                let opens = match button {
+                    KdeMenuButton::OpensOnAClick => KdeMenuButtonOpens::OnAClick,
+                    KdeMenuButton::OpensIfHeld => KdeMenuButtonOpens::IfHeld,
+                };
+                let menu = collection.add_action_menu(ui, &planned.name.0, opens)?;
                 let action: KdeQtParented<qt::QAction> = menu.upcast();
                 action.set_text(ui, &shell.wording.with_mnemonic(label))?;
                 if let Some(icon) = icon {

@@ -53,7 +53,7 @@ fn action_menu(words: KdeActionMenuWords, groups: [Vec<KdeCatalogActionPlan>; 2]
     let items = groups.iter().filter(|group| !group.is_empty()).map(|group| of_group(group)).collect::<Vec<_>>().join(&KdeMenuItem::Separator);
     let menu = KdeCatalogActionPlan {
         name: named(words.name),
-        made_by: KdeCatalogActionMaker::ActionMenu { label: wording::words(words.text), icon: Some(KdeIconName(words.icon.into())), items: items.into() },
+        made_by: KdeCatalogActionMaker::ActionMenu { label: wording::words(words.text), icon: Some(KdeIconName(words.icon.into())), items: items.into(), button: words.button },
         effect: KdeActionEffect::FrameworkHandles,
         category: None,
         because,

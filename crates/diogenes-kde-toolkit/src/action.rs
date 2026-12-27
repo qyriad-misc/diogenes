@@ -54,13 +54,15 @@ pub trait KdeActionCollectionMethods: KdeQtHandle<Class = sys::KActionCollection
     /// `addAction(name, new KActionMenu(…))`: a new action without a text, whose menu is empty.
     ///
     /// It stands in a menu by its name, as any action does, and is a menu there. KDE's command bar titles what is in it by
-    /// its text, and KDE's dialog for shortcuts leaves it out.
-    fn add_action_menu(&self, ui: KdeUiThread, name: &str) -> Result<KdeQtParented<sys::KActionMenu>, KdeQtObjectGone> {
+    /// its text, and KDE's dialog for shortcuts leaves it out. On a toolbar it is a button, and `opens` says how: `setPopupMode`. That is asked
+    /// when a toolbar makes the button, so it cannot be changed later.
+    fn add_action_menu(&self, ui: KdeUiThread, name: &str, opens: KdeMenuButtonOpens) -> Result<KdeQtParented<sys::KActionMenu>, KdeQtObjectGone> {
         let collection = self.raw(ui)?.as_ptr();
         // SAFETY: alive, on its thread, and starts with its QObject (upcasts.rs), which is the new action's parent; the name is
         // copied.
         unsafe {
             let action = KdeQtParented::<sys::KActionMenu>::from_raw(ui, sys::KActionMenu_New(collection.cast()));
+            sys::KActionMenu_SetPopupMode(action.as_ptr_now(ui)?, opens.popup_mode());
             // addAction(const QString& name, QAction* action)
             sys::KActionCollection_AddAction(collection, lent(name), action.as_ptr_now(ui)?.cast());
             Ok(action)
@@ -121,8 +123,35 @@ pub trait KdeActionCollectionMethods: KdeQtHandle<Class = sys::KActionCollection
 
 impl<H: KdeQtHandle<Class = sys::KActionCollection>> KdeActionCollectionMethods for H {}
 
+/// `QToolButton::ToolButtonPopupMode`, for a button that has a menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeMenuButtonOpens {
+    /// `InstantPopup`
+    OnAClick,
+    /// `DelayedPopup`: a click triggers the action, and holding the button opens the menu.
+    IfHeld,
+}
+
+impl KdeMenuButtonOpens {
+    fn popup_mode(self) -> c_int {
+        let mode = match self {
+            Self::OnAClick => sys::QTOOLBUTTON_TOOLBUTTONPOPUPMODE_INSTANTPOPUP,
+            Self::IfHeld => sys::QTOOLBUTTON_TOOLBUTTONPOPUPMODE_DELAYEDPOPUP,
+        };
+        c_int::try_from(mode).expect("ToolButtonPopupMode's values are small")
+    }
+}
+
 /// `KActionMenu`'s methods.
 pub trait KdeActionMenuMethods: KdeQtHandle<Class = sys::KActionMenu> {
+    /// `popupMode() == InstantPopup`
+    ///
+    /// For tests: a toolbar that somebody has edited is what shows it.
+    fn opens_on_a_click(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        Ok(unsafe { sys::KActionMenu_PopupMode(self.raw(ui)?.as_ptr()) } == sys::QTOOLBUTTON_TOOLBUTTONPOPUPMODE_INSTANTPOPUP as c_int)
+    }
+
     /// `addAction(action)`: as the last of its menu. It stays whose it was.
     fn add_to_menu(&self, ui: KdeUiThread, action: &KdeQtParented<sys::QAction>) -> Result<(), KdeQtObjectGone> {
         // SAFETY: both alive, on their thread.

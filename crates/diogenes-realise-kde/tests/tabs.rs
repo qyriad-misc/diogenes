@@ -22,12 +22,12 @@ mod linux {
     use std::rc::Rc;
 
     use diogenes_kde_toolkit::{
-        KdeActionMethods, KdeMessageDialogAnswer, KdeMessageDialogMethods, KdeRowId, KdeSelectedRows, KdeTabWidgetMethods, KdeTreeViewColumnMethods, KdeTreeViewMethods,
-        KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods,
+        KdeActionMenuMethods, KdeActionMethods, KdeMessageDialogAnswer, KdeMessageDialogMethods, KdeRowId, KdeSelectedRows, KdeTabWidgetMethods, KdeTreeViewColumnMethods, KdeTreeViewMethods,
+        KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, qt,
     };
     use diogenes_plan::kde::{
         KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction,
-        KdeCloseSeveralPlan, KdeCollectionExtent, KdeCustomAction, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeHousing, KdeKeySequence, KdeMenuItem,
+        KdeCloseSeveralPlan, KdeCollectionExtent, KdeCustomAction, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeHousing, KdeKeySequence, KdeMenuButton, KdeMenuItem,
         KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction, KdeStandardShortcut, KdeTabsPlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWithoutASelectionPlan,
     };
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, KeptColumn, PlanLabel, PlanMessage, PlanMessageText};
@@ -378,6 +378,8 @@ mod linux {
         let sort = |document| store.with(|store| store.view().sort_requested(document, COLLECTION).map(|sort| (sort.column, sort.direction)));
         assert_eq!(checked(), [true, false, true, false, true, false]);
         assert_eq!(of("descending").text(ui).unwrap(), "Z-A");
+        // As a button on a toolbar, where only somebody who wants it there has it, it does nothing but open.
+        assert!(of("sort").downcast::<qt::KActionMenu>(ui).unwrap().expect("it is a menu").opens_on_a_click(ui).unwrap());
 
         // The direction stays, and has other words.
         choose(ui, &window.widget, "descending");
@@ -513,7 +515,7 @@ mod linux {
             supplied("activate_prev_tab", ours("Previous", Some(KdeStandardShortcut::TabPrev)), KdeActionEffect::ShowPreviousTab),
             supplied(
                 "sort",
-                KdeCatalogActionMaker::ActionMenu { label: PlanLabel::platform("Sort By"), icon: None, items: vec![item("sort_by_name"), item("sort_by_size"), KdeMenuItem::Separator, item("descending")].into() },
+                KdeCatalogActionMaker::ActionMenu { label: PlanLabel::platform("Sort By"), icon: None, items: vec![item("sort_by_name"), item("sort_by_size"), KdeMenuItem::Separator, item("descending")].into(), button: KdeMenuButton::OpensOnAClick },
                 KdeActionEffect::FrameworkHandles,
             ),
             KdeCatalogActionPlan { category: Some(PlanLabel::platform("Sorting")), ..supplied("sort_by_name", ours("Name", None), KdeActionEffect::SortBy(COLLECTION, COLUMN_NAME)) },

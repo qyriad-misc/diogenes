@@ -192,6 +192,7 @@
                     label: words("Sort By"),
                     icon: Some(KdeIconName(text!("view-sort"))),
                     items: list![KdeMenuItem::Action(KdeActionName(text!("sort_by_name"))), KdeMenuItem::Separator, KdeMenuItem::Action(KdeActionName(text!("ascending")))],
+                    button: KdeMenuButton::OpensOnAClick,
                 },
                 effect: KdeActionEffect::FrameworkHandles,
                 category: None,

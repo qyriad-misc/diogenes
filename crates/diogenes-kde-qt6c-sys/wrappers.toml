@@ -370,7 +370,8 @@ because = "the picture a QLabel is given, made from an icon"
 unit    = "libqtoolbutton"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "an action as a button on a page"
+because = "an action as a button on a page; and how one with a menu opens it"
+enums   = ["QToolButton__ToolButtonPopupMode"]
 
 [[wrapper]]
 unit    = "libqsize"

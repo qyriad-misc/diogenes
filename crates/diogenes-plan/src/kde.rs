@@ -406,7 +406,20 @@ pub enum KdeCatalogActionMaker {
         icon: Option<KdeIconName>,
         /// What is in its menu: actions of the catalog, and lines.
         items: Cow<'static, [KdeMenuItem]>,
+        /// What opens it from a toolbar, where only somebody who has put it there has it.
+        button: KdeMenuButton,
     },
+}
+
+/// `QToolButton::ToolButtonPopupMode`: what a button with a menu does on a toolbar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeMenuButton {
+    /// `InstantPopup`: a click opens the menu, and the button does nothing else.
+    OpensOnAClick,
+    /// `DelayedPopup`, as `KActionMenu` has it unless it is told otherwise: a click does what the button itself does, and the menu
+    /// opens if it is held.
+    OpensIfHeld,
 }
 
 /// What a `QAction` has that the realiser makes and nobody declared.

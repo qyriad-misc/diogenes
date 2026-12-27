@@ -395,6 +395,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                             ),
                         ],
                     ),
+                    button: diogenes_plan::kde::KdeMenuButton::OpensOnAClick,
                 },
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 category: None,

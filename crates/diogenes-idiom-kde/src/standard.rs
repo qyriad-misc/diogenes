@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
-    KdePageDialogFace, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
+    KdePageDialogFace, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
@@ -284,22 +284,22 @@ impl KdeIdiomRules {
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         sorting: KdeSortingRule {
             offer: PlannedSortOffer::EverySortable,
-            menu: KdeActionMenuWords { name: "sort", text: "Sort By", icon: "view-sort", category: "Sorting" },
+            menu: KdeActionMenuWords { name: "sort", text: "Sort By", icon: "view-sort", category: "Sorting", button: KdeMenuButton::OpensOnAClick },
             ascending: "Ascending",
             descending: "Descending",
             rule: KdeRule::new(
                 "kde.collection.sort-by-command",
-                "What a click on the header does, the View menu does too, for every column, whether it is there or not.",
+                "What a click on the header does, the View menu does too, for every column, whether it is there or not; on a toolbar a click opens the same menu.",
                 "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: \
                  https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
             ),
         },
         sort_words: Cow::Borrowed(SORT_WORDS),
         column_choice: KdeColumnChoiceRule {
-            menu: KdeActionMenuWords { name: "additional_info", text: "Show Additional Information", icon: "documentinfo", category: "Show Field" },
+            menu: KdeActionMenuWords { name: "additional_info", text: "Show Additional Information", icon: "documentinfo", category: "Show Field", button: KdeMenuButton::OpensOnAClick },
             rule: KdeRule::new(
                 "kde.collection.columns-by-command",
-                "Columns are shown and put away in the View menu too, each with a check mark.",
+                "Columns are shown and put away in the View menu too, each with a check mark; on a toolbar a click opens the same menu.",
                 "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: \
                  https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L337",
             ),
