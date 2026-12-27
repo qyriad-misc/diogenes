@@ -999,6 +999,12 @@ What the archiver's definition made of D5 to D7. Each fills a gap; none changes 
 
 50. **D9** has `StandardSettingRole`, with one member, and **D6** `SettingDeclaration::role`. **D10.5** has `SettingRoleTaken` (a role is on one setting at most, wherever each is offered) and `SettingRoleDoesNotFit` (`FoldersBeforeFiles` is on a `Flag`). `group-folders-first` has no role until the owner has answered 0048 section 6.
 
+<<<<<<< Updated upstream
 ### 2026-12-27: by 0044, as built by M4.J
 
 51. **D2, `OperationTarget`** gains `DocumentOrFiles`: a document of that kind, open or not. **D10.5** gains `AnswersForEachOfFiles` and `DestroysInFiles`.
+=======
+### 2026-12-27: by 0048, as built by M3.D
+
+51. **D10.4** gains C17: the plan says of every setting that is offered on its platform, and of no other, what it is until somebody sets it, once, and a person could set it to that.
+>>>>>>> Stashed changes

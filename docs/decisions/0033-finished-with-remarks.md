@@ -329,3 +329,12 @@ Each fills a gap; none changes what was ruled. What it costs: `docs/research/sto
 16. **Amendment 14 is built.** Two things that it leaves open. A name that lost something and *also* did not get the name the rules made of it (it had to make way, or somebody chose "Keep Both") is told, as before and as `RenamedByRule`: it reads otherwise than in the list. And two folders that become one that way are not told, since the list shows them as one too.
     0047 speaks of a test that held the old rule. There was none; there is one now for the new.
 17. **Amendment 15 is built,** in the helper that every test of an extraction in the engine goes through, and in the fuzz target `extract`, which ran 65,657 jobs on damaged zips with it. The comparison of the two numbers that are one is gone from there; `ledger.rs` has it for the ledger.
+
+### 2026-12-27: sections 4 and 5 on GNOME, in the plan (M3.D)
+
+Items 18 to 21 fill gaps. No surface shows any of it before M3.G.
+
+18. **Section 4, a full stop.** The guidelines leave it out after one sentence, and these can stand one after the other. So the plan says that each has its full stop where there are several.
+19. **Section 5, what a toast says of a plain success** is a text of its own, "Extracting “letters.zip” has finished". The plan's `completed` sentence, which the row above names, is written as a heading for the notification, and "Toast titles should use the informal heading style", a sentence.
+20. **Section 5, the report's title** is "Details", as its button, with the archive's name under it, since it may be over another window than that archive's. "One more is not named here." is there too. Ctrl+C copies a row: a `GtkListView` offers nothing by itself.
+21. **Section 6, a leftover's row** has a name, "Unfinished Files Left Behind"; the record has only what follows.

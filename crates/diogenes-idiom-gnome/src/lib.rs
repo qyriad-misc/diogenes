@@ -43,7 +43,7 @@ mod undeclared;
 mod wording;
 
 pub use artifacts::{
-    GNOME_PLAN_DIGEST_KEY, emit_gnome_dbus_service, emit_gnome_desktop_entry, emit_gnome_gsettings_schema, emit_gnome_introspection_xml, emit_gnome_metainfo,
+    emit_gnome_dbus_service, emit_gnome_desktop_entry, emit_gnome_gsettings_schema, emit_gnome_introspection_xml, emit_gnome_metainfo,
     gnome_gsettings_schema_file,
 };
 pub use conformance::{GnomeConformanceFailure, gnome_conformance};

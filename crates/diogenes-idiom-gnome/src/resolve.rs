@@ -2,6 +2,7 @@
 //! code is only how the rows are looked up and in what order things are put.
 
 mod asking;
+mod settings;
 mod window;
 
 use std::borrow::Cow;
@@ -81,6 +82,8 @@ impl<'a> GnomeResolver<'a> {
             quit_with_jobs: self.rules.quit_with_jobs.as_ref().map(|asks| asks.node.clone()),
             refusals: self.rules.refusals.node.clone(),
             setting_defaults: self.setting_defaults().into(),
+            settings: self.settings(),
+            row_in_doubt: self.rules.row_in_doubt.node.clone(),
             name_order: GnomeNameOrderPlan { order: self.rules.name_order.order, because: self.rules.name_order.rule.because() },
             automation: self.automation(),
             actions: actions.into(),
@@ -470,6 +473,9 @@ impl<'a> GnomeResolver<'a> {
             waiting: wording::words(rules.words.waiting),
             ended: rules.ended.clone(),
             row: rules.row.node.clone(),
+            toast: rules.toast.node.clone(),
+            report: rules.report.node.clone(),
+            leftover: rules.leftover.node.clone(),
             notification: rules.notification.node.clone(),
             window: rules.window.node.clone(),
             inhibit: rules.inhibit.node.clone(),

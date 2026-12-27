@@ -40,7 +40,7 @@ Library crates are `crates/diogenes-*`; this app's crates are
 |---|---|---|
 | `diogenes-ui-hints` | ui-pure | The enums idiom rules read and realisers may not name (0001 D4.4; 0002 D9) |
 | `diogenes-ui-model` | ui-pure | The vocabulary: `AppDefinition`, declarations, wire ids, `Platform`, `closed_keys!` (0001 D1–D2; 0002 D1–D8) |
-| `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanDigest`; `place_document`, the one rule that runs (0001 D3.2, D7; 0018 item 5; 0021 item 4) |
+| `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanDigest`, `SettingDefaultPlan`; `place_document`, the one rule that runs (0001 D3.2, D7; 0018 item 5; 0021 item 4; 0048) |
 | `diogenes-idiom-{macos,windows,kde,gnome}` | ui-pure | Rule tables, `resolve_<p>`, override types, artifact emitters (0001 D3, D5, D6) |
 | `diogenes-store` | store | The UI-thread store, `update`, `StoreApplication`, intents, messages, effects, snapshots, selection, settings; `store::job`, the job names realisers use (0003; 0011; 0012 E4; 0045) |
 | `diogenes-realise-{macos,windows,kde,gnome}` | ui-toolkit | Executes a plan against the toolkit; holds the waker, change sink and collection adapter (0001 D4; 0003 D9) |
@@ -359,7 +359,7 @@ Ruled by 0045. What is shared is built; each platform's storage and page is not.
   exceptions, made by the platforms, to "never swallow an error".
 - **How rows are arranged** is a setting of all documents: after a change the store asks the application's pure `arrangement()` for each, and derives anew where the answer differs. By which column a list is sorted is one document's, and no setting.
 - **Quit does not wait for a write.** The realiser does, after its loop has ended (`StoreHandle::finish_settings`).
-- **What holds until somebody sets it** may be the platform's own (0048). The store is told, with `SettingDefaults`, for which every composition is asked; until the plans carry them the programs pass what the definition declares.
+- **What holds until somebody sets it** may be the platform's own (0048). Each plan says it of every setting that its platform has, by its rules (C17), and the store is told with `SettingDefaults`, for which every composition is asked. GNOME's program makes them of its plan, and so does its schema; until M3.E KDE's passes what the definition declares, which is what its plan says too.
 - **An order of names is a pair** (`NameCollations`): one with numbers by value and one digit by digit, which differ in digits and in nothing else.
 
 The archiver has three: `group-folders-first`, `order-of-names` and `when-a-file-manager-opens`. Until roadmap packages M3.G and M3.H neither desktop can remember them, so all are at their defaults and cannot be changed (`NoSettingStorage`), which each app says once in its log.
@@ -423,7 +423,10 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
   the drop, a copy only on paste, into a private cache directory from which the
   destination copies; so large transfers are written twice (0010 D5).
 - **Settings** will be in `GSettings`, on a thread of its own; a missing schema is reported, not fatal
-  (0010 D6; 0045 section 4; roadmap M3.G).
+  (0010 D6; 0045 section 4; roadmap M3.G). The schema is emitted from the plan, checked in, and staged with what
+  `glib-compile-schemas` makes of it.
+- **Columns** are as wide as the widest text that their format writes, measured in the person's font, and none goes because the
+  window is narrow: the name keeps sixteen characters, and then the list scrolls sideways (0043).
 - **Floor and sandbox.** The GNOME 51 runtime. The Flatpak has
   `--filesystem=host`, and the app must be correct without it: the realiser
   reports each document's `DocumentReach` (0010 D7).
@@ -435,12 +438,12 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | Decision | What it will change | Package |
 |---|---|---|
 | 0037 items 4.5, 4.7 | a window shows how far own headers were compared, and marks the rows in doubt. Both are known | M3.G, M3.H |
-| 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, and its plan carries the default of every setting; on GNOME names may stand as in Files. Both wait for the owner's word. The definition can name the habit, and the store takes defaults and pairs of orders | M3.D–F, M3.G |
-| 0002 D5, on GNOME and KDE | the filter, the pane of details, Properties, the settings and the notice are declared, and held back there until a realiser shows them; GNOME's list has no folders before it has a way out of one | M3.G, M3.H |
-| 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button | M3.D–H |
+| 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, which GNOME's do; on GNOME names may stand as in Files. Both wait for the owner's word. Every plan carries the default of every setting, and GNOME's whose order names have, which its realiser does not follow yet | M3.E, M3.F, M3.G |
+| 0002 D5, on GNOME and KDE | the filter, the pane of details, Properties, the settings and the notice are declared, and held back there until a realiser shows them, though GNOME's rules plan all of them; GNOME's list has no folders before it has a way out of one | M3.G, M3.H |
+| 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. On GNOME it is planned | M3.E–H |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
-| 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on each platform | M3.D–F, M3.G, M3.H, M8 |
+| 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on each platform. GNOME's page is planned, and its schema is there | M3.E–H, M8 |
 | 0039 | the window for a question on macOS | M8.Mac-g, M8.Mac-d |
 
 ## The life of a definition change
@@ -456,7 +459,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 3. Otherwise the build fails in `archiver-plans`' build script, naming the
    stale plan and the command to run (0001 D3.5).
 4. `cargo xtask plan --write` resolves all four platforms on this host, runs
-   the conformance properties C1–C16 on each plan, and rewrites
+   the conformance properties C1–C17 on each plan, and rewrites
    `plans/<platform>/plan.rs` and that platform's artifacts (0001 D3.3–D3.6;
    0002 D10.4). A failed property, an override that did not apply or changed
    nothing, or a purity violation fails here (0001 D5.2).

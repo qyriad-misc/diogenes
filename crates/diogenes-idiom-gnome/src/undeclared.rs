@@ -2,7 +2,7 @@
 
 use diogenes_plan::gnome::{
     GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeFileFilter, GnomeGatheringStep, GnomeJobPresentationPlan, GnomeJobQuestionsPlan,
-    GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeWindowTitle,
+    GnomeJobEndingWords, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeSettingControl, GnomeSettingsPlan, GnomeWindowTitle,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -22,7 +22,7 @@ pub(crate) fn wording_in(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Id
     missing
 }
 
-fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
+pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     let mut labels: Vec<&PlanLabel> = Vec::new();
     let mut messages: Vec<&PlanMessage> = Vec::new();
 
@@ -39,7 +39,11 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
         for part in window.parts.iter() {
             match &part.realised_as {
                 GnomePartRealisation::ColumnView(view) => labels.extend(view.columns.iter().map(|column| &column.title)),
-                GnomePartRealisation::SearchBar { placeholder } => labels.push(placeholder),
+                GnomePartRealisation::SearchBar { placeholder, ignoring_case: _, nothing_found } => {
+                    labels.extend([placeholder, &nothing_found.title]);
+                    messages.push(&nothing_found.description);
+                }
+                GnomePartRealisation::UtilityPane { several_selected, .. } => labels.push(several_selected),
                 GnomePartRealisation::StatusPage(page) => {
                     labels.push(&page.title);
                     messages.extend(&page.description);
@@ -48,7 +52,6 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
                 GnomePartRealisation::InDoubt(banner) => messages.extend([&banner.described_in_more_than_one_way, &banner.opened_though_damaged]),
                 GnomePartRealisation::Banner(banner) => messages.push(&banner.message),
                 GnomePartRealisation::PathBar
-                | GnomePartRealisation::UtilityPane { .. }
                 | GnomePartRealisation::PropertyRows
                 | GnomePartRealisation::HandWritten
                 | GnomePartRealisation::NotRealisedHere => {}
@@ -92,20 +95,57 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     let GnomeKeepBothPlan { expander, name, placeholder, response } = &name_taken.keep_both;
     labels.extend([expander, name, placeholder, response, &password.entry, &entry_failed.for_all]);
     messages.push(&password.body_after_a_wrong_one);
+    messages.push(&go_ahead.body_of_one);
     for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
         labels.push(&words.heading);
         messages.push(&words.body);
+        messages.extend(&words.body_of_one);
     }
 
-    let GnomeJobPresentationPlan { one, several, waiting, ended, row, notification, window, inhibit: _, because: _ } = &plan.job_presentation;
+    let GnomeJobPresentationPlan { one, several, waiting, ended, row, toast, report, leftover, notification, window, inhibit: _, because: _ } = &plan.job_presentation;
     labels.extend([one, several, waiting, &window.title]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer, &row.details, &row.close]);
+    labels.extend([&toast.completed, &toast.open_folder, &report.title, &report.subtitle, &leftover.heading, &leftover.open_folder]);
+    messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.given_up]);
     labels.extend([&notification.waiting_line, &notification.button, &ended.completed, &ended.cancelled, &ended.failed]);
-    messages.extend([&ended.left_out_one, &ended.left_out_many]);
+    messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]));
 
-    let GnomeRefusalsPlan { one, same_operation, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
-    labels.extend([one, same_operation, other, line, close]);
-    messages.extend([more, mistake]);
+    let GnomeRefusalsPlan { one, same_operation, settings_not_saved, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
+    labels.extend([one, same_operation, settings_not_saved, other, line, close]);
+    messages.extend([more, mistake, &plan.row_in_doubt.description]);
+
+    if let Some(GnomeSettingsPlan { taken: _, searchable: _, pages, locked, no_storage, because: _ }) = &plan.settings {
+        messages.extend([locked, no_storage]);
+        labels.extend(pages.iter().map(|page| &page.title));
+        for group in pages.iter().flat_map(|page| page.groups.iter()) {
+            labels.extend(&group.title);
+            for row in group.rows.iter() {
+                labels.push(&row.title);
+                messages.extend(&row.subtitle);
+                match &row.control {
+                    GnomeSettingControl::ComboRow { choices } => labels.extend(choices.iter().map(|choice| &choice.label)),
+                    GnomeSettingControl::FolderRow { choose, none } => labels.extend([choose, none]),
+                    GnomeSettingControl::SwitchRow | GnomeSettingControl::SpinRow | GnomeSettingControl::EntryRow => {}
+                }
+            }
+        }
+    }
 
     (labels, messages)
+}
+
+/// What is said of each class of what a job did not do as asked, for one and for several. Without `..`, so that a class that is
+/// added is among them.
+pub(crate) fn sentences_of(ended: &GnomeJobEndingWords) -> [(&'static str, &PlanMessage, &PlanMessage); 4] {
+    let GnomeJobEndingWords {
+        completed: _, cancelled: _, failed: _,
+        left_out_one, left_out_many, left_incomplete_one, left_incomplete_many,
+        called_otherwise_one, called_otherwise_many, kept_as_chosen_one, kept_as_chosen_many,
+    } = ended;
+    [
+        ("were left out", left_out_one, left_out_many),
+        ("were left incomplete", left_incomplete_one, left_incomplete_many),
+        ("have another name", called_otherwise_one, called_otherwise_many),
+        ("were kept as chosen", kept_as_chosen_one, kept_as_chosen_many),
+    ]
 }

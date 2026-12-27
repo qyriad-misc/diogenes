@@ -94,3 +94,19 @@ fn every_platform_has_a_place_for_all_of_it() {
     // Properties is a window of its own on each.
     assert!(gnome.plan.windows.iter().any(|window| window.scene == SCENE_PROPERTIES) && kde.plan.windows.iter().any(|window| window.scene == SCENE_PROPERTIES));
 }
+
+/// What GNOME's plan says of the settings, which are held back there until a realiser shows them: each that is on a page has a row
+/// (0047 item 10), and what they are until somebody sets them is in the plan whether or not they have a page.
+#[test]
+fn gnome_has_a_row_for_every_setting() {
+    use archiver_definition::ids::{GROUP_FOLDERS_FIRST, ORDER_OF_NAMES, WHEN_A_FILE_MANAGER_OPENS};
+
+    let plan = resolve_gnome(whole(), &GnomeIdiomRules::STANDARD, GNOME_OVERRIDES).plan;
+    let settings = plan.settings.expect("an action presents them");
+    println!("\n{settings:#?}");
+    let rows: Vec<_> = settings.pages.iter().flat_map(|page| page.groups.iter()).flat_map(|group| group.rows.iter()).map(|row| row.setting).collect();
+    assert_eq!(rows, [GROUP_FOLDERS_FIRST.id(), ORDER_OF_NAMES.id(), WHEN_A_FILE_MANAGER_OPENS.id()]);
+
+    let shipped = resolve_gnome(&ARCHIVER, &GnomeIdiomRules::STANDARD, GNOME_OVERRIDES).plan;
+    assert_eq!(shipped.setting_defaults, plan.setting_defaults);
+}

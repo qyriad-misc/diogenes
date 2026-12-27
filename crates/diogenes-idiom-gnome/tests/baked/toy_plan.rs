@@ -967,6 +967,33 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                     ellipsis: false,
                                     access_key: None,
                                 },
+                                ignoring_case: true,
+                                nothing_found: diogenes_plan::gnome::GnomeNothingFoundPlan {
+                                    icon: diogenes_plan::gnome::GnomeIconName(
+                                        alloc::borrow::Cow::Borrowed("edit-find-symbolic"),
+                                    ),
+                                    title: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("No Results Found"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    description: diogenes_plan::PlanMessage {
+                                        text: diogenes_plan::PlanMessageText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed(
+                                                "Try a different search.",
+                                            ),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.filter.page-if-nothing-found",
+                                        ),
+                                        cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
+                                    },
+                                },
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("gnome.part.filter"),
@@ -976,6 +1003,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         diogenes_plan::gnome::GnomePartPlan {
                             part: diogenes_ui_model::PartId("details"),
                             realised_as: diogenes_plan::gnome::GnomePartRealisation::UtilityPane {
+                                shown_at_first: false,
+                                several_selected: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("{count} Items Selected"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
                                 beside_content_when: diogenes_plan::gnome::GnomePlanCondition::WindowAtLeast {
                                     sp: 700u32,
                                 },
@@ -1727,6 +1762,54 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 },
                 shows_final_full_stop: true,
             },
+            left_incomplete_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "One unfinished file could not be removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            left_incomplete_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} unfinished files could not be removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            called_otherwise_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "One specimen has another name here.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            called_otherwise_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} specimens have another name here.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            kept_as_chosen_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "One specimen was kept, as you chose.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            kept_as_chosen_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} specimens were kept, as you chose.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             cancelled: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
@@ -1835,9 +1918,126 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 ellipsis: true,
                 access_key: None,
             },
+            details: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Details"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            close_icon: diogenes_plan::gnome::GnomeIconName(
+                alloc::borrow::Cow::Borrowed("window-close-symbolic"),
+            ),
+            close: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("gnome.job.row"),
                 cites: "docs/research/gnome.md §1.3",
+            },
+        },
+        toast: diogenes_plan::gnome::GnomeJobToastPlan {
+            completed: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” has finished",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            open_folder: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Open Folder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.toast-when-it-ends"),
+                cites: "https://developer.gnome.org/hig/patterns/feedback/toasts.html",
+            },
+        },
+        report: diogenes_plan::gnome::GnomeJobReportPlan {
+            title: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Details"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            subtitle: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{archive}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 480u32,
+            height: 480u32,
+            now_called: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("It is now “{name}”."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("One more is not named here."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} more are not named here.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.report-in-a-dialog"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        leftover: diogenes_plan::gnome::GnomeLeftoverRowPlan {
+            heading: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Unfinished Files Left Behind"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            will_try_again: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "The app will try again when it next starts.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            given_up: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Remove what is in these folders yourself.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            open_folder: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Open Folder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.leftovers-among-the-jobs"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 6",
             },
         },
         notification: diogenes_plan::gnome::GnomeJobNotificationPlan {
@@ -2228,6 +2428,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ],
                 ),
             },
+            body_of_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Extracting one item from “{archive}” makes {folders} folders that it does not list.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             left: diogenes_plan::gnome::GnomeJobQuestionLeft::PressesItsButton,
             so_far: diogenes_plan::gnome::GnomeGoAheadWords {
                 heading: diogenes_plan::PlanLabel {
@@ -2247,6 +2455,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     },
                     shows_final_full_stop: true,
                 },
+                body_of_one: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             lacks_bytes: diogenes_plan::gnome::GnomeGoAheadWords {
                 heading: diogenes_plan::PlanLabel {
@@ -2266,6 +2482,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     },
                     shows_final_full_stop: true,
                 },
+                body_of_one: None,
             },
             lacks_files: diogenes_plan::gnome::GnomeGoAheadWords {
                 heading: diogenes_plan::PlanLabel {
@@ -2285,6 +2502,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     },
                     shows_final_full_stop: true,
                 },
+                body_of_one: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("gnome.job.asks-before-too-much"),
@@ -2306,6 +2531,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
         same_operation: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
                 text: alloc::borrow::Cow::Borrowed("{activity} Has Failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        settings_not_saved: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Settings Not Saved"),
             },
             ellipsis: false,
             access_key: None,
@@ -2417,6 +2649,230 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
         ],
     ),
+    settings: Some(diogenes_plan::gnome::GnomeSettingsPlan {
+        taken: diogenes_plan::gnome::GnomeSettingsTaken::AtOnce,
+        searchable: false,
+        pages: alloc::borrow::Cow::Borrowed(
+            &[
+                diogenes_plan::gnome::GnomeSettingsPagePlan {
+                    page: diogenes_ui_model::SettingsPageId("export"),
+                    title: diogenes_plan::PlanLabel {
+                        text: diogenes_plan::PlanLabelText::Phrase {
+                            key: diogenes_ui_model::PhraseKey("exporting"),
+                            casing: diogenes_plan::PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: diogenes_plan::gnome::GnomeIconName(
+                        alloc::borrow::Cow::Borrowed("folder-download-symbolic"),
+                    ),
+                    groups: alloc::borrow::Cow::Borrowed(
+                        &[
+                            diogenes_plan::gnome::GnomeSettingsGroupPlan {
+                                title: Some(diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("scans"),
+                                        casing: diogenes_plan::PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                }),
+                                rows: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::gnome::GnomeSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-resolution"),
+                                            control: diogenes_plan::gnome::GnomeSettingControl::SpinRow,
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("resolution"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            subtitle: Some(diogenes_plan::PlanMessage {
+                                                text: diogenes_plan::PlanMessageText::Declared(
+                                                    diogenes_ui_model::MessageKey("resolution"),
+                                                ),
+                                                shows_final_full_stop: false,
+                                            }),
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "gnome.settings.row-by-type",
+                                                ),
+                                                cites: "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html",
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-with-notes"),
+                                            control: diogenes_plan::gnome::GnomeSettingControl::SwitchRow,
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("with-notes"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            subtitle: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "gnome.settings.row-by-type",
+                                                ),
+                                                cites: "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeSettingsGroupPlan {
+                                title: None,
+                                rows: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::gnome::GnomeSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-content"),
+                                            control: diogenes_plan::gnome::GnomeSettingControl::ComboRow {
+                                                choices: alloc::borrow::Cow::Borrowed(
+                                                    &[
+                                                        diogenes_plan::gnome::GnomeSettingChoicePlan {
+                                                            choice: diogenes_ui_model::ChoiceId("scans"),
+                                                            label: diogenes_plan::PlanLabel {
+                                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                                    key: diogenes_ui_model::PhraseKey("scans"),
+                                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        diogenes_plan::gnome::GnomeSettingChoicePlan {
+                                                            choice: diogenes_ui_model::ChoiceId("labels-only"),
+                                                            label: diogenes_plan::PlanLabel {
+                                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                                    key: diogenes_ui_model::PhraseKey("labels-only"),
+                                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("content"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            subtitle: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "gnome.settings.row-by-type",
+                                                ),
+                                                cites: "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html",
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-folder"),
+                                            control: diogenes_plan::gnome::GnomeSettingControl::FolderRow {
+                                                choose: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("Choose Folder"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                                none: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("None"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            },
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("destination"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            subtitle: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "gnome.settings.row-by-type",
+                                                ),
+                                                cites: "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html",
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-caption"),
+                                            control: diogenes_plan::gnome::GnomeSettingControl::EntryRow,
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("label"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            subtitle: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "gnome.settings.row-by-type",
+                                                ),
+                                                cites: "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            ],
+        ),
+        locked: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "The administrator of this computer has set this.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        no_storage: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "Settings cannot be changed, because a part of this app is not installed.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("gnome.settings.preferences-dialog"),
+            cites: "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.PreferencesDialog.html",
+        },
+    }),
+    row_in_doubt: diogenes_plan::gnome::GnomeRowInDoubtPlan {
+        icon: diogenes_plan::gnome::GnomeIconName(
+            alloc::borrow::Cow::Borrowed("dialog-warning-symbolic"),
+        ),
+        description: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("This item is described in two ways."),
+            },
+            shows_final_full_stop: true,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("gnome.collection.emblem-if-in-doubt"),
+            cites: "docs/decisions/0024-contradictory-archives.md item 3",
+        },
+    },
     name_order: diogenes_plan::gnome::GnomeNameOrderPlan {
         order: diogenes_plan::gnome::GnomeNameOrder::AsInFiles,
         because: diogenes_plan::Because::Rule {

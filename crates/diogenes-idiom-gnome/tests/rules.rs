@@ -37,7 +37,7 @@ fn every_row_cites_something_that_can_be_looked_up() {
 
     // Not a budget: a number that is written down is one that somebody sees rise.
     let unsourced = rules.iter().filter(|rule| !rule.is_sourced()).count();
-    assert_eq!((rules.len(), unsourced), (99, 19), "rules, and rules without a source");
+    assert_eq!((rules.len(), unsourced), (107, 19), "rules, and rules without a source");
 }
 
 /// A research file or ruling that is cited is there.
@@ -54,9 +54,12 @@ fn every_file_that_is_cited_exists() {
 #[test]
 fn a_piece_of_plan_in_a_table_has_the_reason_of_its_rule() {
     let rules = GnomeIdiomRules::STANDARD;
-    let (jobs, asks, told) = (rules.jobs, rules.job_questions, rules.refusals);
+    let (jobs, asks, told, nothing_found) = (rules.jobs, rules.job_questions, rules.refusals, rules.filter.nothing_found);
     for (because, rule) in [
         (jobs.row.node.because, jobs.row.rule),
+        (jobs.toast.node.because, jobs.toast.rule),
+        (jobs.report.node.because, jobs.report.rule),
+        (jobs.leftover.node.because, jobs.leftover.rule),
         (jobs.notification.node.because, jobs.notification.rule),
         (jobs.window.node.because, jobs.window.rule),
         (jobs.inhibit.node.because, jobs.inhibit.rule),
@@ -65,6 +68,8 @@ fn a_piece_of_plan_in_a_table_has_the_reason_of_its_rule() {
         (asks.entry_failed.node.because, asks.entry_failed.rule),
         (asks.go_ahead.node.because, asks.go_ahead.rule),
         (told.node.because, told.rule),
+        (nothing_found.node.because, nothing_found.rule),
+        (rules.row_in_doubt.node.because, rules.row_in_doubt.rule),
     ] {
         assert_eq!(because, rule.because());
     }

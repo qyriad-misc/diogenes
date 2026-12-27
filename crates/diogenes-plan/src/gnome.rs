@@ -8,7 +8,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId};
 
 use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
 
@@ -52,6 +52,11 @@ pub struct GnomePlan {
     pub refusals: GnomeRefusalsPlan,
     /// What each setting offered here is until the person sets it (0048 section 3; C17).
     pub setting_defaults: Cow<'static, [SettingDefaultPlan]>,
+    /// The dialog for settings. `None` where no action that is offered presents them
+    /// ([`PresentPreferencesDialog`](GnomeActionEffect::PresentPreferencesDialog)).
+    pub settings: Option<GnomeSettingsPlan>,
+    /// How a row says that other programs may see something else in its place, whichever list it is in.
+    pub row_in_doubt: GnomeRowInDoubtPlan,
     /// By what the two orders of names compare that a person can choose between.
     pub name_order: GnomeNameOrderPlan,
     /// What scripts call things (0002 D10.4, C9).
@@ -524,10 +529,22 @@ pub enum GnomePartRealisation {
     SearchBar {
         /// The entry's placeholder text.
         placeholder: PlanLabel,
+        /// Whether "readme" finds "README". The store does what it is told, and is told nothing by default: whoever makes a
+        /// `FilterSpec` takes this from here (0047 item 9).
+        ignoring_case: bool,
+        /// What stands in place of the rows if it finds nothing.
+        nothing_found: GnomeNothingFoundPlan,
     },
     /// A sidebar at the window's end holding rows of facts:
     /// `AdwOverlaySplitView` with `sidebar-position` `end`.
+    ///
+    /// Its rows are those of [`PropertyRows`](Self::PropertyRows). A fact without a value has none.
     UtilityPane {
+        /// Whether it is there when the app is started for the first time. Later a new window begins as the last one was left
+        /// (0025 item 4.4).
+        shown_at_first: bool,
+        /// What heads the rows while several things are selected: "{count}" of them.
+        several_selected: PlanLabel,
         /// When it stands beside the content. Otherwise the split view is
         /// collapsed and the pane slides over the content when asked for.
         beside_content_when: GnomePlanCondition,
@@ -710,6 +727,38 @@ pub struct GnomeStatusPagePlan {
     pub description: Option<PlanMessage>,
     /// The button that leads out, if any.
     pub button: Option<GnomeStatusPageButton>,
+}
+
+/// What is shown where a filter finds nothing, in the folder that is open: an `AdwStatusPage` in the style class `compact`, in place
+/// of the rows. The search bar stays, and has the keyboard. It says nothing of what is in the folder without the filter, which may be
+/// a lot (0003 amendment 65).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeNothingFoundPlan {
+    /// Its icon.
+    pub icon: GnomeIconName,
+    /// Its title.
+    pub title: PlanLabel,
+    /// Its description: what to do.
+    pub description: PlanMessage,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// How a row says that the archive says two things about it (0024 item 3): `CollectionSnapshot::is_in_doubt`.
+///
+/// An emblem over the lower trailing corner of the row's icon, which has its colour from the style class `warning`, and never the colour alone:
+/// [`description`](Self::description) is the emblem's accessible name and its tooltip, and is among what a screen reader says of
+/// the row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeRowInDoubtPlan {
+    /// The emblem.
+    pub icon: GnomeIconName,
+    /// What it means.
+    pub description: PlanMessage,
+    /// Why so.
+    pub because: Because,
 }
 
 /// How a document that could not be read is shown (0020 item 1).
@@ -1068,6 +1117,12 @@ pub struct GnomeJobPresentationPlan {
     pub ended: GnomeJobEndingWords,
     /// A job among others in a list.
     pub row: GnomeJobRowPlan,
+    /// How it is told in the app that a job has ended.
+    pub toast: GnomeJobToastPlan,
+    /// Which things were not done as asked, and why.
+    pub report: GnomeJobReportPlan,
+    /// What is told of the files that an earlier run of the app left behind.
+    pub leftover: GnomeLeftoverRowPlan,
     /// The notification of the jobs that run, and those of their ends.
     pub notification: GnomeJobNotificationPlan,
     /// The window for them.
@@ -1080,17 +1135,33 @@ pub struct GnomeJobPresentationPlan {
 
 /// How a job has ended: a sentence that says which job, and more about it if there is more.
 ///
-/// An end *has something to tell* if there is more: the job failed, left entries out, or left
-/// behind what it could not remove. It is never shown as a plain success (0013 C11).
+/// An end *has something to tell* if there is more: the job failed, left behind what it could not remove, or did not do
+/// everything as it was asked (`JobAccountCounts::standing`). It is never shown as a plain success (0013 C11).
+///
+/// Of a job that is done there is a sentence for each `JobAccountClass` of which there was something, in the order in which they
+/// are here, for one thing and for `{count}` of them (0033 section 4). Each is whole. Where several stand one after the other each has its full
+/// stop, whatever [`PlanMessage::shows_final_full_stop`] says of one by itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeJobEndingWords {
     /// It is done.
     pub completed: PlanLabel,
-    /// The more, if it left out one entry.
+    /// `LeftOut`: something is not there.
     pub left_out_one: PlanMessage,
-    /// If it left out `{count}` of them.
+    /// The same of several.
     pub left_out_many: PlanMessage,
+    /// `LeftIncomplete`: something is there that should not be.
+    pub left_incomplete_one: PlanMessage,
+    /// The same of several.
+    pub left_incomplete_many: PlanMessage,
+    /// `CalledOtherwise`: something is there under another name than in the list.
+    pub called_otherwise_one: PlanMessage,
+    /// The same of several.
+    pub called_otherwise_many: PlanMessage,
+    /// `KeptAsChosen`: what was there before stayed, as somebody wanted.
+    pub kept_as_chosen_one: PlanMessage,
+    /// The same of several.
+    pub kept_as_chosen_many: PlanMessage,
     /// It was cancelled. The more is what it left behind.
     pub cancelled: PlanLabel,
     /// It failed. The more is the failure's `what` and, in a paragraph of its own, its `remedy`.
@@ -1117,7 +1188,10 @@ pub struct GnomeJobQueuedWords {
 /// one with the words [`answer`](Self::answer) while a question of the job is set aside.
 ///
 /// Once it has ended with something to tell, the sentence of [`GnomeJobEndingWords`] stands in place
-/// of the name and the rest in the line, and there is neither bar nor button.
+/// of the name and the rest in the line, and there is no bar. In place of the other buttons there is one with the words
+/// [`details`](Self::details), if the names are there (`StoreView::job_account`), and at the end one that puts the row away:
+/// `Intent::EndedJobPutAway`. A job that failed or was cancelled has that one too (0033 section 5). An end that is only as somebody chose
+/// has no row: the toast says it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeJobRowPlan {
@@ -1149,7 +1223,86 @@ pub struct GnomeJobRowPlan {
     /// dispatches `Intent::JobQuestionsBroughtBack`, and each such question is put again. The popover
     /// closes with it, or it would keep the keyboard from the question.
     pub answer: PlanLabel,
+    /// The words of the button that presents [`GnomeJobReportPlan`], over the row's window. The popover closes with it.
+    pub details: PlanLabel,
+    /// The icon of the button that puts the row of a job away that has ended. It has the style class `circular`.
+    pub close_icon: GnomeIconName,
+    /// Its tooltip and accessible name.
+    pub close: PlanLabel,
     /// Why such a row.
+    pub because: Because,
+}
+
+/// The `AdwToast` that says in the app how a job has ended, whether it was quick or slow: no window of ours shows where the files went
+/// (0033 section 5).
+///
+/// It comes for a job of which nothing went wrong and for one whose end has something to tell but that did not fail, in the window of the job's
+/// document if that is active, else in the active one. If no window of the app is, [`GnomeJobNotificationPlan`] says it. One that failed or was cancelled
+/// has its row, and no toast.
+///
+/// | `JobEndStanding` | Its title | Its button |
+/// |---|---|---|
+/// | `Plain` | [`completed`](Self::completed) | [`open_folder`](Self::open_folder), if `StoreJobState::destination` is known |
+/// | `AsChosen` | the sentence of [`GnomeJobEndingWords`] | the same |
+/// | `NeedsAttention` | the sentences | [`GnomeJobRowPlan::details`], if the row has it. The row stays as well: a toast goes by itself |
+///
+/// Its title is no markup (`use-markup`), since it may quote an archive.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobToastPlan {
+    /// What it says if there is no more to say, with the arguments of [`GnomeJobEndingWords::completed`]. A sentence, as the guidelines want of a toast.
+    pub completed: PlanLabel,
+    /// The button that shows the destination in the file manager: `gtk_file_launcher_launch`.
+    pub open_folder: PlanLabel,
+    /// Why so.
+    pub because: Because,
+}
+
+/// The report of a job that did not do everything as asked: an `AdwDialog` with an `AdwHeaderBar`, and a `GtkListView` that can only be
+/// read (0033 section 5). It is made of `StoreView::job_account`.
+///
+/// A section for each `JobAccountClass`, in their order, headed by the class' sentence of [`GnomeJobEndingWords`]; of `KeptAsChosen` the heading alone. A
+/// row is what the archive calls the thing, and under it, dimmed, why it is not there and what can be done (the failure's `what` and `remedy`) or
+/// [`now_called`](Self::now_called). Ctrl+C copies the text of the row that has the focus. All of it goes through `legible_text`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobReportPlan {
+    /// The title of its `AdwWindowTitle`.
+    pub title: PlanLabel,
+    /// The subtitle: `{archive}` is what the job worked on, since the dialog may be over another window than that archive's.
+    pub subtitle: PlanLabel,
+    /// Its `content-width`, in application pixels. It becomes a bottom sheet by itself in a narrow window.
+    pub width: u32,
+    /// Its `content-height`.
+    pub height: u32,
+    /// Where a thing is that has another name: `{name}` is its place, from the destination on.
+    pub now_called: PlanMessage,
+    /// The last line of a section of which one thing is not named.
+    pub not_named_one: PlanMessage,
+    /// The same of `{count}`.
+    pub not_named_many: PlanMessage,
+    /// Why so.
+    pub because: Because,
+}
+
+/// A row for each `StoreLeftover`: what an earlier run of the app made and could not remove (0033 section 6). It is in the popover for jobs of the
+/// first window there is, never by itself opens a window, and does not keep the process. While there is one, the
+/// [`JobsButton`](GnomeHeaderControl::JobsButton) is there.
+///
+/// It is as the row of a job that has ended, with [`heading`](Self::heading) in place of the name. In its line are the places, one to a line, and then the
+/// message. Its close button has the icon and the words of [`GnomeJobRowPlan`], and dispatches `Intent::LeftoverPutAway`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeLeftoverRowPlan {
+    /// What it is about.
+    pub heading: PlanLabel,
+    /// `WillTryAgain`.
+    pub will_try_again: PlanMessage,
+    /// `GivenUp`.
+    pub given_up: PlanMessage,
+    /// The button that shows the folder with the first of the places in the file manager.
+    pub open_folder: PlanLabel,
+    /// Why so.
     pub because: Because,
 }
 
@@ -1375,6 +1528,9 @@ pub struct GnomeEntryFailedPlan {
 /// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{archive}`, `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
 ///
+/// Where the number that a text counts by is 1 it has another body: [`body_of_one`](Self::body_of_one), and that of
+/// [`GnomeGoAheadWords`]. That number is `{entries}` where folders are asked about, and `{needed}` of files.
+///
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
 /// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
 /// part of the archive: so no text says that the archive *is* so much.
@@ -1383,6 +1539,8 @@ pub struct GnomeEntryFailedPlan {
 pub struct GnomeGoAheadPlan {
     /// The dialog.
     pub dialog: GnomeAlertDialogPlan,
+    /// In place of its body, if it is one item that would make so many.
+    pub body_of_one: PlanMessage,
     /// What Escape does.
     pub left: GnomeJobQuestionLeft,
     /// If there is no end of them in sight.
@@ -1403,6 +1561,8 @@ pub struct GnomeGoAheadWords {
     pub heading: PlanLabel,
     /// In place of its body.
     pub body: PlanMessage,
+    /// In place of that, if the text counts by 1. `None` for sizes, which count nothing.
+    pub body_of_one: Option<PlanMessage>,
 }
 
 /// What a response to a question of a job tells the store.
@@ -1457,6 +1617,10 @@ pub struct GnomeRefusalsPlan {
     /// If there are several, or what it was to be done to has no name to show, and all are of one operation with an
     /// `activity`: `{activity}`.
     pub same_operation: PlanLabel,
+    /// If all that is reported is about settings, and at least one of them is in force and could not be saved
+    /// (`SettingRefusalReason::NotKept`): that something was not done would be false. It goes by the *reason*, and not by there
+    /// being no operation (0047 item 3).
+    pub settings_not_saved: PlanLabel,
     /// Otherwise. It says no more than that something was not done.
     pub other: PlanLabel,
     /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of
@@ -1473,6 +1637,112 @@ pub struct GnomeRefusalsPlan {
     pub close: PlanLabel,
     /// Why so, and why there.
     pub because: Because,
+}
+
+/// The `AdwPreferencesDialog` (0045 section 7), presented over the window it was asked for in.
+///
+/// Each row dispatches a `SettingsChangeRequested` with one change as soon as somebody has changed it, by
+/// `SettingChanger::SettingsPage`, and follows `StoreTurn::settings_changed`. It is bound to nothing (0045 section 5). What was stored is read
+/// again when the dialog opens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeSettingsPlan {
+    /// When a change is asked for.
+    pub taken: GnomeSettingsTaken,
+    /// Whether it has a search button: `search-enabled`.
+    pub searchable: bool,
+    /// Its pages, in order. With one only, libadwaita shows no switcher and the dialog has its own title.
+    pub pages: Cow<'static, [GnomeSettingsPagePlan]>,
+    /// The subtitle of a row whose setting an administrator has set, in place of its own. The row is insensitive.
+    pub locked: PlanMessage,
+    /// What the page's `AdwBanner` says while nothing can be stored (`SettingChangeable::NoStorage`), above rows that are all insensitive. The
+    /// store has the reason, which is for the log. No single row says it, and no administrator is blamed.
+    pub no_storage: PlanMessage,
+    /// Why so.
+    pub because: Because,
+}
+
+/// When a change on a page is taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeSettingsTaken {
+    /// With each change: the dialog has no "Apply" and no "Cancel".
+    AtOnce,
+}
+
+/// An `AdwPreferencesPage`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeSettingsPagePlan {
+    /// Which page.
+    pub page: SettingsPageId,
+    /// Its title, in the switcher and in what the search finds.
+    pub title: PlanLabel,
+    /// Its icon there.
+    pub icon: GnomeIconName,
+    /// Its `AdwPreferencesGroup`s, in order.
+    pub groups: Cow<'static, [GnomeSettingsGroupPlan]>,
+}
+
+/// An `AdwPreferencesGroup`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeSettingsGroupPlan {
+    /// Its title, if it has one.
+    pub title: Option<PlanLabel>,
+    /// Its rows, in order.
+    pub rows: Cow<'static, [GnomeSettingRowPlan]>,
+}
+
+/// One setting. Its title is a mnemonic: `use-underline`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeSettingRowPlan {
+    /// The setting.
+    pub setting: SettingId,
+    /// The row it is.
+    pub control: GnomeSettingControl,
+    /// Its title.
+    pub title: PlanLabel,
+    /// Its subtitle, if there is more to say.
+    pub subtitle: Option<PlanMessage>,
+    /// Why this row.
+    pub because: Because,
+}
+
+/// libadwaita's rows for something that is set, and not asked: other than in a form, what is set can be put back, so a row says what it
+/// is now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeSettingControl {
+    /// `AdwSwitchRow`: yes or no.
+    SwitchRow,
+    /// `AdwComboRow`: one of these, in order.
+    ComboRow {
+        /// They.
+        choices: Cow<'static, [GnomeSettingChoicePlan]>,
+    },
+    /// `AdwSpinRow`: a number, by the bounds that the setting declares.
+    SpinRow,
+    /// `AdwEntryRow` with `show-apply-button`: text, which is taken when somebody says that it is done.
+    EntryRow,
+    /// `AdwActionRow` with the folder's name as its subtitle, and a button that opens a `GtkFileDialog` for another.
+    FolderRow {
+        /// The button's tooltip and accessible name.
+        choose: PlanLabel,
+        /// The subtitle while no folder is chosen.
+        none: PlanLabel,
+    },
+}
+
+/// One of the choices of an `AdwComboRow`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeSettingChoicePlan {
+    /// The choice.
+    pub choice: ChoiceId,
+    /// What it says.
+    pub label: PlanLabel,
 }
 
 /// By what names are compared wherever a list is sorted by one (0048 section 5).

@@ -468,3 +468,8 @@ Appended by the package that found what Files does. It narrows D4.5; nothing els
 ### 2026-12-26: by 0041
 
 - **Amendment 7** holds on KDE as well. What it says there of KDE's adapter was not so: the list followed the first row, where Qt had put the keyboard's place, to wherever a sort took it.
+
+### 2026-12-27: by 0048, as built by M3.D
+
+- **D6.1**, "run on the definition's defaults", is: on the plan's (`archiver-gnome`'s `main.rs`). So is **0001** no. 24.
+- **D6.1 and D6.2**, the schema is emitted, checked in and staged; its key `plan-digest` holds its digest. Looking for it, and comparing the two, is M3.G's.

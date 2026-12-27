@@ -683,9 +683,9 @@ fn a_question_of_a_job_that_cannot_be_answered_or_left_does_not_conform() {
     assert_eq!(failures(&|plan| response(&mut plan.job_questions.name_taken.dialog, GnomeJobAnswer::StopJob).label = PlanLabel::platform("Stop")), ["C12"]);
     assert_eq!(failures(&|plan| response(&mut plan.job_questions.entry_failed.dialog, GnomeJobAnswer::StopJob).label = PlanLabel::platform("Cancel")), ["C12"]);
     // Left, and never seen again.
-    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "GNOME"]);
     // Keeping both, and the focus.
-    assert_eq!(failures(&|plan| plan.job_questions.name_taken.keep_both.response = PlanLabel::platform("")), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.name_taken.keep_both.response = PlanLabel::platform("")), ["C12", "GNOME"]);
     for focus in [GnomeJobAnswer::StopJob, GnomeJobAnswer::Replace, GnomeJobAnswer::Unlock] {
         assert_eq!(failures(&|plan| plan.job_questions.name_taken.focus = focus), ["C12"], "{focus:?}");
     }
@@ -733,7 +733,7 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     assert_eq!(failures(&|told| told.other = words("Try Again?")), ["C16"]);
     assert_eq!(failures(&|told| told.close = words("Cancel")), ["C16"]);
     // It has no way out, or does not say what was not done, or why, or how much of it.
-    assert_eq!(failures(&|told| told.close = words("")), ["C16"]);
+    assert_eq!(failures(&|told| told.close = words("")), ["C16", "GNOME"], "and a button without a word is wrong anywhere");
     assert_eq!(failures(&|told| told.same_operation = words("It Has Failed")), ["C16"]);
     assert_eq!(failures(&|told| told.line = words("“{archive}”")), ["C16"]);
     assert_eq!(failures(&|told| told.more = told.mistake.clone()), ["C16"]);
@@ -775,6 +775,7 @@ fn with_a_known_setting() -> AppDefinition {
         ..SettingDeclaration::new(SETTING_WITH_NOTES.id())
     };
     const PAGE: SettingsPageDeclaration = SettingsPageDeclaration {
+        title: PhraseKey("exporting"),
         groups: &[SettingsGroupDeclaration { title: None, settings: &[KNOWN], offered_on: PlatformSet::ALL }],
         ..SettingsPageDeclaration::new(PAGE_EXPORT)
     };
@@ -872,4 +873,134 @@ fn a_column_is_as_wide_as_its_format_and_the_name_keeps_sixteen_characters() {
         // Shown by default elsewhere: here its icon and its name say as much, at every width of the window.
         ("kind", GnomeColumnWidth::Characters(16), false),
     ]);
+}
+
+/// What of a plan with one thing changed does not conform: the properties, and what is said of them.
+fn failures_with(change: impl Fn(&mut GnomePlan)) -> Vec<String> {
+    let mut plan = plan();
+    change(&mut plan);
+    gnome_conformance(&plan, &HERBARIUM_APP).iter().map(ToString::to_string).collect()
+}
+
+fn assert_fails(property: &str, says: &str, change: impl Fn(&mut GnomePlan)) {
+    let failures = failures_with(change);
+    assert!(failures.len() == 1 && failures[0].starts_with(&format!("{property}: ")) && failures[0].contains(says), "{property}, “{says}”: {failures:#?}");
+}
+
+fn settings(plan: &mut GnomePlan) -> &mut GnomeSettingsPlan {
+    plan.settings.as_mut().expect("the toy has an action that presents its settings")
+}
+
+/// 0045 section 7; 0002 D6.2.
+#[test]
+fn settings_are_rows_in_a_dialog() {
+    let plan = plan();
+    let settings = plan.settings.as_ref().expect("the toy has an action that presents its settings");
+    assert_eq!((settings.taken, settings.searchable), (GnomeSettingsTaken::AtOnce, false));
+    let says = |label: &PlanLabel| render_label(label, HERBARIUM_APP.phrases);
+    let rows: Vec<_> = settings.pages[0].groups.iter().map(|group| group.rows.iter().map(|row| (row.setting, says(&row.title), &row.control)).collect::<Vec<_>>()).collect();
+    assert_eq!(settings.pages.len(), 1);
+    let [scans, others] = &rows[..] else { panic!("{rows:?}") };
+    assert_eq!(scans[..], [
+        (SETTING_RESOLUTION.id(), "Resolution".to_owned(), &GnomeSettingControl::SpinRow),
+        (SETTING_WITH_NOTES.id(), "Include Field Notes".to_owned(), &GnomeSettingControl::SwitchRow),
+    ]);
+    assert!(matches!(others[0], (SETTING_CONTENT, _, GnomeSettingControl::ComboRow { choices }) if choices.len() == 2));
+    assert!(matches!(others[1], (SETTING_FOLDER, _, GnomeSettingControl::FolderRow { .. })));
+    assert!(matches!(others[2], (SETTING_CAPTION, _, GnomeSettingControl::EntryRow)));
+    let every_row = || settings.pages.iter().flat_map(|page| page.groups.iter()).flat_map(|group| group.rows.iter());
+    assert!(every_row().all(|row| row.setting != SETTING_TRUSTED_SOURCES), "one that no page shows is on none");
+
+    let mut keys: Vec<_> = every_row().map(|row| row.title.access_key).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    assert!(keys.len() == 5 && !keys.contains(&None), "each row has a key of its own: {keys:?}");
+
+    // A dialog that nothing presents is none.
+    let actions: Vec<_> = HERBARIUM_APP.actions.iter().filter(|action| action.effect != ActionEffect::Presents(Presentable::Settings)).copied().collect();
+    let without = AppDefinition { actions: actions.leak(), ..HERBARIUM_APP };
+    assert_eq!(resolve_gnome(&without, &GnomeIdiomRules::STANDARD, &[]).plan.settings, None);
+
+    let mut rules = GnomeIdiomRules::STANDARD;
+    rules.settings.searchable_from = 5;
+    assert!(resolve_gnome(&HERBARIUM_APP, &rules, &[]).plan.settings.unwrap().searchable);
+    rules.setting_rows.to_mut().retain(|row| row.kind != diogenes_idiom_gnome::rules::GnomeSettingKind::Flag);
+    let resolution = resolve_gnome(&HERBARIUM_APP, &rules, &[]);
+    assert!(matches!(resolution.diagnostics[..], [IdiomDiagnostic::Unanswered { .. }]), "{:?}", resolution.diagnostics);
+}
+
+#[test]
+fn a_dialog_that_leaves_out_a_setting_does_not_conform() {
+    fn rows(plan: &mut GnomePlan, group: usize) -> &mut Vec<GnomeSettingRowPlan> {
+        settings(plan).pages.to_mut()[0].groups.to_mut()[group].rows.to_mut()
+    }
+    assert_eq!(failures_with(|_| ()), [""; 0]);
+    assert_fails("GNOME", "has no dialog for them", |plan| plan.settings = None);
+    assert_fails("GNOME", "`export-with-notes` is on a page and has 0 rows", |plan| drop(rows(plan, 0).remove(1)));
+    assert_fails("GNOME", "`export-with-notes` is on a page and has 2 rows", |plan| {
+        let again = rows(plan, 0)[1].clone();
+        rows(plan, 1).push(again);
+    });
+    assert_fails("GNOME", "cannot be set to all that it can be", |plan| rows(plan, 0)[1].control = GnomeSettingControl::EntryRow);
+    assert_fails("GNOME", "cannot be set to all that it can be", |plan| {
+        let GnomeSettingControl::ComboRow { choices } = &mut rows(plan, 1)[0].control else { panic!("a choice is a combo row") };
+        choices.to_mut().truncate(1);
+    });
+    assert_fails("GNOME", "`trusted-sources`, which is on no page", |plan| {
+        let of_none = GnomeSettingRowPlan { setting: SETTING_TRUSTED_SOURCES, ..rows(plan, 1)[2].clone() };
+        rows(plan, 1).push(of_none);
+    });
+    assert_fails("GNOME", "say nothing", |plan| settings(plan).pages.to_mut()[0].title = PlanLabel::platform(""));
+}
+
+/// 0047 items 3 and 9.
+#[test]
+fn a_filter_ignores_case_and_says_so_if_it_finds_nothing() {
+    let plan = plan();
+    let bar = plan.windows.iter().flat_map(|window| window.parts.iter()).find(|part| part.part == PART_FILTER).expect("the toy has a filter");
+    let GnomePartRealisation::SearchBar { ignoring_case, nothing_found, .. } = &bar.realised_as else { panic!("{bar:?}") };
+    assert!(ignoring_case);
+    assert_eq!(render_label(&nothing_found.title, &[]), "No Results Found");
+
+    let mut rules = GnomeIdiomRules::STANDARD;
+    rules.filter.ignoring_case = false;
+    let exact = resolve_gnome(&HERBARIUM_APP, &rules, &[]).plan;
+    let mut parts = exact.windows.iter().flat_map(|window| window.parts.iter());
+    assert!(parts.any(|part| matches!(part.realised_as, GnomePartRealisation::SearchBar { ignoring_case: false, .. })), "it is the rule that says it");
+}
+
+/// 0047 item 3: the setting is in force, and only could not be saved.
+#[test]
+fn a_setting_that_was_not_saved_is_not_called_not_done() {
+    assert_eq!(render_label(&plan().refusals.settings_not_saved, &[]), "Settings Not Saved");
+    assert_fails("C16", "could not be saved", |plan| plan.refusals.settings_not_saved = plan.refusals.other.clone());
+    assert_fails("C16", "tells and does not ask", |plan| plan.refusals.settings_not_saved = PlanLabel::platform("Save Settings?"));
+}
+
+/// 0033 sections 4 and 5.
+#[test]
+fn an_end_that_does_not_say_how_many_does_not_conform() {
+    fn ended(plan: &mut GnomePlan) -> &mut GnomeJobEndingWords {
+        &mut plan.job_presentation.ended
+    }
+    // Each class, with one in place of several and the other way round.
+    assert_fails("GNOME", "were left out", |plan| ended(plan).left_out_many = ended(plan).left_out_one.clone());
+    assert_fails("GNOME", "were left incomplete", |plan| ended(plan).left_incomplete_many = ended(plan).left_incomplete_one.clone());
+    assert_fails("GNOME", "have another name", |plan| ended(plan).called_otherwise_one = ended(plan).called_otherwise_many.clone());
+    assert_fails("GNOME", "were kept as chosen", |plan| ended(plan).kept_as_chosen_one = ended(plan).kept_as_chosen_many.clone());
+    let report = |plan: &mut GnomePlan, change: &dyn Fn(&mut GnomeJobReportPlan)| change(&mut plan.job_presentation.report);
+    assert_fails("GNOME", "not named in the report", |plan| report(plan, &|report| report.not_named_many = report.not_named_one.clone()));
+    assert_fails("GNOME", "has no {name}", |plan| report(plan, &|report| report.now_called = report.not_named_one.clone()));
+    assert_fails("GNOME", "has no {archive}", |plan| report(plan, &|report| report.subtitle = PlanLabel::platform("An Archive")));
+    assert_fails("GNOME", "has no {archive}", |plan| plan.job_presentation.toast.completed = PlanLabel::platform("It is done"));
+    assert_fails("GNOME", "say nothing", |plan| plan.job_presentation.row.close = PlanLabel::platform(""));
+}
+
+/// "Extracting 1 items" is what this is for.
+#[test]
+fn a_question_whether_to_go_ahead_with_one_thing_has_words_for_it() {
+    let asks = |plan: &mut GnomePlan, change: &dyn Fn(&mut GnomeGoAheadPlan)| change(&mut plan.job_questions.go_ahead);
+    assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.body_of_one = asks.dialog.body.clone().unwrap()));
+    assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.so_far.body_of_one = None));
+    assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.lacks_files.body_of_one = Some(asks.lacks_files.body.clone())));
 }

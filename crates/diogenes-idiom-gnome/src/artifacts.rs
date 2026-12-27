@@ -7,7 +7,7 @@
 
 mod gschema;
 
-pub use gschema::{GNOME_PLAN_DIGEST_KEY, emit_gnome_gsettings_schema, gnome_gsettings_schema_file};
+pub use gschema::{emit_gnome_gsettings_schema, gnome_gsettings_schema_file};
 
 use diogenes_plan::gnome::GnomePlan;
 use diogenes_ui_model::AppDefinition;

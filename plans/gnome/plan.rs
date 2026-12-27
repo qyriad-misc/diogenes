@@ -20,14 +20,15 @@ use diogenes_plan::gnome::{
     GnomeInDoubtPlan, GnomeInhibitFlag, GnomeJobAnswer, GnomeJobEndingWords,
     GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobPlan,
     GnomeJobPresentationPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan,
-    GnomeJobQueuedWords, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan,
-    GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeMenuItem, GnomeMenuPlan,
-    GnomeMenuSection, GnomeNameOrder, GnomeNameOrderPlan, GnomeNameTakenPlan,
-    GnomePartPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
-    GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom,
-    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
-    GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan,
-    GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface,
+    GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
+    GnomeLeftoverRowPlan, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder,
+    GnomeNameOrderPlan, GnomeNameTakenPlan, GnomePartPlan, GnomePartRealisation,
+    GnomePlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance,
+    GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeShortcutsDialogPlan,
+    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan,
+    GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId,
@@ -1173,6 +1174,46 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 },
                 shows_final_full_stop: false,
             },
+            left_incomplete_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One unfinished file could not be removed."),
+                },
+                shows_final_full_stop: false,
+            },
+            left_incomplete_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} unfinished files could not be removed."),
+                },
+                shows_final_full_stop: false,
+            },
+            called_otherwise_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One item has another name here."),
+                },
+                shows_final_full_stop: false,
+            },
+            called_otherwise_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} items have another name here."),
+                },
+                shows_final_full_stop: false,
+            },
+            kept_as_chosen_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "One item that was there already was kept, as you chose.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
+            kept_as_chosen_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "{count} items that were there already were kept, as you chose.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
             cancelled: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("{activity} “{archive}” Was Cancelled"),
@@ -1271,9 +1312,118 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 ellipsis: true,
                 access_key: None,
             },
+            details: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Details"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            close_icon: GnomeIconName(Cow::Borrowed("window-close-symbolic")),
+            close: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.row"),
-                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp; what brings a question back is docs/decisions/0028-answers-to-a-jobs-question.md item 3",
+                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp; what brings a question back is docs/decisions/0028-answers-to-a-jobs-question.md item 3, and what closes it docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        toast: GnomeJobToastPlan {
+            completed: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” has finished"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            open_folder: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Open Folder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.toast-when-it-ends"),
+                cites: "https://developer.gnome.org/hig/patterns/feedback/toasts.html; as in Files, whose button is \"Open Folder\" (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-window.c, `nautilus_window_show_operation_notification`), as read on 2026-12-27; docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        report: GnomeJobReportPlan {
+            title: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Details"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            subtitle: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{archive}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 480u32,
+            height: 480u32,
+            now_called: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("It is now “{name}”."),
+                },
+                shows_final_full_stop: false,
+            },
+            not_named_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One more is not named here."),
+                },
+                shows_final_full_stop: false,
+            },
+            not_named_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} more are not named here."),
+                },
+                shows_final_full_stop: false,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.report-in-a-dialog"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5; https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
+            },
+        },
+        leftover: GnomeLeftoverRowPlan {
+            heading: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Unfinished Files Left Behind"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            will_try_again: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("The app will try again when it next starts."),
+                },
+                shows_final_full_stop: false,
+            },
+            given_up: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "If these folders come back, remove what is in them yourself.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
+            open_folder: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Open Folder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.leftovers-among-the-jobs"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 6",
             },
         },
         notification: GnomeJobNotificationPlan {
@@ -1644,6 +1794,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     ],
                 ),
             },
+            body_of_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             left: GnomeJobQuestionLeft::PressesItsButton,
             so_far: GnomeGoAheadWords {
                 heading: PlanLabel {
@@ -1661,6 +1819,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     },
                     shows_final_full_stop: true,
                 },
+                body_of_one: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             lacks_bytes: GnomeGoAheadWords {
                 heading: PlanLabel {
@@ -1678,6 +1844,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     },
                     shows_final_full_stop: false,
                 },
+                body_of_one: None,
             },
             lacks_files: GnomeGoAheadWords {
                 heading: PlanLabel {
@@ -1695,6 +1862,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     },
                     shows_final_full_stop: false,
                 },
+                body_of_one: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: false,
+                }),
             },
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.asks-before-too-much"),
@@ -1714,6 +1889,13 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         same_operation: PlanLabel {
             text: PlanLabelText::Platform {
                 text: Cow::Borrowed("{activity} Has Failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        settings_not_saved: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Settings Not Saved"),
             },
             ellipsis: false,
             access_key: None,
@@ -1787,6 +1969,22 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
         ],
     ),
+    settings: None,
+    row_in_doubt: GnomeRowInDoubtPlan {
+        icon: GnomeIconName(Cow::Borrowed("dialog-warning-symbolic")),
+        description: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "This archive says two different things about this item.",
+                ),
+            },
+            shows_final_full_stop: false,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("gnome.collection.emblem-if-in-doubt"),
+            cites: "docs/decisions/0024-contradictory-archives.md item 3",
+        },
+    },
     name_order: GnomeNameOrderPlan {
         order: GnomeNameOrder::Portable,
         because: Because::Rule {

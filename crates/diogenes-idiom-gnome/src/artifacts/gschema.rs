@@ -10,12 +10,6 @@ use diogenes_ui_model::{AppDefinition, ParamConstant, SettingDeclaration, Settin
 
 use crate::resolve::is_offered;
 
-/// The key that holds the digest, which nobody sets.
-///
-/// A key and not a comment: a comment does not survive `glib-compile-schemas`, and the compiled file is what is installed
-/// (0010 D6.2). It is read with `g_settings_get_default_value`.
-pub const GNOME_PLAN_DIGEST_KEY: &str = "plan-digest";
-
 /// What the file is called: the schema's id, and the ending without which `glib-compile-schemas` does not look at it.
 pub fn gnome_gsettings_schema_file(definition: &AppDefinition) -> String {
     format!("{}.gschema.xml", definition.identity.id)
@@ -27,7 +21,7 @@ pub fn gnome_gsettings_schema_file(definition: &AppDefinition) -> String {
 /// The bounds and the choices are in it, so `gsettings set` refuses nonsense where it is typed. What each setting is until
 /// somebody sets it comes from the *plan*, and never from the declaration: the two may differ (0048 section 3).
 ///
-/// Its digest is the default of its key [`GNOME_PLAN_DIGEST_KEY`]. [`PlanDigest::seal`] puts it there.
+/// Its digest is the default of its key [`PlanDigest::GSETTINGS_KEY`]. [`PlanDigest::seal`] puts it there.
 ///
 /// # Panics
 ///
@@ -52,7 +46,7 @@ pub fn emit_gnome_gsettings_schema(plan: &GnomePlan, definition: &AppDefinition)
     }
     text.push_str(&format!(
         "    \
-    <key name=\"{GNOME_PLAN_DIGEST_KEY}\" type=\"s\">
+    <key name=\"{}\" type=\"s\">
       <default>'{}'</default>
       <summary>Which schema this is</summary>
       <description>For the app, which compares it with the one that it was built with. Setting it changes nothing.</description>
@@ -60,7 +54,8 @@ pub fn emit_gnome_gsettings_schema(plan: &GnomePlan, definition: &AppDefinition)
   </schema>
 </schemalist>
 ",
-        PlanDigest::BLANK
+        PlanDigest::GSETTINGS_KEY,
+        PlanDigest::BLANK,
     ));
     PlanDigest::seal(&text)
 }

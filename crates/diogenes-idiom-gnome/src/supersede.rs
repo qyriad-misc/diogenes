@@ -288,7 +288,7 @@ fn relabel(plan: &mut GnomePlan, subject: DeclaredRef, label: &PlanLabel, becaus
             match &mut part.realised_as {
                 GnomePartRealisation::StatusPage(page) => page.title = label.clone(),
                 GnomePartRealisation::Unreadable(page) => page.title = label.clone(),
-                GnomePartRealisation::SearchBar { placeholder } => *placeholder = label.clone(),
+                GnomePartRealisation::SearchBar { placeholder, .. } => *placeholder = label.clone(),
                 _ => return Err(Refused::NothingToChange),
             }
             set(&mut part.because, because);

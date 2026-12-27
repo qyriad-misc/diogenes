@@ -299,3 +299,13 @@ preference to override the sort order or to group folders first". Folders first 
 18. **Amendments 14 and 17 are built.** `order-of-names` is on the page `general`, between the other two. `NameOrder::Portable` is `NumbersByValue`, and a composition root replaces the pair (`EntryPresentation::collations`) and never one half (0048 section 5).
 19. **Section 2, "the declared default"** is what the store was told with `StoreState::with_setting_defaults`; without that, the declared one (0048 section 4).
 20. **Section 6, folders first:** nowhere that entries lie side by side (0048 section 7). To change it there moves no row, and the change is claimed as `CellsChanged` with no span.
+
+### 2026-12-27: section 7 on GNOME, in the plan (M3.D)
+
+Items 21 to 25 fill gaps.
+
+21. **The dialog is planned where an action presents it.** GNOME holds Preferences back until M3.G, so `plans/gnome/` says `settings: none`, though the settings are there and have their defaults. `xtask/tests/nothing_held_back.rs` shows the dialog and its three rows.
+22. **"Where the idiom has a place for it, says why".** An administrator's setting says so in its row's subtitle. That nothing can be stored is said once, in the `AdwBanner` that a page can have since libadwaita 1.7, and not in every row.
+23. **A choice is an `AdwComboRow`,** also of two. Files has a pair of toggles for two short ones; ours are not short in every language.
+24. **Titles are in header capitals,** switches and lists alike, as in Files' own dialog. The guidelines want sentence capitals for a combo box, which would have "Group Folders First" above "Order of names". Rows of a dialog that *asks* follow the guidelines as before.
+25. **A search button** is there from ten settings on. Ten is our own number.

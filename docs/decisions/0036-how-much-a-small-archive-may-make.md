@@ -348,3 +348,7 @@ Mended after `folders_that_come_by_are_counted_as_they_come` failed on the hoste
 35. **`JobCommitReport::folders`** was too large if somebody else had removed, moved or replaced a folder with others of the job's in it: only the topmost was looked for, or none. What was in it counts as gone with it.
 36. **What does not change.** `JobProgressSnapshot::entries` are those whose processing has ended and `folders` those that were made; neither says what is there, neither shrinks, and `removed` stands beside them. `bytes` are of files, which no stop takes back. Only `Completed` has an account (0033 section 1), and no listed folder is taken back then.
 37. **The invariant of 0047** (`entries + entries_left_out` is `JobMakes::entries`) is one of a job that ran to its end. Of a stopped one the sum is at most that, since there are entries that it never came to; the engine's tests hold that now as well (`extract/tests/support.rs`).
+
+### 2026-12-27: by M3.D, section 4 on GNOME
+
+38. **"Extracting 1 items".** The texts of the question have a second body for where the number that they count by is 1: `{entries}`, or `{needed}` of files. In it that number is a word, and C12 asks for it. GNOME's realiser shows the old text until M3.G takes the new one; the other three plans have none yet (M3.E, M3.F).

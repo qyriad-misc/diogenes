@@ -18,7 +18,7 @@ use std::fmt;
 ///
 /// 16 hexadecimal digits, a form every artifact can carry: an XML comment
 /// ([`XML_COMMENT`](Self::XML_COMMENT)) or, in a GSettings schema, the default of
-/// the key `plan-digest` (0010 D6.2).
+/// the key [`GSETTINGS_KEY`](Self::GSETTINGS_KEY).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan))]
 pub struct PlanDigest(pub Cow<'static, str>);
@@ -45,6 +45,11 @@ impl PlanDigest {
 
     /// The XML comment that carries a digest, still [`BLANK`](Self::BLANK).
     pub const XML_COMMENT: &'static str = "<!-- plan-digest: 0000000000000000 -->";
+
+    /// The key of a GSettings schema whose default is the digest, and which nobody sets. A key and not a comment: a comment does not survive
+    /// `glib-compile-schemas`, and the compiled file is what is installed (0010 D6.2). It is read with
+    /// `g_settings_get_default_value`.
+    pub const GSETTINGS_KEY: &'static str = "plan-digest";
 
     /// Digests `text`, in which the digest is still [`BLANK`](Self::BLANK), and
     /// puts it there.

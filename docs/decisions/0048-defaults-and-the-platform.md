@@ -258,3 +258,16 @@ Each fills a gap.
 4. **Section 5, the test for any pair** is `diogenes_store::testing::assert_name_collations_are_a_pair`: 3000 made-up names without a digit 0–9 stand the same way round in both, and in five pairs with one, 2 is before 10 in the one and after it in the other. M3.G calls it with GLib's.
 5. **Section 5, "10 before 2" and "2 before 10".** `order-of-names` is declared with those words (0047 item 10).
 6. **Section 7.** `CollectionSnapshot::arrangement` goes on saying what was asked for, also where it does nothing. So a list that has caught up with a change can be known by it.
+
+### 2026-12-27: sections 2, 3 and 5, as built by M3.D
+
+For GNOME, and what the four platforms share. Items 7 to 11 fill gaps.
+
+7. **Section 3, C17 is one function**, `diogenes_plan::setting_default_faults`, which the four conformance checks call. It names no noun of a platform, as `SettingDefaultPlan` names none. "Exactly one" is two faults, `Missing` and `SaidTwice`; that there are no others is `NotOffered`.
+8. **Section 3, "in the order declared"** is held by a test of each resolver and is no part of C17: an override may not change it, and nothing reads it.
+9. **Section 2, `None`.** The setting then has the declared value and that row's reason, so `--explain` says where it was looked for.
+10. **Section 5, whose rule it is.** `GnomePlan::name_order` is about every list and no declared thing, so what `gnome.collection.order-of-names` says can be replaced in the table and not by an override in `archiver-idiom`.
+11. **Section 3, the schema** has a key for every setting offered, by its wire id; a folder and a text are both `s`. What a text of the author's may contain is escaped twice, for `GVariant` and for XML. `glib-compile-schemas --strict` takes one with every type (`xtask/tests/gnome_settings_schema.rs`), and `cargo xtask stage gnome` installs it, compiled.
+    The app does not read it before M3.G. Its digest is `GNOME_GSETTINGS_SCHEMA_DIGEST` in `archiver-plans`, and the key's name `PlanDigest::GSETTINGS_KEY`.
+12. **Section 6, on yes, for GNOME.** To the first question, one line in `apps/archiver/definition/src/settings.rs`: `role: Some(StandardSettingRole::FoldersBeforeFiles)` on `GROUP_FOLDERS_FIRST`. To the second, one row in `crates/diogenes-idiom-gnome/src/standard.rs`: `name_order`, which becomes `GnomeNameOrder::AsInFiles`;
+    its citation is in a comment above it. Then `cargo xtask plan --write`.

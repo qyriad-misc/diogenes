@@ -11,8 +11,8 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
-    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
-    GnomeNameOrder, GnomeNameTakenPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
+    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
+    GnomeNameOrder, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -320,15 +320,34 @@ impl GnomeIdiomRules {
             "Where in the folders one is shows as a path, if there are folders to go into.",
             "docs/decisions/0010-gnome-frontend.md D4.2",
         ),
-        filter: GnomeRule::new(
-            "gnome.part.filter",
-            "A list is narrowed in a search bar that slides out from under the header bar.",
-            SEARCH,
-        ),
+        filter: GnomeFilterRule {
+            ignoring_case: true,
+            case: GnomeRule::new(
+                "gnome.filter.ignores-case",
+                "What is typed is found whether or not it has the same capitals.",
+                "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-query.c (`prepare_string_for_compare` makes both small), as read on 2026-12-27",
+            ),
+            nothing_found: GnomeNodeRule { rule: NOTHING_FOUND, node: GnomeNothingFoundPlan {
+                icon: GnomeIconName(Cow::Borrowed("edit-find-symbolic")),
+                title: PlanLabel::platform("No Results Found"),
+                description: one_sentence("Try a different search."),
+                because: NOTHING_FOUND.because(),
+            } },
+            rule: GnomeRule::new(
+                "gnome.part.filter",
+                "A list is narrowed in a search bar that slides out from under the header bar.",
+                SEARCH,
+            ),
+        },
         detail_in_browser: GnomeUtilityPaneRule {
             // The guidelines name no width; Files collapses its own side view at
             // 682sp (`nautilus-window.blp`).
             beside_content_when: GnomePlanCondition::WindowAtLeast { sp: 682 },
+            // The guidelines let a pane be there always or on demand, and say no more. What the window is for is the list,
+            // and there is a command and a key for the pane.
+            shown_at_first: false,
+            // Files' words for its selection (`nautilus-files-view.c`). Not the collection's noun: folders may be among them.
+            several_selected: "{count} Items Selected",
             rule: GnomeRule::new(
                 "gnome.part.detail-in-browser",
                 "Facts about the selection are in a pane beside the list, and over it in a narrow window.",
@@ -423,6 +442,12 @@ impl GnomeIdiomRules {
                 completed: PlanLabel::platform("{activity} “{archive}” Has Finished"),
                 left_out_one: one_sentence("One item was left out."),
                 left_out_many: one_sentence("{count} items were left out."),
+                left_incomplete_one: one_sentence("One unfinished file could not be removed."),
+                left_incomplete_many: one_sentence("{count} unfinished files could not be removed."),
+                called_otherwise_one: one_sentence("One item has another name here."),
+                called_otherwise_many: one_sentence("{count} items have another name here."),
+                kept_as_chosen_one: one_sentence("One item that was there already was kept, as you chose."),
+                kept_as_chosen_many: one_sentence("{count} items that were there already were kept, as you chose."),
                 cancelled: PlanLabel::platform("{activity} “{archive}” Was Cancelled"),
                 failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
             },
@@ -442,7 +467,33 @@ impl GnomeIdiomRules {
                 cancel_icon: GnomeIconName(Cow::Borrowed("process-stop-symbolic")),
                 cancel: PlanLabel::platform("Cancel"),
                 answer: PlanLabel::platform("Answer").with_ellipsis(),
+                details: PlanLabel::platform("Details"),
+                close_icon: GnomeIconName(Cow::Borrowed("window-close-symbolic")),
+                close: PlanLabel::platform("Close"),
                 because: JOB_ROW.because(),
+            } },
+            toast: GnomeNodeRule { rule: JOB_TOAST, node: GnomeJobToastPlan {
+                completed: PlanLabel::platform("{activity} “{archive}” has finished"),
+                open_folder: PlanLabel::platform("Open Folder"),
+                because: JOB_TOAST.because(),
+            } },
+            report: GnomeNodeRule { rule: JOB_REPORT, node: GnomeJobReportPlan {
+                title: PlanLabel::platform("Details"),
+                subtitle: PlanLabel::platform("{archive}"),
+                // As wide as the dialog of a fact sheet, and as high.
+                width: 480,
+                height: 480,
+                now_called: one_sentence("It is now “{name}”."),
+                not_named_one: one_sentence("One more is not named here."),
+                not_named_many: one_sentence("{count} more are not named here."),
+                because: JOB_REPORT.because(),
+            } },
+            leftover: GnomeNodeRule { rule: LEFTOVER, node: GnomeLeftoverRowPlan {
+                heading: PlanLabel::platform("Unfinished Files Left Behind"),
+                will_try_again: one_sentence("The app will try again when it next starts."),
+                given_up: one_sentence("If these folders come back, remove what is in them yourself."),
+                open_folder: PlanLabel::platform("Open Folder"),
+                because: LEFTOVER.because(),
             } },
             notification: GnomeNodeRule { rule: JOB_NOTIFICATION, node: GnomeJobNotificationPlan {
                 waiting_line: PlanLabel::platform("{job}: waiting for an answer"),
@@ -537,18 +588,22 @@ impl GnomeIdiomRules {
                         answers_job(GnomeJobAnswer::GoAhead, "Extract Anyway", 'e', GnomeResponseAppearance::Default),
                     ]),
                 },
+                body_of_one: sentences("Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 left: GnomeJobQuestionLeft::PressesItsButton,
                 so_far: GnomeGoAheadWords {
                     heading: PlanLabel::platform("Make More Than {folders} Folders?"),
                     body: sentences("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
+                    body_of_one: Some(sentences("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
                 },
                 lacks_bytes: GnomeGoAheadWords {
                     heading: PlanLabel::platform("Extract Without Enough Space?"),
                     body: one_sentence("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
+                    body_of_one: None,
                 },
                 lacks_files: GnomeGoAheadWords {
                     heading: PlanLabel::platform("Extract Without Enough Space?"),
                     body: one_sentence("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                    body_of_one: Some(one_sentence("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")),
                 },
                 because: GO_AHEAD.because(),
             } },
@@ -558,6 +613,7 @@ impl GnomeIdiomRules {
         refusals: GnomeNodeRule { rule: REFUSAL, node: GnomeRefusalsPlan {
             one: PlanLabel::platform("{activity} “{archive}” Has Failed"),
             same_operation: PlanLabel::platform("{activity} Has Failed"),
+            settings_not_saved: PlanLabel::platform("Settings Not Saved"),
             other: PlanLabel::platform("This Was Not Done"),
             line: PlanLabel::platform("“{archive}”: {message}"),
             lines: 3,
@@ -565,6 +621,30 @@ impl GnomeIdiomRules {
             mistake: sentences("This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more."),
             close: PlanLabel::platform("Close"),
             because: REFUSAL.because(),
+        } },
+        settings: GnomeSettingsRule {
+            taken: GnomeSettingsTaken::AtOnce,
+            // Three can be read at a glance, and a search button over them would be the most prominent thing there. Our own
+            // number: it is about what fits in the dialog without scrolling.
+            searchable_from: 10,
+            locked: one_sentence("The administrator of this computer has set this."),
+            no_storage: one_sentence("Settings cannot be changed, because a part of this app is not installed."),
+            // The guidelines want sentence capitals for a combo box. Files writes both alike, in one list, where a mixture
+            // would look like a mistake.
+            casing: PlanCasing::Title,
+            folder: ("Choose Folder", "None"),
+            rule: GnomeRule::new(
+                "gnome.settings.preferences-dialog",
+                "Settings are rows in a dialog of pages and groups, and each holds as soon as it is changed.",
+                "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.PreferencesDialog.html; that a change holds at once and how a \
+                 row is written, as in Files: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-preferences-dialog.blp, as read on 2026-12-27",
+            ),
+        },
+        setting_rows: Cow::Borrowed(SETTING_ROWS),
+        row_in_doubt: GnomeNodeRule { rule: ROW_IN_DOUBT, node: GnomeRowInDoubtPlan {
+            icon: GnomeIconName(Cow::Borrowed("dialog-warning-symbolic")),
+            description: one_sentence("This archive says two different things about this item."),
+            because: ROW_IN_DOUBT.because(),
         } },
         setting_roles: Cow::Borrowed(SETTING_ROLES),
         setting_default_as_declared: GnomeRule::new(
@@ -594,9 +674,39 @@ const FILES_JOBS: &str = "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/sr
 
 const JOB_ROW: GnomeRule = GnomeRule::new(
     "gnome.job.row",
-    "A running job has a row with its name, a bar, how much is done, a round button that cancels it, and one that brings back what it asked.",
+    "A running job has a row with its name, a bar, how much is done and a round button that cancels it, and one that has ended says how until it is closed.",
     "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp; what brings a question back is \
-     docs/decisions/0028-answers-to-a-jobs-question.md item 3",
+     docs/decisions/0028-answers-to-a-jobs-question.md item 3, and what closes it docs/decisions/0033-finished-with-remarks.md section 5",
+);
+/// That it is a sentence: "Toast titles should use the informal heading style".
+const JOB_TOAST: GnomeRule = GnomeRule::new(
+    "gnome.job.toast-when-it-ends",
+    "When a job ends while the app is in use, a toast says how, with a button that shows the folder or what was not done as asked.",
+    "https://developer.gnome.org/hig/patterns/feedback/toasts.html; as in Files, whose button is \"Open Folder\" \
+     (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-window.c, `nautilus_window_show_operation_notification`), as read on 2026-12-27; \
+     docs/decisions/0033-finished-with-remarks.md section 5",
+);
+const JOB_REPORT: GnomeRule = GnomeRule::new(
+    "gnome.job.report-in-a-dialog",
+    "Which things a job did not do as asked is a list in a dialog, grouped by what became of them, and says of each why.",
+    "docs/decisions/0033-finished-with-remarks.md section 5; https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
+);
+const LEFTOVER: GnomeRule = GnomeRule::new(
+    "gnome.job.leftovers-among-the-jobs",
+    "Files that an earlier run could not remove are told of in a row among the jobs, and never in a dialog.",
+    "docs/decisions/0033-finished-with-remarks.md section 6",
+);
+/// "Search results views" are among the places for a page with a symbolic icon.
+const NOTHING_FOUND: GnomeRule = GnomeRule::new(
+    "gnome.filter.page-if-nothing-found",
+    "A search that finds nothing has a page in place of the list that says so, and not that the folder is empty.",
+    "https://developer.gnome.org/hig/patterns/feedback/placeholders.html; the heading is that of Files: \
+     https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-files-view.c (`nautilus_files_view_update_status_overlay`), as read on 2026-12-27",
+);
+const ROW_IN_DOUBT: GnomeRule = GnomeRule::new(
+    "gnome.collection.emblem-if-in-doubt",
+    "An item about which the archive says two things has an emblem on its icon that says so in words as well.",
+    "docs/decisions/0024-contradictory-archives.md item 3",
 );
 const JOB_NOTIFICATION: GnomeRule = GnomeRule::new(
     "gnome.job.notification",
@@ -803,6 +913,16 @@ const fn place_of_setting(role: StandardSettingRole) -> usize {
     }
 }
 
+const fn place_of_setting_kind(kind: GnomeSettingKind) -> usize {
+    match kind {
+        GnomeSettingKind::Flag => 0,
+        GnomeSettingKind::Choice => 1,
+        GnomeSettingKind::Number => 2,
+        GnomeSettingKind::Directory => 3,
+        GnomeSettingKind::Text => 4,
+    }
+}
+
 macro_rules! rows_are_in_place {
     ($($table:expr, $key:ident at $place:ident, $count:literal rows;)+) => {
         const _: () = {
@@ -829,6 +949,7 @@ rows_are_in_place! {
     HEADER, prominence at place_of_prominence, 3 rows;
     CONSEQUENCES, reversal at place_of_reversal, 2 rows;
     SETTING_ROLES, role at place_of_setting, 1 rows;
+    SETTING_ROWS, kind at place_of_setting_kind, 5 rows;
 }
 
 const HEADER: &[GnomeProminenceRule] = &[
@@ -862,6 +983,23 @@ const HEADER: &[GnomeProminenceRule] = &[
         ),
     },
 ];
+
+const SETTING_ROWS: &[GnomeSettingRowRule] = &[
+    setting_row(GnomeSettingKind::Flag, GnomeSettingRow::Switch),
+    // Files has a pair of toggles for two short choices as well, and a combo row for three.
+    setting_row(GnomeSettingKind::Choice, GnomeSettingRow::Combo),
+    setting_row(GnomeSettingKind::Number, GnomeSettingRow::Spin),
+    setting_row(GnomeSettingKind::Directory, GnomeSettingRow::Folder),
+    setting_row(GnomeSettingKind::Text, GnomeSettingRow::Entry),
+];
+
+const fn setting_row(kind: GnomeSettingKind, row: GnomeSettingRow) -> GnomeSettingRowRule {
+    GnomeSettingRowRule { kind, row, rule: GnomeRule::new(
+        "gnome.settings.row-by-type",
+        "A yes or no is a switch, one of a few is chosen from a list, and a number, a text or a folder has libadwaita's row for it.",
+        "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html (\"Predefined List Rows\")",
+    ) }
+}
 
 const SETTING_ROLES: &[GnomeSettingRoleRule] = &[GnomeSettingRoleRule {
     role: StandardSettingRole::FoldersBeforeFiles,

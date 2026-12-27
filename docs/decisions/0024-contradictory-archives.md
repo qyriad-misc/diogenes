@@ -517,3 +517,8 @@ Appended after both were decided. Items 38 and 39 are not built: roadmap M3.N, a
 
 43. **Item 3, "A row", is built in the store.** `CollectionSnapshot::is_in_doubt(entry)`: any of the four, or no header at all (0037's `absent`). The rows are where they were and arrive as `CellsChanged`, which names every column, because in which one the emblem stands is the platform's. A folder is in doubt for its own header and not
     for what is in it. The emblem is M3.G's and M3.H's.
+
+### 2026-12-27: by M3.D
+
+44. **Item 3, "A row", in GNOME's plan** (`GnomePlan::row_in_doubt`): the theme's warning sign over the corner of the row's icon, with "This archive says two different things about this item". **Files puts its emblems after the name**, dimmed and in a row (`nautilus-name-cell.blp`, `emblems_box`, read 2026-12-27), and never on an icon: at 16 pixels there is hardly room
+    for one on another. Built as ruled. M3.G should look at both, and whoever confirms this may prefer Files' place.

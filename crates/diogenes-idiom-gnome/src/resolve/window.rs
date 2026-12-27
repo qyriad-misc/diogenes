@@ -297,11 +297,19 @@ impl<'a> GnomeResolver<'a> {
         if let Some(filter) = scene.filter.filter(|part| is_offered(part.offered_on)) {
             let items = collection.map(|collection| self.heading_text(collection.item.many)).unwrap_or_default();
             let placeholder = wording::words(format!("Search {items}"));
-            parts.push(self.part(filter.id, GnomePartRealisation::SearchBar { placeholder }, self.rules.filter));
+            let rules = &self.rules.filter;
+            let bar = GnomePartRealisation::SearchBar { placeholder, ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone() };
+            self.record(DeclaredRef::Part(filter.id), &rules.case);
+            parts.push(self.part(filter.id, bar, rules.rule));
         }
         if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.detail_in_browser;
-            parts.push(self.part(detail.id, GnomePartRealisation::UtilityPane { beside_content_when: rule.beside_content_when }, rule.rule));
+            let pane = GnomePartRealisation::UtilityPane {
+                shown_at_first: rule.shown_at_first,
+                several_selected: wording::words(rule.several_selected),
+                beside_content_when: rule.beside_content_when,
+            };
+            parts.push(self.part(detail.id, pane, rule.rule));
         }
         for placeholder in scene.placeholders.iter().filter(|part| is_offered(part.offered_on)) {
             let subject = DeclaredRef::Part(placeholder.id);

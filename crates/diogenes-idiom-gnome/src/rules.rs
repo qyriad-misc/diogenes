@@ -5,9 +5,9 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy,
     GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
-    GnomeJobSurface, GnomeJobsWindowPlan, GnomeNameOrder, GnomeNameTakenPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
+    GnomeJobReportPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeLeftoverRowPlan, GnomeNameOrder, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
@@ -155,7 +155,7 @@ pub struct GnomeIdiomRules {
     /// Where in a hierarchy the list is.
     pub location: GnomeRule,
     /// Narrowing the list by typing.
-    pub filter: GnomeRule,
+    pub filter: GnomeFilterRule,
     /// Facts beside a list.
     pub detail_in_browser: GnomeUtilityPaneRule,
     /// Facts by themselves.
@@ -193,6 +193,12 @@ pub struct GnomeIdiomRules {
     pub quit_with_jobs: Option<GnomeNodeRule<GnomeQuitQuestionPlan>>,
     /// How it is said that something was not done.
     pub refusals: GnomeNodeRule<GnomeRefusalsPlan>,
+    /// How settings are shown.
+    pub settings: GnomeSettingsRule,
+    /// Which row shows each type of setting.
+    pub setting_rows: GnomeRuleTable<GnomeSettingRowRule>,
+    /// How a row says that it is in doubt.
+    pub row_in_doubt: GnomeNodeRule<GnomeRowInDoubtPlan>,
     /// What a setting is until somebody sets it that stands for a habit people here may have.
     pub setting_roles: GnomeRuleTable<GnomeSettingRoleRule>,
     /// What a setting is until somebody sets it, where nothing says otherwise.
@@ -517,10 +523,87 @@ pub struct GnomeTransferRule {
 /// Facts beside a list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GnomeUtilityPaneRule {
+    /// Whether they are there the first time.
+    pub shown_at_first: bool,
+    /// What heads them if several things are selected.
+    pub several_selected: &'static str,
     /// When there is room for both.
     pub beside_content_when: GnomePlanCondition,
     /// Why.
     pub rule: GnomeRule,
+}
+
+/// Narrowing a list by typing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GnomeFilterRule {
+    /// Whether a capital counts.
+    pub ignoring_case: bool,
+    /// Why it does or does not. It is no node's reason: the search bar has that of [`rule`](Self::rule).
+    pub case: GnomeRule,
+    /// What is there if nothing is found.
+    pub nothing_found: GnomeNodeRule<GnomeNothingFoundPlan>,
+    /// Why a search bar.
+    pub rule: GnomeRule,
+}
+
+/// The dialog for settings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GnomeSettingsRule {
+    /// When a change is taken.
+    pub taken: GnomeSettingsTaken,
+    /// Whether it can be searched, by how many settings it has: from this many on.
+    pub searchable_from: usize,
+    /// What a setting says that an administrator has set.
+    pub locked: PlanMessage,
+    /// What is said if none can be stored.
+    pub no_storage: PlanMessage,
+    /// How titles and choices are written.
+    pub casing: PlanCasing,
+    /// The button that chooses a folder, and what stands there without one.
+    pub folder: (&'static str, &'static str),
+    /// Why.
+    pub rule: GnomeRule,
+}
+
+/// What a setting can be, without what is particular to one: `SettingType`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GnomeSettingKind {
+    /// Yes or no.
+    Flag,
+    /// One of a few.
+    Choice,
+    /// A number.
+    Number,
+    /// A folder.
+    Directory,
+    /// Some text.
+    Text,
+}
+
+/// Which row shows one type of setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeSettingRowRule {
+    /// The type.
+    pub kind: GnomeSettingKind,
+    /// Its row.
+    pub row: GnomeSettingRow,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
+/// The rows there are, without what they say: `GnomeSettingControl`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GnomeSettingRow {
+    /// `AdwSwitchRow`.
+    Switch,
+    /// `AdwComboRow`.
+    Combo,
+    /// `AdwSpinRow`.
+    Spin,
+    /// `AdwEntryRow`.
+    Entry,
+    /// `AdwActionRow` with a button.
+    Folder,
 }
 
 /// The kinds of value a person can be asked for: `ParamType` without what is
@@ -627,6 +710,12 @@ pub struct GnomeJobRule {
     pub ended: GnomeJobEndingWords,
     /// One of them in a list.
     pub row: GnomeNodeRule<GnomeJobRowPlan>,
+    /// What is said in the app of one that has ended.
+    pub toast: GnomeNodeRule<GnomeJobToastPlan>,
+    /// Which things were not done as asked.
+    pub report: GnomeNodeRule<GnomeJobReportPlan>,
+    /// What an earlier run left behind.
+    pub leftover: GnomeNodeRule<GnomeLeftoverRowPlan>,
     /// The notifications.
     pub notification: GnomeNodeRule<GnomeJobNotificationPlan>,
     /// The window where a notification does not last.
@@ -683,7 +772,7 @@ impl GnomeIdiomRules {
             browser_window, fact_sheet_window, housing, dialog_header, empty_start,
             collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, setting_roles, setting_default_as_declared, name_order, automation,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, row_in_doubt, setting_roles, setting_default_as_declared, name_order, automation,
         } = self;
 
         let mut every = vec![
@@ -694,9 +783,9 @@ impl GnomeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last, *shortcuts_dialog,
             browser_window.rule, fact_sheet_window.rule, *dialog_header, *empty_start,
             *collection, hierarchy.rule, activation.rule, selection.rule, *column_width, entry_transfer.rule,
-            *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
+            *location, filter.rule, filter.case, filter.nothing_found.rule, settings.rule, row_in_doubt.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
-            jobs.words.rule, jobs.row.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
+            jobs.words.rule, jobs.row.rule, jobs.toast.rule, jobs.report.rule, jobs.leftover.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
             job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, *setting_default_as_declared, name_order.rule,
         ];
         every.extend(quit_with_jobs.iter().map(|asks| asks.rule));
@@ -711,6 +800,7 @@ impl GnomeIdiomRules {
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));
         every.extend(setting_roles.iter().map(|row| row.rule));
+        every.extend(setting_rows.iter().map(|row| row.rule));
 
         // Several rows of one table may be one rule: every icon is.
         let mut distinct: Vec<GnomeRule> = Vec::new();

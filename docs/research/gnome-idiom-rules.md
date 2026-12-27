@@ -85,7 +85,7 @@ icon *and* its label in both.
    illustration on the page an app starts with, "rich and colourful". File Roller
    uses its own app icon.
 5. **The column widths** are File Roller's, whose list is an older widget. To be
-   looked at in M1.L.
+   looked at in M1.L. (Since 2026-12-27 they are not: 0043.)
 
 ## What the guidelines need and a definition cannot say
 
@@ -184,3 +184,44 @@ Files and File Roller word the same.
 Two rows were added for decisions that were in the resolver's code and in no table:
 `gnome.collection.one-folder-at-a-time`, and see "Decisions that are not rows" in
 `vocabulary-findings-m1.md`.
+
+## 2026-12-27: settings, the end of a job, searching (M3.D)
+
+**Read**, on their main branches, and the guidelines at <https://gitlab.gnome.org/Teams/Websites/developer.gnome.org-hig>. **Run:** GLib 2.90.1 and 2.80.0, for the settings schema only. No window shows any of this yet but the columns.
+
+### What Files does
+
+| | Where |
+|---|---|
+| Folders stand first by GTK's key `sort-directories-first`, `true` by default. Files has a switch for it, "Sort Folders Before Files", first in its Preferences | [schema of GTK 4.22.0](https://gitlab.gnome.org/GNOME/gtk/-/raw/4.22.0/gtk/org.gtk.gtk4.Settings.FileChooser.gschema.xml), [nautilus-preferences-dialog.blp](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/resources/ui/nautilus-preferences-dialog.blp) |
+| Preferences: one page, four groups, each change at once, `search-enabled`. A yes or no is an `AdwSwitchRow`, two short choices a pair of toggles in an `AdwActionRow`, three an `AdwComboRow`. **Titles and choices are in header capitals throughout** ("Show Thumbnails", "On This Device Only"), where the guidelines want sentence capitals for a combo box | the same; `nautilus-preferences-dialog.c` |
+| Case does not count in a search: both texts are made small first | [nautilus-query.c](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-query.c), `prepare_string_for_compare` |
+| A search that finds nothing: a page "No Results Found", with "No matches in “…”" under it and a button that searches everywhere. An empty folder: "Folder is Empty" | [nautilus-files-view.c](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-files-view.c), `nautilus_files_view_update_status_overlay` |
+| When an operation ends and the window is active, a toast with "Open Folder"; none if that folder is the one shown and the operation was quick. Its text is no markup, and its priority is high | [nautilus-window.c](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-window.c), `nautilus_window_show_operation_notification` |
+| Several selected: "%d items selected", and of folders "%d folders selected" | `nautilus-files-view.c` |
+| Emblems stand after the name, dimmed, and not on the icon | [nautilus-name-cell.blp](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/resources/ui/nautilus-name-cell.blp) |
+
+File Roller puts folders first in every order, without a choice: its comparisons ask `fr_file_data_is_dir` before anything else
+([fr-window.c](https://gitlab.gnome.org/GNOME/file-roller/-/raw/master/src/fr-window.c)).
+
+### What the guidelines say
+
+- **Toasts:** "Toast titles should use the informal heading style", that is, a sentence; and a button only if it is "directly relevant" (`patterns/feedback/toasts`).
+- **Headings leave out auxiliary verbs:** "“Three Documents Updated”, as opposed to “Three Documents Have Been Updated”" (`guidelines/writing-style`). **Our headings do not:** "Extracting “a.zip” Has Failed", "… Was Cancelled", "… Has Finished", in notifications, rows and alerts since M2. By the guidelines they would be "Extracting “a.zip” Failed".
+  Not changed here: 0030 ties one of them to the heading of a refusal, and the words were ruled.
+- **Utility panes** "can be permanent or transient", with F9 if a person can toggle them; nothing on whether one is there at first.
+- **A page for what is empty** has the symbolic style for "empty folders, albums or search results views".
+
+### libadwaita and GLib
+
+- An `AdwPreferencesDialog` with one page shows its own title and no switcher (`update_view_switcher` in
+  [adw-preferences-dialog.c](https://gitlab.gnome.org/GNOME/libadwaita/-/raw/main/src/adw-preferences-dialog.c)). An `AdwPreferencesPage` can have an `AdwBanner` since 1.7.
+- **`gsettings set` of a value that is not among the `<choices>`** says "The provided value is outside of the valid range" and ends with 1. Verified by experiment: the staged schema, `gsettings --schemadir … set me.qyriad.Diogenes order-of-names nonsense`.
+- `glib-compile-schemas` without `--strict` leaves out a file with a mistake in it and succeeds; with it, it ends with 1. Verified by experiment, with a default of `maybe` for a yes or no (GLib 2.80.0).
+- In a schema, `<range>` and `<choices>` may stand before `<default>`, and `\u0001` is how a text says a character that XML has no way to write. Verified by experiment, with `--strict`.
+
+### Columns
+
+- GTK gives what is left over to a column that expands, also where a person has set its `fixed-width`. So dragging the name narrower does nothing in a window with room to spare. Verified by experiment: GTK 4.24.1, the test `a_width_that_a_person_gave_a_column_is_kept_until_they_give_it_back`.
+- A label's `width-request` is a least width only. A longer text raises the column's natural width, and the column moves; `max-width-chars` keeps it still (`get_static_size` in
+  [gtklabel.c](https://gitlab.gnome.org/GNOME/gtk/-/blob/4.24.1/gtk/gtklabel.c)). Verified by experiment, with and without.
