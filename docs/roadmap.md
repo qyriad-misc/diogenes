@@ -304,6 +304,27 @@ folder navigation; an extraction that left something out, and what it says of it
 
 **For whoever bisects:** commit `2a57627` does not compile by itself. It had picked up a line of KDE's gallery, `mod kde_gallery`, for a file that was not in the tree yet. The next commit, `a814248`, takes it out. So `git bisect skip 2a57627`.
 
+**When `main` was red on 2026-12-27.** By `gh run list` and the failed jobs' logs, in the order of the pushes (UTC). A push has one run, for its last commit; the commits between two runs were never built by themselves there. A run that was cancelled, and a macOS job that no runner took, say nothing.
+
+| From | Mended by | What was red |
+|---|---|---|
+| `a433f2b` (02:21) | `febacbf` | every bare host: `three_columns_and_the_type_are_there_at_first` in the archiver's definition |
+| `c5313fe` (02:14), seen from `84cd3d9` on | `8aabf6c` | Windows: `many_archives_cost_the_archiver_no_update_its_budget`, whose paths had no drive |
+| `923f9a9` (06:53) | `76437f8` | Windows: `xtask` did not compile |
+| `f27432b` (13:13) | `e30ffab` | every bare host: two of `xtask`'s unit tests; and `verify` on GNOME and on KDE |
+| `b865137` (15:17) | `f19869c` | every bare host: `what_an_earlier_run_left_is_told_and_logged` |
+| `6551f99` (15:41) | `0ddd0d0` | `verify gnome`: a toast that it took for an alert that nobody planned |
+| `5c384df` (16:18) | `32ed23c` | Linux: one of `xtask`'s unit tests |
+| `b82cd61` (16:26) | `c8550b9` | `verify kde`, on both versions of Qt: what KIO says of the list of jobs. Nothing was wrong with the app |
+| `ddfd300` (16:30) | `ab10ee7`, `6ae070a` | `verify gnome`: four file dialogs not checked, until `ab10ee7`. `verify kde`, on both: the dialog for shortcuts, until `6ae070a` |
+| `c209887` (19:17) | `76fe89e` | `verify kde`, on both: what the gallery prints |
+
+So from `b865137` until `c8550b9`, 15:17 to 17:56, every push had a red run. Besides these, single tests failed now and then on a hosted runner, and passed in the next run:
+`what_is_odd_about_an_archive_is_among_its_properties` (`b939c91`; mended by `2fb19c0`), `an_entry_that_is_not_the_one_that_was_chosen_ends_the_job` (`3d26dff`; `29dc042`), `a_listed_folder_counts_if_something_came_into_it_before_the_stop` (`febacbf`; `0a413bf`), `a_job_that_was_put_away_is_forgotten_as_any_other` (`5713150`, `f27432b`; `4fb05c3`), the GNOME run of a question that is set aside (`b129c2b`; `966f17b`),
+and `folders_that_come_by_are_counted_as_they_come` (`42b556f`, `f1cdff1`, `b939c91`, `a4bdcf1`), **which nobody has mended.**
+
+Commit `4fb05c3` has no message but its trailers. It gives the store's test rig budgets that a machine's pause does not reach (`crates/diogenes-store/tests/common/mod.rs`).
+
 **What M3.D planned and M3.G realises**, each in `crates/diogenes-plan/src/gnome.rs` with what is to be done in its documentation:
 
 - Done: `UtilityPane` and `PropertyRows`; `GnomePlan::settings`, but for a row that chooses a folder, which no setting needs yet; `GNOME_GSETTINGS_SCHEMA_DIGEST` against the installed schema; `GnomeRefusalsPlan::settings_not_saved`; `GnomePlan::name_order`, `SearchBar`, `GnomePlan::row_in_doubt`, `offer_columns`.
@@ -464,7 +485,7 @@ selected, each measured, written to `docs/research/` and asserted against
 | Package | Owns | Implements | Needs | Done when | Size |
 |---|---|---|---|---|---|
 | **M7.A Fixtures** | `tests/perf/` | 0008 Deferred 4; 0003 D2.5 | — | generators for the 10⁶-entry zip, 500 000 small files, one sparse 50 GB entry | S |
-| **M7.B GNOME collection** | `crates/diogenes-realise-gnome/src/collection/` | 0003 D6.8; 0010 D4.4–D4.5, Deferred 3 | A | scroll position and focus across a sort, measured and screenshotted before and after; an AT-SPI event log around a sort says what a screen reader is told | M |
+| **M7.B GNOME collection** | `crates/diogenes-realise-gnome/src/collection/` | 0003 D6.8; 0010 D4.4–D4.5, Deferred 3 | A | scroll position and focus across a sort, measured and screenshotted before and after; an AT-SPI event log around a sort says what a screen reader is told; what Orca says of a row, of which its log had the name alone (M3.X), is found out. **Before it:** motion 53, the order in which a screen reader hears KDE's columns, which waits for somebody who listens | M |
 | **M7.C KDE collection** | `crates/diogenes-realise-kde/src/collection/` | 0003 Deferred 4; 0003 A12; 0004 D4 (shaped entry only on a measurement), D5.2; 0047, amendment 9 (the filter while rows arrive) | A | `layoutChanged` with 5 × 10⁵ selected rows measured; the clear, permute, re-apply remedy measured if over 100 ms; in a release build, how long the UI thread is held when "12" is typed while a million rows arrive (264 ms in a debug build), and one of the two remedies if that is over the budget | M |
 | **M7.D Store** | `crates/diogenes-store/src/collection/` | 0003 Deferred 1, 6; 0003 A5 | A | a prefix search that is not O(n), or a recorded reason it cannot be; prefix-column memory measured | M |
 | **M7.E Engine** | `crates/diogenes-job-engine/src/plan/`, `docs/research/` | 0008 Deferred 3–4; 0032 items 8, 9 (several large entries at once; writers behind a slow decoder); 0034 Deferred 2, 3 (two writers on a disk that seeks; a dead share); 0036 Deferred 3; 0037 Deferred 1, 2; 0034 no. 10 (thirty comparisons on a share, and a listing beside them); motion 47, what a job says that makes no progress: the measurements here say how often a stall is told, and so whether 5 s is the time to say it | A | the §4 defaults measured on the storage the sandbox has; single-entry latency against the 150 ms threshold | M |

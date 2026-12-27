@@ -10,7 +10,7 @@ advocates something concrete to attack. They carry no authority.
 
 ## Held motions
 
-Written while the facts were fresh, and litigated before the package that needs the answer. Each says what stands until then. Before one is litigated, its facts about the platforms are looked at again: they are what goes stale (for 47 to 52, `docs/research/held-questions.md` says how).
+Written while the facts were fresh, and litigated before the package that needs the answer. Each says what stands until then. Before one is litigated, its facts about the platforms are looked at again: they are what goes stale (for 47 to 52, `docs/research/held-questions.md` says how; 53 says it itself).
 A motion leaves this list when its decision is written.
 
 | Motion | Question | Due before |
@@ -24,3 +24,4 @@ A motion leaves this list when its decision is written.
 | [50](50-folders-when-the-order-is-turned-round.md) | Where folders go when an order is turned round | not before the owner's answer to `0048` section 6; without one, M8.Win-c |
 | [51](51-where-about-goes-on-windows.md) | Where About is on Windows | M8.Win-e |
 | [52](52-copying-out-of-a-report.md) | Whether a job's report can be copied | M7 |
+| [53](53-the-order-a-screen-reader-hears-kdes-columns-in.md) | Whether a screen reader hears KDE's columns in the order that somebody gave them | M7.B, and not before somebody has heard Orca on KDE |
