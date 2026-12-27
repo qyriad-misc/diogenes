@@ -2361,7 +2361,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Details"),
                 },
-                ellipsis: true,
+                ellipsis: false,
                 access_key: None,
             },
             details_icon: diogenes_plan::kde::KdeIconName(
@@ -2498,6 +2498,84 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ),
             },
             shows_final_full_stop: true,
+        },
+        setting_not_written: diogenes_plan::kde::KdeSettingNotWrittenPlan {
+            disk_full: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("the disk is full"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            disk_read_only: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("the disk is read-only"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            not_allowed: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("“{folder}” is not yours"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            no_folder: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("“{folder}” is not there"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            folder: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("“{folder}”: {error}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            file: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("“{file}” is in the way"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            gone_again: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("it went away again"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            not_in_time: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("it took more than {seconds} s"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            not_known: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("it is not known"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            not_said: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("nobody knows why"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId(
+                    "kde.refusal.why-a-setting-was-not-saved",
+                ),
+                cites: "docs/decisions/0045-how-settings-live.md section 3",
+            },
         },
         because: diogenes_plan::Because::Rule {
             rule: diogenes_plan::IdiomRuleId("kde.refusal.message-box"),

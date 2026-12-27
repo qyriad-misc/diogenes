@@ -69,7 +69,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    gallery::Gallery::new(application, Box::new(KdeSettingStorage::default()), cabinet::JobPace::Every(PACE)).run()
+    gallery::Gallery::new(application, Box::new(KdeSettingStorage::new(&gallery::planned::GALLERY_PLAN)), cabinet::JobPace::Every(PACE)).run()
 }
 
 /// KXmlGui reads the menus from a file in a directory of `XDG_DATA_DIRS`. Nothing installs the gallery, so its own

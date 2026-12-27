@@ -83,7 +83,7 @@ mod linux {
     pub fn run() -> ExitCode {
         if let Ok(asked) = std::env::var(CASE) {
             let (name, case) = CASES.iter().find(|(name, _)| *name == asked).expect("this program names its own cases");
-            let settings: Box<dyn SettingStorage> = if *name == WITHOUT_STORAGE { Box::new(NoSettingStorage::new("a test has taken it away")) } else { Box::new(KdeSettingStorage::default()) };
+            let settings: Box<dyn SettingStorage> = if *name == WITHOUT_STORAGE { Box::new(NoSettingStorage::new("a test has taken it away")) } else { Box::new(KdeSettingStorage::new(&GALLERY_PLAN)) };
             let application = start_kde(&GALLERY, std::env::args_os().take(1)).expect("the application starts");
             let gallery = Gallery::new(application, settings, JobPace::ByHand);
             let rig = Rig { ui: KdeUiThread::current().expect("this is the thread the application was made on"), gallery };

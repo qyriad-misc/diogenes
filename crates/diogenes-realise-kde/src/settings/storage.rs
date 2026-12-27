@@ -7,11 +7,15 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use diogenes_kde_toolkit::{KdeConfigEntries, KdeConfigEntry, KdeConfigFile, KdeConfigNotWritten, KdeUiThread};
+use diogenes_plan::PlanLabel;
+use diogenes_plan::kde::{KdePlan, KdeSettingNotWrittenPlan};
 use diogenes_store::{
     Message, NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingNotKept, SettingNotSaved, SettingStorage, SettingTarget, SettingsWrite, SettingsWriteNumber,
     StoreInbox, StoredSetting, judge_stored_setting,
 };
 use diogenes_ui_model::{AppDefinition, Platform, SettingDeclaration, SettingId};
+
+use crate::wording::{KdeWording, fill};
 
 /// One for all of them, whichever page they are on: a setting that goes to another page is still where it was. As in most of KDE's
 /// apps, whose first group it is.
@@ -20,11 +24,56 @@ const GROUP: &str = "General";
 const LONGEST_END: Duration = Duration::from_secs(10);
 
 /// `KConfig` for the store. Each setting is an entry named by its id, a choice by its wire id, and one that is at its default has none.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct KdeSettingStorage {
+    why: KdeWhyNotSaved,
     /// The file, and who hears of what becomes of it. `None`: before the start, and if it could not be opened.
     running: Option<(KdeConfigFile, StoreInbox)>,
     known: Arc<Mutex<KdeKnownSettings>>,
+}
+
+impl KdeSettingStorage {
+    /// Reads nothing before [`SettingStorage::start`]. The plan has the words for why something could not be saved.
+    pub fn new(plan: &'static KdePlan) -> Self {
+        // Its catalogues come with the definition, at the start.
+        let why = KdeWhyNotSaved { words: &plan.refusals.setting_not_written, wording: KdeWording { phrases: &[], messages: &[] } };
+        Self { why, running: None, known: Arc::default() }
+    }
+}
+
+/// Says why a setting could not be saved, as a clause that follows "could not be saved: " ([`KdeSettingNotWrittenPlan`]).
+#[derive(Debug, Clone, Copy)]
+struct KdeWhyNotSaved {
+    words: &'static KdeSettingNotWrittenPlan,
+    wording: KdeWording,
+}
+
+impl KdeWhyNotSaved {
+    fn say(self, clause: &PlanLabel) -> String {
+        self.wording.plain(clause)
+    }
+
+    fn say_with(self, clause: &PlanLabel, arguments: &[(&str, String)]) -> String {
+        fill(&self.wording.plain(clause), |name| arguments.iter().find(|(argument, _)| *argument == name).map(|(_, value)| value.clone()))
+    }
+
+    /// `KConfig` says no more than that it could not write, so this tries for itself what it does (`QSaveFile`): make a file beside it,
+    /// and write to that.
+    fn of(self, KdeConfigNotWritten { file }: &KdeConfigNotWritten) -> String {
+        let words = self.words;
+        let Some(folder) = file.as_deref().and_then(Path::parent) else { return self.say(&words.not_said) };
+        let in_the_folder = |clause: &PlanLabel| self.say_with(clause, &[("folder", folder.display().to_string())]);
+        match try_to_write_in(folder) {
+            Err(error) => match error.kind() {
+                io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded | io::ErrorKind::FileTooLarge => self.say(&words.disk_full),
+                io::ErrorKind::ReadOnlyFilesystem => self.say(&words.disk_read_only),
+                io::ErrorKind::PermissionDenied => in_the_folder(&words.not_allowed),
+                io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => in_the_folder(&words.no_folder),
+                _ => self.say_with(&words.folder, &[("folder", folder.display().to_string()), ("error", error.to_string())]),
+            },
+            Ok(()) => self.say_with(&words.file, &[("file", file.as_deref().unwrap_or(folder).display().to_string())]),
+        }
+    }
 }
 
 /// What the thread of the file and this one both have to know.
@@ -51,13 +100,13 @@ impl KdeKnownSettings {
     }
 
     /// What became of a write: what is on the disk says so, and not that the call went well (0045 section 3, rule 2).
-    fn answer(&mut self, SettingsWrite { write, changes }: SettingsWrite, written: Result<(), String>, entries: KdeConfigEntries) -> Message {
+    fn answer(&mut self, why: KdeWhyNotSaved, SettingsWrite { write, changes }: SettingsWrite, written: Result<(), String>, entries: KdeConfigEntries) -> Message {
         let before = self.read.clone();
         let observed: BTreeMap<_, _> = self.observe(entries).into_iter().collect();
         self.underway.remove(&write);
         let outcomes = changes.into_iter().map(|SettingChange { setting, to }| {
             let (Some(now), Some(observed)) = (self.read.get(&setting), observed.get(&setting)) else {
-                return (setting, Err(SettingNotKept::Failed { because: "the app does not know this setting".to_owned() }));
+                return (setting, Err(SettingNotKept::Failed { because: why.say(&why.words.not_known) }));
             };
             let is_there = now.own == as_written(&to).unwrap_or_default();
             let somebody_was_quicker = before.get(&setting).is_none_or(|before| before.own != now.own);
@@ -66,7 +115,7 @@ impl KdeKnownSettings {
             } else {
                 match &written {
                     Ok(()) if is_there || somebody_was_quicker => Ok(observed.clone()),
-                    Ok(()) => Err(SettingNotKept::Failed { because: "it was gone again when it was read back".to_owned() }),
+                    Ok(()) => Err(SettingNotKept::Failed { because: why.say(&why.words.gone_again) }),
                     Err(because) => Err(SettingNotKept::Failed { because: because.clone() }),
                 }
             };
@@ -106,6 +155,7 @@ impl SettingStorage for KdeSettingStorage {
         let Some(ui) = KdeUiThread::current() else {
             return NoSettingStorage::new("they were asked for before KDE was started").start(declared, inbox);
         };
+        self.why.wording = KdeWording::of(declared);
         locked(&self.known).declared = declared.settings.offered_on(Platform::Kde).collect();
         let keys = locked(&self.known).declared.iter().map(|declared| declared.id.0.to_owned()).collect();
         let (known, tells) = (Arc::clone(&self.known), inbox.clone());
@@ -128,10 +178,10 @@ impl SettingStorage for KdeSettingStorage {
         let inbox = inbox.clone();
         locked(&self.known).underway.insert(write.write, write.clone());
         let changes = write.changes.iter().filter_map(|change| Some((change.setting.0.to_owned(), as_written(&change.to)?))).collect();
-        let known = Arc::clone(&self.known);
+        let (known, why) = (Arc::clone(&self.known), self.why);
         file.write(changes, move |written, entries| {
-            let written = written.map_err(|problem| why_not(&problem));
-            let answer = locked(&known).answer(write, written, entries);
+            let written = written.map_err(|problem| why.of(&problem));
+            let answer = locked(&known).answer(why, write, written, entries);
             inbox.post(answer);
         });
     }
@@ -150,29 +200,13 @@ impl SettingStorage for KdeSettingStorage {
         if let Some((file, _)) = self.running {
             file.finish(LONGEST_END);
         }
-        let mut known = locked(&self.known);
+        let (mut known, why) = (locked(&self.known), self.why);
         let of_unknown_end = std::mem::take(&mut known.underway).into_values().flat_map(|write| write.changes).map(|SettingChange { setting, to }| {
-            let because = format!("KDE had not written it {} s after the last window closed, and perhaps another program holds the file", LONGEST_END.as_secs());
+            let because = why.say_with(&why.words.not_in_time, &[("seconds", LONGEST_END.as_secs().to_string())]);
             SettingNotSaved { setting, to, because }
         });
         let of_unknown_end: Vec<_> = of_unknown_end.collect();
         std::mem::take(&mut known.not_kept).into_values().chain(of_unknown_end).collect()
-    }
-}
-
-/// Why KDE could not write its file, as a clause that follows "could not be saved: ". `KConfig` says no more than that it
-/// could not, so this tries for itself what it does (`QSaveFile`): make a file beside it, and write to that.
-fn why_not(KdeConfigNotWritten { file }: &KdeConfigNotWritten) -> String {
-    let Some(folder) = file.as_deref().and_then(Path::parent) else { return "KDE did not say why".to_owned() };
-    match try_to_write_in(folder) {
-        Err(error) => match error.kind() {
-            io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded | io::ErrorKind::FileTooLarge => "there is no room left on the disk".to_owned(),
-            io::ErrorKind::ReadOnlyFilesystem => "the disk can only be read".to_owned(),
-            io::ErrorKind::PermissionDenied => format!("you are not allowed to write in “{}”", folder.display()),
-            io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => format!("there is no folder “{}”", folder.display()),
-            _ => format!("nothing can be written in “{}” ({error})", folder.display()),
-        },
-        Ok(()) => format!("“{}” cannot be changed", file.as_deref().unwrap_or(folder).display()),
     }
 }
 

@@ -164,7 +164,7 @@ queued: { at_once: “Waiting for other tasks”, same_device: “Waiting for an
 making_folders: { of_a_known_total: “Making folders: {done} of {total}”, of_an_unknown_total: “Making folders: {done}”, bar_measures: Directories }
 
 job_endings: left_out_one: “One item was left out.”, left_out_many: “{count} items were left out.”, left_incomplete_one: “One unfinished file could not be removed.”, left_incomplete_many: “{count} unfinished files could not be removed.”, called_otherwise_one: “One item has another name here.”, called_otherwise_many: “{count} items have another name here.”, kept_as_chosen_one: “One item that was there already was kept, as you chose.”, kept_as_chosen_many: “{count} items that were there already were kept, as you chose.”, line: ““{archive}”: {message}”  [kde.job.says-how-it-ended]
-  message: if_something_is_missing: Warning, if_only_names_differ: Information, if_as_chosen: Information, details: “Details…”, details_icon: documentinfo  [kde.job.end-is-a-message-in-the-window]
+  message: if_something_is_missing: Warning, if_only_names_differ: Information, if_as_chosen: Information, details: “Details”, details_icon: documentinfo  [kde.job.end-is-a-message-in-the-window]
   report: text: “Not everything in “{archive}” is as you asked.”, now_called: “It is now “{name}”.”, not_named_one: “One more is not named here.”, not_named_many: “{count} more are not named here.”  [kde.job.report-is-a-list-in-a-message-box]
   leftover: message_type: Information, heading: “Unfinished files were left behind”, will_try_again: “The app will try again when it next starts.”, folder_not_there: “The disk may not be connected. The app will try again when it next starts.”, given_up: “If these folders come back, remove what is in them yourself.”, open_folder: “Open Folder”, open_folder_icon: folder-open  [kde.job.leftovers-are-a-message]
 
@@ -173,8 +173,9 @@ quit_with_jobs: none
 quit_from_outside: asks_before_closing_several: false  [kde.quit.nobody-to-ask-over-dbus]
 
 refusals: line: ““{archive}”: {message}”, several: “These were not done:”, settings_not_saved: “These settings could not be saved:”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”  [kde.refusal.message-box]
+  setting_not_written: disk_full: “there is no room left on the disk”, disk_read_only: “the disk can only be read”, not_allowed: “you are not allowed to write in “{folder}””, no_folder: “there is no folder “{folder}””, folder: “nothing can be written in “{folder}” ({error})”, file: ““{file}” cannot be changed”, gone_again: “it was gone again when it was read back”, not_in_time: “KDE had not written it {seconds} s after the last window closed, and perhaps another program holds the file”, not_known: “the app does not know this setting”, not_said: “KDE did not say why”  [kde.refusal.why-a-setting-was-not-saved]
 
-settings: taken: OnApply, face: Auto, has_help: false, least_width: 540, locked: “The administrator of this system has set this.”, no_storage: “Settings cannot be changed, because they cannot be stored. Make sure that the folder for configuration files can be written to.”, no_storage_type: Warning  [kde.settings.config-dialog]
+settings: taken: OnApply, face: Auto, has_help: false, least_width: 540, locked: “The administrator of this system has set this.”, no_storage: “Settings cannot be changed, because what stores them could not be started. Quit the app and open it again.”, no_storage_type: Warning  [kde.settings.config-dialog]
   pages:
     - page: general, title: “General”, icon: configure
       groups:

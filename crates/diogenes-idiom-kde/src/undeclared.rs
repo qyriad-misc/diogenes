@@ -2,7 +2,7 @@
 
 use diogenes_plan::kde::{
     KdeActionMaker, KdeBeforeClosingSeveral, KdeBeforeConsequence, KdeCatalogActionMaker, KdeHousing, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobEndingsPlan, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
-    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeSettingsPlan, KdeWindowFrame,
+    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingsPlan, KdeWindowFrame,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -82,9 +82,10 @@ impl<'a> Said<'a> {
             self.messages.extend(&words.text_of_one);
         }
         self.labels.extend([&plan.making_folders.of_a_known_total, &plan.making_folders.of_an_unknown_total]);
-        let KdeRefusalsPlan { line, several, settings_not_saved, mistake, because: _ } = &plan.refusals;
+        let KdeRefusalsPlan { line, several, settings_not_saved, mistake, setting_not_written, because: _ } = &plan.refusals;
         self.labels.push(line);
         self.messages.extend([several, settings_not_saved, mistake]);
+        self.labels.extend(clauses_of(setting_not_written).map(|(clause, _)| clause));
         plan.settings.iter().for_each(|settings| self.settings(settings));
         plan.quit_with_jobs.iter().for_each(|message_box| self.message_box(message_box));
 
@@ -201,4 +202,21 @@ impl<'a> Said<'a> {
             KdeGuiItem::StandardDelete | KdeGuiItem::StandardCancel => None,
         }));
     }
+}
+
+/// Each clause about a setting that could not be saved, and what it has to name.
+pub(crate) fn clauses_of(why: &KdeSettingNotWrittenPlan) -> [(&PlanLabel, &'static [&'static str]); 10] {
+    let KdeSettingNotWrittenPlan { disk_full, disk_read_only, not_allowed, no_folder, folder, file, gone_again, not_in_time, not_known, not_said, because: _ } = why;
+    [
+        (disk_full, &[]),
+        (disk_read_only, &[]),
+        (not_allowed, &["{folder}"]),
+        (no_folder, &["{folder}"]),
+        (folder, &["{folder}", "{error}"]),
+        (file, &["{file}"]),
+        (gone_again, &[]),
+        (not_in_time, &["{seconds}"]),
+        (not_known, &[]),
+        (not_said, &[]),
+    ]
 }

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
-    KdeMergePoint, KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
+    KdeMergePoint, KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
 use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing, PlanMessage};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -938,7 +938,7 @@ pub struct KdeNodeRule<Node> {
 }
 
 /// The message box about what was not done.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KdeRefusalsRule {
     /// What it says of each: `{archive}`, `{message}`.
     pub line: &'static str,
@@ -948,6 +948,8 @@ pub struct KdeRefusalsRule {
     pub settings_not_saved: &'static str,
     /// In place of a message that was written for a programmer.
     pub mistake: &'static str,
+    /// Why a setting could not be saved.
+    pub setting_not_written: KdeNodeRule<KdeSettingNotWrittenPlan>,
     /// Why.
     pub rule: KdeRule,
 }
@@ -1013,7 +1015,7 @@ impl KdeIdiomRules {
             *collection, hierarchy.rule, activation.rule, *column_width, elides.rule, scrolls.rule, opens_a_lone_folder.1, empty.rule, row_in_doubt.rule,
             *location, filter.rule, filter.case, filter.folders, filter.nothing_found.rule, detail_in_browser.rule, detail_in_browser.at_first, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
-            making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, *log, refusals.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
+            making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, *log, refusals.rule, refusals.setting_not_written.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];
         every.extend(selection_else_everything.iter().copied());
         every.extend(roles.iter().map(|row| row.rule));

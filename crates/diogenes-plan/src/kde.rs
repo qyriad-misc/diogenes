@@ -1917,7 +1917,40 @@ pub struct KdeRefusalsPlan {
     /// In place of the message of a refusal for the reason `Undeclared` or `BadArgument`, which was written for whoever
     /// wrote the call.
     pub mistake: PlanMessage,
+    /// Why a setting could not be saved, which `KConfig` does not say.
+    pub setting_not_written: KdeSettingNotWrittenPlan,
     /// Why so, and why there.
+    pub because: Because,
+}
+
+/// Why a setting could not be saved: each a clause for a person, after "could not be saved: ", without a full stop.
+///
+/// `KConfig` says no more than that it could not write its file. So the realiser tries for itself what `QSaveFile` does, to make a file
+/// beside it and to write to that, and names what the system answers. `{folder}` and `{file}` are where the settings are, as they are on the disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeSettingNotWrittenPlan {
+    /// The disk, or what this person may use of it, is full, or the file system takes no file as large.
+    pub disk_full: PlanLabel,
+    /// The file system can only be read.
+    pub disk_read_only: PlanLabel,
+    /// The person may not write in the `{folder}`.
+    pub not_allowed: PlanLabel,
+    /// There is no `{folder}`, or something else has its name.
+    pub no_folder: PlanLabel,
+    /// Anything else that is wrong with the `{folder}`, with what the system says of it: `{error}`.
+    pub folder: PlanLabel,
+    /// The folder is in order, and so it is the `{file}`.
+    pub file: PlanLabel,
+    /// KDE wrote it, and then it was not there.
+    pub gone_again: PlanLabel,
+    /// The app ended before KDE was done, for which it waits `{seconds}`.
+    pub not_in_time: PlanLabel,
+    /// No setting of that name is offered here. That is a mistake in the app.
+    pub not_known: PlanLabel,
+    /// KDE did not say which file it is about.
+    pub not_said: PlanLabel,
+    /// Why so.
     pub because: Because,
 }
 

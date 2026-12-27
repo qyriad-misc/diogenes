@@ -333,13 +333,15 @@ impl<'a> Check<'a> {
     /// 0030 item 4. The box is of KDE's error kind, with KDE's one button, and has no words of ours for either. That it does not
     /// look like a question all the same, and says what was not done and why, is for the text.
     fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
-        let KdeRefusalsPlan { line, several, settings_not_saved, mistake, because: _ } = &self.plan.refusals;
+        let KdeRefusalsPlan { line, several, settings_not_saved, mistake, setting_not_written, because: _ } = &self.plan.refusals;
         let texts = [
             ("its line for each thing", render_label(line, self.definition.phrases), &["{archive}", "{message}"][..]),
             ("what stands above several", render_message(several, self.definition.messages), &[]),
             ("what stands above settings that were not saved", render_message(settings_not_saved, self.definition.messages), &[]),
             ("what it says of a mistake", render_message(mistake, self.definition.messages), &[]),
         ];
+        let why = crate::undeclared::clauses_of(setting_not_written).map(|(clause, arguments)| ("why it says that a setting was not saved", render_label(clause, self.definition.phrases), arguments));
+        let texts: Vec<_> = texts.into_iter().chain(why).collect();
         for (which, text, arguments) in &texts {
             if text.is_empty() || text.contains('?') {
                 self.fail("C16", format!("what is said of a refusal tells and does not ask, and {which} says “{text}”"));

@@ -27,13 +27,13 @@ use diogenes_plan::kde::{
     KdePageDialogFace, KdePanelHost, KdePartPlan, KdePartRealisation, KdePlan,
     KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan,
     KdeRowInDoubtPlan, KdeScrollStep, KdeSettingChoicePlan, KdeSettingControl,
-    KdeSettingRowPlan, KdeSettingsGroupPlan, KdeSettingsPagePlan, KdeSettingsPlan,
-    KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut,
-    KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeTextElide, KdeToolBarEntry,
-    KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority,
-    KdeTreeViewPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeWelcomePagePlan,
-    KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan, KdeWithoutASelectionPlan,
-    KdeXmlGuiPlan,
+    KdeSettingNotWrittenPlan, KdeSettingRowPlan, KdeSettingsGroupPlan,
+    KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken, KdeSetupGuiOptions,
+    KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabsPlan,
+    KdeTextElide, KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan,
+    KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan,
+    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
+    KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, MessageKey,
@@ -2496,7 +2496,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Details"),
                 },
-                ellipsis: true,
+                ellipsis: false,
                 access_key: None,
             },
             details_icon: KdeIconName(Cow::Borrowed("documentinfo")),
@@ -2621,6 +2621,86 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 ),
             },
             shows_final_full_stop: true,
+        },
+        setting_not_written: KdeSettingNotWrittenPlan {
+            disk_full: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("there is no room left on the disk"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            disk_read_only: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("the disk can only be read"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            not_allowed: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("you are not allowed to write in “{folder}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            no_folder: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("there is no folder “{folder}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            folder: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed(
+                        "nothing can be written in “{folder}” ({error})",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            file: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("“{file}” cannot be changed"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            gone_again: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("it was gone again when it was read back"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            not_in_time: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed(
+                        "KDE had not written it {seconds} s after the last window closed, and perhaps another program holds the file",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            not_known: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("the app does not know this setting"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            not_said: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("KDE did not say why"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("kde.refusal.why-a-setting-was-not-saved"),
+                cites: "no source found; the words are our own. What KDE does to write a setting, and so what can fail: https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/core/kconfiginibackendreader_p.h (`writeToDevice`, a `QSaveFile`)",
+            },
         },
         because: Because::Rule {
             rule: IdiomRuleId("kde.refusal.message-box"),
@@ -2778,7 +2858,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         no_storage: PlanMessage {
             text: PlanMessageText::Platform {
                 text: Cow::Borrowed(
-                    "Settings cannot be changed, because they cannot be stored. Make sure that the folder for configuration files can be written to.",
+                    "Settings cannot be changed, because what stores them could not be started. Quit the app and open it again.",
                 ),
             },
             shows_final_full_stop: true,

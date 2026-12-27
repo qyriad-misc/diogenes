@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
-    KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
+    KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
@@ -346,7 +346,8 @@ impl KdeIdiomRules {
                  https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/private/kfileitemmodelfilter.cpp#L17",
             ),
             // Ark's `expandAll` asks nobody how many. For this many rows it holds the window up for about 80 ms, and a million for a second
-            // and a half with every letter (`docs/research/kde-collections-at-scale.md`). Nobody reads that many rows.
+            // and a half with every letter (`docs/research/kde-collections-at-scale.md`). Nobody reads that many rows. That is of a list that
+            // stands still: while rows still arrived, a debug build held the window up for 264 ms at 49,401 of them (0047 amendment 9).
             opens_folders_up_to: Some(50_000),
             folders: KdeRule::new(
                 "kde.filter.opens-folders",
@@ -376,7 +377,8 @@ impl KdeIdiomRules {
                  https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L2538",
             ),
             // Ark takes what its panel asks for (`app/mainwindow.cpp` 217), which has no archive then. This is what a date with the time needs
-            // beside its label, in KDE's own font at its own size; it leaves 616 of the window's 846 to the names and three columns.
+            // beside its label, in KDE's own font at its own size; it leaves 616 of the window's 846 to the names and three columns. The number
+            // is our own.
             width_at_first: 230,
             // Ark's (`InfoPanel::getPixmap`).
             icon_size: 48,
@@ -589,8 +591,8 @@ impl KdeIdiomRules {
                     if_something_is_missing: KdeMessageType::Warning,
                     if_only_names_differ: KdeMessageType::Information,
                     if_as_chosen: KdeMessageType::Information,
-                    // 0033 section 5 rules the ellipsis, which `wording.ellipsis` would leave out: nothing is asked.
-                    details: PlanLabel::platform("Details").with_ellipsis(),
+                    // Without an ellipsis: a report asks nothing (0033 amendment 50).
+                    details: PlanLabel::platform("Details"),
                     details_icon: named("documentinfo"),
                     because: END_IN_THE_WINDOW.because(),
                 },
@@ -631,6 +633,19 @@ impl KdeIdiomRules {
             several: "These were not done:",
             settings_not_saved: "These settings could not be saved:",
             mistake: "This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.",
+            setting_not_written: KdeNodeRule { rule: SETTING_NOT_WRITTEN, node: KdeSettingNotWrittenPlan {
+                disk_full: PlanLabel::platform("there is no room left on the disk"),
+                disk_read_only: PlanLabel::platform("the disk can only be read"),
+                not_allowed: PlanLabel::platform("you are not allowed to write in “{folder}”"),
+                no_folder: PlanLabel::platform("there is no folder “{folder}”"),
+                folder: PlanLabel::platform("nothing can be written in “{folder}” ({error})"),
+                file: PlanLabel::platform("“{file}” cannot be changed"),
+                gone_again: PlanLabel::platform("it was gone again when it was read back"),
+                not_in_time: PlanLabel::platform("KDE had not written it {seconds} s after the last window closed, and perhaps another program holds the file"),
+                not_known: PlanLabel::platform("the app does not know this setting"),
+                not_said: PlanLabel::platform("KDE did not say why"),
+                because: SETTING_NOT_WRITTEN.because(),
+            } },
             rule: KdeRule::new(
                 "kde.refusal.message-box",
                 "What was not done is said at once, over the window it was asked for in or by itself, in one message box with KDE's \"OK\"; many things are a list in it.",
@@ -649,7 +664,9 @@ impl KdeIdiomRules {
             radio_buttons_up_to: 3,
             // "System" and not "computer", as the guidelines want (accessibility, "Assumptions").
             locked: tells("The administrator of this system has set this."),
-            no_storage: tells("Settings cannot be changed, because they cannot be stored. Make sure that the folder for configuration files can be written to."),
+            // It is there only where what stores them did not start. A folder that cannot be written is told of when something is
+            // written, and that by itself (0045 amendment 51).
+            no_storage: tells("Settings cannot be changed, because what stores them could not be started. Quit the app and open it again."),
             no_storage_type: KdeMessageType::Warning,
             no_folder: "No folder chosen",
             rule: KdeRule::new(
@@ -695,6 +712,13 @@ impl KdeIdiomRules {
 
 /// `DolphinView::emptyFolderText`, and the label that shows it.
 const DOLPHIN_EMPTY_VIEW: &str = "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinview.cpp#L3043";
+/// `KConfig` says no more than that it could not write, and so the realiser tries what it does and names what the system answers.
+const SETTING_NOT_WRITTEN: KdeRule = KdeRule::new(
+    "kde.refusal.why-a-setting-was-not-saved",
+    "Why a setting could not be saved is said as a clause after what could not be saved, with the folder or the file that it is about.",
+    "no source found; the words are our own. What KDE does to write a setting, and so what can fail: \
+     https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/core/kconfiginibackendreader_p.h (`writeToDevice`, a `QSaveFile`)",
+);
 /// It has two sentences, one for its filter and one for its search. Ours is called a search, as Ark's.
 const NOTHING_FOUND: KdeRule = KdeRule::new(
     "kde.filter.says-if-nothing-found",

@@ -92,7 +92,7 @@ mod linux {
             }
             // SAFETY: this is the process's only thread, before anything is started.
             unsafe { std::env::set_var("XDG_CONFIG_DIRS", system.parent().unwrap()) };
-            let storage: Box<dyn SettingStorage> = if case.remembers { Box::new(KdeSettingStorage::default()) } else { Box::new(NoSettingStorage::new("this test wants none")) };
+            let storage: Box<dyn SettingStorage> = if case.remembers { Box::new(KdeSettingStorage::new(Box::leak(Box::new(plan_with_settings())))) } else { Box::new(NoSettingStorage::new("this test wants none")) };
             let (ui, app, store) =
                 start_with_settings(&DEFINITION, plan_with_settings(), RecordingApplication::default(), |_| RecordingExecutor::default(), storage);
             settle(ui);
@@ -262,7 +262,8 @@ mod linux {
 
         let lost = app.store.finish_settings();
         assert_eq!(lost.iter().map(|lost| lost.setting).collect::<Vec<_>>(), [SETTING_FOLDERS_FIRST.id(), SETTING_OPENS_AS.id()]);
-        assert!(lost[0].because.starts_with("there is no folder “") || lost[0].because.starts_with("nothing can be written in “"), "{}", lost[0]);
+        let place = folder.display();
+        assert_eq!(lost[0].because, format!("not there: {place}"), "in the plan's words");
         std::fs::remove_file(&folder).unwrap();
         std::fs::rename(folder.with_extension("away"), &folder).unwrap();
         ExitCode::SUCCESS

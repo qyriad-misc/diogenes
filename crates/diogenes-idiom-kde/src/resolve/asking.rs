@@ -318,9 +318,16 @@ impl<'a> KdeResolver<'a> {
     }
 
     pub(super) fn refusals(&self) -> KdeRefusalsPlan {
-        let KdeRefusalsRule { line, several, settings_not_saved, mistake, rule } = self.rules.refusals;
-        let tells = wording::platform_tells;
-        KdeRefusalsPlan { line: words(line), several: tells(several), settings_not_saved: tells(settings_not_saved), mistake: tells(mistake), because: rule.because() }
+        let KdeRefusalsRule { line, several, settings_not_saved, mistake, setting_not_written, rule } = &self.rules.refusals;
+        let tells = |text: &&'static str| wording::platform_tells(*text);
+        KdeRefusalsPlan {
+            line: words(*line),
+            several: tells(several),
+            settings_not_saved: tells(settings_not_saved),
+            mistake: tells(mistake),
+            setting_not_written: setting_not_written.node.clone(),
+            because: rule.because(),
+        }
     }
 
     /// Only for a caller whose rules let something end the process.

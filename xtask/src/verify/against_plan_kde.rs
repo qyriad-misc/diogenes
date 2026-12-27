@@ -135,6 +135,16 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeRefusalsPlan.several", LABEL, BY_THE_REFUSAL),
     shown("KdeRefusalsPlan.settings_not_saved", LABEL, BY_THE_REFUSAL),
     shown("KdeRefusalsPlan.mistake", LABEL, BY_THE_REFUSAL),
+    shown("KdeSettingNotWrittenPlan.disk_full", LABEL, BY_THE_REFUSAL),
+    shown("KdeSettingNotWrittenPlan.disk_read_only", LABEL, BY_THE_REFUSAL),
+    shown("KdeSettingNotWrittenPlan.not_allowed", LABEL, BY_THE_REFUSAL),
+    shown("KdeSettingNotWrittenPlan.no_folder", LABEL, BY_THE_REFUSAL),
+    shown("KdeSettingNotWrittenPlan.folder", LABEL, BY_THE_REFUSAL),
+    shown("KdeSettingNotWrittenPlan.file", LABEL, BY_THE_REFUSAL),
+    shown("KdeSettingNotWrittenPlan.gone_again", LABEL, BY_THE_REFUSAL),
+    shown("KdeSettingNotWrittenPlan.not_in_time", LABEL, BY_THE_REFUSAL),
+    shown("KdeSettingNotWrittenPlan.not_known", LABEL, BY_THE_REFUSAL),
+    shown("KdeSettingNotWrittenPlan.not_said", LABEL, BY_THE_REFUSAL),
     // The actions themselves: whatever names one has their words.
     shown("KdeActionPlan.name", &[], Presence::InOtherWords),
     shown("KdeActionPlan.description", &[], Presence::InOtherWords),
@@ -173,12 +183,6 @@ const REWORDED: &[Rewording] = &[
         change: |words| format!("{words}:"),
     },
     Rewording {
-        case: SpecialCase { name: "“Details…” is “Details”", kind: SpecialCaseKind::KnownFault, because: "a message's button is a QToolButton, which has QAction::iconText and so loses the ellipsis that the plan gives it. The plan can leave it out, or the realiser set the icon text" },
-        roles: BUTTON,
-        of: &["KdeJobEndMessagePlan.details"],
-        change: without_dots,
-    },
-    Rewording {
         case: SpecialCase { name: "no ellipsis on a tool bar", kind: SpecialCaseKind::ToolkitChangesIt, because: "Qt takes it off what a tool button says (QAction::iconText)" },
         roles: TOOL_BUTTON,
         of: &[],
@@ -214,9 +218,6 @@ const UNPLANNED: &[UnplannedWords] = &[
     case("cells", SpecialCaseKind::WordsOfTheData, "what the entries of the archive are called, their sizes and times", |seen| seen.is_in("tree") && !matches!(seen.node.role.as_str(), "table column header")),
     case("values of facts", SpecialCaseKind::WordsOfTheData, "a fact's value stands beside its name, and comes from the archive", |seen| {
         seen.node.role == "label" && !seen.text.ends_with(':') && (seen.is_in_named("panel", "Information") || seen.ancestors.iter().any(|dialog| dialog.role == "dialog" && dialog.name.starts_with("Properties for ")))
-    }),
-    case("why a setting was not saved", SpecialCaseKind::KnownFault, "`why_not` in crates/diogenes-realise-kde/src/settings/storage.rs has seven sentences of its own for a person. GNOME's plan has a text for this (GnomeRefusalsPlan::setting_not_written), and KDE's has none", |seen| {
-        seen.text.starts_with("It could not be saved: “") && seen.text.ends_with("” cannot be changed.")
     }),
     case("a file dialog", SpecialCaseKind::WordsOfTheToolkit, "KIO's, to which the app gives a title, a button and types of file", |seen| is_in_one_with(seen, "button", "Parent Folder") || is_in_one_with(seen, "button", "New Folder...")),
     case("the dialog for a taken name", SpecialCaseKind::WordsOfTheToolkit, "KIO::RenameDialog has all of its own words, and the plan names it", |seen| is_in_one_with(seen, "button", "Suggest New Name")),

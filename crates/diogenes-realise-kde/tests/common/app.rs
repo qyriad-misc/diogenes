@@ -13,7 +13,7 @@ use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeAppl
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuPlan, KdeIconName, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan,
     KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText,
-    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
@@ -254,6 +254,20 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
             several: says("Not done:"),
             settings_not_saved: says("Not saved:"),
             mistake: nothing(),
+            // Not the words of any rule, so that a sentence of the realiser's own is noticed.
+            setting_not_written: KdeSettingNotWrittenPlan {
+                disk_full: PlanLabel::platform("full"),
+                disk_read_only: PlanLabel::platform("read-only"),
+                not_allowed: PlanLabel::platform("not yours: {folder}"),
+                no_folder: PlanLabel::platform("not there: {folder}"),
+                folder: PlanLabel::platform("wrong with {folder}: {error}"),
+                file: PlanLabel::platform("in the way: {file}"),
+                gone_again: PlanLabel::platform("gone again"),
+                not_in_time: PlanLabel::platform("not within {seconds} s"),
+                not_known: PlanLabel::platform("not known"),
+                not_said: PlanLabel::platform("not said"),
+                because: BECAUSE,
+            },
             because: BECAUSE,
         },
         setting_defaults: Cow::Borrowed(&[]),

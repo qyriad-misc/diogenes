@@ -1086,6 +1086,19 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     assert_eq!(failures(&|told| told.settings_not_saved = told.several.clone()), ["C16"]);
     assert_eq!(failures(&|told| told.line = PlanLabel::platform("{message}")), ["C16"]);
     assert_eq!(failures(&|told| told.line = PlanLabel::platform("“{archive}”")), ["C16"]);
+    // Which folder, and why, or nobody can do anything about it.
+    assert_eq!(failures(&|told| told.setting_not_written.not_allowed = PlanLabel::platform("you are not allowed to")), ["C16"]);
+    assert_eq!(failures(&|told| told.setting_not_written.folder = PlanLabel::platform("nothing can be written in “{folder}”")), ["C16"]);
+    assert_eq!(failures(&|told| told.setting_not_written.not_said = PlanLabel::platform("")), ["C16", "KDE"]);
+}
+
+/// 0033 amendment 50, and 0045 amendment 51.
+#[test]
+fn a_report_asks_nothing_and_a_storage_that_did_not_start_is_not_blamed_on_a_folder() {
+    let plan = plan();
+    assert_eq!(said(&plan.job_endings.message.details), "Details");
+    let PlanMessageText::Platform { text } = &plan.settings.as_ref().unwrap().no_storage.text else { panic!("the platform says it") };
+    assert!(!text.contains("folder") && text.contains("open it again"), "{text}");
 }
 
 /// 0048 section 3.

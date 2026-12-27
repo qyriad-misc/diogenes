@@ -516,7 +516,7 @@ pub(super) struct DesktopTables {
     pub unplanned: &'static [UnplannedWords],
     /// Lists that the plan counts from the other side: `end` of a header bar.
     pub from_the_end: &'static [&'static str],
-    /// How a toolkit words what the plan has as `{0}`, if it does not say it as it is: KDE's "Details" for "Details…".
+    /// How a toolkit words what the plan has as `{0}`, if it does not say it as it is: KDE's "Destination:" for "Destination".
     pub reworded: &'static [Rewording],
     /// Where one thing of the plan stands in for another.
     pub instead: &'static [InPlaceOf],
