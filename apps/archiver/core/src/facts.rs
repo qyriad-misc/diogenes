@@ -228,7 +228,8 @@ fn fact_of_archive(fact: FactId, archive: &ArchiveAsRead<'_>) -> Option<StoredCe
 }
 
 /// "Compared 7,000 of 20,000 items so far." What is not known yet is never a zero. `items`: how many there are in
-/// the archive itself, to which each has a method. The list has folders besides that no entry stands for.
+/// the archive itself, to which each has a method. The list has folders besides that no entry stands for. Of a single item it is not said how
+/// many of them were compared.
 fn contradictions(own_headers: &ArchiveOwnHeaders, items: u64) -> Option<StoredCellValue> {
     let ArchiveOwnHeaders::Compared { entries, disagree, end } = own_headers else { return None };
     let (found, is_exact) = that_disagree(*disagree);
@@ -236,7 +237,12 @@ fn contradictions(own_headers: &ArchiveOwnHeaders, items: u64) -> Option<StoredC
     // Whatever was counted, a part is never more than the whole.
     let of_all = [("compared", grouped(*entries)), ("total", grouped(items.max(*entries))), found_words.clone()];
     let found_words = &[found_words];
+    let is_one = items.max(*entries) == 1;
     Some(match (end, found) {
+        (OwnHeaderComparisonEnd::Underway, 0) if is_one => said(MESSAGE_STILL_COMPARED, &[]),
+        // It has been compared, so that this is all there is to find.
+        (OwnHeaderComparisonEnd::Underway, _) if is_one && is_exact => said(MESSAGE_FOUND, found_words),
+        (OwnHeaderComparisonEnd::Underway, _) if is_one => said(MESSAGE_FOUND_AT_LEAST, found_words),
         (OwnHeaderComparisonEnd::Underway, 0) => said(MESSAGE_COMPARED_SO_FAR, &of_all),
         (OwnHeaderComparisonEnd::Underway, _) if is_exact => said(MESSAGE_FOUND_AND_COMPARED_SO_FAR, &of_all),
         (OwnHeaderComparisonEnd::Underway, _) => said(MESSAGE_FOUND_AT_LEAST_AND_COMPARED_SO_FAR, &of_all),
@@ -455,6 +461,17 @@ mod tests {
         ] {
             let value = contradictions(&ArchiveOwnHeaders::Compared { entries: 7_000, disagree, end }, 20_000);
             assert!(matches!(&value, Some(StoredCellValue::Text(text)) if text == expected), "{value:?}, and not {expected}");
+        }
+        // "Compared 0 of 1 items so far" is what it must not say.
+        for (disagree, expected) in [
+            (none, "Still being compared"),
+            (EntryDisagreementCounts { size: 1, ..none }, "1 found"),
+            (EntryDisagreementCounts { name: 1, size: 1, ..none }, "At least 1 found"),
+        ] {
+            for entries in [0, 1] {
+                let value = contradictions(&ArchiveOwnHeaders::Compared { entries, disagree, end: OwnHeaderComparisonEnd::Underway }, 1);
+                assert!(matches!(&value, Some(StoredCellValue::Text(text)) if text == expected), "{value:?}, and not {expected}");
+            }
         }
         assert!(contradictions(&ArchiveOwnHeaders::NotCompared, 5).is_none(), "there is nothing to compare, and nothing to say");
     }

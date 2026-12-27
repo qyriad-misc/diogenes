@@ -138,6 +138,11 @@ pub(crate) const MESSAGES: &[MessageDeclaration] = &[
         ..MessageDeclaration::new(MESSAGE_COMPARED_SO_FAR)
     },
     MessageDeclaration {
+        text: "Still being compared.",
+        note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. The archive has only one, so that there is no number to tell",
+        ..MessageDeclaration::new(MESSAGE_STILL_COMPARED)
+    },
+    MessageDeclaration {
         text: "{found} found. Compared {compared} of {total} items so far.",
         note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. {found} is a number",
         ..MessageDeclaration::new(MESSAGE_FOUND_AND_COMPARED_SO_FAR)

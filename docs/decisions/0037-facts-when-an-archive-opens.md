@@ -321,3 +321,7 @@ was shown. When the notice comes, what is selected and how far the list is scrol
 
 17. **Amendment 3:** an app has no moment in which it could look at the document. The first that wants to act on a listing adds `StoreNotice::DocumentListed`, given at `Listed` (0047 item 2).
 18. **Amendment 16, and "Deferred", 3, are ruled:** if the pointer is over the list when the notice comes, the list is scrolled by as much as it loses at its top, so that the row under the pointer stays there. No room is kept, and the notice is not held back (0047 item 1). M3.G and M3.H.
+
+### 2026-12-27: by M3.G
+
+19. **Item 4.5, an archive with a single item.** "Compared 0 of 1 items so far" stood in Properties for a moment, on every platform. While the one item is compared it says "Still being compared", as an archive that is read says "Still being read"; once something was found in it, that is all there is to find, and it says that.

@@ -239,6 +239,7 @@ pub const MESSAGE_NOTHING_ENCRYPTED: MessageKey = MessageKey("nothing-encrypted"
 pub const MESSAGE_SOME_FILES_ENCRYPTED: MessageKey = MessageKey("some-files-encrypted");
 pub const MESSAGE_NAMES_ENCRYPTED_TOO: MessageKey = MessageKey("names-encrypted-too");
 pub const MESSAGE_COMPARED_SO_FAR: MessageKey = MessageKey("compared-so-far");
+pub const MESSAGE_STILL_COMPARED: MessageKey = MessageKey("still-compared");
 pub const MESSAGE_FOUND_AND_COMPARED_SO_FAR: MessageKey = MessageKey("found-and-compared-so-far");
 pub const MESSAGE_FOUND_AT_LEAST_AND_COMPARED_SO_FAR: MessageKey = MessageKey("found-at-least-and-compared-so-far");
 pub const MESSAGE_NONE_FOUND: MessageKey = MessageKey("none-found");
