@@ -1548,3 +1548,15 @@ As of 2026-12-27; `main` branches of GNOME Shell, GTK, GLib, gnome-session and F
 - **`gtk_application_inhibit`** is for "an operation that should not be interrupted", and "Applications should not expect that they will always be able to block the action" ([gtkapplication.c](https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtkapplication.c#L1067)).
 
 To falsify: in a GNOME session, extract with the window closed, choose "Quit" in the dash while it runs and once more when it has failed, and look at the message list and at `busctl --user`.
+
+## 20. What a search covers and shows, in Files and in Archive Manager
+
+As of 2026-12-27; Files 51.2, Archive Manager 44.8, the guidelines as published. For motion 55. **All read, nothing run.**
+
+- **The guidelines want a global search:** "return results from all views, as opposed to just returning results from the current view" ([search](https://developer.gnome.org/hig/patterns/nav/search.html)).
+- **Files searches from the folder one is in**, compares the display *name* and not the path ([nautilus-search-engine-simple.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-search-engine-simple.c#L75)), and shows what it finds in one list with the folder under each name (`get_path_text` in [nautilus-name-cell.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-name-cell.c#L46)).
+  With nothing found it says "No matches in “%s”" and offers "Search Everywhere" (`nautilus_files_view_update_status_overlay`); Ctrl+Shift+F is the same from the start.
+- **Archive Manager searches the whole archive**, compares the name without regard to case, and never shows a folder (`file_data_respects_filter`, [fr-window.c](https://gitlab.gnome.org/GNOME/file-roller/-/blob/44.8/src/fr-window.c#L1187)). It adds the column of the path for as long.
+- So in neither is there a folder that holds only what was found.
+
+To falsify: a folder with `docs/a.txt` and `docs/deep/b.txt`, and a ZIP of it; type "b.txt" in each app, then "docs"; then go into `docs` and type the name of a file above it.

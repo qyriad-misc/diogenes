@@ -8,6 +8,14 @@ and a neutral judge decides on the written arguments and the research in
 The propositions are strawmen written by the orchestrator to give the
 advocates something concrete to attack. They carry no authority.
 
+## Ready to be litigated
+
+Nothing has to happen first. A motion leaves this list when its decision is written.
+
+| Motion | Question | Raised by |
+|---|---|---|
+| [55](55-what-a-search-shows-on-gnome.md) | What a search on GNOME shows and covers, and what extracting a folder that a search shows does on every platform | the review at the end of M3 |
+
 ## Held motions
 
 Written while the facts were fresh, and litigated before the package that needs the answer. Each says what stands until then. Before one is litigated, its facts about the platforms are looked at again: they are what goes stale (for 47 to 52, `docs/research/held-questions.md` says how; 53 says it itself).

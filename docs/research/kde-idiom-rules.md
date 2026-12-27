@@ -497,3 +497,10 @@ Read in KDE Frameworks 6.33.0 and Ark 26.12.0, and in the guidelines as served t
   ([ki18n, programmer's guide](https://invent.kde.org/frameworks/ki18n/-/blob/master/docs/programmers-guide.md), `master`).
 
 To falsify: search `src/core` of KIO for a sentence into which the name of an operation is put.
+
+## 2026-12-27: what Ark extracts of a folder that a search shows (motion 55)
+
+Ark 26.12.0, **read and not run**. Its search keeps the folders on the way to a match (`setRecursiveFilteringEnabled(true)`, [archivesortfiltermodel.cpp](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archivesortfiltermodel.cpp)) and opens everything.
+**A selected folder is extracted whole, with what the search hides:** `Part::getSelectedIndexes` maps the selection to the model behind the filter, and `Part::addChildren` walks that model ([part.cpp](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L1188)). Extracting by the button, by the dialog and by dragging all go through it. Ours takes only what was found (0003, amendment 63).
+
+*To falsify:* in Ark, a ZIP with `docs/a.txt` and `docs/deep/b.txt`; Ctrl+F, "b.txt", select `docs`, Extract; look whether `a.txt` is there.
