@@ -28,6 +28,7 @@
 //! | `kde_columns` | runs in which the list is sorted and its columns are chosen by keys, moved and made wider with the pointer, and found again |
 //! | `gnome_columns` | runs in which the list is sorted and its columns are chosen by keys alone, and found again |
 //! | `gnome_settings` | runs in which settings are changed, found again, not saved, and not there |
+//! | `gnome_unreachable` | runs in which somebody opens or chooses what is in no folder of this computer |
 //! | `gnome_waits`, `kde_waits` | runs with more jobs than may be at work, and an archive opened beside them |
 //! | `what_shows` | runs in which a job takes back what came to nothing, and somebody stops the reading of a list |
 //! | `doubt` | runs with archives that contradict themselves, or are called damaged |
@@ -57,6 +58,7 @@ mod gnome_facts;
 mod gnome_jobs;
 mod gnome_list;
 mod gnome_settings;
+mod gnome_unreachable;
 mod gnome_waits;
 mod going_ahead;
 mod job_runs;

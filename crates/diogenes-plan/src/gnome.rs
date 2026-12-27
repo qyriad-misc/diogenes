@@ -1970,6 +1970,12 @@ pub struct GnomeRefusalsPlan {
     /// In place of the message of a refusal for the reason `Undeclared` or `BadArgument`, which was written for whoever
     /// wrote the call.
     pub mistake: PlanMessage,
+    /// The message about something that somebody has opened or chosen and that is in no folder of this computer: a file on a server that is
+    /// not mounted as one, or in the trash. The store never hears of it, since it knows things by their paths, so it is the realiser that
+    /// refuses. What came with it and has a path is done.
+    pub not_in_a_folder: PlanMessage,
+    /// The same about a folder that was chosen for what comes out: the `{folder}`.
+    pub no_such_destination: PlanMessage,
     /// The one button.
     pub close: PlanLabel,
     /// Why so, and why there.

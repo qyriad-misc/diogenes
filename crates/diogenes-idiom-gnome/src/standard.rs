@@ -732,6 +732,8 @@ impl GnomeIdiomRules {
             lines: 3,
             more: sentences("And {count} more."),
             mistake: sentences("This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more."),
+            not_in_a_folder: sentences("This app can only open what is in a folder on this computer. Copy it to one first."),
+            no_such_destination: sentences("“{folder}” is not a folder on this computer, and this app can only put files into one that is. Choose another folder."),
             close: PlanLabel::platform("Close"),
             because: REFUSAL.because(),
         } },

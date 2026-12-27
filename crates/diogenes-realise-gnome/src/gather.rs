@@ -2,6 +2,7 @@
 
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
+use std::rc::Weak;
 
 use diogenes_plan::gnome::{GnomeFileDialogMode, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan, GnomeGatheringStep};
 use diogenes_store::{Intent, ParamValue, PromptAnswer, PromptId, StoreHandle};
@@ -9,6 +10,8 @@ use diogenes_ui_model::{AppDefinition, DocumentKindId, ParamId, Platform};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::refusal::{GnomeUnreachable, performed_by};
+use crate::shell::GnomeShell;
 use crate::wording::{GnomeWording, warn_not_written};
 
 /// One question to a person, from the plan. Owns everything it needs, because it outlives
@@ -20,6 +23,10 @@ pub(crate) struct GnomeGathering {
     pub(crate) definition: &'static AppDefinition,
     pub(crate) wording: GnomeWording,
     pub(crate) store: StoreHandle,
+    /// Who tells of what was chosen and cannot be used.
+    pub(crate) shell: Weak<GnomeShell>,
+    /// What the archive is called that it is about, if it is about one.
+    pub(crate) archive: Option<String>,
     /// Whose window asks.
     pub(crate) parent: Option<adw::ApplicationWindow>,
     /// What to show first, by parameter.
@@ -99,13 +106,17 @@ impl GnomeGathering {
             }
         };
 
-        let mut paths = Vec::with_capacity(chosen.len());
+        let (mut paths, mut unreachable) = (Vec::with_capacity(chosen.len()), Vec::new());
         for file in chosen {
-            let Some(path) = file.path() else {
-                glib::g_warning!("diogenes", "“{}” has no path on this machine, and only what has one can be used. Copy it here first.", file.uri());
-                return None;
-            };
-            paths.push(path);
+            match file.path() {
+                Some(path) => paths.push(path),
+                None => unreachable.push(file),
+            }
+        }
+        // Whatever has a path goes ahead.
+        self.tell_of(unreachable, plan.mode);
+        if paths.is_empty() {
+            return None;
         }
         let value = match plan.mode {
             GnomeFileDialogMode::Open | GnomeFileDialogMode::OpenMultiple => ParamValue::Files(paths),
@@ -113,6 +124,19 @@ impl GnomeGathering {
             GnomeFileDialogMode::SelectFolder => ParamValue::Directory(paths.pop()?),
         };
         Some((plan.param, value))
+    }
+
+    fn tell_of(&self, unreachable: Vec<gio::File>, mode: GnomeFileDialogMode) {
+        let Some(shell) = self.shell.upgrade() else { return };
+        let Some(first) = unreachable.first().cloned() else { return };
+        let operation = performed_by(self.definition, self.plan.action);
+        let unreachable = match mode {
+            GnomeFileDialogMode::Open | GnomeFileDialogMode::OpenMultiple => GnomeUnreachable::Opened { by: operation, files: unreachable },
+            GnomeFileDialogMode::Save | GnomeFileDialogMode::SelectFolder => GnomeUnreachable::Destination { of: operation, archive: self.archive.clone(), folder: first },
+        };
+        // The window that asked, if it is still there.
+        let window = self.parent.clone().filter(|window| shell.scene_window(window).is_some());
+        shell.refusals.tell_of_the_unreachable(&shell, &unreachable, window, None);
     }
 }
 

@@ -915,6 +915,8 @@
             lines: 3,
             more: platform_says("And {count} more."),
             mistake: platform_says("That is a mistake in this app. Its log says more."),
+            not_in_a_folder: platform_says("It is in no folder. Copy it to one first."),
+            no_such_destination: platform_says("“{folder}” is no folder. Choose another one."),
             close: words("Close"),
             because: rule("gnome.refusal.alert", "docs/decisions/0030-refusals-nobody-waits-for.md item 4"),
         },

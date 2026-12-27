@@ -1,16 +1,19 @@
 //! What was not done, told to whoever has just asked for it: `GnomeRefusalsPlan`, from
-//! `StoreTurn::refusals` (0030 item 4).
+//! `StoreTurn::refusals` (0030 item 4), and of things without a path, of which the store never hears.
 //!
 //! The store keeps nothing of it, so each alert is ours until it has been read, or its window has
 //! closed. It asks nothing, and nothing comes of reading it.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::time::Duration;
 
 use adw::prelude::*;
-use diogenes_plan::gnome::GnomePlan;
+use diogenes_plan::gnome::{GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan, GnomeGatheringStep, GnomePlan};
 use diogenes_store::{OperationRefusalReason, SettingRefusalReason, StoreRefusalReport, StoreRefusedThing, StoreTurn, legible_text};
-use gtk::gio;
+use diogenes_ui_model::{ActionEffect, ActionId, AppDefinition, OperationId};
+use gtk::prelude::FileExt;
+use gtk::{gio, glib};
 
 use crate::job::count;
 use crate::shell::GnomeShell;
@@ -22,6 +25,8 @@ use crate::wording::{GnomeWording, fill, name_of};
 #[derive(Debug, Default)]
 pub(crate) struct GnomeToldRefusals {
     told: Rc<RefCell<Vec<GnomeToldRefusal>>>,
+    /// What came together with something that can be opened, and is told of in the turn that brings the window for that.
+    waiting: RefCell<Vec<GnomeUnreachable>>,
     /// How many there have been.
     count: Cell<u64>,
 }
@@ -37,16 +42,10 @@ struct GnomeToldRefusal {
 }
 
 impl GnomeToldRefusals {
-    /// One alert for each gesture, shown and not waited for.
-    pub(crate) fn tell(&self, shell: &GnomeShell, turn: &StoreTurn) {
+    /// One alert for each gesture, shown and not waited for. `opened`: a window that has come in this turn.
+    pub(crate) fn tell(&self, shell: &GnomeShell, turn: &StoreTurn, opened: Option<&adw::ApplicationWindow>) {
         for refused in &turn.refusals {
-            let GnomeRefusalWords { heading, body } = GnomeRefusalWords::of(shell.plan, shell.wording, refused);
-            // Neither text is markup, which is the default and is relied on: both may quote an archive.
-            let dialog = adw::AlertDialog::new(Some(&heading), Some(&body));
-            dialog.add_response(CLOSE, &shell.wording.with_mnemonic(&shell.plan.refusals.close));
-            dialog.set_default_response(Some(CLOSE));
-            dialog.set_close_response(CLOSE);
-
+            let words = GnomeRefusalWords::of(shell.plan, shell.wording, refused);
             // On no other window than that of the gesture, which may have closed by now. A setting is changed in no document, and
             // where it is changed is where it has to be said (0045 section 2, rule 4).
             let over_settings = is_about_settings(refused).then(|| shell.settings.shown()).flatten();
@@ -54,19 +53,59 @@ impl GnomeToldRefusals {
                 Some((_, window)) => window.clone(),
                 None => refused.beside.and_then(|document| shell.window_of(document)),
             };
-            let number = self.count.get();
-            self.count.set(number + 1);
-            let told = Rc::downgrade(&self.told);
-            dialog.connect_closed(move |_| {
-                if let Some(told) = told.upgrade() {
-                    let read = take(&told, |told| told.number == number);
-                    drop(read);
-                }
-            });
-            let held = window.is_none().then(|| shell.app.hold());
-            let parent: Option<gtk::Widget> = over_settings.map(|(settings, _)| settings.upcast()).or_else(|| window.clone().map(Cast::upcast));
-            self.told.borrow_mut().push(GnomeToldRefusal { number, dialog: dialog.clone(), window: window.clone(), held });
-            dialog.present(parent.as_ref());
+            self.present(shell, words, window, over_settings.map(|(settings, _)| settings.upcast()), opened);
+        }
+        for unreachable in self.waiting.take() {
+            self.tell_of_the_unreachable(shell, &unreachable, None, opened);
+        }
+    }
+
+    /// Tells it in the next turn, over whatever window comes in that.
+    pub(crate) fn tell_when_the_rest_is_open(&self, unreachable: GnomeUnreachable) {
+        self.waiting.borrow_mut().push(unreachable);
+    }
+
+    /// The same of things that have no path, and so cannot be so much as asked of the store. `window` is that of the gesture.
+    pub(crate) fn tell_of_the_unreachable(&self, shell: &GnomeShell, unreachable: &GnomeUnreachable, window: Option<adw::ApplicationWindow>, opened: Option<&adw::ApplicationWindow>) {
+        // Whoever maintains the app wants the address, which is not for a person: it may have their name on a server in it.
+        for file in unreachable.files() {
+            glib::g_message!("diogenes", "“{}” has no path on this machine, and only what has one can be used", legible_text(&file.uri()));
+        }
+        self.present(shell, unreachable.words(shell.plan, shell.wording), window, None, opened);
+    }
+
+    /// `over`: what it is on, if that is not the window itself.
+    fn present(&self, shell: &GnomeShell, GnomeRefusalWords { heading, body }: GnomeRefusalWords, window: Option<adw::ApplicationWindow>, over: Option<gtk::Widget>, opened: Option<&adw::ApplicationWindow>) {
+        // Neither text is markup, which is the default and is relied on: both may quote an archive.
+        let dialog = adw::AlertDialog::new(Some(&heading), Some(&body));
+        dialog.add_response(CLOSE, &shell.wording.with_mnemonic(&shell.plan.refusals.close));
+        dialog.set_default_response(Some(CLOSE));
+        dialog.set_close_response(CLOSE);
+
+        let number = self.count.get();
+        self.count.set(number + 1);
+        let told = Rc::downgrade(&self.told);
+        dialog.connect_closed(move |_| {
+            if let Some(told) = told.upgrade() {
+                let read = take(&told, |told| told.number == number);
+                drop(read);
+            }
+        });
+        let held = window.is_none().then(|| shell.app.hold());
+        let parent = over.or_else(|| window.clone().map(Cast::upcast));
+        self.told.borrow_mut().push(GnomeToldRefusal { number, dialog: dialog.clone(), window, held });
+        match opened {
+            // It is small and drawn at once. The window that came with it is not, and would come up over it.
+            Some(opened) if parent.is_none() => {
+                let told = Rc::downgrade(&self.told);
+                once_drawn(opened, move || {
+                    let is_still_to_be_read = told.upgrade().is_some_and(|told| told.borrow().iter().any(|told| told.number == number));
+                    if is_still_to_be_read {
+                        dialog.present(None::<&gtk::Widget>);
+                    }
+                });
+            }
+            _ => dialog.present(parent.as_ref()),
         }
     }
 
@@ -78,12 +117,39 @@ impl GnomeToldRefusals {
 
     /// Every window closes, and nobody is to be kept waiting for one of these.
     pub(crate) fn close_all(&self) {
-        let unread: Vec<_> = self.told.borrow().iter().map(|told| told.dialog.clone()).collect();
-        for dialog in unread {
-            dialog.force_close();
+        // Taken first, and not when each has closed: of one by itself libadwaita does not say so if it is forced (`adw_dialog_force_close`,
+        // 1.10.0), and what it holds would keep an app that has nothing left to show.
+        for told in take(&self.told, |_| true) {
+            told.dialog.force_close();
         }
     }
 }
+
+/// Calls `then` when `window`, which has just been presented, is on the screen; or after a while, for a compositor asks for no
+/// picture of a window that nobody can see.
+fn once_drawn(window: &adw::ApplicationWindow, then: impl FnOnce() + 'static) {
+    let then = Rc::new(Cell::new(Some(then)));
+    let after_a_while = Rc::clone(&then);
+    // The first is before the first picture, and the second after it.
+    let ticks = Cell::new(0);
+    window.add_tick_callback(move |_, _| {
+        ticks.set(ticks.get() + 1);
+        if ticks.get() < 2 {
+            return glib::ControlFlow::Continue;
+        }
+        if let Some(then) = then.take() {
+            then();
+        }
+        glib::ControlFlow::Break
+    });
+    glib::timeout_add_local_once(DRAWN_BY_NOW, move || {
+        if let Some(then) = after_a_while.take() {
+            then();
+        }
+    });
+}
+
+const DRAWN_BY_NOW: Duration = Duration::from_secs(1);
 
 /// libadwaita knows the one response by this.
 const CLOSE: &str = "close";
@@ -100,6 +166,67 @@ fn is_in_force_and_not_kept(thing: &StoreRefusedThing) -> bool {
     matches!(thing.refusal.reason, OperationRefusalReason::Setting { because: SettingRefusalReason::NotKept, .. })
 }
 
+/// What was opened or chosen and is in no folder of this computer: a `GFile` without a path.
+#[derive(Debug)]
+pub(crate) enum GnomeUnreachable {
+    /// Files that somebody has opened. Never none.
+    Opened { by: Option<OperationId>, files: Vec<gio::File> },
+    /// A folder that somebody has chosen for what comes out of the archive.
+    Destination { of: Option<OperationId>, archive: Option<String>, folder: gio::File },
+}
+
+impl GnomeUnreachable {
+    fn files(&self) -> &[gio::File] {
+        match self {
+            Self::Opened { files, .. } => files,
+            Self::Destination { folder, .. } => std::slice::from_ref(folder),
+        }
+    }
+
+    fn words(&self, plan: &'static GnomePlan, wording: GnomeWording) -> GnomeRefusalWords {
+        let words = &plan.refusals;
+        let not_done: Vec<_> = match self {
+            Self::Opened { by, files } => files.iter().map(|file| GnomeNotDone { operation: *by, name: name_of_a_file(file), message: wording.message(&words.not_in_a_folder) }).collect(),
+            Self::Destination { of, archive, folder } => {
+                let folder = name_of_a_file(folder).unwrap_or_else(|| legible_text(&folder.uri()).into_owned());
+                vec![GnomeNotDone { operation: *of, name: archive.clone(), message: fill(&wording.message(&words.no_such_destination), &[("folder", &folder)]) }]
+            }
+        };
+        GnomeRefusalWords::of_what_was_not_done(plan, wording, &not_done, None)
+    }
+}
+
+/// What that action does, if it is one that does something.
+pub(crate) fn performed_by(definition: &AppDefinition, action: ActionId) -> Option<OperationId> {
+    match definition.actions.iter().find(|declared| declared.id == action)?.effect {
+        ActionEffect::Performs { operation, .. } => Some(operation),
+        _ => None,
+    }
+}
+
+/// What somebody does who opens something from outside: the same as with the command whose dialog offers documents.
+pub(crate) fn operation_that_opens(plan: &GnomePlan, definition: &AppDefinition) -> Option<OperationId> {
+    let offers_documents = |step: &GnomeGatheringStep| matches!(step, GnomeGatheringStep::FileDialog(GnomeFileDialogPlan { offers: GnomeFileFilter::Documents { .. }, .. }));
+    let opens = |gathering: &&GnomeGatheringPlan| gathering.steps.iter().any(offers_documents);
+    plan.gathering.iter().find(opens).and_then(|gathering| performed_by(definition, gathering.action))
+}
+
+/// `None`: its address ends in nothing that could be one.
+fn name_of_a_file(file: &gio::File) -> Option<String> {
+    let name = file.basename()?;
+    let name = name.to_string_lossy();
+    Some(legible_text(&name).into_owned()).filter(|name| !name.is_empty() && name != "/")
+}
+
+/// One thing that was not done, as an alert says it.
+#[derive(Debug)]
+struct GnomeNotDone {
+    operation: Option<OperationId>,
+    /// What it was to be done to, if that has a name to show.
+    name: Option<String>,
+    message: String,
+}
+
 /// What an alert says.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct GnomeRefusalWords {
@@ -109,20 +236,7 @@ struct GnomeRefusalWords {
 
 impl GnomeRefusalWords {
     fn of(plan: &'static GnomePlan, wording: GnomeWording, report: &StoreRefusalReport) -> Self {
-        let refused = &report.refused;
         let words = &plan.refusals;
-        let operation = refused.first().map(|first| first.refusal.operation).filter(|operation| refused.iter().all(|thing| thing.refusal.operation == *operation));
-        let job = operation.and_then(|operation| plan.jobs.iter().find(|planned| planned.operation == operation));
-        let called = job.map(|job| (wording.plain(&job.activity), wording.plain(&job.act)));
-        let name = |thing: &StoreRefusedThing| thing.about.as_ref().and_then(name_of);
-
-        let heading = match (&called, &refused[..]) {
-            // What is said of it is that it holds, so that "not done" would be false (0047 item 3).
-            _ if is_about_settings(report) && refused.iter().any(is_in_force_and_not_kept) => wording.plain(&words.settings_not_saved),
-            (None, _) => wording.plain(&words.other),
-            (Some((activity, act)), [only]) if let Some(archive) = name(only) => fill(&wording.plain(&words.one), &[("activity", activity), ("act", act), ("archive", &archive)]),
-            (Some((activity, act)), _) => fill(&wording.plain(&words.same_operation), &[("activity", activity), ("act", act)]),
-        };
         let message = |thing: &StoreRefusedThing| match thing.refusal.reason {
             OperationRefusalReason::Undeclared
             | OperationRefusalReason::BadArgument { .. }
@@ -130,12 +244,30 @@ impl GnomeRefusalWords {
             | OperationRefusalReason::Setting { because: SettingRefusalReason::Undeclared, .. } => wording.message(&words.mistake),
             OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost | OperationRefusalReason::Setting { .. } => legible_text(&thing.refusal.message).into_owned(),
         };
-        let line = |thing: &StoreRefusedThing| match name(thing) {
-            Some(archive) => fill(&wording.plain(&words.line), &[("archive", &archive), ("message", &message(thing))]),
-            None => message(thing),
+        let not_done: Vec<_> = (report.refused.iter())
+            .map(|thing| GnomeNotDone { operation: Some(thing.refusal.operation), name: thing.about.as_ref().and_then(name_of), message: message(thing) })
+            .collect();
+        // What is said of it is that it holds, so that "not done" would be false (0047 item 3).
+        let heading = (is_about_settings(report) && report.refused.iter().any(is_in_force_and_not_kept)).then(|| wording.plain(&words.settings_not_saved));
+        Self::of_what_was_not_done(plan, wording, &not_done, heading)
+    }
+
+    fn of_what_was_not_done(plan: &'static GnomePlan, wording: GnomeWording, not_done: &[GnomeNotDone], heading: Option<String>) -> Self {
+        let words = &plan.refusals;
+        let operation = not_done.first().and_then(|first| first.operation).filter(|operation| not_done.iter().all(|thing| thing.operation == Some(*operation)));
+        let job = operation.and_then(|operation| plan.jobs.iter().find(|planned| planned.operation == operation));
+        let called = job.map(|job| (wording.plain(&job.activity), wording.plain(&job.act)));
+        let heading = heading.unwrap_or_else(|| match (&called, not_done) {
+            (None, _) => wording.plain(&words.other),
+            (Some((activity, act)), [GnomeNotDone { name: Some(archive), .. }]) => fill(&wording.plain(&words.one), &[("activity", activity), ("act", act), ("archive", archive)]),
+            (Some((activity, act)), _) => fill(&wording.plain(&words.same_operation), &[("activity", activity), ("act", act)]),
+        });
+        let line = |thing: &GnomeNotDone| match &thing.name {
+            Some(archive) => fill(&wording.plain(&words.line), &[("archive", archive), ("message", &thing.message)]),
+            None => thing.message.clone(),
         };
-        let body = match &refused[..] {
-            [only] => message(only),
+        let body = match not_done {
+            [only] => only.message.clone(),
             several => {
                 let shown = several.len().min(words.lines as usize);
                 let more = (several.len() > shown).then(|| fill(&wording.message(&words.more), &[("count", &count((several.len() - shown) as u64))]));
@@ -222,6 +354,21 @@ mod tests {
         assert_eq!(told(vec![about(locked)]).heading, other);
         assert_eq!(told(vec![about(kept_not), thing(None, OperationId(""), OperationRefusalReason::NotNow)]).heading, other);
         assert_eq!(told(vec![about(kept_not)]).body, "Not now.⏎Try <b>later</b>.");
+    }
+
+    /// What somebody opens from a server or chooses in a dialog need not be in any folder here. `GFile` needs no display for that.
+    #[test]
+    fn what_has_no_path_is_named_and_the_rest_is_not_spoken_of() {
+        let (operation, act) = job();
+        let words = |files: &[&str]| GnomeUnreachable::Opened { by: Some(operation), files: files.iter().map(|uri| gio::File::for_uri(uri)).collect() }.words(&PLAN, WORDING);
+        let says = WORDING.message(&PLAN.refusals.not_in_a_folder);
+        assert_eq!(words(&["http://example.org/a%20%3Cb%3E.zip"]), GnomeRefusalWords { heading: format!("Failed to {act} “a <b>.zip”"), body: says.clone() });
+        assert_eq!(words(&["http://example.org/a.zip", "http://example.org/b.zip"]), GnomeRefusalWords { heading: format!("Failed to {act}"), body: format!("“a.zip”: {says}\n\n“b.zip”: {says}") });
+
+        // Of a folder it is the archive that nothing came out of, and the folder is in the sentence.
+        let destination = GnomeUnreachable::Destination { of: Some(operation), archive: Some("a.zip".to_owned()), folder: gio::File::for_uri("http://example.org/some/where") };
+        let says = fill(&WORDING.message(&PLAN.refusals.no_such_destination), &[("folder", "where")]);
+        assert_eq!(destination.words(&PLAN, WORDING), GnomeRefusalWords { heading: format!("Failed to {act} “a.zip”"), body: says });
     }
 
     #[test]

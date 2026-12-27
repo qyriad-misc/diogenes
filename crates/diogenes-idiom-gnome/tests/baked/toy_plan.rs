@@ -3315,6 +3315,22 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
             shows_final_full_stop: true,
         },
+        not_in_a_folder: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "It is in no folder. Copy it to one first.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        no_such_destination: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "“{folder}” is no folder. Choose another one.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
         close: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
                 text: alloc::borrow::Cow::Borrowed("Close"),

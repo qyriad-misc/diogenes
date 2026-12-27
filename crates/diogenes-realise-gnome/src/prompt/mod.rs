@@ -128,6 +128,8 @@ fn ask(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion, view: St
                 definition: shell.definition,
                 wording: shell.wording,
                 store: shell.store.clone(),
+                shell: shell.weak(),
+                archive: view.prompt_document(prompt).and_then(|document| view.location(document)).and_then(name_of),
                 parent: window.clone(),
                 initial: initial.clone(),
             };

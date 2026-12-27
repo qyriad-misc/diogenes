@@ -51,6 +51,7 @@ pub(super) fn compare_lists(checks: &GnomeChecks, staged: &StagedProduct, captur
         report.compared(scenario, "quitting", quit(session, checks));
     });
 
+    super::gnome_unreachable::compare_unreachable(checks, staged, captures, settle_seconds, report);
     super::gnome_facts::compare_facts(checks, staged, captures, settle_seconds, report);
     super::gnome_columns::compare_columns(checks, staged, captures, settle_seconds, report);
     super::gnome_settings::compare_settings(checks, staged, captures, settle_seconds, report);

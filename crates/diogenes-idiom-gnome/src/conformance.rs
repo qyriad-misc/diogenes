@@ -463,7 +463,7 @@ impl<'a> Check<'a> {
     /// 0030 item 4. Its type has one button, whose answer nobody hears. That it does not look like a question, that it says what was
     /// not done and why, and that one cause has one name, is for the words.
     fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
-        let GnomeRefusalsPlan { one, same_operation, settings_not_saved, setting_not_written, no_storage, other, line, lines, more, mistake, close, because: _ } = &self.plan.refusals;
+        let GnomeRefusalsPlan { one, same_operation, settings_not_saved, setting_not_written, no_storage, other, line, lines, more, mistake, not_in_a_folder, no_such_destination, close, because: _ } = &self.plan.refusals;
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
         let texts = [
@@ -474,6 +474,8 @@ impl<'a> Check<'a> {
             ("its line for each thing", says(line), &["{archive}", "{message}"]),
             ("its line for the rest", tells(more), &["{count}"]),
             ("what it says of a mistake", tells(mistake), &[]),
+            ("what it says of a file that is in no folder here", tells(not_in_a_folder), &[]),
+            ("what it says of a chosen folder that is none here", tells(no_such_destination), &["{folder}"]),
             ("why it says that a setting was not saved", tells(setting_not_written), &[]),
             ("why it says that no setting can be changed, if the app is incomplete", tells(&no_storage.app_is_incomplete), &[]),
             ("why it says that no setting can be changed, if what stores them did not begin", tells(&no_storage.not_begun), &[]),

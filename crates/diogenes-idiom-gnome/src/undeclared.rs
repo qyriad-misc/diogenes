@@ -126,10 +126,10 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     labels.extend([&notification.waiting_line, &notification.button, &ended.completed, &ended.cancelled, &ended.failed]);
     messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]));
 
-    let GnomeRefusalsPlan { one, same_operation, settings_not_saved, setting_not_written, no_storage, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
+    let GnomeRefusalsPlan { one, same_operation, settings_not_saved, setting_not_written, no_storage, other, line, lines: _, more, mistake, not_in_a_folder, no_such_destination, close, because: _ } = &plan.refusals;
     labels.extend([one, same_operation, settings_not_saved, other, line, close]);
     messages.extend([&no_storage.app_is_incomplete, &no_storage.not_begun, &no_storage.folder_is_closed]);
-    messages.extend([more, mistake, setting_not_written, &plan.row_in_doubt.description]);
+    messages.extend([more, mistake, not_in_a_folder, no_such_destination, setting_not_written, &plan.row_in_doubt.description]);
 
     if let Some(GnomeSettingsPlan { taken: _, searchable: _, pages, locked, no_storage, because: _ }) = &plan.settings {
         messages.extend([locked, no_storage]);

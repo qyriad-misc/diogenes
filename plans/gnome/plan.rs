@@ -3423,6 +3423,22 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             shows_final_full_stop: true,
         },
+        not_in_a_folder: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "This app can only open what is in a folder on this computer. Copy it to one first.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        no_such_destination: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "“{folder}” is not a folder on this computer, and this app can only put files into one that is. Choose another folder.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
         close: PlanLabel {
             text: PlanLabelText::Platform {
                 text: Cow::Borrowed("Close"),

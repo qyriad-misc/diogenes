@@ -17,7 +17,7 @@ use crate::actions::{GnomeExportedActions, carry_out, export_catalog_actions, se
 use crate::facts::GnomeFactDialogs;
 use crate::job::GnomeJobPresence;
 use crate::prompt::GnomePrompts;
-use crate::refusal::GnomeToldRefusals;
+use crate::refusal::{GnomeToldRefusals, GnomeUnreachable, operation_that_opens};
 use crate::setting_storage::GnomeWindowMemory;
 use crate::settings::GnomeSettingsSurface;
 use crate::window::GnomeSceneWindow;
@@ -40,7 +40,7 @@ pub(crate) struct GnomeShell {
     app_actions: OnceCell<GnomeExportedActions>,
     windows: RefCell<Vec<Rc<GnomeSceneWindow>>>,
     prompts: GnomePrompts,
-    refusals: GnomeToldRefusals,
+    pub(crate) refusals: GnomeToldRefusals,
     pub(crate) settings: GnomeSettingsSurface,
     pub(crate) facts: GnomeFactDialogs,
     pub(crate) memory: GnomeWindowMemory,
@@ -157,16 +157,22 @@ impl GnomeShell {
 
     /// From a file manager or a command line. The windows come in the turn that follows.
     fn open(&self, files: &[gio::File]) {
-        let mut locations = Vec::with_capacity(files.len());
+        let (mut locations, mut unreachable) = (Vec::with_capacity(files.len()), Vec::new());
         for file in files {
             // `GFile` has made it absolute against the directory of whoever started us, which
             // may be another process.
             let path = file.path().map(std::path::absolute);
             match path {
                 Some(Ok(path)) => locations.push(DocumentLocation::File(path)),
-                Some(Err(_)) | None => {
-                    glib::g_warning!("diogenes", "“{}” has no path on this machine, and only what has one can be opened. Copy it here first.", file.uri());
-                }
+                Some(Err(_)) | None => unreachable.push(file.clone()),
+            }
+        }
+        if !unreachable.is_empty() {
+            // From outside, and so on none of our windows: with none open, this is all there is to see, and it keeps the app.
+            let unreachable = GnomeUnreachable::Opened { by: operation_that_opens(self.plan, self.definition), files: unreachable };
+            match locations.is_empty() {
+                true => self.refusals.tell_of_the_unreachable(self, &unreachable, None, None),
+                false => self.refusals.tell_when_the_rest_is_open(unreachable),
             }
         }
         if locations.is_empty() {
@@ -404,13 +410,14 @@ impl ChangeSink for GnomeChangeSink {
             window.show_facts(view, turn);
         }
         shell.jobs.tell_ends(view, &ends, &shell.windows());
+        let opened = took_documents.last().map(|window| window.widget.clone());
         for window in took_documents {
             window.widget.present();
         }
         shell.facts.apply(view, turn);
         shell.settings.apply(view, &turn.settings_changed);
         shell.prompts.show(shell, view);
-        shell.refusals.tell(shell, turn);
+        shell.refusals.tell(shell, turn, opened.as_ref());
 
         for request in &turn.platform_requests {
             match *request {

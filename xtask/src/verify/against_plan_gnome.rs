@@ -172,6 +172,8 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeRefusalsPlan.line", LABEL, BY_THE_REFUSAL),
     shown("GnomeRefusalsPlan.more", LABEL, BY_THE_REFUSAL),
     shown("GnomeRefusalsPlan.mistake", LABEL, BY_THE_REFUSAL),
+    shown("GnomeRefusalsPlan.not_in_a_folder", LABEL, BY_THE_REFUSAL),
+    shown("GnomeRefusalsPlan.no_such_destination", LABEL, BY_THE_REFUSAL),
     shown("GnomeRefusalsPlan.close", BUTTON, Presence::Always),
     // The actions themselves: whatever names one has their words.
     shown("GnomeActionPlan.name", &[], Presence::InOtherWords),
