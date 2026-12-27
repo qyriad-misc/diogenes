@@ -441,3 +441,11 @@ Item 61 confirms an amendment that changes what was ruled.
     **The ruling was mistaken on a fact:** a leftover is given up *only* if the folder around its places is missing (`sweep_one` in `crates/diogenes-job-host/src/journal.rs`), so its button could not work. And "The app will try again when it next starts" is true of a disk that is away, but leaves out what the person can do about it.
     *Against it,* and kept: the disk may be back by the time somebody looks, and if the person deleted the folder themself, "may not be connected" is a guess. The next start puts the first right, and the second is worded as a guess. (Reader D.)
 62. **Amendment 57 holds** for GNOME and KDE; for macOS and Windows it lacks which place is meant (the line under it). 50, which was changed in place by `b1e7771`, hides nothing that matters: the old state is still told, and only `git log -p` says that it was changed. 59 and 60 hold.
+
+### 2026-12-27: by 0058 (not built: roadmap M3.AG)
+
+63. **Section 5, its last bullet, on GNOME:** "A job that failed or was cancelled is told as today" is replaced there by 0058 section 1: a failure, and a cancelled job that left something behind, come in an alert over the archive's window, and the row stays. Toasts and rows of completed jobs, and the other platforms, stay as they are. The old text stands as history.
+
+### 2026-12-27: by 0059 (not built: roadmap M3.AH)
+
+64. **Amendment 24, "titled with the job's activity",** is replaced by 0059 section 1: on KDE a failure is "Could Not {act} {archive}", what a cancelled job left "Unfinished Files from {archive}", and the report "Details for {archive}". That the report's text names the archive also over a window stands. The old text stands as history.

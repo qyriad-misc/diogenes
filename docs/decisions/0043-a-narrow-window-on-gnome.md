@@ -229,3 +229,7 @@ Built with roadmap M3.V.
 ### 2026-12-27: by the short second reading at the end of M3
 
 17. **Amendment 14 holds, and cites the wrong section** (the line under it). 12, 13, 15 and 16 hold. (Reader D.)
+
+### 2026-12-27: by 0063 (not built: roadmap M3.AJ)
+
+18. **Section 5, its last paragraph,** no longer holds: putting a column away does not change the order, and "no list is sorted by a column that is hidden" is not promised any more. Amendments 7 and 16 are true of `PlannedSortOffer::ShownColumns` alone, which no platform's own rule has. The old text stands as history.

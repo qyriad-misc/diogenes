@@ -166,3 +166,7 @@ All of it is built. 1 is a change of form, 2 fills a gap; neither departs from t
 1. **Section 1, what the rule says.** What a rule says is one sentence, which a test holds (`every_row_says_what_it_does_in_one_sentence`). So: "A job is called by what it does and what it does it to, wherever it shows, and once it has ended its heading says first how, without an auxiliary verb."
 2. **Section 3, `supersede.rs`: one label cannot be both words.** `GnomeOverrideChange::Relabel` of an operation used to change its `activity`. Put into both places it would give "Failed to Extracting", and put into one it would leave a job with two unrelated names. So a job is relabelled by
    `RelabelJob { activity, act }`, and `Relabel` of an operation is refused with a diagnostic that says so. No app did it.
+
+### 2026-12-27: by 0059 (not built: roadmap M3.AH)
+
+3. **Section 3, the last item, for KDE:** its plan gets `KdeJobPlan::act` too, and an override `RelabelJob`, as GNOME's has by amendment 2. macOS and Windows get no field, as ruled. The old text stands as history.

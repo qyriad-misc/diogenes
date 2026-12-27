@@ -397,3 +397,7 @@ They carry out amendments 51 and 52.
 ### 2026-12-27: by the short second reading at the end of M3
 
 63. **Amendment 62 is confirmed.** It fills a gap: nothing that was ruled says where the value of a choice stands, and a value cut to "Sho…" is no value. What it says of Files and of the look, and what it moves without saying so, is mended in the lines under it, and built. 55 to 61 hold. (Reader D.)
+
+### 2026-12-27: by 0060 (not built: roadmap M8.Both-g)
+
+64. **The four settings plans lose `locked` and `no_storage`.** The page reads `setting_locked` and `settings_not_stored` of the platform's refusals plan, so that the page and the alert say the same; `because` becomes a `ToldText`, a whole sentence (0060 section 4). The old text stands as history.

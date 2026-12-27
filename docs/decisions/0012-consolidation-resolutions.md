@@ -716,3 +716,7 @@ Built on the same day by M4.K (0052 "Amendments").
 22. **What replaces it (0052 sections 1, 2 and 4).** The half of Deferred 1 that is about the outcome is done: `JobEnd`, `JobOutcome` and a `JobCommitReport` of four numbers move to `diogenes-job-model`, and what an archive's job learnt stands beside the end in an `ArchiveJobReport`. The event stream, the other half, waits for an app without archives that is to ship.
     C5.5's last sentence then reads: "The day that test needs an edge to `diogenes-archive-model`, or a third name of `diogenes-job-proto`, or has to fill a field whose type is an archive's, by whatever spelling, the remedy is what is left of 'Deferred' 1."
 23. **Amendment 20's question is answered: not now.** The store takes no rows and no work of an app's own until a collection is wanted whose rows are no archive's entries (0052 section 3, Deferred 2).
+
+### 2026-12-27: by 0060 (not built: roadmap M8.Both-f and M8.Both-g)
+
+24. **Deferred 2, who composes failure words,** is settled but for the catalogue, which is 0002 Deferred 3: whoever knows what happened writes the sentence, and it crosses as a text with typed values. **C5.2,** composed once, stands but for the values, which whoever shows it puts into words. The old text stands as history.

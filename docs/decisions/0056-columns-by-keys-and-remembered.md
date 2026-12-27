@@ -284,3 +284,11 @@ Item 8 confirms an amendment that changes what was ruled.
 9. **Amendment 6 holds, and is no change of the ruling;** its reason was another (the line under it). 1, 2, 4, 5 and 7 hold.
 
 **Deferred 1 and 2** stay open and are in the roadmap's rows of M8.Win-c and M8.Mac-b. **Deferred 3** is as it was: `verify` says on both desktops what still needs a pointer.
+
+### 2026-12-27: by 0062 (not built: roadmap M3.AI)
+
+10. **Section 4, KDE's widths:** "for every column" and "A view that begins with widths begins in that state" are replaced by 0062 section 4. A drag makes *that* column the person's and no other, and only its width is written. The form and the unit of what is kept stay. The old text stands as history.
+
+### 2026-12-27: by 0063 (not built: roadmap M3.AJ)
+
+11. **Section 2, the rows of GNOME, macOS and Windows** are replaced by 0063 section 1: `ShownColumnsAndTheOneInForce`. The order stays when its column is put away, and the menu goes on having that column, marked. KDE's row stands. In "Why", that KDE sorts by hidden columns and the others do not is overtaken. The old text stands as history.

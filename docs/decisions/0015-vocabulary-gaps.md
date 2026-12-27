@@ -298,3 +298,7 @@ Strains met in writing the full archive manager. None is decided here. The first
 ### 2026-12-27: by 0055, as built by M3.X
 
 4. **D4.2, "nothing central rounds",** is about the *value*: two integers, compared exactly, and the same for a script. What a share *reads as* is decided in one place, `ShareReading::of` in `diogenes-store`, and no realiser rounds. It never reads as 0 % or 100 % unless it is exactly that.
+
+### 2026-12-27: by 0060 (not built: roadmap M8.Both-f)
+
+5. **D2.5** stands, and holds inside a failure too: the system's words stand beside ours as a sentence of their own. Its example `JobFailure` is no finished string any more but a list of `ToldText`, with the values still typed. The old text stands as history.

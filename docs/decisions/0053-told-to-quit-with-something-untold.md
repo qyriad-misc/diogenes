@@ -270,3 +270,7 @@ Nothing above this heading was changed.
 1. **KDE:** as ruled. With the test asking as from outside and nothing else changed, it had to be killed after 60 s, as the judge had seen.
 2. **GNOME:** as ruled. The row that stays can be read again: its "Details" opens the report that the quit has closed.
 3. **`JobNotAllAsAsked`** is written after the app has heard of the end, beside `JobFailed`. It counts what somebody chose too, for whoever reads the log; that alone does not bring it about.
+
+### 2026-12-27: by 0060 (not built: roadmap M8.Both-f)
+
+4. **Section 3:** the `JobFailure` in a record is the one of 0060 section 2, the English text and its values. The record keeps its shape. `ToldText` and `ToldValue` are a file format from the first record on, so M8.Both-b waits for that package.
