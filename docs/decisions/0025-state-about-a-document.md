@@ -474,14 +474,14 @@ Each fills a gap.
 ### 2026-12-27: by M3.F, item 4.4 on macOS and Windows
 
 32. **macOS:** the details are an inspector, with AppKit's own `toggleInspector`: "Show Inspector" in View, ⌥⌘I, and an item at the end of the toolbar. **Windows:** a button "Details" at the end of the command bar, the first to go into the overflow, and Alt+Shift+P, which is File Explorer's. Neither was planned before, so nothing could have brought the pane up.
-33. **The pane is hidden at first on both,** as on GNOME. That Finder's and Explorer's are is remembered and not looked up.
+33. **The pane is hidden at first on both,** as on GNOME. ~~That Finder's and Explorer's are is remembered and not looked up.~~ (Looked for since: amendment 49.)
 34. **Properties say of what:** "letters.zip Info" and "letters.zip Properties". The second is Microsoft's own rule; Apple says how such a window behaves and not how it is titled.
 
 ### 2026-12-27: items 4.4 and 5.2 on GNOME, as built by M3.G
 
 Items 35 to 39 fill gaps.
 
-35. **Deferred 2 is settled: each window's own,** as in Files. A new one begins as the last was left.
+35. **Deferred 2 is settled: each window's own,** as in Files. ~~A new one begins as the last was left.~~ (More exactly: amendment 46.)
 36. **Where it is remembered:** the key `side-pane-shown` of the settings schema, named by the plan (`UtilityPane::remembered_as`) and written by the settings' thread. It is no setting: no page shows it, and the store does not know of it. Without the schema it lasts as long as the process.
 37. **In a narrow window** the pane goes, and comes back with the room. Opened there it lies over the list, and that is not remembered: a new window would else begin covered.
 38. **The names of the rows are the plan's** (`GnomeFactRowPlan`), for the pane and the dialog from one function. The plan had none, and the realiser would have had to choose the capitals.
@@ -497,3 +497,17 @@ Items 35 to 39 fill gaps.
 44. **Properties are the document's, whichever tab is shown,** once for each, over the window that has the document. If that changes, the window is made anew over the other, for a dialog closes with what it is over.
 45. **No panel in a window without a document,** as in Ark: a blank panel stood beside the page that says so. So `KMainWindow` cannot keep whether somebody wants it, as item 4.4 and the plan had it, for a window that is closed without a document would have the next one begin without a panel. It is noted beside that, in
     `[Panels]` of the app's file; the side and the width are `KMainWindow`'s.
+
+### 2026-12-27: by the second reading of M3
+
+Items 46 and 47 confirm amendments that change what was ruled. Item 48 is about one that was thought to.
+
+46. **Amendment 35 is confirmed.** Deferred 2 itself named who settles it and how ("M3.G, looking at what current GNOME apps do"), and Files' `action_toggle_sidebar` changes the split view of its own window and no setting (`nautilus-window.c`, read again). It agrees with item 4.4, "It is the window's".
+    File Roller, the nearer app, has every window follow; but it does so by a setting, and this record refuses to make the pane one. More exactly: a new window begins as the pane was last *changed* in any window, and not as the last window was when it closed. So it is on both desktops.
+47. **Amendment 45 is confirmed.** It overrides the example in item 4.4 ("KDE's window state") and not the sentence that the example is for. The example was mistaken on a fact: that state keeps what is *visible*, and our panel is hidden in a window without a document though somebody wants it.
+    Ark does the same in the same way, which is the stronger reason and is missing there: its main window reads `ShowSidebar` from its own configuration, `true` if there is nothing, after `setupGUI` ([mainwindow.cpp](https://github.com/KDE/ark/blob/master/app/mainwindow.cpp), `SIDEBAR_VISIBLE_KEY`).
+48. **Amendment 40 holds, and changes nothing that was ruled.** Item 5.2 says that *a realiser* reports, and not that each pane does. `Intent::FactsWatched` means one thing on both desktops: somebody can see the part now, or nobody can any more. On GNOME a document is in one window, so what that window sees is all there is; with tabs "nobody" is not one window's to know.
+49. **Amendment 33, the source.** For Explorer there is one user's account (cited at the rule `windows.part.detail-in-browser`), and for neither a page of the vendor's that says what is there at first. The choice rests on what the window is for, so nothing hangs on it.
+50. **Amendment 38, "from one function".** On GNOME that function does not ask `offered_on` of the sheet and its facts, and KDE's does. No fact is withheld today, so nothing of it is seen. Not mended yet. Nor does one function give a thing one name: the two sheets of the definition call the same number "Size" and "Unpacked Size".
+51. **Amendment 39, the heading,** counts what is selected on GNOME also for a part that is about the document alone; KDE asks, but reads the definition for it. No part of the archiver's is so. 0054 section 8 puts it into the plan (`several_selected` is there only where the part can be about the selection). Not built yet.
+52. **Amendment 42, one line here and several there,** is so far said in the documentation of `KdeFactPlan` alone. 0054 section 8 makes it a field of the plan. Not built yet.

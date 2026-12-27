@@ -704,5 +704,15 @@ Appended after 0028 (answers to a job's question) was decided.
 
 ### 2026-12-27: by M3.I, the gallery
 
-19. **C5.5 is built, with no edge to `diogenes-archive-model`,** so Deferred 1 was not needed. How near it was: a job that completes carries a `JobCommitReport`, of whose fields two have archive types. The gallery states `entries_left_out` and leaves the rest to the report's own `Default`; no field of an archive type is written.
+19. **C5.5 is built, with no edge to `diogenes-archive-model`,** ~~so Deferred 1 was not needed.~~ **Wrong: amendment 21.** How near it was: a job that completes carries a `JobCommitReport`, of whose fields two have archive types. The gallery states `entries_left_out` and leaves the rest to the report's own `Default`; no field of an archive type is written.
 20. **What the job view does not test.** The store has no kind of job but `List`, whose `reading` is an `ArchiveReadingChoice`, and `Extract`; and it makes rows of `EntryRecord`s alone. An app without archives can neither state a listing nor give the store a row. The gallery lends by an `Extract` and takes its records from `diogenes_store::testing`. **For litigation:** whether that is to stay so until a second app is wanted ("Revisit if", the last line).
+
+### 2026-12-27: by 0052, and the second reading of M3
+
+Not built: 0052 section 6 is one package, before M5.A.
+
+21. **Amendment 19 is corrected: C5.5's wire has tripped.** C5.5 asks whether the test "needs `Default::default()` in a field of an archive-model type to compile". The gallery writes `..JobCommitReport::default()`, which fills `archive` and `own_headers`, and both have types of `diogenes-archive-model`.
+    That no field of an archive type is *written* is true, and not what C5.5 asks. `own_headers` came only after this record, with `6829fb1` on 2026-12-26, which is the case the wire is there for. (Reader A; `crates/diogenes-kde-gallery/src/played_job.rs`, `crates/diogenes-job-proto/src/outcome.rs`.)
+22. **What replaces it (0052 sections 1, 2 and 4).** The half of Deferred 1 that is about the outcome is done: `JobEnd`, `JobOutcome` and a `JobCommitReport` of four numbers move to `diogenes-job-model`, and what an archive's job learnt stands beside the end in an `ArchiveJobReport`. The event stream, the other half, waits for an app without archives that is to ship.
+    C5.5's last sentence then reads: "The day that test needs an edge to `diogenes-archive-model`, or a third name of `diogenes-job-proto`, or has to fill a field whose type is an archive's, by whatever spelling, the remedy is what is left of 'Deferred' 1."
+23. **Amendment 20's question is answered: not now.** The store takes no rows and no work of an app's own until a collection is wanted whose rows are no archive's entries (0052 section 3, Deferred 2).

@@ -246,7 +246,7 @@ Nothing above this heading was changed. "Not built" in the status is no longer s
 
 **Item 1 changes what was ruled**, and somebody else should confirm it. The others fill gaps, alone and without advocates.
 
-1. **Section 4.2, "An observable of a document is false without one, so an action enabled by it is not offered on files".** Five hours after this was ruled `extract-all` became enabled by such an observable, `archive-can-be-extracted` (0040 item 8), so
+1. **Section 4.2, "An observable of a document is false without one, so an action enabled by it is not offered on files".** ~~Five hours after this was ruled `extract-all` became enabled by such an observable~~ (ruled four hours *before*: amendment 12), `archive-can-be-extracted` (0040 item 8), so
    that sentence and the one after it, "`extract-all` works on files", cannot both hold. What is built keeps the second. An action can be used on files unless it **binds a parameter to the selection**; an observable of the *app's* is asked as ever, and one of
    a *document's* is not asked. It says something of a document that somebody has looked at. Of files nobody has, and what is wrong with one of them is that one's own answer (section 3.3), as it is for a script, whom no observable holds up. In a window nothing changes.
    The other ways: `extract-all` back to `InADocument`, which undoes 0040 item 8; or a second action for files, which would stand in all four plans.
@@ -260,7 +260,14 @@ Nothing above this heading was changed. "Not built" in the status is no longer s
 8. **Section 8, "a pattern that is in one archive and not in the other fails one item".** Not shown, since there are no patterns before M4.I (0035). Nothing in the store is in their way: only `JobWorkEntries::Selected` is refused for files, and whatever else M4.I
    adds goes to each archive's own job. M4.I has the test. What is shown is that the job of one file fails and that of the next does not.
 9. **Section 3.5, a file named twice, seen on a disk.** The two jobs may run at once, in one folder. Without anybody to ask, what the one has made the other leaves alone and counts as left out. Everything is there once.
-10. **"Revisit if", the budget.** A hundred files cost one `update` 0.14 ms of its 2 ms (in the profile of the tests, on the machine this was built on), and each costs the same however many there are, which a test holds. The budget is enough for some 1900. A call for more is one long turn, and still
+10. **"Revisit if", the budget.** A hundred files cost one `update` 0.14 ms of its 2 ms (in the profile of the tests, on the machine this was built on), and each costs the same however many there are, which a test holds. The budget is enough for some ~~1900~~ 1400 (amendment 13). A call for more is one long turn, and still
    answered: it holds up a frame, and nothing is lost.
 11. **Deferred, a fifth: a file that a sandbox grants by itself.** Whether the folder around a file may be used is said of what is open (`Message::DocumentReach`). Of a file that is not open nobody says it, so on such a file "beside" is not refused with "Choose where to extract to";
    the job fails, in the disk's words. *Settled by* the first package that hands files to a sandboxed app, M4.C or the Flatpak's.
+
+### 2026-12-27: by the second reading of M3
+
+12. **Amendment 1 is confirmed.** The rule of section 4.2 and its example cannot both hold, and the ruling was mistaken on a fact. That `extract-all` is enabled by an observable of the document was *ruled* on 2026-12-26 at 11:22 (0040 item 8, `8c1792c`), four hours before this record (15:25, `0106321`), and *built* five hours after it (20:37, `054ccb8`).
+    The judge took the code of that hour for what was ruled. "Five hours after this was ruled" is true of the building and hides the ruling; the commit message of `dcf40d1` has the same. The example says what the section wants, and what is built gives both halves of it by the cause that the section itself names, "which is about a selection".
+    What it costs: an author can no longer say "not on files" with an observable, and nothing tells them. No action is concerned today. The documentation of `ActionAvailability::When` wants a sentence on it, which it does not have yet.
+13. **Amendment 10, the number.** 0.14 ms for a hundred files is 1.4 µs for each, and so 2 ms are enough for some 1400. "Some 1900" would need 0.105 ms, and nothing says where it is from. What the test holds is that each costs the same, and not the number.

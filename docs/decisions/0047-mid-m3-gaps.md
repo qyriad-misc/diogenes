@@ -320,3 +320,10 @@ The backend `rust-zip` was read only where headers are compared, and the realise
 ### 2026-12-27: by M3.H, on item 3
 
 7. **The case that 0045 no. 12 overlooked was looked at:** one Apply of two settings that both fail is one box, "These settings could not be saved:", over the dialog. It goes by the reasons, as ruled. The lines do not break, and are as long as the path in them: that is `KMessageDialog`'s list (0033, "For M3.H").
+
+### 2026-12-27: by the second reading of M3
+
+8. **Amendment 1 holds, and changes nothing that was ruled,** though it goes further than item 1's sentence. The item is about a notice that comes, and its reason is a click on the wrong row; that reason is the same where rows go up by themselves. No ruled text says otherwise, and the item closes with "whatever comes above a list by itself".
+   A list that is at its top cannot scroll back and goes up with its rows, which is the item's own exception.
+9. **Amendment 5, the 50,000,** was reasoned for a list that stands still: some 80 ms of `expandAll`. While rows arrive the tree is laid out again up to four times a second, and a debug build then held the UI thread for up to **264 ms** at 49,401 rows (`docs/milestones/m3/kde.md`, "Looked at once more"). `docs/research/kde-collections-at-scale.md` had warned of just that.
+   M7.C measures it in a release build. If it is over the budget, the first things to try are to open folders only when the listing has ended, or to have a smaller number until then.

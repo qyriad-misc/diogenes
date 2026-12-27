@@ -304,7 +304,7 @@ preference to override the sort order or to group folders first". Folders first 
 
 Items 21 to 25 fill gaps.
 
-21. **The dialog is planned where an action presents it.** GNOME holds Preferences back until M3.G, so `plans/gnome/` says `settings: none`, though the settings are there and have their defaults. `xtask/tests/nothing_held_back.rs` shows the dialog and its three rows.
+21. **The dialog is planned where an action presents it.** ~~GNOME holds Preferences back until M3.G, so `plans/gnome/` says `settings: none`~~ (until M3.G: amendment 50), though the settings are there and have their defaults. `xtask/tests/nothing_held_back.rs` shows the dialog and its three rows.
 22. **"Where the idiom has a place for it, says why".** An administrator's setting says so in its row's subtitle. That nothing can be stored is said once, in the `AdwBanner` that a page can have since libadwaita 1.7, and not in every row.
 23. **A choice is an `AdwComboRow`,** also of two. Files has a pair of toggles for two short ones; ours are not short in every language.
 24. **Titles are in header capitals,** switches and lists alike, as in Files' own dialog. The guidelines want sentence capitals for a combo box, which would have "Group Folders First" above "Order of names". Rows of a dialog that *asks* follow the guidelines as before.
@@ -327,12 +327,12 @@ These fill gaps. Nothing here has been seen on either system.
 31. **Both take a change at once,** as GNOME. The dialog that has to be confirmed is KDE's alone.
 32. **macOS** has a window of its own with a pane for each page, by the guidelines. Of one pane its title is "Diogenes Settings". A yes or no is a checkbox; a choice of up to five is radio buttons, of more a pop-up button. Labels are written like a sentence.
 33. **Windows** has a frame with one column of cards. A yes or no is a toggle switch, and every choice a drop-down list: Microsoft allows radio buttons for up to five, but a card has room for one line.
-34. **"Says why":** macOS "This setting has been configured by a profile.", Windows "This setting is managed by your organization.", in the row. The words are ours.
+34. **"Says why":** macOS "This setting has been configured by a profile.", Windows "This setting is managed by your organization.", in the row. ~~The words are ours.~~ (Windows' are: amendment 52.)
 35. **About, on Windows.** Microsoft's page wants it at the bottom of the settings page. 0005 D6.3 gives it a frame of its own, and that is what is planned. **For whoever confirms these.**
 
 ### 2026-12-27: as built on KDE (M3.H)
 
-36. **Deferred 1 is settled: KConfig on a second thread is sound through the generated binding.** The thread has a `QEventLoop`, a `KSharedConfig` and its `KConfigWatcher`; it is woken by `postEvent`. The cases of the judge's `k.cpp` are in the realiser's `tests/settings.rs` and in `verify kde`. Under valgrind, in place of AddressSanitizer, two of them make no error.
+36. **Deferred 1 is settled: KConfig on a second thread ~~is sound~~ through the generated binding.** (What was found: amendment 53.) The thread has a `QEventLoop`, a `KSharedConfig` and its `KConfigWatcher`; it is woken by `postEvent`. The cases of the judge's `k.cpp` are in the realiser's `tests/settings.rs` and in `verify kde`. Under valgrind, in place of AddressSanitizer, two of them make no error.
     **One condition:** the process must not end while that thread is still in KConfig, or it crashes among the static objects. So everything ends by `finish_settings`. If another program holds the lock for more than its 10 seconds, that is not kept (not seen; read).
 37. **Section 4, where:** group `[General]` of `<component>rc`, one for all settings, so that one that goes to another page is still found. `KConfig` has the kiosk marks and the files of the system beneath by itself.
 38. **Section 3, rule 2, "why":** `KConfig::sync` says only that it failed. The storage then tries to write a file beside it, and says what the system says to that: no room, read only, not allowed, no such folder.
@@ -350,4 +350,21 @@ Items 42 to 47 fill gaps. **Item 48 is a question.**
 45. **Rule 4, "over the settings surface".** The alert is on the dialog, also when that is by itself without a window. If the dialog has been closed by then, the alert is by itself, since a page's change was made in no document (0030 item 4).
 46. **Why it was not saved** GLib does not say. `GnomeRefusalsPlan::setting_not_written` has the words, with the two likeliest reasons. The banner without a schema now also covers one of another version, and says to install the app again; the log says which file, and where it was looked for.
 47. **There is one dialog for the application,** as in Files: asked for in another window, it goes there. A row that is locked is passed over by the arrow keys, and if every row is, the dialog's close button has the keyboard.
-48. **Not told apart: a lock, and a settings folder that cannot be written.** GLib has one answer for both, so on GNOME the second says "The administrator of this computer has set this". The words could blame nobody ("This cannot be changed on this computer"), and then would not help whoever *has* an administrator.
+48. **Not told apart: a lock, and a settings folder that cannot be written.** ~~GLib has one answer for both~~, so on GNOME the second says "The administrator of this computer has set this". **Wrong: amendment 49.** The words could blame nobody ("This cannot be changed on this computer"), and then would not help whoever *has* an administrator.
+
+### 2026-12-27: by the second reading of M3
+
+49. **Amendment 48 is wrong: the two can be told apart.** `g_settings_is_writable` alone has one answer, but it depends on where GNOME keeps the settings, and our storage knows which it is (`for_another_thread` in `setting_storage.rs`).
+    - **dconf, the ordinary desktop.** It does not look at the person's folder. It says "not writable" for a lock, or for a profile without a database of the person's, and both are an administrator's doing (`dconf_engine_is_writable_internal` in [dconf-engine.c](https://github.com/GNOME/dconf/blob/main/engine/dconf-engine.c);
+      the person's source is always `writable = TRUE` in [dconf-engine-source-user.c](https://github.com/GNOME/dconf/blob/main/engine/dconf-engine-source-user.c)). There the sentence is not false.
+    - **The file backend, as inside a Flatpak.** It says so if its folder cannot be written or entered, *or* if the key is in the file `locks` of the system's settings ([gkeyfilesettingsbackend.c](https://github.com/GNOME/glib/blob/2.90.1/gio/gkeyfilesettingsbackend.c),
+      `g_keyfile_settings_backend_get_writable`, `…_keyfile_writable`). The first can be asked of the folder itself, by `access::can-write` and `access::can-execute`.
+
+    It also runs against what was ruled: section 4 forbids "locked" where that "would blame an administrator for a broken installation". So a key that is not writable while that folder cannot be written is to be `SettingChangeable::NoStorage`, with the folder in `because`, and amendment 48's question about the words falls away.
+    **The code is not mended yet** (`GnomeStoredSettings::read`). (Reader A. Read and not run: dconf at `main`, GLib at 2.90.1.)
+50. **Amendment 21, "`settings: none`",** was so until M3.G. GNOME's dialog is in the plan since (`plans/gnome/outline.txt`).
+51. **Amendment 29, "nothing can be stored", on KDE:** the plan's advice, "Make sure that the folder for configuration files can be written to", is wrong whenever it is read. `KdeSettingStorage` answers `NoStorage` in two cases alone, before KDE was started and where its thread did not start. A folder that cannot be written makes a *write* fail, and that is told by itself. The words are to be changed. Not done yet.
+52. **Amendment 34, "The words are ours",** is right for Windows. For macOS the rule's own comment says "Apple's own words" and cites a thread of Apple's forum (`crates/diogenes-idiom-macos/src/standard.rs`), so the two contradict each other. The thread could not be read by script, and nobody knows which is true. To be looked at on a Mac (`docs/research/macos-idiom-rules.md`, no. 10 of what is to be looked at).
+53. **Amendment 36, "is sound",** says more than was shown. Deferred 1 asked for the cases under AddressSanitizer; two of them were run under valgrind, and **nothing was found under valgrind**. Neither tool looks for races between two threads, which is the question; helgrind or ThreadSanitizer would, with much noise from a Qt that was not built for it.
+    What is built stays, and so does the way back that Deferred 1 names (`syncLater` on the UI thread) if a fault is found. The condition about the end of the process is real: a crash was seen (`docs/research/kde-binding.md`, trap 24).
+54. **Amendment 46, the banner,** is also shown where the system did not let the storage's thread start, or where that failed. "A part of this app is missing or out of date. Install the app again" is false there. `NoStorage` has a `because`, which the banner does not use. To be mended together with item 49. Not done yet.

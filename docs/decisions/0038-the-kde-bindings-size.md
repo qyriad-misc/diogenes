@@ -248,3 +248,9 @@ Each fills a gap; none changes what was ruled.
    Item 6's shape stands but for two points. A choice is kept by its position **in the form** alone, as `KConfigDialogManager` does for radio buttons; in the file it is the wire id, since the store writes that. So no `ItemEnum`, and none of its `not_kept` rows. And there are no combo box, spin box, line or folder yet: nothing plans one.
    `KPageDialog_ButtonBox` ends the process if it is asked of a `KConfigDialog`, for it looks for the generator's own subclass; a protected function is called by the name of the class that was made.
 9. **What the facts and the end of a job came to:** 96 units and 514 functions, and one entry more in the supplement (S9, for a constructor that is not projected). The whole of M3.H went from 376 functions to that.
+
+### 2026-12-27: by the second reading of M3
+
+10. **Amendment 8 is confirmed, and changes what was ruled,** which it says only in passing: it replaces the sentence of item 6 "**A choice is a `KCoreConfigSkeleton::ItemEnum`** whose choices are named by the wire ids", because of 0045. Item 6 supposed that the skeleton writes the file, where a position "would change its meaning when choices are reordered".
+    0045 then ruled that the storage writes it, by `KConfigGroup` (0004 amendment 41). The skeleton is in memory alone and the file has the wire id, so no position is ever stored and that harm cannot come about.
+11. **Amendment 9, the figures** that item 2 asks for are in 0004 now (amendment 43), with the two that were missing: 4,627 lines of code and 386 `unsafe` blocks after M3.H.

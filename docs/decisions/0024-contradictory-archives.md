@@ -532,7 +532,7 @@ Appended after both were decided. Items 38 and 39 are not built: roadmap M3.N, a
 
 46. **Amendment 19 is done with.** Both plans have nodes for the refusal and for the doubt, so "Open Anyway" and both parts are offered on all four platforms, and the constant that told them apart is gone.
 47. **macOS:** an archive that cannot be read is an alert, whose first button is "OK" and whose second is the way past. "Open…" is no button there, since an alert that offers another file answers nothing; it is in File. **Windows:** an `InfoBar`, which has one button: "Open anyway" where there is a way past, and "Open…" otherwise.
-48. **Item 3, "A row":** the warning sign over the item's icon, with the same words as on the other two. It is ruled so and was seen on neither. Finder and Explorer both use that corner for the arrow of an alias or a shortcut, as remembered.
+48. **Item 3, "A row":** the warning sign over the item's icon, with the same words as on the other two. It is ruled so and was seen on neither. Finder and Explorer both use that corner for the arrow of an alias or a shortcut, ~~as remembered~~. (Sources: amendment 53.)
 
 ### 2026-12-27: by M3.G, on item 44
 
@@ -552,3 +552,9 @@ Built with roadmap M3.V.
 ### 2026-12-27: by 0051
 
 52. **Item 3, "A row", its sentence** is "This item is described in two different ways." on all four platforms, in place of the words in amendment 44 and in the plans of the others. It is the platform's, and so may not say "archive".
+
+### 2026-12-27: by the second reading of M3
+
+53. **Amendment 48, the corner.** For Windows it is documented: "Icon overlays are small images placed at the lower-left corner of the icon", and "a commonly used icon overlay is the small arrow that indicates that a file or folder icon represents a shortcut"
+    ([Microsoft](https://learn.microsoft.com/windows/win32/api/shlobj_core/nn-shlobj_core-ishelliconoverlay), read 2026-12-27). For macOS only books and tutorials say lower left; nothing of Apple's was found.
+54. **What amendment 48 leaves out: a link in doubt.** An item of a Windows list has one overlay, and both plans put the mark where a link has its arrow. Which of the two such a row shows is said nowhere. M8.Mac-b and M8.Win-c look at a file, a folder and a link in doubt at 16 points, and it is litigated only if one of them cannot be read.

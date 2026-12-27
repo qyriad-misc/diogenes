@@ -353,7 +353,7 @@ All fill gaps but the last, which is a doubt about ruled words, which are built 
 ### 2026-12-27: sections 4 and 5 on macOS and Windows, in the plans (M3.F)
 
 28. **Section 4:** both have a sentence for each of the four classes, for one thing and for several, and a job's row has a button to close it.
-29. **Section 5, "Details…".** On Windows it is "Details": Microsoft's guidelines keep the ellipsis for a command that needs more input, as KDE's do (item 27). On macOS it stays "Details…", as ruled. Apple's rule, too, is about input that is needed, so item 27 is a question there as well. **For whoever confirms these.**
+29. **Section 5, "Details…".** On Windows it is "Details": Microsoft's guidelines keep the ellipsis for a command that needs more input, as KDE's do (item 27). On macOS it stays "Details…", as ruled. ~~Apple's rule, too, is about input that is needed, so item 27 is a question there as well.~~ **Wrong: amendment 48.** **For whoever confirms these.**
 30. **Section 5, the report** is a sheet on macOS and a dialog over the frame on Windows. Its heading on Windows names the archive, "Not everything in “letters.zip” is as you asked", where GNOME's says "Details" with the name below.
 31. **Section 6, a leftover** is a row among the jobs on both. Its button is "Show in Finder" and "Show in folder".
 
@@ -387,5 +387,33 @@ All fill gaps.
 All fill gaps.
 
 46. **Section 5, a failure's `errorText`** is escaped, for Plasma reads it as markup always, and an entry's name may be in it. Read in Plasma's sources and not run (`docs/research/kde-idiom-rules.md`, "Where a file's name is read as something else"). An `infoMessage` goes there likewise, and quotes no name.
-47. **Section 5, a report and the end of the app.** One that somebody opened over a window goes with that, also when the app is told to quit. One without a window came by itself and is all that anybody is told, so the app waits until it has been read, also after a `quit` from outside. `KdeRefusalsPlan` has it otherwise for a refusal, which
-    answers a gesture. It was built like this, and is written down here for the first time.
+47. **Section 5, a report and the end of the app.** One that somebody opened over a window goes with that, also when the app is told to quit. ~~One without a window came by itself and is all that anybody is told, so the app waits until it has been read, also after a `quit` from outside. `KdeRefusalsPlan` has it otherwise for a refusal, which
+    answers a gesture.~~ **Replaced by 0053: amendment 54.** It was built like this, and is written down here for the first time.
+
+### 2026-12-27: by the second reading of M3
+
+Items 48 and 49 confirm amendments that change what was ruled. Nothing here is built.
+
+48. **Amendment 29 is confirmed for Windows: "Details".** The table of section 5 has "Details…" for macOS and "likewise" for Windows, so this departs from it. The table was mistaken: "Don't use an ellipsis when the successful completion of the action is simply to display another window"
+    ([command buttons](https://learn.microsoft.com/en-us/windows/win32/uxguide/ctrl-command-buttons)). **Its sentence on Apple is wrong.** That is the rule for a *menu item*. For a push button Apple has: "Append a trailing ellipsis to the title when a push button opens another window, view, or app"
+    ([buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)). The sentence after it explains this by additional input, so the page is not of one mind; but the rule fits our button, and macOS keeps "Details…". (Reader C; both pages read again 2026-12-27.)
+49. **Amendment 31 is confirmed, and departs from section 6,** which it does not say: that rules the button "Open Folder" for all. "Show in Finder" and "Show in folder" are other words and another act, for the thing is shown *in* its folder, and for a folder that cannot be removed that is the better act.
+    Both rule tables have the words "as remembered", from Safari's and Edge's lists of downloads. Nobody has verified them; M8 does.
+50. **"Details" on each platform. Sections 4 and 5 contradicted each other:** 4 lists the word as "Details", and the table of 5 has "Details…" for KDE and macOS. Amendment 27's doubt was right. From now on:
+
+    | | Reads | Because |
+    |---|---|---|
+    | GNOME | "Details" | an ellipsis "if further input or confirmation is required from the user before the action can be carried out", and none on "labels such as Properties or Preferences" ([writing style](https://developer.gnome.org/hig/guidelines/writing-style.html)) |
+    | KDE | "Details" | an ellipsis "if it always requires additional user input before it completes" ([text and labels](https://develop.kde.org/hig/text_and_labels/#ellipses)); a report asks nothing |
+    | Windows | "Details" | amendment 48 |
+    | macOS | "Details…" | amendment 48 |
+
+    KDE's plan still says "Details…" and is to be changed, and `verify`'s known fault with it. Not done yet.
+51. **Amendment 32** is true from Qt 6.11 on, which is our floor: Qt 6.10 takes three full stops off and not the character "…" (`docs/research/kde-binding.md`, "Traps"). One reason more to have the plan right and not to lean on Qt.
+52. **Amendment 43, "opens the first of its places itself",** is what both realisers do and not what their plans say: "the button that shows the folder *with* the first of the places", which is the folder around it. The plan's reading is the better one: the place can be a file from M5.A on, and some application would then open it. The realisers are to be mended (motion 46). Not done yet.
+53. **Section 6, a button that cannot work.** `GivenUp` is said only where the folder around the place is missing, so "Open Folder" beside "If these folders come back" fails by definition. A leftover that is `WillTryAgain` because its disk is not connected has it too, and the store drops the reason that would tell (`earlier_run_was_swept`).
+    Such a leftover is to have no such button. The mends are listed in motion 46, which wants no litigation; whoever makes them amends section 6. Until then as built.
+54. **Amendment 47: its first sentence stands,** and 0053 replaces the rest. An end that needs attention and has no window is written to the disk when it comes; a quit from outside then closes what tells of it, and the next window tells it. Only if it could not be written does its window keep the app. A refusal goes with any quit.
+    What amendment 47 did not see: on KDE a refusal without a window keeps the process as well, against the plan; GNOME did the opposite and closed its small window with an unread failure in it; and the same holds for the box of a job that *failed*. 0053 section 8 says what is mended first. Not built yet.
+55. **Deferred 3 is still open.** Whether Plasma shows `infoMessage` after the end was to be seen in M3.H, and there was no Plasma. It waits for the owner's session.
+56. **Deferred 1, "Show Items", has an owner:** the numbers of the entries come with M4.A, and the prototype is made with M6.Q, where the locked ones are extracted again.

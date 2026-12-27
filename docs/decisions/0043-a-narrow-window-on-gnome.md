@@ -200,3 +200,9 @@ What was seen is in `docs/milestones/m3/gnome.md`, "A narrow window". Items 3 to
 Built with roadmap M3.V.
 
 9. **Section 1 and the title, "the name keeps sixteen characters":** the least characters are for the name and, in a row that has one, its mark. In a doubtful row about thirteen are left to the name. So the column is as wide with a mark as without, and what asks for the room is no longer the label but the box with the name and the mark in it.
+
+### 2026-12-27: by the second reading of M3
+
+10. **Amendment 8, "nothing was built": there is a cheap cue** that nobody had looked at. libadwaita's style classes `.undershoot-start` and `.undershoot-end` on a `GtkScrolledWindow` draw a shadow at an edge beyond which there is more
+    ([style classes](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/style-classes.html#undershoot-indicators)). They move nothing and hide nothing, so nothing ruled here is touched. To be tried, and looked at at 360 pixels and at 890, where there must be none; if it looks wrong over a list, Deferred 3 stays open. Not done yet.
+11. **The 37 pixels by which the list runs over at 360** are of a session in the C locale, whose dates have a year of two digits. glibc's `en_US` writes four (`d_fmt` is `%m/%d/%Y`), so there the column is about two digits wider, and the list runs over by as much more. Not measured.

@@ -453,3 +453,7 @@ Built with roadmap M3.U.
 Built with roadmap M3.W, in the plans; neither platform has a realiser yet.
 
 45. **Item 5.8, the words, and amendment 21 with them:** "Diogenes still has an operation in progress." (on Windows without the full stop), above the text the job as its row has it, "Extracting “backup.zip”", and then as before what is lost. Of several jobs the words are as they were. "Is still extracting" needed a small letter that nobody had declared.
+
+### 2026-12-27: by the second reading of M3
+
+46. **Amendment 32, "beside its Cancel",** is not so on GNOME: there "Answer…" stands below the text of the row (0033 amendment 42, and 0028 amendment 27).

@@ -806,3 +806,10 @@ Appended after 0038 (the size of the KDE binding) was decided. None of it is bui
 42. **D7, "its own `AppDefinition` and `KdePlan`": who resolves it (G7).** The gallery's build script does, by `resolve_kde` with the standard rules and no override, and writes the plan as a `static` into `OUT_DIR`, with the `.rc` beside it as an installed app has it. Fills a gap; 0001 D3
     is about the app that people ship. A plan is checked in there so that what a change does to a product is reviewed, and a build script then only verifies it. Nobody ships the gallery or reviews its menus, and it is to show what the rules make of a definition *today*: checked in, every change of a rule for KDE would want
     `--write` for it as well, and say nothing that the archiver's diff has not said. The rest of 0001 holds: it is resolved before the program is compiled, the program has no edge to an idiom crate, and a plan with a diagnostic or without a conformance property does not build.
+
+### 2026-12-27: by the second reading of M3
+
+Appended because 0038 item 2 wants the figures here from every package that adds a unit, and M3.H's were only in 0038 (its amendments 7 to 9), two of them nowhere.
+
+43. **The figures after M3.H,** as `kde-check` printed them in CI at `5713150`: 514 functions of the C interface, 96 generated units (a comparison is due above 150), 4,627 lines of code, 1,945 of comments, 386 `unsafe` blocks. The supplement has 177 of its 300 lines.
+    At `ece0cca`, after the follow-up to M3.H and the gallery: 521, 96, 4,826, 2,015 and 402; the supplement is the same.

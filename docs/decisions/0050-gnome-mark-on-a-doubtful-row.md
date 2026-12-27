@@ -175,4 +175,9 @@ In the icon's place the price is paid at every width by every doubtful row. For 
 2. **"What was checked", the high-contrast style.** That the sign is black there, and white in a selected row, is so in GTK's own high-contrast theme, which the replica had. **In libadwaita's, which our app has, it keeps its colour** (light 6.1 to 1, dark 10.6; in a selected row, light, 4.2). Nothing follows from it: the shape
    carries the sign in either.
 3. **"Deferred" 4, a dragged edge,** measured in a test window with more columns than fit, since GTK gives the name what is left over: down to a column of 84 pixels a cell gets the width that it needs, and the mark is whole. Below that the cell stays as wide and the column does not, so that the mark is cut from its right end, and at 60 lies outside. (By the widths; it was not looked at.) Nothing was built for it, as ruled.
-4. **The tooltip of the sign is wider than a screen of 360 pixels** and loses its first letters there. That is GTK's, which writes it in one line; in a window of 360 on a larger screen it is whole.
+4. **The tooltip of the sign is wider than a screen of 360 pixels** and loses its first letters there. ~~That is GTK's, which writes it in one line~~ (amendment 5); in a window of 360 on a larger screen it is whole.
+
+### 2026-12-27: by the second reading of M3
+
+5. **Amendment 4, the cause.** GTK does break the text of a tooltip, at 50 characters ([gtktooltipwindow.ui](https://github.com/GNOME/gtk/blob/4.24.1/gtk/ui/gtktooltipwindow.ui): `wrap`, `max-width-chars` 50). The sentence of that day had 54 and by its width just did not break. The one that 0051 rules has 45, so it may fit now.
+   Whoever looks at a screen of 360 pixels next looks at this, and then closes amendment 4.

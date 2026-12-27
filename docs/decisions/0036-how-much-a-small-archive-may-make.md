@@ -355,8 +355,8 @@ Mended after `folders_that_come_by_are_counted_as_they_come` failed on the hoste
 
 ### 2026-12-27: by M3.E, on KDE
 
-39. **Item 38 on KDE:** the plan has the second texts, and C12 asks for them. The realiser shows the old ones until M3.H takes them.
-40. **Section 1, the bar on KDE.** `KJob` measures bytes unless it is told otherwise, so the bar stood at 0% beside "Making folders: 300 of 380,000". The plan says that it measures folders meanwhile (`KJob::setProgressUnit`), as GNOME's bar does, and bytes from then on.
+39. **Item 38 on KDE:** the plan has the second texts, and C12 asks for them. ~~The realiser shows the old ones until M3.H takes them.~~ (It has: amendment 47.)
+40. **Section 1, the bar on KDE.** `KJob` measures bytes unless it is told otherwise, so the bar stood at 0% beside "Making folders: 300 of 380,000". The plan says that it measures folders meanwhile (`KJob::setProgressUnit`), as GNOME's bar does, ~~and bytes from then on~~ (amendment 48).
 
 ### 2026-12-27: by M3.F, on macOS and Windows
 
@@ -374,3 +374,8 @@ Built with roadmap M3.W.
 44. **The button that goes on** is called what the job's operation declares (`OperationJobDoubts::MayAsk { go_on }`), whole, with its access key; "Extract Anyway" is the archiver's. On KDE its icon is `arrow-right` and no longer that of extracting.
 45. **C12** asks for `{destination}`, `{needed}` and `{free}` in the texts about room, and no longer for `{archive}`. It asks which job it is in the line above, and that the button is the operation's.
 46. **Who may ask.** A job whose operation does not declare it is not asked about: the store answers `Dismissed` and writes `JobDoubtNotDeclared`. The errors that a script gets are as they were.
+
+### 2026-12-27: by the second reading of M3
+
+47. **Amendment 39 is built.** KDE's realiser shows the second texts since M3.H (`words_of_go_ahead` in `crates/diogenes-realise-kde/src/prompt/job.rs`, with a test). Amendment 42 says so for GNOME, and nothing said it for KDE.
+48. **Amendment 40, after the folders:** the bar measures bytes if their total is known and not 0, and *items* otherwise, since a thousand empty files are nothing by their bytes (`set_progress` in `crates/diogenes-kde-toolkit/src/job.rs`). The code is right, and the sentence was short of it.

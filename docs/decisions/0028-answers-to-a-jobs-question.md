@@ -359,3 +359,7 @@ The second reading that amendment 24 asked for. Built with roadmap M3.U.
 25. **Amendment 24:** its first half stands, "closing a window on GNOME is no answer to the question in it, and the job goes on". **Its second half is replaced: the window stays too, unless a program closes it** (0049 items 1 and 4). "As on KDE" is right only for a program's close;
     a person's is refused there by Qt. Amendments 17 and 23 stay replaced.
 26. **Item 1, "a title bar's close button",** is that of the question's **own** window, where it has one. The × of the window *under* a question is no such button on any platform.
+
+### 2026-12-27: by the second reading of M3
+
+27. **Item 3, "in the job's row, beside its Cancel",** is not so on GNOME: "Answer…" stands *below* the text of the row, since beside it there is no room for the text at 360 pixels (0033 amendment 42, which moved it and did not say so here). Confirmed, by the picture at that width. The other three platforms are as ruled.
