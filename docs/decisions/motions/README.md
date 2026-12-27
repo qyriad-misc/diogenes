@@ -15,6 +15,7 @@ Nothing has to happen first. A motion leaves this list when its decision is writ
 | Motion | Question | Due before |
 |---|---|---|
 | [65](65-where-measures-meet-columns.md) | Which record gives way where the ruling on measures ([0064](../0064-measures-that-no-guideline-gives.md)) meets those on columns ([0043](../0043-a-narrow-window-on-gnome.md), [0062](../0062-kdes-name-column-in-a-deep-tree.md)). Only its points 2 and 3 have a real alternative; the others are mends whose words a judge can confirm | M3.AI and M3.AM |
+| [66](66-the-name-a-job-says.md) | Whose name a job says that was begun by a link to an open archive ([0065](../0065-what-the-placeholders-are-called.md), [0066](../0066-one-file-by-two-paths.md)), and which check asks for `{name}` ([0060](../0060-whose-words-a-refusals-are.md)). **Mend, no litigation, for both parts:** the rulings decide it when read together, and the motion has the words of the amendments | M3.AL and M4.L |
 
 What became of the nine that were decided last, on 2026-12-27; the review at the end of M3 had raised 55 to 59, and 61 to 64 were held:
 
