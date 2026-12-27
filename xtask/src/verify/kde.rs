@@ -346,7 +346,12 @@ impl DesktopChecks for KdeChecks {
             SessionNoise { holds: "\"applications.menu\"  not found in", because: "the rename dialog asks KDE whether Kompare is installed, and in the shell with the oldest Qt nothing brings the menu that KDE finds apps by" },
             SessionNoise { holds: "kf.notifications: Failed to play sound", because: "a message box has a sound, and a headless session no sound server" },
             SessionNoise { holds: "kf.kio.widgets.kdirmodel: No node found for item that was just removed", because: "KDE's file dialog is still listing a folder from which `verify` has taken its archive away" },
-            SessionNoise { holds: "nobody wants to borrow a shell", because: "the gallery has a job that cannot begin, and the log says so of any" },
+            SessionNoise { holds: " failed: Nobody wants to borrow a shell.", because: "the gallery has a job that fails, and the log says so of any" },
+            SessionNoise { holds: " failed: The borrower was carried off by the tide", because: "the gallery has a job whose worker dies, and the log says so of any" },
+            SessionNoise {
+                holds: "north shore.csv/periwinkle 2.jpg",
+                because: "the gallery's file comes from below its cabinet, where the rename dialog looks for it and finds nothing. The file that has the name is not there either, or it would compare nothing (0052 amendment 7)",
+            },
             SessionNoise { holds: "what an invented shell is worth", because: "the gallery refuses something, and the log says so of any" },
             SessionNoise { holds: "/shore/periwinkle 2.jpg does not exist", because: "the gallery asks about a file that it has invented, and the rename dialog looks for a picture of it" },
             SessionNoise { holds: "qt.accessibility.atspi: Could not find accessible on path", because: "a dialog has gone while the tree was being read, and Qt says so to whoever asks for more of it" },
