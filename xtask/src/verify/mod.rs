@@ -31,7 +31,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use archiver_definition::ARCHIVER;
 use diogenes_ui_model::{ActionAvailability, ActionId, Platform};
@@ -187,10 +187,13 @@ fn files_of_the_runs() -> PathBuf {
 
 /// KDE's file dialog watches the folders on the way to the one that it shows, and prints a complaint about each file that comes and
 /// goes there. A linker that runs anywhere on the machine makes such files in `/tmp`, and what the app prints is compared
-/// (`docs/research/linux-dev-environment.md`). So the runs of KDE are elsewhere, unless whoever starts them has said where.
+/// (`docs/research/linux-dev-environment.md`). So the sessions are elsewhere, and what is started in them is given that for its `TMPDIR`,
+/// unless whoever starts this has said where. On GNOME nothing watches, and it is the same so that both are run alike.
 fn keep_away_from_linkers() -> Result<(), CommandFailure> {
+    let said = std::env::temp_dir();
     // `nix develop` sets one that is in it.
-    if !std::env::temp_dir().starts_with("/tmp") {
+    if !said.starts_with("/tmp") {
+        println!("files of the runs: in {}, which is what TMPDIR says", said.display());
         return Ok(());
     }
     let folder = PathBuf::from("/var/tmp/diogenes-verify");
@@ -199,8 +202,71 @@ fn keep_away_from_linkers() -> Result<(), CommandFailure> {
         problem: format!("{}: {error}", folder.display()),
         remedy: "set TMPDIR to a folder that is not `/tmp` nor in it".to_owned(),
     })?;
+    println!("files of the runs: in {}, which is also the app's TMPDIR. Not in {}: KDE's file dialog complains of every file that a linker makes in /tmp", folder.display(), said.display());
     let _ = FILES_OF_THE_RUNS.set(folder);
     Ok(())
+}
+
+/// Everything that the runs start: the staged app, and the programs that stand in for it or for its worker.
+#[derive(Debug)]
+struct BuiltForTheRuns {
+    staged: StagedProduct,
+    lenient_worker: Result<PathBuf, CommandFailure>,
+    refusing: Result<PathBuf, CommandFailure>,
+    seeking: Result<PathBuf, CommandFailure>,
+}
+
+/// How often it is built anew because somebody was writing meanwhile.
+const TRIES_TO_BUILD: u32 = 3;
+
+/// Builds all of it before anything is started, and again if the sources of a job changed on the way.
+///
+/// The app and its worker come from different invocations of Cargo, and a worker refuses a host of another build, which it knows by a digest
+/// of those sources (0008 §2). In a tree that several people write in at once, somebody's edit between the two made every run with a job
+/// fail minutes later. What is edited once the runs have begun does not matter: nothing is built then.
+fn build_for_the_runs(args: &StageArgs) -> Result<(BuiltForTheRuns, Box<dyn DesktopChecks>), CommandFailure> {
+    for attempt in 1..=TRIES_TO_BUILD {
+        let began = SystemTime::now();
+        let staged = stage(args)?;
+        let checks: Box<dyn DesktopChecks> = match staged.target.platform {
+            Platform::Gnome => Box::new(gnome::GnomeChecks::new()),
+            Platform::Kde => Box::new(kde::KdeChecks::new()),
+            platform @ (Platform::Macos | Platform::Windows) => {
+                return Err(CommandFailure::CouldNotRun {
+                    doing: format!("verifying {}", staged.target.name),
+                    problem: format!("nothing runs and captures a {platform:?} app yet"),
+                    remedy: "that is roadmap package M8.Win-h for Windows, and M8's for macOS".to_owned(),
+                });
+            }
+        };
+        let example = |(package, example): (&str, &str)| build_example(&staged, args, package, example);
+        let lenient_worker = example(("diogenes-job-host", "scripted_worker"));
+        let refusing = example(checks.example_that_refuses());
+        let seeking = example(checks.example_where_disks_seek());
+        let Some(edited) = edited_since(began) else { return Ok((BuiltForTheRuns { staged, lenient_worker, refusing, seeking }, checks)) };
+        println!("somebody changed {} while this was built, so the app and its worker may be of two builds. Attempt {attempt} of {TRIES_TO_BUILD}", edited.display());
+    }
+    Err(CommandFailure::CouldNotRun {
+        doing: format!("building {} for its runs", args.target_name()),
+        problem: format!("the sources that a job runs through changed during each of {TRIES_TO_BUILD} builds, and an app and a worker of different sources refuse each other"),
+        remedy: "somebody else is writing in crates/diogenes-job*, diogenes-archive* or diogenes-backend-*: run this again when they pause".to_owned(),
+    })
+}
+
+/// A source that the build id of the worker is made of (`crates/diogenes-job-host/src/shared/build_id.rs`) and that was written since.
+fn edited_since(began: SystemTime) -> Option<PathBuf> {
+    fn newer(directory: &Path, began: SystemTime) -> Option<PathBuf> {
+        std::fs::read_dir(directory).ok()?.flatten().map(|entry| entry.path()).find_map(|path| {
+            if path.is_dir() {
+                return newer(&path, began);
+            }
+            let is_newer = path.extension().is_some_and(|extension| extension == "rs") && path.metadata().and_then(|metadata| metadata.modified()).is_ok_and(|written| written >= began);
+            is_newer.then_some(path)
+        })
+    }
+    let is_of_a_job = |name: &str| ["diogenes-job", "diogenes-archive", "diogenes-backend-"].iter().any(|beginning| name.starts_with(beginning));
+    let crates = std::fs::read_dir(repository_root().join("crates")).ok()?.flatten();
+    crates.filter(|entry| is_of_a_job(&entry.file_name().to_string_lossy())).find_map(|entry| newer(&entry.path().join("src"), began))
 }
 
 /// A line that is printed in `tools/headless-run` whether or not the app does all it should.
@@ -226,21 +292,8 @@ pub fn run(args: VerifyArgs) -> CommandResult {
     if let Some(only) = &args.only {
         session::start_only(only);
     }
-    let staged = stage(&args.stage)?;
-    let checks: Box<dyn DesktopChecks> = match staged.target.platform {
-        Platform::Gnome => Box::new(gnome::GnomeChecks::new()),
-        Platform::Kde => {
-            keep_away_from_linkers()?;
-            Box::new(kde::KdeChecks::new())
-        }
-        platform @ (Platform::Macos | Platform::Windows) => {
-            return Err(CommandFailure::CouldNotRun {
-                doing: format!("verifying {}", staged.target.name),
-                problem: format!("nothing runs and captures a {platform:?} app yet"),
-                remedy: "that is roadmap package M8.Win-h for Windows, and M8's for macOS".to_owned(),
-            });
-        }
-    };
+    keep_away_from_linkers()?;
+    let (BuiltForTheRuns { staged, lenient_worker, refusing, seeking }, checks) = build_for_the_runs(&args.stage)?;
 
     let captures = args.captures.unwrap_or_else(|| repository_root().join("target/verify").join(&staged.target.name.0));
     // Absolute, for the wrapper; and empty, so that no capture of an earlier run is taken for one of this.
@@ -283,20 +336,18 @@ pub fn run(args: VerifyArgs) -> CommandResult {
         }
     }
 
-    match build_example(&staged, &args.stage, "diogenes-job-host", "scripted_worker") {
+    match lenient_worker {
         Ok(lenient) => doubt::compare_doubts(&*checks, &staged, &captures, args.settle_seconds, &lenient, &mut report),
         Err(failure) => report.compared("in-doubt", "everything", Err(failure.to_string())),
     }
-    let (package, example) = checks.example_that_refuses();
-    match build_example(&staged, &args.stage, package, example) {
+    match refusing {
         Ok(program) => refusals::compare_refusals(&*checks, &staged, &captures, args.settle_seconds, &program, &mut report),
         Err(failure) => report.compared("refused", "everything", Err(failure.to_string())),
     }
     checks.compare_lists(&staged, &captures, args.settle_seconds, &mut report);
     checks.compare_jobs(&staged, &captures, args.settle_seconds, &mut report);
     going_ahead::compare_going_ahead(&*checks, &staged, &captures, args.settle_seconds, &mut report);
-    let (package, example) = checks.example_where_disks_seek();
-    match build_example(&staged, &args.stage, package, example) {
+    match seeking {
         Ok(program) => checks.compare_waits(&staged, &captures, args.settle_seconds, &program, &mut report),
         Err(failure) => report.compared("job-waits", "everything", Err(failure.to_string())),
     }
@@ -369,11 +420,18 @@ fn quit(session: &mut AppSession, checks: &dyn DesktopChecks) -> Result<Comparis
     })
 }
 
+/// What a worker says to a host that is not of its own build (`crates/diogenes-job/src/hosted.rs`).
+const OF_ANOTHER_BUILD: &str = "diogenes-job: this is build ";
+
 /// Toolkits say on standard error what they were asked to do and could not, and the
 /// realisers what a plan has that they do not show. Nothing else in a session would tell.
 fn compare_printed(session: &AppSession, noise: &[SessionNoise]) -> Result<ComparisonOutcome, String> {
     let (known, complaints): (Vec<String>, Vec<String>) = session.printed_by_the_app()?.into_iter().partition(|line| noise.iter().chain(NOISE_OF_EITHER).any(|noise| line.contains(noise.holds)));
-    let differences = complaints.into_iter().map(|line| format!("it printed: {line}")).collect();
+    let advice = |line: &str| match line.contains(OF_ANOTHER_BUILD) {
+        true => ". The app and its worker were built from different sources: somebody changed a crate that jobs run through between the two builds. Nothing is wrong with the app; run this again",
+        false => "",
+    };
+    let differences = complaints.into_iter().map(|line| format!("it printed: {line}{}", advice(&line))).collect();
     Ok(ComparisonOutcome::of(differences, || match known.len() {
         0 => "nothing".to_owned(),
         lines => format!("nothing but {lines} lines known to be no complaint about the app (session.log)"),
