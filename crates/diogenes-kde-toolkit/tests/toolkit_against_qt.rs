@@ -22,10 +22,13 @@ mod linux {
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
-        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
+        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
-        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in,
+        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in,
     };
+
+    use diogenes_kde_qt6c_sys as sys;
+    use diogenes_kde_toolkit::KdeQtHandle as _;
 
     use crate::support::{Alive as _, IDENTITY, Rows, counting, view_of};
 
@@ -40,6 +43,9 @@ mod linux {
         let settings = std::env::temp_dir().join(format!("toolkit-against-qt-{}", std::process::id()));
         // SAFETY: as above.
         unsafe { std::env::set_var("XDG_CONFIG_HOME", &settings) };
+        write_a_theme(&settings.join("data/icons").join(A_THEME));
+        // SAFETY: as above.
+        unsafe { std::env::set_var("XDG_DATA_HOME", settings.join("data")) };
         assert!(KdeUiThread::current().is_none(), "no thread is the UI thread before there is an application");
         let application = KdeApplication::new(IDENTITY, std::env::args_os()).expect("the application starts");
         let ui = application.ui();
@@ -56,6 +62,7 @@ mod linux {
             ("a window is asked before it closes, and remembers a note", a_window_is_asked_before_it_closes),
             ("a selection is replaced by ranges, and the current row stays", a_selection_is_replaced_by_ranges),
             ("a name with any character in it crosses whole", a_name_with_any_character_crosses_whole),
+            ("a type without a picture has the one for any file", a_type_without_a_picture_has_the_one_for_any_file),
             ("a model may be dropped before its view", a_model_may_be_dropped_before_its_view),
             ("a page goes to another window as it is", a_page_goes_to_another_window_as_it_is),
             ("tabs say what was asked of them", tabs_say_what_was_asked_of_them),
@@ -297,6 +304,42 @@ mod linux {
         window.set_window_title(ui, NAME).unwrap();
         let action = window.action_collection(ui).unwrap().add_action(ui, "named").unwrap();
         action.set_text(ui, NAME).unwrap();
+    }
+
+    /// An icon theme that has a picture for any file and for text, and no other.
+    const A_THEME: &str = "of-two-pictures";
+
+    fn write_a_theme(folder: &std::path::Path) {
+        const SQUARE: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16"/></svg>"#;
+        std::fs::create_dir_all(folder.join("types")).unwrap();
+        std::fs::write(folder.join("index.theme"), "[Icon Theme]\nName=Of Two Pictures\nDirectories=types\n\n[types]\nSize=16\nType=Scalable\nMinSize=8\nMaxSize=512\n").unwrap();
+        for name in ["unknown", "text-plain"] {
+            std::fs::write(folder.join("types").join(format!("{name}.svg")), SQUARE).unwrap();
+        }
+    }
+
+    /// Breeze has none for "Raw disk image", and neither for `application-x-generic`.
+    fn a_type_without_a_picture_has_the_one_for_any_file(ui: KdeUiThread) {
+        let as_qt_takes_it = |text: &str| sys::libqt_string { len: text.len(), data: text.as_ptr().cast() };
+        // SAFETY: there is an application, and the text is copied.
+        unsafe { sys::QIcon_SetThemeName(as_qt_takes_it(A_THEME)) };
+        // SAFETY: as above; nothing is deleted that is used again.
+        let is_there = |name: &str| unsafe { sys::QIcon_HasThemeIcon(as_qt_takes_it(name)) };
+        assert_eq!(["unknown", "text-plain", "application-vnd.efi.img"].map(is_there), [true, true, false], "the theme is the one that was written");
+
+        let label = new_label(ui, "");
+        let shows_a_picture = |name, otherwise| {
+            label.set_picture(ui, name, otherwise, 16).unwrap();
+            // SAFETY: the label is alive, and the pixmap is a copy for us to delete.
+            unsafe {
+                let pixmap = sys::QLabel_Pixmap2(label.raw(ui).unwrap().as_ptr());
+                let is_null = sys::QPixmap_IsNull(pixmap);
+                sys::QPixmap_Delete(pixmap);
+                !is_null
+            }
+        };
+        assert!(shows_a_picture("text-plain", "text-x-generic"));
+        assert!(shows_a_picture("application-vnd.efi.img", "application-x-generic"));
     }
 
     fn a_model_may_be_dropped_before_its_view(ui: KdeUiThread) {

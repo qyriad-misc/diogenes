@@ -13,6 +13,7 @@ use crate::callback::{self, KdeCallbackState};
 use crate::class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::{KdeReturnedString, escaped, lent, shown_as_it_is};
+use crate::theme_icon::icon_of_a_type;
 use crate::thread::KdeUiThread;
 
 const PLAIN_TEXT: c_int = sys::QT_TEXTFORMAT_PLAINTEXT as c_int;
@@ -151,13 +152,13 @@ pub trait KdeLabelMethods: KdeQtHandle<Class = sys::QLabel> {
         Ok(())
     }
 
-    /// Shows the icon of this name, or if the theme has none, of the other: as [`new_picture`].
+    /// Shows the icon of this name, or if the theme has none, of the other, or if it has neither, its picture for any file: as [`new_picture`],
+    /// and as a list shows a [`ThemeIconOr`](crate::KdeCellValue::ThemeIconOr).
     fn set_picture(&self, ui: KdeUiThread, name: &str, otherwise: &str, extent: i32) -> Result<(), KdeQtObjectGone> {
         let label = self.raw(ui)?.as_ptr();
         // SAFETY: alive, on its thread; the names are only read. As in `new_picture`.
         unsafe {
-            let name = if sys::QIcon_HasThemeIcon(lent(name)) { name } else { otherwise };
-            let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(name)));
+            let icon = icon_of_a_type(name, otherwise);
             let pixmap: KdeQtOwned<sys::QPixmap> = KdeQtOwned::from_raw(sys::QIcon_Pixmap3(icon.as_ptr(), extent));
             sys::QLabel_SetPixmap(label, pixmap.as_ptr());
         }

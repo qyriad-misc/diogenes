@@ -15,6 +15,7 @@ use crate::callback::{self, KdeCallbackState};
 use crate::list::KdeReturnedValues;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned};
 use crate::string::{KdeReturnedString, lent};
+use crate::theme_icon::icon_of_a_type;
 use crate::thread::KdeUiThread;
 
 /// What a row is called: the `internalId` of its `QModelIndex`. The invisible
@@ -44,7 +45,7 @@ pub enum KdeCellValue {
     Text(String),
     /// A freedesktop icon name, for the decoration role.
     ThemeIcon(String),
-    /// The first of these that the user's icon theme has.
+    /// The first of these that the user's icon theme has, and the theme's picture for any file if it has neither.
     ThemeIconOr { name: String, otherwise: String },
     /// The same, with this icon small over its lower right corner: `KIconUtils::addOverlay`.
     ThemeIconUnder { name: String, otherwise: String, emblem: String },
@@ -528,6 +529,7 @@ fn new_index(model: *const sys::QAbstractItemModel, row: c_int, column: c_int, i
 fn variant(value: KdeCellValue) -> KdeQtOwned<sys::QVariant> {
     // SAFETY: each constructor copies its argument and returns a value for us
     // to delete; the icon is alive for the length of the call that reads it.
+    // Qt asks for a value on the application's thread.
     unsafe {
         KdeQtOwned::from_raw(match value {
             KdeCellValue::Unset => sys::QVariant_New(),
@@ -539,16 +541,10 @@ fn variant(value: KdeCellValue) -> KdeQtOwned<sys::QVariant> {
                 let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(&name)));
                 sys::QIcon_ToQVariant(icon.as_ptr())
             }
-            KdeCellValue::ThemeIconOr { name, otherwise } => {
-                // fromTheme(const QString& name, const QIcon& fallback)
-                let otherwise: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(&otherwise)));
-                let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme2(lent(&name), otherwise.as_ptr()));
-                sys::QIcon_ToQVariant(icon.as_ptr())
-            }
+            KdeCellValue::ThemeIconOr { name, otherwise } => sys::QIcon_ToQVariant(icon_of_a_type(&name, &otherwise).as_ptr()),
             KdeCellValue::ThemeIconUnder { name, otherwise, emblem } => {
                 const LOWER_RIGHT: c_int = sys::QT_CORNER_BOTTOMRIGHTCORNER as c_int;
-                let otherwise: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(&otherwise)));
-                let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme2(lent(&name), otherwise.as_ptr()));
+                let icon = icon_of_a_type(&name, &otherwise);
                 let emblem: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(&emblem)));
                 let both: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::KIconUtils_AddOverlay(icon.as_ptr(), emblem.as_ptr(), LOWER_RIGHT));
                 sys::QIcon_ToQVariant(both.as_ptr())

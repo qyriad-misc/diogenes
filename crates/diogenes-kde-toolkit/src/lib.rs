@@ -70,6 +70,7 @@ mod seen;
 mod settings_form;
 mod string;
 mod tabs;
+mod theme_icon;
 mod thread;
 mod tree_columns;
 mod tree_view;
