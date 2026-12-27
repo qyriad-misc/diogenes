@@ -50,6 +50,7 @@ mod linux {
             ("the current row and the place stay with their entries", the_current_row_and_the_place_stay_with_their_entries),
             ("the first column takes what is left until a width is changed", the_first_column_takes_what_is_left),
             ("which folders are open is told, and comes back", open_folders_are_told_and_come_back),
+            ("rows that come and go in every folder at once cost no more than a list made anew", many_splices_cost_no_more_than_a_list_made_anew),
             ("a column is asked for and put away", a_column_is_asked_for_and_put_away),
             ("an adapter made late replays nothing", an_adapter_made_late_replays_nothing),
             ("values read as Ark writes them", values_read_as_ark_writes_them),
@@ -361,6 +362,46 @@ mod linux {
         stage.step(&SyntheticStep::Reverse);
         assert!(!is_open(first) && is_open(second));
         assert_eq!(in_the_store(), [second], "what the adapter opens and closes is nobody's gesture");
+    }
+
+    /// What closing a search in a large archive is: every row was opened for it, and each folder gets back what was not found. Carried through one splice
+    /// after another, 100 folders with 40,000 rows held the window up for five seconds. What is counted is what that time was spent on.
+    fn many_splices_cost_no_more_than_a_list_made_anew(ui: KdeUiThread) {
+        const FOLDERS: u32 = 60;
+        const EACH: u32 = 50;
+        let stage = Stage::new(ui, Arc::new(CountingWaker::default()), KdeCollectionExtent::Tree);
+        stage.show(SyntheticCollection::new(DECLARATION).entries(FOLDERS * EACH).folder_every(EACH).snapshot());
+        let (view, model) = (stage.adapter.view(), stage.adapter.model());
+        let folders: Vec<EntryId> = (0..FOLDERS).map(|folder| stage.snapshot().child_at(None, row(folder))).collect();
+        let opened = KdeCollectionAdapter::row_of(folders[30]);
+        view.set_expanded(ui, model, opened, true).unwrap();
+        view.expand_all(ui).unwrap();
+        stage.settle();
+        assert_eq!(model.indexes_held_by_views(), (FOLDERS * EACH) as usize, "Qt holds on to every row that expandAll has been at, files too");
+        let inside = |at: u32| KdeCollectionAdapter::row_of(stage.snapshot().child_at(Some(folders[30]), row(at)));
+        let (chosen, top) = (inside(7), inside(3));
+        view.select_row(ui, model, chosen, false).unwrap();
+        view.set_current_row(ui, model, chosen).unwrap();
+        view.scroll_row_to_top(ui, model, top).unwrap();
+        stage.turn();
+        stage.settle();
+
+        let before = model.indexes_carried();
+        stage.step(&SyntheticStep::SpliceEach(folders.iter().map(|folder| splice(Some(*folder), 20, 0, 30)).collect()));
+        stage.settle();
+        let carried = model.indexes_carried() - before;
+        assert!(carried <= 50_000, "Qt and the toolkit went through {carried} indexes for one change of the list");
+        stage.check_against_snapshot();
+        // What somebody was looking at is where it was, and what they had open is open.
+        assert!(view.is_expanded(ui, model, opened).unwrap());
+        assert_eq!((view.current_row(ui).unwrap(), view.row_at_top(ui).unwrap()), (Some(chosen), Some(top)));
+        assert_eq!(view.selected_rows(ui).unwrap(), [KdeSelectedRows { parent: opened, top: 7, bottom: 7 }]);
+
+        // In a few folders, as a listing brings them, Qt is told of each: nobody's selection has to be put back.
+        let before = model.indexes_carried();
+        stage.step(&SyntheticStep::SpliceEach(folders[..2].iter().map(|folder| splice(Some(*folder), 0, 0, 1)).collect()));
+        assert!(model.indexes_carried() > before);
+        stage.check_against_snapshot();
     }
 
     /// A column that is put away is not there for a screen reader either, and nothing else is lost by it.

@@ -1517,3 +1517,29 @@ As of 2026-12-27, Qt 6.12, KDE Frameworks 6.33.0, Ark's and Plasma's `master`. F
 - **Plasma keeps a job that ended with an error**, and shows its `errorText` for its text; one that somebody cancelled, or a transient one that went well, it removes ([job_p.cpp](https://invent.kde.org/plasma/plasma-workspace/-/blob/master/libnotificationmanager/job_p.cpp), `finish`, `text`).
 
 To falsify: have Ark fail on two archives from Dolphin's menu, and run `kquitapp6 ark` while its box is there.
+
+## Closing a search in a large archive
+
+As of 2026-12-27, Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, four cores that other builds shared (load 9 to 14). Release builds, `cargo xtask stage kde --profile release`, before and after the mend; the archives are 100,000 empty files in 100 folders and a million in 1000, by Python's `zipfile`.
+A script asked the app for its `applicationName` over the bus every 5 ms, which Qt answers on the UI thread, and wrote down the longest time without an answer, while `tools/headless/keyboard.py` pressed the keys.
+
+| Archive | What was done | Before | After |
+|---|---|---|---|
+| 100,000 | Ctrl+F, "9" (40,951 found, all folders open) | 0.04 s | 0.04 to 0.08 s |
+| | then Escape | **5.3 s** | **0.02 s** |
+| | "9", and then "7" after it | 3.7 s | 0.03 s |
+| | "9", Return, Ctrl+A, Escape | 5.7 s | 0.08 s |
+| 1,000,000 | "7", "7", ".", "t", three seconds apart | **81 s** | 0.09 s |
+| | then Escape | **13.6 s** | 0.02 s |
+| 1,000,000, still being read | "77", then Escape | **50 s** | 0.03 s |
+
+**Why.** `QTreeView::expandAll` notes *every* row as open, files too (`QTreeViewPrivate::layout` calls `storeExpanded` for each; [qtreeview.cpp](https://github.com/qt/qtbase/blob/v6.12.1/src/widgets/itemviews/qtreeview.cpp#L3417)), by a persistent index for each. For every run of rows that comes or goes a model's persistent indexes are gone through, by Qt and once more by our toolkit, which checks that each is
+where it should be. So a search that is narrowed or closed cost folders × open rows: 100 × 41,000, twice, at some 0.6 µs. The table in `kde-collections-at-scale.md` has 200 folders cost what 20,000 do, because `expandAll` alone was measured there.
+
+**The mend.** If the splices of one change times the indexes that views hold is more than 50,000, the list is shown anew (`beginResetModel`), and what is open, selected, current and at the top is put back from the store, as after any `Rebuilt`. A reset costs the same however many folders there are. A listing brings rows into a few folders at a time, and stays as it was.
+
+**Other ways into the same slowness, measured once, before and after alike:** opening the search 0.04 to 0.08 s; sorting by another column, or the other way round, with 41,000 rows found and open, 0.03 to 0.13 s; one folder with a thousand files opened by `*`, 0.08 s. A sort tells Qt once for all folders.
+
+**What would notice it:** `many_splices_cost_no_more_than_a_list_made_anew` in `crates/diogenes-realise-kde/tests/collection.rs` counts the indexes that were gone through, and no time: 180,060 without the mend and 0 with it, on any machine. The example `kde-collection-at-scale` prints times.
+
+To falsify: such an archive, Ctrl+F, 9, Escape.

@@ -180,3 +180,5 @@ With 20,000 rows in 400 folders `expandAll` takes 30 ms. So it is about 1.6 µs 
 a second. Nothing keeps a person from opening a folder with a million files by hand, and then each change costs these two seconds.
 
 **Not tried:** an override of `hasChildren`, which would make one call of two. **To falsify:** the example.
+
+**What this table did not have** (2026-12-27, M3.AE): what a change of many folders costs while all are open. It was folders × open rows, 5 s for 100 folders with 41,000 rows open between them, and is mended: `kde.md`, "Closing a search in a large archive".

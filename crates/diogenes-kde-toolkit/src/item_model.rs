@@ -102,6 +102,8 @@ pub trait KdeItemModelSource: Debug {
 pub struct KdeItemModel {
     model: KdeQtOwned<sys::QAbstractItemModel>,
     source: Rc<dyn KdeItemModelSource>,
+    /// See [`indexes_carried`](Self::indexes_carried).
+    carried: Cell<u64>,
 }
 
 #[derive(Debug, Clone)]
@@ -208,7 +210,7 @@ impl KdeItemModel {
             sys::QAbstractItemModel_OnData(raw, model_data);
             sys::QAbstractItemModel_OnHeaderData(raw, model_header_data);
         }
-        KdeItemModel { model, source }
+        KdeItemModel { model, source, carried: Cell::new(0) }
     }
 
     /// Rows `first..=last` will exist below `parent`. `switch` makes the
@@ -383,6 +385,7 @@ impl KdeItemModel {
     /// They stay different as long as every row is where it is said to be.
     fn switch_as_announced(&self, parent: KdeRowId, rows_after: usize, moved: impl Fn(KdeRowPlace) -> Option<KdeRowPlace>, switch: impl FnOnce()) {
         let persistent = self.rows_of(&self.persistent_indexes());
+        self.carried.set(self.carried.get() + persistent.len() as u64);
         let parent_place = self.source.place_of(parent);
         switch();
 
@@ -397,6 +400,20 @@ impl KdeItemModel {
                 assert_eq!(now, expected, "{row:?} is not where the change that was announced would put it");
             }
         }
+    }
+
+    /// `persistentIndexList().count()`: how many places views hold on to, which is what each change of the rows costs, whatever changes.
+    /// A view holds on to what is selected, to the current row, and to every row it was told to open: after
+    /// [`expand_all`](crate::KdeTreeViewMethods::expand_all) that is every row. The cost of asking is that number too.
+    pub fn indexes_held_by_views(&self) -> usize {
+        self.persistent_indexes().pointers().len()
+    }
+
+    /// How many indexes that views hold on to have been gone through so far, one after another, for rows that came and went.
+    ///
+    /// For tests: it is what a change of many folders at once costs, and unlike the time it takes the same on every machine.
+    pub fn indexes_carried(&self) -> u64 {
+        self.carried.get()
     }
 
     fn persistent_indexes(&self) -> KdeReturnedValues<sys::QModelIndex> {

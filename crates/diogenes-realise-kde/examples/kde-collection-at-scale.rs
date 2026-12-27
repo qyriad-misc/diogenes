@@ -176,6 +176,7 @@ mod linux {
         for each_folder in [50, 5_000] {
             all_folders_open(ui, count, each_folder);
         }
+        closed_search(ui);
         shown <= SHOWN_WITHIN && slowest <= SCROLLED_WITHIN
     }
 
@@ -206,6 +207,26 @@ mod linux {
             stage.settle();
         });
         stage.window.close(ui).expect("it is open");
+    }
+
+    /// What closing a search does: every folder is open, and then rows come back in each. As in an archive of 100,000 files in 100 folders of which
+    /// 40,000 were found, and in one of a million in 1000 of which 10,000 were.
+    fn closed_search(ui: KdeUiThread) {
+        for (folders, found, not_found) in [(100, 400, 600), (1_000, 10, 990)] {
+            println!("the next with {found} files found in each of {folders} folders, all open:");
+            let stage = Stage::new(ui, Arc::new(CountingWaker::default()), KdeCollectionExtent::Tree);
+            stage.show(SyntheticCollection::new(DECLARATION).entries(folders * (found + 1)).folder_every(found + 1).snapshot());
+            let view = stage.adapter.view();
+            view.expand_all(ui).expect("the window is open");
+            stage.settle();
+            let everywhere = (0..folders).map(|folder| Splice { parent: Some(stage.snapshot().child_at(None, row(folder))), at: row(found / 2), removed: 0, inserted: not_found });
+            stage.post(&SyntheticStep::SpliceEach(everywhere.collect()));
+            timed("  the others put in, and painted", || {
+                stage.turn();
+                stage.settle();
+            });
+            stage.window.close(ui).expect("it is open");
+        }
     }
 
     /// Opens, sorts, selects and closes, in the event loop, which is what deletes

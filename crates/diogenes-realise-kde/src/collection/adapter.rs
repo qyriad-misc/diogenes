@@ -25,6 +25,11 @@ use crate::wording::report;
 /// Below this either way of sorting with a selection takes a few milliseconds.
 const MOST_ROWS_QT_CARRIES: u64 = 1_000;
 
+/// To put rows in or take them out, Qt goes through every index that views hold on to, and so does the toolkit: some 0.6 µs each. `QTreeView::expandAll`
+/// holds on to every row there is, files too. So splices cost their number times that, and past this one that begins anew costs less
+/// (`docs/research/kde.md`, "Closing a search in a large archive").
+const MOST_INDEXES_CARRIED_THROUGH_SPLICES: usize = 50_000;
+
 /// What an adapter is made from.
 #[derive(Debug)]
 pub struct KdeCollectionAdapterParts<'a> {
@@ -65,6 +70,8 @@ pub struct KdeCollectionSearch {
 /// | `Permuted` | `layoutAboutToBeChanged(VerticalSortHint)`, `changePersistentIndexList`, `layoutChanged` |
 /// | `Rebuilt` | `beginResetModel`/`endResetModel` |
 ///
+/// Splices in many folders while a view holds on to many rows, as when a search is narrowed or closed, are shown as `Rebuilt` is.
+///
 /// Then the current row, the place scrolled to and the selection are compared with
 /// what they should be, by entry, and put right where Qt has lost them (0003 D6.3,
 /// D6.8). That is what a covering splice does to a row that it takes out and brings
@@ -104,6 +111,15 @@ struct KdeAdapterState {
     is_to_open_a_lone_folder: Cell<bool>,
     /// The folders are all open for a search, and not because somebody opened them.
     opened_for_a_search: Cell<bool>,
+}
+
+/// What a view has made of its folders in the change that has just been.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KdeFoldersNow {
+    /// It began anew.
+    AllClosed,
+    /// Those are open that were and are still there.
+    AsBefore,
 }
 
 /// What the user is looking at, in what outlives a snapshot (0003 D6.8).
@@ -190,7 +206,7 @@ impl KdeCollectionAdapter {
         });
         state.connect(ui, plan.activation_gesture)?;
         store.with(|store| {
-            state.open_folders(ui, store.view())?;
+            state.open_folders(ui, store.view(), KdeFoldersNow::AllClosed)?;
             state.take_selection_back(ui, store)?;
             state.show_requested_sort(ui, store)?;
             state.open_a_lone_folder(ui, store.view())?;
@@ -473,7 +489,7 @@ impl KdeAdapterState {
 
     /// The folders that somebody has open, or while something is searched for all of them, if that is not too much. Qt closes those of rows that are
     /// taken out and brought back, and knows none of rows that are new.
-    fn open_folders(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
+    fn open_folders(&self, ui: KdeUiThread, view: StoreView<'_>, now: KdeFoldersNow) -> Result<(), KdeQtObjectGone> {
         let shown = self.rows.shown();
         // The caller may be in the middle of a change already.
         let was_replaying = self.replaying.replace(true);
@@ -482,7 +498,8 @@ impl KdeAdapterState {
             self.view.expand_all(ui)
         } else {
             (|| {
-                if self.opened_for_a_search.take() {
+                // Not if there is nothing to close: it has Qt lay out all rows at once, and then again for each folder that is opened.
+                if self.opened_for_a_search.take() && now == KdeFoldersNow::AsBefore {
                     self.view.collapse_all(ui)?;
                 }
                 for folder in view.expanded(self.document, self.declaration.id).filter(|folder| shown.locate(*folder).is_some()) {
@@ -513,6 +530,10 @@ impl KdeAdapterState {
             ));
             &CollectionChange::Rebuilt
         };
+        let change = match change {
+            CollectionChange::Spliced(splices) if self.is_slow_to_splice(splices) => &CollectionChange::Rebuilt,
+            as_it_is => as_it_is,
+        };
 
         match change {
             CollectionChange::CellsChanged(spans) => {
@@ -525,7 +546,7 @@ impl KdeAdapterState {
                     return Ok(());
                 }
                 let place = self.place(ui, &shown)?;
-                let place = self.open_folders_around(ui, store, place, to)?;
+                let place = self.open_folders_around(ui, store, place, to, KdeFoldersNow::AsBefore)?;
                 self.return_to(ui, place, to)
             }
             CollectionChange::Spliced(splices) => {
@@ -533,7 +554,7 @@ impl KdeAdapterState {
                 self.rows.begin_splices(Arc::clone(to));
                 splices.iter().for_each(|splice| self.splice(ui, *splice));
                 self.rows.show(Arc::clone(to));
-                let place = self.open_folders_around(ui, store, place, to)?;
+                let place = self.open_folders_around(ui, store, place, to, KdeFoldersNow::AsBefore)?;
                 self.return_to(ui, place, to)
             }
             CollectionChange::Permuted => {
@@ -553,7 +574,7 @@ impl KdeAdapterState {
             CollectionChange::Rebuilt => {
                 let place = self.place(ui, &shown)?;
                 self.model.reset(ui, || self.rows.show(Arc::clone(to)));
-                let place = self.open_folders_around(ui, store, place, to)?;
+                let place = self.open_folders_around(ui, store, place, to, KdeFoldersNow::AllClosed)?;
                 self.return_to(ui, place, to)
             }
         }
@@ -561,9 +582,9 @@ impl KdeAdapterState {
 
     /// [`open_folders`](Self::open_folders), and what becomes of the place if folders have closed over it. What was found, and is
     /// selected, stays in sight (`KdePartRealisation::FilterBar`).
-    fn open_folders_around(&self, ui: KdeUiThread, store: &Store, place: KdeListPlace, shown: &CollectionSnapshot) -> Result<KdeListPlace, KdeQtObjectGone> {
+    fn open_folders_around(&self, ui: KdeUiThread, store: &Store, place: KdeListPlace, shown: &CollectionSnapshot, now: KdeFoldersNow) -> Result<KdeListPlace, KdeQtObjectGone> {
         let was_searching = self.opened_for_a_search.get();
-        self.open_folders(ui, store.view())?;
+        self.open_folders(ui, store.view(), now)?;
         if !was_searching || self.opened_for_a_search.get() {
             return Ok(place);
         }
@@ -621,6 +642,11 @@ impl KdeAdapterState {
         let selected: u64 = selection.by_parent.values().map(RowRanges::row_count).sum();
         let everything = selection.by_parent.iter().all(|(parent, rows)| rows.row_count() == u64::from(shown.child_count(*parent)));
         selected > MOST_ROWS_QT_CARRIES && !everything
+    }
+
+    /// One folder at a time, or a few, is what a listing brings, and there nothing is lost by it. A search that is narrowed or closed changes every folder.
+    fn is_slow_to_splice(&self, splices: &[Splice]) -> bool {
+        splices.len() > 1 && splices.len().saturating_mul(self.model.indexes_held_by_views()) > MOST_INDEXES_CARRIED_THROUGH_SPLICES
     }
 
     fn splice(&self, ui: KdeUiThread, splice: Splice) {
