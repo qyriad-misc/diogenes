@@ -287,6 +287,15 @@ unsafe extern "C" {
     pub fn QLineEdit_Connect_ReturnPressed(self_: *mut QLineEdit, slot: QLineEdit_Connect_ReturnPressed_Callback);
 }
 
+/// `void (*)(QAbstractSlider*, int, int)`
+#[cfg(feature = "gui")]
+pub type QAbstractSlider_Connect_RangeChanged_Callback = unsafe extern "C" fn(*mut QAbstractSlider, c_int, c_int);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QAbstractSlider*, int, int)`.
+    pub fn QAbstractSlider_Connect_RangeChanged(self_: *mut QAbstractSlider, slot: QAbstractSlider_Connect_RangeChanged_Callback);
+}
+
 /// `void (*)(KConfigDialog*, const char*)`
 #[cfg(feature = "gui")]
 pub type KConfigDialog_Connect_SettingsChanged_Callback = unsafe extern "C" fn(*mut KConfigDialog, *const c_char);

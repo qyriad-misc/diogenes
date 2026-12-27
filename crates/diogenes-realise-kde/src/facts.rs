@@ -167,7 +167,7 @@ impl KdeInfoPanel {
         let Some((part, title, (shown_at_first, width_at_first), planned, (values, facts))) = planned else { return Ok(None) };
         let Some((declared, collection)) = declared_part(shell.definition, part) else { return Ok(None) };
 
-        let (area, content) = new_scrolled(ui, new_widget(ui));
+        let (area, content) = new_scrolled(ui, new_widget(ui))?;
         let column = lay_out_as_column(ui, &content)?;
         let picture = column.add_row(ui, new_picture(ui, "", planned.icon_size), 0, KdeRowFill::FullWidth)?;
         let several = column.add_row(ui, new_centred_label(ui, ""), 0, KdeRowFill::FullWidth)?;
@@ -294,7 +294,7 @@ impl KdeFactsDialog {
         let dialog = new_dialog_to_read(ui, &over.widget, &title)?;
         let column = lay_out_as_column(ui, &dialog)?;
         // A name can be longer than the screen is wide, and what is told of an odd archive long.
-        let (area, content) = new_scrolled(ui, new_widget(ui));
+        let (area, content) = new_scrolled(ui, new_widget(ui))?;
         column.add_row(ui, area, 1, KdeRowFill::FullWidth)?;
         let rows = KdeFactRows::new(ui, shell.wording, part, facts, values, &content)?;
         let size = |pixels: u32| i32::try_from(pixels).unwrap_or(i32::MAX);

@@ -53,19 +53,40 @@ where
 }
 
 /// `new QScrollArea()` without a frame, and in it this, as wide as there is room and wider if it has to be.
-pub fn new_scrolled<W>(ui: KdeUiThread, content: KdeQtOwned<W>) -> (KdeQtOwned<sys::QScrollArea>, KdeQtParented<W>)
+///
+/// The Tab key stops at it only while there is something to scroll. Qt would have it stop always, and then nothing shows where the keyboard is: Breeze
+/// shows it on the handle of the scroll bar.
+pub fn new_scrolled<W>(ui: KdeUiThread, content: KdeQtOwned<W>) -> Result<(KdeQtOwned<sys::QScrollArea>, KdeQtParented<W>), KdeQtObjectGone>
 where
     W: KdeQtDeletable + KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
 {
-    // SAFETY: the application object exists (`ui`); a new object without a parent, which starts with its QFrame, and becomes the
-    // content's parent.
+    // SAFETY: the application object exists (`ui`); a new object without a parent, which becomes the content's parent. Its scroll bars are its
+    // own, and each starts with its QAbstractSlider (upcasts.rs); the slot captures nothing.
     unsafe {
         let area: KdeQtOwned<sys::QScrollArea> = KdeQtOwned::from_raw_object(ui, sys::QScrollArea_New2());
-        sys::QFrame_SetFrameShape(area.as_ptr().cast(), sys::QFRAME_SHAPE_NOFRAME as c_int);
         sys::QScrollArea_SetWidgetResizable(area.as_ptr(), true);
+        sys::QFrame_SetFrameShape(area.as_ptr().cast(), sys::QFRAME_SHAPE_NOFRAME as c_int);
+        be_a_stop_if_it_scrolls(ui, &KdeQtParented::from_raw(ui, area.as_ptr()))?;
+        for bar in [sys::QAbstractScrollArea_VerticalScrollBar(area.as_ptr().cast()), sys::QAbstractScrollArea_HorizontalScrollBar(area.as_ptr().cast())] {
+            let bar: KdeQtParented<sys::QAbstractSlider> = KdeQtParented::from_raw(ui, bar.cast());
+            callback::table(&SCROLLED).insert(ui, &bar, KdeQtParented::from_raw(ui, area.as_ptr()))?;
+            sys::QAbstractSlider_Connect_RangeChanged(bar.as_ptr_now(ui)?, range_changed);
+        }
         let content = content.adopted(ui, |content| sys::QScrollArea_SetWidget(area.as_ptr(), content.cast()));
-        (area, content)
+        Ok((area, content))
     }
+}
+
+fn be_a_stop_if_it_scrolls(ui: KdeUiThread, area: &KdeQtParented<sys::QScrollArea>) -> Result<(), KdeQtObjectGone> {
+    let area = area.as_ptr_now(ui)?;
+    // SAFETY: alive, on its thread, and starts with its QAbstractScrollArea and its QWidget (upcasts.rs). Its bars are always there.
+    unsafe {
+        let bars = [sys::QAbstractScrollArea_VerticalScrollBar(area.cast()), sys::QAbstractScrollArea_HorizontalScrollBar(area.cast())];
+        let scrolls = bars.iter().any(|bar| sys::QAbstractSlider_Maximum(bar.cast()) > sys::QAbstractSlider_Minimum(bar.cast()));
+        let policy = if scrolls { sys::QT_FOCUSPOLICY_STRONGFOCUS } else { sys::QT_FOCUSPOLICY_NOFOCUS };
+        sys::QWidget_SetFocusPolicy(area.cast(), policy as c_int);
+    }
+    Ok(())
 }
 
 /// `QDockWidget`'s methods.
@@ -103,6 +124,7 @@ impl fmt::Debug for OnShownOrHidden {
 }
 
 thread_local! {
+    static SCROLLED: KdeCallbackState<KdeQtParented<sys::QScrollArea>> = const { KdeCallbackState::new() };
     static SHOWN_OR_HIDDEN: KdeCallbackState<OnShownOrHidden> = const { KdeCallbackState::new() };
 }
 
@@ -110,6 +132,14 @@ unsafe extern "C" fn visibility_changed(panel: *mut sys::QDockWidget, _is_visibl
     callback::enter("the slot of QDockWidget::visibilityChanged", |ui| {
         if let Some(changed) = callback::state_of::<sys::QDockWidget, _>(&SHOWN_OR_HIDDEN, panel) {
             (changed.0)(ui);
+        }
+    });
+}
+
+unsafe extern "C" fn range_changed(bar: *mut sys::QAbstractSlider, _least: c_int, _most: c_int) {
+    callback::enter("the slot of QAbstractSlider::rangeChanged", |ui| {
+        if let Some(area) = callback::state_of::<sys::QAbstractSlider, _>(&SCROLLED, bar) {
+            let _ = be_a_stop_if_it_scrolls(ui, &area); // Gone: its bars go last.
         }
     });
 }

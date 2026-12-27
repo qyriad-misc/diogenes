@@ -520,7 +520,8 @@ callbacks = ["QLineEdit_Connect_TextChanged", "QLineEdit_Connect_ReturnPressed"]
 unit    = "libqabstractslider"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "how far a list is scrolled: a list that loses height at its top goes on by as much (0047 item 1)"
+because = "how far a list is scrolled: a list that loses height at its top goes on by as much (0047 item 1); and whether there is anything to scroll in facts"
+callbacks = ["QAbstractSlider_Connect_RangeChanged"]
 
 [[wrapper]]
 unit    = "extras-kguiaddons/libkiconutils"
