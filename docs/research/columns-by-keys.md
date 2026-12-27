@@ -49,3 +49,14 @@ To falsify: press Tab and F6 round Files, Dolphin and Explorer in their detailed
 - **Qt: a mnemonic that is not there yet.** An item without one gets it when its menu is shown, and the accessibility tree has none before that: "Largest First" had none in the tree, and L chose it in the open menu. That it is `KAcceleratorManager` that gives it was not looked up. Letters that the text brings along are left alone.
 - **KDE: `activateAction` of a window on the bus answers when the action is over.** For `options_configure_keybinding`, whose dialog runs a loop of its own, that is when the dialog has closed; until then the caller times out. A key press does not wait.
 - **KDE: the dialog for shortcuts** leaves out a `KActionMenu` and shows what is in it, each under the heading of its `KActionCategory`. Searching it keeps the headings.
+
+## What a list is sorted by when its sorted column is put away (motion 59)
+
+As of 2026-12-27; Dolphin 26.12.0, Files 51.2, GTK 4.24.1. **Read, nothing run.**
+
+- **Dolphin keeps the order.** `DolphinView::setVisibleRoles` and `KFileItemModel::setRoles` do not touch the role that is sorted by, and "Sort By" has every role ([dolphinviewactionhandler.cpp](https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L442)).
+- **Files keeps it, too** (concluded, not seen). `apply_columns_settings` hides a column with `gtk_column_view_column_set_visible` and leaves it in the view ([nautilus-list-view.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-list-view.c#L221)); the view's sorter forgets a column only in `gtk_column_view_remove_column`
+  ([gtkcolumnview.c](https://gitlab.gnome.org/GNOME/gtk/-/blob/4.24.1/gtk/gtkcolumnview.c)). Its Sort menu offers "Size" and "Type" whether they are shown or not. Ours on GNOME sorts anew (0043 section 5).
+- **Finder and Explorer: not known.** Neither Apple's nor Microsoft's pages say.
+
+*To falsify:* in Files' list view sort by size, then switch "Size" off in "Visible Columns", and look at the order; the same in Finder, by a Control-click on the header, and in Explorer, by a right click on it.

@@ -18,6 +18,7 @@ Nothing has to happen first. A motion leaves this list when its decision is writ
 | [56](56-a-failed-job-in-the-window-in-front.md) | How a job that failed is told on GNOME, when somebody is looking | the review at the end of M3 |
 | [57](57-kdes-name-column-in-a-deep-tree.md) | What the name's column on KDE does in a deep tree, and in what unit a plan gives a width | the review at the end of M3 |
 | [58](58-the-title-of-kdes-report.md) | What a box on KDE is titled that says how a job ended. Recommends to mend it without a litigation | the review at the end of M3 |
+| [59](59-sorted-by-a-column-that-is-put-away.md) | What a list is sorted by when its sorted column is put away. Ruled already by [0056](../0056-columns-by-keys-and-remembered.md) section 2; recommends to mend, unless what Files does is worth a litigation | the review at the end of M3 |
 
 ## Held motions
 
