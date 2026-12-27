@@ -381,3 +381,11 @@ All fill gaps.
 ### 2026-12-27: section 7, the gallery (M3.I)
 
 45. **An end of each standing, and one report,** are shown by an app without archives, each twice, and nothing of sections 4 and 5 had to change for it on KDE. What else in KDE's words is about archives is in `docs/milestones/m3/kde.md`, "The gallery".
+
+### 2026-12-27: section 5 on KDE, looked at once more (a follow-up to M3.H)
+
+All fill gaps.
+
+46. **Section 5, a failure's `errorText`** is escaped, for Plasma reads it as markup always, and an entry's name may be in it. Read in Plasma's sources and not run (`docs/research/kde-idiom-rules.md`, "Where a file's name is read as something else"). An `infoMessage` goes there likewise, and quotes no name.
+47. **Section 5, a report and the end of the app.** One that somebody opened over a window goes with that, also when the app is told to quit. One without a window came by itself and is all that anybody is told, so the app waits until it has been read, also after a `quit` from outside. `KdeRefusalsPlan` has it otherwise for a refusal, which
+    answers a gesture. It was built like this, and is written down here for the first time.

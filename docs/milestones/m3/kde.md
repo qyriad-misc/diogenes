@@ -142,7 +142,7 @@ When Ark's search is closed, what was found is in a closed folder again. Ark has
 
 **Found and mended:** the box of one page was so low that it had a scroll bar at once, because `KConfigDialog` takes its height from what is on a page as it is added.
 
-**Not looked at:** the message for "nothing can be stored" in a window: it takes a thread that cannot be started. Its text is on the page in the tests' plan. A dialog that is open while its window's tabs are dragged about.
+**Not looked at:** a dialog that is open while its window's tabs are dragged about.
 
 ## Facts (M3.H, the third slice; 0025 items 4.4 and 5, 0033)
 
@@ -164,7 +164,7 @@ such lock. Neither of theirs has a heading over the facts of one file that ours 
 **Found and mended:** KDE gives the title of a dock an access key, and Qt then takes that title for the text of the dock's action: the menu said "Information" in place of "Show Information Panel". A long name made a scroll bar, pushed the icon out of sight and cut the type below it. "files: 6" had a small letter
 on all platforms.
 
-**Not looked at:** the panel moved to the left side with the pointer; how it is read by a screen reader; the tool tip under a real pointer. KDE's own class makes that tool tip, and Qt reads markup in it: a file that is called like markup is shown as that would look. It can load nothing from a network.
+**Not looked at:** the panel moved to the left side with the pointer; how it is read by a screen reader. (The tool tip was: see "Looked at once more".)
 
 ## The end of a job, and its questions (M3.H, the fourth slice; 0033)
 
@@ -228,6 +228,51 @@ on all platforms.
 **Also seen:** a job that is `Stalled` looks like one that runs: neither KDE's plan nor the realiser has words for it (`waits_for` in `job/mod.rs`). A form dialog, and a file dialog with options, are planned nowhere and not written, so the gallery has neither.
 
 **Not checked:** a Plasma session; a drag; numbers, text and folders as settings, which the realiser has no controls for yet.
+
+## Looked at once more (a follow-up to M3.H)
+
+2026-12-27, a debug build on Qt 6.12.1 and KDE Frameworks 6.33.0. What the five slices above had said they did not check, and rules of theirs that no test had been seen to hold. "In `verify`" is `kde_ends.rs` and `kde_facts.rs`; "in the tests" is `crates/diogenes-realise-kde/tests/`.
+
+**Sixty-six rules were broken on purpose, one at a time.** 38 of these no test of the realiser saw, and `verify kde` only some of them. All that change anything are seen now: the labels beside the values are read off Qt's own widgets, and not out of the realiser's books (`what_is_seen_in`).
+
+| What | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| An archive `a <h1>torn[*] &lt;.zip`, and in it `a <img src=x>one.bin`, whose name is taken, without Plasma | in `verify` | each is called so in the title, the row, the question and KDE's window of the job, and no tool tip is markup | `names-like-markup.png` |
+| The pointer rests on a long name in the panel | by hand | a tool tip with all of it, `<h1>` and `<img src=x>` too | `tool-tip-like-markup.png` |
+| A worker is killed in the middle | in `verify` | an error over the window: which archive, that the part that does this stopped, and to try again. The row goes, and nothing unfinished is left | `worker-gone.png` |
+| Files that were there are skipped, and the window has gone | in `verify` | the last that Plasma hears before the end is "2 items that were there already were kept, as you chose." | – |
+| Two jobs end in one turn | in the tests | the newer is told, and once that is closed the older; without a window each has a report | – |
+| A job ends while the message about another is being closed | in the tests | the closed one is put away, and the other is told | – |
+| A report is open and its archive is closed | in the tests | it stays, over the window that is left, and goes with that | – |
+| `quit` over the bus with a report open | in the tests | one over a window goes with it; one without a window is read first, and then the app ends | – |
+| Nothing can be stored (a build whose storage does not start) | by hand; in the tests | "Settings cannot be changed, because they cannot be stored. …" over controls that are grey; no scroll bar | `settings-not-stored.png` |
+| Ctrl+F and "0071" while a million files are listed, with the stand-in for Plasma | by hand | what is found so far, in open folders, while the row says "Opening". See below | `search-while-listing.png` |
+| Dates of an archive: 0, 1 January 1980, and one of 2026 | by hand | an empty cell, "1/1/80 12:00 AM", and the last | – |
+
+**How long the UI thread was held** in that search: the app was asked for a property over the bus every 2 ms, for 40 s.
+
+| Typed while rows arrive | Finds, once all is there | Longest answer |
+|---|---|---|
+| nothing | – | 17 ms |
+| "0071" | few | 48 ms |
+| "012" | 14,000 rows | 87 ms |
+| "12" | 49,401 rows, just under the 50,000 whose folders are opened | **264 ms**, and mostly 100 to 200 ms each quarter of a second, for ten seconds |
+
+So the limit does what it is for, and just below it a debug build is busy half of the time as long as the archive is read. A key was still answered within that. A release build was not measured.
+
+**The dates of `job-ended.png`** are no fault. Its archive says 1 January 1980 (`0x0021`): Python's `zipfile` writes that where nobody gives a date. A date of 0 names no day, and `dos_time` in `crates/diogenes-backend-rust-zip/src/times.rs` takes it for none.
+
+**Found and mended:**
+
+- four places where a name was read as something else: the title, for Qt keeps `[*]` in it for the mark of unsaved changes; KDE's own window of a job, whose labels guess; the tool tips of the panel, and those of KIO's question;
+- why a job failed, which Plasma reads as markup always, went there as it was. Read in Plasma's sources, not run;
+- the message that nothing can be stored pushed the last choice out of the page.
+
+**Without Plasma** the window that KDE opens for a listing of more than half a second has the keyboard, so Ctrl+F goes there and does nothing (seen; it is KDE's way with every job).
+
+`cargo xtask verify kde`, whole, at commit `3d4ffb8`: 215 pass on Qt 6.12.1, none differs, none is unchecked.
+
+**Not checked:** a Plasma session; "Open Folder"; a message whose job the store has forgotten meanwhile.
 
 ## What M3 is to be run and looked at for
 

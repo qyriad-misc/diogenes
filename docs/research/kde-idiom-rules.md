@@ -427,6 +427,61 @@ To falsify: start Ark and Dolphin with an empty configuration and see which has 
 - **Ark opens a folder that is alone** at the top of an archive as it is listed, and again when a search ends (`expandIfSingleFolder`, `archiveview.cpp` 46). Ours does since then (`kde.collection.opens-a-lone-folder`), and leaves it closed if somebody has closed it.
 - **Dolphin offers its columns by keys too,** in View, "Show Additional Information". Ours are only in the menu of the header, which no key opens.
 
+## 2026-12-27: names that Qt takes for markup, and what the two apps remember (a follow-up to M3.H)
+
+As of 2026-12-27. Run with Qt 6.12.1 and KDE Frameworks 6.33.0 where it says so; else read, at the tags v6.33.0, Plasma v6.8.4, Ark and Dolphin v26.12.0, Qt v6.12.1.
+
+### Where a file's name is read as something else
+
+Tried with an archive called `a <h1>torn[*] &lt;.zip` that has `a <img src=x>one.bin` in it, and read in the sources of each.
+
+| Where | What it does | Ours |
+|---|---|---|
+| **A window's title** | no markup, but `[*]` is the place of the mark for unsaved changes, and vanishes ([`windowTitle`](https://doc.qt.io/qt-6/qwidget.html#windowTitle-prop)). Run | doubled, which Qt shows as one |
+| **A `QLabel`** nobody has told otherwise | guesses (`Qt::mightBeRichText`): the first `<` of the first line that a known tag follows, or a `&lt;` before that | every label of ours is told that it is plain |
+| **`KMessageWidget`** | as its `textFormat` says | plain, or our own markup with the names escaped |
+| **`KMessageDialog`**, its text | guesses, and is not to be told | our own markup if it looks like any |
+| the same, its list | a `QListWidget`: never | – |
+| **A tool tip** | guesses, and has no format to set (`QToolTip`) | escaped if it looks like markup |
+| **`KSqueezedTextLabel`** | sets its whole text for its tool tip each time it is cut (`squeezeTextToLabel`), whatever format the label has. Run: the panel, and both places in `KIO::RenameDialog`, whose labels are plain | an event filter on `ToolTipChange` puts it right |
+| **KDE's own window of a job** (`KWidgetJobTracker`) | the two values of `description` are in labels that guess, and nobody can have these. Run: the tag was gone from the name | a U+2060 after each `<`, which shows nothing and makes it no tag |
+| **Plasma's list of jobs**, the same values | plain (`JobDetails.qml`) | the same; the U+2060 is not seen there either |
+| **the same, `infoMessage` and `errorText`** | **always markup** (`Job::text`, `Body.qml`: a `<style>` and then the text, in a `SelectableLabel`). Not run | the reason is escaped; the info messages quote no name |
+
+Qt Quick loads a picture that such a text names, and "This functionality includes loading images remotely over the network" ([`Text`](https://doc.qt.io/qt-6/qml-qtquick-text.html#textFormat-prop)). So an entry's name in the reason of a failure could have made Plasma ask somebody's server for one. Read, not tried.
+
+*To falsify:* `cargo xtask verify kde --only job-among`; for Plasma, let a job of any app fail with `<h1>x` in its `errorText`.
+
+### Seen in passing
+
+- **`QCoreApplication::quit()` does nothing before the event loop runs.** So a test of a quit needs `app.run()`.
+- **A `QLoggingCategory` writes to the journal, and not to `stderr`, if that is no terminal** and Qt was built for the journal, as Nixpkgs' is. `QT_FORCE_STDERR_LOGGING=1` changes that. Whoever asks a user for our log has to say `journalctl --user`, or that.
+- **`kwriteconfig6 --notify` is not always heard.** It ends without waiting until the bus has its message. `dbus-monitor` on `org.kde.kconfig.notify` in a `headless-run` session heard 199 of 200 on an idle machine, and 256 and 259 of 300 with four cores and eight busy loops; every one was in the file. A program that stays, as System Settings does, has
+  the time. So a script that sets something of a running app may have to say it twice, and `verify kde` does. The same value again is no change, and nobody is told.
+- **KIO writes an address that is no file of this machine with its escapes:** the source of a taken name reads "archive:/…/a %3Cimg src=x%3Eone.bin" (`toDisplayString`).
+
+### What is not there, and what the two apps do. Three questions
+
+| | Ark | Dolphin | Ours |
+|---|---|---|---|
+| **A report's text can be copied** | it has no such report; an error is a `KMessageWidget`, whose text can be selected | no such report; errors likewise | the sentence above the list can be selected, and the list cannot: `setListWidgetItems` sets `NoSelection` (`kmessagedialog.cpp` 307) |
+| **Columns: chosen, remembered** | nobody chooses: a column is there if the archive has anything for it (`archivemodel.cpp` 438 to 510) | for each folder, or for all, with the view's other properties (`viewproperties.cpp`) | chosen, and not remembered |
+| **Columns: by keys** | – | View > "Show Additional Information", a check mark for each (`dolphinviewactionhandler.cpp` 334 to 345) | no way: Qt gives a header no focus |
+| **The settings dialog remembers its size** | no: `KConfigDialog`, as it comes (`app/mainwindow.cpp` 440 to 461) | yes: `KWindowConfig`, in the *state* file, group `SettingsDialog` (`dolphinsettingsdialog.cpp` 118 to 125) | no |
+
+1. **Is a report to be copied?** 0033 section 5 wants it "where the platform's list allows it", and KDE's does not. `KMessageDialog::setDetails` would show the same text in a `QTextBrowser`, which can be copied from and is folded away at first; or the box gets a "Copy" of its own, which no KDE box has. Which failed is what somebody would send to whoever made the archive.
+2. **Where are chosen columns remembered, if at all, and is there a command for them?** Ark's answer needs none of it. Dolphin's needs a place by document or by app that no plan has, and a submenu that is made of the list's columns, for which the plan has no noun. Without the submenu nobody can choose by keys, and [the guidelines](https://develop.kde.org/hig/accessibility/) say: "attempt to interact with every UI element solely with the keyboard".
+3. **Does the size of the settings dialog matter?** It has one page that fits. Dolphin has up to five. Nothing was done.
+
+### "Packed to: 0 %"
+
+1.3 MiB of 288.0 is 0.45 %. Rounded to a whole number that is nothing, and nothing is what it is not.
+
+- **Ark** has a column "Rate" with the part that was *saved*, cut off and not rounded: here "99 %", and for a file that grew "--" (`archivemodel.cpp` 90 to 104). Its Properties have the other way round, with one decimal: "Compression ratio: 221.5" (`propertiesdialog.cpp` 55).
+- **Our plan has no rule for it.** The value is `Ratio { part, whole }`, "shown as a percentage" (0015 D4), and both realisers round to whole ones by themselves (`crates/diogenes-realise-kde/src/collection/cells.rs`, `crates/diogenes-realise-gnome/src/collection/format.rs`). Likewise 99.6 % reads "100 %", as if nothing had been packed.
+
+**Question 4:** what does a share read as that is not 0 and rounds to it, or not 100 and rounds to that? "Less than 1 %" and "0.5 %" are both possible; the column is 100 pixels wide, and every platform is concerned.
+
 ## 2026-12-27: whose words an operation has (motion 39)
 
 Read in KDE Frameworks 6.33.0 and Ark 26.12.0, and in the guidelines as served that day. Nothing was run.
