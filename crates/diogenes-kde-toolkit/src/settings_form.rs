@@ -18,10 +18,18 @@ use crate::page::{KdeColumnMethods, KdeRowFill, lay_out_as_column, refuse_a_circ
 use crate::string::lent;
 use crate::thread::KdeUiThread;
 
+/// `KPageDialog::FaceType`: how a dialog's pages are chosen between.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeConfigDialogFace {
+    /// A list of them only if there are several.
+    Auto,
+    /// The list also for one.
+    List,
+}
+
 /// `new KConfigDialog(parent, name, skeleton)`, not shown, and the skeleton, which goes with it. It is deleted once it has
-/// closed. Without "Help", which KDE's class makes by itself, unless `has_help`; and with a list of its pages only if there are
-/// several.
-pub fn new_config_dialog<W>(ui: KdeUiThread, parent: &W, name: &str, has_help: bool) -> Result<(KdeQtParented<sys::KConfigDialog>, KdeQtParented<sys::KCoreConfigSkeleton>), KdeQtObjectGone>
+/// closed. Without "Help", which KDE's class makes by itself, unless `has_help`.
+pub fn new_config_dialog<W>(ui: KdeUiThread, parent: &W, name: &str, face: KdeConfigDialogFace, has_help: bool) -> Result<(KdeQtParented<sys::KConfigDialog>, KdeQtParented<sys::KCoreConfigSkeleton>), KdeQtObjectGone>
 where
     W: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>,
 {
@@ -37,7 +45,11 @@ where
         let dialog = sys::KConfigDialog_New(parent, lent(name), skeleton);
         sys::QObject_SetParent(skeleton.cast(), dialog.cast());
         sys::QWidget_SetAttribute(dialog.cast(), DELETE_ON_CLOSE);
-        sys::KPageDialog_SetFaceType(dialog.cast(), sys::KPAGEDIALOG_FACETYPE_AUTO as c_int);
+        let face = match face {
+            KdeConfigDialogFace::Auto => sys::KPAGEDIALOG_FACETYPE_AUTO,
+            KdeConfigDialogFace::List => sys::KPAGEDIALOG_FACETYPE_LIST,
+        };
+        sys::KPageDialog_SetFaceType(dialog.cast(), face as c_int);
         if !has_help {
             let help: *mut sys::QPushButton = sys::KPageDialog_Button(dialog.cast(), HELP);
             if !help.is_null() {

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
-    KdeMergePoint, KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
+    KdeMergePoint, KdePageDialogFace, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
 use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -633,8 +633,6 @@ pub struct KdeFilterRule {
 /// Facts beside a list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdePanelRule {
-    /// What holds them.
-    pub host: KdePanelHost,
     /// The panel's title.
     pub title: &'static str,
     /// Whether it is there the first time.

@@ -6,11 +6,11 @@
 use std::cell::RefCell;
 
 use diogenes_kde_toolkit::{
-    KdeButtonMethods, KdeColumnMethods, KdeConfigDialogMethods, KdeConfigSkeletonMethods, KdeFormControlMethods, KdeFormMethods, KdeFormValue, KdeLabelMethods, KdeMessagePosition,
+    KdeButtonMethods, KdeColumnMethods, KdeConfigDialogFace, KdeConfigDialogMethods, KdeConfigSkeletonMethods, KdeFormControlMethods, KdeFormMethods, KdeFormValue, KdeLabelMethods, KdeMessagePosition,
     KdeMessageWidgetMethods, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowFill, KdeUiThread, KdeWidgetMethods, lay_out_as_column, lay_out_as_form, new_check_box, new_config_dialog, new_label,
     new_message_widget, new_radio_buttons, new_widget, qt,
 };
-use diogenes_plan::kde::{KdeSettingControl, KdeSettingRowPlan, KdeSettingsPagePlan, KdeSettingsPlan};
+use diogenes_plan::kde::{KdePageDialogFace, KdeSettingControl, KdeSettingRowPlan, KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken};
 use diogenes_store::{Intent, SettingChangeable, SettingChanger, SettingFormRow, SettingValue, SettingsForm, StoreView};
 use diogenes_ui_model::{ChoiceId, SettingId};
 
@@ -114,8 +114,14 @@ fn position(choices: &[ChoiceId], choice: ChoiceId) -> i32 {
 
 impl KdeSettingsDialog {
     fn new(ui: KdeUiThread, wording: KdeWording, plan: &'static KdeSettingsPlan, window: &KdeSceneWindow, view: StoreView<'_>) -> Result<Self, KdeQtObjectGone> {
+        // The one way that there is. A second does not compile until this knows it.
+        let KdeSettingsTaken::OnApply = plan.taken;
         let form = SettingsForm::filled_from(view);
-        let (dialog, skeleton) = new_config_dialog(ui, &window.widget, NAME, plan.has_help)?;
+        let face = match plan.face {
+            KdePageDialogFace::Auto => KdeConfigDialogFace::Auto,
+            KdePageDialogFace::List => KdeConfigDialogFace::List,
+        };
+        let (dialog, skeleton) = new_config_dialog(ui, &window.widget, NAME, face, plan.has_help)?;
         dialog.set_least_width(ui, i32::try_from(plan.least_width).unwrap_or(i32::MAX))?;
         let (mut rows, mut no_storage) = (Vec::new(), Vec::new());
         for page in &*plan.pages {

@@ -439,7 +439,6 @@ impl<'a> KdeResolver<'a> {
         if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.detail_in_browser;
             let panel = KdePartRealisation::InfoPanel {
-                host: rule.host,
                 title: wording::words(rule.title),
                 shown_at_first: rule.shown_at_first,
                 width_at_first: rule.width_at_first,

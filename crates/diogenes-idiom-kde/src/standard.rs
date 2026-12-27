@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
-    KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
+    KdePageDialogFace, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
@@ -412,7 +412,6 @@ impl KdeIdiomRules {
             ),
         },
         detail_in_browser: KdePanelRule {
-            host: KdePanelHost::DockWidget,
             title: "Information",
             // The apps differ, and the nearer one decides. Dolphin hides its own at first, where there is something to preview of nearly
             // every file, and the file system to look at.

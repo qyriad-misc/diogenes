@@ -25,7 +25,7 @@ use diogenes_plan::kde::{
     KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMergePoint, KdeMessageBoxAnswer,
     KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition,
     KdeMessageBoxText, KdeMessageType, KdeMessageWidgetPlan, KdeNameTakenByAFolderPlan,
-    KdeNameTakenPlan, KdeNameTakenSource, KdePageDialogFace, KdePanelHost, KdePartPlan,
+    KdeNameTakenPlan, KdeNameTakenSource, KdePageDialogFace, KdePartPlan,
     KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile,
     KdeRefusalsPlan, KdeRowInDoubtPlan, KdeScrollStep, KdeSettingChoicePlan,
     KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingRowPlan, KdeSettingsGroupPlan,
@@ -2300,7 +2300,6 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                         KdePartPlan {
                             part: PartId("details"),
                             realised_as: KdePartRealisation::InfoPanel {
-                                host: KdePanelHost::DockWidget,
                                 title: PlanLabel {
                                     text: PlanLabelText::Platform {
                                         text: Cow::Borrowed("Information"),

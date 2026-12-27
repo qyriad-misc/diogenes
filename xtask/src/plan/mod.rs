@@ -18,9 +18,11 @@ use diogenes_plan::IdiomDiagnostic;
 use diogenes_ui_model::DeclaredRef;
 
 use crate::failure::{CommandFailure, CommandResult};
+use crate::stage::repository_root;
 
 mod declared;
 mod explain;
+mod fields_read;
 mod files;
 mod outline;
 mod platforms;
@@ -69,6 +71,7 @@ pub fn run(args: PlanArgs) -> CommandResult {
     }
     check()?;
     println!("plan --check: all four plans are sound, and `plans/` is what the definition, the rules and the overrides give.");
+    println!("{}", fields_read::how_far(repository_root())?);
     Ok(())
 }
 
@@ -136,6 +139,7 @@ pub fn check() -> CommandResult {
     // caller has computed.
     problems.extend(ARCHIVER.problems().map(|problem| format!("the definition: {problem}")));
     problems.extend(purity::impurities(plans.parent().unwrap_or(&plans))?);
+    problems.extend(fields_read::unread_fields(plans.parent().unwrap_or(&plans))?);
 
     for platform in ResolvedPlatform::all() {
         problems.extend(faults(&platform));

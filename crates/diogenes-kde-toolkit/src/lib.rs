@@ -97,7 +97,7 @@ pub use log::KdeLogCategory;
 pub use list::{KdeReturnedList, KdeReturnedValues};
 pub use menu::{KdeHamburgerMenuMethods, KdeMenuMethods, KdeWindowMenuMethods, new_menu};
 pub use message_dialog::{
-    KdeGuiItemOf, KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeNoticeKind, is_still_to_be_asked,
+    KdeGuiItemOf, KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeNoticeKind, is_still_to_be_asked,
     never_ask_again, new_message_dialog, new_notice_dialog,
 };
 pub use ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
@@ -107,9 +107,9 @@ pub use page::{
 };
 pub use panel::{KdeSidePanelMethods, new_scrolled, new_side_panel};
 pub use runtime_versions::{KdeRuntimeVersions, KdeVersionMismatch};
-pub use seen::{KdeSeen, press_seen_button, what_is_seen_in};
+pub use seen::{KdeSeen, press_seen_button, what_is_seen_in, what_return_presses};
 pub use settings_form::{
-    KdeButtonMethods, KdeConfigDialogMethods, KdeConfigSkeletonMethods, KdeFormControlMethods, KdeFormMethods, KdeFormValue, KdeSettingsButton, lay_out_as_form, new_check_box, new_config_dialog,
+    KdeButtonMethods, KdeConfigDialogFace, KdeConfigDialogMethods, KdeConfigSkeletonMethods, KdeFormControlMethods, KdeFormMethods, KdeFormValue, KdeSettingsButton, lay_out_as_form, new_check_box, new_config_dialog,
     new_radio_buttons,
 };
 pub use string::KdeReturnedString;

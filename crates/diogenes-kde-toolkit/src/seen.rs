@@ -57,6 +57,25 @@ where
     Ok(seen)
 }
 
+/// The text of the button that is the default in `widget`, but for its access key: what Return presses while the keyboard is on no other button. `None`: none is.
+///
+/// For tests: Return is a key, and what it would do is not in the tree.
+pub fn what_return_presses<W>(ui: KdeUiThread, widget: &KdeQtParented<W>) -> Result<Option<String>, KdeQtObjectGone>
+where
+    W: KdeQtClass + KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
+{
+    for shown in what_is_shown_in(ui, widget)? {
+        if let KdeShownWidget::Button(button) = shown
+            && let Some(push_button) = button.upcast::<sys::QObject>().downcast::<sys::QPushButton>(ui)?
+            // SAFETY: alive, on its thread.
+            && unsafe { sys::QPushButton_IsDefault(push_button.as_ptr_now(ui)?) }
+        {
+            return Ok(Some(text_of(ui, &button)?.replace('&', "")));
+        }
+    }
+    Ok(None)
+}
+
 /// `click()` of the button in `widget` that has this text, but for its access key. `false`: none is seen there.
 ///
 /// For tests: nobody is there to press it.

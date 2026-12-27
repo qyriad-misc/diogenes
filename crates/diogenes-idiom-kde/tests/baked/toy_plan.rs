@@ -1536,7 +1536,6 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         diogenes_plan::kde::KdePartPlan {
                             part: diogenes_ui_model::PartId("details"),
                             realised_as: diogenes_plan::kde::KdePartRealisation::InfoPanel {
-                                host: diogenes_plan::kde::KdePanelHost::Splitter,
                                 title: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
                                         text: alloc::borrow::Cow::Borrowed("Information"),

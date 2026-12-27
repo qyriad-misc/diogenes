@@ -22,9 +22,9 @@ mod linux {
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
-        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeNameHolder, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
+        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeNameHolder, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
-        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in,
+        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in, what_return_presses,
     };
 
     use diogenes_kde_qt6c_sys as sys;
@@ -66,6 +66,7 @@ mod linux {
             ("a model may be dropped before its view", a_model_may_be_dropped_before_its_view),
             ("a page goes to another window as it is", a_page_goes_to_another_window_as_it_is),
             ("tabs say what was asked of them", tabs_say_what_was_asked_of_them),
+            ("Return in a message dialog presses what is asked for", return_presses_what_is_asked_for),
             ("a message dialog answers once, and KDE remembers what not to ask", a_message_dialog_answers_once),
             ("an action has the keys KDE has for changing tabs", an_action_has_kdes_keys_for_tabs),
             ("KDE's dialogs for a job's questions say what was pressed", dialogs_for_a_jobs_questions_say_what_was_pressed),
@@ -421,6 +422,23 @@ mod linux {
         assert_eq!(tabs.tab_of(ui, &first).unwrap(), Some(0), "removing what is no tab removes none");
     }
 
+    /// Whatever its picture is, and however many buttons it has.
+    fn return_presses_what_is_asked_for(ui: KdeUiThread) {
+        for kind in [KdeMessageDialogKind::Question, KdeMessageDialogKind::Warning] {
+            for (secondary, cancel, last) in [(Some("Keep"), true, "Cancel"), (Some("Keep"), false, "Keep"), (None, true, "Cancel")] {
+                for (on_return, pressed) in [(KdeMessageDialogReturn::GoesAhead, "Burn"), (KdeMessageDialogReturn::DoesNothing, last)] {
+                    let app = |text| KdeGuiItemOf::App(KdeGuiItemText { text, icon: None });
+                    let buttons = KdeMessageDialogButtons { primary: app("&Burn"), secondary: secondary.map(app), cancel: cancel.then_some(KdeGuiItemOf::KdeCancel) };
+                    let dialog = new_message_dialog(ui, None, kind, on_return, "Burn the shell?", buttons).unwrap();
+                    dialog.open_without_activating(ui).unwrap();
+                    KdeApplication::process_events(ui);
+                    assert_eq!(what_return_presses(ui, &dialog).unwrap().as_deref(), Some(pressed), "{kind:?}, {on_return:?}, {secondary:?}, {cancel}");
+                    dialog.close(ui).unwrap();
+                }
+            }
+        }
+    }
+
     fn a_message_dialog_answers_once(ui: KdeUiThread) {
         let window = new_xml_gui_window(ui);
         window.show(ui).unwrap();
@@ -428,7 +446,7 @@ mod linux {
         let ask = |not_again| {
             let (close, keep) = (KdeGuiItemText { text: "Close &Window", icon: Some("window-close") }, KdeGuiItemText { text: "Close &Tab", icon: None });
             let buttons = KdeMessageDialogButtons { primary: KdeGuiItemOf::App(close), secondary: Some(KdeGuiItemOf::App(keep)), cancel: Some(KdeGuiItemOf::KdeCancel) };
-            let dialog = new_message_dialog(ui, Some(&window.upcast()), KdeMessageDialogKind::Question, "Close all of it?", buttons).unwrap();
+            let dialog = new_message_dialog(ui, Some(&window.upcast()), KdeMessageDialogKind::Question, KdeMessageDialogReturn::GoesAhead, "Close all of it?", buttons).unwrap();
             dialog.set_message_caption(ui, "Close").unwrap();
             dialog.offer_not_to_ask_again(ui, "Do not ask again").unwrap();
             dialog.check_not_to_ask_again(ui, not_again).unwrap();

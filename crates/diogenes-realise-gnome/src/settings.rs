@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
-use diogenes_plan::gnome::{GnomeSettingControl, GnomeSettingRowPlan, GnomeSettingsPagePlan, GnomeSettingsPlan};
+use diogenes_plan::gnome::{GnomeSettingControl, GnomeSettingRowPlan, GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken};
 use diogenes_plan::PlanMessage;
 use diogenes_store::{Intent, SettingChange, SettingChangeable, SettingChanger, SettingTarget, SettingValue, StoreHandle, StoreView};
 use diogenes_ui_model::{AppDefinition, ChoiceId, SettingId, SettingType};
@@ -99,6 +99,8 @@ impl GnomeSettingsSurface {
 
 impl GnomeSettingsDialog {
     fn new(plan: &'static GnomeSettingsPlan, definition: &'static AppDefinition, store: &StoreHandle, window: Option<adw::ApplicationWindow>, held: Option<gio::ApplicationHoldGuard>) -> Self {
+        // The one way that there is. A second does not compile until this knows it.
+        let GnomeSettingsTaken::AtOnce = plan.taken;
         let wording = GnomeWording::of(definition);
         let dialog = adw::PreferencesDialog::builder().search_enabled(plan.searchable).build();
         let (mut rows, mut banners) = (Vec::new(), Vec::new());

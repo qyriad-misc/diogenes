@@ -77,6 +77,8 @@ pub struct KdePlan {
     /// What each setting offered here is until the person sets it (0048 section 3; C17).
     pub setting_defaults: Cow<'static, [SettingDefaultPlan]>,
     /// What scripts call things (0002 D10.4, C9).
+    ///
+    /// No realiser reads it yet (roadmap M4), and the log says so.
     pub automation: KdeAutomationPlan,
 }
 
@@ -520,8 +522,12 @@ pub struct KdeTabsPlan {
     /// Which of a window's documents a new one is beside.
     pub placement: DocumentPlacementPlan,
     /// The catalog action that makes a tab a window.
+    ///
+    /// No realiser reads it: the action itself says what it does (`KdeActionEffect::DetachTab`), and conformance that the two agree.
     pub detach: KdeActionName,
     /// The catalog action that makes the windows tabs of one.
+    ///
+    /// No realiser reads it, as above.
     pub merge_all: KdeActionName,
     /// The menu of a right click on a tab, in order. It is about that tab, whichever is shown;
     /// so its items are none of the window's actions, which are about the current one.
@@ -640,8 +646,12 @@ pub struct KdeXmlGuiPlan {
     /// The menus of the merged menu bar that have something of ours or of the
     /// catalog in them, in its order. The separators KDE's file puts between its
     /// sections are there too, where something stands on either side.
+    ///
+    /// No realiser reads it: KXmlGui reads the `.rc` file that is made of it.
     pub menu_bar: Cow<'static, [KdeMenuPlan]>,
     /// The toolbars our actions are in.
+    ///
+    /// No realiser reads it, for the same reason.
     pub tool_bars: Cow<'static, [KdeToolBarPlan]>,
     /// Why these options.
     pub because: Because,
@@ -720,6 +730,8 @@ pub struct KdeMenuPlan {
 }
 
 /// One entry of a menu.
+///
+/// No realiser reads it: KXmlGui reads the `.rc` file that is made of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeMenuEntry {
@@ -880,10 +892,11 @@ pub enum KdePartRealisation {
     /// value has none.
     ///
     /// Above them is the icon of what they are about, as the list has it: of the one thing that is selected, or of the document.
+    ///
+    /// The panel is a `QDockWidget`, which the user can move, as in Dolphin, and since 2023 in
+    /// Ark (<https://invent.kde.org/utilities/ark/-/commit/2101682b1>).
     InfoPanel {
-        /// What holds the panel.
-        host: KdePanelHost,
-        /// Its title, which a dock shows.
+        /// Its title, which the dock shows.
         title: PlanLabel,
         /// Whether it is there when the app is started for the first time. After that it is as somebody left it last, which the realiser
         /// notes; where it is and how wide, `KMainWindow` keeps with the toolbars ([`KdeSetupGuiOptions::save`]).
@@ -992,17 +1005,6 @@ pub struct KdeRowInDoubtPlan {
     pub because: Because,
 }
 
-/// What a side panel is held by.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
-pub enum KdePanelHost {
-    /// A `QSplitter` beside the view.
-    Splitter,
-    /// A `QDockWidget`, which the user can move, as in Dolphin, and since 2023 in
-    /// Ark (<https://invent.kde.org/utilities/ark/-/commit/2101682b1>).
-    DockWidget,
-}
-
 /// The `QTreeView` of a collection.
 ///
 /// As Ark's: `ExtendedSelection`, alternating row colours, focus shown across all
@@ -1034,6 +1036,8 @@ pub struct KdeTreeViewPlan {
     /// What is said if there is nothing in it and nothing is searched for.
     pub empty: KdeViewWithoutRowsPlan,
     /// By which columns there is a command to sort.
+    ///
+    /// No realiser reads it: the commands are in the catalog, as the resolver has made them of this.
     pub sort_offer: PlannedSortOffer,
     /// What a new tab takes over from the last change of columns. `None`: nothing is kept.
     pub column_memory: Option<PlannedColumnMemory>,
@@ -1247,6 +1251,8 @@ pub enum KdeGatheringDialog {
     FileDialog(KdeFileDialogPlan),
     /// A `QDialog` holding a `KFileWidget` beside rows of options, as Ark's
     /// Extract dialog (0004 "Consequences").
+    ///
+    /// No realiser reads it yet: no action asks for more than a file so far. One that does is named in the log.
     FileWidgetWithOptions {
         /// The file widget.
         file: KdeFileDialogPlan,
@@ -1261,6 +1267,8 @@ pub enum KdeGatheringDialog {
         prompt: PlanLabel,
     },
     /// A `QDialog` with a `QFormLayout`.
+    ///
+    /// No realiser reads it yet, as above.
     FormDialog {
         /// Its title.
         title: PlanLabel,
@@ -1578,6 +1586,8 @@ pub enum KdeSettingControl {
         choices: Cow<'static, [KdeSettingChoicePlan]>,
     },
     /// `QComboBox`: one of more than a few, with the same index.
+    ///
+    /// No realiser reads it yet: no setting has so many choices. One that has is named in the log.
     ComboBox {
         /// They, in order.
         choices: Cow<'static, [KdeSettingChoicePlan]>,
@@ -1587,6 +1597,8 @@ pub enum KdeSettingControl {
     /// `QLineEdit`: text.
     LineEdit,
     /// `KUrlRequester` for a folder on this machine: a line to type in, and KDE's button that opens a dialog.
+    ///
+    /// No realiser reads it yet: no setting is a folder so far. One that is is named in the log.
     FolderRequester {
         /// The line's placeholder while no folder is chosen.
         none: PlanLabel,

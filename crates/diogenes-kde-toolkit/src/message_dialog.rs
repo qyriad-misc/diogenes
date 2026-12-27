@@ -16,14 +16,20 @@ use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::{as_title, lent, shown_as_it_is};
 use crate::thread::KdeUiThread;
 
-/// Which icon and sound it has, and which button Return presses at first.
+/// Which icon and sound it has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KdeMessageDialogKind {
-    /// The first action, also after the check box was used. KDE leaves that to the order of the
-    /// widgets, by which it is the second.
     Question,
-    /// The button that does nothing: the last.
     Warning,
+}
+
+/// Which button Return presses at first, also after the check box was used. KDE has it by the kind, and for a question by the order of the widgets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeMessageDialogReturn {
+    /// The first action.
+    GoesAhead,
+    /// The button that Escape presses too: the last.
+    DoesNothing,
 }
 
 /// A `KGuiItem`: what a button says and shows. `&` stands before its access key.
@@ -82,11 +88,12 @@ pub fn new_message_dialog(
     ui: KdeUiThread,
     parent: KdeDialogParent<'_>,
     kind: KdeMessageDialogKind,
+    on_return: KdeMessageDialogReturn,
     text: &str,
     KdeMessageDialogButtons { primary, secondary, cancel }: KdeMessageDialogButtons<'_>,
 ) -> Result<KdeQtParented<sys::KMessageDialog>, KdeQtObjectGone> {
-    let is_question = kind == KdeMessageDialogKind::Question;
-    let kind = match (kind, secondary.is_some() && cancel.is_some()) {
+    let has_three = secondary.is_some() && cancel.is_some();
+    let kind = match (kind, has_three) {
         (KdeMessageDialogKind::Question, true) => sys::KMESSAGEDIALOG_TYPE_QUESTIONTWOACTIONSCANCEL,
         (KdeMessageDialogKind::Question, false) => sys::KMESSAGEDIALOG_TYPE_QUESTIONTWOACTIONS,
         (KdeMessageDialogKind::Warning, true) => sys::KMESSAGEDIALOG_TYPE_WARNINGTWOACTIONSCANCEL,
@@ -103,15 +110,17 @@ pub fn new_message_dialog(
         let secondary = secondary.map(KdeGuiItemOf::gui_item);
         // setButtons(const KGuiItem& primary, const KGuiItem& secondary, const KGuiItem& cancel)
         sys::KMessageDialog_SetButtons3(raw, primary.as_ptr(), secondary.as_ref().unwrap_or(&cancel).as_ptr(), cancel.as_ptr());
-        if is_question {
-            const YES: c_int = sys::QDIALOGBUTTONBOX_STANDARDBUTTON_YES as c_int;
-            let children: KdeReturnedList<sys::QObject> = KdeReturnedList::from_raw(sys::QObject_Children(raw.cast()));
-            for child in children.pointers() {
-                if let Some(buttons) = KdeQtParented::<sys::QObject>::from_raw(ui, *child).downcast::<sys::QDialogButtonBox>(ui)? {
-                    let first = sys::QDialogButtonBox_Button(buttons.as_ptr_now(ui)?, YES);
-                    if !first.is_null() {
-                        sys::QPushButton_SetDefault(first, true);
-                    }
+        let pressed = match on_return {
+            KdeMessageDialogReturn::GoesAhead => sys::QDIALOGBUTTONBOX_STANDARDBUTTON_YES,
+            KdeMessageDialogReturn::DoesNothing if has_three => sys::QDIALOGBUTTONBOX_STANDARDBUTTON_CANCEL,
+            KdeMessageDialogReturn::DoesNothing => sys::QDIALOGBUTTONBOX_STANDARDBUTTON_NO,
+        } as c_int;
+        let children: KdeReturnedList<sys::QObject> = KdeReturnedList::from_raw(sys::QObject_Children(raw.cast()));
+        for child in children.pointers() {
+            if let Some(buttons) = KdeQtParented::<sys::QObject>::from_raw(ui, *child).downcast::<sys::QDialogButtonBox>(ui)? {
+                let button = sys::QDialogButtonBox_Button(buttons.as_ptr_now(ui)?, pressed);
+                if !button.is_null() {
+                    sys::QPushButton_SetDefault(button, true);
                 }
             }
         }

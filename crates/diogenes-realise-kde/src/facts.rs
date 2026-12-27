@@ -156,7 +156,7 @@ impl KdeInfoPanel {
     /// in `setupGUI`; whether it is there, [`show`](Self::show) knows.
     pub(crate) fn new(ui: KdeUiThread, shell: &KdeShell, plan: &'static KdeWindowPlan, widget: &KdeQtParented<qt::KXmlGuiWindow>, number: KdeWindowNumber) -> Result<Option<Self>, KdeQtObjectGone> {
         let planned = plan.parts.iter().find_map(|KdePartPlan { part, realised_as, .. }| match realised_as {
-            KdePartRealisation::InfoPanel { host: _, title, shown_at_first, width_at_first, icon_size, several_selected, icon_of_several, values, facts } => {
+            KdePartRealisation::InfoPanel { title, shown_at_first, width_at_first, icon_size, several_selected, icon_of_several, values, facts } => {
                 let planned = KdeInfoPanelPlan { icon_size: i32::try_from(*icon_size).unwrap_or(i32::MAX), several_selected: several_selected.as_ref(), icon_of_several: &icon_of_several.0 };
                 Some((*part, title, (*shown_at_first, i32::try_from(*width_at_first).unwrap_or(i32::MAX)), planned, (*values, facts)))
             }

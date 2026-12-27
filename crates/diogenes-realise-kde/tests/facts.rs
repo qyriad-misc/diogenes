@@ -28,7 +28,7 @@ mod linux {
     use diogenes_kde_toolkit::{KdeActionMethods, KdeQtClass, KdeQtParented, KdeSeen, KdeUpcastsTo, qt, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, what_is_seen_in};
     use diogenes_plan::kde::{
         KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCollectionExtent, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCustomAction, KdeFactPlan, KdeFactValueLines, KdeHousing,
-        KdeIconName, KdePanelHost, KdePartPlan, KdePartRealisation, KdePlan, KdeTabsPlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
+        KdeIconName, KdePartPlan, KdePartRealisation, KdePlan, KdeTabsPlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     };
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel};
     use diogenes_realise_kde::KdeRealisedApp;
@@ -531,7 +531,6 @@ mod linux {
         windows[0].parts = vec![part(
             BESIDE,
             KdePartRealisation::InfoPanel {
-                host: KdePanelHost::DockWidget,
                 title: PlanLabel::platform("Known"),
                 shown_at_first: true,
                 width_at_first: 200,

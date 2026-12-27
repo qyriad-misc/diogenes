@@ -392,7 +392,6 @@
                     KdePartPlan {
                         part: PART_DETAILS,
                         realised_as: KdePartRealisation::InfoPanel {
-                            host: KdePanelHost::Splitter,
                             title: words("Information"),
                             shown_at_first: true,
                             width_at_first: 230,

@@ -1335,7 +1335,7 @@ fn an_empty_document_is_called_what_it_is() {
 #[test]
 fn a_panel_comes_with_what_shows_and_hides_it() {
     let plan = plan();
-    assert!(matches!(realised(&plan, PART_DETAILS), KdePartRealisation::InfoPanel { host: KdePanelHost::DockWidget, shown_at_first: true, .. }));
+    assert!(matches!(realised(&plan, PART_DETAILS), KdePartRealisation::InfoPanel { shown_at_first: true, .. }));
     let toggles = |action: &&KdeCatalogActionPlan| action.effect == KdeActionEffect::ToggleInfoPanel;
     let command = plan.catalog_actions.iter().find(toggles).expect("there is a command for it");
     assert!(matches!(&command.made_by, KdeCatalogActionMaker::Custom(custom) if custom.default_shortcuts[..] == [KdeKeySequence("F11".into())]), "{command:?}");

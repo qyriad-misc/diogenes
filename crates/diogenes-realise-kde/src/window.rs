@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use diogenes_kde_toolkit::{
     KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeMainWindowMethods, KdeMenuMethods,
-    KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeQtObjectGone, KdeQtParented, KdeRowFill,
+    KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeQtObjectGone, KdeQtParented, KdeRowFill,
     KdeScreenPlace, KdeStandardWindowOptions, KdeTabWidgetMethods, KdeUiThread, KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked,
     lay_out_as_column, never_ask_again, new_menu, new_message_dialog, new_tab_widget, new_widget, new_xml_gui_window, qt,
 };
@@ -214,7 +214,7 @@ impl KdeSceneWindow {
     fn put_question(&self, ui: KdeUiThread, shell: &KdeShell, asks: &'static KdeCloseSeveralPlan) -> Result<KdeQtParented<qt::KMessageDialog>, KdeQtObjectGone> {
         let (all, one) = (KdeButtonWords::of(shell.wording, &asks.close_window), KdeButtonWords::of(shell.wording, &asks.close_tab));
         let buttons = KdeMessageDialogButtons { primary: all.item(), secondary: Some(one.item()), cancel: Some(KdeGuiItemOf::KdeCancel) };
-        let question = new_message_dialog(ui, Some(&self.widget.upcast()), KdeMessageDialogKind::Question, &shell.wording.message(&asks.message), buttons)?;
+        let question = new_message_dialog(ui, Some(&self.widget.upcast()), KdeMessageDialogKind::Question, KdeMessageDialogReturn::GoesAhead, &shell.wording.message(&asks.message), buttons)?;
         question.set_message_caption(ui, &shell.wording.plain(&asks.title))?;
         question.offer_not_to_ask_again(ui, &shell.wording.plain(&asks.do_not_ask_again))?;
         let (weak, number) = (shell.weak(), self.number);

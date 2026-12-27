@@ -60,6 +60,8 @@ pub struct GnomePlan {
     /// By what the two orders of names compare that a person can choose between.
     pub name_order: GnomeNameOrderPlan,
     /// What scripts call things (0002 D10.4, C9).
+    ///
+    /// No realiser reads it yet (roadmap M4.E), and the log says so.
     pub automation: GnomeAutomationPlan,
 }
 
@@ -608,7 +610,7 @@ pub enum GnomeHeaderControl {
     SearchToggle {
         /// The action.
         action: GnomeActionName,
-        /// The part whose search bar it follows.
+        /// The part whose search bar it follows. No realiser reads it: a window has one list, and so one search bar.
         part: PartId,
     },
     /// The `GtkMenuButton` of the window's primary menu, with `primary` set, so
@@ -872,6 +874,8 @@ pub enum GnomeSelectionIdiom {
 
 /// How entries are taken out of a document without "Extract To…": by drag and
 /// by the clipboard (0010 D5).
+///
+/// No realiser reads it yet (roadmap M5.F), and the log says so.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeEntryTransferPlan {
@@ -1133,6 +1137,8 @@ pub enum GnomeFileDialogMode {
 }
 
 /// An `AdwAlertDialog` whose extra child is an `AdwPreferencesGroup` of rows.
+///
+/// No realiser reads it yet: no action asks for more than a file so far. One that does is named in the log.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeFormDialogPlan {
@@ -2056,6 +2062,8 @@ pub enum GnomeSettingControl {
     /// `AdwEntryRow` with `show-apply-button`: text, which is taken when somebody says that it is done.
     EntryRow,
     /// `AdwActionRow` with the folder's name as its subtitle, and a button that opens a `GtkFileDialog` for another.
+    ///
+    /// No realiser reads it yet: no setting is a folder so far. One that is is named in the log.
     FolderRow {
         /// The button's tooltip and accessible name.
         choose: PlanLabel,

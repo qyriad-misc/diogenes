@@ -2,7 +2,7 @@
 //! questions, and before a Quit that would cut a job off.
 
 use diogenes_kde_toolkit::{
-    KdeDialogParent, KdeGuiItemOf, KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeQtObjectGone, KdeQtParented, KdeUiThread,
+    KdeDialogParent, KdeGuiItemOf, KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogReturn, KdeMessageDialogMethods, KdeQtObjectGone, KdeQtParented, KdeUiThread,
     new_message_dialog, qt,
 };
 use diogenes_plan::kde::{KdeGuiItem, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText};
@@ -58,7 +58,8 @@ pub(super) fn new_message_box_saying(
         KdeMessageBoxKind::Question => KdeMessageDialogKind::Question,
         KdeMessageBoxKind::Warning => KdeMessageDialogKind::Warning,
     };
-    let dialog = new_message_dialog(ui, parent, kind, text, buttons)?;
+    let on_return = if plan.dangerous { KdeMessageDialogReturn::DoesNothing } else { KdeMessageDialogReturn::GoesAhead };
+    let dialog = new_message_dialog(ui, parent, kind, on_return, text, buttons)?;
     dialog.set_message_caption(ui, title)?;
     dialog.on_answered(ui, move |_ui, pressed| {
         let button = match pressed {

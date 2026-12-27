@@ -31,7 +31,7 @@ mod linux {
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeButtonMethods, KdeCellValue, KdeColumnMethods, KdeConfigDialogMethods, KdeConfigSkeletonMethods, KdeDialogMethods, KdeFileChoice, KdeFileDialogMethods, KdeFormControlMethods, KdeSettingsButton,
         KdeHamburgerMenuMethods, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods, KdeMenuMethods, KdeQtOwned, KdeQtParented,
         KdeRowFill, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeTreeViewColumnMethods, KdeTreeViewMethods,
-        KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, new_check_box, new_config_dialog, new_file_dialog, new_menu,
+        KdeConfigDialogFace, KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, new_check_box, new_config_dialog, new_file_dialog, new_menu,
         new_stacked_widget, new_tree_view, new_widget, new_xml_gui_window, qt,
     };
 
@@ -658,7 +658,7 @@ mod linux {
     /// What C++ writes into belongs to the skeleton, which goes with the window; whoever still has it reads its last value.
     fn window_goes_as_its_settings_are_applied(ui: KdeUiThread) {
         let window = Rc::new(RefCell::new(Some(new_widget(ui))));
-        let (dialog, skeleton) = new_config_dialog(ui, window.borrow().as_ref().unwrap(), "going", false).unwrap();
+        let (dialog, skeleton) = new_config_dialog(ui, window.borrow().as_ref().unwrap(), "going", KdeConfigDialogFace::Auto, false).unwrap();
         let value = skeleton.add_flag(ui, "polished", false, false).unwrap();
         let page = new_widget(ui);
         let column = lay_out_as_column(ui, &page).unwrap();
@@ -683,7 +683,7 @@ mod linux {
     /// The second takes the place of the first in the skeleton, and both are still written to.
     fn settings_of_one_name(ui: KdeUiThread) {
         let window = new_widget(ui);
-        let (dialog, skeleton) = new_config_dialog(ui, &window, "twice", false).unwrap();
+        let (dialog, skeleton) = new_config_dialog(ui, &window, "twice", KdeConfigDialogFace::Auto, false).unwrap();
         let first = skeleton.add_flag(ui, "polished", true, false).unwrap();
         let second = skeleton.add_position(ui, "polished", 3, 0).unwrap();
         dialog.show(ui).unwrap();
