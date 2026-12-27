@@ -3543,7 +3543,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         },
         because: Because::Rule {
             rule: IdiomRuleId("gnome.settings.preferences-dialog"),
-            cites: "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.PreferencesDialog.html; that a change holds at once and how a row is written, as in Files: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-preferences-dialog.blp, as read on 2026-12-27",
+            cites: "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.PreferencesDialog.html; that a change holds at once and how a row is written, as in Files on `main`: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-preferences-dialog.blp, as read on 2026-12-27",
         },
     }),
     row_in_doubt: GnomeRowInDoubtPlan {
