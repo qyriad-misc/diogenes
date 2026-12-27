@@ -142,7 +142,11 @@ pub(crate) fn export_catalog_actions(
 ) -> Vec<(GnomeCatalogAction, gio::SimpleAction)> {
     let mut exported = Vec::new();
     for planned in shell.plan.catalog_actions.iter().filter(|planned| planned.group == group) {
-        let action = gio::SimpleAction::new(&planned.name, None);
+        let action = match planned.action {
+            // It has a tick. Whose pane it is keeps it.
+            GnomeCatalogAction::ToggleUtilityPane => gio::SimpleAction::new_stateful(&planned.name, None, &false.to_variant()),
+            _ => gio::SimpleAction::new(&planned.name, None),
+        };
         let (shell, carry_out, catalog) = (shell.weak(), carry_out.clone(), planned.action);
         action.connect_activate(move |_, _| {
             if let Some(shell) = shell.upgrade() {
@@ -210,8 +214,12 @@ pub(crate) fn carry_out(shell: &GnomeShell, action: ActionId, document: Option<D
             }
         }
         GnomeActionEffect::PresentPreferencesDialog => shell.settings.present(shell, shell.window_for(document)),
-        GnomeActionEffect::PresentWindow(_)
-        | GnomeActionEffect::OfferRecentDocuments
+        GnomeActionEffect::PresentWindow(scene) => {
+            if let (Some(plan), Some(document)) = (shell.planned_window(scene), document) {
+                shell.facts.present(shell, plan, document);
+            }
+        }
+        GnomeActionEffect::OfferRecentDocuments
         | GnomeActionEffect::SelectAll(_) => warn_not_written(format_args!("{:?} of the action `{}`", planned.effect, action.0)),
     }
 }

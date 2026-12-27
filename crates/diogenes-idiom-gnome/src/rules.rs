@@ -529,6 +529,8 @@ pub struct GnomeTransferRule {
 pub struct GnomeUtilityPaneRule {
     /// Whether they are there the first time.
     pub shown_at_first: bool,
+    /// By what name it is remembered whether they were there the last time.
+    pub remembered_as: &'static str,
     /// What heads them if several things are selected.
     pub several_selected: &'static str,
     /// When there is room for both.

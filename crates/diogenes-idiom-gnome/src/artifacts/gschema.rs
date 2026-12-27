@@ -4,7 +4,7 @@
 //! <https://gitlab.gnome.org/GNOME/glib/-/blob/main/gio/gschema.dtd>. Values are written as `GVariant` writes them
 //! (<https://docs.gtk.org/glib/gvariant-text-format.html>), and then escaped for XML.
 
-use diogenes_plan::gnome::GnomePlan;
+use diogenes_plan::gnome::{GnomePartRealisation, GnomePlan};
 use diogenes_plan::{PlanDigest, PlanSealedArtifact, SettingDefaultPlan};
 use diogenes_ui_model::{AppDefinition, ParamConstant, SettingDeclaration, SettingType};
 
@@ -20,6 +20,8 @@ pub fn gnome_gsettings_schema_file(definition: &AppDefinition) -> String {
 ///
 /// The bounds and the choices are in it, so `gsettings set` refuses nonsense where it is typed. What each setting is until
 /// somebody sets it comes from the *plan*, and never from the declaration: the two may differ (0048 section 3).
+///
+/// And one for each thing that a window remembers of itself: whether its side pane is there.
 ///
 /// Its digest is the default of its key [`PlanDigest::GSETTINGS_KEY`]. [`PlanDigest::seal`] puts it there.
 ///
@@ -44,6 +46,12 @@ pub fn emit_gnome_gsettings_schema(plan: &GnomePlan, definition: &AppDefinition)
         let planned = planned.unwrap_or_else(|| panic!("the plan has no default for the setting `{}`, which is offered on GNOME: make the plan of this definition", declared.id.0));
         text.push_str(&key(declared, planned, definition));
     }
+    for (name, shown_at_first) in remembered_panes(plan) {
+        text.push_str(&format!(
+            "    <key name=\"{}\" type=\"b\">\n      <default>{shown_at_first}</default>\n      <summary>Whether a new window has its side pane open</summary>\n      <description>As the last window was left. The app sets it by itself.</description>\n    </key>\n",
+            in_xml(name)
+        ));
+    }
     text.push_str(&format!(
         "    \
     <key name=\"{}\" type=\"s\">
@@ -58,6 +66,19 @@ pub fn emit_gnome_gsettings_schema(plan: &GnomePlan, definition: &AppDefinition)
         PlanDigest::BLANK,
     ));
     PlanDigest::seal(&text)
+}
+
+/// Whether the panes of the plan are there is remembered, and is no setting (0025 item 4.4). Each name once.
+fn remembered_panes(plan: &GnomePlan) -> Vec<(&str, bool)> {
+    let mut panes: Vec<(&str, bool)> = Vec::new();
+    for part in plan.windows.iter().flat_map(|window| window.parts.iter()) {
+        if let GnomePartRealisation::UtilityPane { shown_at_first, remembered_as, .. } = &part.realised_as
+            && !panes.iter().any(|(name, _)| name == remembered_as)
+        {
+            panes.push((remembered_as, *shown_at_first));
+        }
+    }
+    panes
 }
 
 fn key(declared: &SettingDeclaration, planned: &SettingDefaultPlan, definition: &AppDefinition) -> String {

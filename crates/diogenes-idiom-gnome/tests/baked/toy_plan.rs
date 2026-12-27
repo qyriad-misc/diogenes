@@ -1036,7 +1036,69 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         diogenes_plan::gnome::GnomePartPlan {
                             part: diogenes_ui_model::PartId("details"),
                             realised_as: diogenes_plan::gnome::GnomePartRealisation::UtilityPane {
+                                rows: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::gnome::GnomeFactRowPlan {
+                                            fact: diogenes_ui_model::FactId("curator"),
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("curator"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeFactRowPlan {
+                                            fact: diogenes_ui_model::FactId("total-size"),
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("total-size"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeFactRowPlan {
+                                            fact: diogenes_ui_model::FactId("specimen-count"),
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("specimens"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeFactRowPlan {
+                                            fact: diogenes_ui_model::FactId("identified"),
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("identified"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeFactRowPlan {
+                                            fact: diogenes_ui_model::FactId("locked"),
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("locked"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                    ],
+                                ),
                                 shown_at_first: false,
+                                remembered_as: alloc::borrow::Cow::Borrowed(
+                                    "side-pane-shown",
+                                ),
                                 several_selected: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
                                         text: alloc::borrow::Cow::Borrowed("{count} Items Selected"),
@@ -1224,7 +1286,67 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     &[
                         diogenes_plan::gnome::GnomePartPlan {
                             part: diogenes_ui_model::PartId("properties-facts"),
-                            realised_as: diogenes_plan::gnome::GnomePartRealisation::PropertyRows,
+                            realised_as: diogenes_plan::gnome::GnomePartRealisation::PropertyRows {
+                                rows: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::gnome::GnomeFactRowPlan {
+                                            fact: diogenes_ui_model::FactId("curator"),
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("curator"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeFactRowPlan {
+                                            fact: diogenes_ui_model::FactId("total-size"),
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("total-size"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeFactRowPlan {
+                                            fact: diogenes_ui_model::FactId("specimen-count"),
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("specimens"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeFactRowPlan {
+                                            fact: diogenes_ui_model::FactId("identified"),
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("identified"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        diogenes_plan::gnome::GnomeFactRowPlan {
+                                            fact: diogenes_ui_model::FactId("locked"),
+                                            title: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("locked"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId(
                                     "gnome.part.detail-in-fact-sheet",

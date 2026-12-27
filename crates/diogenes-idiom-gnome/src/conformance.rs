@@ -61,6 +61,7 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.gnome_no_name_and_no_key_is_given_twice();
     check.gnome_every_end_of_a_job_is_told();
     check.gnome_every_setting_on_a_page_has_a_row();
+    check.gnome_a_pane_is_remembered_by_a_name_of_its_own();
     check.gnome_nothing_is_without_words();
     check.failures
 }
@@ -635,6 +636,16 @@ impl<'a> Check<'a> {
         ] {
             if !text.contains(argument) {
                 self.fail("GNOME", format!("the plan does not say {what}: “{text}” has no {argument}"));
+            }
+        }
+    }
+
+    /// 0025 item 4.4: what a window remembers of itself is no setting, and is in one schema with them.
+    fn gnome_a_pane_is_remembered_by_a_name_of_its_own(&mut self) {
+        for part in self.plan.windows.iter().flat_map(|window| window.parts.iter()) {
+            let GnomePartRealisation::UtilityPane { remembered_as, .. } = &part.realised_as else { continue };
+            if self.definition.settings.offered_on(Platform::Gnome).any(|setting| setting.id.0 == *remembered_as) || &**remembered_as == diogenes_plan::PlanDigest::GSETTINGS_KEY {
+                self.fail("GNOME", format!("whether the pane `{}` is there is remembered as `{remembered_as}`, which is the name of something else that is stored", part.part.0));
             }
         }
     }

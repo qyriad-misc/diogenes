@@ -24,7 +24,8 @@ fn every_setting_offered_has_a_key_of_its_type() {
     for declared in HERBARIUM_APP.settings.offered_on(Platform::Gnome) {
         key(&schema, declared.id.0);
     }
-    assert_eq!(schema.matches("<key ").count(), HERBARIUM_APP.settings.offered_on(Platform::Gnome).count() + 1, "and one for the digest");
+    assert_eq!(schema.matches("<key ").count(), HERBARIUM_APP.settings.offered_on(Platform::Gnome).count() + 2, "and one for the digest, and one for the pane");
+    assert!(key(&schema, "side-pane-shown").contains("type=\"b\"") && key(&schema, "side-pane-shown").contains("<default>false</default>"));
 
     let resolution = key(&schema, SETTING_RESOLUTION.id().0);
     assert!(resolution.starts_with(" type=\"x\">") && resolution.contains("<range min=\"72\" max=\"1200\"/>") && resolution.contains("<default>300</default>"), "{resolution}");

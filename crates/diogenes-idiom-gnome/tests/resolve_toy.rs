@@ -1005,3 +1005,27 @@ fn a_question_whether_to_go_ahead_with_one_thing_has_words_for_it() {
     assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.so_far.body_of_one = None));
     assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.lacks_files.body_of_one = Some(asks.lacks_files.body.clone())));
 }
+
+/// 0025 items 4.4 and 5: the pane and the window of properties have the same rows, and what is remembered of the pane has a key.
+#[test]
+fn facts_have_the_same_names_wherever_they_are_shown() {
+    let rows = |plan: &GnomePlan| -> Vec<Vec<(FactId, String)>> {
+        let parts = plan.windows.iter().flat_map(|window| window.parts.iter());
+        let rows = parts.filter_map(|part| match &part.realised_as {
+            GnomePartRealisation::UtilityPane { rows, .. } | GnomePartRealisation::PropertyRows { rows } => Some(rows.clone()),
+            _ => None,
+        });
+        rows.map(|rows| rows.iter().map(|row| (row.fact, render_label(&row.title, HERBARIUM_APP.phrases))).collect()).collect()
+    };
+    let shown = rows(&plan());
+    assert_eq!((shown.len(), &shown[0]), (2, &shown[1]));
+    assert_eq!(shown[0].iter().map(|(fact, _)| *fact).collect::<Vec<_>>(), HERBARIUM_APP.fact_sheets[0].facts.iter().map(|fact| fact.id).collect::<Vec<_>>());
+
+    assert_fails("GNOME", "the name of something else", |plan| {
+        for part in plan.windows.to_mut().iter_mut().flat_map(|window| window.parts.to_mut()) {
+            if let GnomePartRealisation::UtilityPane { remembered_as, .. } = &mut part.realised_as {
+                *remembered_as = SETTING_WITH_NOTES.id().0.into();
+            }
+        }
+    });
+}

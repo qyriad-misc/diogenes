@@ -34,12 +34,14 @@ fn main() -> ExitCode {
         }
     };
     let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Gnome);
-    let mut composition = ArchiverComposition::new(Platform::Gnome, defaults, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(JobHostConfig::default())), Box::new(GnomeSettingStorage::new(&GNOME_PLAN, GNOME_GSETTINGS_SCHEMA_DIGEST)));
+    let settings = GnomeSettingStorage::new(&GNOME_PLAN, GNOME_GSETTINGS_SCHEMA_DIGEST);
+    let windows = settings.window_memory();
+    let mut composition = ArchiverComposition::new(Platform::Gnome, defaults, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(JobHostConfig::default())), Box::new(settings));
     arranged.arrange(&mut composition);
     let store = composition.start();
     let watched = store.clone();
     glib::timeout_add_local(Duration::from_millis(100), move || if arranged.is_done(&watched) { glib::ControlFlow::Break } else { glib::ControlFlow::Continue });
-    realise_gnome(&GNOME_PLAN, &ARCHIVER, store).run()
+    realise_gnome(&GNOME_PLAN, &ARCHIVER, store, windows).run()
 }
 
 #[cfg(not(target_os = "linux"))]

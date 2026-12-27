@@ -26,6 +26,7 @@ fn main() -> ExitCode {
 
     let jobs = JobHostConfig::default();
     let settings = GnomeSettingStorage::new(&GNOME_PLAN, GNOME_GSETTINGS_SCHEMA_DIGEST);
+    let windows = settings.window_memory();
     // The plan's, and not the definition's: GNOME may have a habit of its own (0048 section 3). They hold as well where the
     // schema of the settings is not installed.
     let planned = GNOME_PLAN.setting_defaults.iter().map(|default| (default.setting, default.value));
@@ -35,7 +36,7 @@ fn main() -> ExitCode {
     composition.presentation.collations = gnome_name_collations(&GNOME_PLAN);
     let store = composition.start();
     sweep_into(store.inbox(), &jobs);
-    realise_gnome(&GNOME_PLAN, &ARCHIVER, store).run()
+    realise_gnome(&GNOME_PLAN, &ARCHIVER, store, windows).run()
 }
 
 /// What this program is when it has been compiled for an OS GNOME does

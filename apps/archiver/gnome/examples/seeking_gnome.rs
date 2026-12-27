@@ -22,9 +22,10 @@ fn main() -> ExitCode {
 
     let jobs = JobHostConfig { believe_fast_devices: false, ..JobHostConfig::default() };
     let settings = GnomeSettingStorage::new(&GNOME_PLAN, GNOME_GSETTINGS_SCHEMA_DIGEST);
+    let windows = settings.window_memory();
     let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Gnome);
     let store = ArchiverComposition::new(Platform::Gnome, defaults, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(jobs)), Box::new(settings)).start();
-    realise_gnome(&GNOME_PLAN, &ARCHIVER, store).run()
+    realise_gnome(&GNOME_PLAN, &ARCHIVER, store, windows).run()
 }
 
 #[cfg(not(target_os = "linux"))]

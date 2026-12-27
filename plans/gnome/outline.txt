@@ -12,6 +12,7 @@ actions:
   - name: win.extract-here, label: “Extract Here” (access key h), icon: folder-download-symbolic, accelerators: none, effect: StoreOnly  [gnome.action.named]
   - name: win.extract-to, label: “Extract To…” (access key t), icon: folder-download-symbolic, accelerators: none, effect: StoreOnly  [gnome.action.named]
   - name: win.find, label: “Search” (access key s), icon: edit-find-symbolic, accelerators: [<Control>f], effect: RevealSearch filter  [gnome.action.role-find]
+  - name: win.properties, label: “Properties” (access key r), icon: none, accelerators: [<Alt>Return], effect: PresentWindow properties  [gnome.action.role-properties]
   - name: app.preferences, label: “Preferences” (access key p), icon: none, accelerators: [<Control>comma], effect: PresentPreferencesDialog  [gnome.action.role-preferences]
   - name: app.about, label: “About Diogenes” (access key a), icon: none, accelerators: none, effect: PresentAboutDialog  [gnome.action.role-about]
   - name: app.quit, label: “Quit”, icon: none, accelerators: [<Control>q], effect: CloseEveryWindow  [gnome.action.quit-closes-every-window]
@@ -21,6 +22,7 @@ catalog_actions:
   - action: NewWindow, group: App, name: "new-window", label: “New Window” (access key n), accelerators: [<Control>n]  [gnome.catalog.new-window]
   - action: ShowOperations, group: App, name: "show-operations", label: “Show Operations”, accelerators: none  [gnome.catalog.show-operations]
   - action: CloseWindow, group: Win, name: "close", label: “Close Window”, accelerators: [<Control>w]  [gnome.catalog.every-window-closes]
+  - action: ToggleUtilityPane, group: Win, name: "side-pane", label: “Side Pane” (access key d), accelerators: [F9]  [gnome.catalog.side-pane]
   - action: GoUp, group: Win, name: "go-up", label: “Go Up”, accelerators: [<Alt>Up]  [gnome.catalog.go-up]
 
 windows:
@@ -43,6 +45,10 @@ windows:
           items:
             - command: Action win.extract-all, when_disabled: Insensitive  [gnome.menu.by-group]
             - command: Action win.find, when_disabled: Insensitive  [gnome.menu.by-group]
+            - command: Action win.properties, when_disabled: Insensitive  [gnome.menu.by-group]
+        - label: none
+          items:
+            - command: Catalog ToggleUtilityPane, when_disabled: Insensitive  [gnome.catalog.side-pane]
         - label: none
           items:
             - command: Action app.preferences, when_disabled: Insensitive  [gnome.menu.standard-tail]
@@ -75,6 +81,7 @@ windows:
       - part: filter  [gnome.part.filter]
         realised_as: SearchBar, placeholder: “Search Files”, ignoring_case: true
           nothing_found: icon: edit-find-symbolic, title: “No Results Found”, description: “Try a different search”  [gnome.filter.page-if-nothing-found]
+      - part: details, realised_as: UtilityPane { rows: [{ fact: name, title: “Name” }, { fact: kind, title: “Type” }, { fact: format, title: “Format” }, { fact: contents, title: “Contents” }, { fact: archive-size, title: “Archive Size” }, { fact: files, title: “Files” }, { fact: folders, title: “Folders” }, { fact: size, title: “Size” }, { fact: packed-size, title: “Packed Size” }, { fact: ratio, title: “Packed To” }, { fact: modified, title: “Modified” }, { fact: created, title: “Created” }, { fact: encrypted, title: “Encrypted” }, { fact: comment, title: “Comment” }], shown_at_first: false, remembered_as: "side-pane-shown", several_selected: “{count} Items Selected”, beside_content_when: WindowAtLeast { sp: 682 } }  [gnome.part.detail-in-browser]
       - part: nothing-open  [gnome.part.placeholder]
         realised_as: StatusPage, shown_when: NoDocument, icon: package-x-generic-symbolic, title: “No Archive Open”, description: “Open an archive to see what is in it”
           button: action: app.open, suggested: true  [gnome.placeholder.way-out-suggested]
@@ -85,10 +92,14 @@ windows:
       - part: in-doubt, realised_as: InDoubt { described_in_more_than_one_way: “This archive describes its contents in more than one way. Other apps may show different files.”, opened_though_damaged: “This archive appears to be damaged. Some files may be missing, and other apps may show different ones.” }  [gnome.part.in-doubt]
       - part: not-all-can-be-extracted, realised_as: Banner { shown_when: some-files-cannot-be-extracted, message: “This app cannot extract some of the files in this archive, because they are encrypted or compressed in a way that it does not know”, button: none }  [gnome.part.notice]
     housing: housing: OneDocument  [gnome.window.one-document]
+  - scene: properties, shape: Dialog, default_width: 480, default_height: 480, primary_menu: none, housing: none  [gnome.window.fact-sheet]
+    header_bar: title: Fixed “Properties”, start: none, end: none  [gnome.header.dialog-title]
+    parts:
+      - part: properties-facts, realised_as: PropertyRows { rows: [{ fact: format, title: “Format” }, { fact: contents, title: “Contents” }, { fact: archive-size, title: “Archive Size” }, { fact: modified, title: “Modified” }, { fact: files, title: “Files” }, { fact: folders, title: “Folders” }, { fact: size, title: “Unpacked Size” }, { fact: packed-size, title: “Packed Size” }, { fact: ratio, title: “Packed To” }, { fact: methods, title: “Compression” }, { fact: encryption, title: “Encryption” }, { fact: same-names, title: “Files That Share a Name” }, { fact: shared-data, title: “Files That Share Data” }, { fact: data-before, title: “Data Before the Archive” }, { fact: data-after, title: “Data After the Archive” }, { fact: contradictions, title: “Contradictions” }] }  [gnome.part.detail-in-fact-sheet]
 
 empty_start: window: browser  [gnome.start.browser-with-placeholder]
 
-shortcuts_dialog: sections: [{ title: “General”, items: [Action app.open, Catalog NewWindow, Action app.preferences, Action app.quit, Catalog KeyboardShortcuts, Catalog CloseWindow] }, { title: “Archive”, items: [Action win.extract-all, Action win.find] }, { title: “View”, items: [Catalog GoUp] }]  [gnome.shortcuts.by-group]
+shortcuts_dialog: sections: [{ title: “General”, items: [Action app.open, Catalog NewWindow, Action app.preferences, Action app.quit, Catalog KeyboardShortcuts, Catalog CloseWindow] }, { title: “Archive”, items: [Action win.extract-all, Action win.find, Action win.properties] }, { title: “View”, items: [Catalog ToggleUtilityPane, Catalog GoUp] }]  [gnome.shortcuts.by-group]
 
 gathering:
   - action: open, steps: [FileDialog { param: archive, mode: OpenMultiple, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All Files” }, title: “Open”, accept_label: “Open” (access key o) }]  [gnome.gather.file-dialog]

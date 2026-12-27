@@ -51,6 +51,12 @@ impl GnomeWindowWidth {
         changed.iter().for_each(|changed| changed(self));
     }
 
+    /// As if the window were narrower than this, and than nothing else that is waited for.
+    #[cfg(test)]
+    pub(crate) fn pretend(&self, narrower_than: Option<u32>) {
+        self.is_now(narrower_than);
+    }
+
     pub(crate) fn holds(&self, condition: GnomePlanCondition) -> bool {
         let is_narrower_than = |sp| self.narrower_than.get().is_some_and(|width| width <= sp);
         match condition {

@@ -15,6 +15,7 @@
 //! | `window`, `header` | one window, from its `GnomeWindowPlan` |
 //! | `width` | which of a window's parts wait for how much room |
 //! | `location`, `search` | the way out of a folder, and what narrows a list |
+//! | `facts` | what is known of a document: the pane beside its list, and its properties |
 //! | `context_menu` | the menu of what is selected in a list |
 //! | `job` | the places where a job shows, with a window and without, and what keeps the process for it |
 //! | `actions` | the plan's actions as `GAction`s, their keys, and what they make the toolkit do |
@@ -39,6 +40,7 @@ mod actions;
 pub mod collection;
 mod context_menu;
 mod dialogs;
+mod facts;
 mod gather;
 mod header;
 mod job;
@@ -70,7 +72,7 @@ use diogenes_ui_model::AppDefinition;
 use gtk::glib;
 
 pub use name_order::gnome_name_collations;
-pub use setting_storage::GnomeSettingStorage;
+pub use setting_storage::{GnomeSettingStorage, GnomeWindowMemory};
 pub use waker::GnomeUiThreadWaker;
 
 use shell::{GnomeChangeSink, GnomeShell};
@@ -79,15 +81,17 @@ use waker::GnomeTurnRegistration;
 /// Joins a plan, the definition it was resolved from, and a store that runs that definition
 /// and was given a [`GnomeUiThreadWaker`] (0001 D4.1). Shows nothing yet.
 ///
+/// `memory` is that of the [`GnomeSettingStorage`] which the store was made with.
+///
 /// To be called on the thread that made the store, which must be the main thread, as GTK
 /// asks.
 ///
 /// # Panics
 ///
 /// If this thread has a [`GnomeRealisedApp`] already.
-pub fn realise_gnome(plan: &'static GnomePlan, definition: &'static AppDefinition, store: StoreHandle) -> GnomeRealisedApp {
+pub fn realise_gnome(plan: &'static GnomePlan, definition: &'static AppDefinition, store: StoreHandle, memory: GnomeWindowMemory) -> GnomeRealisedApp {
     unwritten::warn_what_is_not_written(plan);
-    let shell = GnomeShell::new(plan, definition, store);
+    let shell = GnomeShell::new(plan, definition, store, memory);
     let for_turns = Rc::downgrade(&shell);
     let turns = GnomeTurnRegistration::new(move || {
         if let Some(shell) = for_turns.upgrade() {

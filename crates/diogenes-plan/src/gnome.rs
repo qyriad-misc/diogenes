@@ -8,7 +8,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId};
 
 use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
 
@@ -545,11 +545,16 @@ pub enum GnomePartRealisation {
     /// A sidebar at the window's end holding rows of facts:
     /// `AdwOverlaySplitView` with `sidebar-position` `end`.
     ///
-    /// Its rows are those of [`PropertyRows`](Self::PropertyRows). A fact without a value has none.
+    /// Its rows are those of [`PropertyRows`](Self::PropertyRows). While it is collapsed the pane is over the content only after somebody has
+    /// asked for it there, and what is remembered is not changed by that.
     UtilityPane {
+        /// Its rows, in order.
+        rows: Cow<'static, [GnomeFactRowPlan]>,
         /// Whether it is there when the app is started for the first time. Later a new window begins as the last one was left
         /// (0025 item 4.4).
         shown_at_first: bool,
+        /// The key of the settings schema, a yes or no, in which that is remembered. It is no setting: no page shows it, and no script sees it.
+        remembered_as: Cow<'static, str>,
         /// What heads the rows while several things are selected: "{count}" of them.
         several_selected: PlanLabel,
         /// When it stands beside the content. Otherwise the split view is
@@ -557,8 +562,11 @@ pub enum GnomePartRealisation {
         beside_content_when: GnomePlanCondition,
     },
     /// An `AdwPreferencesGroup` with one `AdwActionRow` per fact, in the style
-    /// class `property`, filling the window.
-    PropertyRows,
+    /// class `property`, filling the window. The value can be selected. A fact without a value has no row.
+    PropertyRows {
+        /// Its rows, in order.
+        rows: Cow<'static, [GnomeFactRowPlan]>,
+    },
     /// An `AdwStatusPage`, in place of the content.
     StatusPage(GnomeStatusPagePlan),
     /// What a document that could not be read shows: an `AdwStatusPage` in place
@@ -573,6 +581,16 @@ pub enum GnomePartRealisation {
     HandWritten,
     /// Nothing, for the reason given.
     NotRealisedHere,
+}
+
+/// The row of one fact.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeFactRowPlan {
+    /// The fact.
+    pub fact: FactId,
+    /// The row's title.
+    pub title: PlanLabel,
 }
 
 /// The `GtkColumnView` of a collection.

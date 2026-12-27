@@ -23,8 +23,13 @@
       <summary>Opening from a file manager</summary>
       <description>An archive that is already open is shown in any case.</description>
     </key>
+    <key name="side-pane-shown" type="b">
+      <default>false</default>
+      <summary>Whether a new window has its side pane open</summary>
+      <description>As the last window was left. The app sets it by itself.</description>
+    </key>
     <key name="plan-digest" type="s">
-      <default>'976aa6778af9f0e8'</default>
+      <default>'7da93a155d5f65e2'</default>
       <summary>Which schema this is</summary>
       <description>For the app, which compares it with the one that it was built with. Setting it changes nothing.</description>
     </key>

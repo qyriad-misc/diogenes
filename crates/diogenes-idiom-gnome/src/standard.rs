@@ -357,6 +357,8 @@ impl GnomeIdiomRules {
             // The guidelines let a pane be there always or on demand, and say no more. What the window is for is the list,
             // and there is a command and a key for the pane.
             shown_at_first: false,
+            // The guidelines do not say that it is remembered, and Files forgets it. That it is, is 0025 item 4.4's.
+            remembered_as: "side-pane-shown",
             // Files' words for its selection (`nautilus-files-view.c`). Not the collection's noun: folders may be among them.
             several_selected: "{count} Items Selected",
             rule: GnomeRule::new(

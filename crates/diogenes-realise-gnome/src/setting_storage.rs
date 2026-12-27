@@ -10,7 +10,7 @@
 //! - Where values are in a file, as inside a Flatpak, GLib has one object for the process that reads and writes it, and no lock in it. GTK and we
 //!   read the desktop's settings on the UI thread. So the thread here has an object of its own for the same file.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use diogenes_plan::PlanDigest;
-use diogenes_plan::gnome::GnomePlan;
+use diogenes_plan::gnome::{GnomePartRealisation, GnomePlan};
 use diogenes_store::{
     Message, NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingNotKept, SettingNotSaved, SettingStorage, SettingTarget, SettingValue, SettingsWrite,
     SettingsWriteNumber, StoreInbox, StoredSetting, judge_stored_setting,
@@ -45,6 +45,45 @@ pub struct GnomeSettingStorage {
     plan: &'static GnomePlan,
     /// `None` until it is started, and for as long as there is nothing to store in.
     thread: Option<GnomeStorageThread>,
+    memory: GnomeWindowMemory,
+}
+
+/// What a window remembers of itself for the next one: whether its side pane is there (0025 item 4.4). It is no setting, and the store does not know of it. It is
+/// stored in the same place, and written by the same thread. Clones share it.
+///
+/// Where nothing can be stored it lasts as long as the process.
+#[derive(Debug, Clone, Default)]
+pub struct GnomeWindowMemory(Rc<RefCell<GnomeRemembered>>);
+
+#[derive(Debug, Default)]
+struct GnomeRemembered {
+    pane_is_shown: Option<bool>,
+    /// Its key, and who writes it.
+    stored_by: Option<(&'static str, Sender<GnomeStorageTask>, glib::MainContext)>,
+}
+
+impl GnomeWindowMemory {
+    /// `None`: nobody has ever said.
+    pub(crate) fn pane_is_shown(&self) -> Option<bool> {
+        self.0.borrow().pane_is_shown
+    }
+
+    pub(crate) fn remember_pane(&self, is_shown: bool) {
+        let mut remembered = self.0.borrow_mut();
+        if remembered.pane_is_shown.replace(is_shown) == Some(is_shown) {
+            return;
+        }
+        if let Some((key, tasks, context)) = &remembered.stored_by
+            && tasks.send(GnomeStorageTask::RememberPane { key, is_shown }).is_ok()
+        {
+            context.wakeup();
+        }
+    }
+}
+
+/// The key of the plan for that. All panes have one.
+fn pane_key(plan: &'static GnomePlan) -> Option<&'static str> {
+    plan.windows.iter().flat_map(|window| window.parts.iter()).find_map(|part| if let GnomePartRealisation::UtilityPane { remembered_as, .. } = &part.realised_as { Some(&**remembered_as) } else { None })
 }
 
 /// From where, and to where.
@@ -82,6 +121,7 @@ struct GnomeStorageThread {
 enum GnomeStorageTask {
     Keep(SettingsWrite),
     ReadAgain,
+    RememberPane { key: &'static str, is_shown: bool },
 }
 
 /// What somebody has set and is not known to be stored, by the latest write of each setting.
@@ -116,7 +156,12 @@ impl GnomeOwedSettings {
 impl GnomeSettingStorage {
     /// `schema` is the digest of the schema that was made with `plan` (`GNOME_GSETTINGS_SCHEMA_DIGEST` of the crate that has the plan).
     pub fn new(plan: &'static GnomePlan, schema: PlanDigest) -> Self {
-        Self { place: GnomeSettingsPlace::default(), schema, plan, thread: None }
+        Self { place: GnomeSettingsPlace::default(), schema, plan, thread: None, memory: GnomeWindowMemory::default() }
+    }
+
+    /// For [`realise_gnome`](crate::realise_gnome). It knows what is stored once the store has been made with this storage.
+    pub fn window_memory(&self) -> GnomeWindowMemory {
+        self.memory.clone()
     }
 }
 
@@ -132,9 +177,10 @@ impl SettingStorage for GnomeSettingStorage {
             let (context, inbox, owed, place, schema) = (context.clone(), inbox.clone(), Arc::clone(&owed), self.place.for_another_thread(), self.schema.clone());
             // A clause after "could not be saved: ".
             let not_written = GnomeWording::of(declared).message(&self.plan.refusals.setting_not_written);
+            let pane = pane_key(self.plan);
             move || {
                 let _is_alive = is_alive;
-                let begun = context.with_thread_default(|| match GnomeStoredSettings::open(&place, &schema, declared) {
+                let begun = context.with_thread_default(|| match GnomeStoredSettings::open(&place, &schema, declared, pane) {
                     Ok(settings) => settings.serve(&context, &to_do, &says_what_is_there, &GnomeStorageAnswers { inbox, owed, not_written }),
                     Err(because) => {
                         let _ = says_what_is_there.send(Err(because));
@@ -147,7 +193,9 @@ impl SettingStorage for GnomeSettingStorage {
         // A program that starts waits for this, and reading is quick: dconf maps a file, and the other place is one.
         let because = match begun {
             Ok(_) => match first.recv() {
-                Ok(Ok(held)) => {
+                Ok(Ok((held, pane_is_shown))) => {
+                    let stored_by = pane_key(self.plan).map(|key| (key, tasks.clone(), context.clone()));
+                    *self.memory.0.borrow_mut() = GnomeRemembered { pane_is_shown, stored_by };
                     self.thread = Some(GnomeStorageThread { tasks, context, ended, owed, inbox });
                     return held;
                 }
@@ -182,8 +230,9 @@ impl SettingStorage for GnomeSettingStorage {
 
     fn finish(self: Box<Self>) -> Vec<SettingNotSaved> {
         let Some(GnomeStorageThread { tasks, context, ended, owed, inbox: _ }) = self.thread else { return Vec::new() };
-        // With the last of what is to be done, the thread ends.
+        // With the last who could ask for something, the thread ends.
         drop(tasks);
+        self.memory.0.borrow_mut().stored_by = None;
         context.wakeup();
         match ended.recv_timeout(PATIENCE_AT_THE_END) {
             Ok(()) | Err(RecvTimeoutError::Disconnected | RecvTimeoutError::Timeout) => {}
@@ -200,6 +249,9 @@ struct GnomeStorageAnswers {
     not_written: String,
 }
 
+/// The settings, and whether the last window had its pane.
+type GnomeFirstReading = (Vec<(SettingId, ObservedSetting)>, Option<bool>);
+
 /// The settings on their thread, which is the only one that has them.
 #[derive(Debug)]
 struct GnomeStoredSettings {
@@ -207,13 +259,15 @@ struct GnomeStoredSettings {
     declared: Vec<&'static SettingDeclaration>,
     /// What the store was told last.
     told: BTreeMap<SettingId, ObservedSetting>,
+    /// Whether the last window had its pane, if anybody has ever said.
+    pane_is_shown: Option<bool>,
     /// GLib has said something since that was read. What it said is not used: everything is read again (0045 section 3, item 3).
     has_news: Rc<Cell<bool>>,
 }
 
 impl GnomeStoredSettings {
     /// `Err`: why there is nothing to store in, as the end of a sentence.
-    fn open(place: &GnomeSettingsPlace, digest: &PlanDigest, definition: &'static AppDefinition) -> Result<Self, String> {
+    fn open(place: &GnomeSettingsPlace, digest: &PlanDigest, definition: &'static AppDefinition, pane: Option<&'static str>) -> Result<Self, String> {
         let id = definition.identity.id;
         let file = format!("{id}.gschema.xml");
         let source = match &place.schemas {
@@ -228,7 +282,7 @@ impl GnomeStoredSettings {
         let declared: Vec<_> = definition.settings.offered_on(Platform::Gnome).collect();
         let found = schema.has_key(PlanDigest::GSETTINGS_KEY).then(|| schema.key(PlanDigest::GSETTINGS_KEY).default_value().get::<String>()).flatten();
         // By the digest no key can be missing; and GLib ends the process for one that is.
-        if found.as_deref() != Some(&*digest.0) || declared.iter().any(|setting| !schema.has_key(setting.id.0)) {
+        if found.as_deref() != Some(&*digest.0) || declared.iter().map(|setting| setting.id.0).chain(pane).any(|key| !schema.has_key(key)) {
             return Err(format!(
                 "the file `{file}` that is installed belongs to another version of this app (it says {}, and this version needs {}); install the app again",
                 found.as_deref().unwrap_or("nothing"),
@@ -244,14 +298,15 @@ impl GnomeStoredSettings {
         settings.connect_changed(None, move |_, _| heard.set(true));
         let heard = Rc::clone(&has_news);
         settings.connect_writable_changed(None, move |_, _| heard.set(true));
-        let mut this = Self { settings, declared, told: BTreeMap::new(), has_news };
+        let pane_is_shown = pane.and_then(|key| settings.user_value(key)?.get());
+        let mut this = Self { settings, declared, told: BTreeMap::new(), pane_is_shown, has_news };
         this.told = this.read_all().collect();
         Ok(this)
     }
 
     /// Until there is nobody left to ask for anything.
-    fn serve(mut self, context: &glib::MainContext, to_do: &Receiver<GnomeStorageTask>, first: &SyncSender<Result<Vec<(SettingId, ObservedSetting)>, String>>, answers: &GnomeStorageAnswers) {
-        let _ = first.send(Ok(self.told.clone().into_iter().collect()));
+    fn serve(mut self, context: &glib::MainContext, to_do: &Receiver<GnomeStorageTask>, first: &SyncSender<Result<GnomeFirstReading, String>>, answers: &GnomeStorageAnswers) {
+        let _ = first.send(Ok((self.told.clone().into_iter().collect(), self.pane_is_shown)));
         loop {
             match to_do.try_recv() {
                 Ok(GnomeStorageTask::Keep(write)) => {
@@ -262,7 +317,15 @@ impl GnomeStoredSettings {
                     self.told = self.read_all().collect();
                     answers.inbox.post(Message::SettingsObserved { observed: self.told.clone().into_iter().collect() });
                 }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => return,
+                Ok(GnomeStorageTask::RememberPane { key, is_shown }) => {
+                    // As with the size of any window: nobody is told if it is lost, and GLib writes down why.
+                    let _ = self.settings.set_boolean(key, is_shown);
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    // Of a setting each write has waited for this already.
+                    gio::Settings::sync();
+                    return;
+                }
                 // Until GLib has something, or `wakeup`, which is not lost if it comes before this.
                 Err(std::sync::mpsc::TryRecvError::Empty) => {
                     context.iteration(true);
@@ -473,6 +536,7 @@ mod tests {
                     <key name="opens-as" type="s"><choices><choice value="show"/><choice value="extract"/></choices><default>'show'</default></key>
                     <key name="folder" type="s"><default>''</default></key>
                     <key name="note" type="s"><default>'none'</default></key>
+                    <key name="side-pane-shown" type="b"><default>false</default></key>
                     <key name="plan-digest" type="s"><default>'{DIGEST}'</default></key>
                 </schema></schemalist>"#,
                 id.replace('.', "/")
@@ -581,6 +645,36 @@ mod tests {
         }
         assert!(!scratch.stored().contains('='), "nothing is left behind: {}", scratch.stored());
         assert_eq!(again.refused(), []);
+    }
+
+    /// 0025 item 4.4.
+    #[test]
+    fn a_window_is_remembered_as_the_last_was_left() {
+        let scratch = Scratch::new();
+        let start = |place| {
+            let storage = GnomeSettingStorage { place, ..GnomeSettingStorage::new(&PLAN, PlanDigest(DIGEST.into())) };
+            let memory = storage.window_memory();
+            let mut storage: Box<dyn SettingStorage> = Box::new(storage);
+            storage.start(&SYNTHETIC_APP, StoreInbox::new(Arc::new(CountingWaker::default())));
+            (storage, memory)
+        };
+        let (storage, memory) = start(scratch.place());
+        assert_eq!(memory.pane_is_shown(), None);
+        for is_shown in [true, false, true] {
+            memory.remember_pane(is_shown);
+        }
+        let since = Instant::now();
+        assert_eq!(storage.finish(), []);
+        assert!(since.elapsed() < PATIENCE_AT_THE_END / 2, "whoever remembers does not keep the thread from ending");
+        assert!(scratch.stored().contains("side-pane-shown=true"), "{}", scratch.stored());
+        let (storage, memory) = start(scratch.place());
+        assert_eq!(memory.pane_is_shown(), Some(true));
+        storage.finish();
+
+        // Nothing to store it in: it lasts as long as the process.
+        let (_storage, memory) = start(GnomeSettingsPlace { schemas: Some(scratch.0.join("kept")), ..scratch.place() });
+        memory.remember_pane(true);
+        assert_eq!(memory.pane_is_shown(), Some(true));
     }
 
     #[test]

@@ -47,7 +47,10 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                     labels.extend([placeholder, &nothing_found.title]);
                     messages.push(&nothing_found.description);
                 }
-                GnomePartRealisation::UtilityPane { several_selected, .. } => labels.push(several_selected),
+                GnomePartRealisation::UtilityPane { several_selected, rows, .. } => {
+                    labels.push(several_selected);
+                    labels.extend(rows.iter().map(|row| &row.title));
+                }
                 GnomePartRealisation::StatusPage(page) => {
                     labels.push(&page.title);
                     messages.extend(&page.description);
@@ -55,8 +58,8 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                 GnomePartRealisation::Unreadable(page) => labels.extend([&page.title, &page.incomplete]),
                 GnomePartRealisation::InDoubt(banner) => messages.extend([&banner.described_in_more_than_one_way, &banner.opened_though_damaged]),
                 GnomePartRealisation::Banner(banner) => messages.push(&banner.message),
-                GnomePartRealisation::PropertyRows
-                | GnomePartRealisation::HandWritten
+                GnomePartRealisation::PropertyRows { rows } => labels.extend(rows.iter().map(|row| &row.title)),
+                GnomePartRealisation::HandWritten
                 | GnomePartRealisation::NotRealisedHere => {}
             }
         }

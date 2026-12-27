@@ -14,29 +14,29 @@ use diogenes_plan::gnome::{
     GnomeAlertResponse, GnomeAutomationPlan, GnomeBannerPlan, GnomeCatalogAction,
     GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan,
     GnomeColumnWidth, GnomeCommand, GnomeDbusMethod, GnomeEmptyListPlan,
-    GnomeEmptyStartPlan, GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFileDialogPlan,
-    GnomeFileFilter, GnomeGatheringPlan, GnomeGatheringStep, GnomeGoAheadPlan,
-    GnomeGoAheadWords, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace,
-    GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeInhibitFlag,
-    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan,
-    GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionLeft,
-    GnomeJobQuestionsPlan, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan,
-    GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown,
-    GnomeKeepBothPlan, GnomeLeftoverRowPlan, GnomeMenuItem, GnomeMenuPlan,
-    GnomeMenuSection, GnomeNameOrder, GnomeNameOrderPlan, GnomeNameTakenPlan,
-    GnomeNothingFoundPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
-    GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan,
-    GnomeSelectionIdiom, GnomeSettingChoicePlan, GnomeSettingControl,
-    GnomeSettingRowPlan, GnomeSettingsGroupPlan, GnomeSettingsPagePlan,
-    GnomeSettingsPlan, GnomeSettingsTaken, GnomeShortcutsDialogPlan,
-    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
-    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan,
-    GnomeWindowShape, GnomeWindowTitle,
+    GnomeEmptyStartPlan, GnomeEntryFailedPlan, GnomeFactRowPlan, GnomeFileDialogMode,
+    GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan, GnomeGatheringStep,
+    GnomeGoAheadPlan, GnomeGoAheadWords, GnomeHeaderBarPlan, GnomeHeaderControl,
+    GnomeHeaderFace, GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan,
+    GnomeInhibitFlag, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan,
+    GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobPlan,
+    GnomeJobPresentationPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan,
+    GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface,
+    GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
+    GnomeLeftoverRowPlan, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder,
+    GnomeNameOrderPlan, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePartPlan,
+    GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeRefusalsPlan,
+    GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom,
+    GnomeSettingChoicePlan, GnomeSettingControl, GnomeSettingRowPlan,
+    GnomeSettingsGroupPlan, GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken,
+    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
+    GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan,
+    GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
-    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
-    OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
-    SettingsPageId,
+    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, MessageKey,
+    ObservableId, OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId,
+    SettingId, SettingsPageId,
 };
 
 /// What Diogenes is on GNOME.
@@ -196,6 +196,28 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             GnomeActionPlan {
                 name: GnomeActionName {
+                    group: GnomeActionGroup::Win,
+                    id: ActionId("properties"),
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Properties"),
+                    },
+                    ellipsis: false,
+                    access_key: Some('r'),
+                },
+                icon: None,
+                accelerators: Cow::Borrowed(
+                    &[GnomeAccelerator(Cow::Borrowed("<Alt>Return"))],
+                ),
+                effect: GnomeActionEffect::PresentWindow(SceneId("properties")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.action.role-properties"),
+                    cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                },
+            },
+            GnomeActionPlan {
+                name: GnomeActionName {
                     group: GnomeActionGroup::App,
                     id: ActionId("preferences"),
                 },
@@ -334,6 +356,23 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.catalog.every-window-closes"),
                     cites: "https://developer.gnome.org/hig/patterns/containers/windows.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::ToggleUtilityPane,
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("side-pane"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Side Pane"),
+                    },
+                    ellipsis: false,
+                    access_key: Some('d'),
+                },
+                accelerators: Cow::Borrowed(&[GnomeAccelerator(Cow::Borrowed("F9"))]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.catalog.side-pane"),
+                    cites: "https://developer.gnome.org/hig/patterns/containers/utility-panes.html",
                 },
             },
             GnomeCatalogActionPlan {
@@ -547,6 +586,34 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("gnome.menu.by-group"),
                                                 cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                            },
+                                        },
+                                        GnomeMenuItem {
+                                            command: GnomeCommand::Action(GnomeActionName {
+                                                group: GnomeActionGroup::Win,
+                                                id: ActionId("properties"),
+                                            }),
+                                            when_disabled: GnomeWhenDisabled::Insensitive,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.menu.by-group"),
+                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                            GnomeMenuSection {
+                                label: None,
+                                items: Cow::Borrowed(
+                                    &[
+                                        GnomeMenuItem {
+                                            command: GnomeCommand::Catalog(
+                                                GnomeCatalogAction::ToggleUtilityPane,
+                                            ),
+                                            when_disabled: GnomeWhenDisabled::Insensitive,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.catalog.side-pane"),
+                                                cites: "https://developer.gnome.org/hig/patterns/containers/utility-panes.html",
                                             },
                                         },
                                     ],
@@ -915,6 +982,185 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                             },
                         },
                         GnomePartPlan {
+                            part: PartId("details"),
+                            realised_as: GnomePartRealisation::UtilityPane {
+                                rows: Cow::Borrowed(
+                                    &[
+                                        GnomeFactRowPlan {
+                                            fact: FactId("name"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("name"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("kind"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("kind"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("format"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("format"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("contents"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("contents"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("archive-size"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("archive-size"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("files"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("files"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("folders"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("folders"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("size"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("size"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("packed-size"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("packed-size"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("ratio"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("ratio"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("modified"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("modified"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("created"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("created"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("encrypted"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("encrypted"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("comment"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("comment"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                    ],
+                                ),
+                                shown_at_first: false,
+                                remembered_as: Cow::Borrowed("side-pane-shown"),
+                                several_selected: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("{count} Items Selected"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                beside_content_when: GnomePlanCondition::WindowAtLeast {
+                                    sp: 682u32,
+                                },
+                            },
+                            because: Because::Rule {
+                                rule: IdiomRuleId("gnome.part.detail-in-browser"),
+                                cites: "https://developer.gnome.org/hig/patterns/containers/utility-panes.html",
+                            },
+                        },
+                        GnomePartPlan {
                             part: PartId("nothing-open"),
                             realised_as: GnomePartRealisation::StatusPage(GnomeStatusPagePlan {
                                 shown_when: PlanPlaceholderCondition::NoDocument,
@@ -1052,6 +1298,226 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     cites: "no source found; the guidelines name no size. It is that of Files (`initial-size`), as read on 2026-12-25: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/data/org.gnome.nautilus.gschema.xml",
                 },
             },
+            GnomeWindowPlan {
+                scene: SceneId("properties"),
+                shape: GnomeWindowShape::Dialog,
+                default_width: 480u32,
+                default_height: 480u32,
+                header_bar: GnomeHeaderBarPlan {
+                    title: GnomeWindowTitle::Fixed(PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Properties"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    }),
+                    start: Cow::Borrowed(&[]),
+                    end: Cow::Borrowed(&[]),
+                    because: Because::Rule {
+                        rule: IdiomRuleId("gnome.header.dialog-title"),
+                        cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
+                    },
+                },
+                primary_menu: None,
+                parts: Cow::Borrowed(
+                    &[
+                        GnomePartPlan {
+                            part: PartId("properties-facts"),
+                            realised_as: GnomePartRealisation::PropertyRows {
+                                rows: Cow::Borrowed(
+                                    &[
+                                        GnomeFactRowPlan {
+                                            fact: FactId("format"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("format"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("contents"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("contents"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("archive-size"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("archive-size"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("modified"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("modified"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("files"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("files"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("folders"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("folders"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("size"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("unpacked-size"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("packed-size"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("packed-size"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("ratio"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("ratio"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("methods"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("methods"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("encryption"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("encryption"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("same-names"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("same-names"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("shared-data"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("shared-data"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("data-before"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("data-before"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("data-after"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("data-after"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        GnomeFactRowPlan {
+                                            fact: FactId("contradictions"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("contradictions"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                            because: Because::Rule {
+                                rule: IdiomRuleId("gnome.part.detail-in-fact-sheet"),
+                                cites: "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/style-classes.html#property-rows",
+                            },
+                        },
+                    ],
+                ),
+                housing: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.window.fact-sheet"),
+                    cites: "https://developer.gnome.org/hig/patterns/containers/windows.html",
+                },
+            },
         ],
     ),
     empty_start: GnomeEmptyStartPlan {
@@ -1111,6 +1577,10 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 group: GnomeActionGroup::Win,
                                 id: ActionId("find"),
                             }),
+                            GnomeCommand::Action(GnomeActionName {
+                                group: GnomeActionGroup::Win,
+                                id: ActionId("properties"),
+                            }),
                         ],
                     ),
                 },
@@ -1123,7 +1593,10 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                         access_key: None,
                     },
                     items: Cow::Borrowed(
-                        &[GnomeCommand::Catalog(GnomeCatalogAction::GoUp)],
+                        &[
+                            GnomeCommand::Catalog(GnomeCatalogAction::ToggleUtilityPane),
+                            GnomeCommand::Catalog(GnomeCatalogAction::GoUp),
+                        ],
                     ),
                 },
             ],
@@ -2400,5 +2873,5 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
 
 /// The digest in `me.qyriad.Diogenes.gschema.xml`: of the file, not of the plan.
 pub const GNOME_GSETTINGS_SCHEMA_DIGEST: PlanDigest = PlanDigest(
-    Cow::Borrowed("976aa6778af9f0e8"),
+    Cow::Borrowed("7da93a155d5f65e2"),
 );

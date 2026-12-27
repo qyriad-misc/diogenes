@@ -408,7 +408,15 @@
                     GnomePartPlan {
                         part: PART_DETAILS,
                         realised_as: GnomePartRealisation::UtilityPane {
+                            rows: list![
+                                GnomeFactRowPlan { fact: FACT_CURATOR, title: title("curator") },
+                                GnomeFactRowPlan { fact: FACT_TOTAL_SIZE, title: title("total-size") },
+                                GnomeFactRowPlan { fact: FactId("specimen-count"), title: title("specimens") },
+                                GnomeFactRowPlan { fact: FactId("identified"), title: title("identified") },
+                                GnomeFactRowPlan { fact: FactId("locked"), title: title("locked") },
+                            ],
                             shown_at_first: false,
+                            remembered_as: text!("side-pane-shown"),
                             several_selected: words("{count} Items Selected"),
                             beside_content_when: GnomePlanCondition::WindowAtLeast { sp: 700 },
                         },
@@ -485,7 +493,13 @@
                 primary_menu: None,
                 parts: list![GnomePartPlan {
                     part: PART_PROPERTIES,
-                    realised_as: GnomePartRealisation::PropertyRows,
+                    realised_as: GnomePartRealisation::PropertyRows { rows: list![
+                        GnomeFactRowPlan { fact: FACT_CURATOR, title: title("curator") },
+                        GnomeFactRowPlan { fact: FACT_TOTAL_SIZE, title: title("total-size") },
+                        GnomeFactRowPlan { fact: FactId("specimen-count"), title: title("specimens") },
+                        GnomeFactRowPlan { fact: FactId("identified"), title: title("identified") },
+                        GnomeFactRowPlan { fact: FactId("locked"), title: title("locked") },
+                    ] },
                     because: rule("gnome.part.detail-in-fact-sheet", DIALOGS),
                 }],
                 housing: None,

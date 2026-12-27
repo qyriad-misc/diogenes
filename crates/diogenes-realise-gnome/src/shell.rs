@@ -14,9 +14,11 @@ use diogenes_ui_model::{AppDefinition, SceneDeclaration, SceneId};
 use gtk::{gio, glib};
 
 use crate::actions::{GnomeExportedActions, carry_out, export_catalog_actions, set_accelerators};
+use crate::facts::GnomeFactDialogs;
 use crate::job::GnomeJobPresence;
 use crate::prompt::GnomePrompts;
 use crate::refusal::GnomeToldRefusals;
+use crate::setting_storage::GnomeWindowMemory;
 use crate::settings::GnomeSettingsSurface;
 use crate::window::GnomeSceneWindow;
 use crate::wording::{GnomeWording, warn_not_written};
@@ -40,6 +42,8 @@ pub(crate) struct GnomeShell {
     prompts: GnomePrompts,
     refusals: GnomeToldRefusals,
     pub(crate) settings: GnomeSettingsSurface,
+    pub(crate) facts: GnomeFactDialogs,
+    pub(crate) memory: GnomeWindowMemory,
     jobs: GnomeJobPresence,
     /// An app without a window ends. This keeps it until the next turn, in which a document
     /// that was asked for gets its window. What keeps it for a job is in `jobs`, and for what is
@@ -50,7 +54,7 @@ pub(crate) struct GnomeShell {
 }
 
 impl GnomeShell {
-    pub(crate) fn new(plan: &'static GnomePlan, definition: &'static AppDefinition, store: StoreHandle) -> Rc<Self> {
+    pub(crate) fn new(plan: &'static GnomePlan, definition: &'static AppDefinition, store: StoreHandle, memory: GnomeWindowMemory) -> Rc<Self> {
         let app = adw::Application::builder().application_id(definition.identity.id).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
         let shell = Rc::new_cyclic(|this| Self {
             this: this.clone(),
@@ -65,6 +69,8 @@ impl GnomeShell {
             prompts: GnomePrompts::default(),
             refusals: GnomeToldRefusals::default(),
             settings: GnomeSettingsSurface::default(),
+            facts: GnomeFactDialogs::default(),
+            memory,
             opening: RefCell::default(),
             diagnostics_logged: Cell::new(0),
         });
@@ -209,7 +215,7 @@ impl GnomeShell {
         self.windows().into_iter().find(|window| window.document() == Some(document))
     }
 
-    fn planned_window(&self, scene: SceneId) -> Option<&'static GnomeWindowPlan> {
+    pub(crate) fn planned_window(&self, scene: SceneId) -> Option<&'static GnomeWindowPlan> {
         let planned = self.plan.windows.iter().find(|window| window.scene == scene);
         if planned.is_none() {
             glib::g_critical!("diogenes", "the plan has no window for the scene `{}`. This is a mistake in the resolver.", scene.0);
@@ -250,6 +256,7 @@ impl GnomeShell {
         self.prompts.leave(self, window, view);
         self.refusals.leave(window);
         self.settings.leave(window);
+        self.facts.leave(window);
         let gone = {
             let mut windows = self.windows.borrow_mut();
             let at = windows.iter().position(|known| known.widget == *window);
@@ -376,10 +383,12 @@ impl ChangeSink for GnomeChangeSink {
         let untold: BTreeSet<_> = shell.jobs.untold();
         for window in shell.windows() {
             window.show(view, shell.definition.identity.display_name, &untold);
+            window.show_facts(view, turn);
         }
         for window in took_documents {
             window.widget.present();
         }
+        shell.facts.apply(view, turn);
         shell.settings.apply(view, &turn.settings_changed);
         shell.prompts.show(shell, view);
         shell.refusals.tell(shell, turn);

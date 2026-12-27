@@ -63,15 +63,13 @@ pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration
 }];
 
 // The next is no difference between platforms. All four plans have a node for each of
-// these. The realisers of GNOME and KDE lack what they need for it, and there a command would be on the screen that does
-// nothing, so it is held back. The other two have no realiser, and nobody can press what is only planned. Whoever
+// these. The realiser of KDE lacks what it needs for it, and there a command would be on the screen that does
+// nothing, so it is held back. Two others have no realiser, and nobody can press what is only planned. Whoever
 // writes one for a platform adds that platform here, and the last one takes the constant away. That the rules
 // of every platform can place all of it already is held by a test (`xtask/tests/nothing_held_back.rs`).
 
-/// The facts beside the list, the window of properties, and what opens that. M3.G and M3.H.
-pub(crate) const WHERE_FACTS_ARE_SHOWN: PlatformSet = NO_REALISER_YET;
-
-const NO_REALISER_YET: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows]);
+/// The facts beside the list, the window of properties, and what opens that. On KDE M3.H.
+pub(crate) const WHERE_FACTS_ARE_SHOWN: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows, Platform::Gnome]);
 
 /// What is known of an archive: its Properties.
 ///

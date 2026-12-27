@@ -18,6 +18,7 @@ use gtk::{gio, glib};
 use crate::actions::{GnomeExportedActions, export_catalog_actions, planned_action};
 use crate::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, GnomeSteadyList};
 use crate::context_menu::GnomeContextMenu;
+use crate::facts::{GnomeFactsPane, pane_conditions};
 use crate::header::GnomeHeaderBar;
 use crate::location::GnomePathBar;
 use crate::search::GnomeSearch;
@@ -56,6 +57,8 @@ pub(crate) struct GnomeSceneWindow {
     /// What is told for as long as something is so, and by what it is known.
     notices: Vec<(Observable<bool>, adw::Banner)>,
     document: Rc<Cell<Option<DocumentId>>>,
+    /// What is known of the document or of what is selected in it, beside or over what is shown, if the plan has it.
+    pane: Option<GnomeFactsPane>,
     /// The document's list. There is one as long as there is a document.
     collection: RefCell<Option<GnomeShownCollection>>,
 }
@@ -87,7 +90,7 @@ impl GnomeSceneWindow {
             .content(&content)
             .build();
         let conditions = plan.header_bar.start.iter().chain(&*plan.header_bar.end).map(|item| item.shown_when);
-        let width = GnomeWindowWidth::of(&widget, conditions);
+        let width = GnomeWindowWidth::of(&widget, conditions.chain(pane_conditions(plan)));
         let header = GnomeHeaderBar::new(shell.plan, plan, shell.wording, &shell.store, &width);
         content.add_top_bar(&header.widget);
 
@@ -100,7 +103,12 @@ impl GnomeSceneWindow {
             }
         });
 
-        let go_up = catalog.into_iter().find(|(action, _)| *action == GnomeCatalogAction::GoUp).map(|(_, action)| action);
+        let of_the_catalog = |wanted| catalog.iter().find(|(action, _)| *action == wanted).map(|(_, action)| action.clone());
+        let pane = GnomeFactsPane::new(plan, shell.wording, &shell.store, &shell.memory, planned_list(plan).map(|list| list.collection), of_the_catalog(GnomeCatalogAction::ToggleUtilityPane), &width);
+        if let Some(pane) = &pane {
+            content.set_content(Some(&pane.split));
+        }
+        let go_up = of_the_catalog(GnomeCatalogAction::GoUp);
         if let Some(go_up) = &go_up {
             go_up.set_enabled(false);
         }
@@ -144,9 +152,10 @@ impl GnomeSceneWindow {
             | GnomePartRealisation::Unreadable(_)
             | GnomePartRealisation::InDoubt(_)
             | GnomePartRealisation::Banner(_)
+            | GnomePartRealisation::UtilityPane { .. }
             | GnomePartRealisation::NotRealisedHere => None,
-            GnomePartRealisation::UtilityPane { .. }
-            | GnomePartRealisation::PropertyRows
+            // A dialog has these, which is no window of this kind (`facts`).
+            GnomePartRealisation::PropertyRows { .. }
             | GnomePartRealisation::HandWritten => {
                 warn_not_written(format_args!("the part `{}` of the scene `{}`", part.part.0, plan.scene.0));
                 None
@@ -210,6 +219,7 @@ impl GnomeSceneWindow {
             in_doubt,
             notices,
             document,
+            pane,
             collection: RefCell::default(),
         }
     }
@@ -234,6 +244,9 @@ impl GnomeSceneWindow {
             Some(GnomeShownCollection { _context_menu: context_menu, widget, steady, adapter })
         });
         let before = self.collection.replace(collection);
+        if let Some(pane) = &self.pane {
+            pane.take_document(document);
+        }
         // With the cell released, for the widgets that go with it. If the window shows the old
         // list, it does so until `show`.
         drop(before);
@@ -308,8 +321,11 @@ impl GnomeSceneWindow {
         };
         let list = list.cloned();
         drop(collection);
-        if self.content.content() != content {
-            self.content.set_content(content.as_ref());
+        if self.shown_content() != content {
+            match &self.pane {
+                Some(pane) => pane.split.set_content(content.as_ref()),
+                None => self.content.set_content(content.as_ref()),
+            }
             self.focus_content(content.as_ref(), list.as_ref());
         } else if lost_the_keyboard {
             self.focus_content(content.as_ref(), list.as_ref());
@@ -358,9 +374,27 @@ impl GnomeSceneWindow {
         banners.chain(self.notices.iter().map(|(_, banner)| banner)).map(adw::Banner::is_revealed).collect()
     }
 
+    /// The list, or the page that stands in for it.
+    fn shown_content(&self) -> Option<gtk::Widget> {
+        self.pane.as_ref().map_or_else(|| self.content.content(), |pane| pane.split.content())
+    }
+
+    pub(crate) fn show_facts(&self, view: StoreView<'_>, turn: &StoreTurn) {
+        if let Some(pane) = &self.pane {
+            pane.show(view, turn);
+        }
+    }
+
+    /// `GnomeCatalogAction::ToggleUtilityPane`.
+    pub(crate) fn toggle_pane(&self) {
+        if let Some(pane) = &self.pane {
+            pane.toggle();
+        }
+    }
+
     fn focus_what_is_shown(&self) {
         let list = self.collection.borrow().as_ref().map(|collection| collection.adapter.column_view().clone());
-        self.focus_content(self.content.content().as_ref(), list.as_ref());
+        self.focus_content(self.shown_content().as_ref(), list.as_ref());
     }
 
     /// What has just come to be shown has the focus, and in it the list or the page's button.
@@ -597,7 +631,12 @@ impl GnomeShell {
                     window.go_up(self);
                 }
             }
-            GnomeCatalogAction::CopyEntries | GnomeCatalogAction::ToggleUtilityPane => {
+            GnomeCatalogAction::ToggleUtilityPane => {
+                if let Some(window) = window.and_then(|window| self.scene_window(window)) {
+                    window.toggle_pane();
+                }
+            }
+            GnomeCatalogAction::CopyEntries => {
                 warn_not_written(format_args!("the command {action:?}"));
             }
         }
