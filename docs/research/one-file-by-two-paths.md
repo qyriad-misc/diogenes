@@ -1,0 +1,25 @@
+# When a file that is open is opened again by another path
+
+As of 2026-12-27, for motion 64. Read in source and in pages; **nothing was run**.
+
+| | How it knows that a file is open | A link to it | Other capitals, where the disk does not mind |
+|---|---|---|---|
+| **Kate 26.12.0** | by a URL made comparable first: symbolic links are resolved with `QFileInfo::canonicalFilePath`, **except on a network mount that is marked slow** (`KNetworkMounts … StrongSideEffectsOptimizations`), and drive letters are made alike ([ktexteditor_utils.cpp](https://github.com/KDE/kate/blob/v26.12.0/apps/lib/ktexteditor_utils.cpp#L363), `normalizeUrl`; [katedocmanager.cpp](https://github.com/KDE/kate/blob/v26.12.0/apps/lib/katedocmanager.cpp#L125), `findDocument`) | the same document; a hard link is another | not looked up |
+| **Dolphin 26.12.0** | a tab whose URL is equal ([dolphintabwidget.cpp](https://github.com/KDE/dolphin/blob/v26.12.0/src/dolphintabwidget.cpp#L675), `viewOpenAtDirectory`) | another tab | another |
+| **Ark 26.12.0** | not at all: each start is a process of its own (`KDBusService::Multiple`, [main.cpp](https://github.com/KDE/ark/blob/v26.12.0/app/main.cpp#L163)) with one archive | – | – |
+| **Files 50.5** | `g_file_equal` on what each tab shows ([nautilus-window.c](https://github.com/GNOME/nautilus/blob/50.5/src/nautilus-window.c#L443)) | another | another |
+| **Text Editor**, `main` or 50.0 | `g_file_equal` ([editor-session.c](https://gitlab.gnome.org/GNOME/gnome-text-editor/-/blob/main/src/editor-session.c), `editor_session_find_page_by_file`) | another | another |
+| **macOS, AppKit** | `NSDocumentController.document(for:)` "queries each open document to find one whose URL matches, and returns the first one whose URL does match" ([Apple](https://developer.apple.com/documentation/appkit/nsdocumentcontroller/document(for:)-i5zi)). What "matches" means is not said | **not verified** | **not verified** |
+| **Windows** | nothing of the system's. Microsoft's sample of a single instance registers "a key that includes that filename" ([app instancing](https://learn.microsoft.com/windows/apps/windows-app-sdk/applifecycle/applifecycle-instancing)) | by that sample, another | another, if the key is the name as given |
+
+**GLib says so itself** of `g_file_equal`: "two GFiles which point to different hard or soft links will not be considered equal … This call does no blocking I/O", and names the attribute `id::file` for whoever wants to know ([gfile.c, 2.88.0](https://github.com/GNOME/glib/blob/2.88.0/gio/gfile.c#L779)).
+
+**What an identity is:**
+
+- **Windows:** `FILE_ID_INFO`, 128 bits and the volume's serial number: "To determine whether two open handles represent the same file, combine the identifier and the volume serial number for each file and compare them" ([Microsoft](https://learn.microsoft.com/windows/win32/api/winbase/ns-winbase-file_id_info)). FAT, exFAT, CDFS and UDFS make no 128-bit one ([MS-FSCC](https://learn.microsoft.com/openspecs/windows_protocols/ms-fscc/d4bc551b-7aaf-4b4f-ba0e-3a75e7c528f0)); the older 64-bit index "can change over time" on FAT ([Microsoft](https://learn.microsoft.com/windows/win32/api/fileapi/ns-fileapi-by_handle_file_information)).
+- **macOS:** `fileResourceIdentifierKey`: "Two resources are equal if they have the same file-system path or if their paths link to the same inode on the same file system. The value of this identifier isn't persistent across system restarts" ([Apple](https://developer.apple.com/documentation/foundation/urlresourcekey/fileresourceidentifierkey)). Shortcuts gives a path with `/.nofollow/` before it for a file that Finder gives without (`macos-spikes.md`).
+- **Linux:** device and inode. A bind mount shows the same pair by two paths, and `realpath` does not make them one (from the meaning of the two, not run).
+
+**What our own code does to a path:** `std::path::absolute` "makes the path absolute without accessing the filesystem"; on POSIX it keeps `..` and does not resolve links ([Rust](https://doc.rust-lang.org/std/path/fn.absolute.html)). So `/a/x/../b.zip` and `/a/b.zip` are two.
+
+**To falsify:** `ln -s a.zip b.zip`, open both with Kate (as text), Files' "Open With" and ours; on a Mac open `A.zip` and `/tmp/a.zip` in Preview or TextEdit with files of theirs.
