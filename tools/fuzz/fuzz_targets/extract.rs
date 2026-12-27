@@ -9,14 +9,21 @@ use std::sync::OnceLock;
 use diogenes_archive_model::{BackendCandidate, BackendChoice, BackendId, BackendRule, BackendRuleId, BackendRuleOrigin, BackendRuleScope, EntrySelection};
 use diogenes_job_engine::{JobLink, run_job};
 use diogenes_job_model::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWireOsString, JobWirePath};
-use diogenes_job_proto::{JobEvent, JobKind, JobOnSupervisorLoss, JobOutcome, JobSpec, JobStagingPlan};
+use diogenes_job_proto::{JobEvent, JobKind, JobMakes, JobOnSupervisorLoss, JobOutcome, JobSpec, JobStagingPlan};
 use libfuzzer_sys::fuzz_target;
 
-#[derive(Debug)]
-struct Nobody;
+/// Nobody to ask. Remembers what the job said that it would make.
+#[derive(Debug, Default)]
+struct Nobody {
+    makes: Option<JobMakes>,
+}
 
 impl JobLink for Nobody {
-    fn emit(&mut self, _event: JobEvent) {}
+    fn emit(&mut self, event: JobEvent) {
+        if let JobEvent::Planned { makes, .. } = event {
+            self.makes = makes;
+        }
+    }
     fn poll(&mut self) -> Option<JobCommand> {
         None
     }
@@ -90,9 +97,11 @@ fuzz_target!(|bytes: &[u8]| {
         on_supervisor_loss: JobOnSupervisorLoss::AbortAndClean,
         tuning: Default::default(),
     };
-    let outcome = run_job(spec, &mut Nobody);
-    if let JobOutcome::Completed { committed, diagnostics } = &outcome {
-        assert!(committed.entries_left_out == 0 || !diagnostics.is_empty() || policies[bytes.len() % policies.len()] == JobConflictPolicy::Skip, "{outcome:?}");
+    let mut nobody = Nobody::default();
+    let outcome = run_job(spec, &mut nobody);
+    // What was asked for was counted before anything was made, and what was left out is read off the account.
+    if let (JobOutcome::Completed { committed, diagnostics: _, account: _ }, Some(makes)) = (&outcome, nobody.makes) {
+        assert_eq!(committed.entries + committed.entries_left_out, makes.entries, "nothing is left out without a word: {outcome:?}");
     }
     assert!(!staging.exists(), "{outcome:?}");
     let mut after = BTreeMap::new();
