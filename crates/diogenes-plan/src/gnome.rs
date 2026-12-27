@@ -52,6 +52,8 @@ pub struct GnomePlan {
     pub refusals: GnomeRefusalsPlan,
     /// What each setting offered here is until the person sets it (0048 section 3; C17).
     pub setting_defaults: Cow<'static, [SettingDefaultPlan]>,
+    /// By what the two orders of names compare that a person can choose between.
+    pub name_order: GnomeNameOrderPlan,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: GnomeAutomationPlan,
 }
@@ -1463,6 +1465,31 @@ pub struct GnomeRefusalsPlan {
     pub close: PlanLabel,
     /// Why so, and why there.
     pub because: Because,
+}
+
+/// By what names are compared wherever a list is sorted by one (0048 section 5).
+///
+/// It is about *both* orders that a person can choose between, numbers by their value and digit by digit, and never about
+/// one alone: the choice promises something about digits, and would else move names that have none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeNameOrderPlan {
+    /// Whose order it is.
+    pub order: GnomeNameOrder,
+    /// Why that.
+    pub because: Because,
+}
+
+/// Whose way with letters, marks and punctuation the orders of names have.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeNameOrder {
+    /// GLib's, by the person's locale, which is that of Files: `g_utf8_collate_key_for_filename` where numbers go by their
+    /// value, and its twin that takes digits one by one, made as 0048 section 5 says. A key for each part of a path. In
+    /// the locale `C` or `POSIX`: as [`Portable`](Self::Portable), and the log says so once.
+    AsInFiles,
+    /// The store's own pair, which is the same on every platform and in every locale: `NameCollations::portable`.
+    Portable,
 }
 
 /// The designed D-Bus interface (0010 D3).

@@ -5,11 +5,11 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy,
     GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
-    GnomeJobSurface, GnomeJobsWindowPlan, GnomeNameTakenPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
+    GnomeJobSurface, GnomeJobsWindowPlan, GnomeNameOrder, GnomeNameTakenPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
-use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
+use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
 /// What every row has: a name, what it says, and what shows that GNOME does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -193,8 +193,12 @@ pub struct GnomeIdiomRules {
     pub quit_with_jobs: Option<GnomeNodeRule<GnomeQuitQuestionPlan>>,
     /// How it is said that something was not done.
     pub refusals: GnomeNodeRule<GnomeRefusalsPlan>,
+    /// What a setting is until somebody sets it that stands for a habit people here may have.
+    pub setting_roles: GnomeRuleTable<GnomeSettingRoleRule>,
     /// What a setting is until somebody sets it, where nothing says otherwise.
     pub setting_default_as_declared: GnomeRule,
+    /// By what names are compared.
+    pub name_order: GnomeNameOrderRule,
     /// What scripts call things.
     pub automation: GnomeRule,
 }
@@ -432,6 +436,27 @@ pub struct GnomeHousingRule {
     pub rule: GnomeRule,
 }
 
+/// What people on GNOME are used to, of something that they can set in more than one app (0048 section 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeSettingRoleRule {
+    /// The habit.
+    pub role: StandardSettingRole,
+    /// What it is before anybody sets it. `None`: nothing was found that people here are used to, and the rule says where
+    /// it was looked for. What the app declares holds then.
+    pub default: Option<ParamConstant>,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
+/// Whose order of names there is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeNameOrderRule {
+    /// Whose.
+    pub order: GnomeNameOrder,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
 /// The gesture that opens an item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GnomeActivationRule {
@@ -654,7 +679,7 @@ impl GnomeIdiomRules {
             browser_window, fact_sheet_window, housing, dialog_header, empty_start,
             collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, setting_default_as_declared, automation,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, setting_roles, setting_default_as_declared, name_order, automation,
         } = self;
 
         let mut every = vec![
@@ -668,7 +693,7 @@ impl GnomeIdiomRules {
             *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
             jobs.words.rule, jobs.row.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, *setting_default_as_declared,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, *setting_default_as_declared, name_order.rule,
         ];
         every.extend(quit_with_jobs.iter().map(|asks| asks.rule));
         every.extend(roles.iter().map(|row| row.rule));
@@ -681,6 +706,7 @@ impl GnomeIdiomRules {
         every.extend(columns.iter().map(|row| row.rule));
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));
+        every.extend(setting_roles.iter().map(|row| row.rule));
 
         // Several rows of one table may be one rule: every icon is.
         let mut distinct: Vec<GnomeRule> = Vec::new();

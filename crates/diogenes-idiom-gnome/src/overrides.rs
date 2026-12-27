@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::{IdiomRuleId, PlanLabel};
 use diogenes_plan::gnome::{GnomeAccelerator, GnomeMenuPlan, GnomePartRealisation, GnomePlanCondition, GnomeSelectionIdiom, GnomeWindowPlan};
-use diogenes_ui_model::{ActionId, DeclaredRef};
+use diogenes_ui_model::{ActionId, DeclaredRef, ParamConstant};
 
 /// "Not that rule, here; this instead, because."
 ///
@@ -61,6 +61,8 @@ pub enum GnomeOverrideChange {
     /// Let a collection part be selected from like this: the way to selection
     /// mode (0002 "Consequences").
     Selection(GnomeSelectionIdiom),
+    /// Let a setting be this until somebody sets it (0048 section 2).
+    SettingDefault(ParamConstant),
     /// Replace what the rules made of the subject with a hand-written fragment.
     /// It will be marked `Because::Authored` (0001 D5.3).
     Authored(GnomeAuthoredFragment),

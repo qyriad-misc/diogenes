@@ -18,8 +18,8 @@
 //! | what every plan has to satisfy | [`gnome_conformance`] |
 //!
 //! What was read to write the rows, and what this makes of the archive manager, is
-//! in `docs/research/gnome-idiom-rules.md`. The emitters are not written yet, and
-//! each says which roadmap package it waits for.
+//! in `docs/research/gnome-idiom-rules.md`. Of the emitters that of the settings schema is
+//! written, and each other says which roadmap package it waits for.
 
 // A pure crate (0001 D1.4): nothing here may observe the machine it runs on.
 // The deny-list these lints read is the `clippy.toml` at the repository root;
@@ -42,7 +42,10 @@ mod supersede;
 mod undeclared;
 mod wording;
 
-pub use artifacts::{emit_gnome_desktop_entry, emit_gnome_dbus_service, emit_gnome_metainfo, emit_gnome_gsettings_schema, emit_gnome_introspection_xml};
+pub use artifacts::{
+    GNOME_PLAN_DIGEST_KEY, emit_gnome_dbus_service, emit_gnome_desktop_entry, emit_gnome_gsettings_schema, emit_gnome_introspection_xml, emit_gnome_metainfo,
+    gnome_gsettings_schema_file,
+};
 pub use conformance::{GnomeConformanceFailure, gnome_conformance};
 pub use overrides::{GnomeAuthoredFragment, GnomeOverride, GnomeOverrideChange, GnomeSurface};
 pub use rules::GnomeIdiomRules;

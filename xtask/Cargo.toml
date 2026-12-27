@@ -57,3 +57,7 @@ object = { version = "0.41.1", default-features = false, features = ["read_core"
 
 # For `verify`, which looks whether a screenshot has anything in it.
 png = "0.18.1"
+
+[dev-dependencies]
+# For `tests/gnome_settings_schema.rs`, which takes in the toy definition.
+diogenes-ui-hints = { workspace = true }

@@ -766,3 +766,76 @@ fn a_setting_without_exactly_one_default_that_fits_does_not_conform() {
     assert_eq!(failures(&|defaults| defaults[0].value = ParamConstant::Flag(true)), ["C17"]);
     assert_eq!(failures(&|defaults| defaults[2].value = ParamConstant::Choice(ChoiceId("nobody-declared-it"))), ["C17"]);
 }
+
+/// The toy with a setting that people know from the apps of their platform.
+fn with_a_known_setting() -> AppDefinition {
+    const KNOWN: SettingDeclaration = SettingDeclaration {
+        label: PhraseKey("with-notes"),
+        role: Some(diogenes_ui_hints::StandardSettingRole::FoldersBeforeFiles),
+        ..SettingDeclaration::new(SETTING_WITH_NOTES.id())
+    };
+    const PAGE: SettingsPageDeclaration = SettingsPageDeclaration {
+        groups: &[SettingsGroupDeclaration { title: None, settings: &[KNOWN], offered_on: PlatformSet::ALL }],
+        ..SettingsPageDeclaration::new(PAGE_EXPORT)
+    };
+    AppDefinition { settings: SettingsDeclaration { pages: &[PAGE], without_page: &[] }, ..HERBARIUM_APP }
+}
+
+/// 0048 section 2: the declared default is `false`, and nobody on GNOME would expect that.
+#[test]
+fn a_setting_with_a_role_is_what_people_are_used_to() {
+    let definition = with_a_known_setting();
+    let default = |rules: &GnomeIdiomRules, overrides: &[GnomeOverride]| {
+        let resolution = resolve_gnome(&definition, rules, overrides);
+        (resolution.plan.setting_defaults[0].clone(), resolution.diagnostics)
+    };
+    let (standard, diagnostics) = default(&GnomeIdiomRules::STANDARD, &[]);
+    assert_eq!((standard.value, diagnostics), (ParamConstant::Flag(true), vec![]));
+    assert!(matches!(standard.because, Because::Rule { rule: IdiomRuleId("gnome.setting.folders-before-files"), .. }));
+
+    // A platform on which nothing was found has a row all the same, which says where it was looked for.
+    let mut without_a_habit = GnomeIdiomRules::STANDARD;
+    without_a_habit.setting_roles.to_mut()[0].default = None;
+    let (declared, _) = default(&without_a_habit, &[]);
+    assert_eq!((declared.value, declared.because), (ParamConstant::Flag(false), standard.because));
+
+    let mut without_a_row = GnomeIdiomRules::STANDARD;
+    without_a_row.setting_roles.to_mut().clear();
+    let (_, diagnostics) = default(&without_a_row, &[]);
+    assert!(matches!(diagnostics[..], [IdiomDiagnostic::Unanswered { subject: DeclaredRef::Setting(_), .. }]), "{diagnostics:?}");
+}
+
+#[test]
+fn an_app_that_knows_better_says_what_a_setting_starts_as() {
+    let definition = with_a_known_setting();
+    let change = |supersedes, value| GnomeOverride {
+        subject: DeclaredRef::Setting(SETTING_WITH_NOTES.id()),
+        supersedes: IdiomRuleId(supersedes),
+        change: GnomeOverrideChange::SettingDefault(value),
+        reason: "nobody would find anything here",
+        cites: "a test",
+    };
+    let resolve = |change| resolve_gnome(&definition, &GnomeIdiomRules::STANDARD, &[change]);
+
+    let resolution = resolve(change("gnome.setting.folders-before-files", ParamConstant::Flag(false)));
+    assert_eq!(resolution.diagnostics, []);
+    let planned = &resolution.plan.setting_defaults[0];
+    assert_eq!(planned.value, ParamConstant::Flag(false));
+    assert!(matches!(planned.because, Because::Override { reason: "nobody would find anything here", .. }));
+
+    // One that has rotted, and one that says what the rule says.
+    assert!(matches!(resolve(change("gnome.setting.default-as-declared", ParamConstant::Flag(false))).diagnostics[..], [IdiomDiagnostic::OverrideDidNotApply { .. }]));
+    assert!(matches!(resolve(change("gnome.setting.folders-before-files", ParamConstant::Flag(true))).diagnostics[..], [IdiomDiagnostic::RedundantOverride { .. }]));
+    // One that cannot be is applied, and does not conform.
+    let wrong = resolve(change("gnome.setting.folders-before-files", ParamConstant::Number(1))).plan;
+    assert_eq!(gnome_conformance(&wrong, &definition).iter().map(|failure| failure.property).collect::<Vec<_>>(), ["C17"]);
+}
+
+/// 0048 section 6: the owner has not said that names stand as in Files.
+#[test]
+fn names_stand_in_the_apps_own_order_until_the_owner_has_answered() {
+    assert_eq!(plan().name_order.order, GnomeNameOrder::Portable);
+    let mut rules = GnomeIdiomRules::STANDARD;
+    rules.name_order.order = GnomeNameOrder::AsInFiles;
+    assert_eq!(resolve_gnome(&HERBARIUM_APP, &rules, &[]).plan.name_order.order, GnomeNameOrder::AsInFiles);
+}

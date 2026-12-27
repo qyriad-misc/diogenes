@@ -72,6 +72,13 @@ impl GnomeResolver<'_> {
                 set(&mut part.because, because);
                 Ok(())
             }
+            // Whether it can be that is for C17, which sees every default.
+            (GnomeOverrideChange::SettingDefault(value), DeclaredRef::Setting(id)) => {
+                let default = plan.setting_defaults.to_mut().iter_mut().find(|default| default.setting == id).ok_or(Refused::NothingToChange)?;
+                default.value = *value;
+                set(&mut default.because, because);
+                Ok(())
+            }
             (GnomeOverrideChange::Authored(fragment), subject) => author(plan, subject, fragment, because),
             _ => Err(Refused::NothingToChange),
         }

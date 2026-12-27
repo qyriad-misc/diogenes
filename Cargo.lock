@@ -1961,6 +1961,7 @@ dependencies = [
  "diogenes-idiom-macos",
  "diogenes-idiom-windows",
  "diogenes-plan",
+ "diogenes-ui-hints",
  "diogenes-ui-model",
  "object",
  "png",

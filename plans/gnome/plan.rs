@@ -5,7 +5,7 @@
 
 use alloc::borrow::Cow;
 use diogenes_plan::{
-    Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage,
+    Because, IdiomRuleId, PlanCasing, PlanDigest, PlanLabel, PlanLabelText, PlanMessage,
     PlanMessageText, PlanPlaceholderCondition, SettingDefaultPlan,
 };
 use diogenes_plan::gnome::{
@@ -22,8 +22,9 @@ use diogenes_plan::gnome::{
     GnomeJobPresentationPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan,
     GnomeJobQueuedWords, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan,
     GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeMenuItem, GnomeMenuPlan,
-    GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
-    GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom,
+    GnomeMenuSection, GnomeNameOrder, GnomeNameOrderPlan, GnomeNameTakenPlan,
+    GnomePartPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
+    GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom,
     GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
     GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan,
     GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
@@ -1766,6 +1767,13 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
         ],
     ),
+    name_order: GnomeNameOrderPlan {
+        order: GnomeNameOrder::Portable,
+        because: Because::Rule {
+            rule: IdiomRuleId("gnome.collection.order-of-names"),
+            cites: "docs/decisions/0019-owner-directions-2026-12-25.md D12; whether they shall stand as in Files is asked of the owner (docs/decisions/0048-defaults-and-the-platform.md section 6)",
+        },
+    },
     automation: GnomeAutomationPlan {
         interface: Cow::Borrowed("me.qyriad.Diogenes1"),
         object_path: Cow::Borrowed("/me/qyriad/Diogenes"),
@@ -1787,3 +1795,8 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         },
     },
 };
+
+/// The digest in `me.qyriad.Diogenes.gschema.xml`: of the file, not of the plan.
+pub const GNOME_GSETTINGS_SCHEMA_DIGEST: PlanDigest = PlanDigest(
+    Cow::Borrowed("976aa6778af9f0e8"),
+);

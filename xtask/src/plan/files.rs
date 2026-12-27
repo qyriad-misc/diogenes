@@ -63,6 +63,10 @@ pub fn planned_files(resolved: &ResolvedPlatform, plans: &Path) -> Result<Vec<Pl
                 digests.push(DigestConstant { name: "KDE_XMLGUI_RC_DIGEST", file: file.clone(), digest: sealed.digest });
                 artifacts.push(PlannedFile { path, text: sealed.text });
             }
+            PlannedArtifact::GnomeGsettingsSchema { file, sealed } => {
+                digests.push(DigestConstant { name: "GNOME_GSETTINGS_SCHEMA_DIGEST", file: file.clone(), digest: sealed.digest.clone() });
+                artifacts.push(PlannedFile { path: directory.join(file), text: sealed.text.clone() });
+            }
         }
     }
 

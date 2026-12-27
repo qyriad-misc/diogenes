@@ -27,8 +27,11 @@ fn main() -> ExitCode {
     let jobs = JobHostConfig::default();
     // Until roadmap package M3.G writes the storage: every setting is at its default, and the log says so.
     let settings = NoSettingStorage::new("this version of the app cannot remember them on GNOME yet");
-    // Until the plan has a default for each setting (0048 section 3).
-    let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Gnome);
+    // The plan's, and not the definition's: GNOME may have a habit of its own (0048 section 3). They hold as well where the
+    // schema of the settings is not installed.
+    let planned = GNOME_PLAN.setting_defaults.iter().map(|default| (default.setting, default.value));
+    let defaults = SettingDefaults::new(&ARCHIVER, Platform::Gnome, planned)
+        .unwrap_or_else(|problem| panic!("the plan for GNOME does not say what the settings are: {problem}. Run `cargo xtask plan --write`, and build again."));
     let store = ArchiverComposition::new(Platform::Gnome, defaults, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(jobs.clone())), Box::new(settings)).start();
     sweep_into(store.inbox(), &jobs);
     realise_gnome(&GNOME_PLAN, &ARCHIVER, store).run()

@@ -114,4 +114,6 @@ setting_defaults:
   - setting: order-of-names, value: Choice numbers-by-value  [gnome.setting.default-as-declared]
   - setting: when-a-file-manager-opens, value: Choice show  [gnome.setting.default-as-declared]
 
+name_order: order: Portable  [gnome.collection.order-of-names]
+
 automation: interface: "me.qyriad.Diogenes1", object_path: "/me/qyriad/Diogenes", methods: [{ operation: open, member: "Open" }, { operation: extract, member: "Extract" }]  [gnome.automation.dbus-names]

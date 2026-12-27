@@ -9,7 +9,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeAutomationPlan, GnomeCatalogAction,
     GnomeCatalogActionPlan, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeIconName, GnomeJobPlan, GnomeJobPresentationPlan,
-    GnomeJobQuestionsPlan, GnomePlan, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
+    GnomeJobQuestionsPlan, GnomeNameOrderPlan, GnomePlan, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel, SettingDefaultPlan};
 use diogenes_ui_hints::{ActionGroupAbout, ShortcutIntent, ShortcutKey, StandardActionRole};
@@ -22,7 +22,7 @@ use crate::overrides::GnomeOverride;
 use crate::rules::*;
 use crate::{undeclared, wording};
 
-const HERE: Platform = Platform::Gnome;
+pub(crate) const HERE: Platform = Platform::Gnome;
 
 pub(crate) fn is_offered(offered_on: PlatformSet) -> bool {
     offered_on.contains(HERE)
@@ -81,6 +81,7 @@ impl<'a> GnomeResolver<'a> {
             quit_with_jobs: self.rules.quit_with_jobs.as_ref().map(|asks| asks.node.clone()),
             refusals: self.rules.refusals.node.clone(),
             setting_defaults: self.setting_defaults().into(),
+            name_order: GnomeNameOrderPlan { order: self.rules.name_order.order, because: self.rules.name_order.rule.because() },
             automation: self.automation(),
             actions: actions.into(),
             catalog_actions: catalog_actions.into(),
@@ -92,9 +93,18 @@ impl<'a> GnomeResolver<'a> {
     fn setting_defaults(&mut self) -> Vec<SettingDefaultPlan> {
         let mut defaults = Vec::new();
         for declared in self.definition.settings.offered_on(HERE) {
-            let rule = self.rules.setting_default_as_declared;
-            self.record(DeclaredRef::Setting(declared.id), &rule);
-            defaults.push(SettingDefaultPlan { setting: declared.id, value: declared.default, because: rule.because() });
+            let subject = DeclaredRef::Setting(declared.id);
+            let habit = declared.role.and_then(|role| {
+                let row = self.rules.setting_roles.iter().find(|row| row.role == role).copied();
+                if row.is_none() {
+                    self.unanswered(subject, "the table of settings that people know has no row for its role: restore the row");
+                }
+                row
+            });
+            let rule = habit.map_or(self.rules.setting_default_as_declared, |row| row.rule);
+            let value = habit.and_then(|row| row.default).unwrap_or(declared.default);
+            self.record(subject, &rule);
+            defaults.push(SettingDefaultPlan { setting: declared.id, value, because: rule.because() });
         }
         defaults
     }

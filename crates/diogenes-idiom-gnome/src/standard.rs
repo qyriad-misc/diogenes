@@ -12,11 +12,11 @@ use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
-    GnomeNameTakenPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
+    GnomeNameOrder, GnomeNameTakenPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
-use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
+use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
 use crate::rules::*;
 
@@ -567,11 +567,22 @@ impl GnomeIdiomRules {
             close: PlanLabel::platform("Close"),
             because: REFUSAL.because(),
         } },
+        setting_roles: Cow::Borrowed(SETTING_ROLES),
         setting_default_as_declared: GnomeRule::new(
             "gnome.setting.default-as-declared",
             "A setting is what the app says it is until somebody sets it, if it stands for no habit of the platform's.",
             "docs/decisions/0048-defaults-and-the-platform.md section 3",
         ),
+        // `AsInFiles`, once the owner has agreed to the second question of 0048 section 6; the citation is then that of Files
+        // and File Roller, which both make their keys with `g_utf8_collate_key_for_filename`:
+        // https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file.c and
+        // https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-file-data.c
+        name_order: GnomeNameOrderRule { order: GnomeNameOrder::Portable, rule: GnomeRule::new(
+            "gnome.collection.order-of-names",
+            "Names stand in the order that the app has on every platform, and not in that of Files.",
+            "docs/decisions/0019-owner-directions-2026-12-25.md D12; whether they shall stand as in Files is asked of the owner \
+             (docs/decisions/0048-defaults-and-the-platform.md section 6)",
+        ) },
         automation: GnomeRule::new(
             "gnome.automation.dbus-names",
             "Scripts reach the app under its id with a version number, and an operation is a method named after it.",
@@ -775,6 +786,12 @@ const fn place_of_asked(asked: GnomeAskedValue) -> usize {
     }
 }
 
+const fn place_of_setting(role: StandardSettingRole) -> usize {
+    match role {
+        StandardSettingRole::FoldersBeforeFiles => 0,
+    }
+}
+
 macro_rules! rows_are_in_place {
     ($($table:expr, $key:ident at $place:ident, $count:literal rows;)+) => {
         const _: () = {
@@ -801,6 +818,7 @@ rows_are_in_place! {
     GATHERING, asked at place_of_asked, 10 rows;
     HEADER, prominence at place_of_prominence, 3 rows;
     CONSEQUENCES, reversal at place_of_reversal, 2 rows;
+    SETTING_ROLES, role at place_of_setting, 1 rows;
 }
 
 const HEADER: &[GnomeProminenceRule] = &[
@@ -834,6 +852,19 @@ const HEADER: &[GnomeProminenceRule] = &[
         ),
     },
 ];
+
+const SETTING_ROLES: &[GnomeSettingRoleRule] = &[GnomeSettingRoleRule {
+    role: StandardSettingRole::FoldersBeforeFiles,
+    default: Some(ParamConstant::Flag(true)),
+    // A person can turn it off in Files ("Sort Folders Before Files"), and nowhere in File Roller.
+    rule: GnomeRule::new(
+        "gnome.setting.folders-before-files",
+        "Folders stand before files until somebody wants it otherwise, as in Files and in File Roller.",
+        "https://gitlab.gnome.org/GNOME/gtk/-/blob/4.22.0/gtk/org.gtk.gtk4.Settings.FileChooser.gschema.xml (`sort-directories-first`, \
+         which is on, and which Files reads); File Roller asks nobody: \
+         https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c, as read on 2026-12-27",
+    ),
+}];
 
 const CONSEQUENCES: &[GnomeConsequenceRule] = &[
     GnomeConsequenceRule {

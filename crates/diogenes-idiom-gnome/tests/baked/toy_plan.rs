@@ -2419,6 +2419,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
         ],
     ),
+    name_order: diogenes_plan::gnome::GnomeNameOrderPlan {
+        order: diogenes_plan::gnome::GnomeNameOrder::AsInFiles,
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("gnome.collection.order-of-names"),
+            cites: "docs/decisions/0048-defaults-and-the-platform.md section 5",
+        },
+    },
     automation: diogenes_plan::gnome::GnomeAutomationPlan {
         interface: alloc::borrow::Cow::Borrowed("org.example.Herbarium1"),
         object_path: alloc::borrow::Cow::Borrowed("/org/example/Herbarium"),

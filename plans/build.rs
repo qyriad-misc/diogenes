@@ -25,6 +25,7 @@ mod verifier;
 
 use verifier::{STALE_PLANS, stale, verdict};
 
+#[allow(dead_code, reason = "the digest beside the plan is for the binary")]
 mod gnome {
     include!("gnome/plan.rs");
 }

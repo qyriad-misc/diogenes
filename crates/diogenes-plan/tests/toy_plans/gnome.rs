@@ -756,6 +756,7 @@
             SettingDefaultPlan { setting: SETTING_CAPTION, value: ParamConstant::Text(""), because: rule("gnome.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
             SettingDefaultPlan { setting: SETTING_TRUSTED_SOURCES, value: ParamConstant::Text(""), because: rule("gnome.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
         ],
+        name_order: GnomeNameOrderPlan { order: GnomeNameOrder::AsInFiles, because: rule("gnome.collection.order-of-names", "docs/decisions/0048-defaults-and-the-platform.md section 5") },
         automation: GnomeAutomationPlan {
             interface: text!("org.example.Herbarium1"),
             object_path: text!("/org/example/Herbarium"),

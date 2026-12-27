@@ -5,10 +5,11 @@ use std::fmt;
 
 use archiver_definition::ARCHIVER;
 use archiver_idiom::{GNOME_OVERRIDES, KDE_OVERRIDES, MACOS_OVERRIDES, WINDOWS_OVERRIDES};
-use diogenes_idiom_gnome::{GnomeIdiomRules, GnomeOverrideChange, gnome_conformance, resolve_gnome};
+use diogenes_idiom_gnome::{GnomeIdiomRules, GnomeOverrideChange, emit_gnome_gsettings_schema, gnome_conformance, gnome_gsettings_schema_file, resolve_gnome};
 use diogenes_idiom_kde::{KdeIdiomRules, KdeOverrideChange, emit_kde_xmlgui_rc, kde_conformance, resolve_kde};
 use diogenes_idiom_macos::{MacosIdiomRules, MacosOverrideChange, macos_conformance, resolve_macos};
 use diogenes_idiom_windows::{WindowsIdiomRules, WindowsOverrideChange, resolve_windows, windows_conformance};
+use diogenes_plan::gnome::GnomePlan;
 use diogenes_plan::kde::KdePlan;
 use diogenes_plan::{IdiomDiagnostic, PlanSealedArtifact};
 use diogenes_ui_model::{DeclaredRef, Platform};
@@ -76,12 +77,15 @@ pub enum PlannedArtifact {
     /// KXMLGUI's file: the one whose text depends on the checked-in one, because
     /// its version lives there alone (0001 D6.4; 0018 item 3).
     KdeXmlGuiRc { file: String, emit: Box<dyn Fn(u32) -> PlanSealedArtifact> },
+    /// The settings schema of `GSettings`.
+    GnomeGsettingsSchema { file: String, sealed: PlanSealedArtifact },
 }
 
 impl fmt::Debug for PlannedArtifact {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::KdeXmlGuiRc { file, .. } => f.debug_struct("KdeXmlGuiRc").field("file", file).finish_non_exhaustive(),
+            Self::GnomeGsettingsSchema { file, sealed } => f.debug_struct("GnomeGsettingsSchema").field("file", file).field("digest", &sealed.digest).finish_non_exhaustive(),
         }
     }
 }
@@ -135,7 +139,7 @@ impl ResolvedPlatform {
         match platform {
             Platform::Gnome => resolved!(
                 Gnome, "GNOME", "gnome", "GNOME_PLAN", "GnomePlan",
-                resolve_gnome, GnomeIdiomRules, GNOME_OVERRIDES, GnomeOverrideChange, gnome_conformance, |_| Vec::new()
+                resolve_gnome, GnomeIdiomRules, GNOME_OVERRIDES, GnomeOverrideChange, gnome_conformance, gnome_artifacts
             ),
             Platform::Kde => resolved!(
                 Kde, "KDE Plasma", "kde", "KDE_PLAN", "KdePlan",
@@ -171,6 +175,10 @@ impl ResolvedPlatform {
             _ => None,
         }
     }
+}
+
+fn gnome_artifacts(plan: GnomePlan) -> Vec<PlannedArtifact> {
+    vec![PlannedArtifact::GnomeGsettingsSchema { file: gnome_gsettings_schema_file(&ARCHIVER), sealed: emit_gnome_gsettings_schema(&plan, &ARCHIVER) }]
 }
 
 fn kde_artifacts(plan: KdePlan) -> Vec<PlannedArtifact> {

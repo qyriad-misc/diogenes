@@ -35,7 +35,7 @@ mod windows {
     include!("../windows/plan.rs");
 }
 
-pub use gnome::GNOME_PLAN;
+pub use gnome::{GNOME_GSETTINGS_SCHEMA_DIGEST, GNOME_PLAN};
 pub use kde::{KDE_PLAN, KDE_XMLGUI_RC_DIGEST};
 pub use macos::MACOS_PLAN;
 pub use windows::WINDOWS_PLAN;
