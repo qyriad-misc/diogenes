@@ -65,6 +65,14 @@ jobs:
       - name: cargo test (the default members; 0009 D4.6)
         run: cargo test --locked --no-fail-fast
 
+      # Asks who else opens a staging directory that is seconds old (docs/research/
+      # commit-and-containment.md). It fails nothing, and goes when it has answered.
+      - name: Who holds a new staging directory
+        if: "!cancelled() && matrix.os == 'Windows'"
+        continue-on-error: true
+        timeout-minutes: 6
+        run: cargo test --locked -p diogenes-job-engine --test removal_on_windows -- --ignored --nocapture
+
       # The worker is a product binary, so no default member. How it gets on with its host is
       # among those.
       - name: cargo test -p diogenes-job (the worker by itself)
