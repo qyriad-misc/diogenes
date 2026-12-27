@@ -1,6 +1,43 @@
-# application "diogenes" pid=5687 toolkit=Qt 6.12.1
+# application "diogenes" pid=27910 toolkit=Qt 6.12.1
 application "diogenes" {Application}
   frame "Diogenes" [active] @0,0 846x558
+    panel "Information" [not-showing] @0,0 100x30
+      filler [focusable,not-showing] (Set Focus) @0,0 0x0
+        filler [not-showing] @0,0 0x0
+          filler [not-showing] @0,0 0x0
+            label [not-showing] @0,0 0x0
+            label [not-showing] @0,0 0x0
+            filler [not-showing] @0,0 0x0
+              label "Name:" [not-showing] @0,0 0x0
+              label "Name:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Type:" [not-showing] @0,0 0x0
+              label "Type:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Format:" [not-showing] @0,0 0x0
+              label "Format:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Contents:" [not-showing] @0,0 0x0
+              label "Contents:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Archive size:" [not-showing] @0,0 0x0
+              label "Archive size:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Files:" [not-showing] @0,0 0x0
+              label "Files:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Folders:" [not-showing] @0,0 0x0
+              label "Folders:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Size:" [not-showing] @0,0 0x0
+              label "Size:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Packed size:" [not-showing] @0,0 0x0
+              label "Packed size:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Packed to:" [not-showing] @0,0 0x0
+              label "Packed to:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Modified:" [not-showing] @0,0 0x0
+              label "Modified:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Created:" [not-showing] @0,0 0x0
+              label "Created:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Encrypted:" [not-showing] @0,0 0x0
+              label "Encrypted:" [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Comment:" [not-showing] @0,0 0x0
+              label "Comment:" [focusable,not-showing] (Set Focus) @0,0 0x0
+      button "Close" desc='Closes the dock widget' [not-showing] (Press) @0,0 0x0
+      button "Float" desc='Undocks and re-attaches the dock widget' [not-showing] (Press) @0,0 0x0
     filler @0,46 846x512
       filler [focusable] (Set Focus) @0,46 846x512
         layered pane @0,46 846x512
@@ -52,13 +89,16 @@ application "diogenes" {Application}
           menu item "Extract…" [not-showing,insensitive] (Press) @4,96 163x29
       menu item "View" [not-showing] (Show Menu) @85,0 50x30
         popup menu [not-showing] @0,0 0x0
-          menu item "Detach Tab" [not-showing,insensitive] (Press) @4,4 262x29
-          menu item "Merge All Windows" [not-showing,insensitive] (Press) @4,33 262x29
-          menu item "Go to Next Tab" [not-showing,insensitive] (Press) @4,62 262x29
-          menu item "Go to Previous Tab" [not-showing,insensitive] (Press) @4,91 262x29
+          menu item "Show Information Panel" [not-showing,insensitive] (Press) @4,4 318x29
+          separator [not-showing,insensitive] @4,33 318x5
+          menu item "Detach Tab" [not-showing,insensitive] (Press) @4,38 318x29
+          menu item "Merge All Windows" [not-showing,insensitive] (Press) @4,67 318x29
+          menu item "Go to Next Tab" [not-showing,insensitive] (Press) @4,96 318x29
+          menu item "Go to Previous Tab" [not-showing,insensitive] (Press) @4,125 318x29
       menu item "Archive" [not-showing] (Show Menu) @135,0 65x30
         popup menu [not-showing] @0,0 0x0
           menu item "Extract All…" [not-showing,insensitive] (Press) @4,4 210x29
+          menu item "Properties" [not-showing,insensitive] (Press) @4,33 210x29
       menu item "Settings" [not-showing] (Show Menu) @200,0 70x30
         popup menu [not-showing] @0,0 0x0
           menu item "Show Menubar" [not-showing] (Press) @4,4 352x29
