@@ -578,3 +578,9 @@ of either desktop and opened. `DIOGENES_HEADLESS_SWAY_DISPLAY` is the display to
 - A menu closes when the seat loses its pointer, that is when `pointer.py` ends. To photograph one, let that wait
   in the background and take the screenshot meanwhile.
 - A drag was not tried on either.
+
+### `verify kde` beside a compiler
+
+As of 2026-12-27, KDE Frameworks 6.26.0 (`.#kde-floor`), by experiment. KDE's file dialog watches the folders above the one it shows, `/tmp` among them, and prints `kf.kio.widgets.kdirmodel: No node found for item that was just removed`
+for a file that comes and goes there while it is open. A linker that runs anywhere on the machine makes such files (`/tmp/cc*.o`, `/tmp/cc*.res`). So two of three runs of `cargo xtask verify kde` said "139 pass, 1 differ", each time in another scenario of those that press Ctrl+E. With
+`TMPDIR=/var/tmp/<a folder of one's own>` in front of `nix develop` the same commit gave 140 of 140. To falsify: link something in a loop beside `verify kde`, with and without `TMPDIR`.
