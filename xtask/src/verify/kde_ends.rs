@@ -13,7 +13,7 @@ use super::kde::KdeChecks;
 use super::kde_jobs::{close_window, events, extract, label, start_job_view_server};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::session::{AppSession, SessionRequest};
-use super::{DesktopChecks, SessionNoise, compare_printed, quit};
+use super::{DesktopChecks, SessionNoise, compare_printed, differences_of_the_log, quit};
 use crate::stage::StagedProduct;
 
 /// The first is whole, and large enough for there to be something to look at; the others are damaged.
@@ -227,6 +227,7 @@ fn without_a_window(checks: &KdeChecks, session: &mut AppSession, folder: &Path)
     if let Some(ended) = session.app_has_ended() {
         return Ok(ComparisonOutcome::Differs(vec![format!("the app ended ({ended}) before anybody had read that")]));
     }
+    differences.extend(differences_of_the_log(session, TORN.len())?);
     session.press("button", "OK")?;
     match session.wait_for_end(Duration::from_secs(10)) {
         Some(ended) if ended == "status 0" => {}

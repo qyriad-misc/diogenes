@@ -43,7 +43,22 @@ fn an_end_says_how_many_of_each_class_and_the_names_are_beside_it() {
     assert_eq!(ending(&bench, job), StoreJobEnding::Completed { entries_left_out: 302, account: counts });
     assert_eq!(counts.standing(), JobEndStanding::NeedsAttention);
     assert_eq!(bench.view().job_account(job), Some(&account), "every name, and nothing else");
-    assert_eq!(bench.diagnostics(), []);
+    assert!(matches!(&bench.diagnostics()[..], [StoreDiagnostic::JobNotAllAsAsked { job: of, counts: said }] if (*of, *said) == (job, counts)), "{:?}", bench.diagnostics());
+}
+
+/// The log says it if nobody ever reads what a window has of it (0053 section 1), and names nothing out of the archive.
+#[test]
+fn the_log_has_an_end_that_needs_attention_and_no_other() {
+    let logged = |account: JobAccount| {
+        let mut bench = bench();
+        let job = start(&mut bench);
+        bench.message(job_accounted_for(job, account));
+        bench.diagnostics().iter().map(ToString::to_string).collect::<Vec<_>>()
+    };
+    assert_eq!(logged(JobAccount::default()), [""; 0]);
+    assert_eq!(logged(JobAccount::of(vec![part(JobAccountCause::KeptExistingAsChosen, 300)])), [""; 0], "that is as somebody chose");
+    let [line] = &logged(account_of_damaged(2, ["my secret letter.txt".to_owned(), "b".to_owned()]))[..] else { panic!("one line") };
+    assert!(line.contains("2 left out") && !line.contains("secret"), "{line}");
 }
 
 /// Then there is no "Details".
@@ -208,7 +223,7 @@ fn a_job_that_was_put_away_is_forgotten_as_any_other() {
     assert_eq!(known(), all[jobs - 3..]);
     // Of one that has been forgotten there is nothing to put away, and nothing to say.
     rig.store.dispatch(Intent::EndedJobPutAway { job: all[0] });
-    assert_eq!(rig.store.with(|store| store.diagnostics().count()), 0);
+    assert!(rig.store.with(|store| store.diagnostics().all(|said| matches!(said, StoreDiagnostic::JobNotAllAsAsked { .. }))));
 }
 
 /// What somebody chose pushes nothing out that they have yet to read.

@@ -424,6 +424,10 @@ fn forget_captures_of(directory: &Path) -> CommandResult {
 /// What either app prints: on a machine that is busy, a hosted runner above all, and in every session.
 const NOISE_OF_EITHER: &[SessionNoise] = &[
     SessionNoise {
+        holds: NOT_ALL_AS_ASKED,
+        because: "the log has every end that needs attention, for nobody may ever read what a window has of it (0053 section 1). Runs that leave nothing out look at what is in the folder",
+    },
+    SessionNoise {
         holds: "`update` took ",
         because: "the store tells of each update over its budget, and one run of a debug build is no measurement. The scale tests are what holds the budget",
     },
@@ -436,6 +440,16 @@ const NOISE_OF_EITHER: &[SessionNoise] = &[
         because: "the examples of KDE that refuse things and that take every disk for one that seeks have no storage for settings, and say so. The app itself has one",
     },
 ];
+
+/// How the store's log says that a job ran to its end and something is otherwise than anybody chose (`StoreDiagnostic::JobNotAllAsAsked`).
+const NOT_ALL_AS_ASKED: &str = "is done, and not everything is as it was asked for: ";
+
+/// That the log has it, for somebody who never read what a window had of it, with this number left out.
+fn differences_of_the_log(session: &AppSession, left_out: usize) -> Result<Vec<String>, String> {
+    let wanted = format!("{NOT_ALL_AS_ASKED}{left_out} left out");
+    let times = session.printed_by_the_app()?.iter().filter(|line| line.contains(&wanted)).count();
+    Ok(if times == 1 { Vec::new() } else { vec![format!("the log should say once that something was left out, “{wanted}”; it does {times} times (session.log)")] })
+}
 
 /// Asks the app to quit, and waits until it has.
 fn quit(session: &mut AppSession, checks: &dyn DesktopChecks) -> Result<ComparisonOutcome, String> {

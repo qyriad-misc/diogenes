@@ -8,7 +8,7 @@ use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate};
 use diogenes_job_proto::{JobDiagnostic, JobEnd};
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, PartId, Platform, QuestionId, SettingId};
 
-use crate::job::{JobId, JobSweepFinding, JobWirePath};
+use crate::job::{JobAccountCounts, JobId, JobSweepFinding, JobWirePath};
 use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SettingTarget, SettingsWriteNumber, SnapshotGeneration, StoreLeftoverId};
 
 /// Something the store did not do, or did otherwise than it was asked. The
@@ -426,6 +426,16 @@ pub enum StoreDiagnostic {
         /// How it ended. Boxed as above.
         end: Box<JobEnd>,
     },
+    /// A job ran to its end, and something came out otherwise than anybody chose
+    /// (`JobEndStanding::NeedsAttention`). A person is told so in a window that may close unread;
+    /// this stays (0053 section 1). It says how much and not which: names out of somebody's
+    /// archive have no business in a log.
+    JobNotAllAsAsked {
+        /// The job.
+        job: JobId,
+        /// How much there was of each class.
+        counts: JobAccountCounts,
+    },
     /// One `update` took longer than a user interface can spare (0003 D2.5).
     UpdateOverBudget {
         /// The input. 0003 D2.5 asks for its `Debug`, which would have to be
@@ -687,6 +697,11 @@ impl fmt::Display for StoreDiagnostic {
             Self::Job { job, diagnostic } => write!(f, "{job:?} reports: {diagnostic:?}"),
             Self::OwnHeaders { job, found } => write!(f, "{job:?} compared entries' own headers with the archive's index: {found:?}"),
             Self::JobFailed { job, end } => write!(f, "{job:?} failed: {}", end.diagnosis().unwrap_or_else(|| format!("{end:?}"))),
+            Self::JobNotAllAsAsked { job, counts: JobAccountCounts { left_out, left_incomplete, called_otherwise, kept_as_chosen } } => write!(
+                f,
+                "{job:?} is done, and not everything is as it was asked for: {left_out} left out, {left_incomplete} left incomplete, {called_otherwise} under another name, {kept_as_chosen} kept as somebody chose. \
+                 The report that its \"Details\" opens says which, for as long as the app runs"
+            ),
             Self::UpdateOverBudget { input, took, application: ApplicationShare { took: of_which, longest, longest_took }, budget } => write!(
                 f,
                 "`update` took {took:?} for {input}, of which {of_which:?} in the application, the longest {longest_took:?} in its {longest}; \

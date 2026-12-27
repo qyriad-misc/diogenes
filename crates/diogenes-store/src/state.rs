@@ -17,7 +17,7 @@ use crate::application::OpenAsked;
 use crate::collection::{CollectionState, EditRefusal, InstallRefusal, Installation};
 use crate::diagnostic::DiagnosticLog;
 use crate::document::{DocumentState, OpenLocations};
-use crate::job::{JobControl, JobId};
+use crate::job::{JobControl, JobEndStanding, JobId};
 use crate::job_flow::{EndedJobs, JobAccountsKept, JobHasEnded, JobRecord, JobsStarted, QuitProgress, refused_while_quitting};
 use crate::observable::{initial_values, position_of};
 use crate::prompt::OpenPrompts;
@@ -694,7 +694,13 @@ impl Flow<'_> {
                 match ending {
                     StoreJobEnding::Failed(_) => self.store.diagnostics.write(StoreDiagnostic::JobFailed { job, end: Box::new(end) }),
                     // Moved, and not before the app has heard of the end, which has it until then.
-                    StoreJobEnding::Completed { .. } | StoreJobEnding::Cancelled { .. } => self.store.keep_account(job, end),
+                    StoreJobEnding::Completed { entries_left_out: _, account: counts } => {
+                        if counts.standing() == JobEndStanding::NeedsAttention {
+                            self.store.diagnostics.write(StoreDiagnostic::JobNotAllAsAsked { job, counts });
+                        }
+                        self.store.keep_account(job, end);
+                    }
+                    StoreJobEnding::Cancelled { .. } => self.store.keep_account(job, end),
                 }
             }
             Message::SnapshotDerived { document, collection, epoch, derived } => {
