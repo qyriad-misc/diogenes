@@ -1427,3 +1427,18 @@ Read: `gtk_popover_menu_move_focus` passes the key to the root (`gtk_widget_real
 one. On an `AdwBin` around the list it works, down and round again. Files hangs its menu on its whole view, which is an `AdwBin` too.
 
 To falsify: hang it on `GnomeCollectionAdapter::widget` again, and run `cargo xtask verify gnome` (`job-by-keyboard`, "the arrow keys in the list's menu").
+
+## 14. A list that is gone into, narrowed, and pushed down
+
+As of 2026-12-27, GTK 4.24.1, libadwaita 1.10.0. By experiment in the realiser's tests and in the staged app under `tools/headless-run`; what is read is named.
+
+- **What comes above a list can be made up for in the same frame, and only from inside the layout.** A widget around the `GtkScrolledWindow` gives it its new height, sets the adjustment by as much as the height lost, and gives it the same
+  height again: GTK lays it out twice in one frame. `set_value` before the layout is cut off at the old end of the list, and moves by another amount besides, because `GtkListBase` keeps its anchor as a share of the page (read: `gtk_list_base_adjustment_value_changed_cb`). After the layout it is a frame late.
+  Held in every frame by `rows_stay_under_the_pointer_when_something_comes_above_them`, at the top, in the middle and at the end. GTK warns unless the child is measured before each `allocate`.
+- **A model that changes its number of rows without a signal ends the process**, later and elsewhere: in `gtk_list_item_manager_model_selection_changed_cb`, which goes through as many rows as it was told of. How it came about here: a filter hid the folder that was shown, and a splice says nothing of what goes with its folder.
+- **A list keeps its anchor in view while rows come before it.** One that nobody has touched so goes down with the row that was first when it got the focus. `scroll_to(0, FOCUS)` after each such splice holds it.
+- **One `AdwBreakpoint` holds at a time**, the last added of those that could (libadwaita's documentation of `AdwBreakpoint`). Two parts of a window that wait for different widths cannot each have their own.
+- **There is no path bar in GTK or libadwaita.** Files' is its own: buttons in a `GtkScrolledWindow` without a scroll bar, scrolled to its end, with its own style sheet (read: `nautilus-pathbar.c`, 51.1). At 360 pixels Files shows the last folders and cuts the first (`docs/milestones/m2/files-360.png`).
+- **A widget with the role `navigation`** is a "filler" on the accessibility bus, and a `GtkScrolledWindow` is a "scroll pane" whatever role it is given.
+
+To falsify: take `hold` out of `window.rs` and run `cargo xtask verify gnome --only notice`; or run the named tests.

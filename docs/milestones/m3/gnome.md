@@ -91,3 +91,28 @@ once with `size=4m` and three files of 2 MB, once with `nr_inodes=200` and 300 s
 It is what 0043 expected of its replica, to the character. `cargo xtask verify gnome` passes. Finding the widest size and date takes 16 ms for a window in a debug build, once, and again when the size of text changes.
 
 **Not checked:** 150 %, a pointer that drags an edge (tests set what GTK sets then), a locale with long dates, the pane beside the list, which is not there yet. 0043 leaves the first and the last to M3.G.
+
+## Finding one's way in a list (M3.G, the first of its slices)
+
+2026-12-27, a debug build. "In `verify`" is `cargo xtask verify gnome` (`gnome_list.rs`), which passes with 118 comparisons. The pointer and the keys are `tools/headless`'s.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| Return on a folder; Alt+Up | in `verify` | the rows of the folder, and the path "papers.zip / Work" in place of the title; out again, onto the folder one was in | `in-a-folder.png` |
+| the first button of the path, two folders down | in `verify` | the top, and Return leads back into the folder that is on the way | – |
+| a folder, and an archive, with nothing in it | in `verify` | "Folder is Empty", "Archive is Empty"; Alt+Up leads out | `empty-folder.png` |
+| Shift+D, R, A in the list | in `verify` | the search bar opens with them, and "DRA" finds the two drafts | `search.png` |
+| a letter too many; Escape | in `verify` | "No Results Found", and typing still goes into the entry; the whole list, which has the keyboard | `nothing-found.png` |
+| a click on "Name" while it is narrowed | in `verify` | what is left is turned round | – |
+| "Modified" put away through its action | in `verify` | it goes and comes back | – |
+| a notice that comes while the pointer rests on a row | in `verify` | the same row is under it, to the pixel; the worker was stopped until the rows had been looked at | `late-notice-before.png`, `late-notice-after.png` |
+| three files whose own headers have another name | by hand | the notice, and a warning sign on the icon of each | `row-in-doubt.png` |
+| two files packed by a method that is not known | by hand | "This app cannot extract some of the files in this archive, …", in two lines at 890 | `notice-not-all.png` |
+| 360 wide, three folders down | by hand | the path shows its end, "ano… me"; the button for the search is gone, and Ctrl+F and typing open it; the date is cut as before | `path-360.png` |
+
+**By keys alone:** Return, Alt+Up, Ctrl+F or typing, Return from the entry into the list, Escape.
+
+**Found and mended:** the app ended with a segmentation fault when a filter that had hidden the folder one was in was taken away (`docs/research/gnome.md` §14); a list that nobody had touched went down while its rows arrived, and stood two pixels off its beginning after some sorts;
+from two folders down the path led to the top and to the first row; at 360 the path stopped short of its last folder.
+
+**Not checked:** the menu of the header by a pointer; 150 % text; a right-to-left language; the notice in a list that is being dragged over; a filter typed while a million rows arrive.

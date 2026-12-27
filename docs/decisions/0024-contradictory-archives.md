@@ -533,3 +533,7 @@ Appended after both were decided. Items 38 and 39 are not built: roadmap M3.N, a
 46. **Amendment 19 is done with.** Both plans have nodes for the refusal and for the doubt, so "Open Anyway" and both parts are offered on all four platforms, and the constant that told them apart is gone.
 47. **macOS:** an archive that cannot be read is an alert, whose first button is "OK" and whose second is the way past. "Open…" is no button there, since an alert that offers another file answers nothing; it is in File. **Windows:** an `InfoBar`, which has one button: "Open anyway" where there is a way past, and "Open…" otherwise.
 48. **Item 3, "A row":** the warning sign over the item's icon, with the same words as on the other two. It is ruled so and was seen on neither. Finder and Explorer both use that corner for the arrow of an alias or a shortcut, as remembered.
+
+### 2026-12-27: by M3.G, on item 44
+
+49. **The emblem was looked at** on a 16 pixel icon, 10 pixels wide, in the lower trailing corner. It can be seen at a glance and hides about a quarter of the icon; what it is, a triangle, can be told, and the mark in it hardly. Built as ruled. Whether Files' place after the name is better is for whoever confirms item 44.

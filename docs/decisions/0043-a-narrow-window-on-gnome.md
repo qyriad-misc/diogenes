@@ -189,3 +189,8 @@ What was seen is in `docs/milestones/m3/gnome.md`, "A narrow window". Items 3 to
 4. **Section 3, a person's width, and the name.** While a window has room left over, GTK gives it to the column that expands, whatever `fixed-width` that has. So a name that somebody drags narrower gets narrower only where nothing is left. That is GTK's, and so in Files.
 5. **Section 3, what it costs**, "not checked": 16 ms for a window with four such columns in a debug build, once, and again for a change of font, size of text or clock.
 6. **Section 5** is M3.G's as before. Until then the header's menu lists the hidden columns alone, "Type" now among them.
+
+### 2026-12-27: section 5, and "Deferred" 3, by M3.G
+
+7. **Section 5 is built.** A column that is brought back does not take the sort back with it.
+8. **"Deferred" 3, looked at in the app at 360.** The date is cut after its hour and nothing else says that there is more: as ruled, and nothing was built. Files has the same three columns there and cuts none, because its name gives way to "Quar… rd.txt" (`docs/milestones/m2/files-360.png`), which this record has ruled out. The question stays open.

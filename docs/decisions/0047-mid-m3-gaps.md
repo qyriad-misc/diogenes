@@ -300,3 +300,11 @@ The backend `rust-zip` was read only where headers are compared, and the realise
 - Somebody misses in the report a file whose name lost a letter.
 - A late folder turns up in an archive that people really have. Then the rows should move after all.
 - An app wants to act on a listing only once its headers were compared.
+
+## Amendments
+
+### 2026-12-27: by M3.G, on GNOME
+
+1. **Item 1 is built without the fallback.** The row under the pointer is where it was in every frame that is drawn (`collection/steady.rs`; `docs/research/gnome.md` §14). It holds for every banner over the list, and also when one *goes* by itself, which the item does not say: the harm is the same. The search bar is not among them, since somebody opened it.
+2. **Item 11 is mended.** A row is a person's place if they went to it with a key or a click, came out of it as a folder, or have anything selected. The item speaks of a sort. The same row also led an untouched list down while rows still arrived, and that is mended too.
+3. **"What M3.D, E, F, G and H take from this", the page of an empty archive.** No plan had one. GNOME's has `GnomeColumnViewPlan::empty`: "Archive is Empty" and "Folder is Empty", in Files' words.

@@ -287,3 +287,8 @@ Nothing ruled is changed. Neither vendor documents a default, and both citations
     (`windows.setting.folders-before-files`). **One difference stays:** by the account that the rule cites, Explorer has folders *last* where the order is turned round. Ours are first in either direction, as Dolphin's (item 13; 0045 no. 9).
 16. **On yes, for both:** the one line in the definition that item 12 names. It gives on for Windows and off for macOS, and no rule changes (`xtask/tests/nothing_held_back.rs` holds it). Until then both plans say off, as declared.
 17. **The order of names:** both keep the portable pair. What a comparison with Finder and Explorer would take is in `docs/research/order-of-names.md`, "Macs and Windows".
+
+### 2026-12-27: section 5, by M3.G
+
+13. **`gnome_name_collations` is built**, and is what the plan says, so the portable pair until the owner has answered. GLib's pair is held by the property and by both lists of "What was checked" in `en_US.UTF-8`, and by the property in `C.UTF-8`; `C`, `POSIX` and a locale that is not installed give the portable pair. **`sv_SE` was not run:** the dev shell has one locale of a real place.
+14. **Section 5, a name with a NUL in it** has U+FFFD there for the key. GLib would stop at it, and two names that differ behind it would be one.

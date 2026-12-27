@@ -438,8 +438,8 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | Decision | What it will change | Package |
 |---|---|---|
 | 0037 items 4.5, 4.7 | a window shows how far own headers were compared, and marks the rows in doubt. Both are known | M3.G, M3.H |
-| 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, which all four do; on GNOME names may stand as in Files. Both wait for the owner's word. Every plan carries the default of every setting, and GNOME's whose order names have, which its realiser does not follow yet | M3.G |
-| 0002 D5, on GNOME and KDE | the filter, the pane of details, Properties, the settings and the notice are declared, and held back there until a realiser shows them, though the rules of both plan all of them; GNOME's list has no folders before it has a way out of one | M3.G, M3.H |
+| 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, which all four do; on GNOME names may stand as in Files. Both wait for the owner's word. Every plan carries the default of every setting, and GNOME's whose order names have, which its realiser follows | the owner's word |
+| 0002 D5, on GNOME and KDE | the pane of details, Properties and the settings are declared, and held back there until a realiser shows them, though the rules of both plan all of them; on KDE the filter and the notice too | M3.G, M3.H |
 | 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. It is planned on all four | M3.G, M3.H, M8 |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |

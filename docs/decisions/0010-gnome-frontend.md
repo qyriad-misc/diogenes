@@ -473,3 +473,8 @@ Appended by the package that found what Files does. It narrows D4.5; nothing els
 
 - **D6.1**, "run on the definition's defaults", is: on the plan's (`archiver-gnome`'s `main.rs`). So is **0001** no. 24.
 - **D6.1 and D6.2**, the schema is emitted, checked in and staged; its key `plan-digest` holds its digest. Looking for it, and comparing the two, is M3.G's.
+
+### 2026-12-27: by M3.G, on D4.2
+
+- **D4.2, the way out of a folder.** Beside the path bar GNOME's plan has a command for it, `GnomeCatalogAction::GoUp`, on Alt+Up as in Files and in no menu: from an empty folder there would else be no way out by keys but through the header bar.
+- **D4.2, a path of any length.** The bar names the document and the last 32 folders. An archive can have ten thousand inside each other, and each would be widgets.
