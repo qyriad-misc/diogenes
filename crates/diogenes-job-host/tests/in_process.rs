@@ -264,3 +264,82 @@ fn a_job_goes_on_without_its_handle() {
     let end = heard.iter().find_map(|(_, heard)| if let Heard::Ended(end) = heard { Some(end) } else { None });
     assert!(matches!(end, Some(JobEnd::Reported(JobOutcome::Completed { .. }))));
 }
+
+/// What the host does after a job, it says in the log if it cannot: which file, and the system's reason. A person is told no more of it than that
+/// something is left.
+#[cfg(unix)]
+mod cleaning_up {
+    use diogenes_job_host::JobHostConfig;
+    use diogenes_job_proto::{JobError, JobKind};
+
+    use super::*;
+
+    /// How a job ends, and what the log has of the cleaning up after it. `spoil` is given the state directory while the job runs.
+    fn after(name: &str, destination: impl FnOnce(&Path) -> std::path::PathBuf, spoil: impl Fn(&Path) + Send + Sync + 'static, outcome: JobOutcome) -> (JobEnd, Vec<String>) {
+        let folder = std::env::temp_dir().join(format!("diogenes-cleaning-up-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let state = folder.clone();
+        let config = JobHostConfig { state_directory: Some(folder.clone()), ..JobHostConfig::default() };
+        let host = InProcessJobHost::running_with(move |_, _| { spoil(&state); outcome.clone() }, config);
+        let mut spec = zip_spec(Path::new("a.zip"));
+        spec.kind = JobKind::Extract { archive: wire(Path::new("a.zip")), fingerprint: None, selection: diogenes_archive_model::EntrySelection::All, destination: wire(&destination(&folder)) };
+        let (observer, heard) = ForwardingObserver::new();
+        let end = host.start(spec, observer).wait();
+        let said = events(heard).into_iter().filter_map(|event| if let JobEvent::Diagnostic(JobDiagnostic::GuaranteeDegraded { because }) = event { Some(because) } else { None }).collect();
+        std::fs::remove_dir_all(&folder).unwrap();
+        (end, said)
+    }
+
+    fn cancelled() -> JobOutcome {
+        JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }
+    }
+
+    /// A folder in place of the journal cannot be removed as a file is, by anybody.
+    fn in_place_of_the_journal(state: &Path) {
+        for journal in std::fs::read_dir(state.join("jobs")).unwrap() {
+            let journal = journal.unwrap().path();
+            std::fs::remove_file(&journal).unwrap();
+            std::fs::create_dir(&journal).unwrap();
+        }
+    }
+
+    #[test]
+    fn what_cannot_be_removed_is_in_the_log_with_the_reason() {
+        let a_link_to_itself = |folder: &Path| {
+            let link = folder.join("round and round");
+            std::os::unix::fs::symlink(&link, &link).unwrap();
+            link
+        };
+        let (end, said) = after("stays", a_link_to_itself, |_| {}, cancelled());
+        assert!(matches!(&end, JobEnd::Reported(JobOutcome::Cancelled { debris, .. }) if !debris.is_empty()), "{end:?}");
+        let reason = std::io::Error::from_raw_os_error(number_of_a_loop()).to_string();
+        assert!(matches!(&said[..], [said] if said.contains("round and round") && said.contains(&reason)), "{said:?}");
+    }
+
+    /// `ELOOP`, by asking for it.
+    fn number_of_a_loop() -> i32 {
+        let link = std::env::temp_dir().join(format!("diogenes-cleaning-up-{}-eloop", std::process::id()));
+        std::os::unix::fs::symlink(&link, &link).unwrap();
+        let error = std::fs::File::open(&link).unwrap_err();
+        std::fs::remove_file(&link).unwrap();
+        error.raw_os_error().unwrap()
+    }
+
+    #[test]
+    fn a_journal_that_cannot_be_deleted_is_in_the_log() {
+        let (_, said) = after("journal", |folder| folder.join("out"), in_place_of_the_journal, cancelled());
+        assert!(matches!(&said[..], [said] if said.contains(".journal”") && said.contains("could not be deleted")), "{said:?}");
+        let (_, said) = after("plain", |folder| folder.join("out"), |_| {}, cancelled());
+        assert_eq!(said, [""; 0], "and nothing if all is well");
+    }
+
+    /// Somebody is told that their archive is there under another name. The next start would remove it.
+    #[test]
+    fn a_journal_that_still_names_what_is_to_be_kept_is_in_the_log() {
+        let path = wire(Path::new("a.zip"));
+        let error = JobError::ReplaceLeftOriginal { archive: path.clone(), staged: path, error: "it is in use".to_owned() };
+        let (_, said) = after("kept", |folder| folder.join("out"), in_place_of_the_journal, JobOutcome::Failed { error, committed: Default::default(), abandoned: vec![], debris: vec![] });
+        assert!(matches!(&said[..], [said] if said.contains("could not be deleted") && said.contains("before the app starts again")), "{said:?}");
+    }
+}

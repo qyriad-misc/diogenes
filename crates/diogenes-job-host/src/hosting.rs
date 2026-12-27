@@ -26,7 +26,7 @@ use crate::handle::JobLine;
 use crate::in_process::{StuckThreads, run_in_process};
 use crate::journal::JobJournal;
 use crate::scheduling::JobPlace;
-use crate::shared::staging::{is_told_to_be_kept, name_staging, remove_staged, staged_places};
+use crate::shared::staging::{LeftInPlace, is_told_to_be_kept, name_staging, remove_staged, staged_places};
 use crate::worker_process::run_in_worker;
 use crate::{JobHostConfig, JobWorkerUnavailablePolicy};
 
@@ -127,6 +127,11 @@ impl JobTelling {
 
     pub(crate) fn tell_diagnostic(&mut self, diagnostic: JobDiagnostic) {
         self.tell(&JobEvent::Diagnostic(diagnostic));
+    }
+
+    /// Something about cleaning up. An observer that panics is no reason to stop with that.
+    fn tell_in_the_log(&mut self, because: String) {
+        let _ = catch_unwind(AssertUnwindSafe(|| self.tell_diagnostic(JobDiagnostic::GuaranteeDegraded { because })));
     }
 
     /// A job that went away without an outcome, as both hosts say it.
@@ -292,48 +297,65 @@ fn clean_up_after(ran: JobRan, spec: &JobSpec, journal: Option<JobJournal>, with
         && is_told_to_be_kept(outcome)
     {
         // The journal lets go of it, or the next launch would remove it.
-        let _ = journal.forget();
+        let path = journal.path().display().to_string();
+        if let Err(error) = journal.forget() {
+            let places: Vec<String> = staged_places(&spec.staging).iter().map(in_quotes).collect();
+            told.tell_in_the_log(format!(
+                "“{path}”, which says that {} may be removed, could not be deleted: {error}. Somebody was told to use what is there: delete that file, or move this away, before the app starts again",
+                places.join(" and ")
+            ));
+        }
         return end;
     }
 
-    // The outcome has been told already, and what it did not do is done quietly.
+    // The outcome has been told already, and this is no news to a person. What cannot be removed is.
     if !matches!(end, JobEnd::Reported(_) | JobEnd::NotStarted { .. }) {
         let _ = catch_unwind(AssertUnwindSafe(|| told.tell(&JobEvent::StateChanged(JobState::CleaningUp))));
     }
 
     let places = staged_places(&spec.staging);
-    let left = if may_still_write {
+    let (left, why) = if may_still_write {
         // Whatever was removed now could be made again. The journal keeps it.
-        places
+        (places, vec!["something of the job still runs, and could make them again".to_owned()])
     } else {
         // It takes the journal along, and forgets it when nothing is left, also if that is
-        // long after anybody waits.
+        // long after anybody waits. Then nobody hears how it went, and the next launch looks again.
         let (done, is_done) = sync_channel(1);
         let everything = places.clone();
         let cleaning = std::thread::Builder::new().name(format!("job-{:032x}/clean", spec.id.0)).spawn(move || {
-            let left: Vec<JobWirePath> = remove_staged(places).left.into_iter().map(|left| left.place).collect();
-            if left.is_empty() {
-                let _ = journal.forget();
-            }
-            let _ = done.send(left);
+            let left = remove_staged(places).left;
+            let path = journal.path().display().to_string();
+            let forgotten = if left.is_empty() { journal.forget() } else { Ok(()) };
+            let _ = done.send((left, forgotten.map_err(|error| format!("“{path}”, which says where this job kept unfinished files, could not be deleted: {error}. Nothing is left there"))));
         });
         match cleaning.map(|_| is_done.recv_timeout(within)) {
-            Ok(Ok(left)) => left,
-            Ok(Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected)) | Err(_) => everything,
+            Ok(Ok((left, forgotten))) => {
+                if let Err(problem) = forgotten {
+                    told.tell_in_the_log(problem);
+                }
+                left.into_iter().map(|LeftInPlace { place, error }| { let why = format!("{}: {error}", in_quotes(&place)); (place, why) }).unzip()
+            }
+            Ok(Err(RecvTimeoutError::Timeout)) => (everything, vec![format!("removing them was not done after {within:?}, and goes on for as long as the app runs")]),
+            Ok(Err(RecvTimeoutError::Disconnected)) => (everything, vec!["whatever removes them has died".to_owned()]),
+            Err(error) => (everything, vec![format!("the system gave no thread to remove them: {error}")]),
         }
     };
 
+    if !left.is_empty() {
+        let places: Vec<String> = left.iter().map(in_quotes).collect();
+        told.tell_in_the_log(format!("unfinished files may be left in {}, and will be looked for when the app next starts. {}", places.join(", "), why.join("; ")));
+    }
     match &mut end {
         JobEnd::Killed { staging_left, .. } => *staging_left = (!left.is_empty()).then_some(JobStagingDebt { directories: left }),
         JobEnd::Reported(JobOutcome::Cancelled { debris, .. } | JobOutcome::Failed { debris, .. }) => *debris = left,
-        _ if left.is_empty() => {}
-        JobEnd::Reported(JobOutcome::Completed { .. }) | JobEnd::NotStarted { .. } | JobEnd::WorkerDied { .. } => {
-            let places: Vec<String> = left.iter().map(|place| format!("“{}”", place.os.to_string_lossy())).collect();
-            let because = format!("unfinished files may be left in {}, and will be looked for when the app next starts", places.join(", "));
-            let _ = catch_unwind(AssertUnwindSafe(|| told.tell_diagnostic(JobDiagnostic::GuaranteeDegraded { because })));
-        }
+        // It has no field for them: the log has them.
+        JobEnd::Reported(JobOutcome::Completed { .. }) | JobEnd::NotStarted { .. } | JobEnd::WorkerDied { .. } => {}
     }
     end
+}
+
+fn in_quotes(place: &JobWirePath) -> String {
+    format!("“{}”", place.os.to_string_lossy())
 }
 
 /// Nothing was done, because nobody wanted it any more. The engine says the same of a job
