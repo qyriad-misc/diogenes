@@ -152,6 +152,16 @@ pub trait KdeXmlGuiWindowMethods: KdeQtHandle<Class = sys::KXmlGuiWindow> {
         }
     }
 
+    /// `deleteEntry(key)` there, and `sync()`: the next [`note`](Self::note) finds none. `false`: it could not be written.
+    fn forget_note(&self, ui: KdeUiThread, group: &str, key: &str) -> Result<bool, KdeQtObjectGone> {
+        let Some(notes) = notes_group(ui, self, group)? else { return Ok(false) };
+        // SAFETY: alive; the key is copied.
+        unsafe {
+            sys::KConfigGroup_DeleteEntry(notes.as_ptr(), lent(key));
+            Ok(sys::KConfigGroup_Sync(notes.as_ptr()))
+        }
+    }
+
     /// `KXMLGUIClient::actionCollection()`, where every action of the
     /// application goes, before `setup_gui` (0004 D1.2).
     fn action_collection(&self, ui: KdeUiThread) -> Result<KdeQtParented<sys::KActionCollection>, KdeQtObjectGone> {

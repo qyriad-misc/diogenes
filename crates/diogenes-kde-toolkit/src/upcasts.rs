@@ -98,7 +98,10 @@ primary_base_chains! {
     QWidgetAction => QAction => QObject;
     KHamburgerMenu => QWidgetAction => QAction => QObject;
     KToolBarPopupAction => QWidgetAction => QAction => QObject;
+    KActionMenu => QWidgetAction => QAction => QObject;
     KActionCollection => QObject;
+    KActionCategory => QObject;
+    QActionGroup => QObject;
     KJob => QObject;
     KJobTrackerInterface => QObject;
     KAbstractWidgetJobTracker => KJobTrackerInterface => QObject;

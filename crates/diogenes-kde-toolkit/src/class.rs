@@ -93,6 +93,9 @@ qt_classes! {
     KDBusService;
     KAboutData, delete_value KAboutData_Delete;
     KActionCollection;
+    KActionCategory;
+    KActionMenu;
+    QActionGroup;
     QAction;
     QIcon, delete_value QIcon_Delete;
     QKeySequence, delete_value QKeySequence_Delete;

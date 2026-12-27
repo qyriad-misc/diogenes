@@ -1,5 +1,5 @@
 //! The columns of a `QTreeView`, which are its `QHeaderView`'s: how wide they
-//! are, and the click that asks for another order.
+//! are, in what order, and the click that asks for another order.
 
 use std::ffi::c_int;
 use std::fmt;
@@ -123,6 +123,37 @@ pub trait KdeTreeViewColumnMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
+    /// `header()->logicalIndex(…)` of each place: which columns the user sees, from the first on. A column that was moved is still
+    /// known by the number that the model has for it.
+    fn columns_as_they_stand(&self, ui: KdeUiThread) -> Result<Vec<usize>, KdeQtObjectGone> {
+        let header = header(ui, self)?.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread; -1 for a place that there is not.
+        Ok((0..).map_while(|place| usize::try_from(unsafe { sys::QHeaderView_LogicalIndex(header, place) }).ok()).collect())
+    }
+
+    /// `header()->moveSection(visualIndex(column), place)`: has the column stand there, and the others make room. Says
+    /// `sectionMoved` if it stood elsewhere. Nothing happens if there is no such column or place.
+    fn move_column(&self, ui: KdeUiThread, column: usize, place: usize) -> Result<(), KdeQtObjectGone> {
+        let header = header(ui, self)?.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread. Qt ignores a place that there is not, and says -1 for a column that there is not.
+        unsafe { sys::QHeaderView_MoveSection(header, sys::QHeaderView_VisualIndex(header, to_section(column)), to_section(place)) };
+        Ok(())
+    }
+
+    /// `header()->sectionMoved(…)`: runs `moved` when a column stands elsewhere, whoever moved it.
+    fn on_column_moved(&self, ui: KdeUiThread, moved: impl Fn(KdeUiThread) + 'static) -> Result<(), KdeQtObjectGone> {
+        let header = header(ui, self)?;
+        let raw = header.raw(ui)?.as_ptr();
+        let table = callback::table(&COLUMN_MOVED);
+        let already_connected = table.get::<sys::QHeaderView>(raw).is_some();
+        table.insert(ui, &header, OnColumnMoved(Box::new(moved)))?;
+        if !already_connected {
+            // SAFETY: alive, on its thread; the slot captures nothing.
+            unsafe { sys::QHeaderView_Connect_SectionMoved(raw, section_moved) };
+        }
+        Ok(())
+    }
+
     /// `viewport()->width()`: what the columns share, without scroll bars.
     fn viewport_width(&self, ui: KdeUiThread) -> Result<i32, KdeQtObjectGone> {
         // SAFETY: alive, on its thread; a QTreeView starts with its
@@ -161,6 +192,7 @@ fn to_section(column: usize) -> c_int {
 
 struct OnHeaderMenuAsked(Box<dyn Fn(KdeUiThread, KdeScreenPlace)>);
 struct OnSortAsked(Box<dyn Fn(KdeUiThread, usize, KdeSortOrder)>);
+struct OnColumnMoved(Box<dyn Fn(KdeUiThread)>);
 struct OnColumnResized(Box<dyn Fn(KdeUiThread, usize, i32)>);
 struct OnViewportResized(Box<dyn Fn(KdeUiThread)>);
 
@@ -173,6 +205,12 @@ impl fmt::Debug for OnHeaderMenuAsked {
 impl fmt::Debug for OnSortAsked {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("OnSortAsked(…)")
+    }
+}
+
+impl fmt::Debug for OnColumnMoved {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnColumnMoved(…)")
     }
 }
 
@@ -191,6 +229,7 @@ impl fmt::Debug for OnViewportResized {
 thread_local! {
     static HEADER_MENU_ASKED: KdeCallbackState<OnHeaderMenuAsked> = const { KdeCallbackState::new() };
     static SORT_ASKED: KdeCallbackState<OnSortAsked> = const { KdeCallbackState::new() };
+    static COLUMN_MOVED: KdeCallbackState<OnColumnMoved> = const { KdeCallbackState::new() };
     static COLUMN_RESIZED: KdeCallbackState<OnColumnResized> = const { KdeCallbackState::new() };
     static VIEWPORT_RESIZED: KdeCallbackState<OnViewportResized> = const { KdeCallbackState::new() };
 }
@@ -220,6 +259,14 @@ unsafe extern "C" fn section_resized(header: *mut sys::QHeaderView, section: c_i
     callback::enter("the slot of QHeaderView::sectionResized", |ui| {
         if let (Ok(column), Some(resized)) = (usize::try_from(section), callback::state_of::<sys::QHeaderView, _>(&COLUMN_RESIZED, header)) {
             (resized.0)(ui, column, new);
+        }
+    });
+}
+
+unsafe extern "C" fn section_moved(header: *mut sys::QHeaderView, _section: c_int, _old: c_int, _new: c_int) {
+    callback::enter("the slot of QHeaderView::sectionMoved", |ui| {
+        if let Some(moved) = callback::state_of::<sys::QHeaderView, _>(&COLUMN_MOVED, header) {
+            (moved.0)(ui);
         }
     });
 }

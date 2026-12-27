@@ -51,6 +51,28 @@ pub trait KdeActionCollectionMethods: KdeQtHandle<Class = sys::KActionCollection
         }
     }
 
+    /// `addAction(name, new KActionMenu(…))`: a new action without a text, whose menu is empty.
+    ///
+    /// It stands in a menu by its name, as any action does, and is a menu there. KDE's command bar titles what is in it by
+    /// its text, and KDE's dialog for shortcuts leaves it out.
+    fn add_action_menu(&self, ui: KdeUiThread, name: &str) -> Result<KdeQtParented<sys::KActionMenu>, KdeQtObjectGone> {
+        let collection = self.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread, and starts with its QObject (upcasts.rs), which is the new action's parent; the name is
+        // copied.
+        unsafe {
+            let action = KdeQtParented::<sys::KActionMenu>::from_raw(ui, sys::KActionMenu_New(collection.cast()));
+            // addAction(const QString& name, QAction* action)
+            sys::KActionCollection_AddAction(collection, lent(name), action.as_ptr_now(ui)?.cast());
+            Ok(action)
+        }
+    }
+
+    /// `new KActionCategory(text, collection)`: a heading in the dialog for shortcuts.
+    fn add_category(&self, ui: KdeUiThread, text: &str) -> Result<KdeQtParented<sys::KActionCategory>, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread, and the new category's parent; the text is copied.
+        Ok(unsafe { KdeQtParented::from_raw(ui, sys::KActionCategory_New2(lent(text), self.raw(ui)?.as_ptr())) })
+    }
+
     /// `KStandardAction::create(id, nullptr, nullptr, collection)`: KDE's own
     /// action for a standard role, with its name, text, icon and shortcut,
     /// added to the collection by its being the parent.
@@ -99,6 +121,53 @@ pub trait KdeActionCollectionMethods: KdeQtHandle<Class = sys::KActionCollection
 
 impl<H: KdeQtHandle<Class = sys::KActionCollection>> KdeActionCollectionMethods for H {}
 
+/// `KActionMenu`'s methods.
+pub trait KdeActionMenuMethods: KdeQtHandle<Class = sys::KActionMenu> {
+    /// `addAction(action)`: as the last of its menu. It stays whose it was.
+    fn add_to_menu(&self, ui: KdeUiThread, action: &KdeQtParented<sys::QAction>) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: both alive, on their thread.
+        unsafe { sys::KActionMenu_AddAction(self.raw(ui)?.as_ptr(), action.as_ptr_now(ui)?) };
+        Ok(())
+    }
+
+    /// `addSeparator()`
+    fn add_line_to_menu(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; the action returned is the menu's.
+        unsafe { sys::KActionMenu_AddSeparator(self.raw(ui)?.as_ptr()) };
+        Ok(())
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::KActionMenu>> KdeActionMenuMethods for H {}
+
+/// `KActionCategory`'s methods.
+pub trait KdeActionCategoryMethods: KdeQtHandle<Class = sys::KActionCategory> {
+    /// `addAction(name, action)`: an action that its collection has under this name already.
+    fn take_action(&self, ui: KdeUiThread, name: &str, action: &KdeQtParented<sys::QAction>) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: both alive, on their thread; the name is copied.
+        unsafe { sys::KActionCategory_AddAction(self.raw(ui)?.as_ptr(), lent(name), action.as_ptr_now(ui)?) };
+        Ok(())
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::KActionCategory>> KdeActionCategoryMethods for H {}
+
+/// `new QActionGroup(collection)` with these: of which one is checked at a time, and which a menu shows as radio buttons.
+pub fn one_of_them_checked<H>(ui: KdeUiThread, collection: &H, actions: &[KdeQtParented<sys::QAction>]) -> Result<(), KdeQtObjectGone>
+where
+    H: KdeQtHandle<Class = sys::KActionCollection>,
+{
+    // SAFETY: all alive, on their thread. The collection starts with its QObject (upcasts.rs) and owns the group, which forgets an
+    // action that is deleted.
+    unsafe {
+        let group = sys::QActionGroup_New(collection.raw(ui)?.as_ptr().cast());
+        for action in actions {
+            sys::QActionGroup_AddAction(group, action.as_ptr_now(ui)?);
+        }
+    }
+    Ok(())
+}
+
 /// # Safety
 ///
 /// `object` is alive, on this thread.
@@ -124,6 +193,14 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
         // SAFETY: alive, on its thread; the text is copied.
         unsafe { sys::QAction_SetText(self.raw(ui)?.as_ptr(), lent(text)) };
         Ok(())
+    }
+
+    /// `text()`
+    ///
+    /// For tests: the words of a direction are those of what is sorted by, and this is what came of it.
+    fn text(&self, ui: KdeUiThread) -> Result<String, KdeQtObjectGone> {
+        // SAFETY: as for `set_text`; returns a string for us to free.
+        Ok(unsafe { KdeReturnedString::from_raw(sys::QAction_Text(self.raw(ui)?.as_ptr())) }.as_str().into_owned())
     }
 
     /// `setToolTip(const QString&)`
@@ -166,6 +243,13 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
     fn is_enabled(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
         // SAFETY: as for `set_text`.
         Ok(unsafe { sys::QAction_IsEnabled(self.raw(ui)?.as_ptr()) })
+    }
+
+    /// `setCheckable(bool)`: whether it has a check mark, and is checked or not.
+    fn set_checkable(&self, ui: KdeUiThread, checkable: bool) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `set_text`.
+        unsafe { sys::QAction_SetCheckable(self.raw(ui)?.as_ptr(), checkable) };
+        Ok(())
     }
 
     /// `isChecked()`

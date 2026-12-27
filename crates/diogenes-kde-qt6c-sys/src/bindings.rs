@@ -9603,7 +9603,17 @@ pub struct KAcceleratorManager {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KActionCategory {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KActionCollection {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KActionMenu {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -13711,6 +13721,381 @@ unsafe extern "C" {
         signal: *const QMetaMethod,
     ) -> bool;
     pub fn KActionCollection_Delete(self_: *mut KActionCollection);
+    pub fn KActionCategory_New(text: libqt_string) -> *mut KActionCategory;
+    pub fn KActionCategory_New2(
+        text: libqt_string,
+        parent: *mut KActionCollection,
+    ) -> *mut KActionCategory;
+    pub fn KActionCategory_MetaObject(self_: *const KActionCategory) -> *mut QMetaObject;
+    pub fn KActionCategory_Metacast(
+        self_: *mut KActionCategory,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KActionCategory_Metacall(
+        self_: *mut KActionCategory,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionCategory_AddAction(
+        self_: *mut KActionCategory,
+        name: libqt_string,
+        action: *mut QAction,
+    ) -> *mut QAction;
+    pub fn KActionCategory_AddAction2(
+        self_: *mut KActionCategory,
+        actionType: ::std::os::raw::c_int,
+    ) -> *mut QAction;
+    pub fn KActionCategory_AddAction3(
+        self_: *mut KActionCategory,
+        actionType: ::std::os::raw::c_int,
+        name: libqt_string,
+    ) -> *mut QAction;
+    pub fn KActionCategory_AddAction4(
+        self_: *mut KActionCategory,
+        name: libqt_string,
+    ) -> *mut QAction;
+    pub fn KActionCategory_AddAction5(
+        self_: *mut KActionCategory,
+        actionType: ::std::os::raw::c_int,
+    ) -> *mut QAction;
+    pub fn KActionCategory_Actions(self_: *const KActionCategory) -> libqt_list;
+    pub fn KActionCategory_Collection(
+        self_: *const KActionCategory,
+    ) -> *mut KActionCollection;
+    pub fn KActionCategory_Text(self_: *const KActionCategory) -> libqt_string;
+    pub fn KActionCategory_SetText(self_: *mut KActionCategory, text: libqt_string);
+    pub fn KActionCategory_AddAction22(
+        self_: *mut KActionCategory,
+        actionType: ::std::os::raw::c_int,
+        receiver: *const QObject,
+    ) -> *mut QAction;
+    pub fn KActionCategory_AddAction32(
+        self_: *mut KActionCategory,
+        actionType: ::std::os::raw::c_int,
+        receiver: *const QObject,
+        member: *const ::std::os::raw::c_char,
+    ) -> *mut QAction;
+    pub fn KActionCategory_AddAction33(
+        self_: *mut KActionCategory,
+        actionType: ::std::os::raw::c_int,
+        name: libqt_string,
+        receiver: *const QObject,
+    ) -> *mut QAction;
+    pub fn KActionCategory_AddAction42(
+        self_: *mut KActionCategory,
+        actionType: ::std::os::raw::c_int,
+        name: libqt_string,
+        receiver: *const QObject,
+        member: *const ::std::os::raw::c_char,
+    ) -> *mut QAction;
+    pub fn KActionCategory_AddAction23(
+        self_: *mut KActionCategory,
+        name: libqt_string,
+        receiver: *const QObject,
+    ) -> *mut QAction;
+    pub fn KActionCategory_AddAction34(
+        self_: *mut KActionCategory,
+        name: libqt_string,
+        receiver: *const QObject,
+        member: *const ::std::os::raw::c_char,
+    ) -> *mut QAction;
+    pub fn KActionCategory_SuperMetaObject(
+        self_: *const KActionCategory,
+    ) -> *mut QMetaObject;
+    pub fn KActionCategory_SuperMetacast(
+        self_: *mut KActionCategory,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KActionCategory_SuperMetacall(
+        self_: *mut KActionCategory,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionCategory_Event(
+        self_: *mut KActionCategory,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KActionCategory_SuperEvent(
+        self_: *mut KActionCategory,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KActionCategory_EventFilter(
+        self_: *mut KActionCategory,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KActionCategory_SuperEventFilter(
+        self_: *mut KActionCategory,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KActionCategory_TimerEvent(
+        self_: *mut KActionCategory,
+        event: *mut QTimerEvent,
+    );
+    pub fn KActionCategory_SuperTimerEvent(
+        self_: *mut KActionCategory,
+        event: *mut QTimerEvent,
+    );
+    pub fn KActionCategory_ChildEvent(
+        self_: *mut KActionCategory,
+        event: *mut QChildEvent,
+    );
+    pub fn KActionCategory_SuperChildEvent(
+        self_: *mut KActionCategory,
+        event: *mut QChildEvent,
+    );
+    pub fn KActionCategory_CustomEvent(self_: *mut KActionCategory, event: *mut QEvent);
+    pub fn KActionCategory_SuperCustomEvent(
+        self_: *mut KActionCategory,
+        event: *mut QEvent,
+    );
+    pub fn KActionCategory_ConnectNotify(
+        self_: *mut KActionCategory,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionCategory_SuperConnectNotify(
+        self_: *mut KActionCategory,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionCategory_DisconnectNotify(
+        self_: *mut KActionCategory,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionCategory_SuperDisconnectNotify(
+        self_: *mut KActionCategory,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionCategory_Sender(self_: *const KActionCategory) -> *mut QObject;
+    pub fn KActionCategory_SenderSignalIndex(
+        self_: *const KActionCategory,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionCategory_Receivers(
+        self_: *const KActionCategory,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionCategory_IsSignalConnected(
+        self_: *const KActionCategory,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KActionCategory_Delete(self_: *mut KActionCategory);
+    pub fn KActionMenu_New(parent: *mut QObject) -> *mut KActionMenu;
+    pub fn KActionMenu_New2(
+        text: libqt_string,
+        parent: *mut QObject,
+    ) -> *mut KActionMenu;
+    pub fn KActionMenu_New3(
+        icon: *const QIcon,
+        text: libqt_string,
+        parent: *mut QObject,
+    ) -> *mut KActionMenu;
+    pub fn KActionMenu_MetaObject(self_: *const KActionMenu) -> *mut QMetaObject;
+    pub fn KActionMenu_Metacast(
+        self_: *mut KActionMenu,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KActionMenu_Metacall(
+        self_: *mut KActionMenu,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionMenu_AddAction(self_: *mut KActionMenu, action: *mut QAction);
+    pub fn KActionMenu_AddSeparator(self_: *mut KActionMenu) -> *mut QAction;
+    pub fn KActionMenu_InsertAction(
+        self_: *mut KActionMenu,
+        before: *mut QAction,
+        action: *mut QAction,
+    );
+    pub fn KActionMenu_InsertSeparator(
+        self_: *mut KActionMenu,
+        before: *mut QAction,
+    ) -> *mut QAction;
+    pub fn KActionMenu_RemoveAction(self_: *mut KActionMenu, action: *mut QAction);
+    pub fn KActionMenu_PopupMode(self_: *const KActionMenu) -> ::std::os::raw::c_int;
+    pub fn KActionMenu_SetPopupMode(
+        self_: *mut KActionMenu,
+        popupMode: ::std::os::raw::c_int,
+    );
+    pub fn KActionMenu_CreateWidget(
+        self_: *mut KActionMenu,
+        parent: *mut QWidget,
+    ) -> *mut QWidget;
+    pub fn KActionMenu_SuperMetaObject(self_: *const KActionMenu) -> *mut QMetaObject;
+    pub fn KActionMenu_SuperMetacast(
+        self_: *mut KActionMenu,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KActionMenu_SuperMetacall(
+        self_: *mut KActionMenu,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionMenu_SuperCreateWidget(
+        self_: *mut KActionMenu,
+        parent: *mut QWidget,
+    ) -> *mut QWidget;
+    pub fn KActionMenu_Event(self_: *mut KActionMenu, param1: *mut QEvent) -> bool;
+    pub fn KActionMenu_SuperEvent(self_: *mut KActionMenu, param1: *mut QEvent) -> bool;
+    pub fn KActionMenu_EventFilter(
+        self_: *mut KActionMenu,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KActionMenu_SuperEventFilter(
+        self_: *mut KActionMenu,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KActionMenu_DeleteWidget(self_: *mut KActionMenu, widget: *mut QWidget);
+    pub fn KActionMenu_SuperDeleteWidget(self_: *mut KActionMenu, widget: *mut QWidget);
+    pub fn KActionMenu_TimerEvent(self_: *mut KActionMenu, event: *mut QTimerEvent);
+    pub fn KActionMenu_SuperTimerEvent(self_: *mut KActionMenu, event: *mut QTimerEvent);
+    pub fn KActionMenu_ChildEvent(self_: *mut KActionMenu, event: *mut QChildEvent);
+    pub fn KActionMenu_SuperChildEvent(self_: *mut KActionMenu, event: *mut QChildEvent);
+    pub fn KActionMenu_CustomEvent(self_: *mut KActionMenu, event: *mut QEvent);
+    pub fn KActionMenu_SuperCustomEvent(self_: *mut KActionMenu, event: *mut QEvent);
+    pub fn KActionMenu_ConnectNotify(
+        self_: *mut KActionMenu,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionMenu_SuperConnectNotify(
+        self_: *mut KActionMenu,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionMenu_DisconnectNotify(
+        self_: *mut KActionMenu,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionMenu_SuperDisconnectNotify(
+        self_: *mut KActionMenu,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionMenu_CreatedWidgets(self_: *const KActionMenu) -> libqt_list;
+    pub fn KActionMenu_Sender(self_: *const KActionMenu) -> *mut QObject;
+    pub fn KActionMenu_SenderSignalIndex(
+        self_: *const KActionMenu,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionMenu_Receivers(
+        self_: *const KActionMenu,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionMenu_IsSignalConnected(
+        self_: *const KActionMenu,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KActionMenu_Delete(self_: *mut KActionMenu);
+    pub fn QActionGroup_New(parent: *mut QObject) -> *mut QActionGroup;
+    pub fn QActionGroup_MetaObject(self_: *const QActionGroup) -> *mut QMetaObject;
+    pub fn QActionGroup_Metacast(
+        self_: *mut QActionGroup,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QActionGroup_Metacall(
+        self_: *mut QActionGroup,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QActionGroup_AddAction(
+        self_: *mut QActionGroup,
+        a: *mut QAction,
+    ) -> *mut QAction;
+    pub fn QActionGroup_AddAction2(
+        self_: *mut QActionGroup,
+        text: libqt_string,
+    ) -> *mut QAction;
+    pub fn QActionGroup_AddAction3(
+        self_: *mut QActionGroup,
+        icon: *const QIcon,
+        text: libqt_string,
+    ) -> *mut QAction;
+    pub fn QActionGroup_RemoveAction(self_: *mut QActionGroup, a: *mut QAction);
+    pub fn QActionGroup_Actions(self_: *const QActionGroup) -> libqt_list;
+    pub fn QActionGroup_CheckedAction(self_: *const QActionGroup) -> *mut QAction;
+    pub fn QActionGroup_IsExclusive(self_: *const QActionGroup) -> bool;
+    pub fn QActionGroup_IsEnabled(self_: *const QActionGroup) -> bool;
+    pub fn QActionGroup_IsVisible(self_: *const QActionGroup) -> bool;
+    pub fn QActionGroup_ExclusionPolicy(
+        self_: *const QActionGroup,
+    ) -> ::std::os::raw::c_int;
+    pub fn QActionGroup_SetEnabled(self_: *mut QActionGroup, enabled: bool);
+    pub fn QActionGroup_SetDisabled(self_: *mut QActionGroup, b: bool);
+    pub fn QActionGroup_SetVisible(self_: *mut QActionGroup, visible: bool);
+    pub fn QActionGroup_SetExclusive(self_: *mut QActionGroup, exclusive: bool);
+    pub fn QActionGroup_SetExclusionPolicy(
+        self_: *mut QActionGroup,
+        policy: ::std::os::raw::c_int,
+    );
+    pub fn QActionGroup_Triggered(self_: *mut QActionGroup, param1: *mut QAction);
+    pub fn QActionGroup_Hovered(self_: *mut QActionGroup, param1: *mut QAction);
+    pub fn QActionGroup_SuperMetaObject(self_: *const QActionGroup) -> *mut QMetaObject;
+    pub fn QActionGroup_SuperMetacast(
+        self_: *mut QActionGroup,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QActionGroup_SuperMetacall(
+        self_: *mut QActionGroup,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QActionGroup_Event(self_: *mut QActionGroup, event: *mut QEvent) -> bool;
+    pub fn QActionGroup_SuperEvent(self_: *mut QActionGroup, event: *mut QEvent) -> bool;
+    pub fn QActionGroup_EventFilter(
+        self_: *mut QActionGroup,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QActionGroup_SuperEventFilter(
+        self_: *mut QActionGroup,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QActionGroup_TimerEvent(self_: *mut QActionGroup, event: *mut QTimerEvent);
+    pub fn QActionGroup_SuperTimerEvent(
+        self_: *mut QActionGroup,
+        event: *mut QTimerEvent,
+    );
+    pub fn QActionGroup_ChildEvent(self_: *mut QActionGroup, event: *mut QChildEvent);
+    pub fn QActionGroup_SuperChildEvent(
+        self_: *mut QActionGroup,
+        event: *mut QChildEvent,
+    );
+    pub fn QActionGroup_CustomEvent(self_: *mut QActionGroup, event: *mut QEvent);
+    pub fn QActionGroup_SuperCustomEvent(self_: *mut QActionGroup, event: *mut QEvent);
+    pub fn QActionGroup_ConnectNotify(
+        self_: *mut QActionGroup,
+        signal: *const QMetaMethod,
+    );
+    pub fn QActionGroup_SuperConnectNotify(
+        self_: *mut QActionGroup,
+        signal: *const QMetaMethod,
+    );
+    pub fn QActionGroup_DisconnectNotify(
+        self_: *mut QActionGroup,
+        signal: *const QMetaMethod,
+    );
+    pub fn QActionGroup_SuperDisconnectNotify(
+        self_: *mut QActionGroup,
+        signal: *const QMetaMethod,
+    );
+    pub fn QActionGroup_Sender(self_: *const QActionGroup) -> *mut QObject;
+    pub fn QActionGroup_SenderSignalIndex(
+        self_: *const QActionGroup,
+    ) -> ::std::os::raw::c_int;
+    pub fn QActionGroup_Receivers(
+        self_: *const QActionGroup,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QActionGroup_IsSignalConnected(
+        self_: *const QActionGroup,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QActionGroup_Delete(self_: *mut QActionGroup);
     pub fn KStandardAction_Create(
         id: ::std::os::raw::c_int,
         recvr: *const QObject,

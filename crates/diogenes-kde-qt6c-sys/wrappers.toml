@@ -118,6 +118,24 @@ feature = "gui"
 because = "every action lives in the window's own collection (0004 D1.2)"
 
 [[wrapper]]
+unit    = "extras-kxmlgui/libkactioncategory"
+links   = ["KF6XmlGui", "KF6ConfigCore", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the heading under which actions stand in the dialog for shortcuts: a column has one that sorts by it and one that shows it, called the same (0056 section 3)"
+
+[[wrapper]]
+unit    = "extras-kwidgetsaddons/libkactionmenu"
+links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "an action whose menu holds others, which KDE's command bar titles them by: Sort By, Show Additional Information (0056 section 3)"
+
+[[wrapper]]
+unit    = "libqactiongroup"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "actions of which one is checked: the column that is sorted by, and the direction (0056 section 3)"
+
+[[wrapper]]
 unit    = "extras-kconfigwidgets/libkstandardaction"
 links   = ["KF6ConfigWidgets", "KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
@@ -204,9 +222,9 @@ because = "how much room a view's columns have: its viewport"
 unit      = "libqheaderview"
 links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature   = "gui"
-because   = "column widths, and the click that asks for another order (0003 D7.2)"
+because   = "column widths, the order of columns, and the click that asks for another order of rows (0003 D7.2; 0056 section 4)"
 enums     = ["QHeaderView__ResizeMode"]
-callbacks = ["QHeaderView_Connect_SortIndicatorChanged", "QHeaderView_Connect_SectionResized"]
+callbacks = ["QHeaderView_Connect_SortIndicatorChanged", "QHeaderView_Connect_SectionResized", "QHeaderView_Connect_SectionMoved"]
 
 [[wrapper]]
 unit    = "libqrect"

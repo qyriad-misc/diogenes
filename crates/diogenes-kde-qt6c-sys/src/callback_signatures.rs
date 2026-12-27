@@ -171,6 +171,15 @@ unsafe extern "C" {
     pub fn QHeaderView_Connect_SectionResized(self_: *mut QHeaderView, slot: QHeaderView_Connect_SectionResized_Callback);
 }
 
+/// `void (*)(QHeaderView*, int, int, int)`
+#[cfg(feature = "gui")]
+pub type QHeaderView_Connect_SectionMoved_Callback = unsafe extern "C" fn(*mut QHeaderView, c_int, c_int, c_int);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QHeaderView*, int, int, int)`.
+    pub fn QHeaderView_Connect_SectionMoved(self_: *mut QHeaderView, slot: QHeaderView_Connect_SectionMoved_Callback);
+}
+
 /// `void (*)(KHamburgerMenu*)`
 #[cfg(feature = "gui")]
 pub type KHamburgerMenu_Connect_AboutToShowMenu_Callback = unsafe extern "C" fn(*mut KHamburgerMenu);

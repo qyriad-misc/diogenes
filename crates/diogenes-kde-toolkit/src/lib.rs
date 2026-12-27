@@ -77,7 +77,7 @@ mod waker;
 mod widget;
 mod window;
 
-pub use action::{KdeActionCollectionMethods, KdeActionMethods, KdeStandardKeys, new_action_within};
+pub use action::{KdeActionCategoryMethods, KdeActionCollectionMethods, KdeActionMenuMethods, KdeActionMethods, KdeStandardKeys, new_action_within, one_of_them_checked};
 pub use application::{KdeApplication, KdeApplicationIdentity, KdeStartError};
 pub use bus::{KdeActivation, KdeBusError, KdeBusHandlers, KdeBusName, KdeInstancePolicy};
 pub use callback::KdeCallbackTable;
@@ -123,7 +123,7 @@ pub use window::{KdeMainWindowMethods, KdeStandardWindowOptions, KdeXmlGuiWindow
 /// here: a missing one is wrapped in this crate, once (0004 D3.5).
 pub mod qt {
     pub use diogenes_kde_qt6c_sys::{
-        KActionCollection, KConfigDialog, KCoreConfigSkeleton, KDBusService, KHamburgerMenu, KJob, KMainWindow, KMessageDialog, KMessageWidget, KSqueezedTextLabel, KStatusBarJobTracker, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
+        KActionCategory, KActionCollection, KActionMenu, KConfigDialog, KCoreConfigSkeleton, KDBusService, KHamburgerMenu, KJob, KMainWindow, KMessageDialog, KMessageWidget, KSqueezedTextLabel, KStatusBarJobTracker, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
         QAbstractItemView, QAction, QApplication, QCheckBox, QCoreApplication, QDialog, QDockWidget, QFileDialog, QFormLayout, QGroupBox, QItemSelectionModel, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMenuBar,
         QObject, QRadioButton, QStackedWidget, QTabWidget, QToolButton, QTreeView, QVBoxLayout, QWidget,
     };
