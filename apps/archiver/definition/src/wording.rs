@@ -20,7 +20,7 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
     phrase(PHRASE_KIND, "Type", "Type", "Column title, and label: what sort of file it is, as the desktop calls it, such as \"PNG image\""),
     phrase(PHRASE_PACKED_SIZE, "Packed Size", "Packed size", "Column title, and label: how much room a file takes in the archive"),
     phrase(PHRASE_ARCHIVE_SIZE, "Archive Size", "Archive size", "Label: how large the archive file itself is, on the disk"),
-    phrase(PHRASE_UNPACKED_SIZE, "Unpacked Size", "Unpacked size", "Label: how large everything in the archive is once it is out"),
+    phrase(PHRASE_UNPACKED_SIZE, "Unpacked Size", "Unpacked size", "Label: how large a file in the archive, or everything in it, is once it is out"),
     phrase(PHRASE_RATIO, "Packed To", "Packed to", "Column title, and label. A percentage follows: the packed size as a part of the size, so that less is better"),
     phrase(PHRASE_CREATED, "Created", "Created", "Column title, and label: when a file was made before it went into the archive"),
     phrase(PHRASE_ENCRYPTED, "Encrypted", "Encrypted", "Column title, and label: whether a password is needed for a file. Yes or no follows"),

@@ -105,7 +105,8 @@ pub(crate) const SHEET_BESIDE_THE_LIST: FactSheetDeclaration = FactSheetDeclarat
         fact(FACT_ARCHIVE_SIZE, PHRASE_ARCHIVE_SIZE, CellValueType::ByteCount),
         fact(FACT_FILES, PHRASE_FILE_COUNT, CellValueType::Count),
         fact(FACT_FOLDERS, PHRASE_FOLDERS, CellValueType::Count),
-        fact(FACT_SIZE, PHRASE_SIZE, CellValueType::ByteCount),
+        // By the name it has in Properties: on KDE the two stand side by side.
+        fact(FACT_SIZE, PHRASE_UNPACKED_SIZE, CellValueType::ByteCount),
         fact(FACT_PACKED_SIZE, PHRASE_PACKED_SIZE, CellValueType::ByteCount),
         fact(FACT_RATIO, PHRASE_RATIO, CellValueType::Ratio),
         fact(FACT_MODIFIED, PHRASE_MODIFIED, CellValueType::Timestamp),

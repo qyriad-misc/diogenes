@@ -131,6 +131,20 @@ fn what_an_operation_does_is_said_as_an_activity_and_as_an_act() {
     }
 }
 
+/// They stand side by side on KDE, and then one number is not to have two names.
+#[test]
+fn a_fact_has_one_name_beside_the_list_and_in_properties() {
+    let facts = |sheet| ARCHIVER.fact_sheets.iter().find(|declared| declared.id == sheet).unwrap().facts;
+    let mut in_both = 0;
+    for beside in facts(SHEET_DETAILS) {
+        if let Some(in_properties) = facts(SHEET_ARCHIVE_FACTS).iter().find(|fact| fact.id == beside.id) {
+            in_both += 1;
+            assert_eq!(beside.label, in_properties.label, "{:?}", beside.id);
+        }
+    }
+    assert!(in_both > 3, "{in_both}");
+}
+
 /// The platforms are peers, and this app is the same thing on each.
 #[test]
 fn everything_is_offered_everywhere() {

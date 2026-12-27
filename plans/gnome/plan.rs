@@ -1068,7 +1068,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             fact: FactId("size"),
                                             title: PlanLabel {
                                                 text: PlanLabelText::Phrase {
-                                                    key: PhraseKey("size"),
+                                                    key: PhraseKey("unpacked-size"),
                                                     casing: PlanCasing::Title,
                                                 },
                                                 ellipsis: false,

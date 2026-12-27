@@ -1449,7 +1449,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             fact: FactId("size"),
                                             label: PlanLabel {
                                                 text: PlanLabelText::Phrase {
-                                                    key: PhraseKey("size"),
+                                                    key: PhraseKey("unpacked-size"),
                                                     casing: PlanCasing::Sentence,
                                                 },
                                                 ellipsis: false,
