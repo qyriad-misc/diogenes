@@ -31,7 +31,7 @@ mod linux {
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanMessageText};
     use diogenes_realise_kde::KdeRealisedApp;
     use diogenes_store::job::{
-        JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountItem, JobAccountPart, JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPromptAnswer, JobPromptId, JobPromptQuestion,
+        JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountItem, JobAccountPart, JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobLeftBecause, JobLeftPlace, JobPromptAnswer, JobPromptId, JobPromptQuestion,
         JobPromptRoute, JobPromptScope, JobRefusedName, JobState, JobSweepFinding, JobTypedName, JobWireOsString, JobWirePath,
     };
     use diogenes_store::testing::{account_of_damaged, job_accounted_for, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_cancelled_leaving, job_completed, job_is, job_takes_back, job_worker_died};
@@ -758,7 +758,7 @@ mod linux {
     fn leftovers_are_told_once(rig: Rig) -> ExitCode {
         let place = JobWirePath { os: JobWireOsString::Unix(b"/shore/<b>x".to_vec()), access_grant: None };
         // Before there is a window at all.
-        rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::CouldNotRemove { job: JobId(7), left: vec![(place, "It is occupied.".to_owned())] } });
+        rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::CouldNotRemove { job: JobId(7), left: vec![JobLeftPlace { place, because: JobLeftBecause::NotRemoved("It is occupied.".to_owned()) }] } });
         open_from_outside(rig.ui, &rig.store, &["/shore/first.zip"]);
         open_from_outside(rig.ui, &rig.store, &["/shore/second.zip"]);
         let told = || rig.app.leftovers().iter().map(|message| message.message_text(rig.ui).unwrap()).collect::<Vec<_>>();
@@ -771,9 +771,9 @@ mod linux {
     }
 
     fn a_leftover_is_put_away(rig: Rig) -> ExitCode {
-        let place = |path: &str| (JobWirePath { os: JobWireOsString::Unix(path.into()), access_grant: None }, "It is occupied.".to_owned());
+        let place = |path: &str| JobLeftPlace { place: JobWirePath { os: JobWireOsString::Unix(path.into()), access_grant: None }, because: JobLeftBecause::NotRemoved("It is occupied.".to_owned()) };
         rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::CouldNotRemove { job: JobId(7), left: vec![place("/shore/a"), place("/shore/b")] } });
-        rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::GivenUp { job: JobId(8), places: vec![place("/shore/c").0] } });
+        rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::GivenUp { job: JobId(8), places: vec![place("/shore/c").place] } });
         open_from_outside(rig.ui, &rig.store, &["/shore/first.zip"]);
         let told = || rig.app.leftovers().iter().map(|message| message.message_text(rig.ui).unwrap()).collect::<Vec<_>>();
         let of_the_first = "<b>Left behind</b><br/>/shore/a<br/>/shore/b<br/>Tried again.";

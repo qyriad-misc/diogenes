@@ -174,10 +174,14 @@ fn every_type_round_trips() {
     wire.samples(&[JobPromptRoute::Interactive, JobPromptRoute::Unattended]);
     wire.samples(&[JobUnlistedFolderLimit::AtMost { always: 0, for_each_entry: u64::MAX }, JobUnlistedFolderLimit::Unlimited]);
 
+    let reasons = [JobLeftBecause::FolderNotThere, JobLeftBecause::NotRemoved("EACCES".to_owned())];
+    let left = reasons.clone().map(|because| JobLeftPlace { place: path(), because });
+    wire.samples(&reasons);
+    wire.samples(&left);
     wire.samples(&[
         JobSweepFinding::Cleaned { job: JobId(1), removed: vec![path()] },
         JobSweepFinding::InUse { job: JobId(1) },
-        JobSweepFinding::CouldNotRemove { job: JobId(1), left: vec![(path(), "EACCES".to_owned())] },
+        JobSweepFinding::CouldNotRemove { job: JobId(1), left: left.to_vec() },
         JobSweepFinding::GivenUp { job: JobId(1), places: vec![path()] },
         JobSweepFinding::NotUnderstood { journal: path(), error: "no JSON".to_owned() },
     ]);

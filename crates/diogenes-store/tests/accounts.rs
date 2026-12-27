@@ -8,7 +8,7 @@ use std::time::Duration;
 use common::{Bench, extract_job, rename, started};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobKillReason, JobObserver as _, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{
-    JobAccount, JobAccountCause, JobAccountCounts, JobAccountPart, JobEndStanding, JobId, JobPromptRoute, JobSweepFinding, JobWireOsString, JobWirePath,
+    JobAccount, JobAccountCause, JobAccountCounts, JobAccountPart, JobEndStanding, JobId, JobLeftBecause, JobLeftPlace, JobPromptRoute, JobSweepFinding, JobWireOsString, JobWirePath,
 };
 use diogenes_store::testing::{RecordingApplication, RecordingSink, account_of_damaged, job_accounted_for, job_completed};
 use diogenes_store::{Intent, Message, RequestOrigin, StoreDiagnostic, StoreJobEnding, StoreLeftoverId, StoreLeftoverStanding, StoreTuning};
@@ -253,6 +253,32 @@ fn place(path: &str) -> JobWirePath {
     JobWirePath { os: JobWireOsString::Unix(path.as_bytes().to_vec()), access_grant: None }
 }
 
+fn not_removed(path: &str) -> JobLeftPlace {
+    JobLeftPlace { place: place(path), because: JobLeftBecause::NotRemoved("EACCES".to_owned()) }
+}
+
+/// Of a place in a folder that was not there nobody can be shown anything, and what is shown is never the place
+/// itself: that may be a file, which some application would open.
+#[test]
+fn only_a_folder_that_was_there_is_offered() {
+    let here = |path: &str| JobWirePath { os: JobWireOsString::from_os_str(path.as_ref()), access_grant: None };
+    let left = |path: &str, because| JobLeftPlace { place: here(path), because };
+    let removed_not = || JobLeftBecause::NotRemoved("EACCES".to_owned());
+    let told = |finding| {
+        let mut bench = bench();
+        bench.message(Message::EarlierRunSwept { finding });
+        let told = bench.view().leftovers()[0].clone();
+        (told.standing, told.folder_to_show)
+    };
+    let job = JobId(1);
+    let could_not = |left| JobSweepFinding::CouldNotRemove { job, left };
+    assert_eq!(told(could_not(vec![left("/disk/.a.part", removed_not())])), (StoreLeftoverStanding::WillTryAgain, Some(here("/disk"))));
+    assert_eq!(told(could_not(vec![left("/away/.a", JobLeftBecause::FolderNotThere)])), (StoreLeftoverStanding::FolderNotThere, None));
+    let both = vec![left("/away/.a", JobLeftBecause::FolderNotThere), left("/disk/.a", removed_not())];
+    assert_eq!(told(could_not(both)), (StoreLeftoverStanding::WillTryAgain, Some(here("/disk"))));
+    assert_eq!(told(JobSweepFinding::GivenUp { job, places: vec![here("/away/.a")] }), (StoreLeftoverStanding::GivenUp, None));
+}
+
 /// Every finding is in the log, and a person is told of the two that they can act on.
 #[test]
 fn of_what_a_sweep_finds_a_person_hears_what_they_can_act_on() {
@@ -260,7 +286,7 @@ fn of_what_a_sweep_finds_a_person_hears_what_they_can_act_on() {
     let job = JobId(1);
     let findings = [
         JobSweepFinding::Cleaned { job, removed: vec![place("/a")] },
-        JobSweepFinding::CouldNotRemove { job, left: vec![(place("/b"), "EACCES".to_owned()), (place("/c"), "EACCES".to_owned())] },
+        JobSweepFinding::CouldNotRemove { job, left: vec![not_removed("/b"), not_removed("/c")] },
         JobSweepFinding::InUse { job },
         JobSweepFinding::GivenUp { job, places: vec![place("/d")] },
         JobSweepFinding::NotUnderstood { journal: place("/e"), error: "no JSON".to_owned() },

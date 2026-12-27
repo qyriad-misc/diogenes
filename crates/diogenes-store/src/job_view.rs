@@ -88,6 +88,10 @@ pub struct StoreLeftover {
     pub places: Vec<JobWirePath>,
     /// What becomes of them.
     pub standing: StoreLeftoverStanding,
+    /// What a person can be shown: the folder *around* the first of the places that has one. A place
+    /// itself may be a file, which would be opened by some application. `None`: none of those folders was
+    /// there when the app looked, or can be named here, so nothing is offered that cannot be done.
+    pub folder_to_show: Option<JobWirePath>,
 }
 
 /// This store's name for a [`StoreLeftover`]. Never given twice.
@@ -99,6 +103,9 @@ pub struct StoreLeftoverId(pub u64);
 pub enum StoreLeftoverStanding {
     /// It could not be removed, and the app tries again when it next starts.
     WillTryAgain,
+    /// The folders that all of them are in were not there, so nobody knows whether anything is left:
+    /// the disk may not be connected. The app looks again when it next starts.
+    FolderNotThere,
     /// Its folders have not been there for a long time, and nobody looks for them any more. If they
     /// come back, a person has to remove what is in them.
     GivenUp,

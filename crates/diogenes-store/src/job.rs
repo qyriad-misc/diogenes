@@ -16,5 +16,5 @@ pub use diogenes_job_model::{
 pub use diogenes_job_model::{JobId, JobPromptId};
 pub use diogenes_job_model::{JobIsolation, JobIsolationReason, JobStartError};
 pub use diogenes_job_model::{JobPauseOrigin, JobQueueReason, JobState, JobSyscall, JobSyscallSite};
-pub use diogenes_job_model::JobSweepFinding;
+pub use diogenes_job_model::{JobLeftBecause, JobLeftPlace, JobSweepFinding};
 pub use diogenes_job_model::JobUnlistedFolderLimit;

@@ -263,7 +263,7 @@ fn leftover_row(leftover: &StoreLeftover, words: GnomeJobWords, store: &StoreHan
     let (plan, row) = (&words.plan.job_presentation.leftover, &words.plan.job_presentation.row);
     let heading = words.wording.plain(&plan.heading);
     let becomes = words.wording.message(match leftover.standing {
-        StoreLeftoverStanding::WillTryAgain => &plan.will_try_again,
+        StoreLeftoverStanding::WillTryAgain | StoreLeftoverStanding::FolderNotThere => &plan.will_try_again,
         StoreLeftoverStanding::GivenUp => &plan.given_up,
     });
     let places = leftover.places.iter().map(|place| legible_text(&place.os.to_string_lossy()).into_owned());

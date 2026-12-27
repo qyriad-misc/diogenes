@@ -47,7 +47,7 @@ impl KdeShell {
         let KdeLeftoverMessagePlan { message_type, heading, will_try_again, given_up, open_folder, open_folder_icon, because: _ } = plan;
         let message = window.above_the_tabs.add_row(ui, new_message_widget(ui, KdeMessagePosition::Header), 0, KdeRowFill::FullWidth)?;
         let becomes = match leftover.standing {
-            StoreLeftoverStanding::WillTryAgain => will_try_again,
+            StoreLeftoverStanding::WillTryAgain | StoreLeftoverStanding::FolderNotThere => will_try_again,
             StoreLeftoverStanding::GivenUp => given_up,
         };
         let places = leftover.places.iter().map(|place| legible_text(&place.os.to_string_lossy()).into_owned());

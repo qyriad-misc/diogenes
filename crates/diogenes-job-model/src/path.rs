@@ -25,6 +25,16 @@ pub struct JobWirePath {
 }
 
 impl JobWirePath {
+    /// The folder that it is in. `None` if it is of the other family of operating systems, so that it is
+    /// in no folder here, or does not say. No grant goes with it: one is for a place and not for what is
+    /// around that.
+    #[cfg(any(unix, windows))]
+    pub fn folder_around(&self) -> Option<Self> {
+        let path = std::path::PathBuf::from(self.os.to_os_string()?);
+        let folder = path.parent().filter(|folder| !folder.as_os_str().is_empty())?;
+        Some(Self { os: JobWireOsString::from_os_str(folder.as_os_str()), access_grant: None })
+    }
+
     /// What a person calls the file or folder: its last name, for a sentence. Of a disk itself, which
     /// has none, the path. It comes from outside, so whoever shows it makes it legible.
     pub fn last_name_lossy(&self) -> String {

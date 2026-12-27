@@ -17,13 +17,39 @@ pub enum JobSweepFinding {
     /// cleaning up after one. Nothing was touched.
     InUse { job: JobId },
     /// These may still be there. The journal stays, for the next launch.
-    CouldNotRemove { job: JobId, left: Vec<(JobWirePath, String)> },
+    CouldNotRemove { job: JobId, left: Vec<JobLeftPlace> },
     /// It names folders that have not been there for two months. The journal is gone, and
     /// if they come back, what is in them has to be removed by hand.
     GivenUp { job: JobId, places: Vec<JobWirePath> },
     /// Nothing can be said about this journal, or about any if it is the folder. It
     /// stays, and nothing was touched.
     NotUnderstood { journal: JobWirePath, error: String },
+}
+
+/// A place that a job of an earlier run used, and in which something of it may be.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobLeftPlace {
+    pub place: JobWirePath,
+    pub because: JobLeftBecause,
+}
+
+/// Why nobody can say that nothing is left there.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum JobLeftBecause {
+    /// The folder around the place was not there: its disk is not connected, or somebody has removed
+    /// it. Nothing can be shown to a person either.
+    FolderNotThere,
+    /// It is there and could not be removed. The system's own words, for the log.
+    NotRemoved(String),
+}
+
+impl fmt::Display for JobLeftBecause {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::FolderNotThere => f.write_str("the folder it is in is not there; is its disk connected?"),
+            Self::NotRemoved(error) => f.write_str(error),
+        }
+    }
 }
 
 impl fmt::Display for JobSweepFinding {
@@ -36,7 +62,7 @@ impl fmt::Display for JobSweepFinding {
             Self::Cleaned { job, removed } => write!(f, "Removed the unfinished files of the job {:x}: {}.", job.0, list(removed.iter().map(named).collect())),
             Self::InUse { job } => write!(f, "The job {:x} belongs to another running instance of the app.", job.0),
             Self::CouldNotRemove { job, left } => {
-                let left = left.iter().map(|(place, error)| format!("{} ({error})", named(place))).collect();
+                let left = left.iter().map(|JobLeftPlace { place, because }| format!("{} ({because})", named(place))).collect();
                 write!(f, "Unfinished files of the job {:x} could not be removed: {}. The app will try again when it next starts.", job.0, list(left))
             }
             Self::GivenUp { job, places } => write!(

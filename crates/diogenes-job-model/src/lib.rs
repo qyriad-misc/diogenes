@@ -52,5 +52,5 @@ pub use prompt::{
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobRefusedName, JobRoomLacking, JobTimestamp, JobTypedName,
 };
 pub use state::{JobPauseOrigin, JobQueueReason, JobState, JobSyscall, JobSyscallSite};
-pub use sweep::JobSweepFinding;
+pub use sweep::{JobLeftBecause, JobLeftPlace, JobSweepFinding};
 pub use unlisted_folders::JobUnlistedFolderLimit;

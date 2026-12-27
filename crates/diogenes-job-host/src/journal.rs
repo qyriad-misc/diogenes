@@ -25,7 +25,7 @@ use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use diogenes_job_model::{JobId, JobSweepFinding, JobWireOsString, JobWirePath};
+use diogenes_job_model::{JobId, JobLeftBecause, JobLeftPlace, JobSweepFinding, JobWireOsString, JobWirePath};
 use diogenes_job_proto::JobStagingPlan;
 use serde::{Deserialize, Serialize};
 
@@ -206,14 +206,19 @@ fn sweep_one(path: &Path) -> Result<Option<JobSweepFinding>, String> {
 
     let missing: Vec<_> = places.iter().filter(|place| !its_folder_is_there(place)).cloned().collect();
     let removal = remove_staged(places);
-    let mut left: Vec<_> = removal.left.into_iter().map(|left| (left.place, left.error.to_string())).collect();
+    let mut left: Vec<_> = removal.left.into_iter().map(|left| JobLeftPlace { place: left.place, because: JobLeftBecause::NotRemoved(left.error.to_string()) }).collect();
     if left.is_empty() && !missing.is_empty() {
         let age = file.metadata().and_then(|metadata| metadata.modified()).ok().and_then(|written| written.elapsed().ok());
         if age.is_some_and(|age| age >= KEPT_FOR) {
             std::fs::remove_file(path).map_err(|error| error.to_string())?;
             return Ok(Some(JobSweepFinding::GivenUp { job, places: missing }));
         }
-        left = missing.into_iter().map(|place| (place, "the folder it is in is not there; is its disk connected?".to_owned())).collect();
+    }
+    // Also if something else could not be removed: whoever hears of the one is to hear of the other.
+    for place in missing {
+        if !left.iter().any(|left| left.place == place) {
+            left.push(JobLeftPlace { place, because: JobLeftBecause::FolderNotThere });
+        }
     }
     if !left.is_empty() {
         return Ok(Some(JobSweepFinding::CouldNotRemove { job, left }));
@@ -370,11 +375,34 @@ mod tests {
         std::fs::rename(folder.0.join("destination"), folder.0.join("in a drawer")).unwrap();
         for days in [0, 59] {
             folder.age(&folder.journal(), Duration::from_secs(days * 24 * 60 * 60));
-            assert!(matches!(&folder.sweep()[..], [JobSweepFinding::CouldNotRemove { left, .. }] if left.len() == 2), "after {days} days");
+            assert!(matches!(&folder.sweep()[..], [JobSweepFinding::CouldNotRemove { left, .. }] if left.len() == 2 && left.iter().all(|left| left.because == JobLeftBecause::FolderNotThere)), "after {days} days");
         }
         folder.age(&folder.journal(), KEPT_FOR);
         assert!(matches!(&folder.sweep()[..], [JobSweepFinding::GivenUp { places, .. }] if places.len() == 2));
         assert!(!folder.journal().exists());
+    }
+
+    /// One disk is away, and on another something stays. Who is told of the second is told of the first.
+    #[cfg(unix)]
+    #[test]
+    fn a_disk_that_is_away_is_told_beside_what_could_not_be_removed() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let folder = Folder::new("both");
+        let staging = folder.abandoned();
+        let away = folder.0.join("in a drawer").join(staging_name(JOB));
+        drop(JobJournal::write(&folder.0, JOB, &JobStagingPlan { directories: vec![wire(&staging), wire(&away)] }, "a build").unwrap());
+        let mode = |mode| std::fs::set_permissions(staging.parent().unwrap(), std::fs::Permissions::from_mode(mode)).unwrap();
+        mode(0o500);
+        // Whoever may do everything can remove it all the same, and then this shows nothing.
+        let may_do_everything = std::fs::write(staging.parent().unwrap().join("probe"), "").is_ok();
+        let findings = folder.sweep();
+        mode(0o700);
+        if may_do_everything {
+            return;
+        }
+        let [JobSweepFinding::CouldNotRemove { left, .. }] = &findings[..] else { panic!("{findings:?}") };
+        let why = |place: &Path| left.iter().find(|left| left.place == wire(place)).map(|left| &left.because);
+        assert!(matches!(why(&staging), Some(JobLeftBecause::NotRemoved(_))) && why(&away) == Some(&JobLeftBecause::FolderNotThere), "{left:?}");
     }
 
     #[test]
@@ -407,7 +435,7 @@ mod tests {
         let place = wire(Path::new("/mnt/nas/.diogenes-staging-abc"));
         let findings = [
             JobSweepFinding::Cleaned { job: JOB, removed: vec![place.clone()] },
-            JobSweepFinding::CouldNotRemove { job: JOB, left: vec![(place.clone(), "no such device".to_owned())] },
+            JobSweepFinding::CouldNotRemove { job: JOB, left: vec![JobLeftPlace { place: place.clone(), because: JobLeftBecause::NotRemoved("no such device".to_owned()) }] },
             JobSweepFinding::GivenUp { job: JOB, places: vec![place] },
         ];
         for finding in findings {
