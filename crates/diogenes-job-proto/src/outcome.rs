@@ -55,7 +55,8 @@ pub enum JobEnd {
 pub struct JobCommitReport {
     /// Entries committed. One that stands for a folder is, if the folder is there when the job has ended:
     /// a job that is stopped takes back those that nothing came into. Of a job whose threads were given up
-    /// on, only those are counted that cannot be taken back any more.
+    /// on, only those are counted that cannot be taken back any more: there the number says "at least",
+    /// since a rename that comes back after the job was given up on is not counted either (0036 no. 34).
     pub entries: u64,
     /// Their uncompressed size.
     pub bytes: u64,
