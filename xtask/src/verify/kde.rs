@@ -132,6 +132,8 @@ impl KdeChecks {
         let wants_several = |effect| matches!(effect, KdeActionEffect::DetachTab | KdeActionEffect::MergeAllWindows | KdeActionEffect::ShowNextTab | KdeActionEffect::ShowPreviousTab);
         let supplied = self.plan.catalog_actions.iter().map(|action| match PlannedAction::of_the_catalog(action.name.0.to_string()) {
             planned if wants_several(action.effect) => PlannedAction { is_enabled: Some(false), ..planned },
+            // There is a panel only beside a document.
+            planned if action.effect == KdeActionEffect::ToggleInfoPanel => PlannedAction { is_enabled: Some(has_document), ..planned },
             planned => planned,
         });
         own.chain(supplied).collect()
