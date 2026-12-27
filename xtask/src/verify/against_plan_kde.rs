@@ -272,7 +272,7 @@ pub(super) const TABLES: DesktopTables = DesktopTables {
         },
         ReachedByTab {
             kind: "KdeToolBarItem::Action.name",
-            known_fault: Some(SpecialCase { name: "Tab passes the tool bar by", kind: SpecialCaseKind::ToolkitChangesIt, because: "QToolButton takes the keyboard by no key, in every KDE app; each action is in a menu too, which has keys" }),
+            known_fault: Some(SpecialCase { name: "Tab passes the tool bar by", kind: SpecialCaseKind::ToolkitChangesIt, because: "Tab comes to no button of a QToolBar; each action is in a menu too, which has keys" }),
         },
     ],
     tells_keys: &["menu item"],

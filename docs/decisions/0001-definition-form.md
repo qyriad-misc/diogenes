@@ -736,3 +736,12 @@ Appended after 0021 (documents may share a window) was decided. Nothing above wa
     `place_document`, in `diogenes-plan`'s module `housing`: which window a new document takes. It is
     no common "concrete UI" type; it evaluates a datum of the plan, so that realisers go on holding no
     rules (0021 item 4).
+
+### 2026-12-27: by M3.J
+
+Appended after the whole of both Linux plans had been compared with the accessibility tree. Nothing above was changed. A report, and no ruling.
+
+33. **Deferred 1 and the last item of "Revisit if".** The comparison is mechanical for structure, words, order, keys and whether a control can be used, by one matcher that does not know the plans' types.
+    It needs special cases on both platforms, by kinds of thing and for no single control of the application: 46 on GNOME and 55 on KDE, of which 29 and 23 are conditions that a plan states only in the documentation of
+    a type (item 29). Those are where the comparison is weak, and resolving at run time would not change them. They are listed, with the reasons and what was found, in
+    `docs/research/plan-against-accessibility.md`, "The whole plan, by one matcher". Whether the cost comparison is to be redone is for a judge; M3.J's advice is that it need not be.
