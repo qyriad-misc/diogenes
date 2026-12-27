@@ -49,6 +49,11 @@ impl VerifyReport {
         self.comparisons.push(Comparison { scenario, subject: subject.into(), outcome });
     }
 
+    /// Whether anything of this run was otherwise than it should be, or could not be found out.
+    pub fn has_differed(&self, scenario: &str) -> bool {
+        self.comparisons.iter().any(|comparison| comparison.scenario == scenario && !matches!(comparison.outcome, ComparisonOutcome::Pass(_)))
+    }
+
     pub fn is_success(&self) -> bool {
         // A verification that compared nothing has verified nothing.
         !self.comparisons.is_empty() && self.comparisons.iter().all(|comparison| matches!(comparison.outcome, ComparisonOutcome::Pass(_)))

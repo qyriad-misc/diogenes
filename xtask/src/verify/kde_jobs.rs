@@ -20,7 +20,7 @@ use super::accessibility::{AccessibleNode, read_applications};
 use super::job_runs::{ARCHIVE, LARGE, PATIENCE, SMALL, ask_helper, left_over, listed, wait_until, windows, with_session};
 use super::kde::{KdeChecks, compare_file_dialog};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
-use super::session::AppSession;
+use super::session::{AppSession, SESSION_LOG};
 use super::{BusObject, call, quit};
 use crate::stage::{StagedProduct, repository_root};
 
@@ -211,6 +211,30 @@ pub(super) fn extract(checks: &KdeChecks, session: &AppSession) -> Result<(), St
     checks.activate(session, &planned.name)
 }
 
+/// What KIO writes if it asked who shows jobs and got no answer (`kuiserverv2jobtracker.cpp` of KJobWidgets and `KIO::JobTracker`, 6.33.0). Then it shows the job
+/// in a window of its own, whoever has the names by the time that is looked at.
+const KIO_FOUND_NO_LIST: &str = "Failed to check which JobView API is supported";
+
+/// Where something stands in for Plasma's list, that line is no noise but the reason of all that differs after it. On the floor, Qt 6.11, it comes about now
+/// and then, and nobody knows why.
+fn kio_found_the_list(printed: &[String]) -> ComparisonOutcome {
+    let said: Vec<_> = printed.iter().filter(|line| line.contains(KIO_FOUND_NO_LIST)).collect();
+    let differences = said.iter().map(|line| format!("the stand-in for Plasma had its names, and KIO says: {line}")).collect();
+    ComparisonOutcome::of(differences, || "it says nothing against that".to_owned())
+}
+
+/// The next run clears this run's captures away. What a run printed that differed once in many has to be there when somebody looks.
+fn keep_what_it_printed(scenario: &str, session: &AppSession) {
+    let log = session.capture(SESSION_LOG);
+    let Some(kept) = log.parent().and_then(Path::parent).map(|captures| captures.join("kept")) else { return };
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
+    let to = kept.join(format!("{scenario}-{now}.log"));
+    match fs::create_dir_all(&kept).and_then(|()| fs::copy(&log, &to)) {
+        Ok(_) => println!("kept: what the app printed in {scenario}, in {}", to.display()),
+        Err(error) => eprintln!("{} was not kept as {}: {error}", log.display(), to.display()),
+    }
+}
+
 impl JobRun<'_> {
     fn compare(&self, session: &mut AppSession, report: &mut VerifyReport) {
         let log = session.capture("job-views.jsonl");
@@ -237,6 +261,10 @@ impl JobRun<'_> {
         report.compared(self.scenario, "the job's end, and the app's", let_go.map(|_| self.compare_end(session, still_there)));
         if self.server == JobViewServer::Present {
             report.compared(self.scenario, "what Plasma would have been told", self.compare_views(&log));
+            report.compared(self.scenario, "whether KIO found the list of jobs", session.printed_by_the_app().map(|printed| kio_found_the_list(&printed)));
+            if report.has_differed(self.scenario) {
+                keep_what_it_printed(self.scenario, session);
+            }
         }
     }
 
