@@ -834,6 +834,13 @@ impl<'a> StoreView<'a> {
         })
     }
 
+    /// Whether there is a list of what the document holds, or one may still come: what searches it, sorts it and chooses its columns can be
+    /// used. `false` only if reading it has failed before anything was known of it, and if it is not open. Of one that turned out to
+    /// hold nothing there is a list, and so there is of one whose reading somebody stopped.
+    pub fn has_a_list(&self, document: DocumentId) -> bool {
+        self.state.documents.contains_key(&document) && !matches!(self.listing(document), Some(DocumentListing::Failed { nothing_listed: true, .. }))
+    }
+
     /// Whether every entry of the last complete listing is in the snapshot's table, whatever a filter leaves of
     /// them. A listing is [`Complete`](DocumentListing::Complete) when its job has *sent* everything, and the
     /// last rows come a moment later: ask this before you say how much is in an archive. Whether it is empty is

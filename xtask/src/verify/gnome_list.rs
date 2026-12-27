@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
-use diogenes_plan::gnome::{GnomePartRealisation, GnomeColumnViewPlan, GnomeNothingFoundPlan};
+use diogenes_plan::gnome::{GnomeActionEffect, GnomeCatalogAction, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomeColumnViewPlan, GnomeNothingFoundPlan};
 use diogenes_plan::render_message;
 use diogenes_ui_model::EmptyListCase;
 
@@ -50,6 +50,20 @@ pub(super) fn compare_lists(checks: &GnomeChecks, staged: &StagedProduct, captur
         checks.compare_the_window(session, scenario, "whole", &now, report);
         report.compared(scenario, "quitting", quit(session, checks));
     });
+
+    let scenario = "list-that-cannot-be";
+    let no_archive = scratch.join(scenario).join("notes.zip");
+    let made = std::fs::create_dir_all(scratch.join(scenario)).and_then(|()| std::fs::write(&no_archive, "This is no archive.\n")).map_err(|error| format!("{}: {error}", no_archive.display()));
+    let request = SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: vec![no_archive], captures: captures.join(scenario), settle_seconds, worker: None, instead: None };
+    match made.and_then(|()| AppSession::start(&request).map_err(|failure| failure.to_string())) {
+        Ok(mut session) => {
+            report.compared(scenario, "what is about a list", nothing_to_search_or_sort(checks, &session));
+            report.compared(scenario, "quitting", quit(&mut session, checks));
+            report.compared(scenario, "what the app printed", compare_printed(&session, &[checks.session_noise(), &[NO_ARCHIVE]].concat()));
+            session.stop();
+        }
+        Err(problem) => report.compared(scenario, "everything", Err(problem)),
+    }
 
     super::gnome_unreachable::compare_unreachable(checks, staged, captures, settle_seconds, report);
     super::gnome_facts::compare_facts(checks, staged, captures, settle_seconds, report);
@@ -208,6 +222,36 @@ fn an_empty_archive(checks: &GnomeChecks, session: &AppSession) -> Result<Compar
     let title = words(planned_list(checks)?.empty.document_is_empty.told().ok_or("the plan has no page for an empty archive")?);
     let differences = if wait_until(|| windows(session, "empty").is_ok_and(|shown| is_shown(&shown, &title))) { Vec::new() } else { vec![format!("it does not say “{title}” (empty.png)")] };
     Ok(ComparisonOutcome::of(differences, || format!("it says “{title}”")))
+}
+
+const NO_ARCHIVE: SessionNoise = SessionNoise { holds: "says it is not a format it reads", because: "the log has why each archive was refused" };
+
+/// Where there is a page in place of the list nothing can be searched, sorted or put away, and nobody is offered that.
+fn nothing_to_search_or_sort(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let mut differences = Vec::new();
+    let is_about_a_list = |action: GnomeCatalogAction| matches!(action, GnomeCatalogAction::SortBy(..) | GnomeCatalogAction::SortDirection(..) | GnomeCatalogAction::ChooseColumns(_));
+    let plan = checks.plan();
+    let searches = plan.actions.iter().filter(|action| matches!(action.effect, GnomeActionEffect::RevealSearch(_))).map(|action| action.name.id.0);
+    let of_the_list = plan.catalog_actions.iter().filter(|action| is_about_a_list(action.action)).map(|action| &*action.name);
+    let can_be_used = checks.can_be_used(session)?;
+    let names: Vec<&str> = searches.chain(of_the_list).collect();
+    differences.extend(names.iter().filter(|name| can_be_used.get(**name) != Some(&false)).map(|name| format!("`win.{name}` can be used")));
+
+    let button = checks.window().header_bar.end.iter().find(|item| matches!(item.control, GnomeHeaderControl::SearchToggle { .. })).map(|item| words(&item.tooltip)).ok_or("the plan has no button for the search")?;
+    session.press_keys(&["Ctrl+f", "wait:500"])?;
+    let shown = windows(session, "searching")?;
+    if shown.iter().any(|window| window.find(|node| node.is_showing() && (node.name == button || node.role == "entry" || node.role == "text")).is_some()) {
+        differences.push(format!("“{button}” or an entry for it is there (searching.png)"));
+    }
+    // By its letter, as `against_plan_gnome` opens it elsewhere.
+    let submenus = checks.window().primary_menu.iter().flat_map(|menu| menu.sections.iter()).flat_map(|section| section.items.iter());
+    let sorting = submenus.filter_map(|entry| if let GnomeMenuEntry::Submenu(submenu) = entry { Some(submenu) } else { None }).next().ok_or("the plan has no submenu")?;
+    session.press_keys(&["F10", "wait:500", &super::gnome_jobs::key_of(&sorting.label)?, "wait:500"])?;
+    if windows(session, "submenu")?.iter().any(|window| window.find(|node| node.role == "radio menu item" && node.is_showing()).is_some()) {
+        differences.push(format!("“{}” opens, and nothing in it can be used (submenu.png)", words(&sorting.label)));
+    }
+    session.press_keys(&["Escape", "wait:300"])?;
+    Ok(ComparisonOutcome::of(differences, || format!("none of {} commands about a list can be used, no key and no button opens a search, and “{}” does not open", names.len(), words(&sorting.label))))
 }
 
 // ---- a notice under a pointer --------------------------------------------------------

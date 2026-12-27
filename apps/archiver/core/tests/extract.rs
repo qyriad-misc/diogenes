@@ -418,6 +418,8 @@ fn what_acts_on_a_selection_waits_for_one() {
     assert_eq!(offered(ArchiverAction::ExtractTo), [true, false, false, false]);
     // 0040 item 8: of an archive that is refused nothing would come.
     assert_eq!(offered(ArchiverAction::ExtractAll), [true, true, false, false]);
+    // Nor is there anything to look through.
+    assert_eq!(offered(ArchiverAction::Find), [true, true, false, false]);
 
     bench.request(second, vec![(PARAM_ENTRIES, selected_in(&bench, second))], RequestOrigin::Automation);
     assert!(bench.refusal().1.starts_with("Nothing is selected in"));
@@ -438,6 +440,7 @@ fn everything_can_be_extracted_unless_nothing_could_be_read() {
         (document, store.view().listing(document).map(|listing| matches!(listing, DocumentListing::Underway { .. })))
     });
     assert_eq!((listing, can_be(&bench, document)), (Some(true), true));
+    assert!(bench.session.store.with(|store| store.view().is_available(ArchiverAction::Find.id(), Some(document))), "what comes while it is searched is searched too");
 
     let disputed = bench.open(&fixture("two-ends.zip"));
     assert!(!can_be(&bench, disputed));

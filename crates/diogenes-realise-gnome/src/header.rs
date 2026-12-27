@@ -140,7 +140,14 @@ pub(crate) fn menu_model(plan: &GnomePlan, menu: &GnomeMenuPlan, wording: GnomeW
                         planned.items.iter().for_each(|item| append_item(&section, plan, item, wording));
                         submenu.append_section(None, &section);
                     }
-                    section.append_submenu(Some(&wording.with_mnemonic(&planned.label)), &submenu);
+                    let opener = gio::MenuItem::new_submenu(Some(&wording.with_mnemonic(&planned.label)), &submenu);
+                    // GTK makes what opens a submenu as sensitive as its action, if it has one, and does nothing else with that
+                    // (`gtk_menu_tracker_item_new`, `gtk_menu_section_box_insert_func`, 4.24.1).
+                    let stays = planned.sections.iter().flat_map(|section| section.items.iter()).find(|item| item.when_disabled == GnomeWhenDisabled::Insensitive);
+                    if let Some((name, _)) = stays.and_then(|item| resolve_command(plan, item.command)) {
+                        opener.set_detailed_action(&name);
+                    }
+                    section.append_item(&opener);
                 }
             }
         }
@@ -193,7 +200,8 @@ mod tests {
         };
         let entry = |entry: &GnomeMenuEntry| match entry {
             GnomeMenuEntry::Item(item) => named(item),
-            GnomeMenuEntry::Submenu(submenu) => (String::new(), wording.with_mnemonic(&submenu.label)),
+            // It has an action to be as sensitive as.
+            GnomeMenuEntry::Submenu(submenu) => ("win.sort-direction".to_owned(), wording.with_mnemonic(&submenu.label)),
         };
         let expected: Vec<Vec<_>> = planned.sections.iter().map(|section| section.items.iter().map(entry).collect()).collect();
         assert_eq!(made, expected);
@@ -219,5 +227,10 @@ mod tests {
             vec![["win.sort-direction", "ascending", ""], ["win.sort-direction", "descending", ""]],
         ];
         assert_eq!(read, expected);
+
+        // What opens it can be used when the directions can, which stay in it otherwise: the columns go.
+        let opener = (0..menu.n_items()).filter_map(|at| menu.item_link(at, "section")).find_map(|section| (0..section.n_items()).find(|at| section.item_link(*at, "submenu").is_some()).map(|at| (section, at)));
+        let (section, at) = opener.expect("something opens it");
+        assert_eq!(["action", "target"].map(|attribute| text(&section, at, attribute)), ["win.sort-direction", "ascending"]);
     }
 }

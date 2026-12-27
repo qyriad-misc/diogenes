@@ -49,6 +49,7 @@ fn open_unreadable(bench: &mut Bench, path: &str, entries: u64) -> DocumentId {
     bench.message(fails(job));
     let document = at(bench, path);
     assert!(matches!(bench.view().listing(document), Some(DocumentListing::Failed { nothing_listed, .. }) if nothing_listed == (entries == 0)));
+    assert_eq!(bench.view().has_a_list(document), entries > 0, "what came before it failed is there to be searched and sorted");
     document
 }
 

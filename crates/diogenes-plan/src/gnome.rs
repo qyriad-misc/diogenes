@@ -259,7 +259,7 @@ pub enum GnomeCatalogAction {
     /// folder for whoever does not use a pointer, beside the [`PathBar`](GnomePartRealisation::PathBar); in no menu, as in Files.
     GoUp,
     /// Sorts the list by this column: `Intent::SortRequested`, in the direction that is in force. If it is sorted by it already, nothing
-    /// happens. A `GAction` of its own for each column, disabled while its column is not there, because an action with a target cannot
+    /// happens. Like the other two about a list, disabled while there is none to do it to (`StoreView::has_a_list`). A `GAction` of its own for each column, disabled while its column is not there, because an action with a target cannot
     /// hide a single one of its items. The state of each is the wire id of the column that the list is sorted by, and its
     /// [target](Self::target) its own, which makes radio items of them (0056).
     SortBy(CollectionId, ColumnId),
@@ -391,7 +391,8 @@ impl GnomeMenuEntry {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeSubmenuPlan {
-    /// What opens it.
+    /// What opens it. It is as the first item in it that stays there when it cannot be used ([`GnomeWhenDisabled::Insensitive`]): greyed
+    /// out together with that, so that nobody opens a submenu in which there is nothing to do.
     pub label: PlanLabel,
     /// Its sections, separated by lines.
     pub sections: Cow<'static, [GnomeSubmenuSection]>,

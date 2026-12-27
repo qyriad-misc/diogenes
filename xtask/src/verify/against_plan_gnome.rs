@@ -570,6 +570,10 @@ impl WholePlanRun<'_> {
             self.compare(report, "primary-menu", self.against.texts.under(&format!("{}.primary_menu", self.window_at())), the_menu, now);
             self.done(report, "closing the primary menu", self.keys(&["Escape", "wait:300"]));
         }
+        // One in which nothing can be used does not open (GnomeSubmenuPlan::label), and each is about a list. `list-that-cannot-be` presses it.
+        if !now.has_document {
+            return;
+        }
         // The keyboard is on the first item, and a submenu is opened by its letter.
         let submenus = self.checks.window().primary_menu.iter().flat_map(|menu| menu.sections.iter()).flat_map(|section| section.items.iter());
         for submenu in submenus.filter_map(|entry| if let GnomeMenuEntry::Submenu(submenu) = entry { Some(submenu) } else { None }) {

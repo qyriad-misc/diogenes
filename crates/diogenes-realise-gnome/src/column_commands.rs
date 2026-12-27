@@ -46,6 +46,8 @@ impl GnomeColumnCommands {
 
     pub(crate) fn show(&self, view: StoreView<'_>, document: Option<DocumentId>) {
         let columns = self.columns.borrow().upgrade();
+        // One that could not be read has a page in place of the list, and nothing there to sort.
+        let document = document.filter(|document| view.has_a_list(*document));
         for (command, action) in &self.actions {
             let sort = |collection| view.sort_requested(document?, collection).copied();
             let state = match *command {

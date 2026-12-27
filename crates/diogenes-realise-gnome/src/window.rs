@@ -343,7 +343,12 @@ impl GnomeSceneWindow {
         self.widget.set_title(Some(&title));
         let lost_the_keyboard = self.show_path(view, &title);
         if let Some((button, action)) = &self.header.search {
-            button.set_sensitive(view.is_available(action.id, self.document.get()));
+            let can_search = view.is_available(action.id, self.document.get());
+            button.set_sensitive(can_search);
+            // It may have been opened while the archive was still being read, and that has failed.
+            if let Some(search) = self.search.as_ref().filter(|search| !can_search && search.bar.is_search_mode()) {
+                search.bar.set_search_mode(false);
+            }
         }
 
         let shown = self.document.get();

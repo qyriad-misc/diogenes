@@ -165,6 +165,10 @@ pub const ENTRIES_ARE_SELECTED: Observable<bool> = Observable::new(ObservableId(
 /// item 8). While it is being read, and if somebody stopped that, an extraction reads it by itself.
 pub const ARCHIVE_CAN_BE_EXTRACTED: Observable<bool> = Observable::new(ObservableId("archive-can-be-extracted"));
 
+/// There is a list of this archive to look through, or one may still come: false only if nothing of it could be read. That it can then
+/// be extracted is another matter, though for now both are false at the same times.
+pub const ARCHIVE_HAS_A_LIST: Observable<bool> = Observable::new(ObservableId("archive-has-a-list"));
+
 /// This archive holds files that the app cannot unpack: encrypted ones, until roadmap milestone M6, and
 /// those that are compressed by a method which it does not know.
 pub const SOME_FILES_CANNOT_BE_EXTRACTED: Observable<bool> = Observable::new(ObservableId("some-files-cannot-be-extracted"));

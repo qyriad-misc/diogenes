@@ -136,6 +136,13 @@ impl GnomeChecks {
         call(session, object, "Activate", &["sava{sv}", name, "0", "0"]).map(drop)
     }
 
+    /// Which of the window's actions can be used now, by their names in it.
+    pub(super) fn can_be_used(&self, session: &AppSession) -> Result<BTreeMap<String, bool>, String> {
+        let object = BusObject { bus_name: ARCHIVER.identity.id, path: &self.path_of(GnomeActionGroup::Win), interface: "org.gtk.Actions" };
+        let (described,): (BTreeMap<String, (bool, serde_json::Value, serde_json::Value)>,) = results_in(&call(session, object, "DescribeAll", &[])?)?;
+        Ok(described.into_iter().map(|(name, (is_enabled, ..))| (name, is_enabled)).collect())
+    }
+
     fn compare_actions(&self, session: &AppSession, scenario: &Scenario, group: GnomeActionGroup) -> Result<ComparisonOutcome, String> {
         /// Whether it is enabled, the type of its parameter, and its state.
         type Description = (bool, serde_json::Value, serde_json::Value);

@@ -40,6 +40,7 @@ pub static ARCHIVER: AppDefinition = AppDefinition {
     messages: wording::MESSAGES,
     observables: &[
         ObservableDeclaration::new(ids::ARCHIVE_CAN_BE_EXTRACTED.id(), ObservableScope::OfADocument),
+        ObservableDeclaration::new(ids::ARCHIVE_HAS_A_LIST.id(), ObservableScope::OfADocument),
         ObservableDeclaration::new(ids::ENTRIES_ARE_SELECTED.id(), ObservableScope::OfADocument),
         ObservableDeclaration::new(ids::SOME_FILES_CANNOT_BE_EXTRACTED.id(), ObservableScope::OfADocument),
         ObservableDeclaration::new(ids::ENTRY_CAN_BE_OPENED.id(), ObservableScope::OfADocument),

@@ -13,7 +13,7 @@
 use std::path::Path;
 
 use archiver_definition::ArchiverOperation;
-use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, ARCHIVE_CAN_BE_OPENED_ANYWAY, CHOICE_DIGIT_BY_DIGIT, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, GROUP_FOLDERS_FIRST, ORDER_OF_NAMES, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SOME_FILES_CANNOT_BE_EXTRACTED};
+use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, ARCHIVE_CAN_BE_OPENED_ANYWAY, ARCHIVE_HAS_A_LIST, CHOICE_DIGIT_BY_DIGIT, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, GROUP_FOLDERS_FIRST, ORDER_OF_NAMES, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SOME_FILES_CANNOT_BE_EXTRACTED};
 use diogenes_archive_model::{ArchiveEncryptionExtent, ArchiveReadingChoice, ArchiveReported, ArchiveSessionFacts};
 use diogenes_ui_model::CollectionId;
 use diogenes_store::job::{JobConflictPolicy, JobFailureWayPast, JobId, JobWireOsString, JobWirePath};
@@ -130,10 +130,11 @@ impl StoreApplication for ArchiverApplication {
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
         out.each_document(|out| {
             let (view, document) = (out.view(), out.document());
-            let is_refused = matches!(view.listing(document), Some(DocumentListing::Failed { nothing_listed: true, .. }));
+            let has_a_list = view.has_a_list(document);
             let is_listed = matches!(view.listing(document), Some(DocumentListing::Complete));
             let selected = is_listed && view.selection_summary(document, ENTRIES).rows > 0;
-            out.set(ARCHIVE_CAN_BE_EXTRACTED, !is_refused);
+            out.set(ARCHIVE_CAN_BE_EXTRACTED, has_a_list);
+            out.set(ARCHIVE_HAS_A_LIST, has_a_list);
             out.set(ENTRIES_ARE_SELECTED, selected);
             out.set(SOME_FILES_CANNOT_BE_EXTRACTED, out.view().session_facts(document).is_some_and(holds_what_cannot_be_unpacked));
             // Whatever is selected: nothing can open it before roadmap package M5.C.

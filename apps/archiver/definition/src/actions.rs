@@ -178,12 +178,12 @@ impl ArchiverAction {
                 enabled: ActionAvailability::When(ENTRIES_ARE_SELECTED),
                 ..ActionDeclaration::new(self.id())
             },
-            // In a window without an archive there is nothing to look through.
+            // In a window without an archive there is nothing to look through, and neither is there in one whose archive could not be read.
             Self::Find => ActionDeclaration {
                 naming: ActionNaming::Standard(StandardActionRole::Find),
                 group: GROUP_CONTENT,
                 effect: ActionEffect::RoleDefined,
-                enabled: ActionAvailability::InADocument,
+                enabled: ActionAvailability::When(ARCHIVE_HAS_A_LIST),
                 ..ActionDeclaration::new(self.id())
             },
             Self::Properties => ActionDeclaration {
