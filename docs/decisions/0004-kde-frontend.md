@@ -817,3 +817,7 @@ Appended because 0038 item 2 wants the figures here from every package that adds
 ### 2026-12-27: by M3.AA
 
 44. **D1.5 names `KIO::OpenUrlJob`, and it is in the binding now,** with KDE's default delegate for a job of KIO's; `libqdesktopservices` is out. After M3.Y's three units and these, `kde-check` prints 544 functions, 101 units, 4,984 lines of code, 2,072 of comments and 417 `unsafe` blocks. The supplement is unchanged, 177 of 300 lines.
+
+### 2026-12-27: by M3.Y
+
+45. **Three units more, for 0056 section 3:** `KActionMenu`, `KActionCategory` and `QActionGroup`; of `QHeaderView`, which was there, `moveSection`, `visualIndex`, `logicalIndex` and `sectionMoved`. The figures of 0038 item 2, as `kde-check` printed them at `abbdbb8`, before those of amendment 44: 536 functions of the C interface, 99 generated units (a comparison is due above 150), 4,931 lines of code, 2,057 of comments, 415 `unsafe` blocks. The supplement is the same.

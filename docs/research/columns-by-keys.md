@@ -1,6 +1,6 @@
 # Columns and their order: by keys, and what is remembered
 
-As of 2026-12-27, for motion 43. **Everything here was read and nothing was run**, unless it says otherwise. Versions: Dolphin and Ark 26.12.0, Files (Nautilus) 51.1, File Roller 44.8, GTK 4.24.1, Qt 6.11 and 6.12 (branches), the guidelines as served that day.
+As of 2026-12-27, for motion 43. **Everything down to "Run" was read and not run**, unless it says otherwise. Versions: Dolphin and Ark 26.12.0, Files (Nautilus) 51.1, File Roller 44.8, GTK 4.24.1, Qt 6.11 and 6.12 (branches), the guidelines as served that day.
 
 ## What the toolkits' headers do with a keyboard
 
@@ -30,3 +30,22 @@ As of 2026-12-27, for motion 43. **Everything here was read and nothing was run*
 No app of the six opens the header's *menu* by a key of its own, as far as was read.
 
 To falsify: press Tab and F6 round Files, Dolphin and Explorer in their detailed views; drag a column in Files, close the window and open it again.
+
+## Run
+
+2026-12-27, in `tools/headless-run`: GTK 4.24.1 and libadwaita 1.10.0; Qt 6.12.1 and KDE Frameworks 6.33.0 on KWin nested in sway.
+
+**By the judge of motion 43**, with replicas in Python and the builds of that day (0056, "What was checked"):
+
+- GNOME: a header bar with Open, Extract All, a title, the main menu and close asks for 329 pixels, and for 369 with one menu button more. At 360 the close button is cut then.
+- GNOME: `hidden-when="action-disabled"` hides an item only if its *own* action is disabled. With one action and a target for each item, as Files has it, all go or none.
+- KDE: Qt does not let another column in front of the first while a pointer drags it. A column that is taken out of the model and put back stands where the model has it.
+
+**By M3.Y**, with the app:
+
+- **GTK: the button that opened a submenu stays in it.** While a submenu of a `GtkPopoverMenu` is open its opener is at the top, with a chevron, and keeps its access key. So an item in it must not have the same letter: GTK moves between widgets that share one, and starts neither (its rule for mnemonics; not pressed here). To falsify: a `GMenu` with a submenu "S_ort" that has an item "_Other".
+- **GTK: what a menu item says to a screen reader.** An item with `hidden-when`, a target and a state has the role `menu item`, checked or not, and one without `hidden-when` the role `radio menu item`; neither has a name (`plan-against-accessibility.md`, 1).
+- **Qt: a header that was rearranged is read in the model's order.** After a drag, the accessible children of a `QTreeView` go by logical index: "Name", "Size", "Modified", while "Modified" is drawn before "Size". Only their places on the screen say otherwise. So it is in every Qt app with such a view. To falsify: drag a title in `verify kde`'s capture `column-moved` and compare the picture with the dump.
+- **Qt: a mnemonic that is not there yet.** An item without one gets it when its menu is shown, and the accessibility tree has none before that: "Largest First" had none in the tree, and L chose it in the open menu. That it is `KAcceleratorManager` that gives it was not looked up. Letters that the text brings along are left alone.
+- **KDE: `activateAction` of a window on the bus answers when the action is over.** For `options_configure_keybinding`, whose dialog runs a loop of its own, that is when the dialog has closed; until then the caller times out. A key press does not wait.
+- **KDE: the dialog for shortcuts** leaves out a `KActionMenu` and shows what is in it, each under the heading of its `KActionCategory`. Searching it keeps the headings.

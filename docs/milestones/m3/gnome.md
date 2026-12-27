@@ -308,6 +308,27 @@ What Orca makes of the signs is in `docs/research/shares-that-round.md`.
 
 `cargo xtask verify gnome` ran whole at the end of both packages, of the word mends that went with them and of M3.Y: 207 pass, none differs. Four were not checked, GNOME's own file dialogs: the check looked for them in the plan under a name that they no longer had. With that mended those four pass.
 
+## Sorting and columns by keys, and what is kept (M3.Y; 0056)
+
+2026-12-27, windows of 890 × 550 and 360 × 550. In `verify` it is the runs `columns-by-keys`, `columns-found-again` and `columns-as-planned-again`, three starts of the app over one set of settings.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| F10, T, and a letter | in `verify` | the list is sorted by that column, in the direction that is in force; by the same column again nothing happens. A and D turn the order round | `columns-sort.png` |
+| F10, V | in `verify` | "Visible Columns": a row for each column but the first, those that are not there too, each with a switch and two buttons that move it. The first cannot go up, nor the last down | `columns-chosen.png` |
+| Tab, Return and Space in it | in `verify` | "Size" goes one down and away, "Type" comes, and the list behind has them at once. It was sorted by size and is sorted by name again | the same |
+| both at 360 | by hand | the menu has eleven items and fits; the dialog comes from below and fills the window; "Reset Columns" is in sight without scrolling | `columns-360.png` |
+| the app is closed, sorted by name backwards, and started again | in `verify` | the columns and their order are as they were left. The sort is as an archive begins | – |
+| Shift+Tab, Return in the dialog: "Reset Columns" | in `verify` | the plan's columns; at the next start too, and the key is no longer in the settings | – |
+
+**What still needs a pointer:** how wide a column is. A width ends with its window.
+
+**Seen, and not ours to mend:** the items of a menu have no name for a screen reader (`docs/research/plan-against-accessibility.md`, 1).
+
+`cargo xtask verify gnome` ran whole at `6ae070a`: 211 pass, none differs, none is unchecked.
+
+**Not checked:** a screen reader; a session with GNOME Shell; a font of another size in the dialog.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `cargo xtask verify gnome` ran whole on 2026-12-27: 162 pass, none differs, none is unchecked.
@@ -318,7 +339,7 @@ Besides, one session went by keys alone through the notice, a folder, a search i
 | the Properties window and the info panel, by one function | "What is known of an archive": `GnomeFactRows` in `crates/diogenes-realise-gnome/src/facts.rs` makes the rows of both |
 | a settings dialog whose values survive a restart | "Settings", with the session's directory used again |
 | an archive with files in it that cannot be extracted, showing its notice | in `verify` since the fourth slice (`job-leaves-out-what-it-cannot-read`); before that by hand, "Finding one's way in a list", `notice-not-all.png` |
-| Find narrowing the list, and a column header sorting what is left | "Finding one's way in a list". The header takes a click: Tab goes round the window and past it |
+| Find narrowing the list, and a column header sorting what is left | "Finding one's way in a list". The header takes a click: Tab goes round the window and past it, and since M3.Y the primary menu does the same by keys |
 | folder navigation | the same, by keys and through the path |
 | an extraction that left something out, and what it says of it | "The end of a job" |
 | `cargo xtask verify` compares each dump with its plan | it does so for the header bar, the menu, the actions, the page without an archive, the list and its columns, the settings, the facts, and jobs. What it does not see it lists at its end |

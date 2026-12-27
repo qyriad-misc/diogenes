@@ -107,7 +107,7 @@ Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `
 **Beside Ark and Dolphin.** Ark has the same line in the same place, and its button has no word for a screen reader; ours says "Hide Search Bar". Ark opens every folder however many there are; we do up to 50,000 rows, since `QTreeView` holds the window up for 1.6 µs a row (`docs/research/kde-collections-at-scale.md`).
 When Ark's search is closed, what was found is in a closed folder again. Ark has no menu on its header; Dolphin's has more in it (automatic widths, side padding). Ark cuts a long name at its end, Dolphin in the middle.
 
-**By keys alone:** Ctrl+F, Return from the line into the list, Escape from either, Tab from the line to the list, the arrows in the tree. **The columns cannot be chosen by keys**: Qt gives a header no focus. Dolphin has a submenu of View for it, "Show Additional Information", which our plan does not have.
+**By keys alone:** Ctrl+F, Return from the line into the list, Escape from either, Tab from the line to the list, the arrows in the tree. **The columns cannot be chosen by keys**: Qt gives a header no focus. Dolphin has a submenu of View for it, "Show Additional Information", which our plan does not have. (Since M3.Y it has: "Sorting and columns by keys" below.)
 
 **Found and mended:**
 
@@ -327,6 +327,30 @@ The pictures of M3.R above show the words as they were before.
 A "Raw disk image" has no icon in Breeze, in the list and in the panel, and in the list its name moves to the left by the icon's width. That is not new, and was not mended here.
 
 `cargo xtask verify kde` ran whole at the end of M3.X, M3.Z and the word mends that went with them: 215 pass, none differs, none is unchecked. With M3.Y's and M3.AA's work beside it (`ab10ee7`) it was 228 pass and 3 that differ, none of them about these words: what the check looks for in the dialog for shortcuts, and twice a question to KIO that came before the stand-in for Plasma answered. Both checks were changed after that run (`6ae070a`, `c8550b9`).
+
+## Sorting and columns by keys, and what is kept (M3.Y; 0056)
+
+2026-12-27. In `verify` it is the runs `columns-by-keys`, `columns-found-again` and `columns-as-planned-again`, three starts of the app over one set of settings. The menu bar is brought out with Ctrl+M first; what the menu button opens is not checked here, as before.
+
+| What | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| Alt+V, B, and a letter | in `verify` | sorted by that column, in the direction that is in force; by the same column again nothing happens | `columns-sort-by.png` |
+| Alt+V, B, Up, Return: the last item | in `verify` | the order is turned round. The two directions are "A-Z" and "Z-A" while it is sorted by name, and "Smallest First" and "Largest First" by size | the same |
+| "Size" is dragged behind "Modified", then put away and asked for with Alt+V, A, S | in `verify`, and by hand | it comes back behind "Modified". Before this package it came back to the plan's place | `columns-moved.png` |
+| an edge is dragged | in `verify`, and by hand | the column is as wide as the drag left it, and the others stay | the same, on the right |
+| "Size" is put away while it is what the list is sorted by | in `verify` | the list stays as it is, and the mark in "Sort By" says by what | – |
+| the dialog for shortcuts, "size" looked for; in `verify` "modified" | in `verify`, and by hand | "Size" and "Packed Size" twice each: under "Show Field" and under "Sorting" | `columns-shortcuts.png` |
+| Ctrl+Alt+I, KDE's command bar, "size" typed | by hand | "Sort By: Size", "Sort By: Packed Size", "Show Additional Information: Size" and "…: Packed Size": each titled by the action whose menu it is in, which is why they are action menus | `columns-command-bar.png` |
+| the app is closed and started again | in `verify` | columns, order and widths are as they were left, also the place of the one that was not there. The sort is as an archive begins | – |
+| "Reset Columns" with Alt+V, A, R | in `verify` | the plan's columns, as wide as at first; at the next start too, and the entry has gone from `diogenesrc` | – |
+
+**What still needs a pointer:** which column stands before which, and how wide each is.
+
+**Found, and not mended:** a screen reader hears the columns in the plan's order whatever was dragged, because Qt reads a header that way (`docs/research/columns-by-keys.md`).
+
+@@VK@@
+
+**Not checked:** a screen reader; a Plasma session.
 
 ## What M3 is to be run and looked at for
 

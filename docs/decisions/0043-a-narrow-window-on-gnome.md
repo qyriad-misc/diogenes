@@ -219,3 +219,8 @@ Built with roadmap M3.V.
 ### 2026-12-27: the word mends that went with M3.Z
 
 14. **Section 1, the small window for jobs** without a window of a document was 400 pixels wide by plan, and cannot be made smaller, so that on a screen of 360 its close button was over the edge. It is 360. The rule had no reason for 400.
+
+### 2026-12-27: by 0056, as built by M3.Y
+
+15. **"Deferred" 4 is closed:** no width is remembered on GNOME. Which columns there are and in what order is.
+16. **Section 5, what a list is sorted by when that column goes,** is the same whichever way it goes: by the menu of the header, by the dialog "Visible Columns", or by "Reset Columns".

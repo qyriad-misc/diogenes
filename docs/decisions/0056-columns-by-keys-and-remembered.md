@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2026-12-27; litigated (motion 43; briefs `43-for.md`, `43-against.md`). A synthesis. From the brief for: the places on GNOME and KDE, the words of the directions, AppKit's own memory. From the brief against: a menu on Windows too, the reset as a condition of keeping, the form of what is kept.
-Closes `0043` Deferred 4: a width is not remembered on GNOME. Nothing is built.
+Closes `0043` Deferred 4: a width is not remembered on GNOME. Built on 2026-12-27 with roadmap M3.Y: on GNOME and KDE to the screen, on macOS and Windows in the plans (Amendments).
 
 | Question of the motion | Ruling |
 |---|---|
@@ -259,3 +259,20 @@ Of the brief **against**:
 - GNOME's primary menu gets a thirteenth entry.
 - Somebody reports columns that they did not choose and could not get rid of.
 - A second app on this library has two lists in one window: "the view in front" then needs a rule.
+
+## Amendments
+
+### 2026-12-27: by M3.Y, which built it
+
+1 to 7 fill gaps or carry the ruling out; 3 departs from its letter. Nothing else of it is changed.
+
+1. **Section 4, `PlannedColumnMemory`** has a `because` as well: which columns are kept, and that widths are not on GNOME, is a rule's doing like anything else in a plan.
+2. **Section 3, Windows.** Two things that the types there leave no room for. `WindowsCommandMenuPlan` has `dynamic_overflow_order`, since "the next to go into the overflow after it" has to be said of the menu's button; and a command that is only in such a menu has the placement `CommandBarMenu`, without which it would say
+   of itself that it is nowhere on the command bar. The items have no glyph, so a catalog command's is optional.
+3. **Section 3, GNOME, "at the end the button 'Reset Columns'".** It is in a bar below the rows and not after the last. After the last it was out of sight at 890 pixels and at 360 (looked at), and nobody who opens the dialog would have known of it.
+4. **Section 3, GNOME, the letters.** GTK has what opened a submenu at its top while that is open, with its letter, as the way back. "Sort" and "Type" both had T, and `verify` found it. So what is in a submenu yields to what opens it, and the conformance check that no two items of one menu share a letter looks at both together.
+5. **Section 3, KDE, the words of the directions while there is no document** are "Ascending" and "Descending", the plan's words of the two actions. Without a list nothing is sorted by anything. KDE gives the two their letters each time the menu is shown, for their words change.
+6. **Section 4, KDE, where the order is.** The model goes on having the columns in the plan's order and the header moves them, as it does for a drag. The model's first column holds the tree and is what the keyboard's place is kept by, so it has to stay the first there. So a screen reader, which reads the model, hears the plan's order (`docs/research/columns-by-keys.md`).
+7. **Section 5.** The two properties are C18 and C19 in all four crates. The toy application of the tests has fourteen entries in GNOME's primary menu, by its own two actions there more than the archiver; its tests leave that one finding out, and one test is about it.
+
+**Deferred 1 and 2** stay open and are in the roadmap's rows of M8.Win-c and M8.Mac-b. **Deferred 3** is as it was: `verify` says on both desktops what still needs a pointer.
