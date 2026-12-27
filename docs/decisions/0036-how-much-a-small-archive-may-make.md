@@ -352,3 +352,8 @@ Mended after `folders_that_come_by_are_counted_as_they_come` failed on the hoste
 ### 2026-12-27: by M3.D, section 4 on GNOME
 
 38. **"Extracting 1 items".** The texts of the question have a second body for where the number that they count by is 1: `{entries}`, or `{needed}` of files. In it that number is a word, and C12 asks for it. GNOME's realiser shows the old text until M3.G takes the new one; the other three plans have none yet (M3.E, M3.F).
+
+### 2026-12-27: by M3.E, on KDE
+
+39. **Item 38 on KDE:** the plan has the second texts, and C12 asks for them. The realiser shows the old ones until M3.H takes them.
+40. **Section 1, the bar on KDE.** `KJob` measures bytes unless it is told otherwise, so the bar stood at 0% beside "Making folders: 300 of 380,000". The plan says that it measures folders meanwhile (`KJob::setProgressUnit`), as GNOME's bar does, and bytes from then on.

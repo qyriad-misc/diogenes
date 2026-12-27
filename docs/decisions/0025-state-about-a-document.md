@@ -464,3 +464,9 @@ Each fills a gap.
 27. **Amendment 24 is built, with three things that it leaves open.** A listing whose derivation has failed is `Complete` all the same if every row is there. One that is longer than there can be rows for says `NotToItsEnd` at once, and not only when its job has ended. And where a thread has panicked it stays dead for that document: if the archive is listed anew,
     the worker says `DerivationFailed` once more, or that listing would be `Underway` for ever in its turn. A new thread was not tried, since the numbers of entries must never be used twice in a document (0003 D5) and only the dead one knows how far it had got.
 28. **Item 5.5, "3 found".** While own headers are compared, a count is told as "At least 3 found. Compared … so far." where entries differ on two points, as it is at the end (0047, "Faults found").
+
+### 2026-12-27: by M3.E, item 4.4 on KDE
+
+29. **The pane's command** is a catalog action, `show_information_panel`: "Show Information Panel", F11, in View. The name, the icon, the key and the menu are Dolphin's, the words Ark's. No action was planned for it before, though item 4.4 names it.
+30. **The panel is there when the app is started for the first time**, as in Ark, where GNOME's and Dolphin's are not. Ark is the nearer app. How much of the window of 846 pixels it leaves to the names was not looked at: M3.H does.
+31. **Properties say of what:** "Properties for “letters.zip”" is not KDE's way of quoting, so it is "Properties for letters.zip", as in Ark and in the guidelines.

@@ -522,3 +522,8 @@ Appended after both were decided. Items 38 and 39 are not built: roadmap M3.N, a
 
 44. **Item 3, "A row", in GNOME's plan** (`GnomePlan::row_in_doubt`): the theme's warning sign over the corner of the row's icon, with "This archive says two different things about this item". **Files puts its emblems after the name**, dimmed and in a row (`nautilus-name-cell.blp`, `emblems_box`, read 2026-12-27), and never on an icon: at 16 pixels there is hardly room
     for one on another. Built as ruled. M3.G should look at both, and whoever confirms this may prefer Files' place.
+
+### 2026-12-27: by M3.E
+
+45. **Item 3, "A row", in KDE's plan** (`KdePlan::row_in_doubt`): the emblem `emblem-warning` over the lower right corner of the row's icon, by `KIconUtils::addOverlays`, with the same words as GNOME's as the cell's tool tip and accessible description. **The doubt of item 44 is not one here:** Dolphin draws its emblems just there, at 8 pixels on a small icon, and Breeze has
+    them made for that size.

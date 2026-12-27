@@ -309,3 +309,13 @@ Items 21 to 25 fill gaps.
 23. **A choice is an `AdwComboRow`,** also of two. Files has a pair of toggles for two short ones; ours are not short in every language.
 24. **Titles are in header capitals,** switches and lists alike, as in Files' own dialog. The guidelines want sentence capitals for a combo box, which would have "Group Folders First" above "Order of names". Rows of a dialog that *asks* follow the guidelines as before.
 25. **A search button** is there from ten settings on. Ten is our own number.
+
+### 2026-12-27: section 7 on KDE, in the plan (M3.E)
+
+All fill gaps, and answer for KDE what items 21 to 25 answer for GNOME. Where the two differ, the sources are in `docs/research/kde-idiom-rules.md`.
+
+26. **The dialog is planned where an action presents it,** as on GNOME (item 21 above). It takes changes `OnApply`, has KDE's four buttons and no "Help" (there is no handbook: 0019 D10), and is not modal, as Dolphin's; Ark's is. A page alone has no list of pages beside it, as in Ark.
+27. **A choice of three or fewer is radio buttons**, and one of more a combo box: the guidelines say so with that number, and both apps do it. A yes or no is a check box and no switch, because it holds only with "Apply".
+28. **Labels are written like a sentence**, as the guidelines want of all that stands in front of a control or beside a check box. GNOME's are in header capitals (item 24).
+29. **"Says why":** under the control, in the place of its explanation. The guidelines put nothing that matters into a tool tip alone. It says "this system" where GNOME's says "this computer", also by the guidelines. That nothing can be stored is one `KMessageWidget` at the top of the page.
+30. **Closing the dialog with open edits asks nothing**, as `KConfigDialog` does not. Dolphin's own dialog asks whether to save.

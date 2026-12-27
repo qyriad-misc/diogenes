@@ -338,3 +338,14 @@ Items 18 to 21 fill gaps. No surface shows any of it before M3.G.
 19. **Section 5, what a toast says of a plain success** is a text of its own, "Extracting “letters.zip” has finished". The plan's `completed` sentence, which the row above names, is written as a heading for the notification, and "Toast titles should use the informal heading style", a sentence.
 20. **Section 5, the report's title** is "Details", as its button, with the archive's name under it, since it may be over another window than that archive's. "One more is not named here." is there too. Ctrl+C copies a row: a `GtkListView` offers nothing by itself.
 21. **Section 6, a leftover's row** has a name, "Unfinished Files Left Behind"; the record has only what follows.
+
+### 2026-12-27: sections 4 to 6 on KDE, in the plan (M3.E)
+
+All fill gaps but the last, which is a doubt about ruled words, which are built as ruled. Until M3.H only one thing is seen of it: a job that left something out says "One item was left out." in its box, or how many.
+
+22. **Section 5, the types of the message:** `Warning` where something is missing or is there that should not be, `Information` where only names differ, and where all was as chosen. `KMessageWidget` has an icon for each type, so the colour is not alone.
+23. **Section 5, the report** is flat, since the list of a `KMessageDialog` is: a class' sentence is an item, and each thing is one, with its reason in lines below it. That list lets nobody select or copy ("where the platform's list allows it": KDE's does not).
+24. **Section 5, a box** is titled with the job's activity, as before. The report's text names the archive also over a window.
+25. **Section 6, a leftover** is a message above the tabs, because it is about none of the archives in them, with a first line of its own: "Unfinished files were left behind".
+26. **Section 2, the switch of the log** is KDE's own: a logging category, `KdeLogPlan`, with the app's id for its name as Dolphin has it, off until `QT_LOGGING_RULES` or KDebugSettings turns it on.
+27. **Section 5, "Details…" on KDE.** The guidelines give a command an ellipsis "if it always requires additional user input before it completes". This one shows a list and asks nothing; section 4 of this record writes it without. By KDE's rule it is "Details". **For whoever confirms these.**

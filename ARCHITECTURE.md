@@ -359,7 +359,7 @@ Ruled by 0045. What is shared is built; each platform's storage and page is not.
   exceptions, made by the platforms, to "never swallow an error".
 - **How rows are arranged** is a setting of all documents: after a change the store asks the application's pure `arrangement()` for each, and derives anew where the answer differs. By which column a list is sorted is one document's, and no setting.
 - **Quit does not wait for a write.** The realiser does, after its loop has ended (`StoreHandle::finish_settings`).
-- **What holds until somebody sets it** may be the platform's own (0048). Each plan says it of every setting that its platform has, by its rules (C17), and the store is told with `SettingDefaults`, for which every composition is asked. GNOME's program makes them of its plan, and so does its schema; until M3.E KDE's passes what the definition declares, which is what its plan says too.
+- **What holds until somebody sets it** may be the platform's own (0048). Each plan says it of every setting that its platform has, by its rules (C17), and the store is told with `SettingDefaults`, for which every composition is asked. GNOME's and KDE's programs make them of their plans, and GNOME's schema is made of its own too.
 - **An order of names is a pair** (`NameCollations`): one with numbers by value and one digit by digit, which differ in digits and in nothing else.
 
 The archiver has three: `group-folders-first`, `order-of-names` and `when-a-file-manager-opens`. Until roadmap packages M3.G and M3.H neither desktop can remember them, so all are at their defaults and cannot be changed (`NoSettingStorage`), which each app says once in its log.
@@ -438,12 +438,12 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | Decision | What it will change | Package |
 |---|---|---|
 | 0037 items 4.5, 4.7 | a window shows how far own headers were compared, and marks the rows in doubt. Both are known | M3.G, M3.H |
-| 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, which GNOME's do; on GNOME names may stand as in Files. Both wait for the owner's word. Every plan carries the default of every setting, and GNOME's whose order names have, which its realiser does not follow yet | M3.E, M3.F, M3.G |
-| 0002 D5, on GNOME and KDE | the filter, the pane of details, Properties, the settings and the notice are declared, and held back there until a realiser shows them, though GNOME's rules plan all of them; GNOME's list has no folders before it has a way out of one | M3.G, M3.H |
-| 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. On GNOME it is planned | M3.E–H |
+| 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, which GNOME's and KDE's do; on GNOME names may stand as in Files. Both wait for the owner's word. Every plan carries the default of every setting, and GNOME's whose order names have, which its realiser does not follow yet | M3.F, M3.G |
+| 0002 D5, on GNOME and KDE | the filter, the pane of details, Properties, the settings and the notice are declared, and held back there until a realiser shows them, though the rules of both plan all of them; GNOME's list has no folders before it has a way out of one | M3.G, M3.H |
+| 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. On GNOME and KDE it is planned | M3.F–H |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
-| 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on each platform. GNOME's page is planned, and its schema is there | M3.E–H, M8 |
+| 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on each platform. GNOME's and KDE's pages are planned, and GNOME's schema is there | M3.F–H, M8 |
 | 0039 | the window for a question on macOS | M8.Mac-g, M8.Mac-d |
 
 ## The life of a definition change

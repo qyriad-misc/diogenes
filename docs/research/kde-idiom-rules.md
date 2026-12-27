@@ -371,3 +371,51 @@ Extract…         QFileDialog, titled "Extract Selection"; with nothing selecte
 
 The rule: where the same operation is done to everything and to what is selected, and the author gave the first some keys and the second none, the second has them and does the first while nothing is selected; the first has them with Shift. "Everything" is the constant `ParamConstant::Everything`, bound or by default, and no other default is taken for it (0042 section 6). The names are
 the archiver's own, in `apps/archiver/idiom/src/kde.rs`: the definition's "Extract To" is every platform's.
+
+## 2026-12-27: the search, the panel, Properties, settings, rows in doubt and the ends of jobs (M3.E)
+
+As of 2026-12-27. **Read, not run:** Ark and Dolphin at the tag v26.12.0; KConfigWidgets, KWidgetsAddons, KGuiAddons, KCoreAddons and Breeze's icons at v6.33.0; the guidelines from their
+source, `content/hig/` of [develop-kde-org](https://invent.kde.org/documentation/develop-kde-org), of the same day. "Part" is Ark's `part/part.cpp`. No window shows any of this before M3.H.
+
+### What the two apps do
+
+| | Ark | Dolphin | Ours |
+|---|---|---|---|
+| **Folders first** | always, and nobody is asked (`archivesortfiltermodel.cpp` 70). It is in `lessThan`, so with the order turned round they are *last* | `SortFoldersFirst`, on (`dolphin_directoryviewpropertysettings.kcfg` 67); first in either direction | the rule says on; in either direction. Off until the owner has answered (0048 section 6) |
+| **Search: case** | never counts (part 332) | does not, until a button is pressed (`kfileitemmodelfilter.cpp` 17, `filterbar.cpp` 56) | does not; no button |
+| **Search: where** | a line above the view, closed by its button, or by Escape, which empties it too | at the bottom, with a lock that keeps the text from folder to folder | as Ark. We have no folder to change to |
+| **Search in a tree** | `expandAll` while there is text, `collapseAll` when there is none (part 1718) | no tree but in its details view | folders with something in them open, and only those that were opened for it close again |
+| **Nothing found** | an empty list | "No items matching the filter", or "… the search" (`dolphinview.cpp` 3043), a label in the middle, 1.3 times as large and dimmed | "No items matching the search", since our line says "Search" |
+| **Nothing in it** | a warning: "The archive is empty or Ark could not open its content." (part 868) | "Folder is empty", the same label | "Archive is empty": when it could not be read we say that |
+| **A long name** | the end is cut off, by Qt's default | cut in the middle, by its own default (`ElidingMode`, `dolphin_contentdisplaysettings.kcfg` 41) | in the middle |
+| **Panel: there at first** | **yes** (`app/mainwindow.cpp` 228) | **no** (`dolphinmainwindow.cpp` 2538) | yes: Ark is the nearer app |
+| **Panel: where, what heads it** | a dock at the right; an icon of 48 pixels and the name; of several "%1 files selected" | a dock at the right; a preview and the name; of several "%1 items selected" and `dialog-information` | a dock at the right, 48 pixels, Dolphin's words for several, since folders may be among them |
+| **Panel: its command** | "Show Information Panel", in Settings, no key (part 355) | `show_information_panel`, `documentinfo`, F11, in View > Show Panels (2403, 2623) | Dolphin's name, icon, key and menu, with Ark's words |
+| **Properties** | "Properties for *file*", modal, a form (`propertiesdialog.cpp`) | KIO's | "Properties for *archive*", not modal |
+| **Settings: the dialog** | `KConfigDialog`, modal, `KPageDialog::Auto`: "Hide the icons list if only one page has been added" (`app/mainwindow.cpp` 438) | a `KPageDialog` with "OK", "Apply", "Cancel" and "Defaults", not modal, and without "Help" (`dolphinsettingsdialog.cpp`); asks "You have unsaved changes" if it is closed by its frame | `KConfigDialog`, `Auto`, not modal, no "Help", since there is no handbook. It asks nothing when it closes: that is Dolphin's own, and `KConfigDialog` has nothing of it |
+| **Settings: a few choices** | radio buttons in a flat group box (`generalsettingspage.ui`) | radio buttons in a `QFormLayout`, the label in front of the first (`contentdisplaytab.cpp` 39) | radio buttons, as Dolphin |
+| **An emblem on a row** | none | drawn over the icon's lower right corner (`kstandarditemlistwidget.cpp` 1603, "similar to KIconUtils::addOverlays") | the same, by `KIconUtils::addOverlays` |
+| **Logging** | the categories `ark.part` and others | `org.kde.dolphin` (`src/CMakeLists.txt` 188) | `me.qyriad.Diogenes` |
+
+### What the guidelines say of it
+
+- [Getting input](https://develop.kde.org/hig/getting_input/): "Use a Switch for “instant apply” controls that take effect immediately. Use a CheckBox for everything else". "For 3 or fewer options with short text where vertical space is plentiful, use RadioButtons. For up to
+  10 items, or where vertical space is limited, use a ComboBox. For more than 10 options, use a scrollable list view." So the same three settings are a switch and two lists on GNOME, and a check box and two pairs of radio buttons here. No row for more than ten was written: nothing has so many.
+- [Capitals](https://develop.kde.org/hig/text_and_labels/#capitalization-and-punctuation): "sentence case when … The text is used as a label for a radio button, checkbox, combobox item, or placed in front of a control".
+- [Inline help](https://develop.kde.org/hig/displaying_content/#inline-help-and-tooltips): "If the text is important for the user to understand and can be kept to the length of a brief sentence, place it inline below the control it affects."
+- [Emblems](https://develop.kde.org/hig/icons/monochrome/emblem/): "used to indicate state", "typically overlaid on icons", in 8, 16 and 22 pixels. `KIconUtils` draws one of 8 on an icon of less than 32 (`kiconutils.cpp` 157), and Breeze has `emblem-warning` made for that size. So an emblem on an icon of 16 pixels, which GNOME's Files never has, is what
+  KDE does.
+- [Accessibility](https://develop.kde.org/hig/accessibility/): "say “system” instead of “computer”".
+- [Ellipses](https://develop.kde.org/hig/text_and_labels/#ellipses): "if it always requires additional user input before it completes". **"Details…", which 0033 section 5 rules for KDE, has one and asks nothing.** It is built as ruled; by the guidelines, and by our own rule `kde.wording.ellipsis`, it is "Details".
+
+### For M3.H, from the sources
+
+- `KConfigDialogManager` finds a widget by its name, `kcfg_` and the entry's. A `QGroupBox` whose buttons are all auto-exclusive and its own children is kept as the *index* of the one that is checked, if the entry is an `Int` (`kconfigdialogmanager.cpp` 151).
+- It only ever disables what cannot be changed, and disables the buddy with it (`updateWidgets`).
+- `KConfigDialog` makes "Help" by itself (`kconfigdialog.cpp` 42), so it has to be taken away: `setStandardButtons` after the constructor makes the buttons anew, and the constructor's connections are gone (that is Qt's way with them, and was not tried). Take that one button away: `buttonBox()->removeButton`.
+- `KMessageDialog::setListWidgetItems` sets `NoSelection`, wraps nothing, and grows to 85 % of the screen: its text **cannot be copied**. 0033 section 5 wants that "where the platform's list allows it"; KDE's does not.
+- `KJob::setProgressUnit` only stores the unit. The percentage changes with the next `setProcessedAmount` *in that unit* whose number differs, and not while the total is 0 (`kjob.cpp`, `emitPercent`).
+- `KStandardAction::Find` while Ark's line is there selects what is in it (part 1710).
+- `QDockWidget::toggleViewAction()` is put into the collection under our name, given an icon and enabled (`DolphinMainWindow::createPanelAction`); its text is the dock's title until it is given another.
+
+To falsify: start Ark and Dolphin with an empty configuration and see which has its panel; open Ark's settings with every page but one taken away; mark a file in Dolphin with an overlay plugin at an icon size of 16.

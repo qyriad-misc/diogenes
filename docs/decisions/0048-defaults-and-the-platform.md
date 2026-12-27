@@ -271,3 +271,9 @@ For GNOME, and what the four platforms share. Items 7 to 11 fill gaps.
     The app does not read it before M3.G. Its digest is `GNOME_GSETTINGS_SCHEMA_DIGEST` in `archiver-plans`, and the key's name `PlanDigest::GSETTINGS_KEY`.
 12. **Section 6, on yes, for GNOME.** To the first question, one line in `apps/archiver/definition/src/settings.rs`: `role: Some(StandardSettingRole::FoldersBeforeFiles)` on `GROUP_FOLDERS_FIRST`. To the second, one row in `crates/diogenes-idiom-gnome/src/standard.rs`: `name_order`, which becomes `GnomeNameOrder::AsInFiles`;
     its citation is in a comment above it. Then `cargo xtask plan --write`.
+
+### 2026-12-27: section 2 on KDE, as built by M3.E
+
+Fills a gap; nothing ruled is changed.
+
+13. **On yes, for KDE:** the one line in the definition that item 12 names, and nothing else (`xtask/tests/nothing_held_back.rs` holds it). Dolphin keeps folders first in either direction of the sort, as we do (0045 no. 9). **Ark does not:** folders-first is part of its comparison, so with the order turned round they are last. The rule cites Ark for what is seen first.
