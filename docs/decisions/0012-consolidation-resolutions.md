@@ -701,3 +701,8 @@ Appended after 0028 (answers to a job's question) was decided.
 ### 2026-12-27: by 0044, as built by M4.J
 
 18. **C7, `Intent::OperationRequested`** has `subject: OperationSubject` in place of `document`: the app, something open, or files. **C7.5, `ActionContext::locations`** are what an action is done to if its operation can be done to files.
+
+### 2026-12-27: by M3.I, the gallery
+
+19. **C5.5 is built, with no edge to `diogenes-archive-model`,** so Deferred 1 was not needed. How near it was: a job that completes carries a `JobCommitReport`, of whose fields two have archive types. The gallery states `entries_left_out` and leaves the rest to the report's own `Default`; no field of an archive type is written.
+20. **What the job view does not test.** The store has no kind of job but `List`, whose `reading` is an `ArchiveReadingChoice`, and `Extract`; and it makes rows of `EntryRecord`s alone. An app without archives can neither state a listing nor give the store a row. The gallery lends by an `Extract` and takes its records from `diogenes_store::testing`. **For litigation:** whether that is to stay so until a second app is wanted ("Revisit if", the last line).

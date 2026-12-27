@@ -191,6 +191,44 @@ on all platforms.
 
 **Not built:** dragging a tab out of its window or into another (0021 Deferred 2). "Detach Tab" and "Merge All Windows" are there.
 
+## The gallery: an application that is no archiver (M3.I; 0004 D7, 0012 C5.5, 0033 section 7)
+
+2026-12-27, Qt 6.12.1 and KDE Frameworks 6.33.0, and again on the floor, Qt 6.11.3. "Shell Cabinet" is a collector's cabinet of invented shells, with its own definition, `StoreApplication` and jobs that do nothing. "In `verify`" is `kde_gallery.rs`, which runs the program; "in the tests" is `crates/diogenes-kde-gallery/tests/gallery.rs`, in which a test plays what a job says.
+
+| What | Run | Seen | Capture `kde-gallery-…` |
+|---|---|---|---|
+| started with a file | in `verify` | a window with its own menus, columns, order and panel; the 33 actions on the bus are those of its plan, and no other | `window.png` |
+| Ctrl+F and "cowrie", and two letters too many | in `verify` | the drawer with cowries opens; "No items matching the search" | – |
+| "Configure Shell Cabinet…" | in `verify` | its one page; "Apply" puts the drawers among the shells, "Defaults" puts them back | `settings.png` |
+| open, new, a folder, a password, a question of the app's own, a warning before something is lost, a refusal | in `verify` | KDE's dialog for each. The folder, the password, the question and the warning are answered, and the app hears it | `password.png`, `question.png`, `consequence.png` |
+| a job that goes through everything | in `verify`, in the tests | it waits, asks about room, a taken name, a password twice, and a photograph that failed; then it runs, and is gone | `job-asks-room.png`, `job-asks-name.png`, `job-asks-failed.png`, `job-runs.png` |
+| every `JobState`, and pause, resume and cancel, the first two while it asks | in the tests, twice over | the store has each, and the job hears each once | – |
+| an end of each standing, of each class, a failure and a cancel | in the tests, twice over | nothing of a plain end; else the message for it, or a box for the failure | `job-ended.png` |
+| "Details" of an end with something of every class | in `verify` | the report; `<b>dog</b>` reads so | `job-report.png` |
+| a setting where nothing can be written, and one where there is no storage | in the tests | the first holds and somebody is told, each time; the second cannot be changed | – |
+| the window closes with a job's question, the settings, Properties and the app's own question open | in the tests | all go but the job's question, which stands by itself; when the job has ended the app does, with status 0 | – |
+
+**What had to change in the toolkit for it:** nothing. **In the realiser:** nothing was made public. Two mistakes were mended that it found:
+
+- the last archive of a window closed by `quit` over the bus while its job asked something: the old dialog said "Cancel" as it went, and that was taken for the answer to the new one, so the job was stopped. Seen only where there is a window manager;
+- a list whose rows come from no listing never said that a search had found nothing.
+
+**Where the library still speaks of archives,** as the pictures show, and what an application that has none cannot say otherwise. None is mended here:
+
+| Where | What the gallery shows |
+|---|---|
+| `diogenes-idiom-kde/src/standard.rs`, the rule `kde.job.asks-before-too-much` | "Extract Without Enough Space?", "Extracting from “north shore.csv” takes…", "Extract Anyway", with the icon `archive-extract` |
+| the same file, the rule `kde.job.password` | for a whole document: "The archive “…” is password protected." (The gallery asks for one item, whose words fit.) |
+| the same file, the emblem of a row in doubt | "This archive says two different things about this item." No row of the gallery is in doubt |
+| `diogenes-realise-kde/src/prompt/job.rs`, `IN_AN_ARCHIVE` | the source of a taken name is "archive:/…/periwinkle 2.jpg" |
+| `diogenes-store`, `JobWorkKind` and `EntryRecord` | a job is a `List`, which says how an archive is to be read, or an `Extract`; and rows are made of an archive's records alone. The gallery lends by `Extract`, and has its records made by `diogenes_store::testing` |
+| `diogenes-ui-hints`, `SemanticIcon` | eight icons, chosen for an archiver. "Throw Away" has that of a package |
+| `diogenes-realise-kde/src/wording.rs`, `report` | what goes to stderr begins with "diogenes:", whichever app it is |
+
+**Also seen:** a job that is `Stalled` looks like one that runs: neither KDE's plan nor the realiser has words for it (`waits_for` in `job/mod.rs`). A form dialog, and a file dialog with options, are planned nowhere and not written, so the gallery has neither.
+
+**Not checked:** a Plasma session; a drag; numbers, text and folders as settings, which the realiser has no controls for yet.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked. After the last change, that of the list's height, it ran whole on the floor, `nix develop .#kde-floor` with Qt 6.11.3: 173 pass, none differs.
@@ -203,4 +241,4 @@ The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2
 | Find narrowing the list, and a column header sorting what is left | the first in `verify`; a click on "Size" with "note" in the line, by hand: the four that are found by size, the folder that one is in open and last (`kde-found-and-sorted.png`) |
 | folder navigation | "An archive in its folders", and by keys in "Finding one's way in a list" |
 | an extraction that left something out, and what it says of it | "The end of a job" |
-| the KDE gallery with invented data | not run: roadmap package M3.I has still to write it |
+| the KDE gallery with invented data | "The gallery" |

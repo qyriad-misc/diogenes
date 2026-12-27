@@ -377,3 +377,7 @@ All fill gaps.
 42. **Section 5, the row:** "Details" stands below the text and not beside it, and so do "Answer…" and "Open Folder". Beside it there is no room for the text at 360 pixels: the popover cut off how many were left out.
 43. **Section 6, a leftover** is told in one window, and goes to the next if that closes, as on KDE (35). "Open Folder" opens the first of its places itself.
 44. **Deferred 1 is still open.** Nobody has made the prototype: it needs the numbers of the entries in `JobAccountPart` and `FilterSpec::among`, which are the engine's and the store's.
+
+### 2026-12-27: section 7, the gallery (M3.I)
+
+45. **An end of each standing, and one report,** are shown by an app without archives, each twice, and nothing of sections 4 and 5 had to change for it on KDE. What else in KDE's words is about archives is in `docs/milestones/m3/kde.md`, "The gallery".

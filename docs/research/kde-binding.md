@@ -273,6 +273,8 @@ QtWidgets.
 26. **Two actions with one shortcut stop `setupGUI` for good** where nobody can answer: `KXmlGuiWindow::checkAmbiguousShortcuts` shows a `KMessageBox` with a loop of its own (2026-12-27). F1 is KDE's. A test that hangs without using the processor may be this.
 
 27. **`KMessageWidget` has no signal that somebody pressed its close button** (KF 6.33.0). `hideAnimationFinished` comes when it is out of sight; `isHideAnimationRunning` says that it is on the way. Showing another message in between has that one closed.
+28. **A dialog over a window that closes says that it was cancelled, but only where there is a window system** (2026-12-27, Qt 6.12.1, KWin nested in sway; verified by experiment: `a_job_outlives_its_window` in `crates/diogenes-kde-gallery/tests/gallery.rs`, with and without a session).
+    `QDialog::finished` comes when its window has gone, which can be after the code that closed the window has put the same question elsewhere. With the `offscreen` platform it does not come. Close the dialog first, while nobody waits for what it says.
 
 ## Faults of the generated ABI's conventions
 

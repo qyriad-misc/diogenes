@@ -498,7 +498,7 @@ something other than our own process reads it (0010 D1.2, D6.2, D8).
 | Any host (in CI: Linux, Windows and macOS) | `cargo test` over the default members: pure crates, engine, and the store's scripted 10⁶-entry scale session. What runs inside `update` is optimised there, as its budget wants (0040 item 1). `archiver-core`, a default member by name, runs the same session with `ArchiverApplication` | 0009 D4.6; 0003 D2.5; 0011 D8.4; 0013 |
 | Any host | `cargo xtask check`: all four plans current and conformant; layout; build matrix; platform-source list; KDE vendor and binding checks | 0009 D8 |
 | Any host | The engine without a UI: `diogenes-job --spec-json … --events json-lines`; both hosts against the same transcripts; the per-backend fixture corpus | 0008 §1.3, §2; 0007 D8 |
-| Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump; held against the plan, the picture against the tree, and what the app prints against nothing; Open and Quit are done over the bus, and the exported actions are compared with the plan (0023 item 1). The KDE and GNOME realisers' own tests run there too. A pointer can click (`tools/headless/pointer.py`) and keys can be pressed (`keyboard.py`); a few of `verify`'s runs use them, and the rest go over the bus. *Later:* the KDE gallery (M3.I); on GNOME, a query answered while the UI thread is blocked (M4.E), and a drag to Files with a slow job (M5.F) | 0009 D1.4, D11.1; 0004 D7; 0010 "Consequences"; `docs/research/linux-dev-environment.md`; `docs/research/plan-against-accessibility.md` |
+| Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump; held against the plan, the picture against the tree, and what the app prints against nothing; Open and Quit are done over the bus, and the exported actions are compared with the plan (0023 item 1). The KDE and GNOME realisers' own tests run there too. A pointer can click (`tools/headless/pointer.py`) and keys can be pressed (`keyboard.py`); a few of `verify`'s runs use them, and the rest go over the bus. `verify kde` runs the KDE gallery too. *Later:* on GNOME, a query answered while the UI thread is blocked (M4.E), and a drag to Files with a slow job (M5.F) | 0009 D1.4, D11.1; 0004 D7; 0010 "Consequences"; `docs/research/linux-dev-environment.md`; `docs/research/plan-against-accessibility.md` |
 | Sandbox | Windows tier 1: cross-checked for `x86_64-pc-windows-gnullvm`; classic chrome under Wine. Evidence about our logic, never about Windows | 0005 D10 |
 | Hosted runner | The bare-host suite on Windows and macOS, for each push. The spikes W0–W5 and S1–S3, which have run. *With M8:* Windows tier 2 on `windows-2025-vs2026`: the UI Automation tree against `WINDOWS_PLAN`, screenshots, the scale test | 0005 D10; 0006 D7; `docs/research/hosted-runners.md` |
 | The owner's machines | Windows tier 3; a real Mac; a real Plasma session | 0005 D10; 0006 Deferred 2–4; 0004 Deferred 8 |
@@ -634,7 +634,8 @@ Gaps, with the provisional choice:
   assume; until ruled, the product binary parses its own arguments. Whatever
   is ruled must let a command line state its origin (the default is
   `Automation`) and invoke an action (0012 C7.2, "For other areas").
-- **G7.** Who resolves the gallery's `KdePlan` is unstated (0004 D7).
+- **G7.** Settled: the gallery's build script resolves its `KdePlan`, and nothing
+  of it is checked in (0004 no. 42).
 - **G8.** The layer metadata marked † above.
 - **G9.** The roadmap's M1 lists through `InProcessJobHost` alone; 0008 §1.3
   ("both hosts … in the first milestone") is read as the job engine's first.
