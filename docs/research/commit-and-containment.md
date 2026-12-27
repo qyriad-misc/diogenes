@@ -140,6 +140,44 @@ Run: `xdg-document-portal` 1.22.1 on this machine, as root and not in a Flatpak,
 On Windows a rename or removal fails while a virus scanner has the new file open. The engine tries again for 1.3 s. That this happens is common knowledge
 (cargo and rustup do the same) and was not measured here.
 
+## Removing the staging on Windows
+
+As of 2026-12-27. Why a test once found a staging directory left over there (`an_entry_that_is_not_the_one_that_was_chosen_ends_the_job`, `debris` 1 and not 0, run 52041162707, commit 3d26dff), and what of it a
+person can meet. "Runner": Windows Server 2025, NTFS, run 52046347199.
+
+**Nothing refused the removal, as far as can be told: it took too long, and the job gave up on itself.**
+
+- What was removed was an empty directory. The job chose an entry that the archive has not, so nothing was staged, no thread had a file, and the others had ended (`end_the_others`). That excludes a handle of the job's own, and a child whose removal is pending.
+- Only the archive that is read in order makes a staging directory at all in that test; the other fails before.
+- The tests gave a job `cancel_grace` of 300 ms. One of which nothing is heard for so long while it cleans up is given up on (0036 §5), and whatever is staged then is reported as debris, though the removal ends a moment later. The test showed neither the
+  abandoned thread nor an error, and there was none to show.
+- The runner stands still for longer than that. Of 192,000 staging directories, made and removed by eight threads a few milliseconds later, by `std` or by the engine, empty or with a file called `a.exe`, **none was refused**; and the slowest removal took 541, 1009, 474 and
+  518 ms in the four ways, 20 to 31 s each. In the run that failed no test ended in the 494 ms before that one did, the longest such gap around it.
+- With a removal that takes 400 ms the test fails in the same way on Linux: `debris` 1, one abandoned thread, no error. With a longer grace it passes.
+- Confidence: high that this can happen and does what was seen; the run itself did not say what it was, so that it was this is an inference. To falsify: the assertion now prints the outcome with the abandoned threads, and the error if there is one.
+  A failure with an error in it, or without an abandoned thread, is something else.
+- Real-time scanning is off in GitHub's images (read: `actions/runner-images`, `images/windows/scripts/build/Configure-WindowsDefender.ps1`), so **"nobody holds a new directory" is true of the runner and says nothing of a person's machine.**
+  To ask one: `cargo test -p diogenes-job-engine --test removal_on_windows -- --ignored --nocapture`, which names the programs that have the directory open.
+
+**What a person can meet.** The grace is 3 s there, and each call is counted by itself. If one call takes longer, the job says that its staging is left. A worker's host then removes it; in the app's own process the thread that was given up on goes on, and what it leaves
+is in the journal for the next launch.
+
+**A fault found on the way.** To remove a folder is asked for 1.3 s if somebody has it open in a way that forbids it, but to look into it first was asked for 31 ms only. Run under Wine 11.0, with the staging directory held for 200 ms: it stayed (error 32) if whoever held it shared nothing, or had
+opened it to remove it; likewise a folder in it that was opened to be removed. It is asked for a second now, and `what_another_has_open_for_a_moment_is_removed_all_the_same` holds twelve ways, under Wine and on the runner. That the old code failed on real Windows was not run.
+
+What is documented, and what others do:
+
+- "The RemoveDirectory function marks a directory for deletion on close. Therefore, the directory is not removed until the last handle to the directory is closed", and "the use of POSIX delete causes the directory to be deleted while handles remain open"
+  (read: <https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-removedirectoryw>; `DeleteFileW` says the same of files). So a child that others have open keeps its parent from being removed only without POSIX semantics.
+- With `FILE_DISPOSITION_POSIX_SEMANTICS` "the link is removed from the visible namespace as soon as the POSIX delete handle has been closed"; `STATUS_CANNOT_DELETE` is for a file that is read-only or mapped
+  (read: <https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddk/ns-ntddk-_file_disposition_information_ex>). The engine asks for these semantics first. They help only once the thing could be opened for deleting: a handle that does not share that is refused (32) before.
+- Where they are missing (FAT and exFAT, presumably; not tried) a removed file is in the listing until its last handle closes. The engine lists again until nothing is there, and waits for each such name.
+- Rust 1.97's `remove_dir_all` asks for the same semantics, tries a file again on error 32 and a directory on "not empty", 50 times without waiting; a *directory* that is held (32) it does not try again
+  (read: `library/std/src/sys/fs/windows/remove_dir_all.rs` and `windows.rs` at tag 1.97.0). So it is less patient than the engine.
+- rustup tries `remove_dir_all` ten times more with growing waits, on "not empty", "denied" and "busy" (read: `src/utils/raw.rs`, `master`). Cargo does not try again (read: `crates/cargo-util/src/paths.rs`, `master`). Go's tests try for up to two seconds, since they too found
+  directories "being used by another process" (read: `src/testing/testing.go`, `master`; <https://go.dev/issue/51442>). None of them names who it was.
+- Virus scanners in real time "check every file as it is created" (read: <https://devblogs.microsoft.com/oldnewthing/20120907-00/?p=6663>).
+
 ## What the runners said
 
 Read on 2026-12-26 from runs 51885585070 (commit dcf4ee3) and, for Windows again, 51892095490 (4ee13b3): the whole corpus, in every way the test has, and by whole jobs. Nothing outside changed on either.
