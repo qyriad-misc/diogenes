@@ -751,3 +751,7 @@ Appended after the whole of both Linux plans had been compared with the accessib
 34. **Item 29 is narrowed.** What a node's documentation says of all of its kind, **and that never varies**, is part of the plan. A condition on the store's state that picks among texts is data: an order over circumstances where several can hold (`PlanJobLineOrder`), and something for each case where they exclude each other (`PlanTold`).
 35. **Item 32, a second function.** `PlanJobLineOrder::told` evaluates a datum of the plan as `place_document` does: what a job's line tells, of several things that are true of it.
 36. **Item 33 and the last of "Revisit if" are answered.** The cost comparison is not redone (0054 section 9): to resolve at run time would carry the same conditions. The texts of a job's line and of a list without rows are no special cases of the comparison any more.
+
+### 2026-12-27: by 0064 (not built: roadmap M3.AM)
+
+37. **D3.2 and D4.4** hold for numbers as for everything else (0064, "Consequences"). A measure that something else determines is planned as that relation, one that is only a choice as a `PlanMeasure` with its own `because`; what is mechanism stays in the realiser and is marked there. The old text stands as history.

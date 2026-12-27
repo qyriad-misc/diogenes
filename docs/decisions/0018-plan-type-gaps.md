@@ -267,3 +267,7 @@ Appended after 0028 (answers to a job's question) was decided.
 
 15. **Amendment 10 changes.** The source is `zip:<archive>/<entry>`, by the scheme that KDE itself has for archives of the type, as in Ark; and `archive:` where there is none, or where the contents are in doubt. With `zip:` KDE finds the date by itself and
     shows it on both sides, without the claims that amendment 10 feared: those come of times that are *given* (0041 item 1).
+
+### 2026-12-27: by 0064 (not built: roadmap M3.AM)
+
+16. **Item 6, what a node's documentation says of all of its kind,** stands, but not for a number that an app might want otherwise: that is a field (0064, "Consequences"). The old text stands as history.

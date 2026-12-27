@@ -175,3 +175,11 @@ The brief for's "that button has the keyboard" is true only of an alert without 
 - Somebody complains of an alert that came while they were typing, or closes one unread and misses the reason.
 - Files, Disks or Pika Backup move their failures to toasts, or the guidelines say how a long operation's failure is to be told.
 - libadwaita gives a guarded alert's button the focus, so that Space or Return closes it.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-27: by 0065 (not built: roadmap M3.AL)
+
+1. `{archive}` in this record is `{worked_on}` since 0065. The old text stands as history.

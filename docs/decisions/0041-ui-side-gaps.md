@@ -159,3 +159,7 @@ Nothing above this heading was changed.
 3. **"Consequences", Ctrl+E.** The owner has answered: as in Ark (0019 D16). It is a rule of KDE's resolver alone.
 4. **Item 7** is done, by M3.T and as 0042 section 5 rules it: the button says "Extract" for every named action that asks, whatever its name ends in.
 5. **Item 1** holds for documents that are archives. Of any other kind the source is a `file:` address below the document's path (0052 section 5; built by M4.K).
+
+### 2026-12-27: by 0064 (not built: roadmap M3.AM)
+
+6. **"What was checked", what the realisers do decide:** how wide a row's text runs, how much room is between rows, that lists over 480 pixels scroll. That is no longer let pass. Each is in the plan, by 0064 section 3. The old text stands as history.

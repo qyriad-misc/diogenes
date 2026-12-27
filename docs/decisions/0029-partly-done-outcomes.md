@@ -345,3 +345,7 @@ Each fills a gap, alone and without advocates.
 
 8. **Item 1.** A second way to a `ForEach` answer: an operation that is `AsOne` and is given files is answered for each of them. The store makes these items itself; `for_each` stays the only maker of `OperationItemOutcomes`.
 9. **Deferred 4** is settled for `extract`: a relative path is that item's refusal, `BadSubject`. For `open` it is still M4.A's.
+
+### 2026-12-27: by 0066 (not built: roadmap M4.L)
+
+10. **Deferred 4** is settled for `open` too: a relative path in an `OpenRequested`, from whomever, is that item's `BadSubject`, "Give the whole path", before anything is asked (0066 section 3). Amendment 9's last sentence is history.

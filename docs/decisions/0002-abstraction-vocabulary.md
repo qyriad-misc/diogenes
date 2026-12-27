@@ -1022,3 +1022,7 @@ Both fill a gap: each entry says what settles it, and this is what was found (`d
 ### 2026-12-27: by 0054, as built by M8.Both-a
 
 57. **D10.4** gains C20: whatever can be true of a job that has not ended has one step in the plan's order, is told with words or not told for a reason, and what is passed over stands last; and where a plan has nothing for a list without rows it says why.
+
+### 2026-12-27: by 0065 (not built: roadmap M3.AL)
+
+58. **D10.4** gains C21: every text of the platform's own takes the arguments of its slot, all that it needs and no other (0065 section 3). What C12, C16 and the platforms' own checks said only of a missing argument goes there.

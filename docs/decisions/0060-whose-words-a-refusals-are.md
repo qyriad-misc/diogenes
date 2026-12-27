@@ -260,3 +260,11 @@ pub setting_not_kept_since: PlanMessage,
 - A record is found that a later build could not read because of a new `ToldValue`.
 - Somebody reads an old message whose wording had been corrected in between, and is misled by it.
 - Failures read as chopped, now that the system's words are a sentence of their own.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-27: by 0065 (not built: roadmap M3.AL)
+
+1. **Section 4 item 2,** the renaming of `{archive}` to `{name}` in the `line` of the four refusals plans, is built by M3.AL and not by M8.Both-g. It amends 0051 section 6, last bullet, which 0065 supersedes.

@@ -219,3 +219,7 @@ All of it is built: on GNOME and KDE to the screen, on macOS and Windows in the 
 ### 2026-12-27: by the short second reading at the end of M3
 
 9. **Amendment 1 holds for GNOME, macOS and Windows, and was mistaken on KDE** (the line under it); mended and built. 2 to 8 hold. (Reader D.)
+
+### 2026-12-27: by 0065 (not built: roadmap M3.AL)
+
+10. **Section 6, last bullet:** superseded by 0065. In this record `{archive}` is `{worked_on}`, `{entry}` is `{item}` and `{entries}` is `{item_count}`. No word that a person sees changed. The old text stands as history.

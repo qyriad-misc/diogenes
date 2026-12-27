@@ -271,3 +271,9 @@ Nothing above this heading was changed. "Not built" in the status is no longer s
     The judge took the code of that hour for what was ruled. "Five hours after this was ruled" is true of the building and hides the ruling; the commit message of `dcf40d1` has the same. The example says what the section wants, and what is built gives both halves of it by the cause that the section itself names, "which is about a selection".
     What it costs: an author can no longer say "not on files" with an observable, and nothing tells them. No action is concerned today. The documentation of `ActionAvailability::When` wants a sentence on it, which it does not have yet.
 13. **Amendment 10, the number.** 0.14 ms for a hundred files is 1.4 µs for each, and so 2 ms are enough for some 1400. "Some 1900" would need 0.105 ms, and nothing says where it is from. What the test holds is that each costs the same, and not the number.
+
+### 2026-12-27: by 0066 (not built: roadmap M4.L)
+
+14. **Section 1, `OperationThing::Document`** has a second field, `named`: the path by which this request named it, if that is not the document's own. What is put beside it, or named after it, goes by that one (0066 sections 2 and 5). The old text stands as history.
+15. **Section 3.3, "Then `document_at`",** is `document_for`, which compares the places that the system resolves. The store asks for them by an `Effect` before the operation is performed, and waits 1 s at most. The old text stands as history.
+16. **Amendment 6 is void.** A path that leads to what is open is that document, also through a link. So "Open Anyway" holds for it, and the item is `AlreadyOpen`. The old text stands as history.

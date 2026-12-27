@@ -178,3 +178,11 @@ The brief for answers that a vague text should be mended. Under GNOME's "Failed 
 - KDE's guidelines come to say how a message box about an error is titled, or `KMessageDialog` gains a heading of its own.
 - Somebody takes "Unfinished Files from a.zip" for files that are in the archive.
 - An operation turns up whose `act` cannot take the document's name as its object.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-27: by 0065 (not built: roadmap M3.AL)
+
+1. `{archive}` in this record is `{worked_on}` since 0065, and `KdeTitleOfAnArchive` is `KdeTitleOfWorkedOn`. If M3.AH has built them as they are here, they go with the rest. The old text stands as history.
