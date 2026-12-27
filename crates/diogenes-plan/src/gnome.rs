@@ -1734,6 +1734,8 @@ pub struct GnomeRefusalsPlan {
     pub settings_not_saved: PlanLabel,
     /// Why a setting could not be saved, which GLib does not say: a clause for a person, after "could not be saved: ".
     pub setting_not_written: PlanMessage,
+    /// Why no setting can be changed at all.
+    pub no_storage: GnomeNoStorageWords,
     /// Otherwise. It says no more than that something was not done.
     pub other: PlanLabel,
     /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of
@@ -1752,6 +1754,20 @@ pub struct GnomeRefusalsPlan {
     pub because: Because,
 }
 
+/// Why nothing can remember a setting, where that is known: what `SettingChangeable::NoStorage` has for a person. Each is a clause that follows
+/// "cannot be changed: ", and has no full stop of its own at its end. What the system says of it, and which files were looked for, is in the log.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeNoStorageWords {
+    /// The schema is not installed, or is that of another version.
+    pub app_is_incomplete: PlanMessage,
+    /// What reads and writes them did not begin, or has failed.
+    pub not_begun: PlanMessage,
+    /// The `{folder}` in which they are kept in a file, as inside a Flatpak, is not there or cannot be written to. No administrator is blamed for that,
+    /// though GLib has one answer for both.
+    pub folder_is_closed: PlanMessage,
+}
+
 /// The `AdwPreferencesDialog` (0045 section 7), presented over the window it was asked for in.
 ///
 /// Each row dispatches a `SettingsChangeRequested` with one change as soon as somebody has changed it, by
@@ -1766,10 +1782,11 @@ pub struct GnomeSettingsPlan {
     pub searchable: bool,
     /// Its pages, in order. With one only, libadwaita shows no switcher and the dialog has its own title.
     pub pages: Cow<'static, [GnomeSettingsPagePlan]>,
-    /// The subtitle of a row whose setting an administrator has set, in place of its own. The row is insensitive.
+    /// The subtitle of a row whose setting an administrator has set, in place of its own; or the description of its group, if the row is alone
+    /// there and has its value for a subtitle. A combo box among other rows has this as its subtitle, and its value at its end meanwhile. The row is insensitive.
     pub locked: PlanMessage,
-    /// What the page's `AdwBanner` says while nothing can be stored (`SettingChangeable::NoStorage`), above rows that are all insensitive. The
-    /// store has the reason, which is for the log. No single row says it, and no administrator is blamed.
+    /// What the page's `AdwBanner` says while nothing can be stored (`SettingChangeable::NoStorage`), above rows that are all insensitive: `{because}` is
+    /// the reason that the store has ([`GnomeNoStorageWords`]). No single row says it, and no administrator is blamed.
     pub no_storage: PlanMessage,
     /// Why so.
     pub because: Because,
@@ -1803,6 +1820,9 @@ pub struct GnomeSettingsPagePlan {
 pub struct GnomeSettingsGroupPlan {
     /// Its title, if it has one.
     pub title: Option<PlanLabel>,
+    /// What there is to say of its one row, where that has no place for it: `description`, above the row. An `AdwComboRow` shows what it is
+    /// set to where another row has its subtitle.
+    pub description: Option<PlanMessage>,
     /// Its rows, in order.
     pub rows: Cow<'static, [GnomeSettingRowPlan]>,
 }
@@ -1817,7 +1837,7 @@ pub struct GnomeSettingRowPlan {
     pub control: GnomeSettingControl,
     /// Its title.
     pub title: PlanLabel,
-    /// Its subtitle, if there is more to say.
+    /// Its subtitle, if there is more to say. Never of a [`ComboRow`](GnomeSettingControl::ComboRow): see [`GnomeSettingsGroupPlan::description`].
     pub subtitle: Option<PlanMessage>,
     /// Why this row.
     pub because: Because,
@@ -1830,7 +1850,8 @@ pub struct GnomeSettingRowPlan {
 pub enum GnomeSettingControl {
     /// `AdwSwitchRow`: yes or no.
     SwitchRow,
-    /// `AdwComboRow`: one of these, in order.
+    /// `AdwComboRow`: one of these, in order. The one that holds is its subtitle (`use-subtitle`), as in Files. At the end of the row it
+    /// has no room beside a long title: at 360 pixels three letters of it were left.
     ComboRow {
         /// They.
         choices: Cow<'static, [GnomeSettingChoicePlan]>,

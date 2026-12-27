@@ -87,7 +87,10 @@ const OF_A_DISK_THAT_TAKES_NOTHING: &[SessionNoise] = &[
     SessionNoise { holds: "and was not saved: ", because: "it is so when the app ends, and the realiser says it" },
 ];
 
-const OF_A_MISSING_SCHEMA: &[SessionNoise] = &[SessionNoise { holds: "no settings are remembered, because the file `me.qyriad.Diogenes.gschema.xml`", because: "it is what is looked for" }];
+const OF_A_MISSING_SCHEMA: &[SessionNoise] = &[
+    SessionNoise { holds: "no settings are remembered, because the file `me.qyriad.Diogenes.gschema.xml`", because: "it is what is looked for" },
+    SessionNoise { holds: "no settings are remembered, because a part of this app is missing", because: "the store writes down what it tells a person" },
+];
 
 impl SettingsRuns<'_> {
     fn start(&self, scenario: &'static str, environment: Option<(&'static str, &'static str)>, noise: &'static [SessionNoise], report: &mut VerifyReport, compare: impl FnOnce(&mut AppSession, &mut VerifyReport)) {
@@ -148,6 +151,13 @@ impl SettingsRuns<'_> {
             }
             if row.has_state("insensitive") == can_be_changed {
                 differences.push(format!("“{title}” can{} be changed ({capture}.png)", if can_be_changed { "not" } else { "" }));
+            }
+            // Of the group that it is alone in, for a row that has another subtitle.
+            let above = self.plan.pages.iter().flat_map(|page| page.groups.iter()).find(|group| group.rows.contains(planned)).and_then(|group| group.description.as_ref());
+            if let Some(above) = above.map(|above| render_message(above, ARCHIVER.messages))
+                && dialog.find(|node| node.name == above && node.is_showing()).is_none()
+            {
+                differences.push(format!("nothing over “{title}” says “{above}” ({capture}.png)"));
             }
             if let Some(subtitle) = planned.subtitle.as_ref().map(|subtitle| render_message(subtitle, ARCHIVER.messages))
                 && row.find(|node| node.name == subtitle).is_none()
@@ -287,7 +297,8 @@ impl SettingsRuns<'_> {
         self.open_dialog(session)?;
         let mut differences = self.expect_rows(session, "nothing-can-be-set", |setting| self.by_default(setting), false)?;
         expect_list(&mut differences, session, "nothing-can-be-set", AS_BEFORE)?;
-        let banner = render_message(&self.plan.no_storage, ARCHIVER.messages);
+        let because = render_message(&self.checks.plan().refusals.no_storage.app_is_incomplete, ARCHIVER.messages);
+        let banner = render_message(&self.plan.no_storage, ARCHIVER.messages).replace("{because}", &because);
         if !is_shown(&windows(session, "nothing-can-be-set")?, &banner) {
             differences.push(format!("nothing says “{banner}” (nothing-can-be-set.png)"));
         }

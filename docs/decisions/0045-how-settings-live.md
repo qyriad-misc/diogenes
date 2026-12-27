@@ -368,3 +368,14 @@ Items 42 to 47 fill gaps. **Item 48 is a question.**
 53. **Amendment 36, "is sound",** says more than was shown. Deferred 1 asked for the cases under AddressSanitizer; two of them were run under valgrind, and **nothing was found under valgrind**. Neither tool looks for races between two threads, which is the question; helgrind or ThreadSanitizer would, with much noise from a Qt that was not built for it.
     What is built stays, and so does the way back that Deferred 1 names (`syncLater` on the UI thread) if a fault is found. The condition about the end of the process is real: a crash was seen (`docs/research/kde-binding.md`, trap 24).
 54. **Amendment 46, the banner,** is also shown where the system did not let the storage's thread start, or where that failed. "A part of this app is missing or out of date. Install the app again" is false there. `NoStorage` has a `because`, which the banner does not use. To be mended together with item 49. Not done yet.
+
+### 2026-12-27: GNOME's storage and its page, as built (M3.AA)
+
+59 to 61 carry out amendments 49 and 54. 62 changes how a row looks, and fills a gap. (55 to 58 are the word mends of the same day.)
+
+59. **Amendment 49 is built.** Where the settings are in a file, a key that is not writable has its folder looked at, by `access::can-write` and `access::can-execute`, as GLib does it. If that is closed or not there, the setting is `NoStorage` and `because` names the folder. In dconf "not writable" is a lock, as before. If there is a lock and a closed folder, the folder is said; the lock shows once that is mended.
+    Seen under test with a folder that goes, with a file in its place, and with a file `locks` of an administrator's, for which GLib's object has the property `defaults-dir`. Inside a Flatpak nobody has run it.
+60. **Amendment 54, the banner,** says the reason that the store has: "Settings cannot be changed: {because}." The clauses are the plan's (`GnomeNoStorageWords`), one for each cause: an app that is incomplete, a part that did not start, a folder that is closed. So one text for every cause, which M3.Z's builder had put there meanwhile, is not needed on GNOME.
+61. **What `NoStorage` says on GNOME is for a person alone.** Which schema was looked for, in which folders, and what the system said is a line in the log.
+62. **Section 5, a choice.** An `AdwComboRow` has its value for a subtitle (`use-subtitle`), as in Files; at its end three letters of "Show Its Files" were left at 360 pixels. A setting with an explanation is then in a group of its own, and the explanation is that group's description. "Set by the administrator" stands there too.
+    A combo box among other rows gives its subtitle up for that sentence, and has its value at its end while it is locked: at 360 that can be cut, as before.

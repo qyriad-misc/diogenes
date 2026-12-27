@@ -131,14 +131,15 @@ from two folders down the path led to the top and to the first row; at 360 the p
 | quitting with the dialog open | in `verify` | status 0 | – |
 | **the app started again** | in `verify` | the list is in the order that was set, and the dialog shows it | – |
 | a disk that takes nothing | in `verify` | "Settings Not Saved" over the dialog: "“Group folders first” is on until you close this app. …"; Escape leaves the dialog open and the switch on; the log has it once more at the end | `settings-not-saved.png` |
-| no schema; a schema of another version | in `verify` | a banner, every row at its default and insensitive, Escape leads out; the log names the file and where it was looked for | `settings-without-schema.png` |
+| no schema; a schema of another version | in `verify` | a banner with the reason, every row at its default and insensitive, Escape leads out; the log names the file and where it was looked for | `settings-without-schema.png` |
 | dconf with an administrator's default and lock | by hand | their default holds and can be changed; the locked row says "The administrator of this computer has set this" | `settings-locked.png` |
 | a number stored in dconf for a yes-or-no | by hand | the administrator's default, and nothing said | – |
-| the settings folder gone while the dialog is open | by hand | every row is locked in place, and free again when it is back | – |
+| the settings folder gone while the dialog is open | by hand; since M3.AA in the tests | every row is grey in place, and free again when it is back. Until M3.AA it said that an administrator had done it | – |
 | `dconf-service` stopped, a change, Quit | by hand | the window goes on meanwhile; after 25 s the process ends and the log says what was not saved | – |
 | "Extract It to Its Folder", and the app started with an archive | by hand | it extracts and shows no window | – |
 | two windows | by hand | the dialog goes to the one in which it is asked for again; there is one | – |
-| 360 wide | by hand | a sheet from the bottom, all three rows; the value of the third is cut to "Sho…" | `settings-360.png` |
+| 360 wide | by hand; again by M3.AA | a sheet from the bottom, all three rows, each choice with its value under its title. Before M3.AA the value of the third was cut to "Sho…" | `settings-360.png` |
+| the settings folder replaced by a file while the dialog is open, at 360 | by hand (M3.AA) | every row grey, and "Settings cannot be changed: the folder that they are kept in is not there, or cannot be written to: “…”": a banner has three lines, and cut the end of a path of 80 letters | `settings-folder-closed-360.png` |
 
 **By keys alone:** Ctrl+comma, the arrow keys, Space, Return, the access keys (Alt+F, O, A), Escape.
 

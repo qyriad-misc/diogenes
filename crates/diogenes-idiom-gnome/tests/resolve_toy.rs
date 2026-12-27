@@ -13,7 +13,7 @@ use diogenes_idiom_gnome::{
     GnomeAuthoredFragment, GnomeIdiomRules, GnomeOverride, GnomeOverrideChange, GnomeSurface, gnome_conformance, resolve_gnome,
 };
 use diogenes_plan::gnome::*;
-use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessage, PlanMessageText, render_label};
+use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessage, PlanMessageText, render_label, render_message};
 use diogenes_ui_model::*;
 use platform_words::{platform_words, said_only_of_archives};
 use toy::HERBARIUM_APP;
@@ -790,11 +790,17 @@ fn the_small_window_for_jobs_fits_the_narrowest_screen() {
     assert!(plan().job_presentation.window.width <= 360);
 }
 
-/// The banner says it whatever the cause, and one of them is that a thread did not start.
+/// Each cause has its own words, since what helps against one is no help against another (0045 amendment 54).
 #[test]
-fn that_nothing_can_be_stored_is_said_in_words_that_are_true_of_every_cause() {
-    let PlanMessageText::Platform { text } = plan().settings.unwrap().no_storage.text else { panic!("the platform says it") };
-    assert!(!text.contains("missing") && text.contains("open it again") && text.contains("If that does not help"), "{text}");
+fn that_nothing_can_be_stored_is_said_with_its_reason() {
+    let plan = plan();
+    let says = |message: &PlanMessage| render_message(message, HERBARIUM_APP.messages);
+    assert!(says(&plan.settings.unwrap().no_storage).contains("{because}"));
+    let GnomeNoStorageWords { app_is_incomplete, not_begun, folder_is_closed } = &plan.refusals.no_storage;
+    assert!(says(app_is_incomplete).contains("Install") && !says(not_begun).contains("nstall") && !says(folder_is_closed).contains("nstall"));
+    for clause in [app_is_incomplete, not_begun, folder_is_closed] {
+        assert!(!says(clause).ends_with('.') && says(clause).starts_with(char::is_lowercase), "it follows “cannot be changed: ”: {}", says(clause));
+    }
 }
 
 /// 0025 item 5: over three selected rows somebody could take it for theirs.
@@ -1043,6 +1049,35 @@ fn settings_are_rows_in_a_dialog() {
     assert!(matches!(resolution.diagnostics[..], [IdiomDiagnostic::Unanswered { .. }]), "{:?}", resolution.diagnostics);
 }
 
+/// A combo box has its value for a subtitle, and at the end of the row there is no room for that at 360 pixels.
+#[test]
+fn what_there_is_to_say_of_a_choice_stands_over_it() {
+    let explained = MessageKey("resolution");
+    let pages: Vec<_> = HERBARIUM_APP.settings.pages.iter().map(|page| {
+        let groups: Vec<_> = page.groups.iter().map(|group| {
+            // In the middle of its group, so that something is before it and after it.
+            let mut settings = group.settings.to_vec();
+            if let Some(at) = settings.iter().position(|setting| setting.id == SETTING_CONTENT) {
+                settings[at].explanation = Some(explained);
+                settings.swap(at, at + 1);
+            }
+            SettingsGroupDeclaration { settings: settings.leak(), ..*group }
+        }).collect();
+        SettingsPageDeclaration { groups: groups.leak(), ..*page }
+    }).collect();
+    let definition = AppDefinition { settings: SettingsDeclaration { pages: pages.leak(), ..HERBARIUM_APP.settings }, ..HERBARIUM_APP };
+    let resolution = resolve_gnome(&definition, &GnomeIdiomRules::STANDARD, &[]);
+    assert!(resolution.diagnostics.is_empty(), "{:?}", resolution.diagnostics);
+    let settings = resolution.plan.settings.unwrap();
+    let groups: Vec<_> = settings.pages[0].groups.iter().map(|group| (group.title.is_some(), group.description.is_some(), group.rows.iter().map(|row| (row.setting, row.subtitle.is_some())).collect::<Vec<_>>())).collect();
+    assert_eq!(groups[1..], [
+        (false, false, vec![(SETTING_FOLDER, false)]),
+        (false, true, vec![(SETTING_CONTENT, false)]),
+        (false, false, vec![(SETTING_CAPTION, false)]),
+    ], "the first has its title still: {:?}", groups[0]);
+    assert!(groups[0].0);
+}
+
 #[test]
 fn a_dialog_that_leaves_out_a_setting_does_not_conform() {
     fn rows(plan: &mut GnomePlan, group: usize) -> &mut Vec<GnomeSettingRowPlan> {
@@ -1090,6 +1125,7 @@ fn a_setting_that_was_not_saved_is_not_called_not_done() {
     assert_fails("C16", "could not be saved", |plan| plan.refusals.settings_not_saved = plan.refusals.other.clone());
     assert_fails("C16", "tells and does not ask", |plan| plan.refusals.settings_not_saved = PlanLabel::platform("Save Settings?"));
     assert_fails("C16", "why it says that a setting was not saved", |plan| plan.refusals.setting_not_written = PlanMessage { text: PlanMessageText::Platform { text: "Is the disk full?".into() }, shows_final_full_stop: false });
+    assert_fails("C16", "has no {folder}", |plan| plan.refusals.no_storage.folder_is_closed = plan.refusals.no_storage.not_begun.clone());
 }
 
 /// 0033 sections 4 and 5.

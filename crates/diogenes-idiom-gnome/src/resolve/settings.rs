@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::PlanLabel;
+use diogenes_plan::{PlanLabel, PlanMessage};
 use diogenes_plan::gnome::{
     GnomeIconName, GnomeSettingChoicePlan, GnomeSettingControl, GnomeSettingRowPlan, GnomeSettingsGroupPlan, GnomeSettingsPagePlan, GnomeSettingsPlan,
 };
@@ -39,10 +39,20 @@ impl GnomeResolver<'_> {
     fn settings_page(&mut self, page: &SettingsPageDeclaration) -> Option<GnomeSettingsPagePlan> {
         let mut groups = Vec::new();
         for group in page.groups.iter().filter(|group| is_offered(group.offered_on)) {
-            let rows: Vec<_> = group.settings.iter().filter(|setting| is_offered(setting.offered_on)).filter_map(|setting| self.setting_row(setting)).collect();
-            if !rows.is_empty() {
-                groups.push(GnomeSettingsGroupPlan { title: group.title.map(|title| self.setting_words(title)), rows: rows.into() });
+            let mut title = group.title.map(|title| self.setting_words(title));
+            let mut together = Vec::new();
+            for setting in group.settings.iter().filter(|setting| is_offered(setting.offered_on)) {
+                let Some(mut row) = self.setting_row(setting) else { continue };
+                // It has no line for that, so what there is to say stands over it, and it is alone there.
+                let above = if matches!(row.control, GnomeSettingControl::ComboRow { .. }) { row.subtitle.take() } else { None };
+                if above.is_some() {
+                    groups.extend(group_of(&mut title, None, std::mem::take(&mut together)));
+                    groups.extend(group_of(&mut title, above, vec![row]));
+                } else {
+                    together.push(row);
+                }
             }
+            groups.extend(group_of(&mut title, None, together));
         }
         // Every row that a mnemonic leads to on one page has its own.
         let mut titles: Vec<&mut PlanLabel> = groups.iter_mut().flat_map(|group| group.rows.to_mut().iter_mut()).map(|row| &mut row.title).collect();
@@ -104,4 +114,9 @@ impl GnomeResolver<'_> {
             because: rule.because(),
         })
     }
+}
+
+/// `None` without rows. The title is over the first of the groups that one group of the definition has become.
+fn group_of(title: &mut Option<PlanLabel>, description: Option<PlanMessage>, rows: Vec<GnomeSettingRowPlan>) -> Option<GnomeSettingsGroupPlan> {
+    (!rows.is_empty()).then(|| GnomeSettingsGroupPlan { title: title.take(), description, rows: rows.into() })
 }

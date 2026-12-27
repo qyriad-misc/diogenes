@@ -24,13 +24,14 @@ use diogenes_plan::gnome::{
     GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface,
     GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
     GnomeLeftoverRowPlan, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder,
-    GnomeNameOrderPlan, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePartPlan,
-    GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeRefusalsPlan,
-    GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
-    GnomeSettingChoicePlan, GnomeSettingControl, GnomeSettingRowPlan,
-    GnomeSettingsGroupPlan, GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken,
-    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
-    GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowAskedToClose,
+    GnomeNameOrderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan,
+    GnomePartPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
+    GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace,
+    GnomeSelectionIdiom, GnomeSettingChoicePlan, GnomeSettingControl,
+    GnomeSettingRowPlan, GnomeSettingsGroupPlan, GnomeSettingsPagePlan,
+    GnomeSettingsPlan, GnomeSettingsTaken, GnomeShortcutsDialogPlan,
+    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowAskedToClose,
     GnomeWindowAskedToClosePlan, GnomeWindowHousingPlan, GnomeWindowPlan,
     GnomeWindowShape, GnomeWindowTitle,
 };
@@ -2689,6 +2690,32 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             shows_final_full_stop: false,
         },
+        no_storage: GnomeNoStorageWords {
+            app_is_incomplete: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "a part of this app is missing or out of date. Install the app again.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
+            not_begun: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "the part of this app that stores them did not start. Quit the app and open it again.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
+            folder_is_closed: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "the folder that they are kept in is not there, or cannot be written to: “{folder}”.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
+        },
         other: PlanLabel {
             text: PlanLabelText::Platform {
                 text: Cow::Borrowed("Action Not Performed"),
@@ -2778,6 +2805,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                         &[
                             GnomeSettingsGroupPlan {
                                 title: None,
+                                description: None,
                                 rows: Cow::Borrowed(
                                     &[
                                         GnomeSettingRowPlan {
@@ -2841,6 +2869,19 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 cites: "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html (\"Predefined List Rows\")",
                                             },
                                         },
+                                    ],
+                                ),
+                            },
+                            GnomeSettingsGroupPlan {
+                                title: None,
+                                description: Some(PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("when-a-file-manager-opens"),
+                                    ),
+                                    shows_final_full_stop: false,
+                                }),
+                                rows: Cow::Borrowed(
+                                    &[
                                         GnomeSettingRowPlan {
                                             setting: SettingId("when-a-file-manager-opens"),
                                             control: GnomeSettingControl::ComboRow {
@@ -2879,12 +2920,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: Some('a'),
                                             },
-                                            subtitle: Some(PlanMessage {
-                                                text: PlanMessageText::Declared(
-                                                    MessageKey("when-a-file-manager-opens"),
-                                                ),
-                                                shows_final_full_stop: false,
-                                            }),
+                                            subtitle: None,
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("gnome.settings.row-by-type"),
                                                 cites: "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html (\"Predefined List Rows\")",
@@ -2906,9 +2942,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         },
         no_storage: PlanMessage {
             text: PlanMessageText::Platform {
-                text: Cow::Borrowed(
-                    "Settings cannot be changed, because the app cannot store them. Quit the app and open it again. If that does not help, install it again.",
-                ),
+                text: Cow::Borrowed("Settings cannot be changed: {because}."),
             },
             shows_final_full_stop: true,
         },

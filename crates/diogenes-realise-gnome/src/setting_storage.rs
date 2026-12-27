@@ -19,16 +19,16 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use diogenes_plan::PlanDigest;
-use diogenes_plan::gnome::{GnomePartRealisation, GnomePlan};
+use diogenes_plan::gnome::{GnomeNoStorageWords, GnomePartRealisation, GnomePlan};
 use diogenes_store::{
     Message, NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingNotKept, SettingNotSaved, SettingStorage, SettingTarget, SettingValue, SettingsWrite,
-    SettingsWriteNumber, StoreInbox, StoredSetting, judge_stored_setting,
+    SettingsWriteNumber, StoreInbox, StoredSetting, judge_stored_setting, legible_text,
 };
 use diogenes_ui_model::{AppDefinition, Platform, SettingDeclaration, SettingId};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use crate::wording::GnomeWording;
+use crate::wording::{GnomeWording, fill};
 
 /// How long somebody who has quit waits for a setting (0045 section 1).
 const PATIENCE_AT_THE_END: Duration = Duration::from_secs(10);
@@ -93,6 +93,9 @@ struct GnomeSettingsPlace {
     schemas: Option<PathBuf>,
     /// The file to keep values in. `None`: what the desktop has.
     keyfile: Option<PathBuf>,
+    /// Where an administrator's locks are, if not where GLib has them.
+    #[cfg(test)]
+    system: Option<PathBuf>,
 }
 
 impl GnomeSettingsPlace {
@@ -102,7 +105,7 @@ impl GnomeSettingsPlace {
         let is_a_file = self.keyfile.is_none() && gio::SettingsBackend::default().type_().name() == "GKeyfileSettingsBackend";
         // As that one finds its file (`g_keyfile_settings_backend_constructed`).
         let keyfile = if is_a_file { Some(glib::user_config_dir().join("glib-2.0/settings/keyfile")) } else { self.keyfile.clone() };
-        Self { schemas: self.schemas.clone(), keyfile }
+        Self { keyfile, ..self.clone() }
     }
 }
 
@@ -159,10 +162,34 @@ impl GnomeSettingStorage {
         Self { place: GnomeSettingsPlace::default(), schema, plan, thread: None, memory: GnomeWindowMemory::default() }
     }
 
+    fn words(&self, definition: &'static AppDefinition) -> GnomeNoStorageTexts {
+        let GnomeNoStorageWords { app_is_incomplete, not_begun, folder_is_closed } = &self.plan.refusals.no_storage;
+        let wording = GnomeWording::of(definition);
+        GnomeNoStorageTexts { app_is_incomplete: wording.message(app_is_incomplete), not_begun: wording.message(not_begun), folder_is_closed: wording.message(folder_is_closed) }
+    }
+
+    fn did_not_begin(&self, definition: &'static AppDefinition, for_the_log: String) -> GnomeNothingToStoreIn {
+        GnomeNothingToStoreIn { for_the_log, for_a_person: self.words(definition).not_begun }
+    }
+
     /// For [`realise_gnome`](crate::realise_gnome). It knows what is stored once the store has been made with this storage.
     pub fn window_memory(&self) -> GnomeWindowMemory {
         self.memory.clone()
     }
+}
+
+/// `GnomeNoStorageWords`, ready to be said.
+#[derive(Debug, Clone)]
+struct GnomeNoStorageTexts {
+    app_is_incomplete: String,
+    not_begun: String,
+    folder_is_closed: String,
+}
+
+#[derive(Debug)]
+struct GnomeNothingToStoreIn {
+    for_the_log: String,
+    for_a_person: String,
 }
 
 impl SettingStorage for GnomeSettingStorage {
@@ -177,10 +204,11 @@ impl SettingStorage for GnomeSettingStorage {
             let (context, inbox, owed, place, schema) = (context.clone(), inbox.clone(), Arc::clone(&owed), self.place.for_another_thread(), self.schema.clone());
             // A clause after "could not be saved: ".
             let not_written = GnomeWording::of(declared).message(&self.plan.refusals.setting_not_written);
+            let words = self.words(declared);
             let pane = pane_key(self.plan);
             move || {
                 let _is_alive = is_alive;
-                let begun = context.with_thread_default(|| match GnomeStoredSettings::open(&place, &schema, declared, pane) {
+                let begun = context.with_thread_default(|| match GnomeStoredSettings::open(&place, &schema, declared, pane, words) {
                     Ok(settings) => settings.serve(&context, &to_do, &says_what_is_there, &GnomeStorageAnswers { inbox, owed, not_written }),
                     Err(because) => {
                         let _ = says_what_is_there.send(Err(because));
@@ -199,12 +227,14 @@ impl SettingStorage for GnomeSettingStorage {
                     self.thread = Some(GnomeStorageThread { tasks, context, ended, owed, inbox });
                     return held;
                 }
-                Ok(Err(because)) => because,
-                Err(_) => "what reads them has failed, which is a mistake in this app; the log has its last words".to_owned(),
+                Ok(Err(because)) => GnomeNothingToStoreIn { for_the_log: because, for_a_person: self.words(declared).app_is_incomplete },
+                Err(_) => self.did_not_begin(declared, "what reads them has failed, which is a mistake in this app; the log has its last words".to_owned()),
             },
-            Err(error) => format!("the system did not let this app begin to read them ({error})"),
+            Err(error) => self.did_not_begin(declared, format!("the system did not let this app begin to read them ({error})")),
         };
-        NoSettingStorage::new(because).start(declared, inbox)
+        // Which file, and where it was looked for, is nothing for a banner.
+        glib::g_message!("diogenes", "no settings are remembered, because {}", because.for_the_log);
+        NoSettingStorage::new(because.for_a_person).start(declared, inbox)
     }
 
     fn keep(&self, write: SettingsWrite) {
@@ -257,6 +287,8 @@ type GnomeFirstReading = (Vec<(SettingId, ObservedSetting)>, Option<bool>);
 struct GnomeStoredSettings {
     settings: gio::Settings,
     declared: Vec<&'static SettingDeclaration>,
+    /// The folder of the file that they are in, if they are in one, and how it is said that nothing can be put there.
+    folder: Option<(gio::File, String)>,
     /// What the store was told last.
     told: BTreeMap<SettingId, ObservedSetting>,
     /// Whether the last window had its pane, if anybody has ever said.
@@ -267,7 +299,7 @@ struct GnomeStoredSettings {
 
 impl GnomeStoredSettings {
     /// `Err`: why there is nothing to store in, as the end of a sentence.
-    fn open(place: &GnomeSettingsPlace, digest: &PlanDigest, definition: &'static AppDefinition, pane: Option<&'static str>) -> Result<Self, String> {
+    fn open(place: &GnomeSettingsPlace, digest: &PlanDigest, definition: &'static AppDefinition, pane: Option<&'static str>, words: GnomeNoStorageTexts) -> Result<Self, String> {
         let id = definition.identity.id;
         let file = format!("{id}.gschema.xml");
         let source = match &place.schemas {
@@ -291,6 +323,8 @@ impl GnomeStoredSettings {
         }
 
         let keyfile = place.keyfile.as_ref().map(|file| gio::functions::keyfile_settings_backend_new(&file.to_string_lossy(), "/", None));
+        #[cfg(test)]
+        let keyfile = tests::with_locks_of(place).or(keyfile);
         let settings = gio::Settings::new_full(&schema, keyfile.as_ref(), None);
         let has_news = Rc::new(Cell::new(false));
         // Before the first reading: GLib tells of a key only once it has been read with somebody listening.
@@ -299,7 +333,11 @@ impl GnomeStoredSettings {
         let heard = Rc::clone(&has_news);
         settings.connect_writable_changed(None, move |_, _| heard.set(true));
         let pane_is_shown = pane.and_then(|key| settings.user_value(key)?.get());
-        let mut this = Self { settings, declared, told: BTreeMap::new(), pane_is_shown, has_news };
+        let folder = place.keyfile.as_ref().and_then(|file| file.parent()).map(|folder| {
+            let named = legible_text(&folder.to_string_lossy()).into_owned();
+            (gio::File::for_path(folder), fill(&words.folder_is_closed, &[("folder", &named)]))
+        });
+        let mut this = Self { settings, declared, folder, told: BTreeMap::new(), pane_is_shown, has_news };
         this.told = this.read_all().collect();
         Ok(this)
     }
@@ -344,14 +382,27 @@ impl GnomeStoredSettings {
     fn read(&self, declared: &'static SettingDeclaration) -> ObservedSetting {
         let key = declared.id.0;
         let judged = |value: glib::Variant| judge_stored_setting(declared, Platform::Gnome, raw(&value));
-        let is_locked = !self.settings.is_writable(key);
+        let changeable = match self.settings.is_writable(key) {
+            true => SettingChangeable::Yes,
+            // GLib says no to both. What is true of the folder is said first: if there is a lock as well, that is said once the folder is open.
+            false => self.closed_folder().map_or(SettingChangeable::LockedByAdministrator, |because| SettingChangeable::NoStorage { because }),
+        };
         // An administrator's value, forced or as a default, or that of the schema, which a distribution may have changed.
-        let beneath = if is_locked { Some(self.settings.value(key)) } else { self.settings.default_value(key) };
+        let beneath = if changeable == SettingChangeable::LockedByAdministrator { Some(self.settings.value(key)) } else { self.settings.default_value(key) };
         ObservedSetting {
             stored: self.settings.user_value(key).map_or(StoredSetting::Nothing, judged),
             beneath: beneath.map_or(StoredSetting::Nothing, judged),
-            changeable: if is_locked { SettingChangeable::LockedByAdministrator } else { SettingChangeable::Yes },
+            changeable,
         }
+    }
+
+    /// Why nothing can be put into the folder of the settings, asked in the way in which GLib asks (`g_keyfile_settings_backend_get_writable`, GLib
+    /// 2.90.1). `None`: something can, or they are in no file but in dconf, which does not look.
+    fn closed_folder(&self) -> Option<String> {
+        let (folder, because) = self.folder.as_ref()?;
+        let may = folder.query_info("access::can-write,access::can-execute", gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE);
+        let is_open = may.is_ok_and(|may| ["access::can-write", "access::can-execute"].into_iter().all(|access| may.boolean(access)));
+        (!is_open).then(|| because.clone())
     }
 
     fn tell_what_is_new(&mut self, inbox: &StoreInbox) {
@@ -396,7 +447,11 @@ impl GnomeStoredSettings {
                             self.put_back(declared, &before);
                             has_put_back = true;
                         }
-                        Err(SettingNotKept::Failed { because: answers.not_written.clone() })
+                        let because = match &now.changeable {
+                            SettingChangeable::NoStorage { because } => because.clone(),
+                            SettingChangeable::Yes | SettingChangeable::LockedByAdministrator => answers.not_written.clone(),
+                        };
+                        Err(SettingNotKept::Failed { because })
                     }
                 }
                 None => Err(SettingNotKept::Failed { because: "there is no such setting on GNOME".to_owned() }),
@@ -548,7 +603,7 @@ mod tests {
         }
 
         fn place(&self) -> GnomeSettingsPlace {
-            GnomeSettingsPlace { schemas: Some(self.0.join("schemas")), keyfile: Some(self.keyfile()) }
+            GnomeSettingsPlace { schemas: Some(self.0.join("schemas")), keyfile: Some(self.keyfile()), system: None }
         }
 
         fn keyfile(&self) -> PathBuf {
@@ -749,29 +804,70 @@ mod tests {
         assert_eq!(place.keyfile.is_some_and(|file| file.ends_with("glib-2.0/settings/keyfile")), theirs == "GKeyfileSettingsBackend", "{theirs}");
     }
 
-    /// Without its folder GLib calls the whole of it "not writable", which is how it tells of an administrator's lock.
+    /// Without its folder GLib calls the whole of it "not writable", which is how it tells of an administrator's lock too. Nobody is blamed for a
+    /// folder, and it is named.
     #[test]
-    fn a_lock_is_heard_of_while_the_app_runs() {
+    fn a_folder_that_is_closed_is_no_administrator_s_doing() {
         let scratch = Scratch::new();
         let mut app = Running::start(scratch.place(), DIGEST);
         assert!(app.state(SETTING_COPIES.id()).can_be_changed());
         std::fs::remove_dir_all(scratch.0.join("kept")).unwrap();
-        app.wait("the lock", |app| app.state(SETTING_COPIES.id()).seen().changeable == SettingChangeable::LockedByAdministrator);
+        app.wait("that it is closed", |app| !app.state(SETTING_COPIES.id()).can_be_changed());
+        let SettingChangeable::NoStorage { because } = app.state(SETTING_COPIES.id()).seen().changeable.clone() else { panic!("{:?}", app.state(SETTING_COPIES.id())) };
+        assert!(because.contains(&*scratch.0.join("kept").to_string_lossy()), "{because}");
+
         app.ask(SETTING_COPIES.id(), SettingTarget::Value(SettingValue::Number(5)));
         app.store.run_turn(&mut app.sink);
-        assert_eq!((app.state(SETTING_COPIES.id()).in_force(), app.refused().len()), (&SettingValue::Number(1), 1));
+        let [(OperationRefusalReason::Setting { because: SettingRefusalReason::NoStorage, .. }, message)] = &app.refused()[..] else { panic!("{:?}", app.refused()) };
+        assert!(message.contains(&because) && !message.contains("administrator"), "{message}");
+        assert_eq!(app.state(SETTING_COPIES.id()).in_force(), &SettingValue::Number(1));
+
+        std::fs::create_dir(scratch.0.join("kept")).unwrap();
+        app.wait("that it is open again", |app| app.state(SETTING_COPIES.id()).can_be_changed());
+    }
+
+    /// The same if it was so before the app started: here a file is where the folder should be, which stops whoever runs the tests as root too.
+    #[test]
+    fn a_folder_that_was_closed_from_the_start_is_named() {
+        let scratch = Scratch::new();
+        std::fs::write(scratch.0.join("kept"), "").unwrap();
+        let app = Running::start(scratch.place(), DIGEST);
+        for (setting, _) in one_of_each() {
+            assert!(matches!(&app.state(setting).seen().changeable, SettingChangeable::NoStorage { because } if because.contains("kept")), "{:?}", app.state(setting));
+        }
+    }
+
+    /// GLib's object for a file, with a folder of an administrator's: a property that no function of its own has.
+    pub(super) fn with_locks_of(place: &GnomeSettingsPlace) -> Option<gio::SettingsBackend> {
+        let (system, keyfile) = (place.system.as_ref()?, place.keyfile.as_ref()?);
+        let text = |path: &PathBuf| path.to_string_lossy().into_owned();
+        // Its type is known once there has been one.
+        let _first = gio::functions::keyfile_settings_backend_new(&text(keyfile), "/", None);
+        let class = glib::Type::from_name("GKeyfileSettingsBackend")?;
+        glib::Object::builder_with_type(class).property("filename", text(keyfile)).property("root-path", "/").property("defaults-dir", text(system)).build().downcast().ok()
+    }
+
+    #[test]
+    fn a_lock_is_the_administrator_s() {
+        let scratch = Scratch::new();
+        let system = scratch.0.join("system");
+        std::fs::create_dir(&system).unwrap();
+        std::fs::write(system.join("locks"), format!("/{}/copies\n", SYNTHETIC_APP.identity.id.replace('.', "/"))).unwrap();
+        let app = Running::start(GnomeSettingsPlace { system: Some(system), ..scratch.place() }, DIGEST);
+        assert_eq!(app.state(SETTING_COPIES.id()).seen().changeable, SettingChangeable::LockedByAdministrator);
+        assert_eq!(app.state(SETTING_NOTE.id()).seen().changeable, SettingChangeable::Yes);
     }
 
     #[test]
     fn without_the_schema_that_belongs_to_it_the_app_remembers_nothing_and_says_what_is_missing() {
         let scratch = Scratch::new();
         let elsewhere = GnomeSettingsPlace { schemas: Some(scratch.0.join("kept")), ..scratch.place() };
-        let file = format!("{}.gschema.xml", SYNTHETIC_APP.identity.id);
-        for (place, digest, says) in [(elsewhere, DIGEST, "is not installed"), (scratch.place(), "fedcba9876543210", "belongs to another version")] {
+        let incomplete = GnomeWording::of(&SYNTHETIC_APP).message(&PLAN.refusals.no_storage.app_is_incomplete);
+        for (place, digest) in [(elsewhere, DIGEST), (scratch.place(), "fedcba9876543210")] {
             let mut app = Running::start(place, digest);
             for (setting, value) in one_of_each() {
                 let SettingChangeable::NoStorage { because } = app.state(setting).seen().changeable.clone() else { panic!("{:?}", app.state(setting)) };
-                assert!(because.contains(says) && because.contains(&file) && because.contains("install the app again"), "{because}");
+                assert_eq!(because, incomplete, "which file it is, is for the log");
                 let before = app.state(setting);
                 app.ask(setting, SettingTarget::Value(value));
                 app.store.run_turn(&mut app.sink);

@@ -134,22 +134,24 @@ job_questions:
 
 quit_with_jobs: none
 
-refusals: one: “Failed to {act} “{archive}””, same_operation: “Failed to {act}”, settings_not_saved: “Settings Not Saved”, setting_not_written: “the system did not store it. The disk may be full, or your settings folder may be read-only”, other: “Action Not Performed”, line: ““{archive}”: {message}”, lines: 3, more: “And {count} more.”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”, close: “Close”  [gnome.refusal.alert]
+refusals: one: “Failed to {act} “{archive}””, same_operation: “Failed to {act}”, settings_not_saved: “Settings Not Saved”, setting_not_written: “the system did not store it. The disk may be full, or your settings folder may be read-only”, no_storage: { app_is_incomplete: “a part of this app is missing or out of date. Install the app again”, not_begun: “the part of this app that stores them did not start. Quit the app and open it again”, folder_is_closed: “the folder that they are kept in is not there, or cannot be written to: “{folder}”” }, other: “Action Not Performed”, line: ““{archive}”: {message}”, lines: 3, more: “And {count} more.”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”, close: “Close”  [gnome.refusal.alert]
 
 setting_defaults:
   - setting: group-folders-first, value: Flag false  [gnome.setting.default-as-declared]
   - setting: order-of-names, value: Choice numbers-by-value  [gnome.setting.default-as-declared]
   - setting: when-a-file-manager-opens, value: Choice show  [gnome.setting.default-as-declared]
 
-settings: taken: AtOnce, searchable: false, locked: “The administrator of this computer has set this”, no_storage: “Settings cannot be changed, because the app cannot store them. Quit the app and open it again. If that does not help, install it again.”  [gnome.settings.preferences-dialog]
+settings: taken: AtOnce, searchable: false, locked: “The administrator of this computer has set this”, no_storage: “Settings cannot be changed: {because}.”  [gnome.settings.preferences-dialog]
   pages:
     - page: general, title: “General”, icon: preferences-system-symbolic
       groups:
-        - title: none
+        - title: none, description: none
           rows:
             - setting: group-folders-first, control: SwitchRow, title: “Group Folders First” (access key f), subtitle: none  [gnome.settings.row-by-type]
             - setting: order-of-names, control: ComboRow { choices: [{ choice: numbers-by-value, label: “2 Before 10” }, { choice: digit-by-digit, label: “10 Before 2” }] }, title: “Order of Names” (access key o), subtitle: none  [gnome.settings.row-by-type]
-            - setting: when-a-file-manager-opens, control: ComboRow { choices: [{ choice: show, label: “Show Its Files” }, { choice: extract-here, label: “Extract It to Its Folder” }] }, title: “Opening From a File Manager” (access key a), subtitle: “An archive that is already open is shown in any case”  [gnome.settings.row-by-type]
+        - title: none, description: “An archive that is already open is shown in any case”
+          rows:
+            - setting: when-a-file-manager-opens, control: ComboRow { choices: [{ choice: show, label: “Show Its Files” }, { choice: extract-here, label: “Extract It to Its Folder” }] }, title: “Opening From a File Manager” (access key a), subtitle: none  [gnome.settings.row-by-type]
 
 row_in_doubt: icon: dialog-warning-symbolic, place: AfterName, description: “This item is described in two different ways”  [gnome.collection.mark-if-in-doubt]
 

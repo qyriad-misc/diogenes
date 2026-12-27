@@ -2784,6 +2784,26 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
             shows_final_full_stop: false,
         },
+        no_storage: diogenes_plan::gnome::GnomeNoStorageWords {
+            app_is_incomplete: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("half of this app is missing."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_begun: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("it did not begin."),
+                },
+                shows_final_full_stop: true,
+            },
+            folder_is_closed: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("“{folder}” is closed."),
+                },
+                shows_final_full_stop: true,
+            },
+        },
         other: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
                 text: alloc::borrow::Cow::Borrowed("Action Not Performed"),
@@ -2920,6 +2940,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                     ellipsis: false,
                                     access_key: None,
                                 }),
+                                description: None,
                                 rows: alloc::borrow::Cow::Borrowed(
                                     &[
                                         diogenes_plan::gnome::GnomeSettingRowPlan {
@@ -2970,6 +2991,12 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                             },
                             diogenes_plan::gnome::GnomeSettingsGroupPlan {
                                 title: None,
+                                description: Some(diogenes_plan::PlanMessage {
+                                    text: diogenes_plan::PlanMessageText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Which of them to keep."),
+                                    },
+                                    shows_final_full_stop: true,
+                                }),
                                 rows: alloc::borrow::Cow::Borrowed(
                                     &[
                                         diogenes_plan::gnome::GnomeSettingRowPlan {

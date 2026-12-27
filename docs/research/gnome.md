@@ -1469,6 +1469,8 @@ As of 2026-12-27, GLib 2.90.1, dconf 51.0, GTK 4.24.1, libadwaita 1.10.0. By exp
 - **`AdwDialog` gives the focus back to the widget that had it**, by a weak pointer (`adw-dialog-host.c`, `last_focus`). If that was a row of a `GtkColumnView` that has been arranged anew meanwhile, it is gone, and GTK gives the focus to the first button of the window: Return then opened a file dialog.
 - **Files has one preferences dialog**, and moves it to the window in which it is asked for again (`nautilus-preferences-dialog.c`, `main`).
 - **At 360 pixels an `AdwComboRow` with a subtitle has no room for its value**: "Show Its Files" is "Sho…". Files puts the value into the subtitle (`use-subtitle`), and has no explanation there.
+- **`use-subtitle` fills the subtitle only when another item is chosen** (libadwaita 1.10.0, `adw-combo-row.c`: `selection_item_changed` writes it, `adw_combo_row_set_use_subtitle` does not). A row that is told to after it has its model, or has shown another subtitle meanwhile, has none until somebody chooses. Set it yourself, by experiment in `crates/diogenes-realise-gnome/src/settings.rs`.
+- **An `AdwBanner` has three lines** and cuts off the rest (seen at 360 pixels, 1.10.0). What matters comes first.
 - **`Atspi.Action.get_action_name` fails for an insensitive label of GTK's**, which counts its actions and then has none.
 
 To falsify: the tests in the two files; `cargo xtask verify gnome --only settings`.

@@ -814,6 +814,11 @@
             same_operation: words("Failed to {act}"),
             settings_not_saved: words("Settings Not Saved"),
             setting_not_written: PlanMessage { text: PlanMessageText::Platform { text: text!("the disk may be full.") }, shows_final_full_stop: false },
+            no_storage: GnomeNoStorageWords {
+                app_is_incomplete: platform_says("half of this app is missing."),
+                not_begun: platform_says("it did not begin."),
+                folder_is_closed: platform_says("“{folder}” is closed."),
+            },
             other: words("Action Not Performed"),
             line: words("“{archive}”: {message}"),
             lines: 3,
@@ -840,6 +845,7 @@
                 groups: list![
                     GnomeSettingsGroupPlan {
                         title: Some(title("scans")),
+                        description: None,
                         rows: list![
                             GnomeSettingRowPlan {
                                 setting: SETTING_RESOLUTION.id(),
@@ -859,6 +865,7 @@
                     },
                     GnomeSettingsGroupPlan {
                         title: None,
+                        description: Some(platform_says("Which of them to keep.")),
                         rows: list![
                             GnomeSettingRowPlan {
                                 setting: SETTING_CONTENT,

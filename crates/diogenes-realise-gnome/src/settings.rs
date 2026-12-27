@@ -7,12 +7,13 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeSettingControl, GnomeSettingRowPlan, GnomeSettingsPagePlan, GnomeSettingsPlan};
+use diogenes_plan::PlanMessage;
 use diogenes_store::{Intent, SettingChange, SettingChangeable, SettingChanger, SettingTarget, SettingValue, StoreHandle, StoreView};
 use diogenes_ui_model::{AppDefinition, ChoiceId, SettingId, SettingType};
 use gtk::{gdk, gio, glib};
 
 use crate::shell::GnomeShell;
-use crate::wording::{GnomeWording, warn_not_written};
+use crate::wording::{GnomeWording, fill, warn_not_written};
 
 /// The dialog, while it is open.
 ///
@@ -103,7 +104,7 @@ impl GnomeSettingsDialog {
         let (mut rows, mut banners) = (Vec::new(), Vec::new());
         for planned in &*plan.pages {
             let page = page(planned, definition, store, &mut rows);
-            let banner = adw::Banner::new(&wording.message(&plan.no_storage));
+            let banner = adw::Banner::new("");
             banner.set_use_markup(false);
             page.set_banner(Some(&banner));
             dialog.add(&page);
@@ -114,23 +115,25 @@ impl GnomeSettingsDialog {
     }
 
     fn show(&self, view: StoreView<'_>) {
-        let mut nothing_is_stored = false;
+        let mut nothing_is_stored = None;
         for row in &self.rows {
             let Some(state) = view.setting_state(row.plan.setting) else { continue };
             let changeable = &state.seen().changeable;
-            nothing_is_stored |= matches!(changeable, SettingChangeable::NoStorage { .. });
+            if let SettingChangeable::NoStorage { because } = changeable {
+                nothing_is_stored = Some(because.as_str());
+            }
             row.control.show(state.in_force());
             row.control.widget().set_sensitive(state.can_be_changed());
-            let told = match changeable {
-                SettingChangeable::LockedByAdministrator => Some(&self.plan.locked),
-                SettingChangeable::Yes | SettingChangeable::NoStorage { .. } => row.plan.subtitle.as_ref(),
-            };
-            row.control.explain(&told.map(|told| self.wording.message(told)).unwrap_or_default());
+            let is_locked = *changeable == SettingChangeable::LockedByAdministrator;
+            row.explain(if is_locked { Some(&self.plan.locked) } else { None }, self.wording);
         }
         for banner in &self.banners {
-            banner.set_revealed(nothing_is_stored);
+            if let Some(because) = nothing_is_stored {
+                banner.set_title(&fill(&self.wording.message(&self.plan.no_storage), &[("because", because)]));
+            }
+            banner.set_revealed(nothing_is_stored.is_some());
             // One that is not revealed is still told of by a screen reader.
-            banner.set_visible(nothing_is_stored);
+            banner.set_visible(nothing_is_stored.is_some());
         }
         // The row that had the keyboard may be one that cannot be used any more. Then nothing has it, and Escape would close nothing.
         if self.dialog.root().is_some_and(|root| root.focus().is_none()) {
@@ -175,9 +178,12 @@ fn page(plan: &'static GnomeSettingsPagePlan, definition: &'static AppDefinition
         if let Some(title) = &planned.title {
             group.set_title(&glib::markup_escape_text(&wording.plain(title)));
         }
+        let is_alone = planned.rows.len() == 1;
+        let above = planned.description.as_ref();
         for planned in &*planned.rows {
-            if let Some(row) = GnomeSettingRow::new(planned, definition, store.clone()) {
+            if let Some(mut row) = GnomeSettingRow::new(planned, definition, store.clone()) {
                 group.add(row.control.widget());
+                row.group = is_alone.then(|| (group.clone(), above));
                 rows.push(row);
             }
         }
@@ -190,6 +196,8 @@ fn page(plan: &'static GnomeSettingsPagePlan, definition: &'static AppDefinition
 #[derive(Debug)]
 struct GnomeSettingRow {
     plan: &'static GnomeSettingRowPlan,
+    /// If it is alone in it: the group, and what stands there of the setting.
+    group: Option<(adw::PreferencesGroup, Option<&'static PlanMessage>)>,
     control: Rc<GnomeSettingControlShown>,
 }
 
@@ -218,7 +226,7 @@ impl GnomeSettingRow {
             GnomeSettingControl::ComboRow { choices } => {
                 let labels: Vec<_> = choices.iter().map(|choice| wording.plain(&choice.label)).collect();
                 let labels: Vec<_> = labels.iter().map(String::as_str).collect();
-                let row = adw::ComboRow::builder().model(&gtk::StringList::new(&labels)).build();
+                let row = adw::ComboRow::builder().model(&gtk::StringList::new(&labels)).use_subtitle(true).build();
                 GnomeSettingWidget::Combo { row, choices: choices.iter().map(|choice| choice.choice).collect() }
             }
             GnomeSettingControl::SpinRow => {
@@ -240,8 +248,39 @@ impl GnomeSettingRow {
         row.set_use_underline(true);
         row.set_title(&wording.with_mnemonic(&plan.title));
         control.listen(plan.setting, store);
-        Some(Self { plan, control })
+        Some(Self { plan, group: None, control })
     }
+
+    /// Says `instead`, or what the plan has to say of the setting.
+    fn explain(&self, instead: Option<&PlanMessage>, wording: GnomeWording) {
+        let says = |told: Option<&PlanMessage>| told.map(|told| wording.message(told)).unwrap_or_default();
+        match (&self.control.row, &self.group) {
+            // Its subtitle is what it is set to.
+            (GnomeSettingWidget::Combo { .. }, Some((group, planned))) => {
+                let text = says(instead.or(*planned));
+                group.set_description(Some(&*glib::markup_escape_text(&text)).filter(|text| !text.is_empty()));
+                if let GnomeSettingWidget::Combo { row, .. } = &self.control.row {
+                    show_the_value_below(row);
+                }
+            }
+            // It gives that up while there is something else to say, and has its value at its end.
+            (GnomeSettingWidget::Combo { row, .. }, None) => {
+                row.set_use_subtitle(instead.is_none());
+                match instead {
+                    Some(_) => row.set_subtitle(&says(instead)),
+                    None => show_the_value_below(row),
+                }
+            }
+            _ => self.control.explain(&says(instead.or(self.plan.subtitle.as_ref()))),
+        }
+    }
+}
+
+/// What `use-subtitle` means. libadwaita does it when another item is chosen, and not when a row is told to or for the item that it has from the
+/// beginning (1.10.0, `adw_combo_row_set_use_subtitle`).
+fn show_the_value_below(row: &adw::ComboRow) {
+    let value = row.selected_item().and_downcast::<gtk::StringObject>().map(|item| item.string());
+    row.set_subtitle(value.as_deref().unwrap_or_default());
 }
 
 impl GnomeSettingControlShown {
@@ -307,12 +346,12 @@ impl GnomeSettingControlShown {
         self.is_told.set(false);
     }
 
-    /// The line under its title, or none.
+    /// The line under its title, or none. A combo box has another there ([`GnomeSettingRow::explain`]).
     fn explain(&self, text: &str) {
         match &self.row {
             GnomeSettingWidget::Entry(row) => row.set_tooltip_text(Some(text).filter(|text| !text.is_empty())),
             GnomeSettingWidget::Switch(row) => row.set_subtitle(text),
-            GnomeSettingWidget::Combo { row, .. } => row.set_subtitle(text),
+            GnomeSettingWidget::Combo { .. } => {}
             GnomeSettingWidget::Spin(row) => row.set_subtitle(text),
         }
     }
@@ -347,6 +386,14 @@ mod tests {
 
     const CHOICES: &[GnomeSettingChoicePlan] = &[choice("extract"), choice("show")];
 
+    const COMBO: GnomeSettingRowPlan = GnomeSettingRowPlan {
+        setting: SETTING_OPENS_AS.id(),
+        control: GnomeSettingControl::ComboRow { choices: Cow::Borrowed(CHOICES) },
+        title: PlanLabel::platform("It"),
+        subtitle: None,
+        because: Because::Authored { reason: "a test" },
+    };
+
     static PLAN: GnomeSettingsPlan = GnomeSettingsPlan {
         taken: GnomeSettingsTaken::AtOnce,
         searchable: false,
@@ -356,17 +403,18 @@ mod tests {
             icon: GnomeIconName(Cow::Borrowed("")),
             groups: Cow::Borrowed(&[GnomeSettingsGroupPlan {
                 title: None,
+                description: None,
                 rows: Cow::Borrowed(&[
                     row(SETTING_FOLDERS_FIRST.id(), GnomeSettingControl::SwitchRow),
                     // Not in the order declared.
-                    row(SETTING_OPENS_AS.id(), GnomeSettingControl::ComboRow { choices: Cow::Borrowed(CHOICES) }),
+                    COMBO,
                     row(SETTING_COPIES.id(), GnomeSettingControl::SpinRow),
                     row(SETTING_NOTE.id(), GnomeSettingControl::EntryRow),
                 ]),
             }]),
         }]),
         locked: says("Somebody else has set this."),
-        no_storage: says("Nothing can be set."),
+        no_storage: says("Nothing can be set: {because}."),
         because: Because::Authored { reason: "a test" },
     };
 
@@ -473,6 +521,34 @@ mod tests {
         assert_eq!(open.asked_for(), []);
     }
 
+    /// Its value is its subtitle, so that it has room (0045 amendment by M3.AA). Whatever else is to be said stands over it if it is alone.
+    #[gtk::test]
+    fn a_combo_box_has_its_value_under_its_title() {
+        adw::init().unwrap();
+        let store = Open::over(RecordingSettingStorage::default()).store;
+        let wording = GnomeWording::of(&SYNTHETIC_APP);
+        let above = says("What it is <for>.");
+        let locked = says("Somebody else has set this.");
+        let mut row = GnomeSettingRow::new(Box::leak(Box::new(COMBO)), &SYNTHETIC_APP, store).unwrap();
+        let GnomeSettingWidget::Combo { row: combo, .. } = &row.control.row else { panic!() };
+        let combo = combo.clone();
+        row.control.show(&SettingValue::Choice(ChoiceId("show")));
+        row.explain(None, wording);
+        assert_eq!((combo.uses_subtitle(), combo.subtitle().as_deref()), (true, Some("show")));
+        // Among others it has no other place for it than its own.
+        row.explain(Some(&locked), wording);
+        assert_eq!((combo.uses_subtitle(), combo.subtitle().as_deref()), (false, Some("Somebody else has set this")));
+        row.explain(None, wording);
+        assert_eq!((combo.uses_subtitle(), combo.subtitle().as_deref()), (true, Some("show")));
+
+        let group = adw::PreferencesGroup::new();
+        row.group = Some((group.clone(), Some(Box::leak(Box::new(above)))));
+        row.explain(None, wording);
+        assert_eq!(group.description().as_deref(), Some("What it is &lt;for&gt;"));
+        row.explain(Some(&locked), wording);
+        assert_eq!((group.description().as_deref(), combo.subtitle().as_deref()), (Some("Somebody else has set this"), Some("show")));
+    }
+
     #[gtk::test]
     fn the_dialog_keeps_the_keyboard_when_every_row_is_locked() {
         let mut open = Open::over(RecordingSettingStorage::default());
@@ -521,7 +597,7 @@ mod tests {
     fn where_nothing_can_be_stored_the_page_says_so_once() {
         let open = Open::over_any(RecordingSettingStorage::default(), Box::new(diogenes_store::NoSettingStorage::new("it is not there")));
         let [banner] = &open.dialog.banners[..] else { panic!() };
-        assert_eq!((banner.is_revealed(), banner.is_visible(), &*banner.title()), (true, true, "Nothing can be set"));
+        assert_eq!((banner.is_revealed(), banner.is_visible(), &*banner.title()), (true, true, "Nothing can be set: it is not there"));
         for row in &open.dialog.rows {
             assert!(!row.control.widget().is_sensitive());
         }

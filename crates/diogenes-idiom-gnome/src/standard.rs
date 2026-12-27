@@ -12,7 +12,7 @@ use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
-    GnomeNameOrder, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
+    GnomeNameOrder, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -647,6 +647,12 @@ impl GnomeIdiomRules {
             settings_not_saved: PlanLabel::platform("Settings Not Saved"),
             // All that is known is that it is not there. The commonest reason is one that somebody can do something about.
             setting_not_written: one_sentence("the system did not store it. The disk may be full, or your settings folder may be read-only."),
+            no_storage: GnomeNoStorageWords {
+                app_is_incomplete: one_sentence("a part of this app is missing or out of date. Install the app again."),
+                not_begun: one_sentence("the part of this app that stores them did not start. Quit the app and open it again."),
+                // The name last: a banner has three lines, and cuts off the end of a long one.
+                folder_is_closed: one_sentence("the folder that they are kept in is not there, or cannot be written to: “{folder}”."),
+            },
             other: PlanLabel::platform("Action Not Performed"),
             line: PlanLabel::platform("“{archive}”: {message}"),
             lines: 3,
@@ -661,9 +667,7 @@ impl GnomeIdiomRules {
             // number: it is about what fits in the dialog without scrolling.
             searchable_from: 10,
             locked: one_sentence("The administrator of this computer has set this."),
-            // True of every cause, for the banner knows none: the schema is not there or is of another version, which a new installation
-            // mends, or what stores them did not start, which a new start does (0045 amendment 54). The log says which it is.
-            no_storage: sentences("Settings cannot be changed, because the app cannot store them. Quit the app and open it again. If that does not help, install it again."),
+            no_storage: sentences("Settings cannot be changed: {because}."),
             // The guidelines want sentence capitals for a combo box. Files writes both alike, in one list, where a mixture
             // would look like a mistake.
             casing: PlanCasing::Title,

@@ -451,7 +451,7 @@ impl<'a> Check<'a> {
     /// 0030 item 4. Its type has one button, whose answer nobody hears. That it does not look like a question, that it says what was
     /// not done and why, and that one cause has one name, is for the words.
     fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
-        let GnomeRefusalsPlan { one, same_operation, settings_not_saved, setting_not_written, other, line, lines, more, mistake, close, because: _ } = &self.plan.refusals;
+        let GnomeRefusalsPlan { one, same_operation, settings_not_saved, setting_not_written, no_storage, other, line, lines, more, mistake, close, because: _ } = &self.plan.refusals;
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
         let texts = [
@@ -463,6 +463,9 @@ impl<'a> Check<'a> {
             ("its line for the rest", tells(more), &["{count}"]),
             ("what it says of a mistake", tells(mistake), &[]),
             ("why it says that a setting was not saved", tells(setting_not_written), &[]),
+            ("why it says that no setting can be changed, if the app is incomplete", tells(&no_storage.app_is_incomplete), &[]),
+            ("why it says that no setting can be changed, if what stores them did not begin", tells(&no_storage.not_begun), &[]),
+            ("why it says that no setting can be changed, if their folder is closed", tells(&no_storage.folder_is_closed), &["{folder}"]),
             ("its button", says(close), &[]),
         ];
         let failed = says(&self.plan.job_presentation.ended.failed);
