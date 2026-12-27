@@ -291,16 +291,13 @@ pub(super) const TABLES: DesktopTables = DesktopTables {
     by_tab: &[
         ReachedByTab {
             kind: "KdeWelcomePagePlan.button",
-            passed_by: Some(SpecialCase { name: "no key leads to the button of the page without an archive", kind: SpecialCaseKind::KnownFault, because: "Tab gives nothing in that window the keyboard, and Space after it presses nothing: the button is a QToolButton (`new_action_button` in crates/diogenes-realise-kde/src/page.rs). Ctrl+O does the same as the button" }),
+            passed_by: None,
         },
         ReachedByTab {
             kind: "KdeColumnPlan.title",
             passed_by: Some(SpecialCase { name: "Tab passes the titles of the columns by", kind: SpecialCaseKind::ToolkitChangesIt, because: "`QHeaderView` has no focus of its own (`setFocusPolicy(Qt::NoFocus)` in qheaderview.cpp). What a click there does, and its menu, the View menu's “Sort By” and “Show Additional Information” do by keys (0056)" }),
         },
-        ReachedByTab {
-            kind: "KdeToolBarItem::Action.name",
-            passed_by: Some(SpecialCase { name: "Tab passes the tool bar by", kind: SpecialCaseKind::ToolkitChangesIt, because: "Tab comes to no button of a QToolBar; each action is in a menu too, which has keys" }),
-        },
+        ReachedByTab { kind: "KdeToolBarItem::Action.name", passed_by: None },
     ],
     needs_a_pointer: SpecialCase { name: "how wide a column is, and which stands before which", kind: SpecialCaseKind::NeedsAPointer, because: "an edge or a title is dragged, and no key does that in any app that was read (0056 Deferred 3)" },
     tells_keys: &["menu item"],

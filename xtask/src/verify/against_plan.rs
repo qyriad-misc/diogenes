@@ -425,6 +425,7 @@ pub(super) enum SpecialCaseKind {
     /// What a person can do with a pointer and not with keys, though the plan is followed.
     NeedsAPointer,
     /// The realiser does something else than the plan. No excuse: it is here so that nothing new hides behind it, and goes when that is mended.
+    #[expect(dead_code, reason = "none is known now, and the next one goes here")]
     KnownFault,
 }
 
@@ -800,13 +801,16 @@ impl AgainstPlan<'_> {
         if situation.has_document {
             self.met.met(&self.tables.needs_a_pointer);
         }
+        // Two buttons of one name are two stops.
+        let mut left: Vec<&TabStop> = stops.iter().collect();
         for text in planned {
             let (Some(by_tab), Some(shown)) = (self.tables.by_tab.iter().find(|by_tab| by_tab.kind == text.kind), self.tables.shown_as(text)) else { continue };
             let cannot_be_used = text.invokes.as_ref().is_some_and(|action| enabled.get(action) == Some(&false));
             if cannot_be_used || !self.should_be_there(text, shown, situation, enabled) {
                 continue;
             }
-            let is_a_stop = stops.iter().any(|stop| shown.roles.contains(&stop.role.as_str()) && text.words.is(&stop.name, &self.texts.known));
+            let is_it = |stop: &&TabStop| shown.roles.contains(&stop.role.as_str()) && (text.words.is(&stop.name, &self.texts.known) || self.is_reworded(text, &stop.role, &stop.name));
+            let is_a_stop = left.iter().position(is_it).map(|at| left.remove(at)).is_some();
             match (&by_tab.passed_by, is_a_stop) {
                 (_, true) => reached.push(format!("“{}”", text.words)),
                 (Some(why), false) => self.met.met(why),
@@ -832,8 +836,13 @@ impl AgainstPlan<'_> {
             self.met.met(&nameless.case);
             return keys.split(' ').any(|key| key == format!("Alt+{access_key}"));
         }
+        self.is_reworded(text, &node.role, &node.name)
+    }
+
+    /// Whether the toolkit has made this name of these words.
+    fn is_reworded(&self, text: &PlannedText, role: &str, name: &str) -> bool {
         self.tables.reworded.iter().any(|rewording| {
-            let is_so = (rewording.of.is_empty() || rewording.of.contains(&text.kind.as_str())) && rewording.roles.contains(&node.role.as_str()) && WordPattern::read(&(rewording.change)(&text.words.to_string())).is(&node.name, &self.texts.known);
+            let is_so = (rewording.of.is_empty() || rewording.of.contains(&text.kind.as_str())) && rewording.roles.contains(&role) && WordPattern::read(&(rewording.change)(&text.words.to_string())).is(name, &self.texts.known);
             if is_so {
                 self.met.met(&rewording.case);
             }

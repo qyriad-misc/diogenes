@@ -217,8 +217,21 @@ impl KdePage {
 
     /// The keyboard goes to the document's list, so that arrow keys and Ctrl+A work
     /// without a click first. Once it is shown: Qt gives nothing hidden the focus.
+    ///
+    /// Without a document it goes to the one button there is, so that Space presses it, as GTK does it by itself on GNOME. Left alone, nothing in a new
+    /// window has it.
     pub(crate) fn focus_content(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
-        self.collection().map_or(Ok(()), |collection| collection.view().set_focus(ui))
+        if let Some(collection) = self.collection() {
+            return collection.view().set_focus(ui);
+        }
+        for placeholder in &self.placeholders {
+            if let Some((_, button)) = &placeholder.button
+                && placeholder.widget.is_wanted_visible(ui)?
+            {
+                return button.set_focus(ui);
+            }
+        }
+        Ok(())
     }
 
     /// Everything that is compared and not announced: content, failure, doubt.

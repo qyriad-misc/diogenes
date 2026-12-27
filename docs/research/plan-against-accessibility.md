@@ -273,7 +273,6 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | Toolkit changes it | titles end in the app's name | KDE puts it after whatever a window is titled (KMainWindow::setCaption; QGuiApplication::applicationDisplayName) |
 | | no ellipsis on a tool bar | Qt takes it off what a tool button says (QAction::iconText) |
 | | one way to invoke something | Qt tells of an item's shortcut if it has one, and else of its access key, so the other of the two is not compared |
-| | Tab passes the tool bar by | Tab comes to no button of a QToolBar; each action is in a menu too, which has keys |
 | | .context_menu. | a menu that opens by itself is on the screen and not in Qt's tree: only one that belongs to a menu bar or a button is |
 | | KdeHamburgerMenuItem::Action | KHamburgerMenu fills its menu when it is shown, and Wayland shows no menu to an app that has had no click |
 | Toolkit's words | a file dialog | KIO's, to which the app gives a title, a button and types of file |
@@ -323,7 +322,6 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | | KdeMessageBoxPlan.title (and 1 more) | the question whether to go ahead has other words for each doubt, and for one thing (KdeGoAheadPlan) |
 | **Known fault** | why a setting was not saved | `why_not` in crates/diogenes-realise-kde/src/settings/storage.rs has seven sentences of its own for a person. GNOME's plan has a text for this (GnomeRefusalsPlan::setting_not_written), and KDE's has none |
 | | “Details…” is “Details” | a message's button is a QToolButton, which has QAction::iconText and so loses the ellipsis that the plan gives it. The plan can leave it out, or the realiser set the icon text |
-| | no key leads to the button of the page without an archive | Tab gives nothing in that window the keyboard, and Space after it presses nothing: the button is a QToolButton (`new_action_button` in crates/diogenes-realise-kde/src/page.rs). Ctrl+O does the same as the button |
 | | no key leads to the titles of the columns | a list is sorted by a click on a title, and which columns there are is chosen in its menu, for which there is no key either (docs/milestones/m3/kde.md) |
 
 ## The verdict on 0001 "Revisit if"
@@ -351,7 +349,7 @@ the prose, and not for the oracle.**
 | | Where | |
 |---|---|---|
 | **KDE's realiser has seven sentences of its own** for why a setting could not be saved: "“…/diogenesrc” cannot be changed", "there is no room left on the disk", … | `why_not` and `finish` in `crates/diogenes-realise-kde/src/settings/storage.rs` | GNOME's plan has a text for it (`GnomeRefusalsPlan::setting_not_written`), KDE's has none. The reasons differ at run time, so it wants a noun in the plan. Not mended |
-| **On KDE no key leads to the button of the page without an archive.** Tab, Space: nothing. Nothing in that window has the keyboard at all | `new_action_button`, used in `crates/diogenes-realise-kde/src/page.rs` | Not mended: which thing should have it first is a choice. Ctrl+O works |
+| **On KDE no key leads to the button of the page without an archive.** Tab, Space: nothing. Nothing in that window has the keyboard at all | `new_action_button`, used in `crates/diogenes-realise-kde/src/page.rs` | Mended by M3.AA, and it was more than that: `QTabWidget` has its bar for a focus proxy, and while that is hidden Tab stops in front of it (`docs/research/kde-binding.md`, "Traps"). So the list was not reached from the toolbar either, and "Tab comes to no button of a QToolBar", which stood in the table above, was wrong |
 | "Details…" is "Details" on KDE's message for a job's end | the plan: `job_endings.message.details`; Qt takes the dots off what a `QToolButton` says | known before; found by itself |
 | no key leads to the titles of the columns, on both | – | known before; found by itself, by Tab |
 | "nothing found" and "Folder is Empty" take the titles of the columns away too on GNOME; the documentation of the plan says "in place of the rows" | `GnomeNothingFoundPlan`, `GnomeEmptyListPlan` | the sentence or the window should change. KDE's says that the view keeps its header, and it does |

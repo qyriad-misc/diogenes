@@ -278,6 +278,8 @@ QtWidgets.
 
 29. **What `QAction::iconText` makes of an ellipsis depends on Qt** (2026-12-27, read in `qt_strippedText` of `qaction.cpp`). From 6.11 on it takes off "…" (U+2026) and three full stops ([6.11](https://github.com/qt/qtbase/blob/6.11/src/gui/kernel/qaction.cpp), [6.12](https://github.com/qt/qtbase/blob/6.12/src/gui/kernel/qaction.cpp));
     6.10 takes off three full stops alone ([6.10](https://github.com/qt/qtbase/blob/6.10/src/gui/kernel/qaction.cpp)). A `QToolButton`, and so the button of a `KMessageWidget`, shows that text. Our floor is 6.11, so "Details…" is read as "Details"; on 6.10 it would keep its dots. A label is to be right in the plan and not by this (0033, amendments 50 and 51).
+30. **A `QTabWidget` with a hidden bar stops the Tab key** (2026-12-27, Qt 6.12.1, by experiment: the chain of `nextInFocusChain` was printed). The widget has `Qt::TabFocus` and its bar for a focus proxy. With `setTabBarAutoHide(true)` and one tab, Tab gives the keyboard to the widget, that to the bar, which is hidden and cannot have it, and so it stays where it was: nothing behind the tabs is reached.
+    `setFocusProxy(nullptr)` and then `setFocusPolicy(Qt::NoFocus)` on the widget mend it; in the other order the bar loses its policy as well. A bar that is shown is a stop as before (`KdeTabWidgetMethods::let_tab_go_past_a_hidden_bar`).
 
 ## Faults of the generated ABI's conventions
 

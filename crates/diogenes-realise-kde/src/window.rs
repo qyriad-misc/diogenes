@@ -125,6 +125,7 @@ impl KdeSceneWindow {
         // no bar.
         tabs.set_document_mode(ui, true)?;
         tabs.set_tab_bar_auto_hide(ui, true)?;
+        tabs.let_tab_go_past_a_hidden_bar(ui)?;
         tabs.set_movable(ui, true)?;
         tabs.set_tabs_closable(ui, true)?;
         let empty = KdePage::new(ui, shell, plan, &collection, |page| tabs.add_tab(ui, page))?;
