@@ -576,7 +576,8 @@ impl WholePlanRun<'_> {
             }
             if self.done(report, "asking for a file", self.checks.activate(self.session, action.name)) {
                 let capture = format!("asks-{}", action.name.id.0);
-                self.compare(report, &capture, self.against.texts.under(&format!("gathering[{}].steps[0]", action.name.id.0)), the_file_chooser, now);
+                // Of its steps, of which it has one: each is called by what is in it, and not by a number.
+                self.compare(report, &capture, self.against.texts.under(&format!("gathering[{}].steps", action.name.id.0)), the_file_chooser, now);
                 self.done(report, "closing the file dialog", self.keys(&["Escape", "wait:800"]));
             }
         }
