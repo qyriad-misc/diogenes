@@ -20,8 +20,10 @@ use diogenes_buildkit::targets::{described_targets, provenance_in_devshell, read
 
 use crate::failure::{CommandFailure, CommandResult};
 
+mod lock;
 mod product;
 
+use lock::StageLock;
 use product::{ARCHIVER_PRODUCT, ProductBinary, ProductDataSource, from_app_to_worker};
 
 #[derive(Debug, Clone, clap::Args)]
@@ -57,6 +59,8 @@ pub struct StagedProduct {
     pub target: BuildTargetDescription,
     /// `target/stage/<target>/`.
     pub root: PathBuf,
+    /// Nobody lays out another in its place while this is there: `verify` starts the app from it again and again.
+    _lock: StageLock,
 }
 
 impl StagedProduct {
@@ -151,6 +155,9 @@ pub fn stage(args: &StageArgs) -> Result<StagedProduct, CommandFailure> {
     }
 
     let staging = Staging { repository, target, args, built: RefCell::default() };
+    let root = staging.stage_directory();
+    // Before anything is built: the executables are in one place for each target, too.
+    let lock = StageLock::take(&root).map_err(|error| could_not(format!("staging {}", staging.target.name), error))?;
     for (step, disposition) in &resolution.steps {
         match disposition {
             BuildStepDisposition::Runs => staging.run_step(*step)?,
@@ -165,8 +172,7 @@ pub fn stage(args: &StageArgs) -> Result<StagedProduct, CommandFailure> {
             BuildStepDisposition::NotYetResolved { roadmap_package } => println!("not done: {step:?}, which is roadmap package {roadmap_package}'s"),
         }
     }
-    let root = staging.stage_directory();
-    Ok(StagedProduct { target: staging.target, root })
+    Ok(StagedProduct { target: staging.target, root, _lock: lock })
 }
 
 /// The target of that name; for a platform's name, this host's own target for it
