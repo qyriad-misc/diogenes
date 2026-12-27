@@ -55,6 +55,7 @@ mod kde;
 mod kde_jobs;
 mod kde_ends;
 mod kde_facts;
+mod kde_gallery;
 mod kde_list;
 mod kde_selection;
 mod kde_settings;

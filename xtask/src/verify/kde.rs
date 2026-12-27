@@ -165,11 +165,8 @@ impl KdeChecks {
 
     fn compare_actions(&self, session: &AppSession, scenario: &Scenario) -> Result<ComparisonOutcome, String> {
         let window = find_window(&session.read_capture(DBUS_DUMP)?)?;
-        let answer = call(session, window.main_window(), "actions", &[])?;
-        keep(session, "actions.json", &answer)?;
-        let (names,): (Vec<String>,) = results_in(&answer)?;
         let mut exported = Vec::new();
-        for name in names {
+        for name in actions_on_the_bus(session)? {
             let (is_enabled,): (bool,) = results_in(&call(session, window.main_window(), "actionIsEnabled", &["s", &name])?)?;
             exported.push(ExportedAction { name, is_enabled });
         }
@@ -337,6 +334,10 @@ impl DesktopChecks for KdeChecks {
             SessionNoise { holds: "QLayout: Attempting to add QLayout", because: "KIO::RenameDialog makes two layouts for one widget (renamedialog.cpp, `createContainerWidget`, 6.33.0)" },
             SessionNoise { holds: "\"applications.menu\"  not found in", because: "the rename dialog asks KDE whether Kompare is installed, and in the shell with the oldest Qt nothing brings the menu that KDE finds apps by" },
             SessionNoise { holds: "kf.notifications: Failed to play sound", because: "a message box has a sound, and a headless session no sound server" },
+            SessionNoise { holds: "nobody wants to borrow a shell", because: "the gallery has a job that cannot begin, and the log says so of any" },
+            SessionNoise { holds: "what an invented shell is worth", because: "the gallery refuses something, and the log says so of any" },
+            SessionNoise { holds: "/shore/periwinkle 2.jpg does not exist", because: "the gallery asks about a file that it has invented, and the rename dialog looks for a picture of it" },
+            SessionNoise { holds: "qt.accessibility.atspi: Could not find accessible on path", because: "a dialog has gone while the tree was being read, and Qt says so to whoever asks for more of it" },
             SessionNoise { holds: "kf.kio.core: KFileFilter::fromMimeType() called with empty input", because: "KDE's file dialog says it with a filter selected too (docs/research/kde-first-window.md)" },
         ]
     }
@@ -505,6 +506,7 @@ impl DesktopChecks for KdeChecks {
         super::kde_list::compare_lists(self, staged, captures, settle_seconds, report);
         super::kde_settings::compare_settings(self, staged, captures, settle_seconds, report);
         super::kde_facts::compare_facts(self, staged, captures, settle_seconds, report);
+        super::kde_gallery::compare_gallery(self, staged, captures, settle_seconds, report);
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
@@ -623,6 +625,15 @@ fn texts_of_content(frame: &AccessibleNode) -> Vec<String> {
     collect(frame, &mut found);
     found.sort_by_key(|node| node.extents.map_or(i32::MAX, |extents| extents.y));
     found.into_iter().map(|node| node.name.clone()).collect()
+}
+
+/// What the window exports, whichever app it is of.
+pub(super) fn actions_on_the_bus(session: &AppSession) -> Result<Vec<String>, String> {
+    let window = find_window(&session.read_capture(DBUS_DUMP)?)?;
+    let answer = call(session, window.main_window(), "actions", &[])?;
+    keep(session, "actions.json", &answer)?;
+    let (names,): (Vec<String>,) = results_in(&answer)?;
+    Ok(names)
 }
 
 /// The main window in a dump of `tools/headless-run --dbus-dump`.
