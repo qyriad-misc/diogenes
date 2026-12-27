@@ -282,7 +282,9 @@ fn folders_that_come_by_are_counted_as_they_come() {
     let (JobOutcome::Failed { committed, .. }, Some(error)) = (&ran.outcome, &ran.archive.error) else { panic!("{:?}", ran.outcome) };
     assert_eq!(*error, JobError::MakesTooManyFolders { archive: path, entries: 5, folders: 5, is_all: false });
     assert!(ran.tree().keys().all(|name| name.starts_with("a/")), "no folder of the last is left: {:?}", ran.tree());
-    assert_eq!(committed.entries as usize, ran.tree().len() + usize::from(ran.tree().contains_key("a/b/c/1")), "what it had done is there, and the folder that is listed");
+    // Which files were done by then is a matter of the threads, and either of the two in the listed folder has it count.
+    let is_listed_there = ran.tree().keys().any(|name| name.starts_with("a/b/c/"));
+    assert_eq!(committed.entries as usize, ran.tree().len() + usize::from(is_listed_there), "what it had done is there, and the folder that is listed: {:?}", ran.tree());
 
     let ran = limited_to(FEW, &last(archive())).run_for_real_replying(always(JobPromptAnswer::GoAhead));
     assert_eq!(doubts(&ran), [JobDoubt::ManyUnlistedFolders { entries: 5, folders: 5, is_all: false }]);
