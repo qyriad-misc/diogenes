@@ -393,3 +393,7 @@ They carry out amendments 51 and 52.
     **The group of an explanation has a title:** its own, or that of its one setting. Without one the exception ("An archive that is already open is shown in any case") was read before anything said of what. Looked at with and without, at 890 and at 360 pixels: with it the setting's name stands there twice, a line or two apart, and that reads better than a sentence about nothing.
     In Files each group with a description has a title. A screen reader has a name for the group by it. An app that wants other words gives the setting a group of its own, with a title.
     **A locked combo box among other rows keeps its value** in its subtitle and has the administrator's sentence in a second line, so nothing of it is cut at 360 any more.
+
+### 2026-12-27: by the short second reading at the end of M3
+
+63. **Amendment 62 is confirmed.** It fills a gap: nothing that was ruled says where the value of a choice stands, and a value cut to "Sho…" is no value. What it says of Files and of the look, and what it moves without saying so, is mended in the lines under it, and built. 55 to 61 hold. (Reader D.)

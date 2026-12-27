@@ -515,5 +515,10 @@ Items 46 and 47 confirm amendments that change what was ruled. Item 48 is about 
 ### 2026-12-27: the word mends that went with M3.Z
 
 53. **Amendment 50 is mended.** GNOME's `fact_rows` asks `offered_on` of the sheet and of each fact, as KDE's does. And one number has one name: beside the list, too, the archiver's `FACT_SIZE` is "Unpacked Size". On KDE the panel and Properties stand side by side.
+    *2026-12-27, by the short second reading (M3.AB):* "one number has one name" is said of the pane and of Properties. The list's column beside them has the same number of the selected file and is called "Size", on GNOME and on KDE. A column's title is short everywhere, and no "Archive Size" stands beside it. Motion 48 is about such titles, and this is not a reason to open it.
 54. **Item 5, GNOME's Properties say which archive they are about:** its name stands under the title (`GnomeWindowTitle::OverTheDocument`, `fact_sheet_subtitle`), as in the report of a job. The dialog lies over a list in which something else may be selected. KDE, macOS and Windows have the name in the title.
 55. **Item 4.4, GNOME's pane is hidden at first:** the rule says so now, and that it is our own choice. The guidelines let a pane be "permanent or transient" and say no more.
+
+### 2026-12-27: by the short second reading at the end of M3
+
+56. **Amendment 53 holds for the pane and Properties,** and its "one number has one name" does not hold for the column beside them; the line under it says why that may stay. 54 and 55 hold. (Reader D.)

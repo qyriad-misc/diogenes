@@ -219,8 +219,13 @@ Built with roadmap M3.V.
 ### 2026-12-27: the word mends that went with M3.Z
 
 14. **Section 1, the small window for jobs** without a window of a document was 400 pixels wide by plan, and cannot be made smaller, so that on a screen of 360 its close button was over the edge. It is 360. The rule had no reason for 400.
+    *2026-12-27, by the short second reading (M3.AB):* **this is not section 1,** which plans the widths of columns, and this record does not speak of that window. It is 0027's (items 3 and 4), which has it for a GNOME without lasting notifications, and its width stands in GNOME's rule table (`GnomeJobsWindowPlan`, `crates/diogenes-idiom-gnome/src/standard.rs`). What was done to it stands.
 
 ### 2026-12-27: by 0056, as built by M3.Y
 
 15. **"Deferred" 4 is closed:** no width is remembered on GNOME. Which columns there are and in what order is.
 16. **Section 5, what a list is sorted by when that column goes,** is the same whichever way it goes: by the menu of the header, by the dialog "Visible Columns", or by "Reset Columns".
+
+### 2026-12-27: by the short second reading at the end of M3
+
+17. **Amendment 14 holds, and cites the wrong section** (the line under it). 12, 13, 15 and 16 hold. (Reader D.)

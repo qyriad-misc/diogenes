@@ -273,6 +273,14 @@ Of the brief **against**:
 4. **Section 3, GNOME, the letters.** GTK has what opened a submenu at its top while that is open, with its letter, as the way back. "Sort" and "Type" both had T, and `verify` found it. So what is in a submenu yields to what opens it, and the conformance check that no two items of one menu share a letter looks at both together.
 5. **Section 3, KDE, the words of the directions while there is no document** are "Ascending" and "Descending", the plan's words of the two actions. Without a list nothing is sorted by anything. KDE gives the two their letters each time the menu is shown, for their words change.
 6. **Section 4, KDE, where the order is.** The model goes on having the columns in the plan's order and the header moves them, as it does for a drag. The model's first column holds the tree and is what the keyboard's place is kept by, so it has to stay the first there. So a screen reader, which reads the model, hears the plan's order (`docs/research/columns-by-keys.md`).
+   *2026-12-27, by the short second reading (M3.AB):* the reason given carries the first column alone, and Qt never lets that one leave its place. The others could follow the person's order. **The true reason is that a header moves its sections and no model,** in every Qt app with such a view. Nothing here departs from section 4, which rules by which order a column finds its place and not what the model has. Whether the model shall follow is motion 53, held until somebody has heard Orca on KDE.
 7. **Section 5.** The two properties are C18 and C19 in all four crates. The toy application of the tests has fourteen entries in GNOME's primary menu, by its own two actions there more than the archiver; its tests leave that one finding out, and one test is about it.
+
+### 2026-12-27: by the short second reading at the end of M3
+
+Item 8 confirms an amendment that changes what was ruled.
+
+8. **Amendment 3 changes the ruling, and is confirmed.** Section 3 has "At the end the button “Reset Columns”"; it is in a bar below the rows. **The ruling was mistaken on a fact:** with eight rows the end of the dialog is out of sight, at 890 pixels and at 360, and nobody had looked. The condition of this record is that what is kept can be put back, and a button that nobody sees serves that badly. (Reader D.)
+9. **Amendment 6 holds, and is no change of the ruling;** its reason was another (the line under it). 1, 2, 4, 5 and 7 hold.
 
 **Deferred 1 and 2** stay open and are in the roadmap's rows of M8.Win-c and M8.Mac-b. **Deferred 3** is as it was: `verify` says on both desktops what still needs a pointer.

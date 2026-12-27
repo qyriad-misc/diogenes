@@ -423,6 +423,8 @@ Items 48 and 49 confirm amendments that change what was ruled. Nothing here is b
 Items 57 and 58 change what section 6 says, 59 fills a gap. They carry out amendments 52 and 53.
 
 57. **Section 6, which folder.** "Open Folder" shows the folder *around* the first place that has one there, as the four plans have it, and never the place itself. Amendment 43's second sentence is withdrawn. The store works the folder out (`StoreLeftover::folder_to_show`), so that no realiser can take the place for it.
+    *2026-12-27, by the short second reading (M3.AB):* "as the four plans have it" is true of two. The plans of macOS and Windows show the *place*, selected in its folder (`activateFileViewerSelectingURLs:`, `SHOpenFolderAndSelectItems`), and say "the first of the places". If that one is on the disk that is away and the second is there, it is the wrong one, and the store tells the folder and not which place it belongs to.
+    So the store has still to say that, before M8.Mac-d and M8.Win-f. It goes to M8.Both-b.
 58. **Section 6, where there is no button and what is said.** The sweep says of each place whether the folder around it was missing or something there could not be removed (`JobLeftBecause`), as data; it used to be a text, which the store dropped. If all of a leftover's folders were missing, there is no button, whatever becomes of it.
     If it is not given up, it has a third sentence of its own: "The disk may not be connected. The app will try again when it next starts." (`StoreLeftoverStanding::FolderNotThere`, `folder_not_there` in the four plans.) If only some were missing, the first of the others is shown, and the sentence is that of `WillTryAgain`.
     The answer is of the moment when the app looked. A disk that is connected since has no button until the next start; one that was pulled out since still has it, and then 59 holds.
@@ -430,3 +432,12 @@ Items 57 and 58 change what section 6 says, 59 fills a gap. They carry out amend
     So what happened comes first, and at 360 pixels that alone is left. The popover closes when a leftover's button is pressed, or it would lie over the toast. No alert is needed over the small window for jobs, since no row in there has the button.
 60. **On KDE** the folder is shown by `KIO::OpenUrlJob` with KDE's own delegate over our window, in place of `QDesktopServices::openUrl`. It looks for the folder before it starts anything, so KDE's box comes from our own process, over the window, whether or not `kde-open` is installed: "The file or folder … does not exist." No word of ours is added.
     The box that motion 46 had read of was seen before the change: `kde-open` 6.8.4 shows it, titled "KIO Client", over no window. Without `xdg-open` nothing was seen, and Qt handed the folder to a web browser. **All in the headless KDE session; a Plasma session is still to be looked at,** and a Flatpak, where KIO leaves it to `openUrl` and nobody may hear of it.
+
+### 2026-12-27: by the short second reading at the end of M3
+
+Item 61 confirms an amendment that changes what was ruled.
+
+61. **Amendment 58 changes the ruling, and is confirmed.** Section 6 rules two standings, two sentences and "“Open Folder”, and a close button" for every leftover; 58 has a third standing with a sentence of its own, and no button where no folder was there.
+    **The ruling was mistaken on a fact:** a leftover is given up *only* if the folder around its places is missing (`sweep_one` in `crates/diogenes-job-host/src/journal.rs`), so its button could not work. And "The app will try again when it next starts" is true of a disk that is away, but leaves out what the person can do about it.
+    *Against it,* and kept: the disk may be back by the time somebody looks, and if the person deleted the folder themself, "may not be connected" is a guess. The next start puts the first right, and the second is worded as a guess. (Reader D.)
+62. **Amendment 57 holds** for GNOME and KDE; for macOS and Windows it lacks which place is meant (the line under it). 50, which was changed in place by `b1e7771`, hides nothing that matters: the old state is still told, and only `git log -p` says that it was changed. 59 and 60 hold.

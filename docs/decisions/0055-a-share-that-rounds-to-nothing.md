@@ -199,5 +199,11 @@ All of it is built that is not M8's. 1 to 3 fill gaps; none departs from the rul
 2. **Section 4, KDE.** The pattern stands beside `KdeLocaleFormat::percentage` in `diogenes-kde-toolkit`, which is also what asks Qt for the sign. It is still one named constant.
 3. **Section 6, listened to by its logs.** Orca 51.1 hands "<0.1%" and ">100%" over as they are shown, and Speech Dispatcher 0.12.1 makes "less 0 .1 percent" and "greater 100 percent" of them at Orca's own setting, "most", and at "some". So no reader leaves the sign out by default, and **no cell gets another accessible text**.
    It says "less" and not "less than". Only at "none" are the signs gone, and then the percent sign is too (`docs/research/shares-that-round.md`).
+   *2026-12-27, by the short second reading (M3.AB):* "no reader leaves the sign out by default" is more than was tried. It holds of Orca, by its logs, and of NVDA, whose tables the judge read. VoiceOver and Narrator are M8's to hear. So "no cell gets another accessible text" is said of GNOME and KDE.
 4. **The table and its "0 of 0".** `ShareReading::of(0, 0)` is `None`, as `5 of 0`: an empty file has no share, and its cell is empty.
+   *2026-12-27, by the short second reading (M3.AB):* the table of section 2 has "5 of 0" and never had "0 of 0", so this adds a line to it and corrects none. And the sentence above these items, "1 to 3 fill gaps", was written before 4 and 5: they do too.
 5. **For M8,** what this record asks of it is with what else is to be looked at there: `docs/research/macos-idiom-rules.md` and `docs/research/windows-idiom-rules.md`.
+
+### 2026-12-27: by the short second reading at the end of M3
+
+6. **Amendments 3 and 4 hold, and each says more than was so** (the lines under them). 1, 2 and 5 hold. (Reader D.)

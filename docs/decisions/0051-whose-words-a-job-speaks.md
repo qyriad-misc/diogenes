@@ -215,3 +215,7 @@ All of it is built: on GNOME and KDE to the screen, on macOS and Windows in the 
 6. **Section 1:** `AsJob` has `act: PhraseKey` beside `activity`, required as that is: the same act as a bare verb, "Extract", with the document's name as its object.
 7. **Point 5 of the table and "Why the composed endings stay":** composed and the platform's, as ruled. On GNOME they say first how the job ended: "Failed to {act} “{archive}”", "Finished {activity} “{archive}”", "Cancelled {activity} “{archive}”".
 8. **Amendment 4, the herbarium and the sketch.** "Adding “flora.herb”" said of the herbarium what is done to its specimens. It is "Updating", with "Update"; in the sketch so are adding, deleting and renaming.
+
+### 2026-12-27: by the short second reading at the end of M3
+
+9. **Amendment 1 holds for GNOME, macOS and Windows, and was mistaken on KDE** (the line under it); mended and built. 2 to 8 hold. (Reader D.)
