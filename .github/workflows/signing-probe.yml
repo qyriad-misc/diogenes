@@ -1,0 +1,181 @@
+# Says, in yes and no, whether the organisation's Developer ID secret can sign
+# a Mac program on a hosted runner.
+#
+# The owner put their "Developer ID Application" certificate into the
+# organisation secret APPLE_DEVELOPER_ID_APPLICATION_PEM. Before any package
+# relies on it, this job answers what cannot be seen from outside: is the
+# secret visible to this repository, does it hold the private key as well as
+# the certificate (a certificate alone signs nothing), is it in date, and does
+# `codesign` accept it on the runner's macOS.
+#
+# IT PRINTS NOTHING OF THE CERTIFICATE. The subject of a Developer ID
+# certificate is a person's legal name, and this repository's logs are public;
+# GitHub masks the secret's own text but not what a tool derives from it. So
+# every tool's output goes to a file in a private directory, and only words
+# written here ("yes", "no", a date, a count) reach the log. Keep it so: do not
+# add `codesign -dv`, `security find-identity` or `openssl x509 -subject` to
+# the log, and do not turn on `set -x`.
+#
+# Manual only: it exists to answer a question, not to gate changes.
+name: signing-probe
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  holds:
+    name: what the secret holds
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.read.outputs.key }}
+    steps:
+      - name: Is it there, does it hold a key, is it in date
+        id: read
+        env:
+          IDENTITY_PEM: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_PEM }}
+        run: |
+          set -eu
+          if [ -z "${IDENTITY_PEM}" ]; then
+            echo "secret visible to this repository: no"
+            echo "key=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "secret visible to this repository: yes"
+
+          private=$(mktemp -d)
+          trap 'rm -rf "$private"' EXIT
+          umask 077
+          printf '%s\n' "${IDENTITY_PEM}" > "$private/identity.pem"
+
+          count() { grep -c -- "$1" "$private/identity.pem" || true; }
+          echo "certificates in it: $(count '-----BEGIN CERTIFICATE-----')"
+          echo "private keys in it, not encrypted: $(( $(count '-----BEGIN PRIVATE KEY-----') + $(count '-----BEGIN RSA PRIVATE KEY-----') + $(count '-----BEGIN EC PRIVATE KEY-----') ))"
+          echo "private keys in it, encrypted (would need a passphrase too): $(count '-----BEGIN ENCRYPTED PRIVATE KEY-----')"
+
+          if openssl x509 -in "$private/identity.pem" -noout > /dev/null 2>&1; then
+            echo "first certificate can be read: yes"
+            # The date a certificate ends is not about a person.
+            echo "it ends: $(openssl x509 -in "$private/identity.pem" -noout -enddate 2>/dev/null | sed 's/^notAfter=//')"
+            if openssl x509 -in "$private/identity.pem" -noout -checkend 0 > /dev/null 2>&1; then
+              echo "in date today: yes"
+            else
+              echo "in date today: no"
+            fi
+            # Apple marks a Developer ID Application certificate with this extension; it is the field that
+            # Developer ID designated requirements test (`certificate leaf[field.1.2.840.113635.100.6.1.13]`).
+            # https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements
+            if openssl x509 -in "$private/identity.pem" -noout -text 2>/dev/null | grep -q '1\.2\.840\.113635\.100\.6\.1\.13'; then
+              echo "marked by Apple as Developer ID Application: yes"
+            else
+              echo "marked by Apple as Developer ID Application: no"
+            fi
+          else
+            echo "first certificate can be read: no"
+          fi
+
+          if openssl pkey -in "$private/identity.pem" -passin pass: -pubout -out "$private/key.pub" > /dev/null 2>&1; then
+            openssl x509 -in "$private/identity.pem" -noout -pubkey > "$private/certificate.pub" 2>/dev/null || true
+            if cmp -s "$private/key.pub" "$private/certificate.pub"; then
+              echo "the key is the first certificate's: yes"
+              echo "key=yes" >> "$GITHUB_OUTPUT"
+            else
+              echo "the key is the first certificate's: no"
+              echo "key=no" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "a private key can be read without a passphrase: no"
+            echo "key=no" >> "$GITHUB_OUTPUT"
+          fi
+
+  signs:
+    name: whether codesign takes it
+    needs: holds
+    if: needs.holds.outputs.key == 'yes'
+    runs-on: macos-latest
+    steps:
+      - name: Sign a program that does nothing, and verify it
+        env:
+          IDENTITY_PEM: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_PEM }}
+        run: |
+          set -eu
+          private=$(mktemp -d)
+          keychain="$private/probe.keychain-db"
+          cleanup() {
+            security delete-keychain "$keychain" > /dev/null 2>&1 || true
+            rm -rf "$private"
+          }
+          trap cleanup EXIT
+          umask 077
+          printf '%s\n' "${IDENTITY_PEM}" > "$private/identity.pem"
+
+          # A keychain of this job's own, with a passphrase nobody else needs.
+          passphrase=$(openssl rand -hex 24)
+          security create-keychain -p "$passphrase" "$keychain" > "$private/log" 2>&1
+          security set-keychain-settings -lut 900 "$keychain" >> "$private/log" 2>&1
+          security unlock-keychain -p "$passphrase" "$keychain" >> "$private/log" 2>&1
+
+          # `security import` reads PKCS #12, and only with the older ciphers.
+          openssl pkcs12 -export -in "$private/identity.pem" -inkey "$private/identity.pem" -passin pass: \
+            -out "$private/identity.p12" -passout "pass:$passphrase" \
+            -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 >> "$private/log" 2>&1 \
+            || openssl pkcs12 -export -in "$private/identity.pem" -inkey "$private/identity.pem" -passin pass: \
+              -out "$private/identity.p12" -passout "pass:$passphrase" >> "$private/log" 2>&1
+          if security import "$private/identity.p12" -k "$keychain" -P "$passphrase" -T /usr/bin/codesign >> "$private/log" 2>&1; then
+            echo "imported into a keychain: yes"
+          else
+            echo "imported into a keychain: no"
+            exit 0
+          fi
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$passphrase" "$keychain" >> "$private/log" 2>&1 || true
+          security list-keychains -d user -s "$keychain" login.keychain-db >> "$private/log" 2>&1 || true
+
+          # The list of identities names the person: it goes to the file, a count to the log.
+          security find-identity -p codesigning "$keychain" > "$private/all-identities" 2>&1 || true
+          echo "identities there, valid or not: $(grep -c '^ *[0-9][0-9]*) ' "$private/all-identities" || true)"
+          if grep -q 'CSSMERR_TP_NOT_TRUSTED' "$private/all-identities"; then echo "  one is not trusted (the chain to Apple's root is not on this runner)"; fi
+          if grep -q 'CSSMERR_TP_CERT_EXPIRED' "$private/all-identities"; then echo "  one has expired"; fi
+          if grep -q 'CSSMERR_TP_CERT_REVOKED' "$private/all-identities"; then echo "  one is revoked"; fi
+          security find-identity -v -p codesigning "$keychain" > "$private/identities" 2>&1 || true
+          echo "identities there that can sign code: $(grep -c 'Developer ID Application' "$private/identities" || true)"
+          hash=$(awk '/Developer ID Application/ { print $2; exit }' "$private/identities")
+          if [ -z "$hash" ]; then
+            echo "an identity to sign with: none"
+            exit 0
+          fi
+
+          printf 'int main(void) { return 0; }\n' > "$private/nothing.c"
+          cc -o "$private/nothing" "$private/nothing.c" >> "$private/log" 2>&1
+
+          said() { # which of the failures we know of codesign named, and nothing else of what it said
+            for token in errSecInternalComponent 'unable to build chain' 'timestamp' 'ambiguous' 'not valid' 'revoked' 'expired'; do
+              if grep -qi -- "$token" "$1"; then echo "  codesign named: $token"; fi
+            done
+          }
+
+          if codesign --force --keychain "$keychain" --sign "$hash" --options runtime --timestamp "$private/nothing" > "$private/signing" 2>&1; then
+            echo "signed, with hardened runtime and Apple's timestamp: yes"
+          else
+            echo "signed, with hardened runtime and Apple's timestamp: no"
+            said "$private/signing"
+            if codesign --force --keychain "$keychain" --sign "$hash" --options runtime --timestamp=none "$private/nothing" > "$private/signing" 2>&1; then
+              echo "signed without a timestamp: yes"
+            else
+              echo "signed without a timestamp: no"
+              said "$private/signing"
+              exit 0
+            fi
+          fi
+
+          if codesign --verify --strict "$private/nothing" > "$private/verifying" 2>&1; then
+            echo "the signature verifies: yes"
+          else
+            echo "the signature verifies: no"
+            said "$private/verifying"
+          fi
+          # Not notarized, so Gatekeeper's own answer is expected to be no; it is here to be seen, not to pass.
+          if spctl --assess --type execute "$private/nothing" > "$private/gatekeeper" 2>&1; then
+            echo "Gatekeeper would run it as it is (not notarized): yes"
+          else
+            echo "Gatekeeper would run it as it is (not notarized): no"
+          fi
