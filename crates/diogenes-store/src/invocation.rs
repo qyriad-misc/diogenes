@@ -147,11 +147,13 @@ impl Flow<'_> {
                 pending.for_each_file.push(param);
                 continue;
             }
-            // Asked for once, whatever it is done to: the first of several files is a place to begin.
+            // Asked for once, whatever it is done to. Of several files the first is a place to begin, of those
+            // that it can be done to: a folder made from a path that is not whole would be nowhere.
             let about = match &pending.subject {
-                OperationSubject::Files(files) => files.first().map_or(OperationThing::Application, |file| self.thing_at(file)),
-                subject => done_to(declared, subject),
+                OperationSubject::Files(files) => files.iter().find(|file| file.is_absolute()).map(|file| self.thing_at(file)),
+                subject => Some(done_to(declared, subject)),
             };
+            let Some(about) = about else { continue };
             let computed = self.computed(operation, param, about, &pending.arguments, pending.origin());
             match (computed, asking.contains(&param.id)) {
                 (Ok(value), true) => initial.push((param.id, value)),

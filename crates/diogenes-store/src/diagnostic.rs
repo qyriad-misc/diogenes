@@ -119,8 +119,8 @@ pub enum StoreDiagnostic {
         /// What the app said.
         refusal: OperationRefusal,
     },
-    /// An action was invoked with files from the platform's shell, and nothing
-    /// says yet which parameter they are for (0012 "For other areas", G3).
+    /// An action was invoked with files from the platform's shell, and what it does is not done to
+    /// files (0044 section 4).
     LocationsNotUsed {
         /// The action.
         action: ActionId,
@@ -527,8 +527,8 @@ impl fmt::Display for StoreDiagnostic {
             }
             Self::LocationsNotUsed { action, count } => write!(
                 f,
-                "the action `{}` was invoked with {count} files from the platform's shell, which were not used: binding them to a parameter \
-                 waits for the package that offers actions there (roadmap M4.C)",
+                "the action `{}` was invoked with {count} files from the platform's shell, which were not used: what it does is not done \
+                 to files (`OperationTarget::DocumentOrFiles`), and nothing binds them to a parameter",
                 action.0
             ),
             Self::UndeclaredQuestion { question } => {

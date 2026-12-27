@@ -475,6 +475,22 @@ fn an_action_asks_once_however_many_files_it_is_done_to() {
     assert_eq!(app.view().jobs().count(), 2);
 }
 
+/// Nor is a folder worked out from a path that is not whole. The person is asked all the same, and told.
+#[test]
+fn a_question_begins_with_the_folder_of_the_first_file_that_is_named_in_full() {
+    for (second, initial) in [(whole("/two/b.zip"), vec![(PARAM_DESTINATION, ParamValue::Directory(whole("/two")))]), ("b.zip".into(), vec![])] {
+        let mut app = App::new();
+        let context = ActionContext { document: None, locations: vec!["sub/a.zip".into(), second] };
+        app.intent(Intent::ActionInvoked { action: EXTRACT_TO, context });
+        let Some((_, PromptQuestion::Gather { initial: begins_with, .. })) = app.question() else { panic!("{:?}", app.question()) };
+        assert_eq!(begins_with, initial);
+        app.answer_and_go_on(gathered("/out"));
+        let refused = &refusals(&app.0.store)[0].refused;
+        assert_eq!((refused.len(), app.extracted().len()), (2 - initial.len(), initial.len()));
+        assert!(refused.iter().all(|thing| thing.refusal.reason == OperationRefusalReason::BadSubject));
+    }
+}
+
 #[test]
 fn a_question_that_is_dismissed_is_dismissed_for_every_file() {
     let mut app = App::new();

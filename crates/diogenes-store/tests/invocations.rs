@@ -17,7 +17,7 @@ use diogenes_store::{
     StoreState, StoreTuning, StoreUpdateScope, StoreView,
 };
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, AppDefinition, ChoiceDeclaration, ChoiceId, MessageKey, OperationDeclaration, ParamBinding, ParamBindingEntry,
+    ActionDeclaration, ActionEffect, ActionId, AppDefinition, ChoiceDeclaration, ChoiceId, MessageKey, OperationDeclaration, OperationTarget, ParamBinding, ParamBindingEntry,
     ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, TextRule,
 };
 
@@ -303,6 +303,17 @@ fn a_selection_needs_a_document_to_be_in() {
     assert_eq!(bench.view().prompts().count(), 0);
     let [StoreDiagnostic::OperationRefused(refusal)] = &bench.diagnostics()[..] else { panic!() };
     assert_eq!((refusal.operation, refusal.reason), (OPERATION_EXTRACT, OperationRefusalReason::BadSubject));
+
+    // So does one of an operation that needs none itself.
+    static OF_THE_APP: std::sync::LazyLock<&'static AppDefinition> = std::sync::LazyLock::new(|| {
+        let operations = SYNTHETIC_APP.operations.iter().map(|declared| OperationDeclaration { target: OperationTarget::Application, ..*declared });
+        Box::leak(Box::new(AppDefinition { operations: operations.collect::<Vec<_>>().leak(), ..SYNTHETIC_APP }))
+    });
+    let mut bench = Bench::with_store(StoreState::new(&OF_THE_APP, common::PLATFORM, common::NONCE), RecordingApplication::default());
+    bench.intent(invoke(ACTION_EXTRACT_SELECTED, None));
+    let [StoreDiagnostic::OperationRefused(refusal)] = &bench.diagnostics()[..] else { panic!("{:?}", bench.diagnostics()) };
+    assert_eq!(refusal.reason, OperationRefusalReason::NotNow);
+    assert!(refusal.message.contains("nothing to select from"), "{refusal}");
 }
 
 #[test]
