@@ -8,8 +8,10 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback::{self, KdeCallbackState};
 use crate::class::KdeUpcastsTo;
-use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtParented};
+use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
+use crate::string::lent;
 use crate::thread::KdeUiThread;
+use crate::widget::KdeWidgetMethods as _;
 
 /// The window a dialog belongs to. `None`: it belongs to none and is a window by itself.
 pub type KdeDialogParent<'a> = Option<&'a KdeQtParented<sys::QWidget>>;
@@ -17,6 +19,51 @@ pub type KdeDialogParent<'a> = Option<&'a KdeQtParented<sys::QWidget>>;
 /// What is given to a dialog's constructor.
 pub(crate) fn parent_pointer(ui: KdeUiThread, parent: KdeDialogParent<'_>) -> Result<*mut sys::QWidget, KdeQtObjectGone> {
     parent.map_or(Ok(std::ptr::null_mut()), |parent| parent.as_ptr_now(ui))
+}
+
+/// `new QDialog(parent)` with this title, not shown: for what is only to be read. It deletes itself once it has closed.
+pub fn new_dialog_to_read<W>(ui: KdeUiThread, parent: &W, title: &str) -> Result<KdeQtParented<sys::QDialog>, KdeQtObjectGone>
+where
+    W: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>,
+{
+    const DELETE_ON_CLOSE: c_int = sys::QT_WIDGETATTRIBUTE_WA_DELETEONCLOSE as c_int;
+    let parent: *mut sys::QWidget = parent.raw(ui)?.as_ptr().cast();
+    // SAFETY: alive, on its thread, and a QWidget at this address (`KdeUpcastsTo`), which becomes the parent. A QDialog starts with
+    // its QWidget. The title is copied.
+    unsafe {
+        let dialog = sys::QDialog_New(parent);
+        sys::QWidget_SetAttribute(dialog.cast(), DELETE_ON_CLOSE);
+        sys::QWidget_SetWindowTitle(dialog.cast(), lent(title));
+        Ok(KdeQtParented::from_raw(ui, dialog))
+    }
+}
+
+/// Runs `closed` once, when somebody has closed the dialog; never if it goes with its parent.
+pub fn when_dialog_closed(ui: KdeUiThread, dialog: &KdeQtParented<sys::QDialog>, closed: impl FnOnce(KdeUiThread) + 'static) -> Result<(), KdeQtObjectGone> {
+    when_finished(ui, dialog, |ui, _| closed(ui))
+}
+
+/// `new QDialogButtonBox(QDialogButtonBox::Close)`, which closes the dialog that it is put in: `rejected` is connected to
+/// `QDialog::reject`.
+pub fn new_close_button(ui: KdeUiThread) -> KdeQtOwned<sys::QDialogButtonBox> {
+    const CLOSE: c_int = sys::QDIALOGBUTTONBOX_STANDARDBUTTON_CLOSE as c_int;
+    // SAFETY: the application object exists (`ui`); a new object without a parent. The slot captures nothing.
+    unsafe {
+        let buttons: KdeQtOwned<sys::QDialogButtonBox> = KdeQtOwned::from_raw_object(ui, sys::QDialogButtonBox_New4(CLOSE));
+        sys::QDialogButtonBox_Connect_Rejected(buttons.as_ptr(), close_pressed);
+        buttons
+    }
+}
+
+unsafe extern "C" fn close_pressed(buttons: *mut sys::QDialogButtonBox) {
+    callback::enter("the slot of QDialogButtonBox::rejected", |ui| {
+        // SAFETY: Qt passes the box whose button was pressed, alive, on its thread. Its window is a widget, and whether that is a
+        // dialog is asked before it is used as one.
+        let window = unsafe { KdeQtParented::<sys::QObject>::from_raw(ui, sys::QWidget_Window(buttons.cast()).cast()) };
+        if let Ok(Some(dialog)) = window.downcast::<sys::QDialog>(ui) {
+            let _ = dialog.close(ui); // Gone: as asked for.
+        }
+    });
 }
 
 /// `QDialog`'s methods, on a handle to any dialog.

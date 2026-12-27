@@ -46,12 +46,69 @@ pub fn new_label(ui: KdeUiThread, text: &str) -> KdeQtOwned<sys::QLabel> {
     }
 }
 
+/// `new KSqueezedTextLabel()`, empty: one line, as narrow as it has to be, with "…" in its middle where the text is longer. All of that
+/// is in its tool tip then, and is what is copied from it.
+pub fn new_squeezed_label(ui: KdeUiThread) -> KdeQtOwned<sys::KSqueezedTextLabel> {
+    // SAFETY: as in `new_widget`; it starts with its QLabel (upcasts.rs).
+    unsafe {
+        let label: KdeQtOwned<sys::KSqueezedTextLabel> = KdeQtOwned::from_raw_object(ui, sys::KSqueezedTextLabel_New2());
+        sys::QLabel_SetTextFormat(label.as_ptr().cast(), PLAIN_TEXT);
+        label
+    }
+}
+
+/// `KSqueezedTextLabel`'s methods.
+pub trait KdeSqueezedLabelMethods: KdeQtHandle<Class = sys::KSqueezedTextLabel> {
+    /// `setText(const QString&)`: all of it, which is also what a screen reader is given.
+    ///
+    /// It is no virtual function of `QLabel`'s: that one of the same name shows a text without squeezing it.
+    fn set_full_text(&self, ui: KdeUiThread, text: &str) -> Result<(), KdeQtObjectGone> {
+        let label = self.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread, and starts with its QWidget; the text is copied.
+        unsafe {
+            sys::KSqueezedTextLabel_SetText(label, lent(text));
+            sys::QWidget_SetAccessibleName(label.cast(), lent(text));
+        }
+        Ok(())
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::KSqueezedTextLabel>> KdeSqueezedLabelMethods for H {}
+
 /// `QLabel`'s methods.
 pub trait KdeLabelMethods: KdeQtHandle<Class = sys::QLabel> {
     /// `setText(const QString&)`: read as the label was told to when it was made.
     fn set_label_text(&self, ui: KdeUiThread, text: &str) -> Result<(), KdeQtObjectGone> {
         // SAFETY: alive, on its thread; the text is copied.
         unsafe { sys::QLabel_SetText(self.raw(ui)?.as_ptr(), lent(text)) };
+        Ok(())
+    }
+
+    /// `setWordWrap(true)`
+    fn break_lines(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        unsafe { sys::QLabel_SetWordWrap(self.raw(ui)?.as_ptr(), true) };
+        Ok(())
+    }
+
+    /// People can select it, with the mouse and then with the keyboard, and copy it.
+    fn let_it_be_copied(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        const SELECTABLE: c_int = (sys::QT_TEXTINTERACTIONFLAG_TEXTSELECTABLEBYMOUSE | sys::QT_TEXTINTERACTIONFLAG_TEXTSELECTABLEBYKEYBOARD) as c_int;
+        // SAFETY: alive, on its thread.
+        unsafe { sys::QLabel_SetTextInteractionFlags(self.raw(ui)?.as_ptr(), SELECTABLE) };
+        Ok(())
+    }
+
+    /// Shows the icon of this name, or if the theme has none, of the other: as [`new_picture`].
+    fn set_picture(&self, ui: KdeUiThread, name: &str, otherwise: &str, extent: i32) -> Result<(), KdeQtObjectGone> {
+        let label = self.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread; the names are only read. As in `new_picture`.
+        unsafe {
+            let name = if sys::QIcon_HasThemeIcon(lent(name)) { name } else { otherwise };
+            let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(name)));
+            let pixmap: KdeQtOwned<sys::QPixmap> = KdeQtOwned::from_raw(sys::QIcon_Pixmap3(icon.as_ptr(), extent));
+            sys::QLabel_SetPixmap(label, pixmap.as_ptr());
+        }
         Ok(())
     }
 

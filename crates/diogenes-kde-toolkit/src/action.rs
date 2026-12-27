@@ -26,6 +26,13 @@ pub trait KdeActionCollectionMethods: KdeQtHandle<Class = sys::KActionCollection
         Ok(unsafe { KdeQtParented::from_raw(ui, sys::KActionCollection_AddAction5(self.raw(ui)?.as_ptr(), lent(name))) })
     }
 
+    /// `addAction(const QString& name, QAction*)`: an action that something else has made and keeps, such as a panel's own.
+    fn add_action_of_another(&self, ui: KdeUiThread, name: &str, action: &KdeQtParented<sys::QAction>) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: both alive, on their thread; the name is copied. The collection forgets the action when that is deleted.
+        unsafe { sys::KActionCollection_AddAction(self.raw(ui)?.as_ptr(), lent(name), action.as_ptr_now(ui)?) };
+        Ok(())
+    }
+
     /// `addAction(name, new KToolBarPopupAction(…))`: a new, empty action that is a button with an
     /// arrow beside it on a toolbar, and that button's menu, which is the action's. Everywhere
     /// else it is an action like any other.

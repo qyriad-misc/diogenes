@@ -62,6 +62,7 @@ mod menu;
 mod message_dialog;
 mod ownership;
 mod page;
+mod panel;
 mod runtime_versions;
 mod settings_form;
 mod string;
@@ -80,7 +81,7 @@ pub use bus::{KdeActivation, KdeBusError, KdeBusHandlers, KdeBusName, KdeInstanc
 pub use callback::KdeCallbackTable;
 pub use config_file::{KdeConfigEntries, KdeConfigEntry, KdeConfigFile, KdeConfigNotWritten};
 pub use class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
-pub use dialog::{KdeDialogMethods, KdeDialogParent};
+pub use dialog::{KdeDialogMethods, KdeDialogParent, new_close_button, new_dialog_to_read, when_dialog_closed};
 pub use file_dialog::{KdeFileChoice, KdeFileDialogMethods, new_file_dialog};
 pub use format::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType};
 pub use item_model::{KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, KdeRowPlace};
@@ -96,8 +97,9 @@ pub use message_dialog::{
 pub use ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 pub use page::{
     KdeColumnMethods, KdeLabelMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeRowFill, KdeRowMethods, KdeStackedWidgetMethods, KdeToolButtonMethods, lay_out_as_column,
-    lay_out_as_row, new_action_button, new_centred_label, new_centred_title, new_flat_icon_button, new_label, new_message_widget, new_picture, new_stacked_widget, new_widget,
+    lay_out_as_row, new_action_button, new_centred_label, new_centred_title, new_flat_icon_button, new_label, new_squeezed_label, KdeSqueezedLabelMethods, new_message_widget, new_picture, new_stacked_widget, new_widget,
 };
+pub use panel::{KdeSidePanelMethods, new_scrolled, new_side_panel};
 pub use runtime_versions::{KdeRuntimeVersions, KdeVersionMismatch};
 pub use settings_form::{
     KdeButtonMethods, KdeConfigDialogMethods, KdeConfigSkeletonMethods, KdeFormControlMethods, KdeFormMethods, KdeFormValue, KdeSettingsButton, lay_out_as_form, new_check_box, new_config_dialog,
@@ -117,8 +119,8 @@ pub use window::{KdeMainWindowMethods, KdeStandardWindowOptions, KdeXmlGuiWindow
 /// here: a missing one is wrapped in this crate, once (0004 D3.5).
 pub mod qt {
     pub use diogenes_kde_qt6c_sys::{
-        KActionCollection, KConfigDialog, KCoreConfigSkeleton, KDBusService, KHamburgerMenu, KJob, KMainWindow, KMessageDialog, KMessageWidget, KStatusBarJobTracker, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
-        QAbstractItemView, QAction, QApplication, QCheckBox, QCoreApplication, QDialog, QFileDialog, QFormLayout, QGroupBox, QItemSelectionModel, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMenuBar,
+        KActionCollection, KConfigDialog, KCoreConfigSkeleton, KDBusService, KHamburgerMenu, KJob, KMainWindow, KMessageDialog, KMessageWidget, KSqueezedTextLabel, KStatusBarJobTracker, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
+        QAbstractItemView, QAction, QApplication, QCheckBox, QCoreApplication, QDialog, QDockWidget, QFileDialog, QFormLayout, QGroupBox, QItemSelectionModel, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMenuBar,
         QObject, QRadioButton, QStackedWidget, QTabWidget, QToolButton, QTreeView, QVBoxLayout, QWidget,
     };
 

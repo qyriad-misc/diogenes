@@ -268,6 +268,10 @@ QtWidgets.
 
 24. **KConfig must be done before the process ends** (2026-12-27, KF 6.33.0). A thread that is in `reparseConfiguration` while `exit` runs the destructors of static objects crashes there (seen, SIGSEGV).
 
+25. **`KAcceleratorManager` changes the title of a `QDockWidget`, and Qt then the text of its `toggleViewAction`** (2026-12-27, KF 6.33.0, Qt 6.12.1). So a text that was given to that action is lost once the window is shown; not offscreen, where nothing is. `KAcceleratorManager::setNoAccel(dock)` keeps it from that.
+
+26. **Two actions with one shortcut stop `setupGUI` for good** where nobody can answer: `KXmlGuiWindow::checkAmbiguousShortcuts` shows a `KMessageBox` with a loop of its own (2026-12-27). F1 is KDE's. A test that hangs without using the processor may be this.
+
 ## Faults of the generated ABI's conventions
 
 As of 2026-12-26, libqt6c `08f963ec`. 0004 reopens the choice of this binding when "more than two memory-safety defects are traced to the generated ABI's

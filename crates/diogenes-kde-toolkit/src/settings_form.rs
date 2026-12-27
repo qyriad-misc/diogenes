@@ -270,6 +270,16 @@ where
 
 /// What a form can do.
 pub trait KdeFormMethods: KdeQtHandle<Class = sys::QFormLayout> {
+    /// `setRowVisible(field, visible)`: with its label, and without a gap where it was.
+    fn set_row_visible<W>(&self, ui: KdeUiThread, field: &KdeQtParented<W>, visible: bool) -> Result<(), KdeQtObjectGone>
+    where
+        W: KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
+    {
+        // SAFETY: both alive, on their thread. A widget that is in no row of it changes nothing.
+        unsafe { sys::QFormLayout_SetRowVisible2(self.raw(ui)?.as_ptr(), field.raw(ui)?.as_ptr().cast(), visible) };
+        Ok(())
+    }
+
     /// `addRow(label, field)`: the form's widget adopts both. Without a label the field stands in its own column all the same.
     ///
     /// # Panics

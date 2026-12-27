@@ -118,6 +118,7 @@ qt_classes! {
     QWidgetAction;
     KHamburgerMenu;
     QLabel, delete_object QLabel_Delete;
+    KSqueezedTextLabel, delete_object KSqueezedTextLabel_Delete;
     QToolButton, delete_object QToolButton_Delete;
     QAbstractButton;
     KTitleWidget, delete_object KTitleWidget_Delete;
@@ -138,7 +139,9 @@ qt_classes! {
     QDialog;
     QFileDialog;
     KMessageDialog;
-    QDialogButtonBox;
+    QDialogButtonBox, delete_object QDialogButtonBox_Delete;
+    QDockWidget;
+    QScrollArea, delete_object QScrollArea_Delete;
     QPushButton;
     KGuiItem, delete_value KGuiItem_Delete;
     QPixmap, delete_value QPixmap_Delete;

@@ -148,7 +148,7 @@ unit    = "libqnamespace"
 links   = ["Qt6Core"]
 feature = "core"
 because = "the enums of namespace Qt that the item model and its view speak in"
-enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy", "Qt__WidgetAttribute", "Qt__TextElideMode", "Qt__ShortcutContext", "Qt__Corner"]
+enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy", "Qt__WidgetAttribute", "Qt__TextElideMode", "Qt__ShortcutContext", "Qt__Corner", "Qt__DockWidgetArea", "Qt__TextInteractionFlag"]
 
 [[wrapper]]
 unit    = "libqvariant"
@@ -383,8 +383,9 @@ enums   = ["KMessageDialog__ButtonType", "KMessageDialog__Type"]
 unit    = "libqdialogbuttonbox"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "the buttons of a KMessageDialog, which leaves open which of them Return presses"
+because = "the buttons of a KMessageDialog, which leaves open which of them Return presses, and Close below what is only to be read"
 enums   = ["QDialogButtonBox__StandardButton"]
+callbacks = ["QDialogButtonBox_Connect_Rejected"]
 
 [[wrapper]]
 unit    = "libqpushbutton"
@@ -600,9 +601,37 @@ unit    = "libqformlayout"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
 because = "a page of settings, and rows of facts: words in one column, and what they are about in the other"
+enums   = ["QFormLayout__RowWrapPolicy"]
 
 [[wrapper]]
 unit    = "extras-kwidgetsaddons/libkacceleratormanager"
 links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
 because = "access keys for everything in a dialog, none twice, as KMainWindow has KDE give its menus"
+
+[[wrapper]]
+unit      = "libqdockwidget"
+links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "the panel with facts beside the list: `KdePanelHost::DockWidget`"
+enums     = ["QDockWidget__DockWidgetFeature"]
+callbacks = ["QDockWidget_Connect_VisibilityChanged"]
+
+[[wrapper]]
+unit    = "libqframe"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "that what scrolls in a panel has no frame of its own in the panel's"
+enums   = ["QFrame__Shape"]
+
+[[wrapper]]
+unit    = "libqscrollarea"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "facts that are longer than their panel is high, or a name that is wider"
+
+[[wrapper]]
+unit    = "extras-kwidgetsaddons/libksqueezedtextlabel"
+links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "a value in a panel that is narrower than a name of a file may be long: cut in the middle, and whole when copied"

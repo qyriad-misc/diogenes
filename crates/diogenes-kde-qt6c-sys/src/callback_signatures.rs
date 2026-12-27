@@ -207,6 +207,15 @@ unsafe extern "C" {
     pub fn QTabWidget_Connect_TabCloseRequested(self_: *mut QTabWidget, slot: QTabWidget_Connect_TabCloseRequested_Callback);
 }
 
+/// `void (*)(QDialogButtonBox*)`
+#[cfg(feature = "gui")]
+pub type QDialogButtonBox_Connect_Rejected_Callback = unsafe extern "C" fn(*mut QDialogButtonBox);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QDialogButtonBox*)`.
+    pub fn QDialogButtonBox_Connect_Rejected(self_: *mut QDialogButtonBox, slot: QDialogButtonBox_Connect_Rejected_Callback);
+}
+
 /// `bool (*)(KJob*)`
 pub type KJob_DoKill_Callback = unsafe extern "C" fn(*mut KJob) -> bool;
 unsafe extern "C" {
@@ -260,4 +269,13 @@ pub type KConfigDialog_Connect_SettingsChanged_Callback = unsafe extern "C" fn(*
 unsafe extern "C" {
     /// Casts its slot to `void (*)(KConfigDialog*, const char*)`.
     pub fn KConfigDialog_Connect_SettingsChanged(self_: *mut KConfigDialog, slot: KConfigDialog_Connect_SettingsChanged_Callback);
+}
+
+/// `void (*)(QDockWidget*, bool)`
+#[cfg(feature = "gui")]
+pub type QDockWidget_Connect_VisibilityChanged_Callback = unsafe extern "C" fn(*mut QDockWidget, bool);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QDockWidget*, bool)`.
+    pub fn QDockWidget_Connect_VisibilityChanged(self_: *mut QDockWidget, slot: QDockWidget_Connect_VisibilityChanged_Callback);
 }

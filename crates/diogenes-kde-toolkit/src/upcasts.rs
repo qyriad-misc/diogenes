@@ -56,6 +56,7 @@ primary_base_chains! {
     QMenuBar => QWidget => QObject;
     QMenu => QWidget => QObject;
     QLabel => QFrame => QWidget => QObject;
+    KSqueezedTextLabel => QLabel => QFrame => QWidget => QObject;
     QAbstractButton => QWidget => QObject;
     QToolButton => QAbstractButton => QWidget => QObject;
     QLineEdit => QWidget => QObject;
@@ -68,6 +69,8 @@ primary_base_chains! {
     QTabBar => QWidget => QObject;
     QDialog => QWidget => QObject;
     QDialogButtonBox => QWidget => QObject;
+    QDockWidget => QWidget => QObject;
+    QScrollArea => QAbstractScrollArea => QFrame => QWidget => QObject;
     QPushButton => QAbstractButton => QWidget => QObject;
     QCheckBox => QAbstractButton => QWidget => QObject;
     QRadioButton => QAbstractButton => QWidget => QObject;
