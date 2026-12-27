@@ -5,6 +5,7 @@
 pub mod window;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use diogenes_archive_model::{
     ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveContainer, ArchiveFormat, ArchiveModifiability, ArchiveReported, ArchiveSessionFacts, EntryIndependence,
@@ -16,7 +17,7 @@ use diogenes_ui_model::Platform;
 use diogenes_store::testing::{CountingWaker, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, SYNTHETIC_APP};
 use diogenes_store::{
     AppState, ChangeSet, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkEntries, JobWorkKind, OperationSubject, ParamValue, RequestOrigin, Store, StoreDiagnostic,
-    StoreHandle, StoreInbox, StoreInput, StoreInstanceNonce, StoreState, StoreTuning, StoreView, update,
+    StoreApplication, StoreHandle, StoreInbox, StoreInput, StoreInstanceNonce, StoreState, StoreTuning, StoreView, update,
 };
 
 pub const PLATFORM: Platform = Platform::Gnome;
@@ -143,7 +144,18 @@ pub struct Rig {
 }
 
 impl Rig {
-    pub fn new(application: RecordingApplication, tuning: StoreTuning) -> Self {
+    /// Has the budgets of the running app, 2 ms for an `update` and 4 ms for a turn, only if the test says so. They go by the clock on the
+    /// wall: on a machine that is held up for a moment there is a [`StoreDiagnostic::UpdateOverBudget`], or a turn that ends before it has
+    /// taken everything, in a test that is about something else. A test about a budget sets another than the app's.
+    pub fn new(application: impl StoreApplication, tuning: StoreTuning) -> Self {
+        const PATIENCE: Duration = Duration::from_secs(600);
+        let of_the_app = StoreTuning::default();
+        let unless_chosen = |budget: Duration, of_the_app: Duration| if budget == of_the_app { PATIENCE } else { budget };
+        let tuning = StoreTuning {
+            update_budget: unless_chosen(tuning.update_budget, of_the_app.update_budget),
+            turn_budget: unless_chosen(tuning.turn_budget, of_the_app.turn_budget),
+            ..tuning
+        };
         let waker = Arc::new(CountingWaker::default());
         let executor = RecordingExecutor::default();
         let state = AppState { store: StoreState::new(&SYNTHETIC_APP, PLATFORM, NONCE), application };

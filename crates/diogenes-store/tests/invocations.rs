@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{Bench, Rig, list_job, open, started};
+use common::{Bench, Rig, list_job, open, rename, started};
 use diogenes_store::job::{JobId, JobPromptRoute};
 use diogenes_store::testing::{
     ACTION_EXTRACT_SELECTED, ACTION_OPEN, ACTION_RESET_NAME, COLLECTION, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION,
@@ -419,6 +419,20 @@ fn an_update_over_budget_says_how_much_was_the_apps_and_where() {
     assert_eq!(longest, ApplicationMethod::Perform(OPERATION_RENAME));
     assert!(took >= of_which && of_which >= longest_took && longest_took >= PAUSE, "{said:?}");
     assert!(said.iter().any(|said| said.to_string().contains("in its `perform` (`rename`)")), "{said:?}");
+}
+
+/// The same slow operation in a test that says nothing about budgets: whatever holds an `update` up is not told of there, and leaves
+/// nothing for the next turn.
+#[test]
+fn a_test_that_is_about_something_else_has_no_budget_to_be_over() {
+    let rig = Rig::new(SlowApplication, StoreTuning::default());
+    rig.store.dispatch(invoke(ACTION_RESET_NAME, None));
+    let prompt = rig.store.with(|store| store.view().prompts().next().unwrap().0);
+    rig.store.inbox().dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
+    let after = rig.store.inbox().request(rename(RequestOrigin::Automation));
+    rig.store.run_turn(&mut RecordingSink::default());
+    assert_eq!(after.outcome(), Some(Ok(OperationCompletion::Done)), "the pause has ended the turn");
+    assert_eq!(rig.store.with(|store| store.diagnostics().map(ToString::to_string).collect::<Vec<_>>()), Vec::<String>::new());
 }
 
 /// The flow does not depend on a `Store`: the same inputs through `update` alone
