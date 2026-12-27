@@ -166,3 +166,51 @@ from two folders down the path led to the top and to the first row; at 360 the p
 **By keys alone:** Alt+Return, F9, Tab into the values, which can be selected and copied, Escape.
 
 **Not checked:** a swipe; an archive that is read anew while its properties are open; 150 % text; a right-to-left language, where the pane is to be at the left.
+
+## The end of a job (M3.G, the fourth of its slices; 0033)
+
+2026-12-27, a debug build. "In `verify`" is `gnome_ends.rs`. No window is active in a session without a keyboard, and only an active one shows a toast, so these runs have one. "By hand" is the staged app with two archives, one of which has two damaged files, `tools/headless/notification-server.py`,
+and a stand-in for a file manager that writes down which folder it is given.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| two files of three are damaged | in `verify` | a toast, "2 items were left out", with "Details"; it goes after five seconds, and the row stays | `job-ended.png` |
+| the row; Return, Down, Down, Ctrl+C, Escape; then Tab, Return | in `verify` | "Details" opens the report: the sentence, and below it each file, why it is not there and what can be done; one is called `a <b>torn<b> one.bin`, and reads so. What was copied can be pasted. Closed, the row is gone, its button too, and the list has the keyboard | `job-report.png` |
+| the same again, and "Skip" for the file that is there now | in `verify` | "2 items were left out. One item that was there already was kept, as you chose.", in the toast and in the row | `job-row.png` |
+| all went well | in `verify` | "Extracting “torn.zip” has finished", with "Open Folder"; no row | `job-done.png` |
+| what was there was kept, and nothing else | in `verify` | "One item that was there already was kept, as you chose", with "Open Folder"; no row | `job-as-chosen.png` |
+| "Open Folder" | by hand | the stand-in is started with the folder of the archive | – |
+| a file that nothing here can read is extracted with the rest | in `verify` | "One item was left out", and the other file is there | – |
+| the window is closed while the job runs, and there are no notifications | in `verify` | the small window for jobs has the row; its "Details" opens the report as a window of its own; when the row is closed the app ends with status 0 | `job-report-by-itself.png` |
+| **the window is closed while a taken name is asked about** | in `verify`; by hand as the compositor closes one, in the question's first second | the window goes and the question stays, by itself; "Replace" does so, and the app ends. Before, the job was stopped | `question-without-its-window.png` |
+| a job's window is closed while it runs, and another is open | by hand | the toast and the row are in the other, and the report names the archive | – |
+| two jobs that were held are let go in the same moment | by hand | two toasts, one after the other | – |
+| the worker is killed | by hand | "Extracting “b.zip” Has Failed", why, and a close button; no "Details" and no toast | `job-of-two-archives.png` |
+| quitting with a report open, over a window and over the small one | in `verify`; by hand | status 0 | – |
+| an earlier run left something on a disk that is gone | in `verify` | "Unfinished Files Left Behind", where, and what to do, in the first window; closed, it is gone. If the first window closes, the next has it | `leftover.png` |
+| its "Open Folder", for a folder that is not there | by hand | nothing is seen, and the log says so | – |
+| 360 wide | by hand | the toast, the row and the report, a sheet from the bottom, are whole | `job-row-360.png` |
+
+**Found and mended:** the popover of the jobs did not have the keyboard when it opened after a row had been closed; at 360 pixels it cut off its last line, which is how many were left out; in the report no arrow key did anything; Properties said "Compared 0 of 1 items so far".
+
+**Not checked:** a leftover that the app will try again (on KDE it was made with `chattr +i`: `kde.md`); "One more is not named here", which takes more than 500 of a kind, but in a test; what GNOME Shell makes of the notifications; a toast while a dialog is open, which lies over it and dims it;
+a screen reader; 150 % text; a right-to-left language. The small window for jobs is 400 pixels wide by plan, and on a screen of 360 its close button is off the edge.
+
+**Not built:** "Show Items" (0033 Deferred 1), which wants something of the engine and the store.
+
+## What M3 is to be run and looked at for
+
+The clauses of the roadmap, and where each is above. `cargo xtask verify gnome` ran whole on 2026-12-27: 162 pass, none differs, none is unchecked.
+Besides, one session went by keys alone through the notice, a folder, a search in it, the pane, Properties, Preferences and an extraction, on an archive with a folder and three files that nothing here can read; and another from the list with Tab to the jobs, their report and back. `gnome-all-parts.png` has the notice, what was found, the pane and what an extraction said, in one window.
+
+| Clause | Where |
+|---|---|
+| the Properties window and the info panel, by one function | "What is known of an archive": `GnomeFactRows` in `crates/diogenes-realise-gnome/src/facts.rs` makes the rows of both |
+| a settings dialog whose values survive a restart | "Settings", with the session's directory used again |
+| an archive with files in it that cannot be extracted, showing its notice | in `verify` since the fourth slice (`job-leaves-out-what-it-cannot-read`); before that by hand, "Finding one's way in a list", `notice-not-all.png` |
+| Find narrowing the list, and a column header sorting what is left | "Finding one's way in a list". The header takes a click: Tab goes round the window and past it |
+| folder navigation | the same, by keys and through the path |
+| an extraction that left something out, and what it says of it | "The end of a job" |
+| `cargo xtask verify` compares each dump with its plan | it does so for the header bar, the menu, the actions, the page without an archive, the list and its columns, the settings, the facts, and jobs. What it does not see it lists at its end |
+| the schema is absent, or of another version (the package's own) | "Settings" |
+| the KDE gallery with invented data | is KDE's |
