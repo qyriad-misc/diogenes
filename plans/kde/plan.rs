@@ -15,9 +15,9 @@ use diogenes_plan::kde::{
     KdeAutomationPlan, KdeBeforeClosingSeveral, KdeCatalogActionMaker,
     KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCloseSeveralPlan,
     KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCustomAction, KdeDbusMethod,
-    KdeEmptyStartPlan, KdeEntryFailedPlan, KdeFactPlan, KdeFileDialogMode,
-    KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan,
-    KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem,
+    KdeEmptyStartPlan, KdeEntryFailedPlan, KdeFactPlan, KdeFactValueLines,
+    KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog,
+    KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem,
     KdeHamburgerMenuPlan, KdeHousing, KdeIconName, KdeInDoubtPlan, KdeJobEndMessagePlan,
     KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan, KdeJobPlan,
     KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan,
@@ -2284,16 +2284,17 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                 shown_at_first: true,
                                 width_at_first: 230u32,
                                 icon_size: 48u32,
-                                several_selected: PlanLabel {
+                                several_selected: Some(PlanLabel {
                                     text: PlanLabelText::Platform {
                                         text: Cow::Borrowed("{count} items selected"),
                                     },
                                     ellipsis: false,
                                     access_key: None,
-                                },
+                                }),
                                 icon_of_several: KdeIconName(
                                     Cow::Borrowed("dialog-information"),
                                 ),
+                                values: KdeFactValueLines::OneLineCutInItsMiddle,
                                 facts: Cow::Borrowed(
                                     &[
                                         KdeFactPlan {
@@ -2667,6 +2668,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                         KdePartPlan {
                             part: PartId("properties-facts"),
                             realised_as: KdePartRealisation::FormRows {
+                                values: KdeFactValueLines::AsManyAsItTakes,
                                 facts: Cow::Borrowed(
                                     &[
                                         KdeFactPlan {

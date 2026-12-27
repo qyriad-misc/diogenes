@@ -1516,16 +1516,17 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                 shown_at_first: true,
                                 width_at_first: 230u32,
                                 icon_size: 48u32,
-                                several_selected: diogenes_plan::PlanLabel {
+                                several_selected: Some(diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
                                         text: alloc::borrow::Cow::Borrowed("{count} items selected"),
                                     },
                                     ellipsis: false,
                                     access_key: None,
-                                },
+                                }),
                                 icon_of_several: diogenes_plan::kde::KdeIconName(
                                     alloc::borrow::Cow::Borrowed("dialog-information"),
                                 ),
+                                values: diogenes_plan::kde::KdeFactValueLines::OneLineCutInItsMiddle,
                                 facts: alloc::borrow::Cow::Borrowed(
                                     &[
                                         diogenes_plan::kde::KdeFactPlan {
@@ -1794,6 +1795,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         diogenes_plan::kde::KdePartPlan {
                             part: diogenes_ui_model::PartId("properties-facts"),
                             realised_as: diogenes_plan::kde::KdePartRealisation::FormRows {
+                                values: diogenes_plan::kde::KdeFactValueLines::AsManyAsItTakes,
                                 facts: alloc::borrow::Cow::Borrowed(
                                     &[
                                         diogenes_plan::kde::KdeFactPlan {

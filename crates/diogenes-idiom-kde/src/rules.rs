@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
     KdeMergePoint, KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
 use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
@@ -173,7 +173,7 @@ pub struct KdeIdiomRules {
     /// Facts beside a list.
     pub detail_in_browser: KdePanelRule,
     /// Facts by themselves.
-    pub detail_in_fact_sheet: KdeRule,
+    pub detail_in_fact_sheet: KdeFactFormRule,
     /// What stands in for a list that is not there.
     pub placeholder: KdePlaceholderRule,
     /// A document that could not be read.
@@ -639,6 +639,17 @@ pub struct KdePanelRule {
     pub several_selected: &'static str,
     /// And the icon then.
     pub icon_of_several: &'static str,
+    /// How the value of one stands in it.
+    pub values: KdeFactValueLines,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// Facts by themselves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeFactFormRule {
+    /// How the value of one stands there.
+    pub values: KdeFactValueLines,
     /// Why.
     pub rule: KdeRule,
 }
@@ -1080,7 +1091,7 @@ impl KdeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance,
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *dialog_names_its_document, *empty_start,
             *collection, hierarchy.rule, activation.rule, *column_width, sorting.rule, column_choice.rule, column_memory.rule, elides.rule, scrolls.rule, opens_a_lone_folder.1, empty.rule, row_in_doubt.rule,
-            *location, filter.rule, filter.case, filter.folders, filter.nothing_found.rule, detail_in_browser.rule, detail_in_browser.at_first, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
+            *location, filter.rule, filter.case, filter.folders, filter.nothing_found.rule, detail_in_browser.rule, detail_in_browser.at_first, detail_in_fact_sheet.rule, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
             making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, *log, refusals.rule, refusals.setting_not_written.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];

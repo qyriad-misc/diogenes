@@ -180,10 +180,11 @@ impl<'a> Said<'a> {
             }
             KdePartRealisation::FilterBar { placeholder, close, nothing_found, .. } => self.labels.extend([placeholder, close, &nothing_found.text]),
             KdePartRealisation::InfoPanel { title, several_selected, facts, .. } => {
-                self.labels.extend([title, several_selected]);
+                self.labels.push(title);
+                self.labels.extend(several_selected);
                 self.labels.extend(facts.iter().map(|fact| &fact.label));
             }
-            KdePartRealisation::FormRows { facts } => self.labels.extend(facts.iter().map(|fact| &fact.label)),
+            KdePartRealisation::FormRows { values: _, facts } => self.labels.extend(facts.iter().map(|fact| &fact.label)),
             KdePartRealisation::WelcomePage(page) => {
                 self.labels.push(&page.heading);
                 self.messages.extend(&page.explanation);

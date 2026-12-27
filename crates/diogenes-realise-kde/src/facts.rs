@@ -14,7 +14,7 @@ use diogenes_kde_toolkit::{
     new_widget, qt, when_dialog_closed,
 };
 use diogenes_plan::PlanLabel;
-use diogenes_plan::kde::{KdeFactPlan, KdePartPlan, KdePartRealisation, KdeWindowFrame, KdeWindowPlan};
+use diogenes_plan::kde::{KdeFactPlan, KdeFactValueLines, KdePartPlan, KdePartRealisation, KdeWindowFrame, KdeWindowPlan};
 use diogenes_store::{CellKind, CellValue, DocumentId, DocumentLocation, Intent, StoreView};
 use diogenes_ui_model::{AppDefinition, CollectionId, DetailDescribes, DetailPart, FactId, PartId, SceneDeclaration, SceneId};
 
@@ -44,32 +44,25 @@ struct KdeFactRow {
     says: RefCell<Option<String>>,
 }
 
-/// What a value is read in (`KdeFactPlan`).
+/// What a value is read in: a [`KdeFactValueLines`].
 #[derive(Debug)]
 enum KdeFactValue {
     InOneLine(KdeQtParented<qt::KSqueezedTextLabel>),
     InLines(KdeQtParented<qt::QLabel>),
 }
 
-/// Where rows of facts are.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum KdeFactsPlace {
-    Panel,
-    Window,
-}
-
 impl KdeFactValue {
     /// A row of the form with it, not there yet.
-    fn add(ui: KdeUiThread, form: &KdeQtParented<qt::QFormLayout>, label: &str, place: KdeFactsPlace) -> Result<Self, KdeQtObjectGone> {
+    fn add(ui: KdeUiThread, form: &KdeQtParented<qt::QFormLayout>, label: &str, lines: KdeFactValueLines) -> Result<Self, KdeQtObjectGone> {
         let label = Some(new_label(ui, label));
-        Ok(match place {
-            KdeFactsPlace::Panel => {
+        Ok(match lines {
+            KdeFactValueLines::OneLineCutInItsMiddle => {
                 let (_, value) = form.add_field(ui, label, new_squeezed_label(ui))?;
                 value.upcast::<qt::QLabel>().let_it_be_copied(ui)?;
                 form.set_row_visible(ui, &value, false)?;
                 Self::InOneLine(value)
             }
-            KdeFactsPlace::Window => {
+            KdeFactValueLines::AsManyAsItTakes => {
                 let (_, value) = form.add_field(ui, label, new_label(ui, ""))?;
                 value.break_lines(ui)?;
                 value.let_it_be_copied(ui)?;
@@ -96,10 +89,10 @@ impl KdeFactValue {
 
 impl KdeFactRows {
     /// All of them absent, laid out in `area`.
-    fn new(ui: KdeUiThread, wording: KdeWording, part: PartId, facts: &[KdeFactPlan], place: KdeFactsPlace, area: &KdeQtParented<qt::QWidget>) -> Result<Self, KdeQtObjectGone> {
+    fn new(ui: KdeUiThread, wording: KdeWording, part: PartId, facts: &[KdeFactPlan], values: KdeFactValueLines, area: &KdeQtParented<qt::QWidget>) -> Result<Self, KdeQtObjectGone> {
         let form = lay_out_as_form(ui, area)?;
         let row = |KdeFactPlan { fact, label }: &KdeFactPlan| {
-            let value = KdeFactValue::add(ui, &form, &format!("{}:", wording.plain(label)), place)?;
+            let value = KdeFactValue::add(ui, &form, &format!("{}:", wording.plain(label)), values)?;
             Ok(KdeFactRow { fact: *fact, value, says: RefCell::default() })
         };
         let rows = facts.iter().map(row).collect::<Result<_, _>>()?;
@@ -154,7 +147,7 @@ const IS_AWAY: &str = "false";
 #[derive(Debug, Clone, Copy)]
 struct KdeInfoPanelPlan {
     icon_size: i32,
-    several_selected: &'static PlanLabel,
+    several_selected: Option<&'static PlanLabel>,
     icon_of_several: &'static str,
 }
 
@@ -163,13 +156,13 @@ impl KdeInfoPanel {
     /// in `setupGUI`; whether it is there, [`show`](Self::show) knows.
     pub(crate) fn new(ui: KdeUiThread, shell: &KdeShell, plan: &'static KdeWindowPlan, widget: &KdeQtParented<qt::KXmlGuiWindow>, number: KdeWindowNumber) -> Result<Option<Self>, KdeQtObjectGone> {
         let planned = plan.parts.iter().find_map(|KdePartPlan { part, realised_as, .. }| match realised_as {
-            KdePartRealisation::InfoPanel { host: _, title, shown_at_first, width_at_first, icon_size, several_selected, icon_of_several, facts } => {
-                let planned = KdeInfoPanelPlan { icon_size: i32::try_from(*icon_size).unwrap_or(i32::MAX), several_selected, icon_of_several: &icon_of_several.0 };
-                Some((*part, title, (*shown_at_first, i32::try_from(*width_at_first).unwrap_or(i32::MAX)), planned, facts))
+            KdePartRealisation::InfoPanel { host: _, title, shown_at_first, width_at_first, icon_size, several_selected, icon_of_several, values, facts } => {
+                let planned = KdeInfoPanelPlan { icon_size: i32::try_from(*icon_size).unwrap_or(i32::MAX), several_selected: several_selected.as_ref(), icon_of_several: &icon_of_several.0 };
+                Some((*part, title, (*shown_at_first, i32::try_from(*width_at_first).unwrap_or(i32::MAX)), planned, (*values, facts)))
             }
             _ => None,
         });
-        let Some((part, title, (shown_at_first, width_at_first), planned, facts)) = planned else { return Ok(None) };
+        let Some((part, title, (shown_at_first, width_at_first), planned, (values, facts))) = planned else { return Ok(None) };
         let Some((declared, collection)) = declared_part(shell.definition, part) else { return Ok(None) };
 
         let (area, content) = new_scrolled(ui, new_widget(ui));
@@ -178,7 +171,7 @@ impl KdeInfoPanel {
         let several = column.add_row(ui, new_centred_label(ui, ""), 0, KdeRowFill::FullWidth)?;
         let rows = column.add_row(ui, new_widget(ui), 0, KdeRowFill::FullWidth)?;
         column.add_empty(ui, 1)?;
-        let rows = KdeFactRows::new(ui, shell.wording, part, facts, KdeFactsPlace::Panel, &rows)?;
+        let rows = KdeFactRows::new(ui, shell.wording, part, facts, values, &rows)?;
 
         let panel = new_side_panel(ui, widget, part.0, &shell.wording.plain(title), width_at_first, area)?;
         let weak = shell.weak();
@@ -230,15 +223,15 @@ impl KdeInfoPanel {
         }
         self.rows.show(ui, view, document)?;
         let selected = document.map_or(0, |document| view.selection_summary(document, self.collection).rows);
-        let several = selected > 1 && self.declared.describes_now(true) == DetailDescribes::TheSelection;
-        self.several.set_visible(ui, several)?;
-        if several {
+        let several = self.plan.several_selected.filter(|_| selected > 1);
+        self.several.set_visible(ui, several.is_some())?;
+        if let Some(several) = several {
             let count = |name: &str| (name == "count").then(|| self.locale.count(selected));
-            self.several.set_label_text(ui, &fill(&self.wording.plain(self.plan.several_selected), count))?;
+            self.several.set_label_text(ui, &fill(&self.wording.plain(several), count))?;
         }
         let pictured = match document {
             None => None,
-            Some(_) if several => Some((self.plan.icon_of_several.to_owned(), String::new())),
+            Some(_) if several.is_some() => Some((self.plan.icon_of_several.to_owned(), String::new())),
             Some(document) => self.picture_of_one(view, document, selected == 1),
         };
         if let Some(pictured) = pictured
@@ -288,8 +281,8 @@ pub(crate) struct KdeFactsDialog {
 impl KdeFactsDialog {
     fn new(ui: KdeUiThread, shell: &KdeShell, scene: SceneId, document: DocumentId, over: &KdeSceneWindow, view: StoreView<'_>) -> Result<Option<Self>, KdeQtObjectGone> {
         let Some(plan) = shell.planned_window(scene) else { return Ok(None) };
-        let rows = plan.parts.iter().find_map(|part| if let KdePartRealisation::FormRows { facts } = &part.realised_as { Some((part.part, facts)) } else { None });
-        let (KdeWindowFrame::Dialog { title }, Some((part, facts))) = (&plan.frame, rows) else {
+        let rows = plan.parts.iter().find_map(|part| if let KdePartRealisation::FormRows { values, facts } = &part.realised_as { Some((part.part, *values, facts)) } else { None });
+        let (KdeWindowFrame::Dialog { title }, Some((part, values, facts))) = (&plan.frame, rows) else {
             report(format_args!("the scene `{}` is planned as no dialog with rows of facts, which is all that the KDE realiser can open over a window", scene.0));
             return Ok(None);
         };
@@ -301,7 +294,7 @@ impl KdeFactsDialog {
         // A name can be longer than the screen is wide, and what is told of an odd archive long.
         let (area, content) = new_scrolled(ui, new_widget(ui));
         column.add_row(ui, area, 1, KdeRowFill::FullWidth)?;
-        let rows = KdeFactRows::new(ui, shell.wording, part, facts, KdeFactsPlace::Window, &content)?;
+        let rows = KdeFactRows::new(ui, shell.wording, part, facts, values, &content)?;
         let size = |pixels: u32| i32::try_from(pixels).unwrap_or(i32::MAX);
         dialog.resize(ui, size(plan.default_width), size(plan.default_height))?;
         column.add_row(ui, new_close_button(ui), 0, KdeRowFill::FullWidth)?;

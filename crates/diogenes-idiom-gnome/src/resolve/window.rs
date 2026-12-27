@@ -11,7 +11,7 @@ use diogenes_plan::gnome::{
 use diogenes_plan::{Because, PlanLabel};
 use diogenes_ui_hints::{ActionGroupAbout, CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef,
+    ActionDeclaration, ActionEffect, ActionId, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef, DetailDescribes,
     FactSheetId, FactSheetSceneDeclaration, Presentable, SceneDeclaration,
 };
 
@@ -314,7 +314,7 @@ impl<'a> GnomeResolver<'a> {
                 rows: self.fact_rows(detail.facts),
                 shown_at_first: rule.shown_at_first,
                 remembered_as: Cow::Borrowed(rule.remembered_as),
-                several_selected: wording::words(rule.several_selected),
+                several_selected: (detail.describes_now(true) == DetailDescribes::TheSelection).then(|| wording::words(rule.several_selected)),
                 beside_content_when: rule.beside_content_when,
             };
             parts.push(self.part(detail.id, pane, rule.rule));

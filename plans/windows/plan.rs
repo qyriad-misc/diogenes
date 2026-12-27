@@ -1742,13 +1742,13 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                             part: PartId("details"),
                             realised_as: WindowsPartRealisation::DetailsPane {
                                 shown_at_first: false,
-                                several_selected: PlanLabel {
+                                several_selected: Some(PlanLabel {
                                     text: PlanLabelText::Platform {
                                         text: Cow::Borrowed("{count} items selected"),
                                     },
                                     ellipsis: false,
                                     access_key: None,
-                                },
+                                }),
                                 shown_when: WindowsPlanCondition::FrameAtLeast {
                                     epx: 800u32,
                                 },

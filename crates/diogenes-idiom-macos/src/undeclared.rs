@@ -56,7 +56,7 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                     labels.push(&nothing_found.heading);
                     messages.push(&nothing_found.explanation);
                 }
-                MacosPartRealisation::Inspector { shown_at_first: _, several_selected } => labels.push(several_selected),
+                MacosPartRealisation::Inspector { shown_at_first: _, several_selected } => labels.extend(several_selected),
                 MacosPartRealisation::PathBar
                 | MacosPartRealisation::FactGrid
                 | MacosPartRealisation::HandWritten

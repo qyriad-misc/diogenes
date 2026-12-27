@@ -847,15 +847,20 @@ pub enum KdePartRealisation {
         /// How large the icon is, in logical pixels.
         icon_size: u32,
         /// What heads the rows while several things are selected: "{count}" of them.
-        several_selected: PlanLabel,
+        /// `None`: the rows are never about what is selected, and nothing heads them (0054 section 8).
+        several_selected: Option<PlanLabel>,
         /// The icon then.
         icon_of_several: KdeIconName,
+        /// How a value stands in them.
+        values: KdeFactValueLines,
         /// The rows.
         facts: Cow<'static, [KdeFactPlan]>,
     },
     /// Rows of facts in a `QFormLayout`, filling the window, as Ark's
     /// Properties.
     FormRows {
+        /// How a value stands in them.
+        values: KdeFactValueLines,
         /// The rows.
         facts: Cow<'static, [KdeFactPlan]>,
     },
@@ -875,10 +880,19 @@ pub enum KdePartRealisation {
     NotRealisedHere,
 }
 
+/// How many lines the value of a fact has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeFactValueLines {
+    /// One, which is cut in its middle if it is too long, with all of it in its tool tip: a `KSqueezedTextLabel`. For a place that is
+    /// narrow: many names of files have no place where a line could end.
+    OneLineCutInItsMiddle,
+    /// Its lines break: a `QLabel` with `wordWrap`.
+    AsManyAsItTakes,
+}
+
 /// A row of facts: what it is, and beside that the value, which people can select and copy. It is there while the fact has a value.
-///
-/// A value stands in one line in a panel, which is narrow, and is cut in its middle there if it is too long, with all of it in its tool
-/// tip: a `KSqueezedTextLabel`, as in Ark's. Many names of files have no place where a line could end. In a window its lines break.
+/// In how many lines the value stands is the part's to say: [`KdeFactValueLines`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeFactPlan {

@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
     KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -418,17 +418,22 @@ impl KdeIdiomRules {
             // Dolphin's words and icon (`InformationPanelContent::showItems`). Ark's are "%1 files selected", and folders may be among them.
             several_selected: "{count} items selected",
             icon_of_several: "dialog-information",
+            // Ark's.
+            values: KdeFactValueLines::OneLineCutInItsMiddle,
             rule: KdeRule::new(
                 "kde.part.detail-in-browser",
                 "Facts about the selection are in a panel at the side, called \"Information\".",
                 DOLPHIN_WINDOW,
             ),
         },
-        detail_in_fact_sheet: KdeRule::new(
-            "kde.part.detail-in-fact-sheet",
-            "Facts in a dialog of their own are rows of a name and a value.",
-            "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/propertiesdialog.ui",
-        ),
+        detail_in_fact_sheet: KdeFactFormRule {
+            values: KdeFactValueLines::AsManyAsItTakes,
+            rule: KdeRule::new(
+                "kde.part.detail-in-fact-sheet",
+                "Facts in a dialog of their own are rows of a name and a value.",
+                "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/propertiesdialog.ui",
+            ),
+        },
         placeholder: KdePlaceholderRule {
             page: KdeRule::new(
                 "kde.part.placeholder",

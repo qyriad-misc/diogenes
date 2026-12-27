@@ -1639,13 +1639,13 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             part: diogenes_ui_model::PartId("details"),
                             realised_as: diogenes_plan::macos::MacosPartRealisation::Inspector {
                                 shown_at_first: false,
-                                several_selected: diogenes_plan::PlanLabel {
+                                several_selected: Some(diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
                                         text: alloc::borrow::Cow::Borrowed("{count} Items"),
                                     },
                                     ellipsis: false,
                                     access_key: None,
-                                },
+                                }),
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId(

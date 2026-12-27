@@ -60,7 +60,7 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
                     labels.push(placeholder);
                     messages.push(&nothing_found.text);
                 }
-                WindowsPartRealisation::DetailsPane { several_selected, .. } => labels.push(several_selected),
+                WindowsPartRealisation::DetailsPane { several_selected, .. } => labels.extend(several_selected),
                 WindowsPartRealisation::Unreadable(bar) => labels.extend([&bar.heading, &bar.incomplete]),
                 WindowsPartRealisation::InDoubt(bar) => messages.extend([&bar.described_in_more_than_one_way, &bar.opened_though_damaged]),
                 WindowsPartRealisation::Placeholder(page) => {

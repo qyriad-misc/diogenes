@@ -14,6 +14,7 @@ use diogenes_idiom_macos::{
 };
 use diogenes_plan::macos::*;
 use diogenes_plan::{Because, IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel, render_label};
+use diogenes_ui_hints::DetailSubject;
 use diogenes_ui_model::*;
 use platform_words::{platform_words, said_only_of_archives};
 use toy::HERBARIUM_APP;
@@ -964,7 +965,7 @@ fn a_filter_ignores_case_and_says_so_if_it_finds_nothing() {
 #[test]
 fn an_inspector_can_be_shown_and_hidden() {
     let plan = plan();
-    assert!(matches!(&part(&plan, PART_DETAILS).realised_as, MacosPartRealisation::Inspector { shown_at_first: false, several_selected } if said(several_selected) == "{count} Items"));
+    assert!(matches!(&part(&plan, PART_DETAILS).realised_as, MacosPartRealisation::Inspector { shown_at_first: false, several_selected: Some(several_selected) } if said(several_selected) == "{count} Items"));
     assert!(menu(&plan, "View").contains("Show Inspector"), "{}", menu(&plan, "View"));
     assert_eq!(toolbar(&plan).default_items.last(), Some(&MacosToolbarItemIdentifier::ToggleInspector));
 
@@ -1131,4 +1132,20 @@ fn columns_that_are_kept_as_nothing_are_noticed() {
     }
     let failed: Vec<_> = macos_conformance(&plan, &HERBARIUM_APP).into_iter().map(|failure| failure.property).collect();
     assert_eq!(failed, ["MACOS"]);
+}
+
+/// 0054 section 8: whether the part is about the selection is the definition's to say and the resolver's to read. No realiser asks.
+#[test]
+fn a_part_that_is_only_about_the_document_has_no_heading_for_several_things() {
+    let headed = |describes| {
+        let scenes = HERBARIUM_APP.scenes.iter().map(|scene| match *scene {
+            SceneDeclaration::Browser(browser) => SceneDeclaration::Browser(BrowserSceneDeclaration { detail: browser.detail.map(|detail| DetailPart { describes, ..detail }), ..browser }),
+            sheet => sheet,
+        });
+        let definition = AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..HERBARIUM_APP };
+        let resolved = resolve_macos(&definition, &MacosIdiomRules::STANDARD, &[]).plan;
+        let MacosPartRealisation::Inspector { several_selected, .. } = &resolved.windows.iter().flat_map(|window| window.parts.iter()).find(|part| part.part == PART_DETAILS).unwrap().realised_as else { panic!("no part with facts") };
+        several_selected.is_some()
+    };
+    assert_eq!([DetailSubject::Document, DetailSubject::Selection, DetailSubject::SelectionElseDocument].map(headed), [false, true, true]);
 }

@@ -428,7 +428,7 @@
                     },
                     MacosPartPlan {
                         part: PART_DETAILS,
-                        realised_as: MacosPartRealisation::Inspector { shown_at_first: false, several_selected: words("{count} Items") },
+                        realised_as: MacosPartRealisation::Inspector { shown_at_first: false, several_selected: Some(words("{count} Items")) },
                         because: rule("macos.part.detail-in-browser", CHECKLIST),
                     },
                     MacosPartPlan {

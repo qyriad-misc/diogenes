@@ -646,7 +646,8 @@ pub enum GnomePartRealisation {
         /// The key of the settings schema, a yes or no, in which that is remembered. It is no setting: no page shows it, and no script sees it.
         remembered_as: Cow<'static, str>,
         /// What heads the rows while several things are selected: "{count}" of them.
-        several_selected: PlanLabel,
+        /// `None`: the rows are never about what is selected, and nothing heads them (0054 section 8).
+        several_selected: Option<PlanLabel>,
         /// When it stands beside the content. Otherwise the split view is
         /// collapsed and the pane slides over the content when asked for.
         beside_content_when: GnomePlanCondition,

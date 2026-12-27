@@ -15,7 +15,7 @@ use diogenes_idiom_kde::{
 use diogenes_idiom_kde::rules::{KdeCatalogOccasion, KdeQuitWithJobsRule};
 use diogenes_plan::kde::*;
 use diogenes_plan::{Because, DocumentPlacement, DocumentPlacementPlan, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessageText, render_label};
-use diogenes_ui_hints::{ActionProminence, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
+use diogenes_ui_hints::{DetailSubject, ActionProminence, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::*;
 use platform_words::{platform_words, said_only_of_archives};
 use toy::HERBARIUM_APP;
@@ -1547,4 +1547,20 @@ fn columns_that_are_kept_as_nothing_are_noticed() {
         }
     }
     assert_eq!(failed_properties(&plan), ["KDE"]);
+}
+
+/// 0054 section 8: whether the part is about the selection is the definition's to say and the resolver's to read. No realiser asks.
+#[test]
+fn a_part_that_is_only_about_the_document_has_no_heading_for_several_things() {
+    let headed = |describes| {
+        let scenes = HERBARIUM_APP.scenes.iter().map(|scene| match *scene {
+            SceneDeclaration::Browser(browser) => SceneDeclaration::Browser(BrowserSceneDeclaration { detail: browser.detail.map(|detail| DetailPart { describes, ..detail }), ..browser }),
+            sheet => sheet,
+        });
+        let definition = AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..HERBARIUM_APP };
+        let resolved = resolve_kde(&definition, &KdeIdiomRules::STANDARD, &[]).plan;
+        let KdePartRealisation::InfoPanel { several_selected, .. } = &resolved.windows.iter().flat_map(|window| window.parts.iter()).find(|part| part.part == PART_DETAILS).unwrap().realised_as else { panic!("no part with facts") };
+        several_selected.is_some()
+    };
+    assert_eq!([DetailSubject::Document, DetailSubject::Selection, DetailSubject::SelectionElseDocument].map(headed), [false, true, true]);
 }

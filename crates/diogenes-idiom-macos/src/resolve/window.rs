@@ -10,7 +10,7 @@ use diogenes_plan::macos::{
 };
 use diogenes_ui_hints::{CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionGroupId, ActionId, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef,
+    ActionDeclaration, ActionEffect, ActionGroupId, ActionId, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef, DetailDescribes,
     FactSheetSceneDeclaration, OperationDeclaration, PartId, PlaceholderCondition, PlaceholderPart, Presentable, SceneDeclaration,
 };
 
@@ -185,7 +185,8 @@ impl<'a> MacosResolver<'a> {
         }
         if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.detail_in_browser;
-            let inspector = MacosPartRealisation::Inspector { shown_at_first: rule.shown_at_first, several_selected: wording::words(rule.several_selected) };
+            let several_selected = (detail.describes_now(true) == DetailDescribes::TheSelection).then(|| wording::words(rule.several_selected));
+            let inspector = MacosPartRealisation::Inspector { shown_at_first: rule.shown_at_first, several_selected };
             parts.push(self.part(detail.id, inspector, rule.rule));
         }
         for placeholder in scene.placeholders.iter().filter(|part| is_offered(part.offered_on)) {

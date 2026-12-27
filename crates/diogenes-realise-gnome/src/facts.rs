@@ -72,7 +72,7 @@ fn watch(store: &StoreHandle, document: DocumentId, part: PartId, watched: bool)
 pub(crate) struct GnomeFactsPane {
     pub(crate) split: adw::OverlaySplitView,
     rows: GnomeFactRows,
-    several_selected: String,
+    several_selected: Option<String>,
     /// Whose selection it tells of.
     collection: Option<CollectionId>,
     /// How many are selected, as the heading says it.
@@ -136,7 +136,7 @@ impl GnomeFactsPane {
                 arranged.arrange(&split, Some(!width.holds(beside)));
             }
         });
-        Some(Self { split, rows, several_selected: wording.plain(several_selected), collection, headed: Cell::new(None), state })
+        Some(Self { split, rows, several_selected: several_selected.as_ref().map(|heading| wording.plain(heading)), collection, headed: Cell::new(None), state })
     }
 
     /// `GnomeCatalogAction::ToggleUtilityPane`.
@@ -165,8 +165,8 @@ impl GnomeFactsPane {
         }
         let selected = self.collection.map_or(0, |collection| view.selection_summary(document, collection).rows);
         if self.headed.replace(Some(selected)) != Some(selected) {
-            let heading = if selected > 1 { fill(&self.several_selected, &[("count", &count(selected))]) } else { String::new() };
-            self.rows.is_headed(&heading);
+            let heading = self.several_selected.as_ref().filter(|_| selected > 1).map(|heading| fill(heading, &[("count", &count(selected))]));
+            self.rows.is_headed(&heading.unwrap_or_default());
         }
     }
 }

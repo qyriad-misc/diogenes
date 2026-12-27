@@ -402,7 +402,7 @@
                     },
                     WindowsPartPlan {
                         part: PART_DETAILS,
-                        realised_as: WindowsPartRealisation::DetailsPane { shown_at_first: false, several_selected: words("{count} items selected"), shown_when: WindowsPlanCondition::FrameAtLeast { epx: 800 } },
+                        realised_as: WindowsPartRealisation::DetailsPane { shown_at_first: false, several_selected: Some(words("{count} items selected")), shown_when: WindowsPlanCondition::FrameAtLeast { epx: 800 } },
                         because: rule("windows.part.detail-in-browser", IDIOMS),
                     },
                     WindowsPartPlan {

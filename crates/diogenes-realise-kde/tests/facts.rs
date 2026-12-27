@@ -27,7 +27,7 @@ mod linux {
 
     use diogenes_kde_toolkit::{KdeActionMethods, KdeQtClass, KdeQtParented, KdeSeen, KdeUpcastsTo, qt, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, what_is_seen_in};
     use diogenes_plan::kde::{
-        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCollectionExtent, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCustomAction, KdeFactPlan, KdeHousing,
+        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCollectionExtent, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCustomAction, KdeFactPlan, KdeFactValueLines, KdeHousing,
         KdeIconName, KdePanelHost, KdePartPlan, KdePartRealisation, KdePlan, KdeTabsPlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     };
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel};
@@ -536,7 +536,8 @@ mod linux {
                 shown_at_first: true,
                 width_at_first: 200,
                 icon_size: 48,
-                several_selected: PlanLabel::platform("{count} of them"),
+                several_selected: Some(PlanLabel::platform("{count} of them")),
+                values: KdeFactValueLines::OneLineCutInItsMiddle,
                 icon_of_several: KdeIconName("dialog-information".into()),
                 facts: facts(),
             },
@@ -547,7 +548,7 @@ mod linux {
             frame: KdeWindowFrame::Dialog { title: PlanLabel::platform("About {document}") },
             default_width: 300,
             default_height: 300,
-            parts: vec![part(TO_READ, KdePartRealisation::FormRows { facts: facts() })].into(),
+            parts: vec![part(TO_READ, KdePartRealisation::FormRows { values: KdeFactValueLines::AsManyAsItTakes, facts: facts() })].into(),
             housing: None,
             because: BECAUSE,
         });

@@ -12,6 +12,7 @@ use std::borrow::Cow;
 use diogenes_idiom_windows::{WindowsAuthoredFragment, WindowsIdiomRules, WindowsOverride, WindowsOverrideChange, resolve_windows, windows_conformance};
 use diogenes_plan::windows::*;
 use diogenes_plan::{Because, IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel, PlanMnemonicMarker, render_label, render_label_with_mnemonic};
+use diogenes_ui_hints::DetailSubject;
 use diogenes_ui_model::*;
 use platform_words::{platform_words, said_only_of_archives};
 use toy::HERBARIUM_APP;
@@ -958,7 +959,7 @@ fn a_filter_ignores_case_and_the_list_says_why_it_is_empty() {
 fn a_details_pane_can_be_shown_and_hidden() {
     const TOGGLE: WindowsCommandBarItem = WindowsCommandBarItem::Catalog(WindowsCatalogCommand::ToggleDetailsPane);
     let plan = plan();
-    assert!(matches!(&part(&plan, PART_DETAILS).realised_as, WindowsPartRealisation::DetailsPane { shown_at_first: false, several_selected, .. } if said(several_selected) == "{count} items selected"));
+    assert!(matches!(&part(&plan, PART_DETAILS).realised_as, WindowsPartRealisation::DetailsPane { shown_at_first: false, several_selected: Some(several_selected), .. } if said(several_selected) == "{count} items selected"));
     let toggle = supplied(&plan, WindowsCatalogCommand::ToggleDetailsPane);
     assert_eq!(command_band(&plan).primary.last(), Some(&TOGGLE));
     assert_eq!(toggle.placements[..], [WindowsPlacement::CommandBarPrimary { label: WindowsLabelPosition::Default, dynamic_overflow_order: Some(1) }]);
@@ -1176,4 +1177,20 @@ fn columns_that_are_kept_as_nothing_are_noticed() {
         }
     }
     assert_eq!(failed_properties(&plan), ["WINDOWS"]);
+}
+
+/// 0054 section 8: whether the part is about the selection is the definition's to say and the resolver's to read. No realiser asks.
+#[test]
+fn a_part_that_is_only_about_the_document_has_no_heading_for_several_things() {
+    let headed = |describes| {
+        let scenes = HERBARIUM_APP.scenes.iter().map(|scene| match *scene {
+            SceneDeclaration::Browser(browser) => SceneDeclaration::Browser(BrowserSceneDeclaration { detail: browser.detail.map(|detail| DetailPart { describes, ..detail }), ..browser }),
+            sheet => sheet,
+        });
+        let definition = AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..HERBARIUM_APP };
+        let resolved = resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]).plan;
+        let WindowsPartRealisation::DetailsPane { several_selected, .. } = &resolved.scenes.iter().flat_map(|window| window.parts.iter()).find(|part| part.part == PART_DETAILS).unwrap().realised_as else { panic!("no part with facts") };
+        several_selected.is_some()
+    };
+    assert_eq!([DetailSubject::Document, DetailSubject::Selection, DetailSubject::SelectionElseDocument].map(headed), [false, true, true]);
 }

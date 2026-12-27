@@ -2068,13 +2068,13 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                             part: PartId("details"),
                             realised_as: MacosPartRealisation::Inspector {
                                 shown_at_first: false,
-                                several_selected: PlanLabel {
+                                several_selected: Some(PlanLabel {
                                     text: PlanLabelText::Platform {
                                         text: Cow::Borrowed("{count} Items"),
                                     },
                                     ellipsis: false,
                                     access_key: None,
-                                },
+                                }),
                             },
                             because: Because::Rule {
                                 rule: IdiomRuleId("macos.part.detail-in-an-inspector"),

@@ -478,7 +478,7 @@
                             ],
                             shown_at_first: false,
                             remembered_as: text!("side-pane-shown"),
-                            several_selected: words("{count} Items Selected"),
+                            several_selected: Some(words("{count} Items Selected")),
                             beside_content_when: GnomePlanCondition::WindowAtLeast { sp: 700 },
                         },
                         because: rule("gnome.part.detail-in-browser", "https://developer.gnome.org/hig/patterns/containers/utility-panes.html"),

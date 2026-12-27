@@ -216,7 +216,7 @@ impl Shown<'_> {
 
         self.session.press_keys(&["Ctrl+a", "wait:400"])?;
         let parts = self.checks.window().parts.iter();
-        let several = parts.filter_map(|part| if let GnomePartRealisation::UtilityPane { several_selected, .. } = &part.realised_as { Some(words(several_selected)) } else { None }).next().unwrap_or_default();
+        let several = parts.filter_map(|part| if let GnomePartRealisation::UtilityPane { several_selected: Some(several_selected), .. } = &part.realised_as { Some(words(several_selected)) } else { None }).next().unwrap_or_default();
         let heading = several.replace("{count}", "3");
         differences.extend(self.expect("pane-of-all", true, OF_ALL, Some(&heading))?);
 

@@ -590,7 +590,8 @@ pub enum MacosPartRealisation {
         /// (0025 item 4.4).
         shown_at_first: bool,
         /// What heads the rows while several things are selected: "{count}" of them.
-        several_selected: PlanLabel,
+        /// `None`: the rows are never about what is selected, and nothing heads them (0054 section 8).
+        several_selected: Option<PlanLabel>,
     },
     /// Rows of facts in an `NSGridView`, filling the window.
     FactGrid,

@@ -53,7 +53,7 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                     messages.push(&nothing_found.description);
                 }
                 GnomePartRealisation::UtilityPane { several_selected, rows, .. } => {
-                    labels.push(several_selected);
+                    labels.extend(several_selected);
                     labels.extend(rows.iter().map(|row| &row.title));
                 }
                 GnomePartRealisation::StatusPage(page) => {

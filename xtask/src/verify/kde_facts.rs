@@ -61,7 +61,7 @@ fn planned_panel(checks: &KdeChecks) -> Result<(String, &[KdeFactPlan], String),
     let mut parts = checks.plan().windows.iter().flat_map(|window| window.parts.iter());
     parts
         .find_map(|part| match &part.realised_as {
-            KdePartRealisation::InfoPanel { title, facts, several_selected, .. } => Some((label(title), &**facts, label(several_selected))),
+            KdePartRealisation::InfoPanel { title, facts, several_selected: Some(several_selected), .. } => Some((label(title), &**facts, label(several_selected))),
             _ => None,
         })
         .ok_or_else(|| "the plan has no panel with facts".to_owned())
@@ -151,7 +151,7 @@ fn properties(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutc
     let plan = checks.plan();
     let action = plan.actions.iter().find(|action| action.effect == KdeActionEffect::ShowWindow(SCENE_PROPERTIES)).ok_or("the plan has no action that opens Properties")?;
     let mut parts = plan.windows.iter().filter(|window| window.scene == SCENE_PROPERTIES).flat_map(|window| window.parts.iter());
-    let facts = parts.find_map(|part| if let KdePartRealisation::FormRows { facts } = &part.realised_as { Some(&**facts) } else { None }).ok_or("the plan's Properties have no rows")?;
+    let facts = parts.find_map(|part| if let KdePartRealisation::FormRows { facts, .. } = &part.realised_as { Some(&**facts) } else { None }).ok_or("the plan's Properties have no rows")?;
     let mut differences = Vec::new();
     // Twice, and it is one window all the same.
     checks.activate(session, &action.name)?;

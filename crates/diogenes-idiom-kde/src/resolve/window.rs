@@ -13,11 +13,11 @@ use diogenes_ui_hints::{CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
     FactSheetId,
     ActionEffect, ActionGroupDeclaration, ActionId, ActionRelevance, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration,
-    DeclaredRef, FactSheetSceneDeclaration, PartId, Presentable, SceneDeclaration,
+    DeclaredRef, DetailDescribes, FactSheetSceneDeclaration, PartId, Presentable, SceneDeclaration,
 };
 
 use super::{KdeResolver, collection_of, is_offered, role_of};
-use crate::rules::{KdeClosingSeveralRule, KdeHousingRule, KdeRule};
+use crate::rules::{KdeClosingSeveralRule, KdeFactFormRule, KdeHousingRule, KdeRule};
 use crate::standards::{KdeRowEntry, merge, tidy};
 use crate::wording;
 
@@ -443,8 +443,9 @@ impl<'a> KdeResolver<'a> {
                 shown_at_first: rule.shown_at_first,
                 width_at_first: rule.width_at_first,
                 icon_size: rule.icon_size,
-                several_selected: wording::words(rule.several_selected),
+                several_selected: (detail.describes_now(true) == DetailDescribes::TheSelection).then(|| wording::words(rule.several_selected)),
                 icon_of_several: KdeIconName(rule.icon_of_several.into()),
+                values: rule.values,
                 facts: self.facts(detail.facts),
             };
             self.record(DeclaredRef::Part(detail.id), &rule.at_first);
@@ -648,7 +649,8 @@ impl<'a> KdeResolver<'a> {
         }
         let mut parts = Vec::new();
         if is_offered(scene.detail.offered_on) {
-            parts.push(self.part(scene.detail.id, KdePartRealisation::FormRows { facts: self.facts(scene.detail.facts) }, self.rules.detail_in_fact_sheet));
+            let KdeFactFormRule { values, rule } = self.rules.detail_in_fact_sheet;
+            parts.push(self.part(scene.detail.id, KdePartRealisation::FormRows { values, facts: self.facts(scene.detail.facts) }, rule));
         }
         KdeWindowPlan {
             scene: scene.id,

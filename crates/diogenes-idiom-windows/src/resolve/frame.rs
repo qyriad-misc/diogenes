@@ -8,7 +8,7 @@ use diogenes_plan::windows::{
 use diogenes_plan::{Because, PlanLabel};
 use diogenes_ui_hints::{CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
-    ActionEffect, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef, FactSheetSceneDeclaration, PartId,
+    ActionEffect, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef, DetailDescribes, FactSheetSceneDeclaration, PartId,
     PlaceholderPart, Presentable, SceneDeclaration,
 };
 
@@ -171,7 +171,7 @@ impl<'a> WindowsResolver<'a> {
             let rule = self.rules.detail_in_browser;
             let pane = WindowsPartRealisation::DetailsPane {
                 shown_at_first: rule.shown_at_first,
-                several_selected: wording::words(rule.several_selected),
+                several_selected: (detail.describes_now(true) == DetailDescribes::TheSelection).then(|| wording::words(rule.several_selected)),
                 shown_when: rule.shown_when,
             };
             parts.push(self.part(detail.id, pane, rule.rule));

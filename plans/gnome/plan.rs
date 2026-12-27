@@ -1625,13 +1625,13 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 ),
                                 shown_at_first: false,
                                 remembered_as: Cow::Borrowed("side-pane-shown"),
-                                several_selected: PlanLabel {
+                                several_selected: Some(PlanLabel {
                                     text: PlanLabelText::Platform {
                                         text: Cow::Borrowed("{count} Items Selected"),
                                     },
                                     ellipsis: false,
                                     access_key: None,
-                                },
+                                }),
                                 beside_content_when: GnomePlanCondition::WindowAtLeast {
                                     sp: 682u32,
                                 },

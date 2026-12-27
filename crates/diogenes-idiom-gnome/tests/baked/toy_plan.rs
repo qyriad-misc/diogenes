@@ -1361,13 +1361,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 remembered_as: alloc::borrow::Cow::Borrowed(
                                     "side-pane-shown",
                                 ),
-                                several_selected: diogenes_plan::PlanLabel {
+                                several_selected: Some(diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
                                         text: alloc::borrow::Cow::Borrowed("{count} Items Selected"),
                                     },
                                     ellipsis: false,
                                     access_key: None,
-                                },
+                                }),
                                 beside_content_when: diogenes_plan::gnome::GnomePlanCondition::WindowAtLeast {
                                     sp: 700u32,
                                 },

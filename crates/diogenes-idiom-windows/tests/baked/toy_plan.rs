@@ -1198,13 +1198,13 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                             part: diogenes_ui_model::PartId("details"),
                             realised_as: diogenes_plan::windows::WindowsPartRealisation::DetailsPane {
                                 shown_at_first: false,
-                                several_selected: diogenes_plan::PlanLabel {
+                                several_selected: Some(diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
                                         text: alloc::borrow::Cow::Borrowed("{count} items selected"),
                                     },
                                     ellipsis: false,
                                     access_key: None,
-                                },
+                                }),
                                 shown_when: diogenes_plan::windows::WindowsPlanCondition::FrameAtLeast {
                                     epx: 800u32,
                                 },
