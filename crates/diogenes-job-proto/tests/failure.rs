@@ -266,6 +266,17 @@ fn a_disputed_archive_can_be_opened_anyway_if_there_is_something_to_open() {
     }
 }
 
+/// Which file it was: a job opens others too.
+#[test]
+fn an_archive_that_cannot_be_opened_is_called_the_archive() {
+    let not_opened = failed(JobError::ArchiveNotOpened { archive: path("/mnt/nas/a.zip"), error: "No such file or directory (os error 2)".to_owned() });
+    let failure = failure_of(&not_opened);
+    assert_eq!(failure.what, "The archive could not be opened: No such file or directory.");
+    assert_eq!(failure.to, label("/mnt/nas/a.zip"));
+    assert!(failure.remedy.unwrap().contains("where it should be"));
+    assert!(diagnosis(&not_opened).unwrap().contains("(os error 2)"));
+}
+
 #[test]
 fn a_file_that_cannot_be_opened_says_what_to_look_at() {
     let failure = |call| {

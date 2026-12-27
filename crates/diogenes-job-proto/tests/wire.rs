@@ -186,6 +186,7 @@ fn errors() -> Vec<JobError> {
         JobError::ArchiveDamaged { archive: archive(), what: "unexpected end of data".to_owned() },
         JobError::MakesTooManyFolders { archive: archive(), entries: 6, folders: 10_000, is_all: false },
         JobError::NotEnoughRoom { destination: archive(), makes: makes(), free_files: Some(1), free_bytes: None },
+        JobError::ArchiveNotOpened { archive: archive(), error: "No such file or directory".to_owned() },
         JobError::Io { site: site(), error: "No space left on device".to_owned() },
         JobError::ReplaceLeftOriginal { archive: archive(), staged: staging(), error: "access denied".to_owned() },
         JobError::ReplaceLeftNameVacant { archive: archive(), original: Some(wire_path(b"b~")), staged: staging(), error: "1177".to_owned() },

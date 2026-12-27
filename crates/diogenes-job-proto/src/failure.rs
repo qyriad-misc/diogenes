@@ -90,6 +90,7 @@ fn diagnosis_of_error(error: &JobError) -> Option<String> {
             let JobMakes { entries, files, folders, unlisted_folders, bytes } = makes;
             format!("{entries} entries make {files} files and {folders} folders ({unlisted_folders} not listed) with {} bytes; free are {} files and {} bytes", known(bytes), known(free_files), known(free_bytes))
         }
+        JobError::ArchiveNotOpened { archive, error } => format!("{:?} of “{}”: {error}", JobSyscall::Open, archive.os.to_string_lossy()),
         JobError::Io { site, error } => format!("{:?} of “{}”: {error}", site.call, site.path.os.to_string_lossy()),
         JobError::ArchiveChangedSinceListed { .. }
         | JobError::ListingNoLongerMatches { .. }
@@ -179,14 +180,19 @@ fn of_error(error: &JobError) -> JobFailure {
                 way_past: None,
             }
         }
+        JobError::ArchiveNotOpened { archive, error } => JobFailure {
+            what: closed(format!("The archive could not be opened: {}", without_its_number(error))),
+            to: Some(label_of_path(archive)),
+            remedy: Some(CHECK_THAT_IT_IS_THERE.to_owned()),
+            way_past: None,
+        },
         JobError::Io { site, error } => JobFailure {
             what: closed(format!("{}: {}", what_failed(site.call), without_its_number(error))),
             to: Some(JobItemLabel(site.shown())),
             // For opening alone, where one of three things is nearly always wrong,
             // whether the file was to be read or made. A disk that is full, or
             // fails half way, wants other advice, and `error` is only words.
-            remedy: (site.call == JobSyscall::Open)
-                .then(|| "Check that the file or folder is where it should be, that you are allowed to use it, and that the disk it is on is connected.".to_owned()),
+            remedy: (site.call == JobSyscall::Open).then(|| CHECK_THAT_IT_IS_THERE.to_owned()),
             way_past: None,
         },
         JobError::ReplaceLeftOriginal { archive, staged, error } => JobFailure {
@@ -334,6 +340,9 @@ fn exit_in_words(exit: JobWorkerExit) -> String {
         JobWorkerExit::Signal(signal) => format!("signal {signal}"),
     }
 }
+
+/// One of the three is nearly always what is wrong if something cannot be opened.
+const CHECK_THAT_IT_IS_THERE: &str = "Check that the file or folder is where it should be, that you are allowed to use it, and that the disk it is on is connected.";
 
 /// What went wrong, and a colon follows. Not that "the job" stopped: whoever opened an archive
 /// started no job that they know of.

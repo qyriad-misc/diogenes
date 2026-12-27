@@ -11,7 +11,7 @@ use diogenes_archive_model::{
     EntryChecksum, EntryDisagreementCounts, EntryIndependence, EntryKind, EntryMetadata, EntryOwnHeaderDisagreement, EntryPath, EntryRecord, EntryStoredName,
     EntryUnixAttributes, OwnHeaderComparisonEnd,
 };
-use diogenes_job_model::{JobCommitReport, JobIsolation, JobWirePath};
+use diogenes_job_model::{JobCommitReport, JobIsolation, JobSyscall, JobSyscallSite, JobWirePath};
 use diogenes_job_proto::{
     EntryOwnHeaderRemark, JobCommitUnit, JobDurability, JobEntryBatch, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides,
     JobPlanReason,
@@ -39,7 +39,7 @@ pub(crate) fn list_archive(request: ListingRequest, stage: &JobStage) -> Result<
     let ListingRequest { archive, options, backend, isolation, plan_overrides, candidates } = request;
     let source_trouble = |error: ArchiveError| stop_for(error, &archive, None);
 
-    let source = LocalArchive::open(&archive, &stage.cx).map_err(source_trouble)?;
+    let source = LocalArchive::open(&archive, &stage.cx).map_err(|error| not_opened(error, &archive))?;
     let format = sniff_format(&source).map_err(source_trouble)?;
     let wanted = ArchiveToOpen { archive: &archive, source: &source, format, options: &options, verb: ArchiveVerb::List, isolation };
     let (mut session, resolution) = open_archive(&wanted, &backend, &candidates, stage)?;
@@ -85,6 +85,14 @@ fn compare_own_headers(session: &mut dyn ArchiveSession, stage: &JobStage) -> Re
     let sent = remarks.close_batch();
     remarks.note(end);
     sent
+}
+
+/// What an error of opening the archive's own file means for the job. What the system refuses to say of a file that is open is no such thing.
+pub(crate) fn not_opened(error: ArchiveError, archive: &JobWirePath) -> JobStop {
+    match error {
+        ArchiveError::Io { site: JobSyscallSite { call: JobSyscall::Open, .. }, error } => JobError::ArchiveNotOpened { archive: archive.clone(), error }.into(),
+        error => stop_for(error, archive, None),
+    }
 }
 
 /// What an error means for the job. `opened_by`: who was reading, if anyone was

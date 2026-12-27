@@ -68,7 +68,7 @@ use self::work_list::{ExtractionWork, ExtractionWorkList};
 use super::ledger::JobExpected;
 use super::queue::JobQueue;
 use super::stage::{JobStage, JobStageThread, JobStop};
-use crate::list::stop_for;
+use crate::list::{not_opened, stop_for};
 use crate::local_archive::LocalArchive;
 use crate::plan::{
     DefaultJobExecutionPlanner, JobDeviceAnswer, JobEntrySizeHistogram, JobExecutionPlanner as _, JobMachineFacts, JobOpenedArchiveFacts, JobOutputFacts,
@@ -140,7 +140,7 @@ fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Re
     } = request;
     let source_trouble = |error: ArchiveError| stop_for(error, &archive, None);
 
-    let source = LocalArchive::open(&archive, &stage.cx).map_err(source_trouble)?;
+    let source = LocalArchive::open(&archive, &stage.cx).map_err(|error| not_opened(error, &archive))?;
     let found = JobArchiveFingerprint { size: source.len(), modified: source.modified(), zip_central_directory: None };
     is_as_listed(&archive, fingerprint.as_ref(), found)?;
     let format = sniff_format(&source).map_err(source_trouble)?;

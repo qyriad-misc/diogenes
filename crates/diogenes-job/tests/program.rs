@@ -133,7 +133,7 @@ fn the_last_line_alone_says_how_it_ended_and_what_became_of_the_archive() {
 
     let failed = last_line(&std::env::temp_dir().join("no such archive.zip"));
     assert_eq!(failed["Finished"]["archive"]["own_headers"], "NotCompared", "and no zero that stands for it: {failed}");
-    assert!(failed["Finished"]["archive"]["error"]["Io"].is_object(), "{failed}");
+    assert!(failed["Finished"]["archive"]["error"]["ArchiveNotOpened"].is_object(), "{failed}");
     assert!(failed["Finished"]["outcome"]["Failed"]["failure"]["what"].is_string(), "{failed}");
 }
 

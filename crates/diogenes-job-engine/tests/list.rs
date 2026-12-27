@@ -321,8 +321,8 @@ fn a_file_that_cannot_be_opened_is_named_and_nobody_is_asked() {
     let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
     let (outcome, events) = run(list_spec(&missing.0, chain([backend("toy")], vec![])), &candidates);
 
-    let JobError::Io { site, error } = error(outcome) else { panic!("not an I/O error") };
-    assert_eq!((site.call, site.path), (JobSyscall::Open, wire(&missing.0)));
+    let JobError::ArchiveNotOpened { archive, error } = error(outcome) else { panic!("it was opened") };
+    assert_eq!(archive, wire(&missing.0));
     assert!(error.contains("os error 2"), "the system's own text: {error}");
     assert_eq!(attempted(&events), []);
 }
@@ -565,8 +565,8 @@ fn a_seal_that_is_not_of_the_listing_fails_the_job_and_names_the_backend() {
 fn a_folder_is_called_one_whatever_the_system_says() {
     let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
     let (outcome, events) = run(list_spec(&corpus(), chain([backend("toy")], vec![])), &candidates);
-    let JobError::Io { site, error } = error(outcome) else { panic!("not an I/O error") };
-    assert_eq!((site.call, site.path), (JobSyscall::Open, wire(&corpus())));
+    let JobError::ArchiveNotOpened { archive, error } = error(outcome) else { panic!("it was opened") };
+    assert_eq!(archive, wire(&corpus()));
     assert!(error.contains("a folder"), "{error}");
     assert_eq!(attempted(&events), []);
 }

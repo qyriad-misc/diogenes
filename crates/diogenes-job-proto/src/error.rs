@@ -53,6 +53,9 @@ pub enum JobError {
     /// All of what it makes is new, the disk says that it has no room for it, and nobody agreed to
     /// try all the same (0036 sections 3 and 4). Nothing was written. What is `None` was not compared.
     NotEnoughRoom { destination: JobWirePath, makes: JobMakes, free_files: Option<u64>, free_bytes: Option<u64> },
+    /// The archive itself could not be opened, before anybody looked into it: it is not there, say, or not this person's to read. `error`
+    /// is the system's own text.
+    ArchiveNotOpened { archive: JobWirePath, error: String },
     /// The operating system refused something. `error` is its own text.
     Io { site: JobSyscallSite, error: String },
     /// Committing a changed archive failed and nothing is lost: `archive` is
