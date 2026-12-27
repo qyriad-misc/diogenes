@@ -453,6 +453,10 @@ const NOISE_OF_EITHER: &[SessionNoise] = &[
     },
     gnome_ends::NOT_SHOWN,
     SessionNoise {
+        holds: "the plan wants the D-Bus interface `",
+        because: "it is a package of the roadmap, M4.E, and the app says that it does not have it yet. Whoever builds it takes this line out, so that it would be reported if it came back",
+    },
+    SessionNoise {
         holds: "`update` took ",
         because: "the store tells of each update over its budget, and one run of a debug build is no measurement. The scale tests are what holds the budget",
     },

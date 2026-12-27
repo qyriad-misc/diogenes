@@ -20,6 +20,9 @@ pub(crate) fn warn_what_is_not_written(plan: &GnomePlan) {
             GnomeCatalogAction::CopyEntries => warn_not_written(format_args!("the command {:?}", planned.action)),
         }
     }
+    if !plan.automation.methods.is_empty() {
+        warn_not_written(format_args!("the D-Bus interface `{}` for scripts", plan.automation.interface));
+    }
     for planned in &*plan.gathering {
         if planned.steps.iter().any(|step| matches!(step, GnomeGatheringStep::Form(_))) {
             warn_not_written(format_args!("a form for the action `{}`", planned.action.0));

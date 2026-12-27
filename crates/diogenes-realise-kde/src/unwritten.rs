@@ -12,6 +12,9 @@ pub(crate) fn report_what_is_not_written(plan: &KdePlan) {
     for (name, effect) in effects.filter(|(_, effect)| !is_written(*effect)) {
         report_not_written(format_args!("{effect:?} of `{}`", name.0));
     }
+    if !plan.automation.methods.is_empty() {
+        report_not_written(format_args!("the D-Bus interface `{}` for scripts", plan.automation.interface));
+    }
     for planned in &*plan.gathering {
         match &planned.dialog {
             KdeGatheringDialog::FileDialog(_) | KdeGatheringDialog::PasswordDialog { .. } => {}

@@ -419,13 +419,13 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
   list, `KdePartRealisation::Unreadable`; the macOS and Windows plans have no node for it yet.
 - **Text from outside**, a name in an archive above all, reaches GTK only through the
   store's `legible_text`; a NUL would end the process (0020 item 6).
-- **Automation.** `GnomeAutomationEndpoint` serves the designed interface on
-  `GApplication`'s own connection, from a thread of its own that holds a
-  `StoreInbox` and no `StoreHandle`; replies that list entries are paged
+- **Automation** is planned and not built (roadmap M4.E), and the app says so in its log. A `GnomeAutomationEndpoint` is to serve the
+  designed interface on `GApplication`'s own connection, from a thread of its own that holds a
+  `StoreInbox` and no `StoreHandle`; replies that list entries are to be paged
   (0010 D3).
-- **Drag and copy out.** One provider serves both. A drag extracts only after
+- **Drag and copy out** are not built (roadmap M5.F). One provider is to serve both. A drag is to extract only after
   the drop, a copy only on paste, into a private cache directory from which the
-  destination copies; so large transfers are written twice (0010 D5).
+  destination copies; so large transfers will be written twice (0010 D5).
 - **Settings** are in `GSettings`, on a thread of its own; a missing schema is reported, not fatal
   (0010 D6; 0045 section 4). The schema is emitted from the plan, checked in, and staged with what
   `glib-compile-schemas` makes of it.
@@ -447,6 +447,8 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
 | 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on macOS and Windows, where they are planned. GNOME and KDE have both | M8 |
 | 0039 | the window for a question on macOS, which is planned | M8.Mac-d |
+| 0010 D3; 0004 D5.5 | the designed D-Bus interface for scripts, on GNOME and on KDE: its names are planned, and nothing serves it | M4.E |
+| 0010 D5 | dragging out of a window and copying to the clipboard, on GNOME | M5.F |
 | 0053, sections 2 to 7 | an end that nobody has read is written down when it comes, so a quit closes what tells of it and the next window says it | M8.Both-b |
 | 0058 | on GNOME a job that failed, or was cancelled and left something behind, is told in an alert over its archive's window. Today it is a row behind the "•••" button, and nothing in front | M3.AG |
 | 0059 | on KDE a box about a job is titled with what came of it ("Could Not Extract a.zip"), and the report "Details for a.zip" | M3.AH |
@@ -471,7 +473,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 3. Otherwise the build fails in `archiver-plans`' build script, naming the
    stale plan and the command to run (0001 D3.5).
 4. `cargo xtask plan --write` resolves all four platforms on this host, runs
-   the conformance properties C1–C17 on each plan, and rewrites
+   the conformance properties on each plan, C1 to C20 and what a platform has of its own, and rewrites
    `plans/<platform>/plan.rs` and that platform's artifacts (0001 D3.3–D3.6;
    0002 D10.4). A failed property, an override that did not apply or changed
    nothing, or a purity violation fails here (0001 D5.2).
