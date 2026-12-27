@@ -398,3 +398,20 @@ One special case hid a difference until a test found it: GTK's way of naming a c
 - **Should the id leave out test sources?** `crates/*/tests/` is not in it already. What is left is test modules inside `src/`, and they stay in it. Most are `#[cfg(test)]` inside a file with other code, which could only be told
   apart by parsing it in a build script; those that are files of their own could be left out by name, and then a module that is called `tests` and is none would let an app and a worker of different code take each
   other for the same. The two mistakes are not alike: a wrong "different" costs one more build, and a wrong "same" a job that is misread. And with the runs kept apart from the builds there is little left to gain.
+
+## Conditions as data elsewhere
+
+As of 2026-12-27, for motion 44, which asks whether the sentences of "Only in prose" become data. **Read, and nothing run.**
+
+**What the sentences are about**, by the reasons in the two tables: 21 of GNOME's 29 and 17 of KDE's 23 are about facts that the store has (8 and 6 of these about the document, its listing and the filter; 3 and 2 about a job; 5 and 4 about its question; the rest about the selection, settings, refusals and facts without a value).
+7 and 4 are about what somebody has opened, which only the toolkit knows. 1 and 2 are about how texts are put together, which never varies. Of the kinds of thing with "perhaps", GNOME's 55 are 15 of a job's line, 20 of its end, 4 of its doubt, 8 of refusals and 8 others; KDE's 42 are 9, 17, 4, 4 and 8.
+
+**Four toolkits that have such conditions in a file:**
+
+- **XAML** has named states in groups. "The set of visual states within each VisualStateGroup should be mutually exclusive in the group"; what can hold together belongs in different groups ([VisualStateGroup](https://learn.microsoft.com/uwp/api/windows.ui.xaml.visualstategroup)). Code names the state with `GoToState`
+  ([VisualStateManager](https://learn.microsoft.com/uwp/api/windows.ui.xaml.visualstatemanager)).
+- **KXMLGUI** has `<State name="…">` with actions to enable and to disable, entered by `KXMLGUIClient::stateChanged` ([kxmlgui.xsd](https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlgui.xsd#L407), 6.33.0). It cannot show or hide anything else.
+- **GTK's menus** have `hidden-when`, with three values ([gtkpopovermenu.c](https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtkpopovermenu.c#L107), `main`).
+- **Visual Studio Code's `when` clauses** have logical, equality, comparison and matching operators, with a table of precedence ([when clause contexts](https://code.visualstudio.com/api/references/when-clause-contexts)): what 0001 calls a rule language.
+
+AppKit was not looked up.
