@@ -245,9 +245,9 @@ To be looked at on a real machine:
 5. The warning sign on an icon of 16 points, on an alias too, whose arrow is in a corner. If neither can be read, the end of the name's cell. Does VoiceOver say the words?
 6. The alert for an archive that cannot be read: Return and Escape on "OK" (§9.4 of `macos.md`), and whether "Open Anyway" second is where it should be.
 7. An archive with nothing in it: the outline is empty and says nothing. Finder says nothing either, as remembered. The other platforms say something.
-8. A row for an ended job with "Details…" and a cross: is there anything like it in Finder's or Safari's lists?
+8. A row for an ended job with "Details…" (with its dots by Apple's rule for push buttons: "when a push button opens another window, view, or app", [buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), read 2026-12-27) and a cross: is there anything like it in Finder's or Safari's lists?
 9. The report as a sheet on the progress window, when the archive's own window is gone.
-10. A setting that a profile manages: what System Settings says there, in which words.
+10. A setting that a profile manages: what System Settings says there, in which words. Our sentence is called "Apple's own words" in the rule's comment and our own in 0045 amendment 34; one of the two is untrue.
 11. Columns: ours are "Modified" and "Type", Finder's "Date Modified" and "Kind". The definition has one title for four platforms.
 12. "Diogenes Help" leads nowhere.
 

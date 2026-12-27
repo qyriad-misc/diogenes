@@ -406,7 +406,7 @@ source, `content/hig/` of [develop-kde-org](https://invent.kde.org/documentation
 - [Emblems](https://develop.kde.org/hig/icons/monochrome/emblem/): "used to indicate state", "typically overlaid on icons", in 8, 16 and 22 pixels. `KIconUtils` draws one of 8 on an icon of less than 32 (`kiconutils.cpp` 157), and Breeze has `emblem-warning` made for that size. So an emblem on an icon of 16 pixels, which GNOME's Files never has, is what
   KDE does.
 - [Accessibility](https://develop.kde.org/hig/accessibility/): "say “system” instead of “computer”".
-- [Ellipses](https://develop.kde.org/hig/text_and_labels/#ellipses): "if it always requires additional user input before it completes". **"Details…", which 0033 section 5 rules for KDE, has one and asks nothing.** It is built as ruled; by the guidelines, and by our own rule `kde.wording.ellipsis`, it is "Details".
+- [Ellipses](https://develop.kde.org/hig/text_and_labels/#ellipses): "if it always requires additional user input before it completes". **"Details…", which 0033 section 5 rules for KDE, has one and asks nothing.** It is built as ruled; by the guidelines, and by our own rule `kde.wording.ellipsis`, it is "Details". So it is to be, since 0033 amendment 50.
 
 ### For M3.H, from the sources
 

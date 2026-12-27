@@ -231,7 +231,7 @@ To be looked at on a real machine:
 2. "New window" first in the overflow of a command bar: Explorer has it in a menu of its own, Notepad in File. Where would people look?
 3. The button "Details": Explorer 11's, its word, its place and whether the pane is hidden at first.
 4. The words of an empty folder and of a search without a result, in the current Explorer. Then `LVN_GETEMPTYMARKUP` in dark mode, and whether Narrator reads it.
-5. The warning sign as an overlay on an icon of 16 pixels, on a shortcut too. UI Automation gives a list item no description by itself: how are the words told?
+5. The warning sign as an overlay on an icon of 16 pixels, on a shortcut too, whose arrow is an overlay at the lower left as well ([Microsoft](https://learn.microsoft.com/windows/win32/api/shlobj_core/nn-shlobj_core-ishelliconoverlay)); an item has one, so which does a link in doubt show? UI Automation gives a list item no description by itself: how are the words told?
 6. The settings frame: a card is a control of the Community Toolkit and none of WinUI's, so it has to be made of stock ones. Is a drop-down list right for a choice of two, as in Notepad's settings?
 7. A row for an ended job with "Details" and a cross, and the report over it.
 8. An `InfoBar` with one button, "Open anyway": is "Open…" missed there? It is on the bar above.

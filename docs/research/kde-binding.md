@@ -276,6 +276,9 @@ QtWidgets.
 28. **A dialog over a window that closes says that it was cancelled, but only where there is a window system** (2026-12-27, Qt 6.12.1, KWin nested in sway; verified by experiment: `a_job_outlives_its_window` in `crates/diogenes-kde-gallery/tests/gallery.rs`, with and without a session).
     `QDialog::finished` comes when its window has gone, which can be after the code that closed the window has put the same question elsewhere. With the `offscreen` platform it does not come. Close the dialog first, while nobody waits for what it says.
 
+29. **What `QAction::iconText` makes of an ellipsis depends on Qt** (2026-12-27, read in `qt_strippedText` of `qaction.cpp`). From 6.11 on it takes off "…" (U+2026) and three full stops ([6.11](https://github.com/qt/qtbase/blob/6.11/src/gui/kernel/qaction.cpp), [6.12](https://github.com/qt/qtbase/blob/6.12/src/gui/kernel/qaction.cpp));
+    6.10 takes off three full stops alone ([6.10](https://github.com/qt/qtbase/blob/6.10/src/gui/kernel/qaction.cpp)). A `QToolButton`, and so the button of a `KMessageWidget`, shows that text. Our floor is 6.11, so "Details…" is read as "Details"; on 6.10 it would keep its dots. A label is to be right in the plan and not by this (0033, amendments 50 and 51).
+
 ## Faults of the generated ABI's conventions
 
 As of 2026-12-26, libqt6c `08f963ec`. 0004 reopens the choice of this binding when "more than two memory-safety defects are traced to the generated ABI's
