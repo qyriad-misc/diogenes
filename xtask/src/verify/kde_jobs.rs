@@ -220,7 +220,7 @@ const KIO_FOUND_NO_LIST: &str = "Failed to check which JobView API is supported"
 fn kio_found_the_list(printed: &[String]) -> ComparisonOutcome {
     let said: Vec<_> = printed.iter().filter(|line| line.contains(KIO_FOUND_NO_LIST)).collect();
     let differences = said.iter().map(|line| format!("the stand-in for Plasma had its names, and KIO says: {line}")).collect();
-    ComparisonOutcome::of(differences, || "it says nothing against that".to_owned())
+    ComparisonOutcome::of(differences, || "it has not said otherwise since the stand-in had its names; the log that is kept has the rest".to_owned())
 }
 
 /// The next run clears this run's captures away. What a run printed that differed once in many has to be there when somebody looks.
