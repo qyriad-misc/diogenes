@@ -215,8 +215,8 @@ pub(super) fn extract(checks: &KdeChecks, session: &AppSession) -> Result<(), St
 /// in a window of its own, whoever has the names by the time that is looked at.
 const KIO_FOUND_NO_LIST: &str = "Failed to check which JobView API is supported";
 
-/// Where something stands in for Plasma's list, that line is no noise but the reason of all that differs after it. On the floor, Qt 6.11, it comes about now
-/// and then, and nobody knows why.
+/// Looked at only if something differs, and in what was printed since something stands in for Plasma's list: before that the line is true, and KIO asks again
+/// when the names come. After it, it is the reason of the rest. On the floor, Qt 6.11, that comes about now and then, and nobody knows why.
 fn kio_found_the_list(printed: &[String]) -> ComparisonOutcome {
     let said: Vec<_> = printed.iter().filter(|line| line.contains(KIO_FOUND_NO_LIST)).collect();
     let differences = said.iter().map(|line| format!("the stand-in for Plasma had its names, and KIO says: {line}")).collect();
@@ -238,7 +238,10 @@ fn keep_what_it_printed(scenario: &str, session: &AppSession) {
 impl JobRun<'_> {
     fn compare(&self, session: &mut AppSession, report: &mut VerifyReport) {
         let log = session.capture("job-views.jsonl");
-        let held = self.start_server(session, &log).and_then(|()| self.open_another_tab(session)).and_then(|()| {
+        let started = self.start_server(session, &log);
+        // The archive was listed before there was anybody to ask, and KIO has said so if it was slow to list.
+        let said_before = session.printed_by_the_app().map_or(0, |printed| printed.len());
+        let held = started.and_then(|()| self.open_another_tab(session)).and_then(|()| {
             extract(self.checks, session)?;
             ask_helper(session, &["hold", &self.folder.to_string_lossy()])
         });
@@ -261,8 +264,8 @@ impl JobRun<'_> {
         report.compared(self.scenario, "the job's end, and the app's", let_go.map(|_| self.compare_end(session, still_there)));
         if self.server == JobViewServer::Present {
             report.compared(self.scenario, "what Plasma would have been told", self.compare_views(&log));
-            report.compared(self.scenario, "whether KIO found the list of jobs", session.printed_by_the_app().map(|printed| kio_found_the_list(&printed)));
             if report.has_differed(self.scenario) {
+                report.compared(self.scenario, "whether KIO found the list of jobs", session.printed_by_the_app().map(|printed| kio_found_the_list(printed.get(said_before..).unwrap_or_default())));
                 keep_what_it_printed(self.scenario, session);
             }
         }
