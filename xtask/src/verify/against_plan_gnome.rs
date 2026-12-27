@@ -42,7 +42,8 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeHeaderItem.tooltip", &["button", "toggle button"], Presence::Always),
     shown("GnomeHeaderControl::ActionButton", &[], Presence::InOtherWords),
     shown("GnomeHeaderControl::SearchToggle.action", &[], Presence::InOtherWords),
-    shown("GnomeWindowTitle::Fixed", LABEL, Presence::Always),
+    shown("GnomeWindowTitle::OverTheDocument.title", LABEL, Presence::Always),
+    shown("GnomeWindowTitle::OverTheDocument.subtitle", LABEL, Presence::Always),
     shown("GnomeMenuItem.command", &["menu item", "check menu item"], Presence::Always),
     shown("GnomePartRealisation::PathBar.name", &["filler"], Presence::Always),
     shown("GnomePartRealisation::SearchBar.placeholder", &["entry", "text"], Presence::Always),
@@ -193,8 +194,8 @@ const UNPLANNED: &[UnplannedWords] = &[
         let identity = ARCHIVER.identity;
         seen.node.role == "application" || seen.text == identity.display_name || (has_heading(seen, |dialog| dialog.name == ABOUT) && [identity.version, identity.summary, identity.licence, identity.copyright, identity.website, identity.issue_tracker].contains(&seen.text)) || identity.credits.contains(&seen.text)
     }),
-    case("the document's name", SpecialCaseKind::WordsOfTheData, "a window and the first button of its path are titled with the document, and a job's report has the archive under its title (GnomeWindowTitle::DocumentElseApplication, GnomePartRealisation::PathBar, GnomeJobReportPlan::subtitle)", |seen| {
-        (seen.node.role == "frame" && seen.text.ends_with(".zip")) || seen.is_in_named("filler", "Location") || (seen.text.ends_with(".zip") && seen.is_in_named("dialog", "Details"))
+    case("the document's name", SpecialCaseKind::WordsOfTheData, "a window and the first button of its path are titled with the document, and a job's report and the properties have the archive under their title (GnomeWindowTitle::DocumentElseApplication, GnomePartRealisation::PathBar, GnomeJobReportPlan::subtitle)", |seen| {
+        (seen.node.role == "frame" && seen.text.ends_with(".zip")) || seen.is_in_named("filler", "Location") || (seen.text.ends_with(".zip") && (seen.is_in_named("dialog", "Details") || seen.is_in_named("dialog", "Properties")))
     }),
     case("cells", SpecialCaseKind::WordsOfTheData, "what the entries of the archive are called, their sizes and times", |seen| (seen.node.role == "table cell" || seen.is_in("table cell")) && seen.is_in("tree table")),
     case("values of facts", SpecialCaseKind::WordsOfTheData, "a fact's value stands under its title, and comes from the archive", |seen| seen.node.role == "label" && seen.ancestors.iter().any(|row| row.role == "list item" && !row.name.is_empty())),

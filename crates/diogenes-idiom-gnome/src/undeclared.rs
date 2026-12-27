@@ -33,8 +33,10 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     labels.extend(plan.jobs.iter().filter_map(|job| job.go_on.as_ref()));
 
     for window in plan.windows.iter() {
-        if let GnomeWindowTitle::Fixed(title) = &window.header_bar.title {
-            labels.push(title);
+        match &window.header_bar.title {
+            GnomeWindowTitle::Fixed(title) => labels.push(title),
+            GnomeWindowTitle::OverTheDocument { title, subtitle } => labels.extend([title, subtitle]),
+            GnomeWindowTitle::DocumentElseApplication => {}
         }
         labels.extend(window.header_bar.start.iter().chain(window.header_bar.end.iter()).map(|item| &item.tooltip));
         for part in window.parts.iter() {

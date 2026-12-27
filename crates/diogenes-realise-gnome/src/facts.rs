@@ -18,7 +18,7 @@ use crate::job::count;
 use crate::setting_storage::GnomeWindowMemory;
 use crate::shell::GnomeShell;
 use crate::width::GnomeWindowWidth;
-use crate::wording::{GnomeWording, fill};
+use crate::wording::{GnomeWording, fill, name_of};
 
 /// Rows of a name and a value, in the order of the plan. One without a value is not there.
 #[derive(Debug)]
@@ -260,11 +260,16 @@ impl GnomeFactDialogs {
         let page = adw::PreferencesPage::new();
         page.add(&rows.group);
         let content = adw::ToolbarView::builder().content(&page).build();
-        content.add_top_bar(&adw::HeaderBar::new());
-        let title = match &plan.header_bar.title {
-            GnomeWindowTitle::Fixed(title) => shell.wording.plain(title),
-            GnomeWindowTitle::DocumentElseApplication => window.title().unwrap_or_default().into(),
+        let (title, subtitle) = match &plan.header_bar.title {
+            GnomeWindowTitle::Fixed(title) => (shell.wording.plain(title), String::new()),
+            GnomeWindowTitle::OverTheDocument { title, subtitle } => {
+                let archive = shell.store.with(|store| store.view().location(document).and_then(name_of));
+                let subtitle = archive.map(|archive| fill(&shell.wording.plain(subtitle), &[("archive", &archive)]));
+                (shell.wording.plain(title), subtitle.unwrap_or_default())
+            }
+            GnomeWindowTitle::DocumentElseApplication => (window.title().unwrap_or_default().into(), String::new()),
         };
+        content.add_top_bar(&adw::HeaderBar::builder().title_widget(&adw::WindowTitle::new(&title, &subtitle)).build());
         let size = |pixels: u32| i32::try_from(pixels).unwrap_or(i32::MAX);
         let dialog = adw::Dialog::builder().title(title).child(&content).content_width(size(plan.default_width)).content_height(size(plan.default_height)).build();
 

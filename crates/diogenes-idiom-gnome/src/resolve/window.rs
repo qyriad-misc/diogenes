@@ -480,10 +480,11 @@ impl<'a> GnomeResolver<'a> {
 
     // ---- fact sheets ----------------------------------------------------------------------------
 
-    /// The same for both places that show facts, so that one thing has one name.
+    /// The facts of a sheet that there are on GNOME, in its order: the same for both places that show some.
     fn fact_rows(&self, sheet: FactSheetId) -> Cow<'static, [GnomeFactRowPlan]> {
-        let sheet = self.definition.fact_sheets.iter().find(|declared| declared.id == sheet);
-        let rows = sheet.into_iter().flat_map(|sheet| sheet.facts).map(|fact| GnomeFactRowPlan { fact: fact.id, title: PlanLabel { access_key: None, ..self.heading(fact.label) } });
+        let sheet = self.definition.fact_sheets.iter().find(|declared| declared.id == sheet && is_offered(declared.offered_on));
+        let facts = sheet.into_iter().flat_map(|sheet| sheet.facts).filter(|fact| is_offered(fact.offered_on));
+        let rows = facts.map(|fact| GnomeFactRowPlan { fact: fact.id, title: PlanLabel { access_key: None, ..self.heading(fact.label) } });
         rows.collect::<Vec<_>>().into()
     }
 
@@ -529,7 +530,7 @@ impl<'a> GnomeResolver<'a> {
             default_width: window.width,
             default_height: window.height,
             header_bar: GnomeHeaderBarPlan {
-                title: GnomeWindowTitle::Fixed(title),
+                title: GnomeWindowTitle::OverTheDocument { title, subtitle: wording::words(self.rules.fact_sheet_subtitle) },
                 start: Vec::new().into(),
                 end: Vec::new().into(),
                 because: header.because(),

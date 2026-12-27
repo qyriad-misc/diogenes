@@ -5,7 +5,7 @@ use std::fmt;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
-    GnomeHeaderControl, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl,
+    GnomeHeaderControl, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl, GnomeWindowTitle,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
 use diogenes_ui_model::{
@@ -669,6 +669,13 @@ impl<'a> Check<'a> {
         ] {
             if !text.contains(argument) {
                 self.fail("GNOME", format!("the plan does not say {what}: “{text}” has no {argument}"));
+            }
+        }
+        for window in self.plan.windows.iter() {
+            if let GnomeWindowTitle::OverTheDocument { subtitle, .. } = &window.header_bar.title
+                && !self.says(subtitle).contains("{archive}")
+            {
+                self.fail("GNOME", format!("the dialog of the scene `{}` does not say which document it is about: “{}” has no {{archive}}", window.scene.0, self.says(subtitle)));
             }
         }
         // 0057: the shell cuts the title of a notification at its end, and of a plain success there is nothing below it.

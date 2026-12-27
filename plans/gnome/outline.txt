@@ -93,7 +93,7 @@ windows:
       - part: not-all-can-be-extracted, realised_as: Banner { shown_when: some-files-cannot-be-extracted, message: “This app cannot extract some of the files in this archive, because they are encrypted or compressed in a way that it does not know”, button: none }  [gnome.part.notice]
     housing: housing: OneDocument  [gnome.window.one-document]
   - scene: properties, shape: Dialog, default_width: 480, default_height: 480, primary_menu: none, housing: none  [gnome.window.fact-sheet]
-    header_bar: title: Fixed “Properties”, start: none, end: none  [gnome.header.dialog-title]
+    header_bar: title: OverTheDocument { title: “Properties”, subtitle: “{archive}” }, start: none, end: none  [gnome.header.dialog-title]
     parts:
       - part: properties-facts, realised_as: PropertyRows { rows: [{ fact: format, title: “Format” }, { fact: contents, title: “Contents” }, { fact: archive-size, title: “Archive Size” }, { fact: modified, title: “Modified” }, { fact: files, title: “Files” }, { fact: folders, title: “Folders” }, { fact: size, title: “Unpacked Size” }, { fact: packed-size, title: “Packed Size” }, { fact: ratio, title: “Packed To” }, { fact: methods, title: “Compression” }, { fact: encryption, title: “Encryption” }, { fact: same-names, title: “Files That Share a Name” }, { fact: shared-data, title: “Files That Share Data” }, { fact: data-before, title: “Data Before the Archive” }, { fact: data-after, title: “Data After the Archive” }, { fact: contradictions, title: “Contradictions” }] }  [gnome.part.detail-in-fact-sheet]
 
@@ -122,7 +122,7 @@ job_presentation: one: “{activity} “{archive}””, several: “{count} Ope
   report: title: “Details”, subtitle: “{archive}”, width: 480, height: 480, now_called: “It is now “{name}””, not_named_one: “One more is not named here”, not_named_many: “{count} more are not named here”  [gnome.job.report-in-a-dialog]
   leftover: heading: “Unfinished Files Left Behind”, will_try_again: “The app will try again when it next starts”, folder_not_there: “The disk may not be connected. The app will try again when it next starts.”, given_up: “If these folders come back, remove what is in them yourself”, open_folder: “Open Folder”  [gnome.job.leftovers-among-the-jobs]
   notification: waiting_line: “{job}: waiting for an answer”, button: “Show Details”, invokes: ShowOperations  [gnome.job.notification]
-  window: title: “Operations”, width: 400  [gnome.job.window-without-close-button]
+  window: title: “Operations”, width: 360  [gnome.job.window-without-close-button]
   inhibit: flags: [Logout, Suspend]  [gnome.job.holds-up-logout]
 
 job_questions:
@@ -141,7 +141,7 @@ setting_defaults:
   - setting: order-of-names, value: Choice numbers-by-value  [gnome.setting.default-as-declared]
   - setting: when-a-file-manager-opens, value: Choice show  [gnome.setting.default-as-declared]
 
-settings: taken: AtOnce, searchable: false, locked: “The administrator of this computer has set this”, no_storage: “Settings cannot be changed, because a part of this app is missing or out of date. Install the app again.”  [gnome.settings.preferences-dialog]
+settings: taken: AtOnce, searchable: false, locked: “The administrator of this computer has set this”, no_storage: “Settings cannot be changed, because the app cannot store them. Quit the app and open it again. If that does not help, install it again.”  [gnome.settings.preferences-dialog]
   pages:
     - page: general, title: “General”, icon: preferences-system-symbolic
       groups:

@@ -47,7 +47,7 @@ impl GnomeHeaderBar {
     pub(crate) fn title_of(plan: &GnomeWindowPlan, document: Option<&str>, application: &str, wording: GnomeWording) -> String {
         match &plan.header_bar.title {
             GnomeWindowTitle::DocumentElseApplication => document.unwrap_or(application).to_owned(),
-            GnomeWindowTitle::Fixed(label) => wording.plain(label),
+            GnomeWindowTitle::Fixed(label) | GnomeWindowTitle::OverTheDocument { title: label, .. } => wording.plain(label),
         }
     }
 

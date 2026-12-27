@@ -129,6 +129,8 @@ pub struct GnomeIdiomRules {
     pub browser_window: GnomeWindowRule,
     /// The window of a fact sheet scene: a dialog.
     pub fact_sheet_window: GnomeWindowRule,
+    /// What stands under its title: `{archive}`, the document's name.
+    pub fact_sheet_subtitle: &'static str,
     /// How the window of a document houses it, by whether documents may share one.
     pub housing: GnomeRuleTable<GnomeHousingRule>,
     /// The header bar of a dialog has its title and nothing of ours.
@@ -790,7 +792,7 @@ impl GnomeIdiomRules {
             header, header_icons, header_search, header_title, primary_menu_button,
             primary_menu, menu_new_window_first, menu_by_group, groups, menu_omits, menu_tail, menu_leaves_out_selection, menu_when_disabled,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog,
-            browser_window, fact_sheet_window, housing, dialog_header, empty_start,
+            browser_window, fact_sheet_window, fact_sheet_subtitle: _, housing, dialog_header, empty_start,
             collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
             location, empty_list, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, row_in_doubt, setting_roles, setting_default_as_declared, name_order, automation,

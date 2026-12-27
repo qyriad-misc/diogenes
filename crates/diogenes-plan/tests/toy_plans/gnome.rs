@@ -487,7 +487,7 @@
                 default_width: 420,
                 default_height: 480,
                 header_bar: GnomeHeaderBarPlan {
-                    title: GnomeWindowTitle::Fixed(words("Properties")),
+                    title: GnomeWindowTitle::OverTheDocument { title: words("Properties"), subtitle: words("{archive}") },
                     start: list![],
                     end: list![],
                     because: rule("gnome.header.dialog", DIALOGS),

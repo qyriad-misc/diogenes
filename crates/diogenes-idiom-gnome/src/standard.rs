@@ -248,6 +248,8 @@ impl GnomeIdiomRules {
                 WINDOWS,
             ),
         },
+        // As the report of a job has it. Over a list in which something is selected "Properties" alone could be of that.
+        fact_sheet_subtitle: "{archive}",
         housing: Cow::Borrowed(&[
             GnomeHousingRule { sharing: DocumentWindowSharing::MayShare, housing: GnomeHousing::OneDocument, rule: ONE_DOCUMENT },
             GnomeHousingRule { sharing: DocumentWindowSharing::KeepApart, housing: GnomeHousing::OneDocument, rule: ONE_DOCUMENT },
@@ -354,8 +356,7 @@ impl GnomeIdiomRules {
             // The guidelines name no width; Files collapses its own side view at
             // 682sp (`nautilus-window.blp`).
             beside_content_when: GnomePlanCondition::WindowAtLeast { sp: 682 },
-            // The guidelines let a pane be there always or on demand, and say no more. What the window is for is the list,
-            // and there is a command and a key for the pane.
+            // What the window is for is the list, and there is a command and a key for the pane.
             shown_at_first: false,
             // The guidelines do not say that it is remembered, and Files forgets it. That it is, is 0025 item 4.4's.
             remembered_as: "side-pane-shown",
@@ -363,8 +364,9 @@ impl GnomeIdiomRules {
             several_selected: "{count} Items Selected",
             rule: GnomeRule::new(
                 "gnome.part.detail-in-browser",
-                "Facts about the selection are in a pane beside the list, and over it in a narrow window.",
-                UTILITY_PANES,
+                "Facts about the selection are in a pane beside the list, and over it in a narrow window; at first it is hidden.",
+                "https://developer.gnome.org/hig/patterns/containers/utility-panes.html, which lets one be \"permanent or transient\" and says \
+                 no more: that it is hidden at first is our own choice",
             ),
         },
         detail_in_fact_sheet: GnomeRule::new(
@@ -519,7 +521,9 @@ impl GnomeIdiomRules {
             } },
             window: GnomeNodeRule { rule: JOBS_WINDOW, node: GnomeJobsWindowPlan {
                 title: PlanLabel::platform("Operations"),
-                width: 400,
+                // The narrowest screen that an app has to fit. The window cannot be made smaller, and what is over the edge cannot
+                // be reached. The same rows fit into as much in the popover.
+                width: 360,
                 because: JOBS_WINDOW.because(),
             } },
             inhibit: GnomeNodeRule { rule: JOB_INHIBIT, node: GnomeJobInhibitPlan {
@@ -657,8 +661,9 @@ impl GnomeIdiomRules {
             // number: it is about what fits in the dialog without scrolling.
             searchable_from: 10,
             locked: one_sentence("The administrator of this computer has set this."),
-            // It is not there, or of another version. The log says which file, and where it was looked for.
-            no_storage: sentences("Settings cannot be changed, because a part of this app is missing or out of date. Install the app again."),
+            // True of every cause, for the banner knows none: the schema is not there or is of another version, which a new installation
+            // mends, or what stores them did not start, which a new start does (0045 amendment 54). The log says which it is.
+            no_storage: sentences("Settings cannot be changed, because the app cannot store them. Quit the app and open it again. If that does not help, install it again."),
             // The guidelines want sentence capitals for a combo box. Files writes both alike, in one list, where a mixture
             // would look like a mistake.
             casing: PlanCasing::Title,

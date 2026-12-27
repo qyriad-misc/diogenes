@@ -435,6 +435,13 @@ pub enum GnomeWindowTitle {
     DocumentElseApplication,
     /// Always this.
     Fixed(PlanLabel),
+    /// This, and below it which document it is about: of a dialog over a window, in which other things may be selected.
+    OverTheDocument {
+        /// "Properties".
+        title: PlanLabel,
+        /// "{archive}", the document's name.
+        subtitle: PlanLabel,
+    },
 }
 
 /// One control in a header bar, with its words as its tooltip ("Image buttons have

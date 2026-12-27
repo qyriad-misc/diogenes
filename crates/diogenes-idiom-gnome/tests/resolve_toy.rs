@@ -784,6 +784,64 @@ fn the_title_of_an_end_that_begins_like_that_of_a_running_job_does_not_conform()
     }
 }
 
+/// 0043 section 1: 360 is the narrowest screen, and the window cannot be made smaller than its plan has it.
+#[test]
+fn the_small_window_for_jobs_fits_the_narrowest_screen() {
+    assert!(plan().job_presentation.window.width <= 360);
+}
+
+/// The banner says it whatever the cause, and one of them is that a thread did not start.
+#[test]
+fn that_nothing_can_be_stored_is_said_in_words_that_are_true_of_every_cause() {
+    let PlanMessageText::Platform { text } = plan().settings.unwrap().no_storage.text else { panic!("the platform says it") };
+    assert!(!text.contains("missing") && text.contains("open it again") && text.contains("If that does not help"), "{text}");
+}
+
+/// 0025 item 5: over three selected rows somebody could take it for theirs.
+#[test]
+fn a_dialog_of_facts_says_which_document_it_is_about() {
+    let plan = plan();
+    let titles: Vec<_> = plan.windows.iter().map(|window| &window.header_bar.title).collect();
+    let [GnomeWindowTitle::DocumentElseApplication, GnomeWindowTitle::OverTheDocument { title, subtitle }] = titles[..] else { panic!("{titles:?}") };
+    assert_eq!((said(title).as_str(), said(subtitle).as_str()), ("Properties", "{archive}"));
+    // It says so under another name, too.
+    let relabel = change(DeclaredRef::Scene(SCENE_PROPERTIES), "gnome.window.fact-sheet", GnomeOverrideChange::Relabel(PlanLabel::platform("About This Herbarium")));
+    let relabelled = resolved(&[relabel]).plan;
+    assert!(matches!(&relabelled.windows[1].header_bar.title, GnomeWindowTitle::OverTheDocument { title, subtitle } if said(title) == "About This Herbarium" && said(subtitle) == "{archive}"));
+    assert_fails("GNOME", "which document", |plan| {
+        let GnomeWindowTitle::OverTheDocument { subtitle, .. } = &mut plan.windows.to_mut()[1].header_bar.title else { return };
+        *subtitle = PlanLabel::platform("One of these");
+    });
+}
+
+/// As on KDE.
+#[test]
+fn a_fact_that_is_not_offered_here_has_no_row() {
+    let elsewhere = PlatformSet::of(&[Platform::Kde]);
+    let rows_of = |change: &dyn Fn(&mut Vec<FactSheetDeclaration>)| {
+        let mut sheets = HERBARIUM_APP.fact_sheets.to_vec();
+        change(&mut sheets);
+        let app = AppDefinition { fact_sheets: sheets.leak(), ..HERBARIUM_APP };
+        let plan = resolve_gnome(&app, &GnomeIdiomRules::STANDARD, &[]).plan;
+        let rows = plan.windows.iter().flat_map(|window| window.parts.iter()).filter_map(|part| match &part.realised_as {
+            GnomePartRealisation::UtilityPane { rows, .. } | GnomePartRealisation::PropertyRows { rows } => Some(rows.iter().map(|row| row.fact).collect::<Vec<_>>()),
+            _ => None,
+        });
+        rows.collect::<Vec<_>>()
+    };
+    let first = HERBARIUM_APP.fact_sheets[0].facts[0].id;
+    assert!(rows_of(&|_| ()).iter().all(|rows| rows.contains(&first)));
+    let without_one = rows_of(&|sheets| {
+        for sheet in sheets {
+            let mut facts = sheet.facts.to_vec();
+            facts[0].offered_on = elsewhere;
+            sheet.facts = facts.leak();
+        }
+    });
+    assert!(!without_one.is_empty() && without_one.iter().all(|rows| !rows.is_empty() && !rows.contains(&first)), "{without_one:?}");
+    assert!(rows_of(&|sheets| sheets.iter_mut().for_each(|sheet| sheet.offered_on = elsewhere)).iter().all(Vec::is_empty));
+}
+
 /// One word cannot stand in both places.
 #[test]
 fn a_job_is_relabelled_by_both_of_its_words() {

@@ -1158,7 +1158,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                             },
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.detail-in-browser"),
-                                cites: "https://developer.gnome.org/hig/patterns/containers/utility-panes.html",
+                                cites: "https://developer.gnome.org/hig/patterns/containers/utility-panes.html, which lets one be \"permanent or transient\" and says no more: that it is hidden at first is our own choice",
                             },
                         },
                         GnomePartPlan {
@@ -1305,13 +1305,22 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 default_width: 480u32,
                 default_height: 480u32,
                 header_bar: GnomeHeaderBarPlan {
-                    title: GnomeWindowTitle::Fixed(PlanLabel {
-                        text: PlanLabelText::Platform {
-                            text: Cow::Borrowed("Properties"),
+                    title: GnomeWindowTitle::OverTheDocument {
+                        title: PlanLabel {
+                            text: PlanLabelText::Platform {
+                                text: Cow::Borrowed("Properties"),
+                            },
+                            ellipsis: false,
+                            access_key: None,
                         },
-                        ellipsis: false,
-                        access_key: None,
-                    }),
+                        subtitle: PlanLabel {
+                            text: PlanLabelText::Platform {
+                                text: Cow::Borrowed("{archive}"),
+                            },
+                            ellipsis: false,
+                            access_key: None,
+                        },
+                    },
                     start: Cow::Borrowed(&[]),
                     end: Cow::Borrowed(&[]),
                     because: Because::Rule {
@@ -2213,7 +2222,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 ellipsis: false,
                 access_key: None,
             },
-            width: 400u32,
+            width: 360u32,
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.window-without-close-button"),
                 cites: "docs/decisions/0027-jobs-outliving-windows.md items 3 and 4, against the guidelines' advice (https://developer.gnome.org/hig/patterns/feedback/progress-bars.html), whose reason is that it is unclear what closing would do",
@@ -2898,7 +2907,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         no_storage: PlanMessage {
             text: PlanMessageText::Platform {
                 text: Cow::Borrowed(
-                    "Settings cannot be changed, because a part of this app is missing or out of date. Install the app again.",
+                    "Settings cannot be changed, because the app cannot store them. Quit the app and open it again. If that does not help, install it again.",
                 ),
             },
             shows_final_full_stop: true,

@@ -287,7 +287,10 @@ fn relabel(plan: &mut GnomePlan, subject: DeclaredRef, label: &PlanLabel, becaus
         }
         DeclaredRef::Scene(id) => {
             let window = window_mut(plan, id)?;
-            window.header_bar.title = GnomeWindowTitle::Fixed(label.clone());
+            window.header_bar.title = match &window.header_bar.title {
+                GnomeWindowTitle::OverTheDocument { subtitle, .. } => GnomeWindowTitle::OverTheDocument { title: label.clone(), subtitle: subtitle.clone() },
+                GnomeWindowTitle::Fixed(_) | GnomeWindowTitle::DocumentElseApplication => GnomeWindowTitle::Fixed(label.clone()),
+            };
             set(&mut window.header_bar.because, because);
         }
         DeclaredRef::Part(id) => {

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::{FACT_ARCHIVE_SIZE, FACT_CONTRADICTIONS, FACT_ENCRYPTION, FACT_FILES, FACT_FOLDERS, FACT_FORMAT, FACT_KIND, FACT_METHODS, FACT_MODIFIED, FACT_NAME, FACT_PACKED_SIZE, FACT_RATIO, FACT_SIZE};
-use diogenes_plan::gnome::{GnomeActionGroup, GnomeCatalogAction, GnomeFactRowPlan, GnomePartRealisation};
+use diogenes_plan::gnome::{GnomeActionGroup, GnomeCatalogAction, GnomeFactRowPlan, GnomePartRealisation, GnomeWindowTitle};
 use diogenes_plan::render_message;
 use diogenes_ui_model::FactId;
 
@@ -153,6 +153,14 @@ impl Shown<'_> {
         if agree { Vec::new() } else { vec![format!("the facts should be {wanted:?}, and are {found:?}")] }
     }
 
+    /// Which archive the plan has the dialog name.
+    fn under_the_title(&self) -> Option<String> {
+        self.checks.plan().windows.iter().find_map(|window| match &window.header_bar.title {
+            GnomeWindowTitle::OverTheDocument { subtitle, .. } => Some(words(subtitle).replace("{archive}", "papers.zip")),
+            GnomeWindowTitle::DocumentElseApplication | GnomeWindowTitle::Fixed(_) => None,
+        })
+    }
+
     /// The dialog lies over the pane, whose rows are not to be taken for its own.
     fn expect(&self, capture: &str, is_the_pane: bool, wanted: &[Fact], heading: Option<&str>) -> Result<Vec<String>, String> {
         let rows = self.rows(is_the_pane)?;
@@ -162,6 +170,12 @@ impl Shown<'_> {
             let dialog = shown.iter().find_map(|window| window.find(|node| node.role == "dialog" && node.is_showing()));
             let within = if is_the_pane { shown.first() } else { dialog };
             differences = Self::differences(rows, within, wanted);
+            // Not anywhere on the screen: the window below is titled with it as well.
+            if let Some(archive) = self.under_the_title().filter(|_| !is_the_pane)
+                && within.is_none_or(|dialog| dialog.find(|node| node.role == "label" && node.name == archive && node.is_showing()).is_none())
+            {
+                differences.push(format!("the dialog should say that it is about “{archive}”"));
+            }
             if let Some(heading) = heading.filter(|heading| !is_shown(&shown, heading)) {
                 differences.push(format!("nothing says “{heading}”"));
             }

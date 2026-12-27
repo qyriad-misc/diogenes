@@ -1267,13 +1267,22 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 default_width: 420u32,
                 default_height: 480u32,
                 header_bar: diogenes_plan::gnome::GnomeHeaderBarPlan {
-                    title: diogenes_plan::gnome::GnomeWindowTitle::Fixed(diogenes_plan::PlanLabel {
-                        text: diogenes_plan::PlanLabelText::Platform {
-                            text: alloc::borrow::Cow::Borrowed("Properties"),
+                    title: diogenes_plan::gnome::GnomeWindowTitle::OverTheDocument {
+                        title: diogenes_plan::PlanLabel {
+                            text: diogenes_plan::PlanLabelText::Platform {
+                                text: alloc::borrow::Cow::Borrowed("Properties"),
+                            },
+                            ellipsis: false,
+                            access_key: None,
                         },
-                        ellipsis: false,
-                        access_key: None,
-                    }),
+                        subtitle: diogenes_plan::PlanLabel {
+                            text: diogenes_plan::PlanLabelText::Platform {
+                                text: alloc::borrow::Cow::Borrowed("{archive}"),
+                            },
+                            ellipsis: false,
+                            access_key: None,
+                        },
+                    },
                     start: alloc::borrow::Cow::Borrowed(&[]),
                     end: alloc::borrow::Cow::Borrowed(&[]),
                     because: diogenes_plan::Because::Rule {

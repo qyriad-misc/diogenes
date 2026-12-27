@@ -385,7 +385,7 @@ impl DesktopChecks for GnomeChecks {
         let window = self.window();
         let title = match &window.header_bar.title {
             GnomeWindowTitle::DocumentElseApplication => scenario.document.clone().unwrap_or_else(|| ARCHIVER.identity.display_name.to_owned()),
-            GnomeWindowTitle::Fixed(fixed) => label(fixed),
+            GnomeWindowTitle::Fixed(fixed) | GnomeWindowTitle::OverTheDocument { title: fixed, .. } => label(fixed),
         };
 
         let tree = match dumped_tree(session) {
