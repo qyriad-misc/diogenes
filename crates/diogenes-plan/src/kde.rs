@@ -13,7 +13,7 @@ use std::borrow::Cow;
 
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
 
-use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
 
 /// A whole application's interface on KDE Plasma.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +61,8 @@ pub struct KdePlan {
     pub quit_from_outside: KdeQuitFromOutsidePlan,
     /// How it is said that something was not done, to whoever has just asked for it (0030 item 4).
     pub refusals: KdeRefusalsPlan,
+    /// What each setting offered here is until the person sets it (0048 section 3; C17).
+    pub setting_defaults: Cow<'static, [SettingDefaultPlan]>,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: KdeAutomationPlan,
 }

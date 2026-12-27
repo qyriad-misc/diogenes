@@ -11,7 +11,7 @@ use diogenes_plan::gnome::{
     GnomeCatalogActionPlan, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeIconName, GnomeJobPlan, GnomeJobPresentationPlan,
     GnomeJobQuestionsPlan, GnomePlan, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
 };
-use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel};
+use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel, SettingDefaultPlan};
 use diogenes_ui_hints::{ActionGroupAbout, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionNaming, ActionRelevance, AppDefinition, BrowserSceneDeclaration, DeclaredRef, FactSheetSceneDeclaration,
@@ -80,11 +80,23 @@ impl<'a> GnomeResolver<'a> {
             job_questions: self.job_questions(),
             quit_with_jobs: self.rules.quit_with_jobs.as_ref().map(|asks| asks.node.clone()),
             refusals: self.rules.refusals.node.clone(),
+            setting_defaults: self.setting_defaults().into(),
             automation: self.automation(),
             actions: actions.into(),
             catalog_actions: catalog_actions.into(),
             windows: windows.into(),
         }
+    }
+
+    /// One for each setting offered here, in the order declared.
+    fn setting_defaults(&mut self) -> Vec<SettingDefaultPlan> {
+        let mut defaults = Vec::new();
+        for declared in self.definition.settings.offered_on(HERE) {
+            let rule = self.rules.setting_default_as_declared;
+            self.record(DeclaredRef::Setting(declared.id), &rule);
+            defaults.push(SettingDefaultPlan { setting: declared.id, value: declared.default, because: rule.because() });
+        }
+        defaults
     }
 
     // ---- what is offered here -------------------------------------------------

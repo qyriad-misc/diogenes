@@ -7,7 +7,7 @@ use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, DocumentPlacement, DocumentPlacementPlan, IdiomRuleId, PlanCasing,
     PlanDigest, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText,
-    PlanPlaceholderCondition,
+    PlanPlaceholderCondition, SettingDefaultPlan,
 };
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeActivationGesture,
@@ -30,8 +30,8 @@ use diogenes_plan::kde::{
     KdeWindowHousingPlan, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
-    ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
-    PartId, PhraseKey, SceneId,
+    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId,
+    ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
 };
 
 /// What Diogenes is on KDE Plasma.
@@ -1712,6 +1712,34 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; as Ark says it of a batch, https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/batchextract.cpp, and with a list as `errorList` has it, https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagebox.h",
         },
     },
+    setting_defaults: Cow::Borrowed(
+        &[
+            SettingDefaultPlan {
+                setting: SettingId("group-folders-first"),
+                value: ParamConstant::Flag(false),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.setting.default-as-declared"),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            SettingDefaultPlan {
+                setting: SettingId("order-of-names"),
+                value: ParamConstant::Choice(ChoiceId("numbers-by-value")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.setting.default-as-declared"),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            SettingDefaultPlan {
+                setting: SettingId("when-a-file-manager-opens"),
+                value: ParamConstant::Choice(ChoiceId("show")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.setting.default-as-declared"),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+        ],
+    ),
     automation: KdeAutomationPlan {
         interface: Cow::Borrowed("me.qyriad.Diogenes"),
         object_path: Cow::Borrowed("/Diogenes"),

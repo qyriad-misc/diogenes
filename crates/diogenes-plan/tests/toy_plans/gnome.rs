@@ -748,6 +748,14 @@
             close: words("Close"),
             because: rule("gnome.refusal.alert", "docs/decisions/0030-refusals-nobody-waits-for.md item 4"),
         },
+        setting_defaults: list![
+            SettingDefaultPlan { setting: SETTING_RESOLUTION.id(), value: ParamConstant::Number(300), because: rule("gnome.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+            SettingDefaultPlan { setting: SETTING_WITH_NOTES.id(), value: ParamConstant::Flag(false), because: rule("gnome.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+            SettingDefaultPlan { setting: SETTING_CONTENT, value: ParamConstant::Choice(HerbariumChoice::Scans.id()), because: rule("gnome.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+            SettingDefaultPlan { setting: SETTING_FOLDER, value: ParamConstant::NoDirectoryChosen, because: rule("gnome.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+            SettingDefaultPlan { setting: SETTING_CAPTION, value: ParamConstant::Text(""), because: rule("gnome.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+            SettingDefaultPlan { setting: SETTING_TRUSTED_SOURCES, value: ParamConstant::Text(""), because: rule("gnome.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+        ],
         automation: GnomeAutomationPlan {
             interface: text!("org.example.Herbarium1"),
             object_path: text!("/org/example/Herbarium"),

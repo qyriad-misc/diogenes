@@ -145,4 +145,9 @@ quit_from_outside: asks_before_closing_several: false  [kde.quit.nobody-to-ask-o
 
 refusals: line: ““{archive}”: {message}”, several: “These were not done:”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”  [kde.refusal.message-box]
 
+setting_defaults:
+  - setting: group-folders-first, value: Flag false  [kde.setting.default-as-declared]
+  - setting: order-of-names, value: Choice numbers-by-value  [kde.setting.default-as-declared]
+  - setting: when-a-file-manager-opens, value: Choice show  [kde.setting.default-as-declared]
+
 automation: interface: "me.qyriad.Diogenes", object_path: "/Diogenes", methods: [{ operation: open, member: "open" }, { operation: extract, member: "extract" }]  [kde.automation.dbus-names]

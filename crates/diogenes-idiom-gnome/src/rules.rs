@@ -193,6 +193,8 @@ pub struct GnomeIdiomRules {
     pub quit_with_jobs: Option<GnomeNodeRule<GnomeQuitQuestionPlan>>,
     /// How it is said that something was not done.
     pub refusals: GnomeNodeRule<GnomeRefusalsPlan>,
+    /// What a setting is until somebody sets it, where nothing says otherwise.
+    pub setting_default_as_declared: GnomeRule,
     /// What scripts call things.
     pub automation: GnomeRule,
 }
@@ -652,7 +654,7 @@ impl GnomeIdiomRules {
             browser_window, fact_sheet_window, housing, dialog_header, empty_start,
             collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, automation,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, setting_default_as_declared, automation,
         } = self;
 
         let mut every = vec![
@@ -666,7 +668,7 @@ impl GnomeIdiomRules {
             *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
             jobs.words.rule, jobs.row.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, *setting_default_as_declared,
         ];
         every.extend(quit_with_jobs.iter().map(|asks| asks.rule));
         every.extend(roles.iter().map(|row| row.rule));

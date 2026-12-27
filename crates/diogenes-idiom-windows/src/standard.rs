@@ -508,6 +508,11 @@ impl WindowsIdiomRules {
             close: PlanLabel::platform("Close"),
             because: REFUSAL.because(),
         } },
+        setting_default_as_declared: WindowsRule::new(
+            "windows.setting.default-as-declared",
+            "A setting is what the app says it is until somebody sets it, if it stands for no habit of the platform's.",
+            "docs/decisions/0048-defaults-and-the-platform.md section 3",
+        ),
         automation: WindowsRule::new(
             "windows.automation.dispids-in-order",
             "Scripts reach the app as \"<Name>.Application\", where an operation is a method, numbered in the app's order.",

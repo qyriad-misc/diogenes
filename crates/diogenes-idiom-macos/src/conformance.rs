@@ -7,10 +7,10 @@ use diogenes_plan::macos::{
     MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosGoAheadPlan, MacosGoAheadWords, MacosJobAnswer, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobQuestionsPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
     MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosToolbarControl, MacosToolbarItemIdentifier,
 };
-use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message};
+use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
-    ParamDefault, ParamId, PartId, SceneDeclaration,
+    ParamDefault, ParamId, PartId, SceneDeclaration, Platform,
 };
 
 use crate::resolve::is_offered;
@@ -55,6 +55,7 @@ pub fn macos_conformance(plan: &MacosPlan, definition: &AppDefinition) -> Vec<Ma
     check.c14_what_waits_for_a_document_is_where_there_is_one();
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.c16_a_refusal_is_told_and_asks_nothing();
+    check.c17_every_setting_has_one_default();
     check.macos_the_menu_bar_is_complete();
     check.macos_no_key_is_given_twice();
     check.macos_toolbars_hold_what_they_allow();
@@ -398,6 +399,13 @@ impl<'a> Check<'a> {
         }
         if left == MacosJobQuestionLeft::SetsAside && render_label(&self.plan.job_presentation.row.answer, self.definition.phrases).is_empty() {
             self.fail("C12", format!("Escape leaves the question about {whose}, and no button in the job's row brings it back"));
+        }
+    }
+
+    /// 0048 section 3: the store is told what a setting is, and for one that is missing here the program would not start.
+    fn c17_every_setting_has_one_default(&mut self) {
+        for fault in setting_default_faults(&self.plan.setting_defaults, self.definition, Platform::Macos) {
+            self.fail("C17", fault.to_string());
         }
     }
 

@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
 
-use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
 
 /// A whole application's interface on GNOME.
 ///
@@ -50,6 +50,8 @@ pub struct GnomePlan {
     pub quit_with_jobs: Option<GnomeQuitQuestionPlan>,
     /// How it is said that something was not done, to whoever has just asked for it (0030 item 4).
     pub refusals: GnomeRefusalsPlan,
+    /// What each setting offered here is until the person sets it (0048 section 3; C17).
+    pub setting_defaults: Cow<'static, [SettingDefaultPlan]>,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: GnomeAutomationPlan,
 }

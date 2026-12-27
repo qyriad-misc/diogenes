@@ -7,10 +7,10 @@ use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
     GnomeHeaderControl, GnomeJobAnswer, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance,
 };
-use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message};
+use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
-    ParamDefault, ParamId, PartId, SceneDeclaration,
+    ParamDefault, ParamId, PartId, SceneDeclaration, Platform,
 };
 
 use crate::resolve::{is_offered, outlives_windows};
@@ -56,6 +56,7 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.c14_what_waits_for_a_document_is_where_there_is_one();
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.c16_a_refusal_is_told_and_asks_nothing();
+    check.c17_every_setting_has_one_default();
     check.gnome_no_name_and_no_key_is_given_twice();
     check.failures
 }
@@ -432,6 +433,13 @@ impl<'a> Check<'a> {
             if self.plan.quit_with_jobs.is_none() {
                 self.fail("C15", format!("the action `{}` ends the process, and the plan does not say what is asked if a job is running", action.name.id.0));
             }
+        }
+    }
+
+    /// 0048 section 3: the store is told what a setting is, and for one that is missing here the program would not start.
+    fn c17_every_setting_has_one_default(&mut self) {
+        for fault in setting_default_faults(&self.plan.setting_defaults, self.definition, Platform::Gnome) {
+            self.fail("C17", fault.to_string());
         }
     }
 

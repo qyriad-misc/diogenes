@@ -586,6 +586,14 @@
             mistake: platform_says("That is a mistake in this app. Its log says more."),
             because: rule("kde.refusal.message-box", "docs/decisions/0030-refusals-nobody-waits-for.md item 4"),
         },
+        setting_defaults: list![
+            SettingDefaultPlan { setting: SETTING_RESOLUTION.id(), value: ParamConstant::Number(300), because: rule("kde.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+            SettingDefaultPlan { setting: SETTING_WITH_NOTES.id(), value: ParamConstant::Flag(false), because: rule("kde.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+            SettingDefaultPlan { setting: SETTING_CONTENT, value: ParamConstant::Choice(HerbariumChoice::Scans.id()), because: rule("kde.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+            SettingDefaultPlan { setting: SETTING_FOLDER, value: ParamConstant::NoDirectoryChosen, because: rule("kde.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+            SettingDefaultPlan { setting: SETTING_CAPTION, value: ParamConstant::Text(""), because: rule("kde.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+            SettingDefaultPlan { setting: SETTING_TRUSTED_SOURCES, value: ParamConstant::Text(""), because: rule("kde.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
+        ],
         // Its Quit closes one window.
         quit_with_jobs: None,
         quit_from_outside: KdeQuitFromOutsidePlan {

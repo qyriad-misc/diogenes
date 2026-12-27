@@ -202,6 +202,7 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
             mistake: nothing(),
             because: BECAUSE,
         },
+        setting_defaults: Cow::Borrowed(&[]),
         quit_with_jobs: None,
         quit_from_outside: KdeQuitFromOutsidePlan { asks_before_closing_several: false, because: BECAUSE },
         automation: KdeAutomationPlan {

@@ -6,7 +6,7 @@
 use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage,
-    PlanMessageText,
+    PlanMessageText, SettingDefaultPlan,
 };
 use diogenes_plan::macos::{
     MacosActionEffect, MacosActionPlan, MacosActionSelector, MacosAlertAnswer,
@@ -29,9 +29,9 @@ use diogenes_plan::macos::{
     MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
 };
 use diogenes_ui_model::{
-    ActionId, AppleEventCode, AutomationSubject, CollectionId, ColumnId, DocumentKindId,
-    FourCharCode, MessageKey, ObservableId, OperationId, ParamId, PartId, PhraseKey,
-    SceneId,
+    ActionId, AppleEventCode, AutomationSubject, ChoiceId, CollectionId, ColumnId,
+    DocumentKindId, FourCharCode, MessageKey, ObservableId, OperationId, ParamConstant,
+    ParamId, PartId, PhraseKey, SceneId, SettingId,
 };
 
 /// What Diogenes is on macOS.
@@ -2371,6 +2371,34 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://developer.apple.com/design/human-interface-guidelines/alerts and /notifications",
         },
     },
+    setting_defaults: Cow::Borrowed(
+        &[
+            SettingDefaultPlan {
+                setting: SettingId("group-folders-first"),
+                value: ParamConstant::Flag(false),
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.setting.default-as-declared"),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            SettingDefaultPlan {
+                setting: SettingId("order-of-names"),
+                value: ParamConstant::Choice(ChoiceId("numbers-by-value")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.setting.default-as-declared"),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            SettingDefaultPlan {
+                setting: SettingId("when-a-file-manager-opens"),
+                value: ParamConstant::Choice(ChoiceId("show")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.setting.default-as-declared"),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+        ],
+    ),
     automation: MacosAutomationPlan {
         dictionary: MacosScriptingDictionary {
             suite_name: Cow::Borrowed("Diogenes Suite"),

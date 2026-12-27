@@ -6,7 +6,7 @@
 use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage,
-    PlanMessageText, PlanPlaceholderCondition,
+    PlanMessageText, PlanPlaceholderCondition, SettingDefaultPlan,
 };
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName,
@@ -29,8 +29,8 @@ use diogenes_plan::gnome::{
     GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
-    ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
-    PartId, PhraseKey, SceneId,
+    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId,
+    ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
 };
 
 /// What Diogenes is on GNOME.
@@ -1738,6 +1738,34 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://developer.gnome.org/hig/patterns/feedback/dialogs.html (\"Error Dialogs\"), against the parent that it wants for every dialog",
         },
     },
+    setting_defaults: Cow::Borrowed(
+        &[
+            SettingDefaultPlan {
+                setting: SettingId("group-folders-first"),
+                value: ParamConstant::Flag(false),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.setting.default-as-declared"),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            SettingDefaultPlan {
+                setting: SettingId("order-of-names"),
+                value: ParamConstant::Choice(ChoiceId("numbers-by-value")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.setting.default-as-declared"),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            SettingDefaultPlan {
+                setting: SettingId("when-a-file-manager-opens"),
+                value: ParamConstant::Choice(ChoiceId("show")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.setting.default-as-declared"),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+        ],
+    ),
     automation: GnomeAutomationPlan {
         interface: Cow::Borrowed("me.qyriad.Diogenes1"),
         object_path: Cow::Borrowed("/me/qyriad/Diogenes"),

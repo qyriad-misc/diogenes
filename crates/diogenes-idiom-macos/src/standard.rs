@@ -473,6 +473,11 @@ impl MacosIdiomRules {
             without_window: MacosOwnWindowPlan { width: 400, arrives: MacosOwnWindowArrival::WithTheKeyboard, succession_ms: 0, because: REFUSAL_WITHOUT_WINDOW.because() },
             because: REFUSAL.because(),
         } },
+        setting_default_as_declared: MacosRule::new(
+            "macos.setting.default-as-declared",
+            "A setting is what the app says it is until somebody sets it, if it stands for no habit of the platform's.",
+            "docs/decisions/0048-defaults-and-the-platform.md section 3",
+        ),
         refusal_without_window: REFUSAL_WITHOUT_WINDOW,
 
         scripting_suite: MacosRule::new(

@@ -18,7 +18,9 @@
 //! They share ids, provenance, the way wording is looked up and when a
 //! placeholder is shown ([`PlanPlaceholderCondition`]), all of it in
 //! this module, and one function, [`place_document`], which evaluates a datum of
-//! theirs so that realisers go on holding no rules (0001 D3.2, amended by 0021).
+//! theirs so that realisers go on holding no rules (0001 D3.2, amended by 0021). What
+//! each setting is until somebody sets it is said in one type too
+//! ([`SettingDefaultPlan`]; 0048 section 3): it has no noun of a platform.
 //! Nothing else. Two of them having a type of
 //! similar shape is not duplication to be factored out: a `KMessageBox` and an
 //! `AdwAlertDialog` differ in what can be said about them, and a common type
@@ -75,6 +77,7 @@ mod housing;
 pub mod kde;
 pub mod macos;
 mod resolution;
+mod setting;
 pub mod windows;
 mod wording;
 
@@ -83,6 +86,7 @@ pub use condition::PlanPlaceholderCondition;
 pub use digest::{PlanDigest, PlanSealedArtifact};
 pub use housing::{DocumentPlacement, DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 pub use resolution::{IdiomDiagnostic, IdiomResolution};
+pub use setting::{SettingDefaultFault, SettingDefaultPlan, setting_default_faults};
 pub use wording::{
     PlanCasing, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanMnemonicMarker, escape_mnemonic_markers, render_label,
     render_label_with_mnemonic, render_message,

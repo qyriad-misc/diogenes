@@ -169,6 +169,8 @@ pub struct WindowsIdiomRules {
     pub quit_with_jobs: WindowsNodeRule<WindowsQuitQuestionPlan>,
     /// How it is said that something was not done.
     pub refusals: WindowsNodeRule<WindowsRefusalsPlan>,
+    /// What a setting is until somebody sets it, where nothing says otherwise.
+    pub setting_default_as_declared: WindowsRule,
     /// What scripts call things.
     pub automation: WindowsRule,
 }
@@ -574,7 +576,7 @@ impl WindowsIdiomRules {
             browser_frame, fact_sheet_frame, housing, bands, status, empty_start,
             collection, hierarchy, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, automation,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, setting_default_as_declared, automation,
         } = self;
 
         let mut every = vec![
@@ -588,7 +590,7 @@ impl WindowsIdiomRules {
             *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, notice.rule,
             *open_lists_documents, *question, *automation,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.progress_frame.rule, jobs.notification.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, quit_with_jobs.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, *setting_default_as_declared, quit_with_jobs.rule,
         ];
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(glyphs.iter().map(|row| row.rule));

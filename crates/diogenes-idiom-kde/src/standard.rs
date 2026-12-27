@@ -526,6 +526,11 @@ impl KdeIdiomRules {
                  https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagebox.h",
             ),
         },
+        setting_default_as_declared: KdeRule::new(
+            "kde.setting.default-as-declared",
+            "A setting is what the app says it is until somebody sets it, if it stands for no habit of the platform's.",
+            "docs/decisions/0048-defaults-and-the-platform.md section 3",
+        ),
         quit_with_jobs: KdeQuitWithJobsRule {
             title: "Still at Work",
             text: "{app} is still at work: {jobs}. What is not finished is lost if it quits now.",

@@ -567,6 +567,11 @@ impl GnomeIdiomRules {
             close: PlanLabel::platform("Close"),
             because: REFUSAL.because(),
         } },
+        setting_default_as_declared: GnomeRule::new(
+            "gnome.setting.default-as-declared",
+            "A setting is what the app says it is until somebody sets it, if it stands for no habit of the platform's.",
+            "docs/decisions/0048-defaults-and-the-platform.md section 3",
+        ),
         automation: GnomeRule::new(
             "gnome.automation.dbus-names",
             "Scripts reach the app under its id with a version number, and an operation is a method named after it.",

@@ -12,7 +12,7 @@ use diogenes_plan::windows::{
     WindowsAccelerator, WindowsActionEffect, WindowsActionPlan, WindowsAutomationPlan, WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsGlyph,
     WindowsJobPlan, WindowsJobPresentationPlan, WindowsJobQuestionsPlan, WindowsKeyChord, WindowsPlacedAction, WindowsPlacement, WindowsPlan, WindowsVirtualKey,
 };
-use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel};
+use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel, SettingDefaultPlan};
 use diogenes_ui_hints::{SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, BrowserSceneDeclaration, DeclaredRef,
@@ -83,10 +83,22 @@ impl<'a> WindowsResolver<'a> {
             job_questions: self.job_questions(),
             quit_with_jobs: actions.iter().any(|action| action.effect == WindowsActionEffect::Quit).then(|| self.rules.quit_with_jobs.node.clone()),
             refusals: self.rules.refusals.node.clone(),
+            setting_defaults: self.setting_defaults().into(),
             automation: self.automation(),
             actions: actions.into(),
             scenes: scenes.into(),
         }
+    }
+
+    /// One for each setting offered here, in the order declared.
+    fn setting_defaults(&mut self) -> Vec<SettingDefaultPlan> {
+        let mut defaults = Vec::new();
+        for declared in self.definition.settings.offered_on(HERE) {
+            let rule = self.rules.setting_default_as_declared;
+            self.record(DeclaredRef::Setting(declared.id), &rule);
+            defaults.push(SettingDefaultPlan { setting: declared.id, value: declared.default, because: rule.because() });
+        }
+        defaults
     }
 
     // ---- what is offered here -------------------------------------------------

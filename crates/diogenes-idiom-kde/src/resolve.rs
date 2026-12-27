@@ -12,7 +12,7 @@ use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCustomAction, KdeDbusMethod,
     KdeEmptyStartPlan, KdeIconName, KdeJobPlan, KdeKeySequence, KdePlan, KdeQuitFromOutsidePlan, KdeStandardAction, KdeWithoutASelectionPlan,
 };
-use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel};
+use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel, SettingDefaultPlan};
 use diogenes_ui_hints::{OperationConsequence, OperationReversal, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionNaming, AppDefinition, BrowserSceneDeclaration, CollectionId, DeclaredRef, OperationDeclaration, OperationId,
@@ -90,6 +90,7 @@ impl<'a> KdeResolver<'a> {
             making_folders: self.making_folders(),
             job_endings: self.job_endings(),
             refusals: self.refusals(),
+            setting_defaults: self.setting_defaults().into(),
             quit_with_jobs: self.quit_with_jobs(&actions, &catalog_actions),
             quit_from_outside: KdeQuitFromOutsidePlan {
                 asks_before_closing_several: self.rules.quit_from_outside.asks_before_closing_several,
@@ -100,6 +101,17 @@ impl<'a> KdeResolver<'a> {
             catalog_actions: catalog_actions.into(),
             windows: windows.into(),
         }
+    }
+
+    /// One for each setting offered here, in the order declared.
+    fn setting_defaults(&mut self) -> Vec<SettingDefaultPlan> {
+        let mut defaults = Vec::new();
+        for declared in self.definition.settings.offered_on(HERE) {
+            let rule = self.rules.setting_default_as_declared;
+            self.record(DeclaredRef::Setting(declared.id), &rule);
+            defaults.push(SettingDefaultPlan { setting: declared.id, value: declared.default, because: rule.because() });
+        }
+        defaults
     }
 
     // ---- what is offered here -------------------------------------------------

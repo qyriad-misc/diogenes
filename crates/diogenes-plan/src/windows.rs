@@ -13,7 +13,7 @@ use std::borrow::Cow;
 
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
 
-use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
 
 /// A whole application's interface on Windows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +45,8 @@ pub struct WindowsPlan {
     pub quit_with_jobs: Option<WindowsQuitQuestionPlan>,
     /// How it is said that something was not done, to whoever has just asked for it (0030 item 4).
     pub refusals: WindowsRefusalsPlan,
+    /// What each setting offered here is until the person sets it (0048 section 3; C17).
+    pub setting_defaults: Cow<'static, [SettingDefaultPlan]>,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: WindowsAutomationPlan,
 }

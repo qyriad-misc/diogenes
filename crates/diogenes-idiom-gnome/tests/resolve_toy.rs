@@ -741,3 +741,28 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     // One cause with two names.
     assert_eq!(failures(&|told| told.one = words("{activity} “{archive}” Was Not Possible")), ["C16"]);
 }
+
+/// 0048 section 3.
+#[test]
+fn a_setting_without_exactly_one_default_that_fits_does_not_conform() {
+    use diogenes_plan::SettingDefaultPlan;
+
+    let plan = plan();
+    let planned: Vec<_> = plan.setting_defaults.iter().map(|default| default.setting).collect();
+    let offered: Vec<_> = HERBARIUM_APP.settings.offered_on(Platform::Gnome).map(|declared| declared.id).collect();
+    assert_eq!(planned, offered, "every one, also those that no page shows, in the order declared");
+
+    let failures = |change: &dyn Fn(&mut Vec<SettingDefaultPlan>)| {
+        let mut plan = plan.clone();
+        change(plan.setting_defaults.to_mut());
+        gnome_conformance(&plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect::<Vec<_>>()
+    };
+    assert_eq!(failures(&|_| ()), [""; 0]);
+    assert_eq!(failures(&|defaults| defaults.truncate(defaults.len() - 1)), ["C17"]);
+    assert_eq!(failures(&|defaults| defaults.push(defaults[0].clone())), ["C17"]);
+    assert_eq!(failures(&|defaults| defaults[0].setting = SettingId("nobody-declared-it")), ["C17", "C17"], "one is missing, and one is of nothing");
+    // The first is a number from 72 to 1200, and the third a choice.
+    assert_eq!(failures(&|defaults| defaults[0].value = ParamConstant::Number(71)), ["C17"]);
+    assert_eq!(failures(&|defaults| defaults[0].value = ParamConstant::Flag(true)), ["C17"]);
+    assert_eq!(failures(&|defaults| defaults[2].value = ParamConstant::Choice(ChoiceId("nobody-declared-it"))), ["C17"]);
+}

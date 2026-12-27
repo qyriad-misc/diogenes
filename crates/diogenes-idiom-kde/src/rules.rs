@@ -193,6 +193,8 @@ pub struct KdeIdiomRules {
     pub job_endings: KdeJobEndingRule,
     /// How it is said that something was not done.
     pub refusals: KdeRefusalsRule,
+    /// What a setting is until somebody sets it, where nothing says otherwise.
+    pub setting_default_as_declared: KdeRule,
     /// What is asked before the app ends with jobs undone, if some action ends it.
     pub quit_with_jobs: KdeQuitWithJobsRule,
     /// What is asked of whoever quits the app over D-Bus.
@@ -819,7 +821,7 @@ impl KdeIdiomRules {
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
-            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, queued: _, making_folders: _, job_endings, refusals, quit_with_jobs, quit_from_outside, automation,
+            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, queued: _, making_folders: _, job_endings, refusals, setting_default_as_declared, quit_with_jobs, quit_from_outside, automation,
         } = self;
 
         let mut every = vec![
@@ -832,7 +834,7 @@ impl KdeIdiomRules {
             *collection, hierarchy.rule, activation.rule, *column_width,
             *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
-            job_endings.rule, refusals.rule, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
+            job_endings.rule, refusals.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];
         every.extend(selection_else_everything.iter().copied());
         every.extend(roles.iter().map(|row| row.rule));

@@ -2353,6 +2353,72 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4",
         },
     },
+    setting_defaults: alloc::borrow::Cow::Borrowed(
+        &[
+            diogenes_plan::SettingDefaultPlan {
+                setting: diogenes_ui_model::SettingId("export-resolution"),
+                value: diogenes_ui_model::ParamConstant::Number(300i64),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId(
+                        "gnome.setting.default-as-declared",
+                    ),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            diogenes_plan::SettingDefaultPlan {
+                setting: diogenes_ui_model::SettingId("export-with-notes"),
+                value: diogenes_ui_model::ParamConstant::Flag(false),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId(
+                        "gnome.setting.default-as-declared",
+                    ),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            diogenes_plan::SettingDefaultPlan {
+                setting: diogenes_ui_model::SettingId("export-content"),
+                value: diogenes_ui_model::ParamConstant::Choice(
+                    diogenes_ui_model::ChoiceId("scans"),
+                ),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId(
+                        "gnome.setting.default-as-declared",
+                    ),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            diogenes_plan::SettingDefaultPlan {
+                setting: diogenes_ui_model::SettingId("export-folder"),
+                value: diogenes_ui_model::ParamConstant::NoDirectoryChosen,
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId(
+                        "gnome.setting.default-as-declared",
+                    ),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            diogenes_plan::SettingDefaultPlan {
+                setting: diogenes_ui_model::SettingId("export-caption"),
+                value: diogenes_ui_model::ParamConstant::Text(""),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId(
+                        "gnome.setting.default-as-declared",
+                    ),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+            diogenes_plan::SettingDefaultPlan {
+                setting: diogenes_ui_model::SettingId("trusted-sources"),
+                value: diogenes_ui_model::ParamConstant::Text(""),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId(
+                        "gnome.setting.default-as-declared",
+                    ),
+                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                },
+            },
+        ],
+    ),
     automation: diogenes_plan::gnome::GnomeAutomationPlan {
         interface: alloc::borrow::Cow::Borrowed("org.example.Herbarium1"),
         object_path: alloc::borrow::Cow::Borrowed("/org/example/Herbarium"),
