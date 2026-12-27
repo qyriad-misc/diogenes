@@ -11,9 +11,9 @@ use std::time::{Duration, Instant};
 
 use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeQtParented, KdeUiThread, KdeXmlGuiWindowMethods, qt};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuPlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuPlan, KdeIconName, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan,
     KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText,
-    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
@@ -135,7 +135,8 @@ pub fn closed(store: &StoreHandle) -> Vec<DocumentId> {
 /// given. Its caller puts in what else it wants.
 pub fn plan(quit: KdeActionEffect) -> KdePlan {
     // There is no job here, and nothing of this is ever said.
-    let nothing = || PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("") }, shows_final_full_stop: true };
+    let says = |text: &'static str| PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed(text) }, shows_final_full_stop: true };
+    let nothing = || says("");
     let cancel = KdeJobQuestionCancel::Dismiss;
     KdePlan {
         actions: Cow::Owned(vec![KdeActionPlan {
@@ -185,20 +186,54 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
                     ]
                     .into(),
                 },
-                so_far: KdeGoAheadWords { title: PlanLabel::platform("more than {folders}"), text: nothing() },
-                lacks_bytes: KdeGoAheadWords { title: PlanLabel::platform("{needed} into {destination}"), text: nothing() },
-                lacks_files: KdeGoAheadWords { title: PlanLabel::platform("{needed} of {archive}, {free}"), text: nothing() },
+                text_of_one: nothing(),
+                so_far: KdeGoAheadWords { title: PlanLabel::platform("more than {folders}"), text: nothing(), text_of_one: None },
+                lacks_bytes: KdeGoAheadWords { title: PlanLabel::platform("{needed} into {destination}"), text: nothing(), text_of_one: None },
+                lacks_files: KdeGoAheadWords { title: PlanLabel::platform("{needed} of {archive}, {free}"), text: nothing(), text_of_one: None },
                 cancel: KdeJobQuestionCancel::StopJob,
                 because: BECAUSE,
             },
             while_unanswered: PlanLabel::platform(""),
         },
         queued: KdeJobQueuedWords { at_once: PlanLabel::platform(""), same_device: PlanLabel::platform(""), unfinished: PlanLabel::platform("") },
-        making_folders: KdeJobMakingFoldersWords { of_a_known_total: PlanLabel::platform(""), of_an_unknown_total: PlanLabel::platform("") },
-        job_endings: KdeJobEndingsPlan { left_out: nothing(), line: PlanLabel::platform("{archive}: {message}"), because: BECAUSE },
+        making_folders: KdeJobMakingFoldersWords { of_a_known_total: PlanLabel::platform(""), of_an_unknown_total: PlanLabel::platform(""), bar_measures: KdeJobUnit::Bytes },
+        job_endings: KdeJobEndingsPlan {
+            left_out_one: says("One is missing."),
+            left_out_many: says("{count} are missing."),
+            left_incomplete_one: nothing(),
+            left_incomplete_many: nothing(),
+            called_otherwise_one: nothing(),
+            called_otherwise_many: nothing(),
+            kept_as_chosen_one: nothing(),
+            kept_as_chosen_many: nothing(),
+            line: PlanLabel::platform("{archive}: {message}"),
+            message: KdeJobEndMessagePlan {
+                if_something_is_missing: KdeMessageType::Warning,
+                if_only_names_differ: KdeMessageType::Information,
+                if_as_chosen: KdeMessageType::Information,
+                details: PlanLabel::platform(""),
+                details_icon: KdeIconName(Cow::Borrowed("")),
+                because: BECAUSE,
+            },
+            report: KdeJobReportPlan { text: nothing(), now_called: nothing(), not_named_one: nothing(), not_named_many: nothing(), because: BECAUSE },
+            leftover: KdeLeftoverMessagePlan {
+                message_type: KdeMessageType::Information,
+                heading: PlanLabel::platform(""),
+                will_try_again: nothing(),
+                given_up: nothing(),
+                open_folder: PlanLabel::platform(""),
+                open_folder_icon: KdeIconName(Cow::Borrowed("")),
+                because: BECAUSE,
+            },
+            because: BECAUSE,
+        },
+        settings: None,
+        row_in_doubt: KdeRowInDoubtPlan { emblem: KdeIconName(Cow::Borrowed("")), description: nothing(), because: BECAUSE },
+        log: KdeLogPlan { category: Cow::Borrowed("org.example.Test"), because: BECAUSE },
         refusals: KdeRefusalsPlan {
             line: PlanLabel::platform("{archive}: {message}"),
-            several: PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("Not done:") }, shows_final_full_stop: true },
+            several: says("Not done:"),
+            settings_not_saved: says("Not saved:"),
             mistake: nothing(),
             because: BECAUSE,
         },

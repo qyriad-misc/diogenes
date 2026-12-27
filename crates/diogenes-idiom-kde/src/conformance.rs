@@ -5,18 +5,19 @@ use std::fmt;
 
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
-    KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
+    KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
-use diogenes_plan::{PlanLabel, render_label, render_message, setting_default_faults};
+use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
-    ParamDefault, ParamId, PartId, SceneDeclaration, Platform,
+    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType,
 };
 
 use crate::resolve::is_offered;
 use crate::rules::{KdeIdiomRules, standard_action_name};
+use crate::undeclared::{Said, sentences_of};
 
 /// Something every plan has to satisfy and this one does not.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +67,10 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.kde_nothing_is_placed_twice();
     check.kde_no_icon_without_words_is_there_twice();
     check.kde_a_standard_action_has_its_standard_name();
+    check.kde_every_end_of_a_job_is_told();
+    check.kde_every_setting_on_a_page_can_be_set();
+    check.kde_a_panel_can_be_shown_and_hidden();
+    check.kde_nothing_is_without_words();
     check.failures
 }
 
@@ -328,10 +333,11 @@ impl<'a> Check<'a> {
     /// 0030 item 4. The box is of KDE's error kind, with KDE's one button, and has no words of ours for either. That it does not
     /// look like a question all the same, and says what was not done and why, is for the text.
     fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
-        let KdeRefusalsPlan { line, several, mistake, because: _ } = &self.plan.refusals;
+        let KdeRefusalsPlan { line, several, settings_not_saved, mistake, because: _ } = &self.plan.refusals;
         let texts = [
             ("its line for each thing", render_label(line, self.definition.phrases), &["{archive}", "{message}"][..]),
             ("what stands above several", render_message(several, self.definition.messages), &[]),
+            ("what stands above settings that were not saved", render_message(settings_not_saved, self.definition.messages), &[]),
             ("what it says of a mistake", render_message(mistake, self.definition.messages), &[]),
         ];
         for (which, text, arguments) in &texts {
@@ -341,6 +347,102 @@ impl<'a> Check<'a> {
             for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
                 self.fail("C16", format!("what is said of a refusal does not say all: {which}, “{text}”, has no {argument}"));
             }
+        }
+        // 0047 item 3: such a setting is in force, so that it was not done is false.
+        if self.tells(settings_not_saved) == self.tells(several) {
+            self.fail("C16", format!("of settings that are in force and could not be saved it is said “{}”, as of what was not done", self.tells(several)));
+        }
+    }
+
+    fn tells(&self, message: &PlanMessage) -> String {
+        render_message(message, self.definition.messages)
+    }
+
+    /// 0033 sections 4 and 5.
+    fn kde_every_end_of_a_job_is_told(&mut self) {
+        let endings = &self.plan.job_endings;
+        let mut counted = sentences_of(endings).map(|(what, one, many)| (what, self.tells(one), self.tells(many))).to_vec();
+        counted.push(("are not named in the report", self.tells(&endings.report.not_named_one), self.tells(&endings.report.not_named_many)));
+        for (what, one, many) in counted {
+            if one.contains("{count}") || !many.contains("{count}") {
+                self.fail("KDE", format!("of things that {what} the plan says “{one}” of one and “{many}” of several, and only the second is to say how many"));
+            }
+        }
+        for (what, text, argument) in [
+            ("where a thing is now that has another name", self.tells(&endings.report.now_called), "{name}"),
+            ("which archive a report is about", self.tells(&endings.report.text), "{archive}"),
+            ("which archive a box about a job is about", render_label(&endings.line, self.definition.phrases), "{archive}"),
+            ("what a box about a job is to say", render_label(&endings.line, self.definition.phrases), "{message}"),
+        ] {
+            if !text.contains(argument) {
+                self.fail("KDE", format!("the plan does not say {what}: “{text}” has no {argument}"));
+            }
+        }
+    }
+
+    /// 0002 D6.2: a page shows every setting that is on it. One without a page is for scripts.
+    fn kde_every_setting_on_a_page_can_be_set(&mut self) {
+        let presents = self.plan.actions.iter().find(|action| action.effect == KdeActionEffect::ShowConfigDialog);
+        let Some(settings) = &self.plan.settings else {
+            if let Some(action) = presents {
+                self.fail("KDE", format!("the action `{}` shows the settings, and the plan has no dialog for them", action.name.0));
+            }
+            return;
+        };
+        if presents.is_none() {
+            self.fail("KDE", "the plan has a dialog for settings, and no action shows it".to_owned());
+        }
+        let rows: Vec<_> = settings.pages.iter().flat_map(|page| page.groups.iter()).flat_map(|group| group.rows.iter()).collect();
+        let pages = self.definition.settings.pages.iter().filter(|page| is_offered(page.offered_on));
+        let groups = pages.flat_map(|page| page.groups).filter(|group| is_offered(group.offered_on));
+        let on_pages: Vec<_> = groups.flat_map(|group| group.settings).filter(|setting| is_offered(setting.offered_on)).collect();
+        for setting in &on_pages {
+            let its_rows: Vec<_> = rows.iter().filter(|row| row.setting == setting.id).collect();
+            let [row] = its_rows[..] else {
+                self.fail("KDE", format!("the setting `{}` is on a page and has {} rows", setting.id.0, its_rows.len()));
+                continue;
+            };
+            let fits = match (&row.control, setting.value) {
+                (KdeSettingControl::CheckBox, SettingType::Flag)
+                | (KdeSettingControl::SpinBox, SettingType::Number { .. })
+                | (KdeSettingControl::LineEdit, SettingType::Text)
+                | (KdeSettingControl::FolderRequester { .. }, SettingType::Directory) => true,
+                (KdeSettingControl::RadioButtons { choices } | KdeSettingControl::ComboBox { choices }, SettingType::Choice(declared)) => {
+                    let offered = declared.iter().filter(|choice| is_offered(choice.offered_on)).map(|choice| choice.id);
+                    offered.eq(choices.iter().map(|choice| choice.choice))
+                }
+                _ => false,
+            };
+            if !fits {
+                self.fail("KDE", format!("the setting `{}` cannot be set to all that it can be with {:?}", setting.id.0, row.control));
+            }
+        }
+        for row in rows.iter().filter(|row| !on_pages.iter().any(|setting| setting.id == row.setting)) {
+            self.fail("KDE", format!("the dialog for settings has a row for `{}`, which is on no page that is offered on KDE", row.setting.0));
+        }
+    }
+
+    /// 0025 item 4.4: the command is the platform's, so no other check would miss it.
+    fn kde_a_panel_can_be_shown_and_hidden(&mut self) {
+        let has_a_panel = self.plan.windows.iter().flat_map(|window| window.parts.iter()).any(|part| matches!(part.realised_as, KdePartRealisation::InfoPanel { .. }));
+        let toggles = |effect| effect == KdeActionEffect::ToggleInfoPanel;
+        let command = self.plan.catalog_actions.iter().find(|action| toggles(action.effect)).map(|action| &action.name);
+        let command = command.or_else(|| self.plan.actions.iter().find(|action| toggles(action.effect)).map(|action| &action.name));
+        match command {
+            None if has_a_panel => self.fail("KDE", "a window has a panel, and nothing shows or hides it".to_owned()),
+            Some(name) if !has_a_panel => self.fail("KDE", format!("`{}` shows and hides a panel, and no window has one", name.0)),
+            Some(name) if !self.in_the_menu_bar().contains(&name) => self.fail("KDE", format!("`{}` shows and hides a panel, and is in no menu", name.0)),
+            _ => {}
+        }
+    }
+
+    /// A control without a name is one that a screen reader is silent about.
+    fn kde_nothing_is_without_words(&mut self) {
+        let Said { labels, messages } = Said::by(self.plan);
+        let wordless = labels.into_iter().filter(|label| render_label(label, self.definition.phrases).is_empty()).count()
+            + messages.into_iter().filter(|message| self.tells(message).is_empty()).count();
+        if wordless > 0 {
+            self.fail("KDE", format!("{wordless} labels or messages of the plan say nothing"));
         }
     }
 
@@ -485,7 +587,7 @@ impl<'a> Check<'a> {
     /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A job that says
     /// that folders are made says how many.
     fn c12_a_doubt_is_put_in_numbers(&mut self) {
-        let KdeGoAheadPlan { message_box, so_far, lacks_bytes, lacks_files, cancel: _, because: _ } = &self.plan.job_questions.go_ahead;
+        let KdeGoAheadPlan { message_box, text_of_one, so_far, lacks_bytes, lacks_files, cancel: _, because: _ } = &self.plan.job_questions.go_ahead;
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let words = |words: &KdeGoAheadWords| (says(&words.title), render_message(&words.text, self.definition.messages));
         let text = match &message_box.text {
@@ -507,13 +609,25 @@ impl<'a> Check<'a> {
                 self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
             }
         }
+        // A number that may be 1 has a text for that, in which it is a word.
+        let of_one = [
+            ("many folders", Some(text_of_one), &["{archive}", "{folders}"][..], "{entries}"),
+            ("many folders so far", so_far.text_of_one.as_ref(), &["{archive}", "{folders}"], "{entries}"),
+            ("too few files", lacks_files.text_of_one.as_ref(), &["{archive}", "{destination}", "{free}"], "{needed}"),
+        ];
+        for (of, text, arguments, counted) in of_one {
+            let text = text.map(|text| self.tells(text)).unwrap_or_default();
+            if text.contains(counted) || !arguments.iter().all(|argument| text.contains(argument)) {
+                self.fail("C12", format!("the question whether to go ahead with {of} says “{text}” where it is one, which has to say {arguments:?} and not {counted}"));
+            }
+        }
         for (position, answer) in [(KdeMessageBoxPosition::Primary, KdeMessageBoxAnswer::Proceed), (KdeMessageBoxPosition::Cancel, KdeMessageBoxAnswer::Dismiss)] {
             if !message_box.buttons.iter().any(|button| button.position == position && button.answer == answer) {
                 self.fail("C12", format!("a running job asks whether to go ahead, and no button in the position {position:?} answers {answer:?}"));
             }
         }
 
-        let KdeJobMakingFoldersWords { of_a_known_total, of_an_unknown_total } = &self.plan.making_folders;
+        let KdeJobMakingFoldersWords { of_a_known_total, of_an_unknown_total, bar_measures: _ } = &self.plan.making_folders;
         for (label, arguments) in [(of_a_known_total, &["{done}", "{total}"][..]), (of_an_unknown_total, &["{done}"])] {
             let says = render_label(label, self.definition.phrases);
             for argument in arguments.iter().filter(|argument| !says.contains(**argument)) {

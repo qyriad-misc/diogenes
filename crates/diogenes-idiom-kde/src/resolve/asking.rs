@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeCatalogActionPlan, KdeConsequencePlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
-    KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeIconName, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan, KdeJobQuestionsPlan, KdeJobQueuedWords,
+    KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeIconName, KdeJobPasswordPlan, KdeJobQuestionsPlan, KdeJobQueuedWords,
     KdeNameTakenPlan, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeRefusalsPlan,
     KdeMessageBoxPosition, KdeMessageBoxText, KdeQuestionPlan,
 };
@@ -17,7 +17,7 @@ use diogenes_ui_model::{
 };
 
 use super::{KdeResolver, is_offered, role_of};
-use crate::rules::{KdeAskedValue, KdeGatheringMeans, KdeGoAheadRule, KdeJobMakingFoldersRule, KdeJobQuestionRules, KdeJobQueuedRule, KdeRefusalsRule, KdeRule};
+use crate::rules::{KdeAskedValue, KdeGatheringMeans, KdeGoAheadRule, KdeGoAheadTexts, KdeJobQuestionRules, KdeJobQueuedRule, KdeRefusalsRule, KdeRule};
 use crate::wording::{self, words};
 
 /// The most buttons a `KMessageBox` has for going on, beside "Cancel".
@@ -104,7 +104,7 @@ impl<'a> KdeResolver<'a> {
     }
 
     /// What an action is called, without ornament.
-    fn verb(&self, action: &ActionDeclaration) -> String {
+    pub(super) fn verb(&self, action: &ActionDeclaration) -> String {
         match action.naming {
             ActionNaming::Named { phrase, .. } => self.text(phrase, self.rules.wording.titles.0),
             ActionNaming::Standard(role) => self.role_row(role).map_or_else(String::new, |row| row.verb.to_owned()),
@@ -317,19 +317,10 @@ impl<'a> KdeResolver<'a> {
         KdeJobQueuedWords { at_once: words(at_once), same_device: words(same_device), unfinished: words(unfinished) }
     }
 
-    pub(super) fn making_folders(&self) -> KdeJobMakingFoldersWords {
-        let KdeJobMakingFoldersRule { of_a_known_total, of_an_unknown_total } = self.rules.making_folders;
-        KdeJobMakingFoldersWords { of_a_known_total: words(of_a_known_total), of_an_unknown_total: words(of_an_unknown_total) }
-    }
-
-    pub(super) fn job_endings(&self) -> KdeJobEndingsPlan {
-        let rule = self.rules.job_endings;
-        KdeJobEndingsPlan { left_out: wording::platform_tells(rule.left_out), line: words(rule.line), because: rule.rule.because() }
-    }
-
     pub(super) fn refusals(&self) -> KdeRefusalsPlan {
-        let KdeRefusalsRule { line, several, mistake, rule } = self.rules.refusals;
-        KdeRefusalsPlan { line: words(line), several: wording::platform_tells(several), mistake: wording::platform_tells(mistake), because: rule.because() }
+        let KdeRefusalsRule { line, several, settings_not_saved, mistake, rule } = self.rules.refusals;
+        let tells = wording::platform_tells;
+        KdeRefusalsPlan { line: words(line), several: tells(several), settings_not_saved: tells(settings_not_saved), mistake: tells(mistake), because: rule.because() }
     }
 
     /// Only for a caller whose rules let something end the process.
@@ -383,8 +374,8 @@ fn asked_value(value: ParamType) -> KdeAskedValue {
     }
 }
 
-fn go_ahead_plan(KdeGoAheadRule { many_folders: (title, text), so_far, lacks_bytes, lacks_files, proceed, icon, cancel, rule }: KdeGoAheadRule) -> KdeGoAheadPlan {
-    let instead = |(title, text)| KdeGoAheadWords { title: words(title), text: wording::platform_tells(text) };
+fn go_ahead_plan(KdeGoAheadRule { many_folders: KdeGoAheadTexts { title, text, of_one }, so_far, lacks_bytes, lacks_files, proceed, icon, cancel, rule }: KdeGoAheadRule) -> KdeGoAheadPlan {
+    let instead = |KdeGoAheadTexts { title, text, of_one }: KdeGoAheadTexts| KdeGoAheadWords { title: words(title), text: wording::platform_tells(text), text_of_one: of_one.map(wording::platform_tells) };
     let button = |position, answer, gui_item| KdeMessageBoxButton { position, answer, gui_item };
     let proceed = KdeGuiItem::Custom { label: words(proceed), icon: Some(KdeIconName(icon.into())) };
     KdeGoAheadPlan {
@@ -399,6 +390,8 @@ fn go_ahead_plan(KdeGoAheadRule { many_folders: (title, text), so_far, lacks_byt
             ]
             .into(),
         },
+        // It counts, so a rule without a text for one item says the other: that the number is in it is for C12.
+        text_of_one: wording::platform_tells(of_one.unwrap_or(text)),
         so_far: instead(so_far),
         lacks_bytes: instead(lacks_bytes),
         lacks_files: instead(lacks_files),

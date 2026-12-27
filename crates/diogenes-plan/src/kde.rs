@@ -11,7 +11,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId};
 
 use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
 
@@ -61,6 +61,13 @@ pub struct KdePlan {
     pub quit_from_outside: KdeQuitFromOutsidePlan,
     /// How it is said that something was not done, to whoever has just asked for it (0030 item 4).
     pub refusals: KdeRefusalsPlan,
+    /// The dialog for settings. `None` where no action that is offered presents them
+    /// ([`ShowConfigDialog`](KdeActionEffect::ShowConfigDialog)).
+    pub settings: Option<KdeSettingsPlan>,
+    /// How a row says that other programs may see something else in its place, whichever list it is in.
+    pub row_in_doubt: KdeRowInDoubtPlan,
+    /// Where what is only for whoever looks into a problem goes, such as what a job noted of each entry.
+    pub log: KdeLogPlan,
     /// What each setting offered here is until the person sets it (0048 section 3; C17).
     pub setting_defaults: Cow<'static, [SettingDefaultPlan]>,
     /// What scripts call things (0002 D10.4, C9).
@@ -290,8 +297,13 @@ pub enum KdeActionEffect {
     /// None of the standard rules gives it to anything since 0019 D15. It is there for a
     /// caller whose rules say otherwise, as Gwenview's would.
     Quit,
-    /// Shows the filter bar that realises this part, and focuses it.
+    /// Shows the filter bar that realises this part, and focuses it. If it is there already, what is typed in it is
+    /// selected, as in Ark.
     ShowFilterBar(PartId),
+    /// Shows or hides the panel of its window that is a [`KdePartRealisation::InfoPanel`]. The action has a check mark
+    /// while the panel is there, and is the dock's `toggleViewAction()` with the text, icon and keys that are planned, as in
+    /// Dolphin. No store knows of it: whether a panel is shown is the window's (0025 item 4.4).
+    ToggleInfoPanel,
     /// Selects everything in the view of this collection: `QAbstractItemView::selectAll`.
     SelectAll(CollectionId),
     /// Nothing by itself: the action is a `KRecentFilesAction`, whose menu lists the
@@ -523,9 +535,9 @@ pub enum KdeWindowFrame {
     /// A `KXmlGuiWindow`, titled by `setCaption` with the document's name; KDE
     /// adds the app's.
     XmlGuiWindow(KdeXmlGuiPlan),
-    /// A `QDialog` with a "Close" button.
+    /// A `QDialog` with a "Close" button. It is not modal: it is there to be read beside the window.
     Dialog {
-        /// Its title.
+        /// Its title. `{document}` in it is the name of the document that it is about.
         title: PlanLabel,
     },
 }
@@ -765,17 +777,38 @@ pub enum KdePartRealisation {
     /// is not one: that navigates URLs, and a folder in a document has none.
     Breadcrumb,
     /// A line above the view with a `QLineEdit` and a button that closes it, as
-    /// Ark's search.
+    /// Ark's search. Closing it, which Escape does too, empties it.
     FilterBar {
         /// The line's placeholder text.
         placeholder: PlanLabel,
+        /// Whether "readme" finds "README". The store does what it is told, and is told nothing by default: whoever makes a
+        /// `FilterSpec` takes this from here (0047 item 9).
+        ignoring_case: bool,
+        /// Whether the folders in which something is found are opened, in a view that shows a
+        /// [`Tree`](KdeCollectionExtent::Tree): else what was found is in a closed folder, and is not seen. When the line is emptied, those
+        /// that were opened for this close again.
+        opens_folders: bool,
+        /// What stands in place of the rows if it finds nothing.
+        nothing_found: KdeViewPlaceholderPlan,
     },
-    /// Rows of facts in a panel at the window's right.
+    /// Rows of facts in a panel at the window's right. The rows are those of [`FormRows`](Self::FormRows); a fact without a
+    /// value has none.
+    ///
+    /// Above them is the icon of what they are about, as the list has it: of the one thing that is selected, or of the document.
     InfoPanel {
         /// What holds the panel.
         host: KdePanelHost,
         /// Its title, which a dock shows.
         title: PlanLabel,
+        /// Whether it is there when the app is started for the first time. After that it is as the last window was left, which
+        /// `KMainWindow` keeps with the toolbars ([`KdeSetupGuiOptions::save`]).
+        shown_at_first: bool,
+        /// How large the icon is, in logical pixels.
+        icon_size: u32,
+        /// What heads the rows while several things are selected: "{count}" of them.
+        several_selected: PlanLabel,
+        /// The icon then.
+        icon_of_several: KdeIconName,
     },
     /// Rows of facts in a `QFormLayout`, filling the window, as Ark's
     /// Properties.
@@ -794,6 +827,32 @@ pub enum KdePartRealisation {
     HandWritten,
     /// Nothing, for the reason given.
     NotRealisedHere,
+}
+
+/// What is said in an empty view: a `QLabel` in its middle, in larger letters and dimmed, as Dolphin's. The view keeps its header. A
+/// screen reader is told when it appears.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeViewPlaceholderPlan {
+    /// It.
+    pub text: PlanLabel,
+    /// Why, and why so.
+    pub because: Because,
+}
+
+/// How a row says that the archive says two things about it (0024 item 3): `CollectionSnapshot::is_in_doubt`.
+///
+/// An emblem over the lower right corner of the row's icon, made with `KIconUtils::addOverlays`, which also decides its size, and
+/// never a colour alone: [`description`](Self::description) is the tool tip and the accessible description of the cell that has the icon.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeRowInDoubtPlan {
+    /// The emblem.
+    pub emblem: KdeIconName,
+    /// What it means.
+    pub description: PlanMessage,
+    /// Why so.
+    pub because: Because,
 }
 
 /// What a side panel is held by.
@@ -828,6 +887,21 @@ pub struct KdeTreeViewPlan {
     /// The menu of a right click and of the Menu key: a `<Menu>` of our `.rc`,
     /// so that the user's edits reach it too.
     pub context_menu: Option<KdeMenuPlan>,
+    /// Where a text is cut that its column has no room for: `setTextElideMode`.
+    pub elides: KdeTextElide,
+    /// What is said if the document has nothing in it. Not before it has every row there is (`StoreView::has_every_row`), and not where a
+    /// filter finds nothing: [`FilterBar`](KdePartRealisation::FilterBar) has words for that.
+    pub empty: KdeViewPlaceholderPlan,
+}
+
+/// `Qt::TextElideMode`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeTextElide {
+    /// `ElideMiddle`: its beginning and its end are there, and so a file's ending.
+    Middle,
+    /// `ElideRight`: its beginning is.
+    Right,
 }
 
 /// How a view shows a collection's hierarchy.
@@ -1231,6 +1305,132 @@ pub enum KdeGuiItem {
     },
 }
 
+// ---- settings -------------------------------------------------------------------
+
+/// The `KConfigDialog` (0045 sections 5 and 7), over the window it was asked for in, and one for the app: asked for again it comes to the front
+/// (`KConfigDialog::showDialog`). It is not modal, as Dolphin's is not.
+///
+/// It is a form over a `KConfigSkeleton` in memory, and what is typed into it holds only when somebody says so. Its title, "Configure", and its buttons
+/// are KDE's: "Defaults", "OK", "Apply" and "Cancel". What each does with the store is 0045 section 5; `SettingsForm` in the store has the rules.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeSettingsPlan {
+    /// When a change is asked for.
+    pub taken: KdeSettingsTaken,
+    /// How its pages are chosen between.
+    pub face: KdePageDialogFace,
+    /// Whether it has KDE's "Help" too, which opens the handbook.
+    pub has_help: bool,
+    /// Its pages, in order.
+    pub pages: Cow<'static, [KdeSettingsPagePlan]>,
+    /// What stands under a control whose setting an administrator has set, in place of its own explanation. The control is disabled, and its label too.
+    pub locked: PlanMessage,
+    /// The `KMessageWidget` at the top of each page while nothing can be stored (`SettingChangeable::NoStorage`), above controls that are all disabled. The
+    /// store has the reason, which is for the log. No administrator is blamed.
+    pub no_storage: PlanMessage,
+    /// Its `MessageType`.
+    pub no_storage_type: KdeMessageType,
+    /// Why so.
+    pub because: Because,
+}
+
+/// When what somebody has changed in the dialog is asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeSettingsTaken {
+    /// With "Apply" and "OK": all that was changed, in one `SettingsChangeRequested`.
+    OnApply,
+}
+
+/// `KPageDialog::FaceType`, as far as it is used.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdePageDialogFace {
+    /// `Auto`: the page alone if there is one, a list of them with their icons if there are more.
+    Auto,
+    /// `List`: the list also for one.
+    List,
+}
+
+/// A page: a `QFormLayout` with `formAlignment` in the middle, as Dolphin's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeSettingsPagePlan {
+    /// Which page.
+    pub page: SettingsPageId,
+    /// Its name in the list, and its header.
+    pub title: PlanLabel,
+    /// Its icon in the list.
+    pub icon: KdeIconName,
+    /// Its groups, in order, with some room between them and no line or frame.
+    pub groups: Cow<'static, [KdeSettingsGroupPlan]>,
+}
+
+/// Settings that belong together.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeSettingsGroupPlan {
+    /// What stands in the column of labels in front of the group's first control, if that is a check box; else it has a row of its own above them. The colon after
+    /// it is the realiser's, as that of every label in front of a control.
+    pub title: Option<PlanLabel>,
+    /// Its rows, in order.
+    pub rows: Cow<'static, [KdeSettingRowPlan]>,
+}
+
+/// One setting. Its widget is named `kcfg_` and the setting's id, by which `KConfigDialogManager` finds it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeSettingRowPlan {
+    /// The setting.
+    pub setting: SettingId,
+    /// What it is set with.
+    pub control: KdeSettingControl,
+    /// What it is called: the text of a check box, or what stands in front of any other control. It is that control's accessible name as well.
+    pub label: PlanLabel,
+    /// What it changes, in a line under the control, if there is more to say.
+    pub explanation: Option<PlanMessage>,
+    /// Why this control.
+    pub because: Because,
+}
+
+/// The widgets that something is set with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeSettingControl {
+    /// `QCheckBox`: yes or no.
+    CheckBox,
+    /// `QRadioButton`s, one under the other, in a flat `QGroupBox` without a title, which has the name: `KConfigDialogManager` then keeps the index of the one that
+    /// is chosen, and whoever fills the form makes a [`ChoiceId`] of it. One of a few.
+    RadioButtons {
+        /// They, in order.
+        choices: Cow<'static, [KdeSettingChoicePlan]>,
+    },
+    /// `QComboBox`: one of more than a few, with the same index.
+    ComboBox {
+        /// They, in order.
+        choices: Cow<'static, [KdeSettingChoicePlan]>,
+    },
+    /// `QSpinBox`: a number, by the bounds that the setting declares.
+    SpinBox,
+    /// `QLineEdit`: text.
+    LineEdit,
+    /// `KUrlRequester` for a folder on this machine: a line to type in, and KDE's button that opens a dialog.
+    FolderRequester {
+        /// The line's placeholder while no folder is chosen.
+        none: PlanLabel,
+    },
+}
+
+/// One of the choices of a setting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeSettingChoicePlan {
+    /// The choice.
+    pub choice: ChoiceId,
+    /// What it says.
+    pub label: PlanLabel,
+}
+
 // ---- jobs and automation ------------------------------------------------------
 
 /// Where the job of one operation shows (0002 D6.3; 0004 D5.4).
@@ -1292,7 +1492,8 @@ pub enum KdeJobSurface {
     /// that it waits for an answer, in the place of the activity.
     ///
     /// It waits half a second before it shows, as KDE's trackers do, unless the job
-    /// [`reports_progress_immediately`](KdeJobPlan::reports_progress_immediately).
+    /// [`reports_progress_immediately`](KdeJobPlan::reports_progress_immediately). The window keeps its height for it: the list
+    /// gives way.
     WindowJobTracker,
 }
 
@@ -1320,6 +1521,18 @@ pub struct KdeJobMakingFoldersWords {
     pub of_a_known_total: PlanLabel,
     /// If nobody knows how many it will be: "{done}".
     pub of_an_unknown_total: PlanLabel,
+    /// What the job's bar measures meanwhile: `KJob::setProgressUnit`. Afterwards it is `Bytes` again.
+    pub bar_measures: KdeJobUnit,
+}
+
+/// `KJob::Unit`, as far as a bar measures it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeJobUnit {
+    /// `Bytes`.
+    Bytes,
+    /// `Directories`.
+    Directories,
 }
 
 /// How the questions of a running job are put: a field for each kind there is, so that none
@@ -1330,6 +1543,9 @@ pub struct KdeJobMakingFoldersWords {
 /// `WA_ShowWithoutActivating`, since nobody may be expecting it. If its window closes it is
 /// not answered, but put again without a parent (0027 items 2.3, 4.5). If the store withdraws
 /// the question, it is taken down and answers nothing.
+///
+/// Where nothing shows Plasma's list of jobs, KDE's own window of the job comes half a second after it began, and would lie over a question that was put before
+/// that and have its keys: Escape there cancels the job. So a question that is open then is brought to the front again.
 ///
 /// What a question shows of an archive is never trusted: it goes through `legible_text`, and
 /// where KDE's class reads its text as HTML, `<` and `&` are escaped.
@@ -1440,12 +1656,17 @@ pub struct KdeEntryFailedPlan {
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
 /// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
 /// part of the archive: so no text says that the archive *is* so much.
+///
+/// Where the number that a text counts by is 1 it has another text: [`text_of_one`](Self::text_of_one), and that of
+/// [`KdeGoAheadWords`]. That number is `{entries}` where folders are asked about, and `{needed}` of files.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeGoAheadPlan {
     /// The box. Its [`Proceed`](KdeMessageBoxAnswer::Proceed) is `JobPromptAnswer::GoAhead`, and its
     /// [`Dismiss`](KdeMessageBoxAnswer::Dismiss) is [`cancel`](Self::cancel).
     pub message_box: KdeMessageBoxPlan,
+    /// In place of its text, if it is one item that would make so many.
+    pub text_of_one: PlanMessage,
     /// If there is no end of them in sight.
     pub so_far: KdeGoAheadWords,
     /// If the disk has too few bytes free. Both are sizes.
@@ -1466,6 +1687,8 @@ pub struct KdeGoAheadWords {
     pub title: PlanLabel,
     /// In place of its text.
     pub text: PlanMessage,
+    /// In place of that, if the text counts by 1. `None` for sizes, which count nothing.
+    pub text_of_one: Option<PlanMessage>,
 }
 
 /// What the "Cancel" of a job's question does. KDE's dialogs cannot tell it from Escape.
@@ -1480,29 +1703,125 @@ pub enum KdeJobQuestionCancel {
     Dismiss,
 }
 
-/// What is said when a job has ended. A box here is shown as a question of the job would be:
+/// What is said when a job has ended (0033 sections 4 to 6). A box here is shown as a question of the job would be:
 /// over the window of its document, or by itself, and never waited for.
 ///
-/// - *Completed*, with nothing left out: nothing but what its surfaces do.
-/// - *Completed*, with something left out: a `KMessageBox::information` with
-///   [`left_out`](Self::left_out), titled with the job's activity.
-/// - *Cancelled*: nothing; or if it left something behind, a `KMessageBox::information` with
-///   those words.
-/// - *Failed*: the `KJob` ends with the failure's `what` as its `errorText`, which is what Plasma
-///   shows; and a `KMessageBox::error` with `what` and `remedy`, because KDE's own window closes
-///   without a word. Not if the window shows it: a listing's failure is
-///   [`KdePartRealisation::Unreadable`]'s to say.
+/// Of a job that is done there is a sentence for each `JobAccountClass` of which there was something, in the order in which they are
+/// here, for one thing and for `{count}` of them. Each is whole, and where several are said they stand one after the other.
 ///
-/// The text of each box is put into [`line`](Self::line), which names the archive: the box may be over a window that shows
+/// | How it ended | Its document has a window | It has none |
+/// |---|---|---|
+/// | *Completed*, `JobEndStanding::Plain` | nothing but what its surfaces do | the same |
+/// | *Completed*, `AsChosen` | [`message`](Self::message) | the sentence is the job's `infoMessage` before it ends, for Plasma |
+/// | *Completed*, `NeedsAttention` | [`message`](Self::message), with [`report`](Self::report) behind its button | the report itself |
+/// | *Cancelled* | nothing; or if it left something behind, a `KMessageBox::information` with those words | the same |
+/// | *Failed* | the `KJob` ends with the failure's `what` as its `errorText`, which is what Plasma shows; and a `KMessageBox::error` with `what` and `remedy`, because KDE's own window closes without a word. Not if the window shows it: a listing's failure is [`KdePartRealisation::Unreadable`]'s to say | the same |
+///
+/// KDE's own window of a job shows an `infoMessage` only behind its arrow. So without Plasma nobody is told of what was kept as they chose,
+/// where there is no window; no surface calls that a plain success (0033 Deferred 3).
+///
+/// Each box is titled with the job's activity. The text of a box, but for the report's, is put into [`line`](Self::line), which names the archive: the box may be over a window that shows
 /// another by then, or over none.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeJobEndingsPlan {
-    /// What is said of a job that left out `{count}` of what it was to do.
-    pub left_out: PlanMessage,
+    /// `LeftOut`: something is not there.
+    pub left_out_one: PlanMessage,
+    /// The same of several.
+    pub left_out_many: PlanMessage,
+    /// `LeftIncomplete`: something is there that should not be.
+    pub left_incomplete_one: PlanMessage,
+    /// The same of several.
+    pub left_incomplete_many: PlanMessage,
+    /// `CalledOtherwise`: something is there under another name than in the list.
+    pub called_otherwise_one: PlanMessage,
+    /// The same of several.
+    pub called_otherwise_many: PlanMessage,
+    /// `KeptAsChosen`: what was there before stayed, as somebody wanted.
+    pub kept_as_chosen_one: PlanMessage,
+    /// The same of several.
+    pub kept_as_chosen_many: PlanMessage,
     /// Which `{archive}` it is about, and the `{message}`.
     pub line: PlanLabel,
+    /// How it is said in the window of the job's document.
+    pub message: KdeJobEndMessagePlan,
+    /// Which things were not done as asked, and why.
+    pub report: KdeJobReportPlan,
+    /// What is told of the files that an earlier run of the app left behind.
+    pub leftover: KdeLeftoverMessagePlan,
     /// Why it is said at all, and like this.
+    pub because: Because,
+}
+
+/// The `KMessageWidget` in the page of a job's document, in the header position and below any other, that says how the job ended.
+///
+/// A page has one. It shows the newest job that has something to tell, and closing it shows the next. Its close button is KDE's own, and puts
+/// the job away: `Intent::EndedJobPutAway`. What needs attention stays until then, or until the window closes; what was as somebody chose goes also
+/// when another job of the document begins (0033 section 5).
+///
+/// It comes by itself, so the row under the pointer stays under it (0047 item 1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeJobEndMessagePlan {
+    /// Its type, if something is missing, or is there that should not be.
+    pub if_something_is_missing: KdeMessageType,
+    /// If nothing is, and things have other names.
+    pub if_only_names_differ: KdeMessageType,
+    /// If all was as somebody chose.
+    pub if_as_chosen: KdeMessageType,
+    /// Its button, which shows the [report](KdeJobReportPlan) over the window: there only if there are names (`StoreView::job_account`).
+    pub details: PlanLabel,
+    /// That one's icon.
+    pub details_icon: KdeIconName,
+    /// Why so.
+    pub because: Because,
+}
+
+/// The report of a job that did not do everything as asked: a `KMessageDialog` of the information kind with `setListWidgetItems`, shown and never
+/// `exec()`ed. It is made of `StoreView::job_account`.
+///
+/// Its list is flat, and has for each `JobAccountClass`, in their order, the class' sentence as an item, and then an item for each thing: what the archive
+/// calls it, and in lines below that why it is not there and what can be done (the failure's `what` and `remedy`), or [`now_called`](Self::now_called).
+/// Of `KeptAsChosen` there is the sentence alone. KDE's list wraps nothing and scrolls sideways instead, so each of these is a line of its own.
+/// All of it goes through `legible_text`.
+///
+/// Over a window it is asked for. Without one it comes by itself, and then it is all that anybody is told: it names the archive.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeJobReportPlan {
+    /// What stands above the list: `{archive}`.
+    pub text: PlanMessage,
+    /// Where a thing is that has another name: `{name}` is its place, from the destination on.
+    pub now_called: PlanMessage,
+    /// The last item of a class of which one thing is not named.
+    pub not_named_one: PlanMessage,
+    /// The same of `{count}`.
+    pub not_named_many: PlanMessage,
+    /// Why so.
+    pub because: Because,
+}
+
+/// A `KMessageWidget` for each `StoreLeftover`: what an earlier run of the app made and could not remove (0033 section 6). It is at the top of the first
+/// window there is, above the tabs, since it is about none of them. It never opens a window by itself, and does not keep the process.
+///
+/// Its first line is [`heading`](Self::heading), bold as in [`KdeUnreadablePlan`], then the places, one to a line, and the message. Its close button is
+/// KDE's own, and dispatches `Intent::LeftoverPutAway`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeLeftoverMessagePlan {
+    /// Its type.
+    pub message_type: KdeMessageType,
+    /// What it is about.
+    pub heading: PlanLabel,
+    /// `WillTryAgain`.
+    pub will_try_again: PlanMessage,
+    /// `GivenUp`.
+    pub given_up: PlanMessage,
+    /// The button that shows the folder with the first of the places in the file manager.
+    pub open_folder: PlanLabel,
+    /// That one's icon.
+    pub open_folder_icon: KdeIconName,
+    /// Why so.
     pub because: Because,
 }
 
@@ -1529,6 +1848,10 @@ pub struct KdeRefusalsPlan {
     pub line: PlanLabel,
     /// What stands above the list, if there are several.
     pub several: PlanMessage,
+    /// The same, if all of them are about settings, and at least one of these is in force and could not be saved
+    /// (`SettingRefusalReason::NotKept`): that it was not done would be false. One Apply can change several. It goes by the
+    /// *reason*, and not by there being no operation (0047 item 3). One alone needs neither: its message says what is in force.
+    pub settings_not_saved: PlanMessage,
     /// In place of the message of a refusal for the reason `Undeclared` or `BadArgument`, which was written for whoever
     /// wrote the call.
     pub mistake: PlanMessage,
@@ -1549,6 +1872,20 @@ pub struct KdeQuitFromOutsidePlan {
     /// and so stays until somebody answers.
     pub asks_before_closing_several: bool,
     /// Why.
+    pub because: Because,
+}
+
+/// The app's own `QLoggingCategory`, off until somebody asks for it: with `QT_LOGGING_RULES="<category>.debug=true"`, or in KDebugSettings, which finds it by a
+/// `.categories` file.
+///
+/// Each `StoreDiagnostic::Job` is written there as a debug message, all of them, since they are a log and nobody is told of them (0033 section 2). What
+/// the app says of its own mistakes stays where it is, on `stderr`, whatever is asked for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeLogPlan {
+    /// Its name.
+    pub category: Cow<'static, str>,
+    /// Why so.
     pub because: Because,
 }
 

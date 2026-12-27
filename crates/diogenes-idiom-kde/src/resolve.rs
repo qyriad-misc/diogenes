@@ -2,6 +2,7 @@
 //! code is only how the rows are looked up and in what order things are put.
 
 mod asking;
+mod settings;
 mod window;
 
 pub(crate) use window::{our_menu_entry, our_tool_bar_action};
@@ -10,7 +11,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCustomAction, KdeDbusMethod,
-    KdeEmptyStartPlan, KdeIconName, KdeJobPlan, KdeKeySequence, KdePlan, KdeQuitFromOutsidePlan, KdeStandardAction, KdeWithoutASelectionPlan,
+    KdeEmptyStartPlan, KdeIconName, KdeJobPlan, KdeKeySequence, KdeLogPlan, KdePlan, KdeQuitFromOutsidePlan, KdeStandardAction, KdeWithoutASelectionPlan,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel, SettingDefaultPlan};
 use diogenes_ui_hints::{OperationConsequence, OperationReversal, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
@@ -87,9 +88,12 @@ impl<'a> KdeResolver<'a> {
             jobs: self.jobs().into(),
             job_questions: self.job_questions(),
             queued: self.queued(),
-            making_folders: self.making_folders(),
-            job_endings: self.job_endings(),
+            making_folders: self.rules.making_folders.node.clone(),
+            job_endings: self.rules.job_endings.node.clone(),
             refusals: self.refusals(),
+            settings: self.settings(),
+            row_in_doubt: self.rules.row_in_doubt.node.clone(),
+            log: KdeLogPlan { category: self.definition.identity.id.into(), because: self.rules.log.because() },
             setting_defaults: self.setting_defaults().into(),
             quit_with_jobs: self.quit_with_jobs(&actions, &catalog_actions),
             quit_from_outside: KdeQuitFromOutsidePlan {
@@ -419,6 +423,7 @@ impl<'a> KdeResolver<'a> {
                 KdeCatalogOccasion::Always => true,
                 KdeCatalogOccasion::WithAnIssueTracker => !self.definition.identity.issue_tracker.is_empty(),
                 KdeCatalogOccasion::WithTabs => self.browsers().any(|browser| self.housing_row(browser).is_some_and(|row| row.tabs.is_some())),
+                KdeCatalogOccasion::WithAnInfoPanel => self.browsers().any(|browser| browser.detail.is_some_and(|detail| is_offered(detail.offered_on))),
                 KdeCatalogOccasion::OnlyIfDeclared => false,
             };
             if !is_there {

@@ -1227,6 +1227,22 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                         cites: "https://invent.kde.org/utilities/ark/-/blob/master/part/ark_part.rc",
                                     },
                                 }),
+                                elides: diogenes_plan::kde::KdeTextElide::Middle,
+                                empty: diogenes_plan::kde::KdeViewPlaceholderPlan {
+                                    text: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Herbarium is empty"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "kde.collection.empty-view-says-so",
+                                        ),
+                                        cites: "docs/research/kde.md §1.1",
+                                    },
+                                },
                             }),
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("kde.part.collection"),
@@ -1253,6 +1269,25 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                     ellipsis: true,
                                     access_key: None,
                                 },
+                                ignoring_case: true,
+                                opens_folders: true,
+                                nothing_found: diogenes_plan::kde::KdeViewPlaceholderPlan {
+                                    text: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed(
+                                                "No items matching the search",
+                                            ),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "kde.filter.says-if-nothing-found",
+                                        ),
+                                        cites: "docs/research/kde.md §1.1",
+                                    },
+                                },
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("kde.part.filter"),
@@ -1270,6 +1305,18 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                     ellipsis: false,
                                     access_key: None,
                                 },
+                                shown_at_first: true,
+                                icon_size: 48u32,
+                                several_selected: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("{count} items selected"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                icon_of_several: diogenes_plan::kde::KdeIconName(
+                                    alloc::borrow::Cow::Borrowed("dialog-information"),
+                                ),
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId(
@@ -1497,7 +1544,9 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 frame: diogenes_plan::kde::KdeWindowFrame::Dialog {
                     title: diogenes_plan::PlanLabel {
                         text: diogenes_plan::PlanLabelText::Platform {
-                            text: alloc::borrow::Cow::Borrowed("Properties"),
+                            text: alloc::borrow::Cow::Borrowed(
+                                "Properties for {document}",
+                            ),
                         },
                         ellipsis: false,
                         access_key: None,
@@ -2025,6 +2074,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ],
                 ),
             },
+            text_of_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             so_far: diogenes_plan::kde::KdeGoAheadWords {
                 title: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
@@ -2043,6 +2100,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     },
                     shows_final_full_stop: true,
                 },
+                text_of_one: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             lacks_bytes: diogenes_plan::kde::KdeGoAheadWords {
                 title: diogenes_plan::PlanLabel {
@@ -2062,6 +2127,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     },
                     shows_final_full_stop: true,
                 },
+                text_of_one: None,
             },
             lacks_files: diogenes_plan::kde::KdeGoAheadWords {
                 title: diogenes_plan::PlanLabel {
@@ -2081,6 +2147,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     },
                     shows_final_full_stop: true,
                 },
+                text_of_one: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             cancel: diogenes_plan::kde::KdeJobQuestionCancel::StopJob,
             because: diogenes_plan::Because::Rule {
@@ -2138,12 +2212,63 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             ellipsis: false,
             access_key: None,
         },
+        bar_measures: diogenes_plan::kde::KdeJobUnit::Directories,
     },
     job_endings: diogenes_plan::kde::KdeJobEndingsPlan {
-        left_out: diogenes_plan::PlanMessage {
+        left_out_one: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("One specimen was left out."),
+            },
+            shows_final_full_stop: true,
+        },
+        left_out_many: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("{count} specimens were left out."),
+            },
+            shows_final_full_stop: true,
+        },
+        left_incomplete_one: diogenes_plan::PlanMessage {
             text: diogenes_plan::PlanMessageText::Platform {
                 text: alloc::borrow::Cow::Borrowed(
-                    "Not everything was done. Items left out: {count}.",
+                    "One unfinished file could not be removed.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        left_incomplete_many: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "{count} unfinished files could not be removed.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        called_otherwise_one: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("One specimen has another name here."),
+            },
+            shows_final_full_stop: true,
+        },
+        called_otherwise_many: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "{count} specimens have another name here.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        kept_as_chosen_one: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "One specimen was kept, as you chose.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        kept_as_chosen_many: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "{count} specimens were kept, as you chose.",
                 ),
             },
             shows_final_full_stop: true,
@@ -2154,6 +2279,103 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             },
             ellipsis: false,
             access_key: None,
+        },
+        message: diogenes_plan::kde::KdeJobEndMessagePlan {
+            if_something_is_missing: diogenes_plan::kde::KdeMessageType::Warning,
+            if_only_names_differ: diogenes_plan::kde::KdeMessageType::Information,
+            if_as_chosen: diogenes_plan::kde::KdeMessageType::Information,
+            details: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Details"),
+                },
+                ellipsis: true,
+                access_key: None,
+            },
+            details_icon: diogenes_plan::kde::KdeIconName(
+                alloc::borrow::Cow::Borrowed("documentinfo"),
+            ),
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId(
+                    "kde.job.end-is-a-message-in-the-window",
+                ),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        report: diogenes_plan::kde::KdeJobReportPlan {
+            text: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Not everything in “{archive}” is as you asked.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            now_called: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("It is now “{name}”."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("One more is not named here."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} more are not named here.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId(
+                    "kde.job.report-is-a-list-in-a-message-box",
+                ),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        leftover: diogenes_plan::kde::KdeLeftoverMessagePlan {
+            message_type: diogenes_plan::kde::KdeMessageType::Information,
+            heading: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Unfinished files were left behind",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            will_try_again: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "The app will try again when it next starts.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            given_up: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Remove them yourself."),
+                },
+                shows_final_full_stop: true,
+            },
+            open_folder: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Open Folder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            open_folder_icon: diogenes_plan::kde::KdeIconName(
+                alloc::borrow::Cow::Borrowed("folder-open"),
+            ),
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("kde.job.leftovers-are-a-message"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 6",
+            },
         },
         because: diogenes_plan::Because::Rule {
             rule: diogenes_plan::IdiomRuleId("kde.job.says-how-it-ended"),
@@ -2182,6 +2404,12 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             },
             shows_final_full_stop: true,
         },
+        settings_not_saved: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("These settings could not be saved:"),
+            },
+            shows_final_full_stop: true,
+        },
         mistake: diogenes_plan::PlanMessage {
             text: diogenes_plan::PlanMessageText::Platform {
                 text: alloc::borrow::Cow::Borrowed(
@@ -2193,6 +2421,225 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
         because: diogenes_plan::Because::Rule {
             rule: diogenes_plan::IdiomRuleId("kde.refusal.message-box"),
             cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4",
+        },
+    },
+    settings: Some(diogenes_plan::kde::KdeSettingsPlan {
+        taken: diogenes_plan::kde::KdeSettingsTaken::OnApply,
+        face: diogenes_plan::kde::KdePageDialogFace::Auto,
+        has_help: false,
+        pages: alloc::borrow::Cow::Borrowed(
+            &[
+                diogenes_plan::kde::KdeSettingsPagePlan {
+                    page: diogenes_ui_model::SettingsPageId("export"),
+                    title: diogenes_plan::PlanLabel {
+                        text: diogenes_plan::PlanLabelText::Phrase {
+                            key: diogenes_ui_model::PhraseKey("exporting"),
+                            casing: diogenes_plan::PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: diogenes_plan::kde::KdeIconName(
+                        alloc::borrow::Cow::Borrowed("archive-extract"),
+                    ),
+                    groups: alloc::borrow::Cow::Borrowed(
+                        &[
+                            diogenes_plan::kde::KdeSettingsGroupPlan {
+                                title: Some(diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("scans"),
+                                        casing: diogenes_plan::PlanCasing::Sentence,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                }),
+                                rows: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::kde::KdeSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-resolution"),
+                                            control: diogenes_plan::kde::KdeSettingControl::SpinBox,
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("resolution"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "kde.settings.number-is-exact",
+                                                ),
+                                                cites: "docs/research/kde.md §1.1",
+                                            },
+                                        },
+                                        diogenes_plan::kde::KdeSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-with-notes"),
+                                            control: diogenes_plan::kde::KdeSettingControl::CheckBox,
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("with-notes"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: Some(diogenes_plan::PlanMessage {
+                                                text: diogenes_plan::PlanMessageText::Platform {
+                                                    text: alloc::borrow::Cow::Borrowed(
+                                                        "Notes are kept beside each scan.",
+                                                    ),
+                                                },
+                                                shows_final_full_stop: true,
+                                            }),
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "kde.settings.check-box-until-applied",
+                                                ),
+                                                cites: "docs/research/kde.md §1.1",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                            diogenes_plan::kde::KdeSettingsGroupPlan {
+                                title: None,
+                                rows: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::kde::KdeSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-content"),
+                                            control: diogenes_plan::kde::KdeSettingControl::RadioButtons {
+                                                choices: alloc::borrow::Cow::Borrowed(
+                                                    &[
+                                                        diogenes_plan::kde::KdeSettingChoicePlan {
+                                                            choice: diogenes_ui_model::ChoiceId("scans"),
+                                                            label: diogenes_plan::PlanLabel {
+                                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                                    key: diogenes_ui_model::PhraseKey("scans"),
+                                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("content"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "kde.settings.few-choices-in-sight",
+                                                ),
+                                                cites: "docs/research/kde.md §1.1",
+                                            },
+                                        },
+                                        diogenes_plan::kde::KdeSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-folder"),
+                                            control: diogenes_plan::kde::KdeSettingControl::FolderRequester {
+                                                none: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("No folder chosen"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            },
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("destination"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "kde.settings.folder-is-requested",
+                                                ),
+                                                cites: "docs/research/kde.md §1.1",
+                                            },
+                                        },
+                                        diogenes_plan::kde::KdeSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-caption"),
+                                            control: diogenes_plan::kde::KdeSettingControl::LineEdit,
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("label"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            explanation: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "kde.settings.text-is-typed",
+                                                ),
+                                                cites: "docs/research/kde.md §1.1",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            ],
+        ),
+        locked: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "The administrator of this system has set this.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        no_storage: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "Settings cannot be changed, because they cannot be stored.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        no_storage_type: diogenes_plan::kde::KdeMessageType::Warning,
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("kde.settings.config-dialog"),
+            cites: "https://invent.kde.org/utilities/ark/-/blob/master/app/mainwindow.cpp",
+        },
+    }),
+    row_in_doubt: diogenes_plan::kde::KdeRowInDoubtPlan {
+        emblem: diogenes_plan::kde::KdeIconName(
+            alloc::borrow::Cow::Borrowed("emblem-warning"),
+        ),
+        description: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "Two things are said about this specimen.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("kde.collection.emblem-if-in-doubt"),
+            cites: "docs/decisions/0024-contradictory-archives.md item 3",
+        },
+    },
+    log: diogenes_plan::kde::KdeLogPlan {
+        category: alloc::borrow::Cow::Borrowed("org.example.herbarium"),
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("kde.log.a-category-of-its-own"),
+            cites: "docs/research/kde.md §1.1",
         },
     },
     setting_defaults: alloc::borrow::Cow::Borrowed(

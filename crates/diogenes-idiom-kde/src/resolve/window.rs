@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{
     KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionPlan, KdeCloseSeveralPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeTabsPlan,
-    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan,
+    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
@@ -172,7 +172,7 @@ impl<'a> KdeResolver<'a> {
                 }
             };
             let entries = menu.entries.to_mut();
-            if entries.iter().rfind(|entry| entry.placed_by == placed_by).is_some_and(|last| !is_ours_already(last)) {
+            if entries.iter().rfind(|entry| entry.placed_by == placed_by).is_some_and(|last| place.begins_a_group || !is_ours_already(last)) {
                 entries.push(KdeMenuEntry::separator(placed_by, self.rules.groups_apart.because()));
             }
             entries.push(KdeMenuEntry { placed_by, ..our_menu_entry(name, because) });
@@ -420,12 +420,30 @@ impl<'a> KdeResolver<'a> {
             parts.push(self.part(location.id, realised_as, self.rules.location));
         }
         if let Some(filter) = scene.filter.filter(|part| is_offered(part.offered_on)) {
-            let rule = self.rules.filter;
-            parts.push(self.part(filter.id, KdePartRealisation::FilterBar { placeholder: wording::words(rule.placeholder) }, rule.rule));
+            let rule = &self.rules.filter;
+            let bar = KdePartRealisation::FilterBar {
+                placeholder: wording::words(rule.placeholder),
+                ignoring_case: rule.ignoring_case,
+                opens_folders: rule.opens_folders && shows == KdeCollectionExtent::Tree,
+                nothing_found: rule.nothing_found.node.clone(),
+            };
+            for reason in [rule.case, rule.folders] {
+                self.record(DeclaredRef::Part(filter.id), &reason);
+            }
+            parts.push(self.part(filter.id, bar, rule.rule));
         }
         if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.detail_in_browser;
-            parts.push(self.part(detail.id, KdePartRealisation::InfoPanel { host: rule.host, title: wording::words(rule.title) }, rule.rule));
+            let panel = KdePartRealisation::InfoPanel {
+                host: rule.host,
+                title: wording::words(rule.title),
+                shown_at_first: rule.shown_at_first,
+                icon_size: rule.icon_size,
+                several_selected: wording::words(rule.several_selected),
+                icon_of_several: KdeIconName(rule.icon_of_several.into()),
+            };
+            self.record(DeclaredRef::Part(detail.id), &rule.at_first);
+            parts.push(self.part(detail.id, panel, rule.rule));
         }
         for placeholder in scene.placeholders.iter().filter(|part| is_offered(part.offered_on)) {
             let icon = self.icon(DeclaredRef::Part(placeholder.id), placeholder.icon).unwrap_or_default();
@@ -522,8 +540,22 @@ impl<'a> KdeResolver<'a> {
             activation: part.activation,
             activation_gesture: self.rules.activation.gesture,
             context_menu: self.context_menu(part, actions),
+            elides: self.rules.elides.elides,
+            empty: self.empty_view(scene),
         };
+        for rule in [self.rules.elides.rule, self.rules.empty.rule] {
+            self.record(subject, &rule);
+        }
         self.part(part.id, KdePartRealisation::TreeView(view), self.rules.collection)
+    }
+
+    /// What it says if the document has nothing in it.
+    fn empty_view(&self, scene: &BrowserSceneDeclaration) -> KdeViewPlaceholderPlan {
+        let rule = self.rules.empty;
+        let kind = self.definition.documents.iter().find(|kind| kind.id == scene.document);
+        // It begins the sentence, and a noun written as in the middle of one may be small.
+        let noun = kind.map_or_else(|| rule.noun.to_owned(), |kind| self.text(kind.noun.one, self.rules.wording.titles.0));
+        KdeViewPlaceholderPlan { text: wording::words(format!("{noun} {}", rule.is_empty)), because: rule.rule.because() }
     }
 
     /// `list` is the part the column is in: a column is no subject of its own.
@@ -576,8 +608,9 @@ impl<'a> KdeResolver<'a> {
         }
 
         // It is called what the command is called that opens it, and failing that after
-        // the document.
+        // the document. Of "Properties" there may be several, so it says of what.
         let presenter = self.offered_actions().find(|action| action.effect == ActionEffect::Presents(Presentable::Scene(scene.id)));
+        let is_of_a_document = presenter.and_then(role_of) == Some(StandardActionRole::Properties);
         let title = presenter
             .and_then(|declared| actions.iter().find(|planned| planned.action == declared.id))
             .and_then(|planned| match &planned.made_by {
@@ -589,6 +622,14 @@ impl<'a> KdeResolver<'a> {
                 Some(self.plain_title(kind.noun.one))
             })
             .unwrap_or_else(|| wording::words(self.definition.identity.display_name));
+        let title = match presenter {
+            Some(declared) if is_of_a_document => {
+                let rule = self.rules.dialog_names_its_document;
+                self.record(DeclaredRef::Scene(scene.id), &rule);
+                wording::words(format!("{} for {{document}}", self.verb(declared)))
+            }
+            _ => title,
+        };
 
         let window = self.rules.fact_sheet_window;
         for rule in [window.rule, self.rules.dialog_title] {

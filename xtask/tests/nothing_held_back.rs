@@ -110,3 +110,45 @@ fn gnome_has_a_row_for_every_setting() {
     let shipped = resolve_gnome(&ARCHIVER, &GnomeIdiomRules::STANDARD, GNOME_OVERRIDES).plan;
     assert_eq!(shipped.setting_defaults, plan.setting_defaults);
 }
+
+/// The same of KDE, with what each row is there (0045 section 5). That there are three choices at the most in each keeps them all in sight.
+#[test]
+fn kde_has_a_control_for_every_setting() {
+    use archiver_definition::ids::{GROUP_FOLDERS_FIRST, ORDER_OF_NAMES, WHEN_A_FILE_MANAGER_OPENS};
+    use diogenes_plan::kde::KdeSettingControl;
+
+    let plan = resolve_kde(whole(), &KdeIdiomRules::STANDARD, KDE_OVERRIDES).plan;
+    let settings = plan.settings.expect("an action presents them");
+    println!("\n{settings:#?}\n{:#?}", plan.catalog_actions);
+    let rows: Vec<_> = settings.pages.iter().flat_map(|page| page.groups.iter()).flat_map(|group| group.rows.iter()).collect();
+    assert_eq!(rows.iter().map(|row| row.setting).collect::<Vec<_>>(), [GROUP_FOLDERS_FIRST.id(), ORDER_OF_NAMES.id(), WHEN_A_FILE_MANAGER_OPENS.id()]);
+    assert_eq!(rows[0].control, KdeSettingControl::CheckBox);
+    assert!(rows[1..].iter().all(|row| matches!(row.control, KdeSettingControl::RadioButtons { .. })), "{rows:?}");
+
+    let shipped = resolve_kde(&ARCHIVER, &KdeIdiomRules::STANDARD, KDE_OVERRIDES).plan;
+    assert_eq!(shipped.setting_defaults, plan.setting_defaults);
+}
+
+/// What the owner's yes to the first question of 0048 section 6 comes to on KDE: one line in the definition, and nothing in the rules.
+#[test]
+fn folders_stand_first_on_kde_once_the_definition_names_the_habit() {
+    use archiver_definition::ids::GROUP_FOLDERS_FIRST;
+    use diogenes_ui_hints::StandardSettingRole;
+    use diogenes_ui_model::{ParamConstant, SettingDeclaration, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration};
+
+    let with_the_role = |setting: &SettingDeclaration| match setting.id == GROUP_FOLDERS_FIRST.id() {
+        true => SettingDeclaration { role: Some(StandardSettingRole::FoldersBeforeFiles), ..*setting },
+        false => *setting,
+    };
+    let groups = |page: &SettingsPageDeclaration| -> &'static [SettingsGroupDeclaration] {
+        page.groups.iter().map(|group| SettingsGroupDeclaration { settings: group.settings.iter().map(with_the_role).collect::<Vec<_>>().leak(), ..*group }).collect::<Vec<_>>().leak()
+    };
+    let pages = ARCHIVER.settings.pages.iter().map(|page| SettingsPageDeclaration { groups: groups(page), ..*page }).collect::<Vec<_>>();
+    let agreed: &'static AppDefinition = Box::leak(Box::new(AppDefinition { settings: SettingsDeclaration { pages: pages.leak(), ..ARCHIVER.settings }, ..ARCHIVER }));
+    let default = |definition| {
+        let resolution = resolve_kde(definition, &KdeIdiomRules::STANDARD, KDE_OVERRIDES);
+        assert!(resolution.diagnostics.is_empty() && kde_conformance(&resolution.plan, definition).is_empty());
+        resolution.plan.setting_defaults.iter().find(|default| default.setting == GROUP_FOLDERS_FIRST.id()).expect("it has one").value
+    };
+    assert_eq!((default(&ARCHIVER), default(agreed)), (ParamConstant::Flag(false), ParamConstant::Flag(true)));
+}

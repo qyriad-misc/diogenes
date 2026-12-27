@@ -1,13 +1,14 @@
 //! What is said when a job has ended: `KdeJobEndingsPlan`.
 
 use diogenes_kde_toolkit::{KdeDialogMethods, KdeLocaleFormat, KdeNoticeKind, KdeUiThread, new_notice_dialog};
+use diogenes_plan::kde::KdeJobEndingsPlan;
 use diogenes_store::job::JobId;
 use diogenes_store::{DocumentListing, StoreJobEnding, StoreJobState, StoreView, legible_text};
 use diogenes_ui_model::{OperationJobServes, OperationRuns};
 
 use crate::page::KdePageTitle;
 use crate::shell::KdeShell;
-use crate::wording::{failure_in_words, fill, report};
+use crate::wording::{KdeWording, failure_in_words, fill, report};
 
 /// Says it over the window of the job's document, or by itself, and waits for nobody.
 pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>, id: JobId, job: &StoreJobState, ending: &StoreJobEnding) {
@@ -18,8 +19,8 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
     let (kind, title, text) = match ending {
         StoreJobEnding::Completed { entries_left_out: 0, .. } | StoreJobEnding::Cancelled { left_behind: None } => return,
         StoreJobEnding::Completed { entries_left_out, .. } => {
-            let count = |name: &str| (name == "count").then(|| KdeLocaleFormat::new(ui).count(*entries_left_out));
-            (KdeNoticeKind::Information, activity(), fill(&shell.wording.message(&shell.plan.job_endings.left_out), count))
+            let text = what_was_left_out(&shell.plan.job_endings, shell.wording, *entries_left_out, |count| KdeLocaleFormat::new(ui).count(count));
+            (KdeNoticeKind::Information, activity(), text)
         }
         StoreJobEnding::Cancelled { left_behind: Some(left_behind) } => (KdeNoticeKind::Information, activity(), legible_text(left_behind).into_owned()),
         // KDE's title for an error.
@@ -36,6 +37,11 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
     }
 }
 
+fn what_was_left_out(endings: &KdeJobEndingsPlan, wording: KdeWording, count: u64, in_the_locale: impl Fn(u64) -> String) -> String {
+    let sentence = if count == 1 { &endings.left_out_one } else { &endings.left_out_many };
+    fill(&wording.message(sentence), |name| (name == "count").then(|| in_the_locale(count)))
+}
+
 /// Whether anybody has still to be told: not of a listing whose failure the window shows, or that
 /// another has overtaken, and not of what served a document that has closed.
 fn is_wanted(shell: &KdeShell, view: StoreView<'_>, id: JobId, job: &StoreJobState) -> bool {
@@ -45,4 +51,18 @@ fn is_wanted(shell: &KdeShell, view: StoreView<'_>, id: JobId, job: &StoreJobSta
     });
     let its_document_has_closed = job.document.is_some_and(|document| view.location(document).is_none());
     !(is_shown_by_the_window || view.is_overtaken_listing(id) || (served_only_its_document && its_document_has_closed))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::toy_plans::written::KDE_PLAN as PLAN;
+
+    /// "1 items were left out."
+    #[test]
+    fn one_item_is_not_told_as_several() {
+        let told = |count| what_was_left_out(&PLAN.job_endings, KdeWording { phrases: &[], messages: &[] }, count, |count| format!("<{count}>"));
+        assert_eq!(told(1), "One specimen was left out.");
+        assert_eq!(told(1200), "<1200> specimens were left out.");
+    }
 }

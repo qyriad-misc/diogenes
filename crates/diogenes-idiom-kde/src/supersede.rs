@@ -476,7 +476,7 @@ fn relabel(plan: &mut KdePlan, subject: DeclaredRef, label: &PlanLabel, because:
             match &mut part.realised_as {
                 KdePartRealisation::WelcomePage(page) => page.heading = label.clone(),
                 KdePartRealisation::Unreadable(widget) => widget.heading = label.clone(),
-                KdePartRealisation::FilterBar { placeholder } => *placeholder = label.clone(),
+                KdePartRealisation::FilterBar { placeholder, .. } => *placeholder = label.clone(),
                 KdePartRealisation::InfoPanel { title, .. } => *title = label.clone(),
                 _ => return Err(Refused::NothingToChange),
             }

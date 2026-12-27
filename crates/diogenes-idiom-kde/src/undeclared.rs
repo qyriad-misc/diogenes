@@ -1,16 +1,15 @@
 //! Every label and message of a plan, to find the ones whose words nobody wrote.
 
 use diogenes_plan::kde::{
-    KdeActionMaker, KdeBeforeClosingSeveral, KdeBeforeConsequence, KdeCatalogActionMaker, KdeHousing, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
-    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeWindowFrame,
+    KdeActionMaker, KdeBeforeClosingSeveral, KdeBeforeConsequence, KdeCatalogActionMaker, KdeHousing, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobEndingsPlan, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
+    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeSettingsPlan, KdeWindowFrame,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
 
 /// A diagnostic for each phrase and message that is named and not declared.
 pub(crate) fn wording_in(plan: &KdePlan, definition: &AppDefinition) -> Vec<IdiomDiagnostic> {
-    let mut said = Said::default();
-    said.collect(plan);
+    let said = Said::by(plan);
     let phrases = said.labels.iter().filter_map(|label| label.undeclared_phrase(definition.phrases)).map(|key| IdiomDiagnostic::UndeclaredPhrase { key });
     let messages =
         said.messages.iter().filter_map(|told| told.undeclared_message(definition.messages)).map(|key| IdiomDiagnostic::UndeclaredMessage { key });
@@ -24,13 +23,36 @@ pub(crate) fn wording_in(plan: &KdePlan, definition: &AppDefinition) -> Vec<Idio
     missing
 }
 
+/// What a plan says anywhere.
 #[derive(Debug, Default)]
-struct Said<'a> {
-    labels: Vec<&'a PlanLabel>,
-    messages: Vec<&'a PlanMessage>,
+pub(crate) struct Said<'a> {
+    pub(crate) labels: Vec<&'a PlanLabel>,
+    pub(crate) messages: Vec<&'a PlanMessage>,
+}
+
+/// What is said of each class of what a job did not do as asked, for one and for several. Without `..`, so that a class that is
+/// added is among them.
+pub(crate) fn sentences_of(endings: &KdeJobEndingsPlan) -> [(&'static str, &PlanMessage, &PlanMessage); 4] {
+    let KdeJobEndingsPlan {
+        left_out_one, left_out_many, left_incomplete_one, left_incomplete_many,
+        called_otherwise_one, called_otherwise_many, kept_as_chosen_one, kept_as_chosen_many,
+        line: _, message: _, report: _, leftover: _, because: _,
+    } = endings;
+    [
+        ("were left out", left_out_one, left_out_many),
+        ("were left incomplete", left_incomplete_one, left_incomplete_many),
+        ("have another name", called_otherwise_one, called_otherwise_many),
+        ("were kept as chosen", kept_as_chosen_one, kept_as_chosen_many),
+    ]
 }
 
 impl<'a> Said<'a> {
+    pub(crate) fn by(plan: &'a KdePlan) -> Self {
+        let mut said = Self::default();
+        said.collect(plan);
+        said
+    }
+
     fn collect(&mut self, plan: &'a KdePlan) {
         self.labels.extend(plan.actions.iter().filter_map(|action| match &action.made_by {
             KdeActionMaker::Custom(custom) => Some(&custom.label),
@@ -44,17 +66,24 @@ impl<'a> Said<'a> {
         let KdeJobQuestionsPlan { name_taken, password, entry_failed: _, go_ahead, while_unanswered } = &plan.job_questions;
         self.labels.extend([&name_taken.title, &name_taken.refused_title, while_unanswered]);
         self.labels.extend([&plan.queued.at_once, &plan.queued.same_device, &plan.queued.unfinished]);
-        self.messages.extend([&password.prompt_for_entry, &password.prompt_for_archive, &password.after_a_wrong_one, &plan.job_endings.left_out]);
-        self.labels.push(&plan.job_endings.line);
+        self.messages.extend([&password.prompt_for_entry, &password.prompt_for_archive, &password.after_a_wrong_one]);
+        let KdeJobEndingsPlan { line, message, report, leftover, .. } = &plan.job_endings;
+        self.messages.extend(sentences_of(&plan.job_endings).into_iter().flat_map(|(_, one, many)| [one, many]));
+        self.labels.extend([line, &message.details, &leftover.heading, &leftover.open_folder]);
+        self.messages.extend([&report.text, &report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.given_up]);
+        self.messages.push(&plan.row_in_doubt.description);
         self.message_box(&go_ahead.message_box);
+        self.messages.push(&go_ahead.text_of_one);
         for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
             self.labels.push(&words.title);
             self.messages.push(&words.text);
+            self.messages.extend(&words.text_of_one);
         }
         self.labels.extend([&plan.making_folders.of_a_known_total, &plan.making_folders.of_an_unknown_total]);
-        let KdeRefusalsPlan { line, several, mistake, because: _ } = &plan.refusals;
+        let KdeRefusalsPlan { line, several, settings_not_saved, mistake, because: _ } = &plan.refusals;
         self.labels.push(line);
-        self.messages.extend([several, mistake]);
+        self.messages.extend([several, settings_not_saved, mistake]);
+        plan.settings.iter().for_each(|settings| self.settings(settings));
         plan.quit_with_jobs.iter().for_each(|message_box| self.message_box(message_box));
 
         for window in plan.windows.iter() {
@@ -105,6 +134,23 @@ impl<'a> Said<'a> {
         plan.questions.iter().for_each(|question| self.message_box(&question.message_box));
     }
 
+    fn settings(&mut self, settings: &'a KdeSettingsPlan) {
+        self.messages.extend([&settings.locked, &settings.no_storage]);
+        self.labels.extend(settings.pages.iter().map(|page| &page.title));
+        for group in settings.pages.iter().flat_map(|page| page.groups.iter()) {
+            self.labels.extend(&group.title);
+            for row in group.rows.iter() {
+                self.labels.push(&row.label);
+                self.messages.extend(&row.explanation);
+                match &row.control {
+                    KdeSettingControl::RadioButtons { choices } | KdeSettingControl::ComboBox { choices } => self.labels.extend(choices.iter().map(|choice| &choice.label)),
+                    KdeSettingControl::FolderRequester { none } => self.labels.push(none),
+                    KdeSettingControl::CheckBox | KdeSettingControl::SpinBox | KdeSettingControl::LineEdit => {}
+                }
+            }
+        }
+    }
+
     fn menu(&mut self, menu: &'a KdeMenuPlan) {
         self.labels.extend(&menu.title);
         for entry in menu.entries.iter() {
@@ -123,9 +169,10 @@ impl<'a> Said<'a> {
             KdePartRealisation::TreeView(view) => {
                 self.labels.extend(view.columns.iter().map(|column| &column.title));
                 view.context_menu.iter().for_each(|menu| self.menu(menu));
+                self.labels.push(&view.empty.text);
             }
-            KdePartRealisation::FilterBar { placeholder } => self.labels.push(placeholder),
-            KdePartRealisation::InfoPanel { title, .. } => self.labels.push(title),
+            KdePartRealisation::FilterBar { placeholder, nothing_found, .. } => self.labels.extend([placeholder, &nothing_found.text]),
+            KdePartRealisation::InfoPanel { title, several_selected, .. } => self.labels.extend([title, several_selected]),
             KdePartRealisation::WelcomePage(page) => {
                 self.labels.push(&page.heading);
                 self.messages.extend(&page.explanation);

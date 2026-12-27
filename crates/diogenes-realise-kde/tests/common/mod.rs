@@ -12,7 +12,7 @@ use diogenes_kde_toolkit::{
     KdeApplication, KdeApplicationIdentity, KdeMainWindowMethods, KdeQtParented, KdeRowId, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods,
     new_xml_gui_window, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeTreeViewPlan};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
 use diogenes_plan::{Because, PlanLabel};
 use diogenes_realise_kde::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts};
 use diogenes_store::testing::{self, RecordingApplication, RecordingExecutor, SYNTHETIC_APP, SyntheticStep};
@@ -62,6 +62,8 @@ pub fn plan(shows: KdeCollectionExtent) -> KdeTreeViewPlan {
         activation: testing::ACTION_SHOW_DETAILS,
         activation_gesture: KdeActivationGesture::SystemSetting,
         context_menu: None,
+        elides: KdeTextElide::Middle,
+        empty: KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing is in it"), because: BECAUSE },
     }
 }
 

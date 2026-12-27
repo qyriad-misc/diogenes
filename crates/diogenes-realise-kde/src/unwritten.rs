@@ -35,6 +35,6 @@ const fn is_written(effect: KdeActionEffect) -> bool {
         | KdeActionEffect::ShowPreviousTab
         | KdeActionEffect::Quit
         | KdeActionEffect::SelectAll(_) => true,
-        KdeActionEffect::ShowConfigDialog | KdeActionEffect::ShowWindow(_) | KdeActionEffect::ShowFilterBar(_) | KdeActionEffect::OfferRecentDocuments => false,
+        KdeActionEffect::ShowConfigDialog | KdeActionEffect::ShowWindow(_) | KdeActionEffect::ShowFilterBar(_) | KdeActionEffect::ToggleInfoPanel | KdeActionEffect::OfferRecentDocuments => false,
     }
 }

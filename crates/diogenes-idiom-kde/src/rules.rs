@@ -3,10 +3,10 @@
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
-    KdeMergePoint, KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeToolBarPriority,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
+    KdeMergePoint, KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
-use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing};
+use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing, PlanMessage};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
@@ -131,6 +131,8 @@ pub struct KdeIdiomRules {
     pub housing: KdeRuleTable<KdeHousingRule>,
     /// What that dialog is called.
     pub dialog_title: KdeRule,
+    /// That it says which document it is about, where it is called "Properties".
+    pub dialog_names_its_document: KdeRule,
     /// Which window shows when there is nothing to open.
     pub empty_start: KdeRule,
 
@@ -146,6 +148,12 @@ pub struct KdeIdiomRules {
     pub column_widths: KdeRuleTable<KdeColumnWidthRule>,
     /// Where those widths are from.
     pub column_width: KdeRule,
+    /// Where a text is cut that has no room.
+    pub elides: KdeElideRule,
+    /// A document with nothing in it.
+    pub empty: KdeEmptyViewRule,
+    /// How a row says that it is in doubt.
+    pub row_in_doubt: KdeNodeRule<KdeRowInDoubtPlan>,
     /// Where in a hierarchy the view is.
     pub location: KdeRule,
     /// Narrowing the list by typing.
@@ -188,11 +196,18 @@ pub struct KdeIdiomRules {
     /// What one says that has to wait before it begins.
     pub queued: KdeJobQueuedRule,
     /// What one says that makes its folders.
-    pub making_folders: KdeJobMakingFoldersRule,
-    /// What is said when one has ended.
-    pub job_endings: KdeJobEndingRule,
+    pub making_folders: KdeNodeRule<KdeJobMakingFoldersWords>,
+    /// What is said when one has ended. The rules of its message, its report and of what was left behind are those of the
+    /// nodes in it.
+    pub job_endings: KdeJobEndingsRule,
+    /// Where its notes go.
+    pub log: KdeRule,
     /// How it is said that something was not done.
     pub refusals: KdeRefusalsRule,
+    /// How settings are shown.
+    pub settings: KdeSettingsRule,
+    /// What sets each type of setting.
+    pub setting_controls: KdeRuleTable<KdeSettingControlRule>,
     /// What a setting is until somebody sets it that stands for a habit people here may have.
     pub setting_roles: KdeRuleTable<KdeSettingRoleRule>,
     /// What a setting is until somebody sets it, where nothing says otherwise.
@@ -330,6 +345,8 @@ pub struct KdeCatalogPlace {
     pub menu: &'static str,
     /// Where in it. `None`: after the app's own entries.
     pub at: Option<KdeMergePoint>,
+    /// Whether it is about something else than what stands before it there, and so has a line above it.
+    pub begins_a_group: bool,
 }
 
 /// When there is a command that nobody declared.
@@ -341,6 +358,8 @@ pub enum KdeCatalogOccasion {
     WithAnIssueTracker,
     /// If documents can be tabs of a window.
     WithTabs,
+    /// If facts are shown beside a list.
+    WithAnInfoPanel,
     /// Never: only if it is declared. No standard row says so; it is for a caller who
     /// wants less than KDE supplies, such as an app that, like Ark, has no Close.
     OnlyIfDeclared,
@@ -539,11 +558,41 @@ pub struct KdeColumnWidthRule {
     pub width: KdeColumnWidth,
 }
 
-/// The line one types in to narrow a list.
+/// Where a text is cut.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeElideRule {
+    /// There.
+    pub elides: KdeTextElide,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What an empty view says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeEmptyViewRule {
+    /// What follows the noun of the document.
+    pub is_empty: &'static str,
+    /// The noun, if the document has none.
+    pub noun: &'static str,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// The line one types in to narrow a list.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KdeFilterRule {
     /// Its placeholder text.
     pub placeholder: &'static str,
+    /// Whether a capital counts.
+    pub ignoring_case: bool,
+    /// Why it does or does not. It is no node's reason: the line has that of [`rule`](Self::rule).
+    pub case: KdeRule,
+    /// Whether the folders with something in them that was found are opened.
+    pub opens_folders: bool,
+    /// Why, or why not. No node's reason either.
+    pub folders: KdeRule,
+    /// What is there if nothing is found.
+    pub nothing_found: KdeNodeRule<KdeViewPlaceholderPlan>,
     /// Why.
     pub rule: KdeRule,
 }
@@ -555,8 +604,86 @@ pub struct KdePanelRule {
     pub host: KdePanelHost,
     /// The panel's title.
     pub title: &'static str,
+    /// Whether it is there the first time.
+    pub shown_at_first: bool,
+    /// Why, or why not. It is no node's reason: the panel has that of [`rule`](Self::rule).
+    pub at_first: KdeRule,
+    /// How large the icon above the facts is.
+    pub icon_size: u32,
+    /// What heads them if several things are selected.
+    pub several_selected: &'static str,
+    /// And the icon then.
+    pub icon_of_several: &'static str,
     /// Why.
     pub rule: KdeRule,
+}
+
+/// The dialog for settings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeSettingsRule {
+    /// When a change is taken.
+    pub taken: KdeSettingsTaken,
+    /// How its pages are chosen between.
+    pub face: KdePageDialogFace,
+    /// Whether it has a button for the handbook.
+    pub has_help: bool,
+    /// The most choices that are all in sight.
+    pub radio_buttons_up_to: usize,
+    /// What a setting says that an administrator has set.
+    pub locked: PlanMessage,
+    /// What is said if none can be stored.
+    pub no_storage: PlanMessage,
+    /// How serious that looks.
+    pub no_storage_type: KdeMessageType,
+    /// What stands in place of a folder where none is chosen.
+    pub no_folder: &'static str,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What a setting can be, without what is particular to one: `SettingType`, with choices told apart by how many there are.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeSettingKind {
+    /// Yes or no.
+    Flag,
+    /// One of so few that all can be in sight.
+    FewChoices,
+    /// One of more.
+    ManyChoices,
+    /// A number.
+    Number,
+    /// A folder.
+    Directory,
+    /// Some text.
+    Text,
+}
+
+/// What sets one type of setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeSettingControlRule {
+    /// The type.
+    pub kind: KdeSettingKind,
+    /// What sets it.
+    pub by: KdeSettingMeans,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// The controls there are, without what they say: `KdeSettingControl`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeSettingMeans {
+    /// `QCheckBox`.
+    CheckBox,
+    /// `QRadioButton`s.
+    RadioButtons,
+    /// `QComboBox`.
+    ComboBox,
+    /// `QSpinBox`.
+    SpinBox,
+    /// `QLineEdit`.
+    LineEdit,
+    /// `KUrlRequester`.
+    FolderRequester,
 }
 
 /// What stands in for content.
@@ -736,14 +863,14 @@ pub struct KdeEntryFailedRule {
 /// So much would be made that somebody should agree first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeGoAheadRule {
-    /// The title and the text about folders that are all counted: `{archive}`, `{entries}`, `{folders}`.
-    pub many_folders: (&'static str, &'static str),
-    /// Those about folders that are counted as they come.
-    pub so_far: (&'static str, &'static str),
-    /// Those about too few bytes: `{archive}`, `{destination}`, `{needed}`, `{free}`.
-    pub lacks_bytes: (&'static str, &'static str),
-    /// Those about too few files.
-    pub lacks_files: (&'static str, &'static str),
+    /// What is said about folders that are all counted: `{archive}`, `{entries}`, `{folders}`.
+    pub many_folders: KdeGoAheadTexts,
+    /// About folders that are counted as they come.
+    pub so_far: KdeGoAheadTexts,
+    /// About too few bytes: `{archive}`, `{destination}`, `{needed}`, `{free}`.
+    pub lacks_bytes: KdeGoAheadTexts,
+    /// About too few files.
+    pub lacks_files: KdeGoAheadTexts,
     /// The button that goes ahead.
     pub proceed: &'static str,
     /// Its icon.
@@ -754,22 +881,37 @@ pub struct KdeGoAheadRule {
     pub rule: KdeRule,
 }
 
-/// What is said while folders are made, and nothing else yet.
+/// What the question whether to go ahead says for one reason.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct KdeJobMakingFoldersRule {
-    /// `{done}` of `{total}`.
-    pub of_a_known_total: &'static str,
-    /// `{done}`.
-    pub of_an_unknown_total: &'static str,
+pub struct KdeGoAheadTexts {
+    /// Its title.
+    pub title: &'static str,
+    /// Its text.
+    pub text: &'static str,
+    /// Its text where the number that it counts by is 1; `None` if it counts nothing.
+    pub of_one: Option<&'static str>,
 }
 
-/// What is said of a job's end.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct KdeJobEndingRule {
-    /// If it left out `{count}` items.
-    pub left_out: &'static str,
-    /// Which archive it is about, before each.
-    pub line: &'static str,
+/// What is said of a job's end: the node, and a rule for each piece of it that has a reason of its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeJobEndingsRule {
+    /// The piece.
+    pub node: KdeJobEndingsPlan,
+    /// Why it is told at all, and in a box where there is no window.
+    pub rule: KdeRule,
+    /// Why there is a message in the window.
+    pub message: KdeRule,
+    /// Why there is a report.
+    pub report: KdeRule,
+    /// Why somebody is told of what an earlier run left behind.
+    pub leftover: KdeRule,
+}
+
+/// A piece of the plan that nothing in a definition has a say in, as it goes there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeNodeRule<Node> {
+    /// The piece. Its `because`, if it has one, is that of the rule.
+    pub node: Node,
     /// Why.
     pub rule: KdeRule,
 }
@@ -781,6 +923,8 @@ pub struct KdeRefusalsRule {
     pub line: &'static str,
     /// What stands above several.
     pub several: &'static str,
+    /// The same of settings that are in force and could not be saved.
+    pub settings_not_saved: &'static str,
     /// In place of a message that was written for a programmer.
     pub mistake: &'static str,
     /// Why.
@@ -832,10 +976,10 @@ impl KdeIdiomRules {
             standards, groups, own_title_is_taken, groups_apart,
             tool_bar, tool_bar_twins, tool_bar_selection, tool_bar_hamburger, hamburger_menu,
             context_menu, context_activation_first, context_by_relevance,
-            setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
-            collection, hierarchy, activation, columns, column_widths: _, column_width,
+            setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, dialog_names_its_document, empty_start,
+            collection, hierarchy, activation, columns, column_widths: _, column_width, elides, empty, row_in_doubt,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
-            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, queued: _, making_folders: _, job_endings, refusals, setting_roles, setting_default_as_declared, quit_with_jobs, quit_from_outside, automation,
+            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, queued: _, making_folders, job_endings, log, refusals, settings, setting_controls, setting_roles, setting_default_as_declared, quit_with_jobs, quit_from_outside, automation,
         } = self;
 
         let mut every = vec![
@@ -844,11 +988,11 @@ impl KdeIdiomRules {
             standards.placed, *own_title_is_taken, *groups_apart,
             *tool_bar_twins, *tool_bar_selection, *tool_bar_hamburger, hamburger_menu.rule,
             *context_menu, *context_activation_first, *context_by_relevance,
-            setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *empty_start,
-            *collection, hierarchy.rule, activation.rule, *column_width,
-            *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
+            setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *dialog_names_its_document, *empty_start,
+            *collection, hierarchy.rule, activation.rule, *column_width, elides.rule, empty.rule, row_in_doubt.rule,
+            *location, filter.rule, filter.case, filter.folders, filter.nothing_found.rule, detail_in_browser.rule, detail_in_browser.at_first, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
-            job_endings.rule, refusals.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
+            making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, *log, refusals.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];
         every.extend(selection_else_everything.iter().copied());
         every.extend(roles.iter().map(|row| row.rule));
@@ -862,6 +1006,7 @@ impl KdeIdiomRules {
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));
         every.extend(setting_roles.iter().map(|row| row.rule));
+        every.extend(setting_controls.iter().map(|row| row.rule));
 
         // Several rows of one table may be one rule: every icon is.
         let mut distinct: Vec<KdeRule> = Vec::new();

@@ -144,7 +144,7 @@ fn the_menu_bar_is_what_a_window_made_of_it() {
     let plan = plan();
     assert_eq!(menu_bar(&plan), ["file", "edit", "view", "herbarium", "specimen", "settings", "help"]);
     assert_eq!(menu(&plan, "file"), ["new_window", "file_open", "file_open_recent", "----", "file_close", "----", "file_quit"]);
-    assert_eq!(menu(&plan, "view"), ["show-details", "----", "detach_tab", "merge_all_windows", "activate_next_tab", "activate_prev_tab"]);
+    assert_eq!(menu(&plan, "view"), ["show-details", "----", "show_information_panel", "----", "detach_tab", "merge_all_windows", "activate_next_tab", "activate_prev_tab"]);
     assert_eq!(menu(&plan, "herbarium"), ["add-specimens", "unlock", "properties"]);
     // KDE's file knows no place for deleting, though KDE makes the action.
     assert_eq!(menu(&plan, "specimen"), ["export-to", "export-here", "view-specimen", "deletefile"]);
@@ -498,15 +498,15 @@ fn conformant(overrides: &[KdeOverride]) -> KdePlan {
     resolution.plan
 }
 
-/// What of KDE's apps and not of its frameworks is in View, for documents that share a window.
-const TABS_IN_VIEW: [&str; 4] = ["detach_tab", "merge_all_windows", "activate_next_tab", "activate_prev_tab"];
+/// What of KDE's apps and not of its frameworks is in View, for facts beside a list and documents that share a window.
+const KDES_OWN_IN_VIEW: [&str; 6] = ["show_information_panel", "----", "detach_tab", "merge_all_windows", "activate_next_tab", "activate_prev_tab"];
 
 /// Ark has its panel's switch in Settings.
 #[test]
 fn an_override_moves_what_a_rule_placed() {
     let place = KdeOverrideChange::Place { on: KdeSurface::Menu("settings"), before: None };
     let plan = conformant(&[change(of_action(HerbariumAction::ShowDetails), "kde.menu.by-subject", place)]);
-    assert_eq!(menu(&plan, "view"), TABS_IN_VIEW, "View had nothing else of the app's in it, and has no line");
+    assert_eq!(menu(&plan, "view"), KDES_OWN_IN_VIEW, "View had nothing else of the app's in it, and has no line");
     assert_eq!(menu(&plan, "settings")[..3], ["show-details", "----", "options_show_menubar"]);
     let moved = gui(&plan).menu_bar.iter().flat_map(|menu| menu.entries.iter()).find(|entry| entry.item == KdeMenuItem::Action(KdeActionName("show-details".into())));
     assert!(matches!(moved.unwrap().because, Because::Override { supersedes: IdiomRuleId("kde.menu.by-subject"), .. }));
@@ -530,7 +530,7 @@ fn an_override_gives_a_group_its_menu() {
     let own = KdeOverrideChange::TopLevelMenu { name: "display", title: PlanLabel::platform("Display") };
     let plan = conformant(&[change(DeclaredRef::Group(GROUP_PRESENTATION), "kde.menu.by-subject", own)]);
     assert_eq!(menu_bar(&plan), ["file", "edit", "view", "herbarium", "specimen", "display", "settings", "help"]);
-    assert_eq!(menu(&plan, "view"), TABS_IN_VIEW);
+    assert_eq!(menu(&plan, "view"), KDES_OWN_IN_VIEW);
     // And the hamburger menu follows.
     assert!(gui(&plan).hamburger_menu.items.contains(&KdeHamburgerMenuItem::MenuOfMenuBar("display".into())));
 }
@@ -707,8 +707,8 @@ fn whether_documents_may_share_a_window_decides_how_they_are_housed() {
     // With no tabs there is nothing to do with one.
     assert_eq!(housed(&kept_apart).housing, KdeHousing::OneDocument);
     let plan = standard(&kept_apart);
-    assert!(!plan.catalog_actions.iter().any(|action| TABS_IN_VIEW.contains(&&*action.name.0)));
-    assert_eq!(menu(&plan, "view"), ["show-details"]);
+    assert!(!plan.catalog_actions.iter().any(|action| KDES_OWN_IN_VIEW[2..].contains(&&*action.name.0)));
+    assert_eq!(menu(&plan, "view"), ["show-details", "----", "show_information_panel"]);
     assert_eq!(menu(&plan, "file")[0], "new_window", "a window more is another matter");
 }
 
@@ -1077,7 +1077,10 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     let says = |text: &'static str| diogenes_plan::PlanMessage { text: PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: true };
     assert_eq!(failures(&|_| ()), [""; 0]);
     assert_eq!(failures(&|told| told.several = says("Try these again?")), ["C16"]);
-    assert_eq!(failures(&|told| told.mistake = says("")), ["C16"]);
+    assert_eq!(failures(&|told| told.mistake = says("")), ["C16", "KDE"], "and nothing may be without words");
+    assert_eq!(failures(&|told| told.settings_not_saved = says("Try to save them again?")), ["C16"]);
+    // They are in force.
+    assert_eq!(failures(&|told| told.settings_not_saved = told.several.clone()), ["C16"]);
     assert_eq!(failures(&|told| told.line = PlanLabel::platform("{message}")), ["C16"]);
     assert_eq!(failures(&|told| told.line = PlanLabel::platform("“{archive}”")), ["C16"]);
 }
@@ -1115,6 +1118,7 @@ fn with_a_known_setting() -> AppDefinition {
         ..SettingDeclaration::new(SETTING_WITH_NOTES.id())
     };
     const PAGE: SettingsPageDeclaration = SettingsPageDeclaration {
+        title: PhraseKey("exporting"),
         groups: &[SettingsGroupDeclaration { title: None, settings: &[KNOWN], offered_on: PlatformSet::ALL }],
         ..SettingsPageDeclaration::new(PAGE_EXPORT)
     };
@@ -1169,4 +1173,224 @@ fn an_app_that_knows_better_says_what_a_setting_starts_as() {
     // One that cannot be is applied, and does not conform.
     let wrong = resolve(change("kde.setting.folders-before-files", ParamConstant::Number(1))).plan;
     assert_eq!(kde_conformance(&wrong, &definition).iter().map(|failure| failure.property).collect::<Vec<_>>(), ["C17"]);
+}
+
+// ---- settings --------------------------------------------------------------------------
+
+fn settings(plan: &KdePlan) -> &KdeSettingsPlan {
+    plan.settings.as_ref().expect("the toy has an action that presents them")
+}
+
+/// The guidelines on two states, on few choices, and on what is written like a sentence.
+#[test]
+fn a_setting_is_set_by_what_it_can_be() {
+    let plan = plan();
+    let settings = settings(&plan);
+    assert_eq!((settings.taken, settings.face, settings.has_help), (KdeSettingsTaken::OnApply, KdePageDialogFace::Auto, false));
+    let [page] = &settings.pages[..] else { panic!("the toy has one page: {:?}", settings.pages) };
+    assert_eq!(page.icon, KdeIconName("archive-extract".into()));
+    let [first, second] = &page.groups[..] else { panic!("the page has two groups") };
+    assert_eq!((first.title.as_ref().map(said), second.title.as_ref()), (Some("Scans".to_owned()), None));
+    let [resolution, with_notes] = &first.rows[..] else { panic!("the first has two settings") };
+    assert_eq!((&resolution.control, &with_notes.control), (&KdeSettingControl::SpinBox, &KdeSettingControl::CheckBox));
+    let [content, folder, caption] = &second.rows[..] else { panic!("the second has three") };
+    assert!(matches!(&content.control, KdeSettingControl::RadioButtons { choices } if choices.len() <= 3), "{:?}", content.control);
+    assert!(matches!(folder.control, KdeSettingControl::FolderRequester { .. }));
+    assert_eq!(caption.control, KdeSettingControl::LineEdit);
+
+    // One choice more than can be in sight.
+    let mut rules = KdeIdiomRules::STANDARD;
+    rules.settings.radio_buttons_up_to = 1;
+    let plan = resolve_kde(&HERBARIUM_APP, &rules, &[]).plan;
+    assert!(matches!(self::settings(&plan).pages[0].groups[1].rows[0].control, KdeSettingControl::ComboBox { .. }));
+}
+
+#[test]
+fn what_a_person_reads_beside_a_setting_is_like_a_sentence() {
+    let plan = plan();
+    let page = &settings(&plan).pages[0];
+    let casing = |label: &PlanLabel| match label.text {
+        diogenes_plan::PlanLabelText::Phrase { casing, .. } => casing,
+        diogenes_plan::PlanLabelText::Platform { .. } => panic!("{label:?} is the app's"),
+    };
+    assert_eq!(casing(&page.title), diogenes_plan::PlanCasing::Title);
+    for group in page.groups.iter() {
+        for label in group.title.iter().chain(group.rows.iter().map(|row| &row.label)) {
+            assert_eq!(casing(label), diogenes_plan::PlanCasing::Sentence, "{label:?}");
+        }
+    }
+}
+
+#[test]
+fn no_dialog_for_settings_that_nothing_shows() {
+    let actions: Vec<_> = HERBARIUM_APP.actions.iter().filter(|action| action.id != HerbariumAction::Preferences.id()).copied().collect();
+    let definition = AppDefinition { actions: actions.leak(), ..HERBARIUM_APP };
+    let plan = resolve_kde(&definition, &KdeIdiomRules::STANDARD, &[]).plan;
+    assert_eq!(plan.settings, None);
+    assert_eq!(plan.setting_defaults, self::plan().setting_defaults, "what they are does not hang on it");
+}
+
+#[test]
+fn a_type_of_setting_without_a_control_is_reported() {
+    let mut rules = KdeIdiomRules::STANDARD;
+    rules.setting_controls.to_mut().retain(|row| row.by != diogenes_idiom_kde::rules::KdeSettingMeans::SpinBox);
+    let resolution = resolve_kde(&HERBARIUM_APP, &rules, &[]);
+    assert!(matches!(resolution.diagnostics[..], [IdiomDiagnostic::Unanswered { subject: DeclaredRef::Setting(_), .. }]), "{:?}", resolution.diagnostics);
+    assert_eq!(failed_properties(&resolution.plan), ["KDE"], "it is on a page and cannot be set");
+}
+
+#[test]
+fn a_dialog_that_cannot_set_everything_does_not_conform() {
+    let failures = |change: &dyn Fn(&mut KdeSettingsPlan)| {
+        let mut plan = plan();
+        change(plan.settings.as_mut().expect("there is one"));
+        kde_conformance(&plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect::<Vec<_>>()
+    };
+    assert_eq!(failures(&|_| ()), [""; 0]);
+    assert_eq!(failures(&|settings| drop(settings.pages.to_mut()[0].groups.to_mut()[0].rows.to_mut().pop())), ["KDE"], "one is missing");
+    assert_eq!(
+        failures(&|settings| {
+            let rows = &mut settings.pages.to_mut()[0].groups.to_mut()[0].rows;
+            let twice = rows[0].clone();
+            rows.to_mut().push(twice);
+        }),
+        ["KDE"],
+        "one is there twice"
+    );
+    assert_eq!(failures(&|settings| settings.pages.to_mut()[0].groups.to_mut()[0].rows.to_mut()[0].control = KdeSettingControl::CheckBox), ["KDE"], "a number by a check box");
+    assert_eq!(
+        failures(&|settings| {
+            if let KdeSettingControl::RadioButtons { choices } = &mut settings.pages.to_mut()[0].groups.to_mut()[1].rows.to_mut()[0].control {
+                choices.to_mut().pop();
+            }
+        }),
+        ["KDE"],
+        "a choice that nobody can make"
+    );
+    assert_eq!(failures(&|settings| settings.pages.to_mut()[0].groups.to_mut()[0].rows.to_mut()[0].setting = SETTING_TRUSTED_SOURCES), ["KDE", "KDE"], "one that is for scripts, in place of another");
+
+    let mut without = plan();
+    without.settings = None;
+    assert_eq!(failed_properties(&without), ["KDE"], "an action shows a dialog that is not there");
+}
+
+// ---- the filter, the panel, a row in doubt, Properties ----------------------------------------
+
+fn realised(plan: &KdePlan, id: PartId) -> &KdePartRealisation {
+    let parts = plan.windows.iter().flat_map(|window| window.parts.iter());
+    &parts.into_iter().find(|part| part.part == id).expect("the plan has the part").realised_as
+}
+
+#[test]
+fn a_search_finds_whatever_the_capitals_and_opens_what_it_found() {
+    let KdePartRealisation::FilterBar { ignoring_case: true, opens_folders: true, nothing_found, .. } = realised(&plan(), PART_FILTER).clone() else {
+        panic!("{:?}", realised(&plan(), PART_FILTER))
+    };
+    assert_ne!(said(&nothing_found.text), said(&list(&plan()).empty.text), "that nothing was found is not that nothing is there");
+
+    // In a list without folders there is none to open.
+    let mut collections = HERBARIUM_APP.collections.to_vec();
+    collections.iter_mut().for_each(|collection| collection.shape = diogenes_ui_hints::CollectionShape::Flat);
+    let flat = standard(&AppDefinition { collections: collections.leak(), ..HERBARIUM_APP });
+    assert!(matches!(realised(&flat, PART_FILTER), KdePartRealisation::FilterBar { opens_folders: false, .. }));
+}
+
+#[test]
+fn an_empty_document_is_called_what_it_is() {
+    assert_eq!(said(&list(&plan()).empty.text), "Herbarium is empty");
+}
+
+#[test]
+fn a_panel_comes_with_what_shows_and_hides_it() {
+    let plan = plan();
+    assert!(matches!(realised(&plan, PART_DETAILS), KdePartRealisation::InfoPanel { host: KdePanelHost::DockWidget, shown_at_first: true, .. }));
+    let toggles = |action: &&KdeCatalogActionPlan| action.effect == KdeActionEffect::ToggleInfoPanel;
+    let command = plan.catalog_actions.iter().find(toggles).expect("there is a command for it");
+    assert!(matches!(&command.made_by, KdeCatalogActionMaker::Custom(custom) if custom.default_shortcuts[..] == [KdeKeySequence("F11".into())]), "{command:?}");
+
+    let mut without_a_command = plan.clone();
+    without_a_command.catalog_actions.to_mut().retain(|action| action.effect != KdeActionEffect::ToggleInfoPanel);
+    gui_mut(&mut without_a_command).menu_bar.to_mut().iter_mut().for_each(|menu| menu.entries.to_mut().retain(|entry| entry.item != KdeMenuItem::Action(command.name.clone())));
+    assert_eq!(failed_properties(&without_a_command), ["KDE"]);
+    let mut in_no_menu = plan.clone();
+    gui_mut(&mut in_no_menu).menu_bar.to_mut().iter_mut().for_each(|menu| menu.entries.to_mut().retain(|entry| entry.item != KdeMenuItem::Action(command.name.clone())));
+    assert_eq!(failed_properties(&in_no_menu), ["KDE"]);
+
+    // Without a panel there is nothing to show.
+    let mut scenes = HERBARIUM_APP.scenes.to_vec();
+    for scene in &mut scenes {
+        if let SceneDeclaration::Browser(browser) = scene {
+            browser.detail = None;
+        }
+    }
+    let without = standard(&AppDefinition { scenes: scenes.leak(), ..HERBARIUM_APP });
+    assert!(!without.catalog_actions.iter().any(|action| toggles(&action)));
+}
+
+/// "Properties → Properties for [file name]", say the guidelines.
+#[test]
+fn properties_say_of_what() {
+    let plan = plan();
+    let titles: Vec<_> = plan.windows.iter().filter_map(|window| if let KdeWindowFrame::Dialog { title } = &window.frame { Some(said(title)) } else { None }).collect();
+    assert_eq!(titles, ["Properties for {document}"]);
+}
+
+/// Never by colour alone (0024 item 3).
+#[test]
+fn a_row_in_doubt_says_so_in_words() {
+    let failures = |change: &dyn Fn(&mut KdeRowInDoubtPlan)| {
+        let mut plan = plan();
+        change(&mut plan.row_in_doubt);
+        failed_properties(&plan)
+    };
+    assert_eq!(failures(&|_| ()), [""; 0]);
+    assert_eq!(failures(&|row| row.description = tells("")), ["KDE"]);
+}
+
+fn tells(text: &'static str) -> diogenes_plan::PlanMessage {
+    diogenes_plan::PlanMessage { text: PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: true }
+}
+
+// ---- the end of a job -------------------------------------------------------------------------
+
+#[test]
+fn an_end_that_does_not_say_how_many_or_of_what_does_not_conform() {
+    let failures = |change: &dyn Fn(&mut KdeJobEndingsPlan)| {
+        let mut plan = plan();
+        change(&mut plan.job_endings);
+        kde_conformance(&plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect::<Vec<_>>()
+    };
+    assert_eq!(failures(&|_| ()), [""; 0]);
+    let without_a_number: [fn(&mut KdeJobEndingsPlan); 5] = [
+        |endings| endings.left_out_many = tells("Some were left out."),
+        |endings| endings.left_incomplete_many = tells("Some could not be removed."),
+        |endings| endings.called_otherwise_many = tells("Some have another name."),
+        |endings| endings.kept_as_chosen_many = tells("Some were kept."),
+        |endings| endings.report.not_named_many = tells("More are not named."),
+    ];
+    for spoil in without_a_number {
+        assert_eq!(failures(&spoil), ["KDE"]);
+    }
+    assert_eq!(failures(&|endings| endings.left_out_one = tells("{count} was left out.")), ["KDE"], "“1 was left out”");
+    assert_eq!(failures(&|endings| endings.report.now_called = tells("It has another name.")), ["KDE"]);
+    // It may be all that anybody sees, over no window.
+    assert_eq!(failures(&|endings| endings.report.text = tells("Not everything is as you asked.")), ["KDE"]);
+    assert_eq!(failures(&|endings| endings.line = PlanLabel::platform("{message}")), ["KDE"]);
+    assert_eq!(failures(&|endings| endings.line = PlanLabel::platform("{archive}")), ["KDE"]);
+    assert_eq!(failures(&|endings| endings.message.details = PlanLabel::platform("")), ["KDE"]);
+}
+
+/// "Extracting 1 items".
+#[test]
+fn one_thing_is_no_number_where_a_job_asks_whether_to_go_ahead() {
+    let failures = |change: &dyn Fn(&mut KdeGoAheadPlan)| {
+        let mut plan = plan();
+        change(&mut plan.job_questions.go_ahead);
+        kde_conformance(&plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect::<Vec<_>>()
+    };
+    assert_eq!(failures(&|_| ()), [""; 0]);
+    let KdeMessageBoxText::Message(of_several) = plan().job_questions.go_ahead.message_box.text else { panic!("it has a text") };
+    assert_eq!(failures(&|asks| asks.text_of_one = of_several.clone()), ["C12"]);
+    assert_eq!(failures(&|asks| asks.so_far.text_of_one = None), ["C12"]);
+    assert_eq!(failures(&|asks| asks.lacks_files.text_of_one = Some(tells("“{archive}” makes one file, and there is room for {free}."))), ["C12"], "where?");
 }

@@ -549,7 +549,8 @@ fn compare_after_the_questions(checks: &KdeChecks, session: &AppSession, folder:
     };
     let windows = windows(session, "after-the-questions")?;
     let dialogs: Vec<&AccessibleNode> = windows.iter().filter(|window| window.role != "frame").collect();
-    let left_out = render_message(&checks.plan().job_endings.left_out, ARCHIVER.messages).replace("{count}", &skipped.to_string());
+    let endings = &checks.plan().job_endings;
+    let left_out = render_message(if skipped == 1 { &endings.left_out_one } else { &endings.left_out_many }, ARCHIVER.messages).replace("{count}", &skipped.to_string());
     let told = label(&checks.plan().job_endings.line).replace("{archive}", ARCHIVE).replace("{message}", &left_out);
     match (skipped, &dialogs[..]) {
         (0, []) => {}

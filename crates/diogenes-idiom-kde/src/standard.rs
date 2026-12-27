@@ -8,10 +8,10 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanLabel};
+use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
-    KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeToolBarPriority,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
+    KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
@@ -44,6 +44,17 @@ const KIO_RENAMES: &str = "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/
      https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/queries.cpp";
 const DOLPHIN_RC: &str = "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc";
 const DOLPHIN_WINDOW: &str = "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp";
+/// The messages, the report and the leftovers of 0033, and what the guidelines say of messages.
+const ENDS_OF_JOBS: &str = "docs/decisions/0033-finished-with-remarks.md section 5";
+
+/// Something KDE says of its own accord. It keeps its full stop (0015 D2.3).
+const fn tells(text: &'static str) -> PlanMessage {
+    PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed(text) }, shows_final_full_stop: true }
+}
+
+const fn named(icon: &'static str) -> KdeIconName {
+    KdeIconName(Cow::Borrowed(icon))
+}
 
 impl KdeIdiomRules {
     /// KDE Plasma as it is: the default.
@@ -137,39 +148,7 @@ impl KdeIdiomRules {
             "https://develop.kde.org/hig/layout_and_nav/#grouping",
         ),
 
-        tool_bar: Cow::Borrowed(&[
-            KdeProminenceRule {
-                prominence: ActionProminence::InView,
-                on_tool_bar: Some(KdeToolBarPriority::Normal),
-                // "Determine which functionality is most important to your app and keep
-                // it visible by default; don't hide it behind menus".
-                rule: KdeRule::new(
-                    "kde.toolbar.in-view",
-                    "The most prominent actions are on the toolbar, with their text.",
-                    "https://develop.kde.org/hig/simple_by_default/",
-                ),
-            },
-            KdeProminenceRule {
-                prominence: ActionProminence::InViewIfRoom,
-                on_tool_bar: Some(KdeToolBarPriority::Low),
-                // `<Action priority="0">` for what is there and has no text.
-                rule: KdeRule::new(
-                    "kde.toolbar.if-room-is-icon-only",
-                    "What is only fairly prominent is on the toolbar without its text.",
-                    DOLPHIN_RC,
-                ),
-            },
-            KdeProminenceRule {
-                prominence: ActionProminence::Reachable,
-                on_tool_bar: None,
-                // "The menubar shows all possible actions in the app."
-                rule: KdeRule::new(
-                    "kde.toolbar.rest-is-in-menus",
-                    "What is not prominent is not on the toolbar: the menu bar has everything.",
-                    HIG_MENUS,
-                ),
-            },
-        ]),
+        tool_bar: Cow::Borrowed(PROMINENCES),
         // Ark has one button "Extract" for all its ways to extract, and what differs in where
         // to is in the menu of its arrow (`Part::updateQuickExtractMenu`). A picture that is
         // there twice says nothing, and the second is told from the first only by its tool tip.
@@ -265,6 +244,13 @@ impl KdeIdiomRules {
             "A dialog is called what the command is called that brought it up.",
             "https://develop.kde.org/hig/text_and_labels/#window-titles",
         ),
+        // "Good: Properties → Properties for [file name]". Ark's says so too.
+        dialog_names_its_document: KdeRule::new(
+            "kde.window.properties-for-a-document",
+            "The dialog of Properties says in its title what it is about: \"Properties for\" and the document's name.",
+            "https://develop.kde.org/hig/text_and_labels/#window-titles; as in Ark: \
+             https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/propertiesdialog.cpp",
+        ),
         empty_start: KdeRule::new(
             "kde.start.browser-with-placeholder",
             "Started with nothing to open, the app shows its main window with the page for that.",
@@ -302,6 +288,32 @@ impl KdeIdiomRules {
             "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents \
              (`ResizeToContents`), which would have to look at every row",
         ),
+        // Dolphin asks its user, and this is what it does until they say otherwise. Ark has Qt's own, which cuts the end off.
+        elides: KdeElideRule {
+            elides: KdeTextElide::Middle,
+            rule: KdeRule::new(
+                "kde.collection.names-cut-in-the-middle",
+                "A name that is too long for its column is cut in the middle, so that its end can be read.",
+                "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/dolphin_contentdisplaysettings.kcfg#L41 (`ElidingMode`)",
+            ),
+        },
+        // Ark has a message for it: "The archive is empty or Ark could not open its content." We know which.
+        empty: KdeEmptyViewRule {
+            is_empty: "is empty",
+            noun: "Document",
+            rule: KdeRule::new(
+                "kde.collection.empty-view-says-so",
+                "A view with nothing in it says in its middle that the document is empty, as Dolphin's says of a folder.",
+                DOLPHIN_EMPTY_VIEW,
+            ),
+        },
+        // Dolphin draws the first emblem of a file at the lower right, 8 pixels large on an icon of less than 32. Breeze has emblems made for
+        // that size, with a shape that is told apart without its colour.
+        row_in_doubt: KdeNodeRule { rule: ROW_IN_DOUBT, node: KdeRowInDoubtPlan {
+            emblem: named("emblem-warning"),
+            description: tells("This archive says two different things about this item."),
+            because: ROW_IN_DOUBT.because(),
+        } },
         location: KdeRule::new(
             "kde.part.location-only-by-folder",
             "Where in the folders one is shows only if the list shows one folder at a time.",
@@ -310,6 +322,23 @@ impl KdeIdiomRules {
         filter: KdeFilterRule {
             // "'Search', 'Enter file name', etc. Don't end with an ellipsis character".
             placeholder: "Search",
+            ignoring_case: true,
+            case: KdeRule::new(
+                "kde.filter.ignores-case",
+                "What is typed is found whether or not it has the same capitals.",
+                "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L332; Dolphin has a button for it, which is off: \
+                 https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/private/kfileitemmodelfilter.cpp#L17",
+            ),
+            opens_folders: true,
+            folders: KdeRule::new(
+                "kde.filter.opens-folders",
+                "While something is searched for in a tree, the folders in which it is found are open.",
+                "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L1718 (`searchEdited`)",
+            ),
+            nothing_found: KdeNodeRule { rule: NOTHING_FOUND, node: KdeViewPlaceholderPlan {
+                text: PlanLabel::platform("No items matching the search"),
+                because: NOTHING_FOUND.because(),
+            } },
             rule: KdeRule::new(
                 "kde.part.filter",
                 "A list is narrowed in a line above it.",
@@ -319,6 +348,20 @@ impl KdeIdiomRules {
         detail_in_browser: KdePanelRule {
             host: KdePanelHost::DockWidget,
             title: "Information",
+            // The apps differ, and the nearer one decides. Dolphin hides its own at first, where there is something to preview of nearly
+            // every file, and the file system to look at.
+            shown_at_first: true,
+            at_first: KdeRule::new(
+                "kde.detail.shown-at-first",
+                "The panel with the facts is there from the start, as in Ark; in Dolphin it is not.",
+                "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/mainwindow.cpp#L228, against \
+                 https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L2538",
+            ),
+            // Ark's (`InfoPanel::getPixmap`).
+            icon_size: 48,
+            // Dolphin's words and icon (`InformationPanelContent::showItems`). Ark's are "%1 files selected", and folders may be among them.
+            several_selected: "{count} items selected",
+            icon_of_several: "dialog-information",
             rule: KdeRule::new(
                 "kde.part.detail-in-browser",
                 "Facts about the selection are in a panel at the side, called \"Information\".",
@@ -399,28 +442,7 @@ impl KdeIdiomRules {
             "A dialog that asks where something should go says on its button what will be done there, and not \"Open\".",
             "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/extractiondialog.cpp",
         ),
-        consequences: Cow::Borrowed(&[
-            KdeConsequenceRule {
-                reversal: OperationReversal::RecoverableFromTrash,
-                asks: None,
-                // "The default value for confirmations is true for delete and false for
-                // trash."
-                rule: KdeRule::new(
-                    "kde.consequence.no-question-before-trash",
-                    "What goes to the trash goes there without a question.",
-                    "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/widgetsaskuseractionhandler.cpp",
-                ),
-            },
-            KdeConsequenceRule {
-                reversal: OperationReversal::Irreversible,
-                asks: Some("This cannot be undone."),
-                rule: KdeRule::new(
-                    "kde.consequence.ask-if-irreversible",
-                    "Before something is destroyed for good, a message box asks.",
-                    ARK_PART,
-                ),
-            },
-        ]),
+        consequences: Cow::Borrowed(CONSEQUENCES),
         choices: Cow::Borrowed(CHOICES),
         question: KdeRule::new(
             "kde.question.message-box",
@@ -479,10 +501,26 @@ impl KdeIdiomRules {
             // Ark refuses and offers no way past. KDE's message boxes are where a disk's numbers are only
             // told, and `Dangerous` puts Return on "Cancel".
             go_ahead: KdeGoAheadRule {
-                many_folders: ("Make {folders} Folders?", "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
-                so_far: ("Make More Than {folders} Folders?", "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
-                lacks_bytes: ("Extract Without Enough Space?", "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
-                lacks_files: ("Extract Without Enough Space?", "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                many_folders: KdeGoAheadTexts {
+                    title: "Make {folders} Folders?",
+                    text: "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                    of_one: Some("Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                },
+                so_far: KdeGoAheadTexts {
+                    title: "Make More Than {folders} Folders?",
+                    text: "The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.",
+                    of_one: Some("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time."),
+                },
+                lacks_bytes: KdeGoAheadTexts {
+                    title: "Extract Without Enough Space?",
+                    text: "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                    of_one: None,
+                },
+                lacks_files: KdeGoAheadTexts {
+                    title: "Extract Without Enough Space?",
+                    text: "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                    of_one: Some("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more."),
+                },
                 proceed: "Extract Anyway",
                 icon: "archive-extract",
                 cancel: KdeJobQuestionCancel::StopJob,
@@ -500,23 +538,74 @@ impl KdeIdiomRules {
             same_device: "Waiting for another task on the same disk",
             unfinished: "Waiting for tasks that are paused or need attention",
         },
-        making_folders: KdeJobMakingFoldersRule { of_a_known_total: "Making folders: {done} of {total}", of_an_unknown_total: "Making folders: {done}" },
-        // `slotExtractionDone` and `slotTestingDone`: an error box, and an information box. That
-        // it says what was left out is 0013 C11's, not Ark's.
-        job_endings: KdeJobEndingRule {
-            left_out: "Not everything was done. Items left out: {count}.",
-            line: "“{archive}”: {message}",
+        // By default a bar measures bytes, of which there are none yet, and stands at 0% beside words that count.
+        making_folders: KdeNodeRule {
+            node: KdeJobMakingFoldersWords {
+                of_a_known_total: PlanLabel::platform("Making folders: {done} of {total}"),
+                of_an_unknown_total: PlanLabel::platform("Making folders: {done}"),
+                bar_measures: KdeJobUnit::Directories,
+            },
             rule: KdeRule::new(
-                "kde.job.says-how-it-ended",
-                "A job that failed or left something out says so in a message box, and one that did all it should just goes.",
-                ARK_PART,
+                "kde.job.bar-counts-folders-while-making-them",
+                "While a job does nothing but make folders, its bar shows how many of them there are.",
+                "https://invent.kde.org/frameworks/kcoreaddons/-/blob/v6.33.0/src/lib/jobs/kjob.h#L718 (`setProgressUnit`), which is there for work that is not in bytes",
             ),
         },
+        job_endings: KdeJobEndingsRule {
+            node: KdeJobEndingsPlan {
+                left_out_one: tells("One item was left out."),
+                left_out_many: tells("{count} items were left out."),
+                left_incomplete_one: tells("One unfinished file could not be removed."),
+                left_incomplete_many: tells("{count} unfinished files could not be removed."),
+                called_otherwise_one: tells("One item has another name here."),
+                called_otherwise_many: tells("{count} items have another name here."),
+                kept_as_chosen_one: tells("One item that was there already was kept, as you chose."),
+                kept_as_chosen_many: tells("{count} items that were there already were kept, as you chose."),
+                line: PlanLabel::platform("“{archive}”: {message}"),
+                message: KdeJobEndMessagePlan {
+                    if_something_is_missing: KdeMessageType::Warning,
+                    if_only_names_differ: KdeMessageType::Information,
+                    if_as_chosen: KdeMessageType::Information,
+                    // 0033 section 5 rules the ellipsis, which `wording.ellipsis` would leave out: nothing is asked.
+                    details: PlanLabel::platform("Details").with_ellipsis(),
+                    details_icon: named("documentinfo"),
+                    because: END_IN_THE_WINDOW.because(),
+                },
+                report: KdeJobReportPlan {
+                    text: tells("Not everything in “{archive}” is as you asked."),
+                    now_called: tells("It is now “{name}”."),
+                    not_named_one: tells("One more is not named here."),
+                    not_named_many: tells("{count} more are not named here."),
+                    because: JOB_REPORT.because(),
+                },
+                leftover: KdeLeftoverMessagePlan {
+                    message_type: KdeMessageType::Information,
+                    heading: PlanLabel::platform("Unfinished files were left behind"),
+                    will_try_again: tells("The app will try again when it next starts."),
+                    given_up: tells("If these folders come back, remove what is in them yourself."),
+                    open_folder: PlanLabel::platform("Open Folder"),
+                    open_folder_icon: named("folder-open"),
+                    because: LEFTOVER.because(),
+                },
+                because: SAYS_HOW_IT_ENDED.because(),
+            },
+            rule: SAYS_HOW_IT_ENDED,
+            message: END_IN_THE_WINDOW,
+            report: JOB_REPORT,
+            leftover: LEFTOVER,
+        },
+        log: KdeRule::new(
+            "kde.log.a-category-of-its-own",
+            "What the app notes for whoever looks into a problem is in a logging category with its id, which is off until it is asked for.",
+            "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/CMakeLists.txt#L188 (`org.kde.dolphin`); \
+             https://doc.qt.io/qt-6/qloggingcategory.html#configuring-categories; docs/decisions/0033-finished-with-remarks.md section 2",
+        ),
         // HIG_STATUS would have an inline message for what "should get the user's attention but not interrupt their current task",
         // and says nothing of message boxes. Without a window there is no page to put one in.
         refusals: KdeRefusalsRule {
             line: "“{archive}”: {message}",
             several: "These were not done:",
+            settings_not_saved: "These settings could not be saved:",
             mistake: "This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.",
             rule: KdeRule::new(
                 "kde.refusal.message-box",
@@ -526,6 +615,25 @@ impl KdeIdiomRules {
                  https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagebox.h",
             ),
         },
+        settings: KdeSettingsRule {
+            taken: KdeSettingsTaken::OnApply,
+            face: KdePageDialogFace::Auto,
+            // There is no handbook for it to open (0019 D10). Dolphin's dialog has none either.
+            has_help: false,
+            radio_buttons_up_to: 3,
+            // "System" and not "computer", as the guidelines want (accessibility, "Assumptions").
+            locked: tells("The administrator of this system has set this."),
+            no_storage: tells("Settings cannot be changed, because they cannot be stored. Make sure that the folder for configuration files can be written to."),
+            no_storage_type: KdeMessageType::Warning,
+            no_folder: "No folder chosen",
+            rule: KdeRule::new(
+                "kde.settings.config-dialog",
+                "Settings are a form in KDE's own dialog for them, and hold once somebody presses \"Apply\" or \"OK\"; a single page has no list of pages beside it.",
+                "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/mainwindow.cpp#L438 (`showSettings`); the form is as Dolphin's: \
+                 https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/viewmodes/contentdisplaytab.cpp",
+            ),
+        },
+        setting_controls: Cow::Borrowed(SETTING_CONTROLS),
         setting_roles: Cow::Borrowed(SETTING_ROLES),
         setting_default_as_declared: KdeRule::new(
             "kde.setting.default-as-declared",
@@ -557,6 +665,56 @@ impl KdeIdiomRules {
             "docs/decisions/0004-kde-frontend.md D5.5",
         ),
     };
+}
+
+/// `DolphinView::emptyFolderText`, and the label that shows it.
+const DOLPHIN_EMPTY_VIEW: &str = "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinview.cpp#L3043";
+/// It has two sentences, one for its filter and one for its search. Ours is called a search, as Ark's.
+const NOTHING_FOUND: KdeRule = KdeRule::new(
+    "kde.filter.says-if-nothing-found",
+    "A search that finds nothing says so in the middle of the empty view, and not that the document is empty.",
+    DOLPHIN_EMPTY_VIEW,
+);
+const ROW_IN_DOUBT: KdeRule = KdeRule::new(
+    "kde.collection.emblem-if-in-doubt",
+    "An item about which the archive says two things has an emblem at the lower right of its icon, which says so in words as well.",
+    "docs/decisions/0024-contradictory-archives.md item 3; https://develop.kde.org/hig/icons/monochrome/emblem/, and drawn as Dolphin draws them: \
+     https://invent.kde.org/frameworks/kguiaddons/-/blob/v6.33.0/src/util/kiconutils.cpp#L132",
+);
+/// `slotExtractionDone` and `slotTestingDone`: an error box, and an information box. That
+/// it says what was left out is 0013 C11's, not Ark's.
+const SAYS_HOW_IT_ENDED: KdeRule = KdeRule::new(
+    "kde.job.says-how-it-ended",
+    "A job that failed says so in a message box, one that did not do all as asked says what, and one that did just goes.",
+    ARK_PART,
+);
+/// "For messages that should get the user's attention but not interrupt their current task". Its colour is not all that
+/// tells a warning: `KMessageWidget` has an icon for each type.
+const END_IN_THE_WINDOW: KdeRule = KdeRule::new(
+    "kde.job.end-is-a-message-in-the-window",
+    "What a job did not do as asked is a message at the top of its document's page, which stays until it is closed.",
+    "https://develop.kde.org/hig/status_changes/#in-app-notifications; docs/decisions/0033-finished-with-remarks.md section 5",
+);
+const JOB_REPORT: KdeRule = KdeRule::new(
+    "kde.job.report-is-a-list-in-a-message-box",
+    "Which things a job did not do as asked is a list in KDE's message box, grouped by what became of them, and says of each why.",
+    ENDS_OF_JOBS,
+);
+const LEFTOVER: KdeRule = KdeRule::new(
+    "kde.job.leftovers-are-a-message",
+    "Files that an earlier run could not remove are told of in a message at the top of the window, and never in a box.",
+    "docs/decisions/0033-finished-with-remarks.md section 6; https://develop.kde.org/hig/status_changes/#in-app-notifications",
+);
+
+const fn place_of_setting_kind(kind: KdeSettingKind) -> usize {
+    match kind {
+        KdeSettingKind::Flag => 0,
+        KdeSettingKind::FewChoices => 1,
+        KdeSettingKind::ManyChoices => 2,
+        KdeSettingKind::Number => 3,
+        KdeSettingKind::Directory => 4,
+        KdeSettingKind::Text => 5,
+    }
 }
 
 /// The place of each role's row. Exhaustive: a new role stops this from compiling
@@ -693,22 +851,15 @@ macro_rules! rows_are_in_place {
 rows_are_in_place! {
     ROLES, role at place_of_role, 16 rows;
     SETTING_ROLES, role at place_of_setting, 1 rows;
+    SETTING_CONTROLS, kind at place_of_setting_kind, 6 rows;
     ICON_INTENTS, intent at place_of_intent, 8 rows;
     GROUPS, about at place_of_subject, 7 rows;
     COLUMNS, standing at place_of_standing, 3 rows;
     COLUMN_WIDTHS, value at place_of_value, 7 rows;
     CHOICES, role at place_of_choice, 5 rows;
     GATHERING, asked at place_of_asked, 10 rows;
-    in_a_const(&KdeIdiomRules::STANDARD.tool_bar), prominence at place_of_prominence, 3 rows;
-    in_a_const(&KdeIdiomRules::STANDARD.consequences), reversal at place_of_reversal, 2 rows;
-}
-
-/// The rows of a table that is written in place.
-const fn in_a_const<Row: Clone>(table: &KdeRuleTable<Row>) -> &[Row] {
-    match table {
-        Cow::Borrowed(rows) => rows,
-        Cow::Owned(_) => panic!("a standard table is borrowed"),
-    }
+    PROMINENCES, prominence at place_of_prominence, 3 rows;
+    CONSEQUENCES, reversal at place_of_reversal, 2 rows;
 }
 
 /// Words, icons and keys are KDE's and are not repeated here; a verb is, for the
@@ -797,6 +948,41 @@ const IS_KDES_OWN: &str = "It is one of KDE's own standard actions, which KDE na
 const fn standard(role: StandardActionRole, is: KdeStandardAction, verb: &'static str, id: &'static str) -> KdeRoleRule {
     KdeRoleRule { role, is: KdeRoleAction::KStandardAction(is), verb, effect: None, description: None, rule: KdeRule::new(id, IS_KDES_OWN, STANDARD_ACTIONS) }
 }
+
+const SETTING_CONTROLS: &[KdeSettingControlRule] = &[
+    KdeSettingControlRule { kind: KdeSettingKind::Flag, by: KdeSettingMeans::CheckBox, rule: KdeRule::new(
+        "kde.settings.check-box-until-applied",
+        "A yes or no that holds only once \"Apply\" is pressed is a check box, and never a switch.",
+        "https://develop.kde.org/hig/getting_input/#choosing-between-2-obvious-states-or-settings",
+    ) },
+    KdeSettingControlRule { kind: KdeSettingKind::FewChoices, by: KdeSettingMeans::RadioButtons, rule: CHOICES_IN_SIGHT },
+    KdeSettingControlRule { kind: KdeSettingKind::ManyChoices, by: KdeSettingMeans::ComboBox, rule: CHOICES_IN_SIGHT },
+    KdeSettingControlRule { kind: KdeSettingKind::Number, by: KdeSettingMeans::SpinBox, rule: KdeRule::new(
+        "kde.settings.number-is-exact",
+        "A number is set in a spin box, where it can be typed.",
+        "https://develop.kde.org/hig/getting_input/#gross-and-fine-input",
+    ) },
+    KdeSettingControlRule { kind: KdeSettingKind::Directory, by: KdeSettingMeans::FolderRequester, rule: KdeRule::new(
+        "kde.settings.folder-is-requested",
+        "A folder is a line to type in with a button beside it that opens KDE's dialog.",
+        "https://api.kde.org/kurlrequester.html; Dolphin puts the same together by hand for its home location: \
+         https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/interface/folderstabssettingspage.cpp",
+    ) },
+    KdeSettingControlRule { kind: KdeSettingKind::Text, by: KdeSettingMeans::LineEdit, rule: KdeRule::new(
+        "kde.settings.text-is-typed",
+        "Text is typed in a line.",
+        "https://develop.kde.org/hig/getting_input/#getting-text-input",
+    ) },
+];
+
+/// "For 3 or fewer options with short text where vertical space is plentiful, use RadioButtons. For up to 10 items, or where
+/// vertical space is limited, use a ComboBox." Beyond that it wants a list view, which is no row of a form; no setting has so many.
+const CHOICES_IN_SIGHT: KdeRule = KdeRule::new(
+    "kde.settings.few-choices-in-sight",
+    "One of three or fewer is chosen with radio buttons, so that all are in sight, and one of more in a combo box.",
+    "https://develop.kde.org/hig/getting_input/#choosing-between-non-obvious-states-or-settings; as Dolphin asks for its order of names: \
+     https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/viewmodes/contentdisplaytab.cpp#L39",
+);
 
 const SETTING_ROLES: &[KdeSettingRoleRule] = &[KdeSettingRoleRule {
     role: StandardSettingRole::FoldersBeforeFiles,
@@ -901,7 +1087,7 @@ const CATALOG: &[KdeCatalogRule] = &[
         name: "new_window",
         made_by: ours("New Window", Some("window-new"), None, &[KdeKeySequence(Cow::Borrowed("Ctrl+N"))]),
         effect: KdeActionEffect::NewWindow,
-        in_menu: Some(KdeCatalogPlace { menu: "file", at: Some(KdeMergePoint::New) }),
+        in_menu: Some(KdeCatalogPlace { menu: "file", at: Some(KdeMergePoint::New), begins_a_group: false }),
         yields_keys_to: Some(KdeStandardAction::New),
         supplied: KdeCatalogOccasion::Always,
         rule: KdeRule::new(
@@ -910,11 +1096,27 @@ const CATALOG: &[KdeCatalogRule] = &[
             DOLPHIN_WINDOW,
         ),
     },
+    // Dolphin's name, icon, key and menu. Its words are only "Information", under "Show Panels"; Ark, which has one panel and so no such menu,
+    // says "Show Information Panel" (part/part.cpp 355). A function key alone is what the guidelines would not have, but this one
+    // means just this in the app that has made it known.
+    KdeCatalogRule {
+        name: "show_information_panel",
+        made_by: ours("Show Information Panel", Some("documentinfo"), None, &[KdeKeySequence(Cow::Borrowed("F11"))]),
+        effect: KdeActionEffect::ToggleInfoPanel,
+        in_menu: Some(KdeCatalogPlace { menu: "view", at: None, begins_a_group: true }),
+        yields_keys_to: None,
+        supplied: KdeCatalogOccasion::WithAnInfoPanel,
+        rule: KdeRule::new(
+            "kde.catalog.show-information-panel",
+            "The panel with the facts can be shown and hidden from the View menu and with F11, as in Dolphin.",
+            "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L2403",
+        ),
+    },
     KdeCatalogRule {
         name: "detach_tab",
         made_by: ours("Detach Tab", Some("tab-detach"), None, &[]),
         effect: KdeActionEffect::DetachTab,
-        in_menu: IN_VIEW,
+        in_menu: Some(KdeCatalogPlace { menu: "view", at: None, begins_a_group: true }),
         yields_keys_to: None,
         supplied: KdeCatalogOccasion::WithTabs,
         rule: KdeRule::new(
@@ -1038,7 +1240,7 @@ const CATALOG: &[KdeCatalogRule] = &[
 ];
 
 /// Konsole has Detach there.
-const IN_VIEW: Option<KdeCatalogPlace> = Some(KdeCatalogPlace { menu: "view", at: None });
+const IN_VIEW: Option<KdeCatalogPlace> = Some(KdeCatalogPlace { menu: "view", at: None, begins_a_group: false });
 
 const fn ours(
     words: &'static str,
@@ -1300,6 +1502,63 @@ const STANDARD_TOOL_BAR: KdeStandardContainer = KdeStandardContainer {
         Action("help"),
     ],
 };
+
+const PROMINENCES: &[KdeProminenceRule] = &[
+    KdeProminenceRule {
+        prominence: ActionProminence::InView,
+        on_tool_bar: Some(KdeToolBarPriority::Normal),
+        // "Determine which functionality is most important to your app and keep
+        // it visible by default; don't hide it behind menus".
+        rule: KdeRule::new(
+            "kde.toolbar.in-view",
+            "The most prominent actions are on the toolbar, with their text.",
+            "https://develop.kde.org/hig/simple_by_default/",
+        ),
+    },
+    KdeProminenceRule {
+        prominence: ActionProminence::InViewIfRoom,
+        on_tool_bar: Some(KdeToolBarPriority::Low),
+        // `<Action priority="0">` for what is there and has no text.
+        rule: KdeRule::new(
+            "kde.toolbar.if-room-is-icon-only",
+            "What is only fairly prominent is on the toolbar without its text.",
+            DOLPHIN_RC,
+        ),
+    },
+    KdeProminenceRule {
+        prominence: ActionProminence::Reachable,
+        on_tool_bar: None,
+        // "The menubar shows all possible actions in the app."
+        rule: KdeRule::new(
+            "kde.toolbar.rest-is-in-menus",
+            "What is not prominent is not on the toolbar: the menu bar has everything.",
+            HIG_MENUS,
+        ),
+    },
+];
+
+const CONSEQUENCES: &[KdeConsequenceRule] = &[
+    KdeConsequenceRule {
+        reversal: OperationReversal::RecoverableFromTrash,
+        asks: None,
+        // "The default value for confirmations is true for delete and false for
+        // trash."
+        rule: KdeRule::new(
+            "kde.consequence.no-question-before-trash",
+            "What goes to the trash goes there without a question.",
+            "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/widgetsaskuseractionhandler.cpp",
+        ),
+    },
+    KdeConsequenceRule {
+        reversal: OperationReversal::Irreversible,
+        asks: Some("This cannot be undone."),
+        rule: KdeRule::new(
+            "kde.consequence.ask-if-irreversible",
+            "Before something is destroyed for good, a message box asks.",
+            ARK_PART,
+        ),
+    },
+];
 
 /// Ark's "Archive" and "File" (which means the entry) are each a group with a
 /// noun; so are Kate's "Projects" and "Sessions". What has none is where Dolphin

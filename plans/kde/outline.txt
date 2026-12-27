@@ -92,7 +92,7 @@ windows:
             - item: Action { name: hamburger_menu, priority: Low }, placed_by: Ours, shown_when: MenuBarHidden  [kde.toolbar.hamburger-last]
     parts:
       - part: entry-list  [kde.part.collection]
-        realised_as: TreeView, collection: entries, shows: Tree, activation: open-entry, activation_gesture: SystemSetting
+        realised_as: TreeView, collection: entries, shows: Tree, activation: open-entry, activation_gesture: SystemSetting, elides: Middle
           columns:
             - column: name, title: “Name”, width: Remaining, shows_icon: true, initially_visible: true  [kde.column.identifying-takes-the-rest]
             - column: size, title: “Size”, width: Pixels 100, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
@@ -102,6 +102,7 @@ windows:
             entries:
               - item: Action extract-here, placed_by: Ours  [kde.context-menu.by-relevance]
               - item: Action extract-to, placed_by: Ours  [kde.context-menu.by-relevance]
+          empty: text: “Archive is empty”  [kde.collection.empty-view-says-so]
       - part: location, realised_as: NotRealisedHere  [kde.part.location-only-by-folder]
       - part: nothing-open, realised_as: WelcomePage { shown_when: NoDocument, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
       - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open, way_past: open-anyway }  [kde.part.unreadable]
@@ -131,19 +132,28 @@ job_questions: while_unanswered: “Waiting for an answer”
   name_taken: title: “File Already Exists”, refused_title: “Name Cannot Be Used”, cancel: StopJob  [kde.job.name-taken]
   password: prompt_for_entry: ““{entry}” in “{archive}” is password protected. Please enter the password.”, prompt_for_archive: “The archive “{archive}” is password protected. Please enter the password.”, after_a_wrong_one: “Incorrect password, please try again.”, cancel: Dismiss  [kde.job.password]
   entry_failed: cancel: StopJob  [kde.job.entry-failed]
-  go_ahead: message_box: { kind: Warning, title: “Make {folders} Folders?”, text: Message “Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.”, dangerous: true, buttons: [{ position: Primary, answer: Proceed, gui_item: Custom { label: “Extract Anyway”, icon: archive-extract } }, { position: Cancel, answer: Dismiss, gui_item: StandardCancel }] }, so_far: { title: “Make More Than {folders} Folders?”, text: “The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.” }, lacks_bytes: { title: “Extract Without Enough Space?”, text: “Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.” }, lacks_files: { title: “Extract Without Enough Space?”, text: “Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.” }, cancel: StopJob  [kde.job.asks-before-too-much]
+  go_ahead: message_box: { kind: Warning, title: “Make {folders} Folders?”, text: Message “Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.”, dangerous: true, buttons: [{ position: Primary, answer: Proceed, gui_item: Custom { label: “Extract Anyway”, icon: archive-extract } }, { position: Cancel, answer: Dismiss, gui_item: StandardCancel }] }, text_of_one: “Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.”, so_far: { title: “Make More Than {folders} Folders?”, text: “The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.”, text_of_one: “The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.” }, lacks_bytes: { title: “Extract Without Enough Space?”, text: “Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.”, text_of_one: none }, lacks_files: { title: “Extract Without Enough Space?”, text: “Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.”, text_of_one: “Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.” }, cancel: StopJob  [kde.job.asks-before-too-much]
 
 queued: { at_once: “Waiting for other tasks”, same_device: “Waiting for another task on the same disk”, unfinished: “Waiting for tasks that are paused or need attention” }
 
-making_folders: { of_a_known_total: “Making folders: {done} of {total}”, of_an_unknown_total: “Making folders: {done}” }
+making_folders: { of_a_known_total: “Making folders: {done} of {total}”, of_an_unknown_total: “Making folders: {done}”, bar_measures: Directories }
 
-job_endings: left_out: “Not everything was done. Items left out: {count}.”, line: ““{archive}”: {message}”  [kde.job.says-how-it-ended]
+job_endings: left_out_one: “One item was left out.”, left_out_many: “{count} items were left out.”, left_incomplete_one: “One unfinished file could not be removed.”, left_incomplete_many: “{count} unfinished files could not be removed.”, called_otherwise_one: “One item has another name here.”, called_otherwise_many: “{count} items have another name here.”, kept_as_chosen_one: “One item that was there already was kept, as you chose.”, kept_as_chosen_many: “{count} items that were there already were kept, as you chose.”, line: ““{archive}”: {message}”  [kde.job.says-how-it-ended]
+  message: if_something_is_missing: Warning, if_only_names_differ: Information, if_as_chosen: Information, details: “Details…”, details_icon: documentinfo  [kde.job.end-is-a-message-in-the-window]
+  report: text: “Not everything in “{archive}” is as you asked.”, now_called: “It is now “{name}”.”, not_named_one: “One more is not named here.”, not_named_many: “{count} more are not named here.”  [kde.job.report-is-a-list-in-a-message-box]
+  leftover: message_type: Information, heading: “Unfinished files were left behind”, will_try_again: “The app will try again when it next starts.”, given_up: “If these folders come back, remove what is in them yourself.”, open_folder: “Open Folder”, open_folder_icon: folder-open  [kde.job.leftovers-are-a-message]
 
 quit_with_jobs: none
 
 quit_from_outside: asks_before_closing_several: false  [kde.quit.nobody-to-ask-over-dbus]
 
-refusals: line: ““{archive}”: {message}”, several: “These were not done:”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”  [kde.refusal.message-box]
+refusals: line: ““{archive}”: {message}”, several: “These were not done:”, settings_not_saved: “These settings could not be saved:”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”  [kde.refusal.message-box]
+
+settings: none
+
+row_in_doubt: emblem: emblem-warning, description: “This archive says two different things about this item.”  [kde.collection.emblem-if-in-doubt]
+
+log: category: "me.qyriad.Diogenes"  [kde.log.a-category-of-its-own]
 
 setting_defaults:
   - setting: group-folders-first, value: Flag false  [kde.setting.default-as-declared]

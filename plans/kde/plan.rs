@@ -17,16 +17,18 @@ use diogenes_plan::kde::{
     KdeEmptyStartPlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
     KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords,
     KdeGuiItem, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeIconName,
-    KdeInDoubtPlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan,
-    KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords,
-    KdeJobSurface, KdeKeySequence, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMergePoint,
-    KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan,
-    KdeMessageBoxPosition, KdeMessageBoxText, KdeMessageType, KdeNameTakenPlan,
-    KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan,
-    KdeRcFile, KdeRefusalsPlan, KdeSetupGuiOptions, KdeStandardAction,
-    KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeToolBarEntry,
-    KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority,
-    KdeTreeViewPlan, KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame,
+    KdeInDoubtPlan, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords,
+    KdeJobPasswordPlan, KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan,
+    KdeJobQueuedWords, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeKeySequence,
+    KdeLeftoverMessagePlan, KdeLogPlan, KdeMenuEntry, KdeMenuItem, KdeMenuPlan,
+    KdeMergePoint, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind,
+    KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdeMessageType,
+    KdeNameTakenPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition,
+    KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan, KdeRowInDoubtPlan,
+    KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand,
+    KdeTabMenuItem, KdeTabsPlan, KdeTextElide, KdeToolBarEntry, KdeToolBarItem,
+    KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
+    KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeWelcomePagePlan, KdeWindowFrame,
     KdeWindowHousingPlan, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
@@ -1028,6 +1030,20 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                         cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc",
                                     },
                                 }),
+                                elides: KdeTextElide::Middle,
+                                empty: KdeViewPlaceholderPlan {
+                                    text: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Archive is empty"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("kde.collection.empty-view-says-so"),
+                                        cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinview.cpp#L3043",
+                                    },
+                                },
                             }),
                             because: Because::Rule {
                                 rule: IdiomRuleId("kde.part.collection"),
@@ -1552,6 +1568,14 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ],
                 ),
             },
+            text_of_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             so_far: KdeGoAheadWords {
                 title: PlanLabel {
                     text: PlanLabelText::Platform {
@@ -1568,6 +1592,14 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     shows_final_full_stop: true,
                 },
+                text_of_one: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             lacks_bytes: KdeGoAheadWords {
                 title: PlanLabel {
@@ -1585,6 +1617,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     shows_final_full_stop: true,
                 },
+                text_of_one: None,
             },
             lacks_files: KdeGoAheadWords {
                 title: PlanLabel {
@@ -1602,6 +1635,14 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     shows_final_full_stop: true,
                 },
+                text_of_one: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             cancel: KdeJobQuestionCancel::StopJob,
             because: Because::Rule {
@@ -1657,11 +1698,58 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             ellipsis: false,
             access_key: None,
         },
+        bar_measures: KdeJobUnit::Directories,
     },
     job_endings: KdeJobEndingsPlan {
-        left_out: PlanMessage {
+        left_out_one: PlanMessage {
             text: PlanMessageText::Platform {
-                text: Cow::Borrowed("Not everything was done. Items left out: {count}."),
+                text: Cow::Borrowed("One item was left out."),
+            },
+            shows_final_full_stop: true,
+        },
+        left_out_many: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("{count} items were left out."),
+            },
+            shows_final_full_stop: true,
+        },
+        left_incomplete_one: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("One unfinished file could not be removed."),
+            },
+            shows_final_full_stop: true,
+        },
+        left_incomplete_many: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("{count} unfinished files could not be removed."),
+            },
+            shows_final_full_stop: true,
+        },
+        called_otherwise_one: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("One item has another name here."),
+            },
+            shows_final_full_stop: true,
+        },
+        called_otherwise_many: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("{count} items have another name here."),
+            },
+            shows_final_full_stop: true,
+        },
+        kept_as_chosen_one: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "One item that was there already was kept, as you chose.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        kept_as_chosen_many: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "{count} items that were there already were kept, as you chose.",
+                ),
             },
             shows_final_full_stop: true,
         },
@@ -1671,6 +1759,91 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             },
             ellipsis: false,
             access_key: None,
+        },
+        message: KdeJobEndMessagePlan {
+            if_something_is_missing: KdeMessageType::Warning,
+            if_only_names_differ: KdeMessageType::Information,
+            if_as_chosen: KdeMessageType::Information,
+            details: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Details"),
+                },
+                ellipsis: true,
+                access_key: None,
+            },
+            details_icon: KdeIconName(Cow::Borrowed("documentinfo")),
+            because: Because::Rule {
+                rule: IdiomRuleId("kde.job.end-is-a-message-in-the-window"),
+                cites: "https://develop.kde.org/hig/status_changes/#in-app-notifications; docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        report: KdeJobReportPlan {
+            text: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "Not everything in “{archive}” is as you asked.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            now_called: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("It is now “{name}”."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One more is not named here."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} more are not named here."),
+                },
+                shows_final_full_stop: true,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("kde.job.report-is-a-list-in-a-message-box"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        leftover: KdeLeftoverMessagePlan {
+            message_type: KdeMessageType::Information,
+            heading: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Unfinished files were left behind"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            will_try_again: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("The app will try again when it next starts."),
+                },
+                shows_final_full_stop: true,
+            },
+            given_up: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "If these folders come back, remove what is in them yourself.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            open_folder: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Open Folder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            open_folder_icon: KdeIconName(Cow::Borrowed("folder-open")),
+            because: Because::Rule {
+                rule: IdiomRuleId("kde.job.leftovers-are-a-message"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 6; https://develop.kde.org/hig/status_changes/#in-app-notifications",
+            },
         },
         because: Because::Rule {
             rule: IdiomRuleId("kde.job.says-how-it-ended"),
@@ -1699,6 +1872,12 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             },
             shows_final_full_stop: true,
         },
+        settings_not_saved: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("These settings could not be saved:"),
+            },
+            shows_final_full_stop: true,
+        },
         mistake: PlanMessage {
             text: PlanMessageText::Platform {
                 text: Cow::Borrowed(
@@ -1710,6 +1889,29 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         because: Because::Rule {
             rule: IdiomRuleId("kde.refusal.message-box"),
             cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; as Ark says it of a batch, https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/batchextract.cpp, and with a list as `errorList` has it, https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagebox.h",
+        },
+    },
+    settings: None,
+    row_in_doubt: KdeRowInDoubtPlan {
+        emblem: KdeIconName(Cow::Borrowed("emblem-warning")),
+        description: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "This archive says two different things about this item.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("kde.collection.emblem-if-in-doubt"),
+            cites: "docs/decisions/0024-contradictory-archives.md item 3; https://develop.kde.org/hig/icons/monochrome/emblem/, and drawn as Dolphin draws them: https://invent.kde.org/frameworks/kguiaddons/-/blob/v6.33.0/src/util/kiconutils.cpp#L132",
+        },
+    },
+    log: KdeLogPlan {
+        category: Cow::Borrowed("me.qyriad.Diogenes"),
+        because: Because::Rule {
+            rule: IdiomRuleId("kde.log.a-category-of-its-own"),
+            cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/CMakeLists.txt#L188 (`org.kde.dolphin`); https://doc.qt.io/qt-6/qloggingcategory.html#configuring-categories; docs/decisions/0033-finished-with-remarks.md section 2",
         },
     },
     setting_defaults: Cow::Borrowed(

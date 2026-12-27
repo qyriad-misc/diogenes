@@ -589,6 +589,7 @@ impl KdeShell {
             KdeActionEffect::ShowConfigDialog => report_not_written("a settings dialog"),
             KdeActionEffect::ShowWindow(scene) => report_not_written(format_args!("the window of the scene `{}`", scene.0)),
             KdeActionEffect::ShowFilterBar(part) => report_not_written(format_args!("the filter bar `{}`", part.0)),
+            KdeActionEffect::ToggleInfoPanel => report_not_written("the panel with facts"),
         }
     }
 }
