@@ -23,7 +23,7 @@ impl ArchiverOperation {
                 }] },
                 consequence: OperationConsequence::Benign,
                 // It reads, and makes nothing.
-                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
+                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, act: PHRASE_OPEN, serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
                 answers: OperationAnswers::ForEach { param: PARAM_ARCHIVE },
                 scripting: OperationScripting::Scripted {
                     apple_event: AppleEventCode { class: FourCharCode(*b"DgAr"), event: FourCharCode(*b"Open") },
@@ -44,6 +44,7 @@ impl ArchiverOperation {
                 // It has to be taken out of the archive first, and may be more than there is room for.
                 runs: OperationRuns::AsJob {
                     activity: PHRASE_OPENING,
+                    act: PHRASE_OPEN,
                     serves: OperationJobServes::TheDocument,
                     doubts: OperationJobDoubts::MayAsk { go_on: PHRASE_OPEN_ENTRY_ANYWAY },
                 },
@@ -54,7 +55,7 @@ impl ArchiverOperation {
                 target: OperationTarget::Document(ARCHIVE),
                 // It reads, and changes nothing. What it risks is that somebody believes the list.
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
+                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, act: PHRASE_OPEN, serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
                 scripting: OperationScripting::NotScripted {
                     reason: "a script says how to read an archive when it opens it: the parameter `reading` of `open`, roadmap package M4.B",
                 },
@@ -86,6 +87,7 @@ impl ArchiverOperation {
                 // Whoever closes the window still wants the files.
                 runs: OperationRuns::AsJob {
                     activity: PHRASE_EXTRACTING,
+                    act: PHRASE_EXTRACT,
                     serves: OperationJobServes::ThePerson,
                     doubts: OperationJobDoubts::MayAsk { go_on: PHRASE_EXTRACT_ANYWAY },
                 },

@@ -54,8 +54,15 @@ pub enum GnomeOverrideChange {
     },
     /// Keep an action off this surface. It must still be somewhere (0001 D3.6).
     WithholdFrom(GnomeSurface),
-    /// Call the subject this.
+    /// Call the subject this. A job is called by two words: [`RelabelJob`](Self::RelabelJob).
     Relabel(PlanLabel),
+    /// Call the job of an operation this, while it runs and when it has failed.
+    RelabelJob {
+        /// "Extracting".
+        activity: PlanLabel,
+        /// The same act as a bare verb: "Extract".
+        act: PlanLabel,
+    },
     /// Give an action these keys.
     Accelerators(Cow<'static, [GnomeAccelerator]>),
     /// Let a collection part be selected from like this: the way to selection

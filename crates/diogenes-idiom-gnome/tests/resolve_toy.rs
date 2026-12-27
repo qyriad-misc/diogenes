@@ -728,7 +728,7 @@ fn a_refusal_is_told_in_the_words_of_a_failed_job() {
     let plan = plan();
     let told = &plan.refusals;
     assert_eq!(told.one, plan.job_presentation.ended.failed);
-    assert_eq!((said(&told.one).as_str(), said(&told.close).as_str(), told.lines), ("{activity} “{archive}” Has Failed", "Close", 3));
+    assert_eq!((said(&told.one).as_str(), said(&told.close).as_str(), told.lines), ("Failed to {act} “{archive}”", "Close", 3));
     assert!(matches!(told.because, Because::Rule { rule: IdiomRuleId(id), .. } if id.starts_with("gnome.refusal.")), "{}", told.because);
     let mut rules = GnomeIdiomRules::STANDARD;
     rules.refusals.node.lines = 7;
@@ -754,7 +754,48 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     assert_eq!(failures(&|told| told.more = told.mistake.clone()), ["C16"]);
     assert_eq!(failures(&|told| told.lines = 0), ["C16"]);
     // One cause with two names.
-    assert_eq!(failures(&|told| told.one = words("{activity} “{archive}” Was Not Possible")), ["C16"]);
+    assert_eq!(failures(&|told| told.one = words("Unable to {act} “{archive}”")), ["C16"]);
+    // In the words of an activity, which is not what C16 has it say.
+    assert_eq!(failures(&|told| told.same_operation = words("{activity} Failed")), ["C16"]);
+}
+
+/// 0057: GNOME Shell cuts the title of a notification at its end, and of a plain success there is nothing below it.
+#[test]
+fn the_title_of_an_end_that_begins_like_that_of_a_running_job_does_not_conform() {
+    let ended = &plan().job_presentation.ended;
+    assert_eq!([&ended.completed, &ended.cancelled, &ended.failed].map(said), ["Finished {activity} “{archive}”", "Cancelled {activity} “{archive}”", "Failed to {act} “{archive}”"]);
+    let plan_with = |change: &dyn Fn(&mut GnomePlan)| {
+        let mut plan = plan();
+        change(&mut plan);
+        gnome_conformance(&plan, &HERBARIUM_APP).into_iter().map(|failure| failure.problem).collect::<Vec<_>>()
+    };
+    type TitleOf = fn(&mut GnomePlan) -> &mut PlanLabel;
+    let ends: [(&str, TitleOf); 3] = [
+        ("is done", |plan| &mut plan.job_presentation.ended.completed),
+        ("was cancelled", |plan| &mut plan.job_presentation.ended.cancelled),
+        ("failed", |plan| &mut plan.job_presentation.ended.failed),
+    ];
+    for (ended, title) in ends {
+        let like_a_running_one = plan_with(&|plan| *title(plan) = PlanLabel::platform("{activity} “{archive}” Failed"));
+        let says = format!("the title of a job that {ended} begins like that of one that runs, “{{activity}} “…”");
+        assert!(like_a_running_one.iter().any(|problem| problem.starts_with(&says)), "{like_a_running_one:?}");
+        let of_which = plan_with(&|plan| *title(plan) = PlanLabel::platform("It Is Over"));
+        assert!(of_which.iter().any(|problem| problem.starts_with(&format!("the title of a job that {ended} does not say which one"))), "{of_which:?}");
+    }
+}
+
+/// One word cannot stand in both places.
+#[test]
+fn a_job_is_relabelled_by_both_of_its_words() {
+    let of_a_job = |words| change(DeclaredRef::Operation(HerbariumOperation::Export.id()), "gnome.job.popover-else-notification-else-window", words);
+    let [activity, act] = ["Pressing", "Press"].map(PlanLabel::platform);
+    let both = [of_a_job(GnomeOverrideChange::RelabelJob { activity: activity.clone(), act: act.clone() })];
+    let resolved = resolve_gnome(&HERBARIUM_APP, &GnomeIdiomRules::STANDARD, &both);
+    let job = resolved.plan.jobs.iter().find(|job| job.operation == HerbariumOperation::Export.id()).unwrap();
+    assert_eq!((&job.activity, &job.act), (&activity, &act));
+    let one = [of_a_job(GnomeOverrideChange::Relabel(act))];
+    let resolved = resolve_gnome(&HERBARIUM_APP, &GnomeIdiomRules::STANDARD, &one);
+    assert!(resolved.diagnostics.iter().any(|diagnostic| matches!(diagnostic, IdiomDiagnostic::Unanswered { problem, .. } if problem.contains("RelabelJob"))), "{:?}", resolved.diagnostics);
 }
 
 /// 0048 section 3.

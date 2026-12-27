@@ -125,7 +125,7 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
     operations: &[
         OperationDeclaration {
             params: &[ParamDeclaration { value: ParamType::ExistingFiles { many: false }, ..ParamDeclaration::new(PARAM_FILE) }],
-            runs: OperationRuns::AsJob { activity: PhraseKey("opening"), serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
+            runs: OperationRuns::AsJob { activity: PhraseKey("opening"), act: PhraseKey("open"), serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
             ..OperationDeclaration::new(OPERATION_OPEN)
         },
         OperationDeclaration {
@@ -154,6 +154,7 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
             ],
             runs: OperationRuns::AsJob {
                 activity: PhraseKey("extracting"),
+                act: PhraseKey("extract"),
                 serves: OperationJobServes::ThePerson,
                 doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey("extract-anyway") },
             },

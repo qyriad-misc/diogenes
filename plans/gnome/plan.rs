@@ -1736,6 +1736,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                act: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 go_on: None,
                 with_window: Cow::Borrowed(&[GnomeJobSurface::JobsPopover]),
                 without_window: Cow::Borrowed(
@@ -1756,6 +1764,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 activity: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("opening"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                act: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open"),
                         casing: PlanCasing::Title,
                     },
                     ellipsis: false,
@@ -1793,6 +1809,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                act: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 go_on: None,
                 with_window: Cow::Borrowed(&[GnomeJobSurface::JobsPopover]),
                 without_window: Cow::Borrowed(
@@ -1813,6 +1837,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 activity: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("extracting"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                act: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract"),
                         casing: PlanCasing::Title,
                     },
                     ellipsis: false,
@@ -1867,7 +1899,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         ended: GnomeJobEndingWords {
             completed: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” Has Finished"),
+                    text: Cow::Borrowed("Finished {activity} “{archive}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -1926,14 +1958,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             cancelled: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” Was Cancelled"),
+                    text: Cow::Borrowed("Cancelled {activity} “{archive}”"),
                 },
                 ellipsis: false,
                 access_key: None,
             },
             failed: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” Has Failed"),
+                    text: Cow::Borrowed("Failed to {act} “{archive}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2180,7 +2212,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         },
         because: Because::Rule {
             rule: IdiomRuleId("gnome.job.says-what-and-of-what"),
-            cites: "docs/decisions/0027-jobs-outliving-windows.md item 4",
+            cites: "docs/decisions/0027-jobs-outliving-windows.md item 4; docs/decisions/0057-gnome-headings-and-their-verbs.md; https://developer.gnome.org/hig/guidelines/writing-style.html (\"Heading Style\")",
         },
     },
     job_questions: GnomeJobQuestionsPlan {
@@ -2605,14 +2637,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
     refusals: GnomeRefusalsPlan {
         one: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("{activity} “{archive}” Has Failed"),
+                text: Cow::Borrowed("Failed to {act} “{archive}”"),
             },
             ellipsis: false,
             access_key: None,
         },
         same_operation: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("{activity} Has Failed"),
+                text: Cow::Borrowed("Failed to {act}"),
             },
             ellipsis: false,
             access_key: None,
@@ -2634,7 +2666,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         },
         other: PlanLabel {
             text: PlanLabelText::Platform {
-                text: Cow::Borrowed("This Was Not Done"),
+                text: Cow::Borrowed("Action Not Performed"),
             },
             ellipsis: false,
             access_key: None,
@@ -2670,7 +2702,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         },
         because: Because::Rule {
             rule: IdiomRuleId("gnome.refusal.alert"),
-            cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://developer.gnome.org/hig/patterns/feedback/dialogs.html (\"Error Dialogs\"), against the parent that it wants for every dialog",
+            cites: "docs/decisions/0030-refusals-nobody-waits-for.md item 4; docs/decisions/0057-gnome-headings-and-their-verbs.md; https://developer.gnome.org/hig/patterns/feedback/dialogs.html (\"Error Dialogs\"), against the parent that it wants for every dialog",
         },
     },
     setting_defaults: Cow::Borrowed(

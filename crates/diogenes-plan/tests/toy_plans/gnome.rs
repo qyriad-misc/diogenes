@@ -25,10 +25,11 @@
         }
     }
     helper! {
-        fn job(operation: HerbariumOperation, activity: &'static str, go_on: Option<PlanLabel>) -> GnomeJobPlan {
+        fn job(operation: HerbariumOperation, activity: &'static str, act: &'static str, go_on: Option<PlanLabel>) -> GnomeJobPlan {
             GnomeJobPlan {
                 operation: operation.id(),
                 activity: title(activity),
+                act: title(act),
                 go_on,
                 with_window: list![GnomeJobSurface::JobsPopover],
                 without_window: list![
@@ -647,17 +648,17 @@
             because: rule("gnome.question.button-roles", DIALOGS),
         }],
         jobs: list![
-            job(HerbariumOperation::Open, "opening", None),
-            job(HerbariumOperation::AddSpecimens, "adding", Some(title("add-anyway").with_access_key('a'))),
-            job(HerbariumOperation::Export, "exporting", Some(title("export-anyway").with_access_key('e'))),
-            job(HerbariumOperation::Discard, "discarding", None),
+            job(HerbariumOperation::Open, "opening", "open", None),
+            job(HerbariumOperation::AddSpecimens, "updating", "update", Some(title("add-anyway").with_access_key('a'))),
+            job(HerbariumOperation::Export, "exporting", "export", Some(title("export-anyway").with_access_key('e'))),
+            job(HerbariumOperation::Discard, "discarding", "discard", None),
         ],
         job_presentation: GnomeJobPresentationPlan {
             one: words("{activity} “{archive}”"),
             several: words("{count} Operations in Progress"),
             waiting: words("Waiting for an answer"),
             ended: GnomeJobEndingWords {
-                completed: words("{activity} “{archive}” Has Finished"),
+                completed: words("Finished {activity} “{archive}”"),
                 left_out_one: platform_says("One specimen was left out."),
                 left_out_many: platform_says("{count} specimens were left out."),
                 left_incomplete_one: platform_says("One unfinished file could not be removed."),
@@ -666,8 +667,8 @@
                 called_otherwise_many: platform_says("{count} specimens have another name here."),
                 kept_as_chosen_one: platform_says("One specimen was kept, as you chose."),
                 kept_as_chosen_many: platform_says("{count} specimens were kept, as you chose."),
-                cancelled: words("{activity} “{archive}” Was Cancelled"),
-                failed: words("{activity} “{archive}” Has Failed"),
+                cancelled: words("Cancelled {activity} “{archive}”"),
+                failed: words("Failed to {act} “{archive}”"),
             },
             row: GnomeJobRowPlan {
                 queued: GnomeJobQueuedWords {
@@ -807,11 +808,11 @@
         },
         quit_with_jobs: None,
         refusals: GnomeRefusalsPlan {
-            one: words("{activity} “{archive}” Has Failed"),
-            same_operation: words("{activity} Has Failed"),
+            one: words("Failed to {act} “{archive}”"),
+            same_operation: words("Failed to {act}"),
             settings_not_saved: words("Settings Not Saved"),
             setting_not_written: PlanMessage { text: PlanMessageText::Platform { text: text!("the disk may be full.") }, shows_final_full_stop: false },
-            other: words("This Was Not Done"),
+            other: words("Action Not Performed"),
             line: words("“{archive}”: {message}"),
             lines: 3,
             more: platform_says("And {count} more."),

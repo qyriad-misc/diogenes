@@ -5,7 +5,7 @@ use std::fmt;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
-    GnomeHeaderControl, GnomeJobAnswer, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl,
+    GnomeHeaderControl, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
 use diogenes_ui_model::{
@@ -455,8 +455,8 @@ impl<'a> Check<'a> {
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
         let texts = [
-            ("its heading for one thing", says(one), &["{activity}", "{archive}"][..]),
-            ("its heading for one operation", says(same_operation), &["{activity}"]),
+            ("its heading for one thing", says(one), &["{act}", "{archive}"][..]),
+            ("its heading for one operation", says(same_operation), &["{act}"]),
             ("its heading for settings that were not saved", says(settings_not_saved), &[]),
             ("its heading for anything else", says(other), &[]),
             ("its line for each thing", says(line), &["{archive}", "{message}"]),
@@ -669,6 +669,20 @@ impl<'a> Check<'a> {
         ] {
             if !text.contains(argument) {
                 self.fail("GNOME", format!("the plan does not say {what}: “{text}” has no {argument}"));
+            }
+        }
+        // 0057: the shell cuts the title of a notification at its end, and of a plain success there is nothing below it.
+        let while_it_runs = self.says(&presentation.one);
+        let begins = |text: &str| text.split_once("{archive}").map(|(before, _)| before.to_owned());
+        let GnomeJobEndingWords { completed, cancelled, failed, .. } = &presentation.ended;
+        for (ended, title) in [("is done", completed), ("was cancelled", cancelled), ("failed", failed)] {
+            let title = self.says(title);
+            match begins(&title) {
+                None => self.fail("GNOME", format!("the title of a job that {ended} does not say which one: “{title}” has no {{archive}}")),
+                Some(before) if Some(&before) == begins(&while_it_runs).as_ref() => {
+                    self.fail("GNOME", format!("the title of a job that {ended} begins like that of one that runs, “{before}…”: a long name would hide the difference"));
+                }
+                Some(_) => {}
             }
         }
     }

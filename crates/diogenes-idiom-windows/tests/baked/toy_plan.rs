@@ -1626,7 +1626,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 operation: diogenes_ui_model::OperationId("add-specimens"),
                 activity: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
-                        key: diogenes_ui_model::PhraseKey("adding"),
+                        key: diogenes_ui_model::PhraseKey("updating"),
                         casing: diogenes_plan::PlanCasing::Sentence,
                     },
                     ellipsis: false,

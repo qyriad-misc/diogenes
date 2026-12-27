@@ -107,6 +107,13 @@ pub enum OperationRuns {
         /// document in quotation marks, and never inside a sentence. So it takes that name as its
         /// object: "Extracting", not "Extracting Files" (0051).
         activity: PhraseKey,
+        /// The same act as a bare verb: "Extract", where `activity` is "Extracting". For a platform
+        /// that says what could not be done: "Failed to Extract “a.zip”". Like `activity` it takes the
+        /// document's name as its object (0057).
+        ///
+        /// Not [`OperationDeclaration::verb`], which is a button's and need not fit the document: files
+        /// are added to an archive by a button "Add", and what failed is not to add the archive.
+        act: PhraseKey,
         /// Who wants what it makes. No default: only whoever declares it knows (0027 item 1).
         serves: OperationJobServes,
         /// Whether its job may find a reason not to go on. No default: only whoever declares it

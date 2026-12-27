@@ -102,6 +102,7 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeJobPresentationPlan.several", LABEL, Presence::InOtherWords),
     shown("GnomeJobPresentationPlan.waiting", LABEL, BY_THE_JOB),
     shown("GnomeJobPlan.activity", &[], Presence::InOtherWords),
+    shown("GnomeJobPlan.act", &[], Presence::InOtherWords),
     // The button that goes on with a doubt: `{go_on}` there, which `going_ahead` compares.
     shown("GnomeJobPlan.go_on", &[], Presence::InOtherWords),
     shown("GnomeJobQueuedWords.at_once", LABEL, BY_THE_JOB),

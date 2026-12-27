@@ -186,7 +186,7 @@ impl HerbariumOperation {
                     ..ParamDeclaration::new(PARAM_FILE)
                 }] },
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PhraseKey("opening"), serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
+                runs: OperationRuns::AsJob { activity: PhraseKey("opening"), act: PhraseKey("open"), serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
                 scripting: scripted(b"Open", false),
                 ..OperationDeclaration::new(self.id())
             },
@@ -209,7 +209,9 @@ impl HerbariumOperation {
                 consequence: OperationConsequence::Benign,
                 // The herbarium is a file, and the scans go into it.
                 runs: OperationRuns::AsJob {
-                    activity: PhraseKey("adding"),
+                    // Not "Add", as on the button: what is named after it is the herbarium.
+                    activity: PhraseKey("updating"),
+                    act: PhraseKey("update"),
                     serves: OperationJobServes::ThePerson,
                     doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey("add-anyway") },
                 },
@@ -249,6 +251,7 @@ impl HerbariumOperation {
                 consequence: OperationConsequence::Benign,
                 runs: OperationRuns::AsJob {
                     activity: PhraseKey("exporting"),
+                    act: PhraseKey("export"),
                     serves: OperationJobServes::ThePerson,
                     doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey("export-anyway") },
                 },
@@ -266,7 +269,7 @@ impl HerbariumOperation {
                 target: OperationTarget::Document(HERBARIUM),
                 params: &[SPECIMENS_PARAM],
                 consequence: OperationConsequence::Destructive { reversal: OperationReversal::Irreversible },
-                runs: OperationRuns::AsJob { activity: PhraseKey("discarding"), serves: OperationJobServes::ThePerson, doubts: OperationJobDoubts::Never },
+                runs: OperationRuns::AsJob { activity: PhraseKey("discarding"), act: PhraseKey("discard"), serves: OperationJobServes::ThePerson, doubts: OperationJobDoubts::Never },
                 scripting: scripted(b"Disc", false),
                 ..OperationDeclaration::new(self.id())
             },
@@ -689,9 +692,12 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("identified", "Identified", "Identified"),
     phrase("locked", "Locked", "Locked"),
     phrase("opening", "Opening", "Opening"),
-    phrase("adding", "Adding", "Adding"),
+    phrase("open", "Open", "Open"),
+    phrase("updating", "Updating", "Updating"),
+    phrase("update", "Update", "Update"),
     phrase("exporting", "Exporting", "Exporting"),
     phrase("discarding", "Discarding", "Discarding"),
+    phrase("discard", "Discard", "Discard"),
     phrase("destination", "Destination", "Destination"),
     phrase("content", "What to Export", "What to export"),
     phrase("scans", "Scans", "Scans"),

@@ -2116,7 +2116,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 operation: diogenes_ui_model::OperationId("add-specimens"),
                 activity: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
-                        key: diogenes_ui_model::PhraseKey("adding"),
+                        key: diogenes_ui_model::PhraseKey("updating"),
                         casing: diogenes_plan::PlanCasing::Title,
                     },
                     ellipsis: false,

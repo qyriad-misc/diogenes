@@ -113,15 +113,15 @@ impl GnomeRefusalWords {
         let words = &plan.refusals;
         let operation = refused.first().map(|first| first.refusal.operation).filter(|operation| refused.iter().all(|thing| thing.refusal.operation == *operation));
         let job = operation.and_then(|operation| plan.jobs.iter().find(|planned| planned.operation == operation));
-        let activity = job.map(|job| wording.plain(&job.activity));
+        let called = job.map(|job| (wording.plain(&job.activity), wording.plain(&job.act)));
         let name = |thing: &StoreRefusedThing| thing.about.as_ref().and_then(name_of);
 
-        let heading = match (&activity, &refused[..]) {
+        let heading = match (&called, &refused[..]) {
             // What is said of it is that it holds, so that "not done" would be false (0047 item 3).
             _ if is_about_settings(report) && refused.iter().any(is_in_force_and_not_kept) => wording.plain(&words.settings_not_saved),
             (None, _) => wording.plain(&words.other),
-            (Some(activity), [only]) if let Some(archive) = name(only) => fill(&wording.plain(&words.one), &[("activity", activity), ("archive", &archive)]),
-            (Some(activity), _) => fill(&wording.plain(&words.same_operation), &[("activity", activity)]),
+            (Some((activity, act)), [only]) if let Some(archive) = name(only) => fill(&wording.plain(&words.one), &[("activity", activity), ("act", act), ("archive", &archive)]),
+            (Some((activity, act)), _) => fill(&wording.plain(&words.same_operation), &[("activity", activity), ("act", act)]),
         };
         let message = |thing: &StoreRefusedThing| match thing.refusal.reason {
             OperationRefusalReason::Undeclared
@@ -171,24 +171,25 @@ mod tests {
         GnomeRefusalWords::of(&PLAN, WORDING, &StoreRefusalReport { beside: None, refused })
     }
 
+    /// And what it does, as a bare verb.
     fn job() -> (OperationId, String) {
-        (PLAN.jobs[0].operation, WORDING.plain(&PLAN.jobs[0].activity))
+        (PLAN.jobs[0].operation, WORDING.plain(&PLAN.jobs[0].act))
     }
 
     #[test]
     fn one_thing_is_named_in_the_heading() {
-        let (operation, activity) = job();
-        let GnomeRefusalWords { heading, body } = told(vec![thing(file("{activity}\n.zip"), operation, OperationRefusalReason::NotNow)]);
-        assert_eq!(heading, format!("{activity} “{{activity}}⏎.zip” Has Failed"));
+        let (operation, act) = job();
+        let GnomeRefusalWords { heading, body } = told(vec![thing(file("{act}\n.zip"), operation, OperationRefusalReason::NotNow)]);
+        assert_eq!(heading, format!("Failed to {act} “{{act}}⏎.zip”"));
         assert_eq!(body, "Not now.⏎Try <b>later</b>.");
     }
 
     #[test]
     fn of_many_things_three_are_named_and_the_rest_counted() {
-        let (operation, activity) = job();
+        let (operation, act) = job();
         let many = |count| (0..count).map(|at| thing(file(&format!("{at}.zip")), operation, OperationRefusalReason::NotNow)).collect();
         let GnomeRefusalWords { heading, body } = told(many(40));
-        assert_eq!(heading, format!("{activity} Has Failed"));
+        assert_eq!(heading, format!("Failed to {act}"));
         let lines: Vec<_> = body.split(BETWEEN_LINES).collect();
         assert_eq!((lines.len(), lines[3]), (4, "And 37 more."));
         assert!(lines[2].starts_with("“2.zip”: "), "{body}");
@@ -199,8 +200,8 @@ mod tests {
     /// Of one inside another archive there is only a temporary file, which is not to be shown.
     #[test]
     fn what_has_no_name_is_not_given_one() {
-        let (operation, activity) = job();
-        assert_eq!(told(vec![thing(None, operation, OperationRefusalReason::NotNow)]).heading, format!("{activity} Has Failed"));
+        let (operation, act) = job();
+        assert_eq!(told(vec![thing(None, operation, OperationRefusalReason::NotNow)]).heading, format!("Failed to {act}"));
 
         let nothing = OperationId("");
         let other = WORDING.plain(&PLAN.refusals.other);

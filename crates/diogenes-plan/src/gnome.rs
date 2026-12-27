@@ -1116,6 +1116,8 @@ pub struct GnomeJobPlan {
     pub operation: OperationId,
     /// What it is called while it runs: "Extracting".
     pub activity: PlanLabel,
+    /// What it failed to do, if it fails: "Extract". In a heading, so without an access key.
+    pub act: PlanLabel,
     /// The button that goes on although it makes too much, if its job may ask: "Extract Anyway". With its access key. It takes
     /// the place of `{go_on}` in the question of [`GnomeGoAheadPlan`].
     pub go_on: Option<PlanLabel>,
@@ -1160,7 +1162,7 @@ pub enum GnomeJobsWindowShown {
 
 /// What the places of [`GnomeJobSurface`] show of a job, whichever it is.
 ///
-/// The arguments of its labels: `{activity}` is [`GnomeJobPlan::activity`], `{archive}` the name of
+/// The arguments of its labels: `{activity}` is [`GnomeJobPlan::activity`], `{act}` [`GnomeJobPlan::act`], `{archive}` the name of
 /// what the job works on, `{count}` a number. Without a window, only the jobs of
 /// `StoreView::jobs_that_outlive_windows` are shown and only they keep the process.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1194,7 +1196,10 @@ pub struct GnomeJobPresentationPlan {
     pub because: Because,
 }
 
-/// How a job has ended: a sentence that says which job, and more about it if there is more.
+/// How a job has ended: a heading that says how and which job, and more about it if there is more.
+///
+/// How comes first. The heading is the title of a notification as well, which GNOME Shell cuts at its end: behind a long name
+/// nobody would find out that the job is over (0057).
 ///
 /// An end *has something to tell* if there is more: the job failed, left behind what it could not remove, or did not do
 /// everything as it was asked (`JobAccountCounts::standing`). It is never shown as a plain success (0013 C11).
@@ -1704,11 +1709,11 @@ pub struct GnomeQuitQuestionPlan {
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeRefusalsPlan {
     /// The heading if one thing with an `about` was refused, to an operation that has an `activity`: the words of
-    /// [`GnomeJobEndingWords::failed`], since one cause should not have two names. `{activity}` is that of the operation's
+    /// [`GnomeJobEndingWords::failed`], since one cause should not have two names. `{act}` is that of the operation's
     /// [`GnomeJobPlan`], and `{archive}` the name of what it was to be done to.
     pub one: PlanLabel,
     /// If there are several, or what it was to be done to has no name to show, and all are of one operation with an
-    /// `activity`: `{activity}`.
+    /// `activity`: `{act}`.
     pub same_operation: PlanLabel,
     /// If all that is reported is about settings, and at least one of them is in force and could not be saved
     /// (`SettingRefusalReason::NotKept`): that something was not done would be false. It goes by the *reason*, and not by there

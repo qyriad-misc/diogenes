@@ -547,7 +547,7 @@
         }],
         jobs: list![
             job(HerbariumOperation::Open, "opening", None),
-            job(HerbariumOperation::AddSpecimens, "adding", Some(title("add-anyway").with_access_key('a'))),
+            job(HerbariumOperation::AddSpecimens, "updating", Some(title("add-anyway").with_access_key('a'))),
             job(HerbariumOperation::Export, "exporting", Some(title("export-anyway").with_access_key('e'))),
             job(HerbariumOperation::Discard, "discarding", None),
         ],

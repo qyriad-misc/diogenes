@@ -63,7 +63,7 @@ impl WordPattern {
         self.0.iter().any(|piece| match piece {
             PatternPiece::Words(words) => words.chars().any(char::is_alphabetic),
             // One of a few words that the plan has, and what the engine can say.
-            PatternPiece::Argument(name) => matches!(name.as_str(), "activity" | "message"),
+            PatternPiece::Argument(name) => matches!(name.as_str(), "activity" | "act" | "message"),
         })
     }
 
@@ -123,6 +123,8 @@ impl std::fmt::Display for WordPattern {
 pub(super) struct KnownWords {
     /// `{activity}`: those of the plan's jobs.
     activities: Vec<String>,
+    /// `{act}`: the same jobs, as bare verbs. Only GNOME's plan has them (0057).
+    acts: Vec<String>,
     /// `{message}`: whatever the crates which do the work can say, and the application's own half of the store: the text of each literal in
     /// their sources, sentence by sentence. A realiser that makes something up is in none of them.
     engine: Vec<WordPattern>,
@@ -179,6 +181,7 @@ fn matches(pieces: &[PatternPiece], text: &str, known: &KnownWords) -> bool {
 fn fits(argument: &str, value: &str, known: &KnownWords) -> bool {
     match argument {
         "activity" => known.activities.iter().any(|activity| activity == value),
+        "act" => known.acts.iter().any(|act| act == value),
         "message" => known.is_of_the_engine(value),
         // "4.2 MB", "150000".
         _ if NUMBERS.contains(&argument) => value.starts_with(|first: char| first.is_ascii_digit()) && value.len() < 24,
@@ -314,11 +317,15 @@ impl PlannedTexts {
     pub(super) fn new(plan: PlanValue, commands: BTreeMap<String, PlannedCommandText>, command_named: fn(&PlanNode) -> Option<String>) -> Self {
         let mut planned = Vec::new();
         plan.every_node(&mut |node| planned.extend(node.words(&ARCHIVER).map(|(words, _)| WordPattern::read(words.trim_end_matches('.'))).filter(WordPattern::has_words)));
-        let mut activities = Vec::new();
-        plan.every_node(&mut |node| activities.extend(node.field("activity").and_then(PlanValue::as_node).and_then(|label| label.words(&ARCHIVER)).map(|(words, _)| words)));
-        activities.sort();
-        activities.dedup();
-        Self { plan, commands, command_named, known: KnownWords { activities, engine: said_without_widgets(), planned, asked: RefCell::default() } }
+        let every = |field: &str| {
+            let mut found = Vec::new();
+            plan.every_node(&mut |node| found.extend(node.field(field).and_then(PlanValue::as_node).and_then(|label| label.words(&ARCHIVER)).map(|(words, _)| words)));
+            found.sort();
+            found.dedup();
+            found
+        };
+        let [activities, acts] = ["activity", "act"].map(every);
+        Self { plan, commands, command_named, known: KnownWords { activities, acts, engine: said_without_widgets(), planned, asked: RefCell::default() } }
     }
 
     /// Everything with words in the whole plan, in its order.
@@ -1113,14 +1120,16 @@ mod tests {
     use super::*;
 
     fn known() -> KnownWords {
-        KnownWords { activities: vec!["Extracting".to_owned()], engine: vec![WordPattern::read("A file could not be opened"), WordPattern::read("One description has {}, {}"), WordPattern::read("It could not be saved: {because}")], planned: vec![WordPattern::read("the system did not store it")], asked: RefCell::default() }
+        KnownWords { activities: vec!["Extracting".to_owned()], acts: vec!["Extract".to_owned()], engine: vec![WordPattern::read("A file could not be opened"), WordPattern::read("One description has {}, {}"), WordPattern::read("It could not be saved: {because}")], planned: vec![WordPattern::read("the system did not store it")], asked: RefCell::default() }
     }
 
     #[test]
     fn a_hole_takes_what_it_is_for() {
         let is = |pattern: &str, text: &str| WordPattern::read(pattern).is(text, &known());
-        assert!(is("{activity} “{archive}” Has Failed", "Extracting “a “b”.zip” Has Failed"));
-        assert!(!is("{activity} “{archive}” Has Failed", "Unlocking “a.zip” Has Failed"));
+        assert!(is("Finished {activity} “{archive}”", "Finished Extracting “a “b”.zip”"));
+        assert!(!is("Finished {activity} “{archive}”", "Finished Unlocking “a.zip”"));
+        // The bare verb is a word of its own, and not its gerund.
+        assert!(is("Failed to {act} “{archive}”", "Failed to Extract “a.zip”") && !is("Failed to {act} “{archive}”", "Failed to Extracting “a.zip”"));
         assert!(is("Size: {size}", "Size: 1.0\u{a0}MB") && !is("Size: {size}", "Size: large"));
         assert!(!is("Open", "Open…") && !is("Open…", "Open"));
         // What it says has to be the engine's.

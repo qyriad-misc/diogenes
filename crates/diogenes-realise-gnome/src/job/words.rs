@@ -129,11 +129,13 @@ impl GnomeJobWords {
     }
 
     fn of(&self, label: &PlanLabel, job: &StoreJobState) -> String {
-        let activity = self.planned(job).map(|planned| self.wording.plain(&planned.activity)).unwrap_or_default();
+        let planned = self.planned(job);
+        let word = |of: fn(&'static GnomeJobPlan) -> &'static PlanLabel| planned.map(|planned| self.wording.plain(of(planned))).unwrap_or_default();
+        let (activity, act) = (word(|planned| &planned.activity), word(|planned| &planned.act));
         // One in another archive has no name that may be shown. Its argument stays, to be noticed: no
         // app of ours starts a job on one yet.
         let archive = name_of(&job.archive);
-        let mut arguments = vec![("activity", activity.as_str())];
+        let mut arguments = vec![("activity", activity.as_str()), ("act", act.as_str())];
         arguments.extend(archive.as_deref().map(|archive| ("archive", archive)));
         fill(&self.wording.plain(label), &arguments)
     }
@@ -184,6 +186,22 @@ mod tests {
         assert_eq!(WORDS.together(&[(JobId(1), &one)]), called);
         let together = WORDS.together(&[(JobId(1), &one), (JobId(2), &other)]);
         assert!(together.contains('2') && !together.contains("zip"), "{together}");
+    }
+
+    /// 0057: the shell cuts the title of a notification at its end, and of the first two there may be nothing below it.
+    #[test]
+    fn the_title_of_an_end_says_first_how() {
+        let long = "family-photos-2026-summer-in-portugal-originals.zip";
+        let running = WORDS.called(&job(long));
+        let failure = JobFailure { what: "It broke.".to_owned(), to: None, remedy: None, way_past: None };
+        let done = StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE };
+        let planned = &WORDS.plan.jobs[0];
+        let [activity, act] = [&planned.activity, &planned.act].map(|word| WORDS.wording.plain(word));
+        for (ending, says) in [(done, format!("Finished {activity}")), (StoreJobEnding::Cancelled { left_behind: None }, format!("Cancelled {activity}")), (StoreJobEnding::Failed(failure), format!("Failed to {act}"))] {
+            let title = WORDS.ended(&StoreJobState { ending: Some(ending), ..job(long) }).unwrap().sentence;
+            assert_eq!(title, format!("{says} “{long}”"));
+            assert_ne!(title.chars().next(), running.chars().next(), "{title}");
+        }
     }
 
     #[test]

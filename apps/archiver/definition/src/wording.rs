@@ -38,6 +38,7 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
     phrase(PHRASE_DATA_AFTER, "Data After the Archive", "Data after the archive", "Label: how much there is in the file behind where the archive ends"),
     phrase(PHRASE_CONTRADICTIONS, "Contradictions", "Contradictions", "Label: an archive describes everything in it twice. How often the two do not agree, or how far that is known, follows"),
     phrase(PHRASE_OPENING, "Opening", "Opening", "What the app is doing while it opens an archive, or a file in one"),
+    phrase(PHRASE_OPEN, "Open", "Open", "Verb, in a heading after \"Failed to\" and before a file's name"),
     PhraseDeclaration { access_key: Some('o'), ..phrase(PHRASE_OPEN_ENTRY, "Open", "Open", "Verb: open the selected file in an archive") },
     PhraseDeclaration {
         access_key: Some('a'),
@@ -57,7 +58,7 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
     phrase(PHRASE_EXTRACTING, "Extracting", "Extracting", "What the app is doing while it takes files out of an archive"),
     PhraseDeclaration {
         access_key: Some('e'),
-        ..phrase(PHRASE_EXTRACT, "Extract", "Extract", "Verb, on the button that finishes choosing a folder: take the files out of the archive, into it. The dialog's title says which files")
+        ..phrase(PHRASE_EXTRACT, "Extract", "Extract", "Verb, on the button that finishes choosing a folder: take the files out of the archive, into it. The dialog's title says which files. Also in a heading, after \"Failed to\" and before the archive's name")
     },
     PhraseDeclaration {
         access_key: Some('e'),

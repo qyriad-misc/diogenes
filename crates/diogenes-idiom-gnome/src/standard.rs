@@ -447,12 +447,13 @@ impl GnomeIdiomRules {
                 waiting: "Waiting for an answer",
                 rule: GnomeRule::new(
                     "gnome.job.says-what-and-of-what",
-                    "A job is called by what it does and what it does it to, wherever it shows.",
-                    "docs/decisions/0027-jobs-outliving-windows.md item 4",
+                    "A job is called by what it does and what it does it to, wherever it shows, and once it has ended its heading says first how, without an auxiliary verb.",
+                    "docs/decisions/0027-jobs-outliving-windows.md item 4; docs/decisions/0057-gnome-headings-and-their-verbs.md; \
+                     https://developer.gnome.org/hig/guidelines/writing-style.html (\"Heading Style\")",
                 ),
             },
             ended: GnomeJobEndingWords {
-                completed: PlanLabel::platform("{activity} “{archive}” Has Finished"),
+                completed: PlanLabel::platform("Finished {activity} “{archive}”"),
                 left_out_one: one_sentence("One item was left out."),
                 left_out_many: one_sentence("{count} items were left out."),
                 left_incomplete_one: one_sentence("One unfinished file could not be removed."),
@@ -461,8 +462,8 @@ impl GnomeIdiomRules {
                 called_otherwise_many: one_sentence("{count} items have another name here."),
                 kept_as_chosen_one: one_sentence("One item that was there already was kept, as you chose."),
                 kept_as_chosen_many: one_sentence("{count} items that were there already were kept, as you chose."),
-                cancelled: PlanLabel::platform("{activity} “{archive}” Was Cancelled"),
-                failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
+                cancelled: PlanLabel::platform("Cancelled {activity} “{archive}”"),
+                failed: PlanLabel::platform("Failed to {act} “{archive}”"),
             },
             row: GnomeNodeRule { rule: JOB_ROW, node: GnomeJobRowPlan {
                 queued: GnomeJobQueuedWords {
@@ -635,12 +636,12 @@ impl GnomeIdiomRules {
         // Quit ends nothing (`gnome.action.quit-closes-every-window`).
         quit_with_jobs: None,
         refusals: GnomeNodeRule { rule: REFUSAL, node: GnomeRefusalsPlan {
-            one: PlanLabel::platform("{activity} “{archive}” Has Failed"),
-            same_operation: PlanLabel::platform("{activity} Has Failed"),
+            one: PlanLabel::platform("Failed to {act} “{archive}”"),
+            same_operation: PlanLabel::platform("Failed to {act}"),
             settings_not_saved: PlanLabel::platform("Settings Not Saved"),
             // All that is known is that it is not there. The commonest reason is one that somebody can do something about.
             setting_not_written: one_sentence("the system did not store it. The disk may be full, or your settings folder may be read-only."),
-            other: PlanLabel::platform("This Was Not Done"),
+            other: PlanLabel::platform("Action Not Performed"),
             line: PlanLabel::platform("“{archive}”: {message}"),
             lines: 3,
             more: sentences("And {count} more."),
@@ -795,7 +796,7 @@ const QUESTION_KEEPS_ITS_WINDOW: GnomeRule = GnomeRule::new(
 const REFUSAL: GnomeRule = GnomeRule::new(
     "gnome.refusal.alert",
     "What was not done is said at once, over the window it was asked for in or by itself, in one dialog with one button; of many things three are named.",
-    "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://developer.gnome.org/hig/patterns/feedback/dialogs.html (\"Error Dialogs\"), against the parent that it wants for every dialog",
+    "docs/decisions/0030-refusals-nobody-waits-for.md item 4; docs/decisions/0057-gnome-headings-and-their-verbs.md; https://developer.gnome.org/hig/patterns/feedback/dialogs.html (\"Error Dialogs\"), against the parent that it wants for every dialog",
 );
 
 /// A message that the guidelines leave without its full stop.

@@ -204,6 +204,7 @@ pub const PHRASE_DATA_BEFORE: PhraseKey = PhraseKey("data-before");
 pub const PHRASE_DATA_AFTER: PhraseKey = PhraseKey("data-after");
 pub const PHRASE_CONTRADICTIONS: PhraseKey = PhraseKey("contradictions");
 pub const PHRASE_OPENING: PhraseKey = PhraseKey("opening");
+pub const PHRASE_OPEN: PhraseKey = PhraseKey("open");
 pub const PHRASE_OPEN_ENTRY: PhraseKey = PhraseKey("open-entry");
 pub const PHRASE_OPEN_ANYWAY: PhraseKey = PhraseKey("open-anyway");
 pub const PHRASE_OPEN_ENTRY_ANYWAY: PhraseKey = PhraseKey("open-entry-anyway");

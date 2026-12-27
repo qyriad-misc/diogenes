@@ -62,7 +62,8 @@ const fn param(id: &'static str, value: ParamType, default: ParamDefault) -> Par
 
 const fn job(
     id: &'static str,
-    activity: &'static str,
+    // "Extracting", and "Extract".
+    (activity, act): (&'static str, &'static str),
     serves: OperationJobServes,
     target: OperationTarget,
     consequence: OperationConsequence,
@@ -73,7 +74,7 @@ const fn job(
         target,
         params,
         consequence,
-        runs: OperationRuns::AsJob { activity: PhraseKey(activity), serves, doubts: OperationJobDoubts::Never },
+        runs: OperationRuns::AsJob { activity: PhraseKey(activity), act: PhraseKey(act), serves, doubts: OperationJobDoubts::Never },
         scripting: OperationScripting::Scripted {
             apple_event: AppleEventCode { class: FourCharCode(*b"DgAr"), event: FourCharCode(*event) },
             in_shortcuts: true,
@@ -88,8 +89,8 @@ const fn with_verb(verb: &'static str, operation: OperationDeclaration) -> Opera
 
 /// `go_on` is the button that does it although it may be too much (0051).
 const fn that_may_ask(go_on: &'static str, operation: OperationDeclaration) -> OperationDeclaration {
-    let OperationRuns::AsJob { activity, serves, .. } = operation.runs else { panic!("only a job may ask") };
-    OperationDeclaration { runs: OperationRuns::AsJob { activity, serves, doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey(go_on) } }, ..operation }
+    let OperationRuns::AsJob { activity, act, serves, .. } = operation.runs else { panic!("only a job may ask") };
+    OperationDeclaration { runs: OperationRuns::AsJob { activity, act, serves, doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey(go_on) } }, ..operation }
 }
 
 const fn choice(id: &'static str) -> ChoiceDeclaration {
@@ -162,7 +163,7 @@ const MODIFIED: ColumnDeclaration = ColumnDeclaration {
 };
 const OPEN: OperationDeclaration = job(
     "open",
-    "opening",
+    ("opening", "open"),
     TheDocument,
     OperationTarget::Application,
     BENIGN,
@@ -207,6 +208,7 @@ static M1: AppDefinition = AppDefinition {
         phrase("size", "Size", "Size"),
         phrase("modified", "Modified", "Modified"),
         phrase("opening", "Opening", "Opening"),
+    phrase("open", "Open", "Open"),
         phrase("open-entry", "Open", "Open"),
         phrase("no-archive-open", "No Archive Open", "No archive open"),
     ],
@@ -543,7 +545,7 @@ const OPERATIONS: &[OperationDeclaration] = &[
     OPEN,
     that_may_ask("extract-anyway", with_verb("extract", job(
         "extract",
-        "extracting",
+        ("extracting", "extract"),
         ThePerson,
         OF_ARCHIVE_OR_FILES,
         BENIGN,
@@ -559,33 +561,34 @@ const OPERATIONS: &[OperationDeclaration] = &[
     ))),
     that_may_ask("add-anyway", with_verb("add-verb", job(
         "add",
-        "adding",
+        // Whatever changes an archive is said of the archive, whose name follows.
+        ("updating", "update"),
         ThePerson,
         OF_ARCHIVE_OR_FILES,
         BENIGN,
         b"AddF",
         &[param("sources", ParamType::ExistingFiles { many: true }, ParamDefault::Required), BACKEND],
     ))),
-    job("delete", "deleting", ThePerson, OF_ARCHIVE, IRREVERSIBLE, b"Dele", &[ENTRIES_PARAM]),
+    job("delete", ("updating", "update"), ThePerson, OF_ARCHIVE, IRREVERSIBLE, b"Dele", &[ENTRIES_PARAM]),
     job(
         "rename",
-        "renaming",
+        ("updating", "update"),
         ThePerson,
         OF_ARCHIVE,
         BENIGN,
         b"Renm",
         &[ENTRIES_PARAM, param("name", ParamType::Text(TextRule::EntryName), ParamDefault::Required)],
     ),
-    job("test", "testing", ThePerson, OF_ARCHIVE_OR_FILES, BENIGN, b"Test", &[PASSWORD, BACKEND]),
+    job("test", ("testing", "test"), ThePerson, OF_ARCHIVE_OR_FILES, BENIGN, b"Test", &[PASSWORD, BACKEND]),
     // To a temporary copy, from the user's point of view in place.
-    that_may_ask("open-entry-anyway", job("open-entry", "opening", TheDocument, OF_ARCHIVE, BENIGN, b"OpEn", &[ENTRIES_PARAM])),
-    that_may_ask("compress-anyway", job("compress", "compressing", ThePerson, OperationTarget::Application, BENIGN, b"Cmpr", COMPRESS_PARAMS)),
+    that_may_ask("open-entry-anyway", job("open-entry", ("opening", "open"), TheDocument, OF_ARCHIVE, BENIGN, b"OpEn", &[ENTRIES_PARAM])),
+    that_may_ask("compress-anyway", job("compress", ("compressing", "compress"), ThePerson, OperationTarget::Application, BENIGN, b"Cmpr", COMPRESS_PARAMS)),
     // Compress in place: the sources go once the archive is whole. STRAIN: an
     // operation of its own, because a consequence cannot follow from a
     // parameter ("and delete the originals").
     that_may_ask("replace-anyway", with_verb("replace", job(
         "replace-with-archive",
-        "compressing",
+        ("compressing", "compress"),
         ThePerson,
         OperationTarget::Application,
         OperationConsequence::Destructive { reversal: OperationReversal::RecoverableFromTrash },
@@ -664,17 +667,17 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("smart-extract", "Choose the Folder by the Contents", "Choose the folder by the contents"),
     phrase("show-extracted", "Show Extracted Files", "Show extracted files"),
     phrase("opening", "Opening", "Opening"),
+    phrase("open", "Open", "Open"),
     phrase("extracting", "Extracting", "Extracting"),
-    phrase("adding", "Adding", "Adding"),
+    phrase("updating", "Updating", "Updating"),
     phrase("extract-anyway", "Extract Anyway", "Extract anyway"),
     phrase("add-anyway", "Add Anyway", "Add anyway"),
     phrase("open-entry-anyway", "Open Anyway", "Open anyway"),
     phrase("compress-anyway", "Compress Anyway", "Compress anyway"),
     phrase("replace-anyway", "Replace Anyway", "Replace anyway"),
-    phrase("deleting", "Deleting", "Deleting"),
-    phrase("renaming", "Renaming", "Renaming"),
     phrase("testing", "Testing", "Testing"),
     phrase("compressing", "Compressing", "Compressing"),
+    phrase("compress", "Compress", "Compress"),
     phrase("extract", "Extract", "Extract"),
     phrase("add-verb", "Add", "Add"),
     phrase("replace", "Replace", "Replace"),

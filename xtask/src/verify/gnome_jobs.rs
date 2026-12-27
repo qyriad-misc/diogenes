@@ -615,5 +615,5 @@ fn in_words(checks: &GnomeChecks, label: &PlanLabel) -> String {
 /// The same of an extraction from another archive.
 pub(super) fn in_words_of(checks: &GnomeChecks, label: &PlanLabel, archive: &str) -> String {
     let planned = checks.plan().jobs.iter().find(|job| job.operation == ArchiverOperation::Extract.id()).expect("plan --check: every operation that runs as a job is planned");
-    words(label).replace("{activity}", &words(&planned.activity)).replace("{archive}", archive)
+    words(label).replace("{activity}", &words(&planned.activity)).replace("{act}", &words(&planned.act)).replace("{archive}", archive)
 }

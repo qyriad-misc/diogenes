@@ -64,6 +64,13 @@ impl GnomeResolver<'_> {
                 set(&mut action.because, because);
                 Ok(())
             }
+            (GnomeOverrideChange::RelabelJob { activity, act }, DeclaredRef::Operation(id)) => {
+                let job = plan.jobs.to_mut().iter_mut().find(|job| job.operation == id).ok_or(Refused::NothingToChange)?;
+                job.activity = activity.clone();
+                job.act = act.clone();
+                set(&mut job.because, because);
+                Ok(())
+            }
             (GnomeOverrideChange::Relabel(label), subject) => relabel(plan, subject, label, because),
             (GnomeOverrideChange::Selection(idiom), DeclaredRef::Part(id)) => {
                 let part = part_mut(plan, id)?;
@@ -299,9 +306,10 @@ fn relabel(plan: &mut GnomePlan, subject: DeclaredRef, label: &PlanLabel, becaus
             set(&mut question.because, because);
         }
         DeclaredRef::Operation(id) => {
-            let job = plan.jobs.to_mut().iter_mut().find(|job| job.operation == id).ok_or(Refused::NothingToChange)?;
-            job.activity = label.clone();
-            set(&mut job.because, because);
+            if !plan.jobs.iter().any(|job| job.operation == id) {
+                return Err(Refused::NothingToChange);
+            }
+            return Err(Refused::Impossible("a job is called by what it does and, if it fails, by what it failed to do (0057): give both words, with `RelabelJob`"));
         }
         // A parameter's row is found by its id alone, and two operations may each
         // have such a one; the plan does not say whose it is. A group's words are

@@ -625,8 +625,9 @@ impl ProblemSearch<'_> {
                 }
             }
         }
-        if let OperationRuns::AsJob { activity, serves: _, doubts } = operation.runs {
+        if let OperationRuns::AsJob { activity, act, serves: _, doubts } = operation.runs {
             self.phrase_resolves(activity, at(name, "runs.activity"));
+            self.phrase_resolves(act, at(name, "runs.act"));
             if let OperationJobDoubts::MayAsk { go_on } = doubts {
                 self.phrase_resolves(go_on, at(name, "runs.doubts.go_on"));
             }

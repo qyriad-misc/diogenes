@@ -323,7 +323,7 @@ impl GalleryOperation {
                         ..ParamDeclaration::new(PARAM_GOES)
                     },
                 ] },
-                runs: OperationRuns::AsJob { activity: PhraseKey("lending"), serves: OperationJobServes::ThePerson, doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey("lend-anyway") } },
+                runs: OperationRuns::AsJob { activity: PhraseKey("lending"), act: PhraseKey("lend"), serves: OperationJobServes::ThePerson, doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey("lend-anyway") } },
                 ..declared
             },
             Self::Lock => OperationDeclaration {

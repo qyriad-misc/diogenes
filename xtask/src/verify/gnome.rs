@@ -321,7 +321,7 @@ impl DesktopChecks for GnomeChecks {
 
     fn refusal_shown(&self, RefusedThings { operation, things }: &RefusedThings) -> RefusalShown {
         let plan = &self.plan().refusals;
-        let activity = self.plan().jobs.iter().find(|job| job.operation == *operation).map(|job| label(&job.activity)).unwrap_or_default();
+        let act = self.plan().jobs.iter().find(|job| job.operation == *operation).map(|job| label(&job.act)).unwrap_or_default();
         let (heading, body) = match &things[..] {
             [(Some(archive), message)] => (label(&plan.one).replace("{archive}", archive), message.clone()),
             [(None, message)] => (label(&plan.same_operation), message.clone()),
@@ -335,7 +335,7 @@ impl DesktopChecks for GnomeChecks {
                 (label(&plan.same_operation), several[..shown].iter().map(line).chain((several.len() > shown).then_some(more)).collect::<Vec<_>>().join("\n\n"))
             }
         };
-        let heading = heading.replace("{activity}", &activity);
+        let heading = heading.replace("{act}", &act);
         // The dump writes a line break so.
         let holds = vec![("label", heading.clone()), ("label", body.replace('\n', "⏎"))];
         RefusalShown { role: "alert", name: heading, holds, button: label(&plan.close) }

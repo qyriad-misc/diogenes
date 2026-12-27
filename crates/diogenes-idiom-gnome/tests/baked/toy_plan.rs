@@ -1767,6 +1767,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ellipsis: false,
                     access_key: None,
                 },
+                act: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("open"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 go_on: None,
                 with_window: alloc::borrow::Cow::Borrowed(
                     &[diogenes_plan::gnome::GnomeJobSurface::JobsPopover],
@@ -1790,7 +1798,15 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 operation: diogenes_ui_model::OperationId("add-specimens"),
                 activity: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
-                        key: diogenes_ui_model::PhraseKey("adding"),
+                        key: diogenes_ui_model::PhraseKey("updating"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                act: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("update"),
                         casing: diogenes_plan::PlanCasing::Title,
                     },
                     ellipsis: false,
@@ -1832,6 +1848,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ellipsis: false,
                     access_key: None,
                 },
+                act: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("export"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 go_on: Some(diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
                         key: diogenes_ui_model::PhraseKey("export-anyway"),
@@ -1863,6 +1887,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 activity: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
                         key: diogenes_ui_model::PhraseKey("discarding"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                act: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("discard"),
                         casing: diogenes_plan::PlanCasing::Title,
                     },
                     ellipsis: false,
@@ -1915,7 +1947,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             completed: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” Has Finished",
+                        "Finished {activity} “{archive}”",
                     ),
                 },
                 ellipsis: false,
@@ -1986,7 +2018,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             cancelled: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” Was Cancelled",
+                        "Cancelled {activity} “{archive}”",
                     ),
                 },
                 ellipsis: false,
@@ -1994,9 +2026,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
             failed: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” Has Failed",
-                    ),
+                    text: alloc::borrow::Cow::Borrowed("Failed to {act} “{archive}”"),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2704,16 +2734,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
     refusals: diogenes_plan::gnome::GnomeRefusalsPlan {
         one: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed(
-                    "{activity} “{archive}” Has Failed",
-                ),
+                text: alloc::borrow::Cow::Borrowed("Failed to {act} “{archive}”"),
             },
             ellipsis: false,
             access_key: None,
         },
         same_operation: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("{activity} Has Failed"),
+                text: alloc::borrow::Cow::Borrowed("Failed to {act}"),
             },
             ellipsis: false,
             access_key: None,
@@ -2733,7 +2761,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
         },
         other: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
-                text: alloc::borrow::Cow::Borrowed("This Was Not Done"),
+                text: alloc::borrow::Cow::Borrowed("Action Not Performed"),
             },
             ellipsis: false,
             access_key: None,

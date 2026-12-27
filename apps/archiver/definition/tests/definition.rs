@@ -1,6 +1,6 @@
 //! What roadmap package M1.A promises about the definition.
 
-use archiver_definition::ids::{ARCHIVE, ARCHIVE_CAN_BE_EXTRACTED, CHOICE_NUMBERS_BY_VALUE, CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, PHRASE_EXTRACT_ANYWAY, PHRASE_OPEN_ENTRY_ANYWAY, SHEET_ARCHIVE_FACTS, SHEET_DETAILS};
+use archiver_definition::ids::{ARCHIVE, ARCHIVE_CAN_BE_EXTRACTED, CHOICE_NUMBERS_BY_VALUE, CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, PHRASE_EXTRACT, PHRASE_EXTRACT_ANYWAY, PHRASE_EXTRACTING, PHRASE_OPEN, PHRASE_OPEN_ENTRY_ANYWAY, PHRASE_OPENING, SHEET_ARCHIVE_FACTS, SHEET_DETAILS};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
 use diogenes_ui_hints::ColumnStanding;
 use diogenes_ui_model::{
@@ -115,6 +115,19 @@ fn what_makes_files_may_ask_whether_to_go_on() {
             ArchiverOperation::Extract => OperationJobDoubts::MayAsk { go_on: PHRASE_EXTRACT_ANYWAY },
         };
         assert_eq!(doubts, expected, "{operation:?}");
+    }
+}
+
+/// 0057 section 2: the name of an archive follows both. "Open" is not `open-entry`, which names a command.
+#[test]
+fn what_an_operation_does_is_said_as_an_activity_and_as_an_act() {
+    for operation in ArchiverOperation::ALL {
+        let OperationRuns::AsJob { activity, act, .. } = operation.declaration().runs else { panic!("{operation:?} is no job") };
+        let expected = match operation {
+            ArchiverOperation::Open | ArchiverOperation::OpenEntry | ArchiverOperation::OpenAnyway => (PHRASE_OPENING, PHRASE_OPEN),
+            ArchiverOperation::Extract => (PHRASE_EXTRACTING, PHRASE_EXTRACT),
+        };
+        assert_eq!((activity, act), expected, "{operation:?}");
     }
 }
 
