@@ -169,6 +169,8 @@ qt_classes! {
     KJobTrackerInterface;
     KAbstractWidgetJobTracker;
     KStatusBarJobTracker;
+    KCompositeJob;
+    KIO__OpenUrlJob, named "KIO::OpenUrlJob";
     KToolBarPopupAction;
     KPasswordDialog;
     KIO__RenameDialog, named "KIO::RenameDialog";

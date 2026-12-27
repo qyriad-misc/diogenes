@@ -813,3 +813,7 @@ Appended because 0038 item 2 wants the figures here from every package that adds
 
 43. **The figures after M3.H,** as `kde-check` printed them in CI at `5713150`: 514 functions of the C interface, 96 generated units (a comparison is due above 150), 4,627 lines of code, 1,945 of comments, 386 `unsafe` blocks. The supplement has 177 of its 300 lines.
     At `ece0cca`, after the follow-up to M3.H and the gallery: 521, 96, 4,826, 2,015 and 402; the supplement is the same.
+
+### 2026-12-27: by M3.AA
+
+44. **D1.5 names `KIO::OpenUrlJob`, and it is in the binding now,** with KDE's default delegate for a job of KIO's; `libqdesktopservices` is out. After M3.Y's three units and these, `kde-check` prints 544 functions, 101 units, 4,984 lines of code, 2,072 of comments and 417 `unsafe` blocks. The supplement is unchanged, 177 of 300 lines.

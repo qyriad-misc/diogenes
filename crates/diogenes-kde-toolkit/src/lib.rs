@@ -51,6 +51,7 @@ mod class;
 mod config_file;
 mod dialog;
 mod file_dialog;
+mod folder;
 mod format;
 mod item_model;
 mod job;
@@ -85,6 +86,7 @@ pub use config_file::{KdeConfigEntries, KdeConfigEntry, KdeConfigFile, KdeConfig
 pub use class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
 pub use dialog::{KdeDialogMethods, KdeDialogParent, new_close_button, new_dialog_to_read, when_dialog_closed};
 pub use file_dialog::{KdeFileChoice, KdeFileDialogMethods, new_file_dialog};
+pub use folder::show_folder;
 pub use format::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType};
 pub use item_model::{KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, KdeRowPlace};
 pub use job::{KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, new_job, new_job_row, new_window_job_tracker};

@@ -859,6 +859,12 @@ pub type QEvent__Type = ::std::os::raw::c_uint;
 pub const QT_ORIENTATION_HORIZONTAL: Qt__Orientation = 1;
 pub const QT_ORIENTATION_VERTICAL: Qt__Orientation = 2;
 pub type Qt__Orientation = ::std::os::raw::c_uint;
+pub const QT_FOCUSPOLICY_NOFOCUS: Qt__FocusPolicy = 0;
+pub const QT_FOCUSPOLICY_TABFOCUS: Qt__FocusPolicy = 1;
+pub const QT_FOCUSPOLICY_CLICKFOCUS: Qt__FocusPolicy = 2;
+pub const QT_FOCUSPOLICY_STRONGFOCUS: Qt__FocusPolicy = 11;
+pub const QT_FOCUSPOLICY_WHEELFOCUS: Qt__FocusPolicy = 15;
+pub type Qt__FocusPolicy = ::std::os::raw::c_uint;
 pub const QT_SORTORDER_ASCENDINGORDER: Qt__SortOrder = 0;
 pub const QT_SORTORDER_DESCENDINGORDER: Qt__SortOrder = 1;
 pub type Qt__SortOrder = ::std::os::raw::c_uint;
@@ -1106,6 +1112,11 @@ pub const KCONFIGBASE_WRITECONFIGFLAG_LOCALIZED: KConfigBase__WriteConfigFlag = 
 pub const KCONFIGBASE_WRITECONFIGFLAG_NOTIFY: KConfigBase__WriteConfigFlag = 9;
 pub const KCONFIGBASE_WRITECONFIGFLAG_NORMAL: KConfigBase__WriteConfigFlag = 1;
 pub type KConfigBase__WriteConfigFlag = ::std::os::raw::c_uint;
+pub const KJOBUIDELEGATE_FLAG_AUTOHANDLINGDISABLED: KJobUiDelegate__Flag = 0;
+pub const KJOBUIDELEGATE_FLAG_AUTOERRORHANDLINGENABLED: KJobUiDelegate__Flag = 1;
+pub const KJOBUIDELEGATE_FLAG_AUTOWARNINGHANDLINGENABLED: KJobUiDelegate__Flag = 2;
+pub const KJOBUIDELEGATE_FLAG_AUTOHANDLINGENABLED: KJobUiDelegate__Flag = 3;
+pub type KJobUiDelegate__Flag = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn qobject_QFindChildrenHelper(
         parent: *const QObject,
@@ -9277,6 +9288,129 @@ unsafe extern "C" {
     pub fn KCoreConfigSkeleton__ItemIntList_Delete(
         self_: *mut KCoreConfigSkeleton__ItemIntList,
     );
+    pub fn KJobUiDelegate_New() -> *mut KJobUiDelegate;
+    pub fn KJobUiDelegate_New2(flags: ::std::os::raw::c_int) -> *mut KJobUiDelegate;
+    pub fn KJobUiDelegate_MetaObject(self_: *const KJobUiDelegate) -> *mut QMetaObject;
+    pub fn KJobUiDelegate_Metacast(
+        self_: *mut KJobUiDelegate,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KJobUiDelegate_Metacall(
+        self_: *mut KJobUiDelegate,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KJobUiDelegate_SetJob(self_: *mut KJobUiDelegate, job: *mut KJob) -> bool;
+    pub fn KJobUiDelegate_ShowErrorMessage(self_: *mut KJobUiDelegate);
+    pub fn KJobUiDelegate_SetAutoErrorHandlingEnabled(
+        self_: *mut KJobUiDelegate,
+        enable: bool,
+    );
+    pub fn KJobUiDelegate_IsAutoErrorHandlingEnabled(
+        self_: *const KJobUiDelegate,
+    ) -> bool;
+    pub fn KJobUiDelegate_SetAutoWarningHandlingEnabled(
+        self_: *mut KJobUiDelegate,
+        enable: bool,
+    );
+    pub fn KJobUiDelegate_IsAutoWarningHandlingEnabled(
+        self_: *const KJobUiDelegate,
+    ) -> bool;
+    pub fn KJobUiDelegate_SlotWarning(
+        self_: *mut KJobUiDelegate,
+        job: *mut KJob,
+        message: libqt_string,
+    );
+    pub fn KJobUiDelegate_SuperMetaObject(
+        self_: *const KJobUiDelegate,
+    ) -> *mut QMetaObject;
+    pub fn KJobUiDelegate_SuperMetacast(
+        self_: *mut KJobUiDelegate,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KJobUiDelegate_SuperMetacall(
+        self_: *mut KJobUiDelegate,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KJobUiDelegate_SuperSetJob(
+        self_: *mut KJobUiDelegate,
+        job: *mut KJob,
+    ) -> bool;
+    pub fn KJobUiDelegate_SuperShowErrorMessage(self_: *mut KJobUiDelegate);
+    pub fn KJobUiDelegate_SuperSlotWarning(
+        self_: *mut KJobUiDelegate,
+        job: *mut KJob,
+        message: libqt_string,
+    );
+    pub fn KJobUiDelegate_Event(self_: *mut KJobUiDelegate, event: *mut QEvent) -> bool;
+    pub fn KJobUiDelegate_SuperEvent(
+        self_: *mut KJobUiDelegate,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KJobUiDelegate_EventFilter(
+        self_: *mut KJobUiDelegate,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KJobUiDelegate_SuperEventFilter(
+        self_: *mut KJobUiDelegate,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KJobUiDelegate_TimerEvent(
+        self_: *mut KJobUiDelegate,
+        event: *mut QTimerEvent,
+    );
+    pub fn KJobUiDelegate_SuperTimerEvent(
+        self_: *mut KJobUiDelegate,
+        event: *mut QTimerEvent,
+    );
+    pub fn KJobUiDelegate_ChildEvent(
+        self_: *mut KJobUiDelegate,
+        event: *mut QChildEvent,
+    );
+    pub fn KJobUiDelegate_SuperChildEvent(
+        self_: *mut KJobUiDelegate,
+        event: *mut QChildEvent,
+    );
+    pub fn KJobUiDelegate_CustomEvent(self_: *mut KJobUiDelegate, event: *mut QEvent);
+    pub fn KJobUiDelegate_SuperCustomEvent(
+        self_: *mut KJobUiDelegate,
+        event: *mut QEvent,
+    );
+    pub fn KJobUiDelegate_ConnectNotify(
+        self_: *mut KJobUiDelegate,
+        signal: *const QMetaMethod,
+    );
+    pub fn KJobUiDelegate_SuperConnectNotify(
+        self_: *mut KJobUiDelegate,
+        signal: *const QMetaMethod,
+    );
+    pub fn KJobUiDelegate_DisconnectNotify(
+        self_: *mut KJobUiDelegate,
+        signal: *const QMetaMethod,
+    );
+    pub fn KJobUiDelegate_SuperDisconnectNotify(
+        self_: *mut KJobUiDelegate,
+        signal: *const QMetaMethod,
+    );
+    pub fn KJobUiDelegate_Job(self_: *const KJobUiDelegate) -> *mut KJob;
+    pub fn KJobUiDelegate_Sender(self_: *const KJobUiDelegate) -> *mut QObject;
+    pub fn KJobUiDelegate_SenderSignalIndex(
+        self_: *const KJobUiDelegate,
+    ) -> ::std::os::raw::c_int;
+    pub fn KJobUiDelegate_Receivers(
+        self_: *const KJobUiDelegate,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KJobUiDelegate_IsSignalConnected(
+        self_: *const KJobUiDelegate,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KJobUiDelegate_Delete(self_: *mut KJobUiDelegate);
     pub fn QLoggingCategory_New(
         category: *const ::std::os::raw::c_char,
     ) -> *mut QLoggingCategory;
@@ -9618,6 +9752,11 @@ pub struct KActionMenu {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KCompositeJob {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KConfigDialog {
     _unused: [u8; 0],
 }
@@ -9639,6 +9778,16 @@ pub struct KIO {
 #[repr(C)]
 #[derive(Debug)]
 pub struct KIO__JobUiDelegateExtension {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KIO__JobUiDelegateFactory {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KIO__OpenUrlJob {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -10014,11 +10163,6 @@ pub struct QContextMenuEvent {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QCursor {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QDesktopServices {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -33812,23 +33956,236 @@ unsafe extern "C" {
         metricB: ::std::os::raw::c_int,
     ) -> f64;
     pub fn KSqueezedTextLabel_Delete(self_: *mut KSqueezedTextLabel);
-    pub fn QDesktopServices_New(other: *const QDesktopServices) -> *mut QDesktopServices;
-    pub fn QDesktopServices_New2(other: *mut QDesktopServices) -> *mut QDesktopServices;
-    pub fn QDesktopServices_CopyAssign(
-        self_: *mut QDesktopServices,
-        other: *mut QDesktopServices,
+    pub fn KIO__OpenUrlJob_New(url: *const QUrl) -> *mut KIO__OpenUrlJob;
+    pub fn KIO__OpenUrlJob_New2(
+        url: *const QUrl,
+        mimeType: libqt_string,
+    ) -> *mut KIO__OpenUrlJob;
+    pub fn KIO__OpenUrlJob_New3(
+        url: *const QUrl,
+        parent: *mut QObject,
+    ) -> *mut KIO__OpenUrlJob;
+    pub fn KIO__OpenUrlJob_New4(
+        url: *const QUrl,
+        mimeType: libqt_string,
+        parent: *mut QObject,
+    ) -> *mut KIO__OpenUrlJob;
+    pub fn KIO__OpenUrlJob_MetaObject(self_: *const KIO__OpenUrlJob) -> *mut QMetaObject;
+    pub fn KIO__OpenUrlJob_Metacast(
+        self_: *mut KIO__OpenUrlJob,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KIO__OpenUrlJob_Metacall(
+        self_: *mut KIO__OpenUrlJob,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__OpenUrlJob_SetDeleteTemporaryFile(self_: *mut KIO__OpenUrlJob, b: bool);
+    pub fn KIO__OpenUrlJob_SetSuggestedFileName(
+        self_: *mut KIO__OpenUrlJob,
+        suggestedFileName: libqt_string,
     );
-    pub fn QDesktopServices_MoveAssign(
-        self_: *mut QDesktopServices,
-        other: *mut QDesktopServices,
+    pub fn KIO__OpenUrlJob_SetStartupId(
+        self_: *mut KIO__OpenUrlJob,
+        startupId: libqt_string,
     );
-    pub fn QDesktopServices_OpenUrl(url: *const QUrl) -> bool;
-    pub fn QDesktopServices_SetUrlHandler(
-        scheme: libqt_string,
-        receiver: *mut QObject,
-        method: *const ::std::os::raw::c_char,
+    pub fn KIO__OpenUrlJob_SetRunExecutables(self_: *mut KIO__OpenUrlJob, allow: bool);
+    pub fn KIO__OpenUrlJob_SetShowOpenOrExecuteDialog(
+        self_: *mut KIO__OpenUrlJob,
+        b: bool,
     );
-    pub fn QDesktopServices_UnsetUrlHandler(scheme: libqt_string);
-    pub fn QDesktopServices_Delete(self_: *mut QDesktopServices);
+    pub fn KIO__OpenUrlJob_SetEnableExternalBrowser(
+        self_: *mut KIO__OpenUrlJob,
+        b: bool,
+    );
+    pub fn KIO__OpenUrlJob_SetFollowRedirections(self_: *mut KIO__OpenUrlJob, b: bool);
+    pub fn KIO__OpenUrlJob_Start(self_: *mut KIO__OpenUrlJob);
+    pub fn KIO__OpenUrlJob_IsExecutableFile(
+        url: *const QUrl,
+        mimetypeName: libqt_string,
+    ) -> bool;
+    pub fn KIO__OpenUrlJob_MimeTypeFound(
+        self_: *mut KIO__OpenUrlJob,
+        mimeType: libqt_string,
+    );
+    pub fn KIO__OpenUrlJob_DoKill(self_: *mut KIO__OpenUrlJob) -> bool;
+    pub fn KIO__OpenUrlJob_SuperMetaObject(
+        self_: *const KIO__OpenUrlJob,
+    ) -> *mut QMetaObject;
+    pub fn KIO__OpenUrlJob_SuperMetacast(
+        self_: *mut KIO__OpenUrlJob,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KIO__OpenUrlJob_SuperMetacall(
+        self_: *mut KIO__OpenUrlJob,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__OpenUrlJob_SuperStart(self_: *mut KIO__OpenUrlJob);
+    pub fn KIO__OpenUrlJob_SuperDoKill(self_: *mut KIO__OpenUrlJob) -> bool;
+    pub fn KIO__OpenUrlJob_AddSubjob(
+        self_: *mut KIO__OpenUrlJob,
+        job: *mut KJob,
+    ) -> bool;
+    pub fn KIO__OpenUrlJob_SuperAddSubjob(
+        self_: *mut KIO__OpenUrlJob,
+        job: *mut KJob,
+    ) -> bool;
+    pub fn KIO__OpenUrlJob_RemoveSubjob(
+        self_: *mut KIO__OpenUrlJob,
+        job: *mut KJob,
+    ) -> bool;
+    pub fn KIO__OpenUrlJob_SuperRemoveSubjob(
+        self_: *mut KIO__OpenUrlJob,
+        job: *mut KJob,
+    ) -> bool;
+    pub fn KIO__OpenUrlJob_SlotInfoMessage(
+        self_: *mut KIO__OpenUrlJob,
+        job: *mut KJob,
+        message: libqt_string,
+    );
+    pub fn KIO__OpenUrlJob_SuperSlotInfoMessage(
+        self_: *mut KIO__OpenUrlJob,
+        job: *mut KJob,
+        message: libqt_string,
+    );
+    pub fn KIO__OpenUrlJob_DoSuspend(self_: *mut KIO__OpenUrlJob) -> bool;
+    pub fn KIO__OpenUrlJob_SuperDoSuspend(self_: *mut KIO__OpenUrlJob) -> bool;
+    pub fn KIO__OpenUrlJob_DoResume(self_: *mut KIO__OpenUrlJob) -> bool;
+    pub fn KIO__OpenUrlJob_SuperDoResume(self_: *mut KIO__OpenUrlJob) -> bool;
+    pub fn KIO__OpenUrlJob_ErrorString(self_: *const KIO__OpenUrlJob) -> libqt_string;
+    pub fn KIO__OpenUrlJob_SuperErrorString(
+        self_: *const KIO__OpenUrlJob,
+    ) -> libqt_string;
+    pub fn KIO__OpenUrlJob_Event(
+        self_: *mut KIO__OpenUrlJob,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__OpenUrlJob_SuperEvent(
+        self_: *mut KIO__OpenUrlJob,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__OpenUrlJob_EventFilter(
+        self_: *mut KIO__OpenUrlJob,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__OpenUrlJob_SuperEventFilter(
+        self_: *mut KIO__OpenUrlJob,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__OpenUrlJob_TimerEvent(
+        self_: *mut KIO__OpenUrlJob,
+        event: *mut QTimerEvent,
+    );
+    pub fn KIO__OpenUrlJob_SuperTimerEvent(
+        self_: *mut KIO__OpenUrlJob,
+        event: *mut QTimerEvent,
+    );
+    pub fn KIO__OpenUrlJob_ChildEvent(
+        self_: *mut KIO__OpenUrlJob,
+        event: *mut QChildEvent,
+    );
+    pub fn KIO__OpenUrlJob_SuperChildEvent(
+        self_: *mut KIO__OpenUrlJob,
+        event: *mut QChildEvent,
+    );
+    pub fn KIO__OpenUrlJob_CustomEvent(self_: *mut KIO__OpenUrlJob, event: *mut QEvent);
+    pub fn KIO__OpenUrlJob_SuperCustomEvent(
+        self_: *mut KIO__OpenUrlJob,
+        event: *mut QEvent,
+    );
+    pub fn KIO__OpenUrlJob_ConnectNotify(
+        self_: *mut KIO__OpenUrlJob,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__OpenUrlJob_SuperConnectNotify(
+        self_: *mut KIO__OpenUrlJob,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__OpenUrlJob_DisconnectNotify(
+        self_: *mut KIO__OpenUrlJob,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__OpenUrlJob_SuperDisconnectNotify(
+        self_: *mut KIO__OpenUrlJob,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__OpenUrlJob_HasSubjobs(self_: *const KIO__OpenUrlJob) -> bool;
+    pub fn KIO__OpenUrlJob_Subjobs(self_: *const KIO__OpenUrlJob) -> libqt_list;
+    pub fn KIO__OpenUrlJob_ClearSubjobs(self_: *mut KIO__OpenUrlJob);
+    pub fn KIO__OpenUrlJob_SetCapabilities(
+        self_: *mut KIO__OpenUrlJob,
+        capabilities: ::std::os::raw::c_int,
+    );
+    pub fn KIO__OpenUrlJob_IsFinished(self_: *const KIO__OpenUrlJob) -> bool;
+    pub fn KIO__OpenUrlJob_SetError(
+        self_: *mut KIO__OpenUrlJob,
+        errorCode: ::std::os::raw::c_int,
+    );
+    pub fn KIO__OpenUrlJob_SetErrorText(
+        self_: *mut KIO__OpenUrlJob,
+        errorText: libqt_string,
+    );
+    pub fn KIO__OpenUrlJob_SetProcessedAmount(
+        self_: *mut KIO__OpenUrlJob,
+        unit: ::std::os::raw::c_int,
+        amount: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KIO__OpenUrlJob_SetTotalAmount(
+        self_: *mut KIO__OpenUrlJob,
+        unit: ::std::os::raw::c_int,
+        amount: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KIO__OpenUrlJob_SetProgressUnit(
+        self_: *mut KIO__OpenUrlJob,
+        unit: ::std::os::raw::c_int,
+    );
+    pub fn KIO__OpenUrlJob_SetPercent(
+        self_: *mut KIO__OpenUrlJob,
+        percentage: ::std::os::raw::c_ulong,
+    );
+    pub fn KIO__OpenUrlJob_EmitResult(self_: *mut KIO__OpenUrlJob);
+    pub fn KIO__OpenUrlJob_EmitPercent(
+        self_: *mut KIO__OpenUrlJob,
+        processedAmount: ::std::os::raw::c_ulonglong,
+        totalAmount: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KIO__OpenUrlJob_EmitSpeed(
+        self_: *mut KIO__OpenUrlJob,
+        speed: ::std::os::raw::c_ulong,
+    );
+    pub fn KIO__OpenUrlJob_StartElapsedTimer(self_: *mut KIO__OpenUrlJob);
+    pub fn KIO__OpenUrlJob_Sender(self_: *const KIO__OpenUrlJob) -> *mut QObject;
+    pub fn KIO__OpenUrlJob_SenderSignalIndex(
+        self_: *const KIO__OpenUrlJob,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__OpenUrlJob_Receivers(
+        self_: *const KIO__OpenUrlJob,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__OpenUrlJob_IsSignalConnected(
+        self_: *const KIO__OpenUrlJob,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KIO__OpenUrlJob_Delete(self_: *mut KIO__OpenUrlJob);
+    pub fn KIO__JobUiDelegateFactory_CreateDelegate(
+        self_: *const KIO__JobUiDelegateFactory,
+    ) -> *mut KJobUiDelegate;
+    pub fn KIO__JobUiDelegateFactory_CreateDelegate2(
+        self_: *const KIO__JobUiDelegateFactory,
+        flags: ::std::os::raw::c_int,
+        window: *mut QWidget,
+    ) -> *mut KJobUiDelegate;
+    pub fn KIO_CreateDefaultJobUiDelegate() -> *mut KJobUiDelegate;
+    pub fn KIO_CreateDefaultJobUiDelegate2(
+        flags: ::std::os::raw::c_int,
+        window: *mut QWidget,
+    ) -> *mut KJobUiDelegate;
+    pub fn KIO_DefaultJobUiDelegateFactory() -> *mut KIO__JobUiDelegateFactory;
+    pub fn KIO_SetDefaultJobUiDelegateFactory(factory: *mut KIO__JobUiDelegateFactory);
 }
 }

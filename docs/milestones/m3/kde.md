@@ -187,7 +187,7 @@ on all platforms.
 
 **Found and mended:** the question lay under KDE's own window outside Plasma, so that its Escape stopped the job. A job that skipped a file that was there already said that it "was left out".
 
-**Not looked at:** what Plasma makes of the last `infoMessage` of a job without a window whose end is as somebody chose; "Open Folder", for no file manager is in the session. The list of a report cannot be copied: KDE's class does not let it (0033, no. 23).
+**Not looked at:** what Plasma makes of the last `infoMessage` of a job without a window whose end is as somebody chose. The list of a report cannot be copied: KDE's class does not let it (0033, no. 23).
 
 **Not built:** dragging a tab out of its window or into another (0021 Deferred 2). "Detach Tab" and "Merge All Windows" are there.
 
@@ -274,7 +274,7 @@ So the limit does what it is for, and just below it a debug build is busy half o
 `cargo xtask verify kde`, whole, at commit `3d4ffb8`: 215 pass on Qt 6.12.1, none differs, none is unchecked. On the floor, Qt 6.11.3, CI's run of that commit passes whole. A run here, beside another agent's, had 210 pass and 5 differ, all in `job-cancelled-in-plasma-s-list`: KDE showed the job in its own window, though the stand-in for Plasma had its names by then. Three more runs of that scenario pass.
 Not found out for certain. KIO keeps the answer to whether there is such a list until it hears that the name has a new owner (`kdynamicjobtracker.cpp`, KIO 6.33.0), and may not have heard yet.
 
-**Not checked:** a Plasma session; "Open Folder"; a message whose job the store has forgotten meanwhile.
+**Not checked:** a Plasma session; a message whose job the store has forgotten meanwhile.
 
 ## Whose words a job speaks (M3.W; 0051)
 
@@ -297,6 +297,22 @@ The pictures of M3.R above show the words as they were before.
 `cargo xtask verify kde` ran whole at the end of this package: 215 pass, none differs, none is unchecked.
 
 **Not checked:** a screen reader; the build on the oldest Qt, which CI runs. That an archive as a whole is locked was not seen in the app; no backend that is shipped says so. Its sentence is in the plan.
+
+## What the second reading had mended (M3.AA; 0053 "Now", motion 46)
+
+2026-12-27, Qt 6.12.1, KDE Frameworks 6.33.0, a debug build of the staged app. "By hand" is with a disk mounted at the place that an earlier run is said to have left, so that it cannot be removed, and a stand-in for a file manager that writes down which folder it is given.
+
+| What | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| `quit` as from outside with two refusals, one over a window and one by itself | in the tests | both go, and the app ends. Before, the second kept it for ever | – |
+| "Open Folder" of a leftover that is there | by hand | the stand-in is started with the folder around the place | – |
+| the same, the folder moved away meanwhile | by hand, in the tests | KDE's box over the window: "The file or folder … does not exist." | `folder-gone.png` |
+| the same before this package, with KDE's `kde-open` installed; and without any opener | by hand | the same words in a box of another process; and nothing | `folder-gone-before.png` |
+| a leftover whose disk is away, and one that is given up | in the tests | no button; the first says "The disk may not be connected. The app will try again when it next starts." | – |
+| started with nothing; Space | by hand | "Open" has the keyboard, and Space opens the dialog | – |
+| Tab, all the way round, without an archive and with one | in `verify` | every button that can be used of the toolbar and of the page, and the list. Before, Tab led to the toolbar at most and stayed there | – |
+
+**Not checked:** a real Plasma session, where the box and the file manager are Plasma's; a Flatpak.
 
 ## What M3 is to be run and looked at for
 

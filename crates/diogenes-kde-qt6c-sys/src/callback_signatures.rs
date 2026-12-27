@@ -255,6 +255,13 @@ unsafe extern "C" {
     pub fn KJob_OnDoResume(self_: *mut KJob, slot: KJob_DoResume_Callback);
 }
 
+/// `void (*)(KJob*, KJob*)`
+pub type KJob_Connect_Result_Callback = unsafe extern "C" fn(*mut KJob, *mut KJob);
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(KJob*, KJob*)`.
+    pub fn KJob_Connect_Result(self_: *mut KJob, slot: KJob_Connect_Result_Callback);
+}
+
 /// `void (*)(QTimer*)`
 pub type QTimer_Connect_Timeout_Callback = unsafe extern "C" fn(*mut QTimer);
 unsafe extern "C" {

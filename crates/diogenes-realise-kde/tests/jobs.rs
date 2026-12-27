@@ -23,7 +23,7 @@ mod linux {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
-    use diogenes_kde_toolkit::{KdeApplication, KdeDialogMethods, KdeMessageWidgetMethods, KdeRenameDialogResult, KdeSkipDialogResult, KdeTabWidgetMethods, KdeMessageKind, KdeSeen, KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, press_seen_button, what_is_seen_in};
+    use diogenes_kde_toolkit::{KdeApplication, KdeDialogMethods, KdeMessageWidgetMethods, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeTabWidgetMethods, KdeMessageKind, KdeSeen, KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, press_seen_button, qt, what_is_seen_in};
     use diogenes_plan::kde::{
         KdeActionEffect, KdeBeforeClosingSeveral, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCloseSeveralPlan, KdeGuiItem, KdeHousing, KdeJobPlan, KdeJobQuestionCancel, KdeJobSurface, KdePlan, KdeTabsPlan, KdeWindowHousingPlan,
         KdeActionName,
@@ -80,6 +80,7 @@ mod linux {
         ("what an earlier run left is above the tabs, and goes to another window with its own", leftovers_are_told_once),
         ("a leftover that somebody has put away stays away, and the others stay", a_leftover_is_put_away),
         ("a leftover on a disk that is away offers no folder", a_leftover_on_a_disk_that_is_away_offers_no_folder),
+        ("a folder that is gone by the time it is asked for is told of over the window", a_folder_that_is_gone_is_told_of),
     ];
 
     /// The app, and the end of the wire where its workers would be.
@@ -779,6 +780,36 @@ mod linux {
         assert_eq!(message.message_text(rig.ui).unwrap(), "<b>Left behind</b><br/>/shore/x<br/>No disk.");
         assert_eq!(buttons(&what_is_seen_in(rig.ui, message).unwrap()), [""; 0]);
         ExitCode::SUCCESS
+    }
+
+    /// KDE's box, and not a word of ours. It is there before anything is started, so that it needs no file manager.
+    fn a_folder_that_is_gone_is_told_of(rig: Rig) -> ExitCode {
+        let folder = std::env::temp_dir().join(format!("diogenes-folder-that-goes-{}", std::process::id()));
+        let place = JobWirePath { os: JobWireOsString::Unix(folder.join(".staging").into_os_string().into_encoded_bytes()), access_grant: None };
+        rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::CouldNotRemove { job: JobId(7), left: vec![JobLeftPlace { place, because: JobLeftBecause::NotRemoved("It is occupied.".to_owned()) }] } });
+        // Without an archive: KDE would have a window of its own for the job that lists it, and that is another window too.
+        settle(rig.ui);
+        let [message] = &rig.app.leftovers()[..] else { panic!("one is told") };
+        let (message, ours) = (message.clone(), rig.app.windows()[0].upcast());
+        let is_told = Rc::new(Cell::new(false));
+        look_for_a_box(rig.ui, ours, Rc::clone(&is_told), 50);
+        KdeApplication::run_after(rig.ui, Duration::ZERO, move |ui| assert!(press_seen_button(ui, &message, "Open Folder").unwrap()));
+        // The box has an event loop of its own, and a quit has to get past that too.
+        let status = rig.app.run();
+        assert!(is_told.get(), "nobody was told");
+        status
+    }
+
+    /// Looks every tenth of a second, so often at most, and has the app quit as from outside when there is one or it has looked in vain.
+    fn look_for_a_box(ui: KdeUiThread, ours: KdeQtParented<qt::QWidget>, is_told: Rc<Cell<bool>>, times: u32) {
+        KdeApplication::run_after(ui, Duration::from_millis(100), move |ui| {
+            is_told.set(KdeApplication::is_another_window_active(ui, std::slice::from_ref(&ours)));
+            if is_told.get() || times == 0 {
+                KdeUiThreadWaker::new(ui, KdeApplication::ask_to_quit_as_from_outside).wake();
+            } else {
+                look_for_a_box(ui, ours, is_told, times - 1);
+            }
+        });
     }
 
     fn a_leftover_is_put_away(rig: Rig) -> ExitCode {

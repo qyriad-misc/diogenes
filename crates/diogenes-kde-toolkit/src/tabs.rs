@@ -36,6 +36,21 @@ pub trait KdeTabWidgetMethods: KdeQtHandle<Class = sys::QTabWidget> {
         Ok(())
     }
 
+    /// Takes the tabs' widget itself out of what the Tab key goes through, and leaves the bar in: `setFocusProxy(nullptr)`, `setFocusPolicy(Qt::NoFocus)`.
+    ///
+    /// Qt has the bar for its proxy. While [that is hidden](Self::set_tab_bar_auto_hide) the keyboard goes to the widget, from there to a bar that cannot take it,
+    /// and so stays where it was: nothing behind the tabs is ever reached.
+    fn let_tab_go_past_a_hidden_bar(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        const NO_FOCUS: c_int = sys::QT_FOCUSPOLICY_NOFOCUS as c_int;
+        let tabs = self.raw(ui)?.as_ptr().cast();
+        // SAFETY: as above, and a QTabWidget starts with its QWidget (upcasts.rs). In this order: a policy goes on to a proxy.
+        unsafe {
+            sys::QWidget_SetFocusProxy(tabs, std::ptr::null_mut());
+            sys::QWidget_SetFocusPolicy(tabs, NO_FOCUS);
+        }
+        Ok(())
+    }
+
     /// `setMovable(bool)`: the user can drag tabs into another order.
     fn set_movable(&self, ui: KdeUiThread, is_movable: bool) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as above.

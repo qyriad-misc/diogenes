@@ -1924,7 +1924,8 @@ pub struct KdeLeftoverMessagePlan {
     /// `GivenUp`.
     pub given_up: PlanMessage,
     /// The button that shows `StoreLeftover::folder_to_show` in the file manager: the folder around the first of the places, and never that
-    /// itself, which may be a file. If the store has no such folder there is no button.
+    /// itself, which may be a file. If the store has no such folder there is no button. By `KIO::OpenUrlJob`, whose own box says so if the folder has gone
+    /// since: no text of ours is needed.
     pub open_folder: PlanLabel,
     /// That one's icon.
     pub open_folder_icon: KdeIconName,

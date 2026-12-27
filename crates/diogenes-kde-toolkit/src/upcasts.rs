@@ -103,6 +103,8 @@ primary_base_chains! {
     KActionCategory => QObject;
     QActionGroup => QObject;
     KJob => QObject;
+    KCompositeJob => KJob => QObject;
+    KIO__OpenUrlJob => KCompositeJob => KJob => QObject;
     KJobTrackerInterface => QObject;
     KAbstractWidgetJobTracker => KJobTrackerInterface => QObject;
     KStatusBarJobTracker => KAbstractWidgetJobTracker => KJobTrackerInterface => QObject;

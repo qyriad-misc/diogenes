@@ -5,8 +5,8 @@
 use std::rc::Rc;
 
 use diogenes_kde_toolkit::{
-    KdeActionMethods, KdeApplication, KdeColumnMethods, KdeMessagePosition, KdeMessageWidgetMethods, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeUiThread, KdeWidgetMethods,
-    new_action_within, new_message_widget, qt,
+    KdeActionMethods, KdeColumnMethods, KdeMessagePosition, KdeMessageWidgetMethods, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeUiThread, KdeWidgetMethods,
+    new_action_within, new_message_widget, qt, show_folder,
 };
 use diogenes_plan::kde::KdeLeftoverMessagePlan;
 use diogenes_store::{Intent, StoreLeftover, StoreLeftoverId, StoreLeftoverStanding, StoreView, legible_text};
@@ -59,10 +59,12 @@ impl KdeShell {
         let folder = leftover.folder_to_show.as_ref().and_then(|folder| folder.os.to_os_string()?.into_string().ok());
         if let Some(folder) = folder {
             let open = new_action_within(ui, &message, &self.wording.with_mnemonic(open_folder), &open_folder_icon.0, "")?;
+            let over = window.widget.upcast();
             open.on_triggered(ui, move |ui| {
-                if !KdeApplication::show_folder(ui, &folder) {
-                    report(format_args!("no program could be started that shows the folder {folder}"));
-                }
+                // KDE says it to whoever has pressed the button.
+                let called = legible_text(&folder).into_owned();
+                let not_shown = move |_ui, because: String| report(format_args!("the folder {called} could not be shown: {}", legible_text(&because)));
+                let _ = show_folder(ui, &folder, Some(&over), not_shown); // Gone: with the window that the button is in.
             })?;
             message.set_buttons(ui, [&open])?;
         }

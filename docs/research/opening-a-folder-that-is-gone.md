@@ -33,3 +33,18 @@ As of 2026-12-27, for motion 46. **Read in sources, not run,** but for one line 
 GNOME's guidelines: error dialogs "should be avoided where possible, since they are disruptive. For simple non-critical errors, toasts can be a good alternative" ([dialogs](https://developer.gnome.org/hig/patterns/feedback/dialogs.html)). KDE's: silent failure is "Never ever ever"; "Strive to prevent error messages by keeping the user from entering an error or failure state in the first place"; "All error messages must be actionable" ([status changes](https://develop.kde.org/hig/status_changes/)).
 
 To falsify: on Plasma, `kde-open /nowhere`, and our app's "Open Folder" after the destination was deleted; the same in a Flatpak, and under GNOME.
+
+## Run (2026-12-27, M3.AA)
+
+In `tools/headless-run`, GTK 4.24.1 and Qt 6.12.1, KIO 6.33.0, on Wayland; no Plasma, no GNOME Shell, no sandbox.
+
+| Done | Seen |
+|---|---|
+| GNOME: `GtkFileLauncher::launch`, the folder deleted before | the error "Failed to open file" to the caller, at once; nothing on the screen |
+| GNOME: the same, the folder there, a program for `inode/directory` | that is started with the folder |
+| KDE: `QDesktopServices::openUrl`, no `xdg-open` on the machine, the folder gone | `true`. **Qt starts the first web browser that it finds** with the folder (here `google-chrome`, by its complaints on stderr); nothing was on the screen after four seconds |
+| KDE: the same with xdg-utils 1.2.1 and kde-cli-tools 6.8.4 on `PATH` | a box "Error — KIO Client", "The file or folder … does not exist.", of another process and beside our window (`docs/milestones/m3/kde-folder-gone-before.png`). So the row of the table above that was read is right |
+| KDE: `KIO::OpenUrlJob` without a type, delegate over our window | the same words in "Error — Diogenes", over our window (`kde-folder-gone.png`); `KJob::errorString` has them for the log |
+| KDE: the same, the folder there | the program for `inode/directory` is started with the folder |
+
+That box has an event loop of its own (`KMessageBox::error`). A `quit` over the bus while it stands ends the app with status 0 (`crates/diogenes-realise-kde/tests/jobs.rs`).
