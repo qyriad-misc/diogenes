@@ -107,6 +107,13 @@ On Windows the plan has the owner disabled while a prompt is up (`WindowsJobQues
 **Plan and realiser.** One field, as in (c). With `can-close = false` Escape and the buttons arrive as `close-attempt` too (`emit_response` calls `adw_dialog_close`), so the realiser closes the dialog itself after each, and must tell a close from Escape as in (c). A modal window in place of the dialog needs none of that.
 **The common rule.** Kept, and then only a program's close (Quit, the bus) ever reaches item 2.3, on GNOME as on KDE. Whether `win.close` over the bus is a person's or a program's must be said: it is the same signal.
 
+## Proposition (a strawman, written to be attacked)
+Added by the directing session on 2026-12-27, since a litigation needs one side to stand on; the options above were written without one.
+
+**What is built stands: option (b), `0028` amendment 24.** A close request that reaches a GNOME window with a job's question in front closes the window, leaves the job running, and the question is put again in a window of its own; one answer for all four questions; reached by the hook that is there.
+
+The advocate for may sharpen it (for instance to the hookless form of fact 6). The advocate against champions one of (a), (c), (d), or a better one, and says what becomes of amendment 24 and of the code in `closing.rs`.
+
 ## What the judge is asked to rule
 1. (a), (b), (c) or (d) for a close request that reaches a window with a job's question in front.
 2. Whether it is one answer for all four questions (taken name, entry failed, go ahead, password), or by question.

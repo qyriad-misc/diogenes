@@ -154,6 +154,13 @@ A ruling should hold either way: words by operation do not depend on how a job's
 | `failure.rs`, `trouble.rs` | words of typed errors that only an archive engine has | leave them to `0012` Deferred 1 and 2. If the ruling is (c) or (d2), say whether the refusal without a person ("Extracting this takes…") is to agree with the question |
 | the row in doubt | a sentence about an archive's contents, in a rule | **rule here**: no other app can have such a row before `0012` is settled, so it is the plainest case for a declared message |
 
+## Proposition (a strawman, written to be attacked)
+Added by the directing session on 2026-12-27, since a litigation needs one side to stand on; the options above were written without one.
+
+**Option (d2), now.** Each platform's rules keep whole sentences that are true of any job and name neither the operation nor what it works on. An operation may declare its own whole sentences for each situation in the definition, with both casings and a note to the translator, and the archiver declares the ones it has today, so that its dialogs do not change by a letter. Nothing composes a sentence from a verb, in the resolver or in a realiser. The plan has the question for each operation, and says which of the two was taken, with its `Because`. The sentence of a row in doubt becomes a declared message. It is done before M8 builds two realisers on these nodes.
+
+The advocate for may sharpen it, and must answer `0002` D7.1 and `0030`. The advocate against champions one of (a), (b), (c), (d1), or a better one, and says when.
+
 ## What a ruling must decide
 1. Whose the sentences of the go-ahead question are: (a), (b), (c), (d1), (d2), or a mixture that says which part is whose.
 2. What an operation then has to declare, whether it is required, and what the compiler or `xtask plan --check` says if it is missing. In particular whether `verb` is now required, as `0042` foresaw.

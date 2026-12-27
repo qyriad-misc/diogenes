@@ -83,6 +83,13 @@ Each has its own `row_in_doubt` node, and the question is GNOME's alone:
 No first-party list was found that gives a warning a column; Music's place before the title comes nearest.
 **Cost.** The most: a kind of column that the plan does not have, and its part in `0043`'s widths.
 
+## Proposition (a strawman, written to be attacked)
+Added by the directing session on 2026-12-27, since a litigation needs one side to stand on; the options above were written without one.
+
+**On GNOME the mark stands after the name, as in Files: option (b),** drawn at the size the guidelines give for a symbolic icon, and `0024` item 3 leaves the place of the mark to each platform's rule. The other three platforms keep theirs.
+
+The advocate for may sharpen it. The advocate against champions one of (a), (b′), (c), or a better one.
+
 ## What the judge is asked to rule
 1. (a), (b), (b′) or (c), for GNOME.
 2. Whether `0024` item 3 then says "on the kind's icon" for all platforms with an exception, or leaves the place to each platform's rule.
