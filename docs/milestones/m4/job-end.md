@@ -24,3 +24,5 @@ In `verify` (`xtask/src/verify/kde_gallery.rs`), under `tools/headless-run --des
 ## No word has changed
 
 The 65 failures that `crates/diogenes-job-proto/tests/failure.rs` makes were printed before and after, as a person reads them and as the log has them: the same bytes.
+
+`cargo xtask verify kde` and `cargo xtask verify gnome`, whole, at `76fe89e`: 229 and 211 comparisons pass, and none differs or was left unchecked. For that KDE's list of known lines has the three things that the gallery prints now; without them `verify kde` was red from `c209887` on.
