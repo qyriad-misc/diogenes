@@ -502,3 +502,21 @@ As of 2026-12-26. Read, not run. What Diogenes makes of it: `refusals` in `plans
 - While a sheet is up, Quit ends "without consulting the application delegate" unless `preventsApplicationTerminationWhenModal` is `false`
   ([Apple](https://developer.apple.com/documentation/appkit/nswindow/preventsapplicationterminationwhenmodal)). The plan says that it is.
 - **From memory, to be looked at:** that the only button of an `NSAlert` has Return and not Escape. A button has one `keyEquivalent`, so the realiser has to see to the second.
+
+## 10. Signing on a hosted runner: what the organisation's secret holds
+
+As of 2026-12-27. Verified by experiment: workflow `signing-probe` ([run 52122370052](https://github.com/qyriad-misc/diogenes/actions/runs/52122370052)), which reads the organisation secret `APPLE_DEVELOPER_ID_APPLICATION_PEM` on `ubuntu-latest` with OpenSSL and prints yes and no only.
+
+| Asked | Answer |
+|---|---|
+| Is an organisation secret visible to this (public) repository? | yes |
+| Certificates in it | 1 |
+| Marked by Apple as Developer ID Application (extension `1.2.840.113635.100.6.1.13`, the field Developer ID requirements test: [TN3127](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)) | yes |
+| In date | yes, until 7 September 2031 |
+| Private keys in it, encrypted or not | **0** |
+
+- **So it cannot sign yet.** A certificate is the public half. `codesign` needs the identity: the certificate together with its private key, which lives in the keychain of the Mac that made the signing request. The probe's second job (import into a keychain of its own on `macos-latest`, sign a program that does nothing with hardened runtime and Apple's timestamp, verify) did not run for that reason, so whether the chain to Apple's root is on the runner is **not known**.
+- **What would make it sign:** the identity exported from Keychain Access as PKCS #12, kept as two secrets (the file in Base64, and its passphrase), as GitHub's own guide has it ([Sign Xcode applications](https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications)). The probe reads PEM today and would need the few lines that decode a `.p12` instead.
+- **Signing is not notarizing.** Software distributed with Developer ID has had to be notarized since macOS 10.15 for Gatekeeper to run it when downloaded ([Apple](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)); `notarytool` wants an App Store Connect API key or an Apple ID with an app-specific password ([TN3147](https://developer.apple.com/documentation/technotes/tn3147-migrating-to-the-latest-notarization-tool)). No such secret exists here.
+- **The log is public and the certificate names a person.** The subject of a Developer ID certificate is the holder's legal name. GitHub masks a secret's own text, not what a tool derives from it, so no workflow may print `codesign -dv`, `security find-identity` or `openssl x509 -subject` output. The probe's header says so. A signed and published program carries that name in its signature in any case; that is the owner's to decide before M9.H.
+- **To falsify:** run `signing-probe` again (Actions, "Run workflow") after the secret changes.
