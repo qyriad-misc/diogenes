@@ -17,6 +17,8 @@ workspace = true
 
 [dependencies]
 diogenes-ui-model = { workspace = true }
+# What a definition is written with. The realisers may not see them, and an application must (0001 D4.4).
+diogenes-ui-hints = { workspace = true }
 diogenes-plan = { workspace = true }
 diogenes-store = { workspace = true }
 diogenes-realise-kde = { workspace = true }
@@ -24,3 +26,19 @@ diogenes-realise-kde = { workspace = true }
 # It has no edge to `diogenes-archive-model`, and must never gain one.
 diogenes-job-model = { workspace = true }
 diogenes-job-proto = { workspace = true }
+
+# Resolves the gallery's plan and writes it out (ARCHITECTURE.md, G7). Nothing here reaches the program.
+[build-dependencies]
+diogenes-ui-model = { workspace = true }
+diogenes-ui-hints = { workspace = true }
+diogenes-plan = { workspace = true, features = ["databake"] }
+diogenes-idiom-kde = { workspace = true }
+databake = { workspace = true }
+
+[dev-dependencies]
+diogenes-kde-toolkit = { workspace = true }
+
+# One process, one QApplication, on the main thread: what Rust's test harness does not give a test.
+[[test]]
+name = "gallery"
+harness = false

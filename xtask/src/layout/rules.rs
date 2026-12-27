@@ -671,10 +671,10 @@ const RULED_ENGINE_TO_TOOLKIT_EDGE: (&str, &str) = ("diogenes-backend-kde-kio-ar
 /// reaching an idiom crate is on "shipped" binaries.
 ///
 /// Not fixed by a ruling: the gallery's layer is ARCHITECTURE.md's assignment
-/// (G8), and who resolves its plan is open (G7). Until G7 is ruled this check
-/// does not decide it.
+/// (G8). Its build script resolves its plan (0004 no. 42, G7), so the program
+/// itself reaches no idiom crate either.
 const PRODUCT_BINARIES_NOT_SHIPPED: &[(&str, &str)] =
-    &[("diogenes-kde-gallery", "a test client, never staged or packaged (0004 D7); who resolves its plan is open (G7)")];
+    &[("diogenes-kde-gallery", "a test client, never staged or packaged (0004 D7)")];
 
 /// Engine crates that link a platform library, and so are not default
 /// members (0009 D4.6), with what they link.

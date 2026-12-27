@@ -640,11 +640,15 @@ dependencies = [
 name = "diogenes-kde-gallery"
 version = "0.0.0"
 dependencies = [
+ "databake",
+ "diogenes-idiom-kde",
  "diogenes-job-model",
  "diogenes-job-proto",
+ "diogenes-kde-toolkit",
  "diogenes-plan",
  "diogenes-realise-kde",
  "diogenes-store",
+ "diogenes-ui-hints",
  "diogenes-ui-model",
 ]
 

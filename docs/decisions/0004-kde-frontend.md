@@ -800,3 +800,9 @@ Appended after 0038 (the size of the KDE binding) was decided. None of it is bui
 
 41. **D5.6, "stored … through a `KConfigSkeleton`".** The storage uses `KConfigGroup`, on a thread of its own, because a skeleton does not write what equals the clamped value that it loaded. The dialog is a `KConfigDialog` over a skeleton all the same, one that is in memory
     (0045 sections 4 and 5). Not built: M3.H.
+
+### 2026-12-27: by M3.I, the gallery
+
+42. **D7, "its own `AppDefinition` and `KdePlan`": who resolves it (G7).** The gallery's build script does, by `resolve_kde` with the standard rules and no override, and writes the plan as a `static` into `OUT_DIR`, with the `.rc` beside it as an installed app has it. Fills a gap; 0001 D3
+    is about the app that people ship. A plan is checked in there so that what a change does to a product is reviewed, and a build script then only verifies it. Nobody ships the gallery or reviews its menus, and it is to show what the rules make of a definition *today*: checked in, every change of a rule for KDE would want
+    `--write` for it as well, and say nothing that the archiver's diff has not said. The rest of 0001 holds: it is resolved before the program is compiled, the program has no edge to an idiom crate, and a plan with a diagnostic or without a conformance property does not build.
