@@ -337,7 +337,7 @@ impl Walk<'_> {
     /// Into the folder `number`, in the one that is held at `depth`; not through a link.
     fn step(&mut self, depth: usize, number: FolderNumber, path: &Path) -> Option<HeldFolder> {
         let above = self.held(depth);
-        match self.removing.call(JobSyscall::Open, path, || above.step(&self.folders[number as usize].name)) {
+        match self.removing.call(JobSyscall::Open, path, || above.step_to_remove(&self.folders[number as usize].name)) {
             Ok(FolderStep::Folder(folder)) => return Some(folder),
             Ok(FolderStep::Missing) => {
                 self.is_gone[number as usize] = true;

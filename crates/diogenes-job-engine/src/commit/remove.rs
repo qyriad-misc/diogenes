@@ -188,7 +188,7 @@ fn step_into(parent: &HeldFolder, name: &OsStr, path: &Path, removing: Removing<
         if parent.look_at(name)?.is_some_and(|thing| thing.kind == NamedKind::Folder) {
             let _ = parent.let_the_owner_into(name);
         }
-        parent.step(name)
+        parent.step_to_remove(name)
     })
 }
 

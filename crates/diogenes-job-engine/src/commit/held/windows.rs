@@ -73,6 +73,9 @@ const TRIES: u32 = 9;
 /// The same for a folder that somebody opens to rename or remove it: 31 ms in all, since
 /// that is not the work of a scanner.
 const TRIES_TO_HOLD: u32 = 5;
+/// And for one that is to be removed: a second in all, about as long as its removal is tried. Nobody
+/// waits for the next entry then, and whatever is given up on stays on the person's disk.
+const TRIES_TO_HOLD_FOR_REMOVAL: u32 = 10;
 
 #[derive(Debug)]
 pub(crate) struct HeldFolder(OwnedHandle);
@@ -97,9 +100,18 @@ impl HeldFolder {
     }
 
     pub(crate) fn step(&self, name: &OsStr) -> io::Result<FolderStep> {
+        self.step_trying(name, TRIES_TO_HOLD)
+    }
+
+    /// The same for whoever removes what is there, and has more patience with others.
+    pub(crate) fn step_to_remove(&self, name: &OsStr) -> io::Result<FolderStep> {
+        self.step_trying(name, TRIES_TO_HOLD_FOR_REMOVAL)
+    }
+
+    fn step_trying(&self, name: &OsStr, tries: u32) -> io::Result<FolderStep> {
         let open = || self.at(name, HOLD, WHILE_HELD, FILE_OPEN, FILE_ATTRIBUTE_NORMAL, FILE_DIRECTORY_FILE);
         let mut opened = open();
-        for tried in 0..TRIES_TO_HOLD {
+        for tried in 0..tries {
             // Somebody is about to rename or remove it, and has done so in a moment, or not.
             if !matches!(opened, Err(STATUS_SHARING_VIOLATION | STATUS_DELETE_PENDING)) {
                 break;

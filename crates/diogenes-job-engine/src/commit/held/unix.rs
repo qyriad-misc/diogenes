@@ -54,6 +54,11 @@ impl HeldFolder {
         None
     }
 
+    /// For whoever removes what is there. Nobody can be in the way of that here.
+    pub(crate) fn step_to_remove(&self, name: &OsStr) -> io::Result<FolderStep> {
+        self.step(name)
+    }
+
     pub(crate) fn step(&self, name: &OsStr) -> io::Result<FolderStep> {
         match rustix::fs::openat(&self.0, name, FOLDER | OFlags::NOFOLLOW, Mode::empty()) {
             Ok(folder) => Ok(FolderStep::Folder(Self(folder))),
