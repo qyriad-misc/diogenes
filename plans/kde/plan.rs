@@ -14,30 +14,31 @@ use diogenes_plan::kde::{
     KdeAutomationPlan, KdeBeforeClosingSeveral, KdeCatalogActionMaker,
     KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCloseSeveralPlan,
     KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCustomAction, KdeDbusMethod,
-    KdeEmptyStartPlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
-    KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords,
-    KdeGuiItem, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeIconName,
-    KdeInDoubtPlan, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords,
-    KdeJobPasswordPlan, KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan,
-    KdeJobQueuedWords, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeKeySequence,
-    KdeLeftoverMessagePlan, KdeLogPlan, KdeMenuEntry, KdeMenuItem, KdeMenuPlan,
-    KdeMergePoint, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind,
-    KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdeMessageType,
-    KdeMessageWidgetPlan, KdeNameTakenPlan, KdePageDialogFace, KdePartPlan,
-    KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile,
-    KdeRefusalsPlan, KdeRowInDoubtPlan, KdeScrollStep, KdeSettingChoicePlan,
-    KdeSettingControl, KdeSettingRowPlan, KdeSettingsGroupPlan, KdeSettingsPagePlan,
-    KdeSettingsPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction,
-    KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeTextElide,
-    KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan,
-    KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan,
-    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
-    KdeWithoutASelectionPlan, KdeXmlGuiPlan,
+    KdeEmptyStartPlan, KdeEntryFailedPlan, KdeFactPlan, KdeFileDialogMode,
+    KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan,
+    KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem,
+    KdeHamburgerMenuPlan, KdeHousing, KdeIconName, KdeInDoubtPlan, KdeJobEndMessagePlan,
+    KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan, KdeJobPlan,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan,
+    KdeJobSurface, KdeJobUnit, KdeKeySequence, KdeLeftoverMessagePlan, KdeLogPlan,
+    KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMergePoint, KdeMessageBoxAnswer,
+    KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition,
+    KdeMessageBoxText, KdeMessageType, KdeMessageWidgetPlan, KdeNameTakenPlan,
+    KdePageDialogFace, KdePanelHost, KdePartPlan, KdePartRealisation, KdePlan,
+    KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan,
+    KdeRowInDoubtPlan, KdeScrollStep, KdeSettingChoicePlan, KdeSettingControl,
+    KdeSettingRowPlan, KdeSettingsGroupPlan, KdeSettingsPagePlan, KdeSettingsPlan,
+    KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut,
+    KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeTextElide, KdeToolBarEntry,
+    KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority,
+    KdeTreeViewPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeWelcomePagePlan,
+    KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan, KdeWithoutASelectionPlan,
+    KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
-    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
-    OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
-    SettingsPageId,
+    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, MessageKey,
+    ObservableId, OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId,
+    SettingId, SettingsPageId,
 };
 
 /// What Diogenes is on KDE Plasma.
@@ -206,6 +207,31 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 },
             },
             KdeActionPlan {
+                action: ActionId("properties"),
+                name: KdeActionName(Cow::Borrowed("properties")),
+                made_by: KdeActionMaker::Custom(KdeCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Properties"),
+                        },
+                        ellipsis: false,
+                        access_key: Some('p'),
+                    },
+                    icon: Some(KdeIconName(Cow::Borrowed("document-properties"))),
+                    default_shortcuts: Cow::Borrowed(
+                        &[KdeKeySequence(Cow::Borrowed("Alt+Return"))],
+                    ),
+                    without_a_selection: None,
+                    tool_bar_menu: None,
+                }),
+                effect: KdeActionEffect::ShowWindow(SceneId("properties")),
+                description: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.action.role-properties"),
+                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                },
+            },
+            KdeActionPlan {
                 action: ActionId("preferences"),
                 name: KdeActionName(Cow::Borrowed("options_configure")),
                 made_by: KdeActionMaker::KStandardAction(KdeStandardAction::Preferences),
@@ -268,6 +294,28 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.new-window"),
                     cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
+                },
+            },
+            KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("show_information_panel")),
+                made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Show Information Panel"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: Some(KdeIconName(Cow::Borrowed("documentinfo"))),
+                    keys_of: None,
+                    default_shortcuts: Cow::Borrowed(
+                        &[KdeKeySequence(Cow::Borrowed("F11"))],
+                    ),
+                }),
+                effect: KdeActionEffect::ToggleInfoPanel,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.catalog.show-information-panel"),
+                    cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L2403",
                 },
             },
             KdeCatalogActionPlan {
@@ -638,6 +686,24 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                     &[
                                         KdeMenuEntry {
                                             item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("show_information_panel")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.catalog.show-information-panel"),
+                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L2403",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Separator,
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.menu.groups-apart"),
+                                                cites: "https://develop.kde.org/hig/layout_and_nav/#grouping",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
                                                 KdeActionName(Cow::Borrowed("detach_tab")),
                                             ),
                                             placed_by: KdeRcFile::Ours,
@@ -698,6 +764,16 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                         KdeMenuEntry {
                                             item: KdeMenuItem::Action(
                                                 KdeActionName(Cow::Borrowed("extract-all")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.menu.group-with-noun-is-top-level"),
+                                                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("properties")),
                                             ),
                                             placed_by: KdeRcFile::Ours,
                                             because: Because::Rule {
@@ -1267,6 +1343,194 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                             },
                         },
                         KdePartPlan {
+                            part: PartId("details"),
+                            realised_as: KdePartRealisation::InfoPanel {
+                                host: KdePanelHost::DockWidget,
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Information"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                shown_at_first: true,
+                                width_at_first: 230u32,
+                                icon_size: 48u32,
+                                several_selected: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("{count} items selected"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                icon_of_several: KdeIconName(
+                                    Cow::Borrowed("dialog-information"),
+                                ),
+                                facts: Cow::Borrowed(
+                                    &[
+                                        KdeFactPlan {
+                                            fact: FactId("name"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("name"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("kind"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("kind"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("format"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("format"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("contents"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("contents"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("archive-size"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("archive-size"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("files"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("file-count"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("folders"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("folders"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("size"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("size"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("packed-size"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("packed-size"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("ratio"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("ratio"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("modified"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("modified"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("created"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("created"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("encrypted"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("encrypted"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("comment"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("comment"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                            because: Because::Rule {
+                                rule: IdiomRuleId("kde.part.detail-in-browser"),
+                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp",
+                            },
+                        },
+                        KdePartPlan {
                             part: PartId("nothing-open"),
                             realised_as: KdePartRealisation::WelcomePage(KdeWelcomePagePlan {
                                 shown_when: PlanPlaceholderCondition::NoDocument,
@@ -1455,6 +1719,218 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.window.browser"),
                     cites: "https://develop.kde.org/hig/layout_and_nav/#spacings-and-sizes",
+                },
+            },
+            KdeWindowPlan {
+                scene: SceneId("properties"),
+                frame: KdeWindowFrame::Dialog {
+                    title: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Properties for {document}"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                },
+                default_width: 450u32,
+                default_height: 450u32,
+                parts: Cow::Borrowed(
+                    &[
+                        KdePartPlan {
+                            part: PartId("properties-facts"),
+                            realised_as: KdePartRealisation::FormRows {
+                                facts: Cow::Borrowed(
+                                    &[
+                                        KdeFactPlan {
+                                            fact: FactId("format"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("format"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("contents"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("contents"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("archive-size"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("archive-size"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("modified"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("modified"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("files"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("file-count"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("folders"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("folders"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("size"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("unpacked-size"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("packed-size"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("packed-size"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("ratio"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("ratio"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("methods"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("methods"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("encryption"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("encryption"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("same-names"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("same-names"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("shared-data"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("shared-data"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("data-before"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("data-before"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("data-after"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("data-after"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        KdeFactPlan {
+                                            fact: FactId("contradictions"),
+                                            label: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("contradictions"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                            because: Because::Rule {
+                                rule: IdiomRuleId("kde.part.detail-in-fact-sheet"),
+                                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/propertiesdialog.ui",
+                            },
+                        },
+                    ],
+                ),
+                housing: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.window.fact-sheet"),
+                    cites: "https://develop.kde.org/hig/displaying_content/#page-vs-dialog-vs-overlaysheet",
                 },
             },
         ],
@@ -2354,5 +2830,5 @@ pub static KDE_PLAN: KdePlan = KdePlan {
 
 /// The digest in `diogenesui.rc`: of the file, not of the plan.
 pub const KDE_XMLGUI_RC_DIGEST: PlanDigest = PlanDigest(
-    Cow::Borrowed("b9ae7c2c6ddcd714"),
+    Cow::Borrowed("272514f77b458b48"),
 );

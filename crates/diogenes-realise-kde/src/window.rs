@@ -21,6 +21,7 @@ use diogenes_plan::kde::{
 use diogenes_store::{DocumentId, Intent, Store, StoreTurn, StoreView};
 
 use crate::actions::{KdeActionsOnTabs, KdeWindowActions, make_catalog_actions};
+use crate::facts::KdeInfoPanel;
 use crate::job::KdeJobRows;
 use crate::menu_bar;
 use crate::page::{KdePage, KdePageTitle};
@@ -58,6 +59,8 @@ pub(crate) struct KdeSceneWindow {
     tab_menu: RefCell<Option<KdeQtParented<qt::QMenu>>>,
     /// That has been answered, or nobody is to be asked: it is closing.
     may_close: Cell<bool>,
+    /// At its side, about the current page.
+    pub(crate) panel: Option<KdeInfoPanel>,
     /// The jobs of its documents.
     pub(crate) jobs: KdeJobRows,
     /// The action that is the button on its toolbar.
@@ -91,8 +94,10 @@ impl KdeSceneWindow {
 
         let collection = widget.action_collection(ui)?;
         let actions = KdeWindowActions::make(ui, shell, &collection, number, view)?;
+        // Before `setupGUI`, which finds in the window's state whether it is there.
+        let panel = KdeInfoPanel::new(ui, shell, plan, &widget, number)?;
         let weak = shell.weak();
-        let (for_the_menu_bar, on_tabs) = make_catalog_actions(ui, shell, &collection, move |ui, effect| {
+        let (for_the_menu_bar, on_tabs) = make_catalog_actions(ui, shell, &collection, panel.as_ref().map(|panel| &panel.panel), move |ui, effect| {
             if let Some(shell) = weak.upgrade() {
                 let window = shell.window(number);
                 let document = window.as_ref().and_then(|window| window.current_document(ui));
@@ -121,12 +126,13 @@ impl KdeSceneWindow {
                 let size = |pixels: u32| i32::try_from(pixels).unwrap_or(i32::MAX);
                 widget.setup_gui_sized(ui, (size(plan.default_width), size(plan.default_height)), options(gui.setup_gui), &gui.xml_file)?;
                 menu_bar::join(ui, &widget, gui, for_the_menu_bar)?;
+                panel.as_ref().map_or(Ok(()), |panel| panel.recall(ui, &widget))?;
                 Self::compare_with_the_plan(ui, shell, gui, &collection)?;
             }
             KdeWindowFrame::Dialog { .. } => report_not_written(format_args!("the scene `{}` as a dialog", plan.scene.0)),
         }
         let pages = RefCell::new(vec![KdeTab::new(Rc::new(empty))]);
-        Ok(Self { number, widget, plan, collection, actions, tabs, on_tabs, pages, question: RefCell::default(), tab_menu: RefCell::default(), may_close: Cell::default(), jobs, hamburger_menu, led_menu: RefCell::default() })
+        Ok(Self { number, widget, plan, collection, actions, tabs, on_tabs, pages, question: RefCell::default(), tab_menu: RefCell::default(), may_close: Cell::default(), panel, jobs, hamburger_menu, led_menu: RefCell::default() })
     }
 
     /// However it is asked for (the button, Close with one tab, Quit, the compositor, the end of
@@ -242,6 +248,7 @@ impl KdeSceneWindow {
                 && let Some(window) = shell.window(number)
             {
                 let _ = shell.store.with(|store| window.be_about_the_current_page(ui, store.view())); // Gone: it is closing.
+                shell.watch_facts(ui);
             }
         })?;
         let weak = shell.weak();
@@ -467,7 +474,18 @@ impl KdeSceneWindow {
     fn be_about_the_current_page(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
         let page = self.current_page(ui);
         self.widget.set_caption(ui, &page.as_ref().map(|page| page.title(view)).unwrap_or_default().name)?;
+        self.show_facts(ui, view)?;
         self.actions.apply(ui, view, page.and_then(|page| page.document()), None)
+    }
+
+    pub(crate) fn panel_shown_or_hidden(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // Without a document it is away whatever anybody wants.
+        let panel = self.panel.as_ref().filter(|_| self.current_document(ui).is_some());
+        panel.map_or(Ok(()), |panel| panel.shown_or_hidden(ui, &self.widget))
+    }
+
+    pub(crate) fn show_facts(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
+        self.panel.as_ref().map_or(Ok(()), |panel| panel.show(ui, view, self.current_document(ui)))
     }
 
     /// See [`KdePage::focus_content`].
@@ -553,6 +571,8 @@ impl KdeShell {
     pub(crate) fn carry_out_effect(&self, ui: KdeUiThread, effect: KdeActionEffect, window: Option<&Rc<KdeSceneWindow>>, document: Option<DocumentId>) {
         match effect {
             KdeActionEffect::StoreOnly | KdeActionEffect::FrameworkHandles | KdeActionEffect::OfferRecentDocuments => {}
+            // The panel's own action has done it already (`make_catalog_actions`).
+            KdeActionEffect::ToggleInfoPanel => {}
             // The same `closeEvent` as from the title bar, and so the same `CloseRequested`
             // (`ask_the_store_before_closing`).
             KdeActionEffect::CloseWindow => {
@@ -595,13 +615,16 @@ impl KdeShell {
                     self.show_settings(ui, window);
                 }
             }
-            KdeActionEffect::ShowWindow(scene) => report_not_written(format_args!("the window of the scene `{}`", scene.0)),
+            KdeActionEffect::ShowWindow(scene) => {
+                if let Some(document) = document {
+                    self.open_facts(ui, scene, document);
+                }
+            }
             KdeActionEffect::ShowFilterBar(part) => {
                 if let Some(page) = window.and_then(|window| window.current_page(ui)) {
                     let _ = page.open_search(ui, part); // Gone: as above.
                 }
             }
-            KdeActionEffect::ToggleInfoPanel => report_not_written("the panel with facts"),
         }
     }
 }

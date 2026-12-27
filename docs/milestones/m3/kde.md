@@ -143,3 +143,25 @@ When Ark's search is closed, what was found is in a closed folder again. Ark has
 **Found and mended:** the box of one page was so low that it had a scroll bar at once, because `KConfigDialog` takes its height from what is on a page as it is added.
 
 **Not looked at:** the message for "nothing can be stored" in a window: it takes a thread that cannot be started. Its text is on the page in the tests' plan. A dialog that is open while its window's tabs are dragged about.
+
+## Facts (M3.H, the third slice; 0025 items 4.4 and 5, 0033)
+
+2026-12-27, as above. "In `verify`" is `kde_facts.rs`; "in the tests" is `crates/diogenes-realise-kde/tests/facts.rs`.
+
+| What | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| Started for the first time with an archive | in `verify` | a panel "Information" at the right, 230 wide, with the archive's icon, and its name, format, sizes, how many files | `facts.png` |
+| A file selected, and then everything | in `verify` | the file's icon, name, type, size and date; then "2 items selected" over what can be added up | `facts-several.png` |
+| Alt+Return | by hand; in `verify` by its name | "Properties for papers.zip", with "Close"; asked for twice it is one window | `facts-properties.png` |
+| F11, and the app started again in the same session directory | in `verify` | the panel is away, and stays so; the action in View has a check mark while it is there, and brings it back with its facts | – |
+| A name with no place to end a line, longer than the panel | by hand | "a_nam…tar.gz" in one line, and all of it in the tool tip | `facts-long-name.png` |
+| Another tab | in the tests | the panel is about that one, and only for that one facts are worked out | – |
+| Properties of a tab that is closed, that gets a window of its own, and that is merged into another | in the tests | it goes; it stays, over the window that has the tab now | – |
+
+**Beside Ark and Dolphin.** Icon, title, place, key and the words for several are Dolphin's; that it is there from the start and what is in it is Ark's. Dolphin's panel has no title bar while "Lock Panels" is on, as it is at first, and so no button that closes it; ours has both, and there is no
+such lock. Neither of theirs has a heading over the facts of one file that ours has not: they show the name large and in the middle, and ours is the first row.
+
+**Found and mended:** KDE gives the title of a dock an access key, and Qt then takes that title for the text of the dock's action: the menu said "Information" in place of "Show Information Panel". A long name made a scroll bar, pushed the icon out of sight and cut the type below it. "files: 6" had a small letter
+on all platforms.
+
+**Not looked at:** the panel moved to the left side with the pointer; how it is read by a screen reader; the tool tip under a real pointer. KDE's own class makes that tool tip, and Qt reads markup in it: a file that is called like markup is shown as that would look. It can load nothing from a network.

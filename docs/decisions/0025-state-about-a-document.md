@@ -486,3 +486,14 @@ Items 35 to 39 fill gaps.
 37. **In a narrow window** the pane goes, and comes back with the room. Opened there it lies over the list, and that is not remembered: a new window would else begin covered.
 38. **The names of the rows are the plan's** (`GnomeFactRowPlan`), for the pane and the dialog from one function. The plan had none, and the realiser would have had to choose the capitals.
 39. **Item 5.3, the heading that counts** follows the selection at once, and the facts come a moment later. So for that moment the heading can be of more things than the rows below it. The other way round, a heading would stay wrong where one more selected thing changes none of the facts.
+
+### 2026-12-27: by M3.H, items 4.4 and 5 on KDE as built
+
+40. **What is watched is compared once for the app and not reported by each pane.** Item 5.2 has a realiser report that a part has come into view "and that it has gone". A tab that goes from one window to another is seen by both, and if the old one speaks last, the facts are gone from the new one. So the
+    realiser makes one set of all that is in view, and tells the store the difference.
+41. **The plan has the rows** (`KdeFactPlan`: the fact and its label), as it has a list's columns. The realiser read the sheet's declaration otherwise, and chose the casing of the labels itself.
+42. **230 pixels for the panel, on amendment 30's question:** 616 of the 846 are left, in which the names have 215 beside size, date and type. A value is one line there and is cut in its middle, as in Ark's; in Properties its lines break.
+43. **"Files" has a phrase of its own as a label.** The noun "files" was used, which begins with a small letter on GNOME and KDE.
+44. **Properties are the document's, whichever tab is shown,** once for each, over the window that has the document. If that changes, the window is made anew over the other, for a dialog closes with what it is over.
+45. **No panel in a window without a document,** as in Ark: a blank panel stood beside the page that says so. So `KMainWindow` cannot keep whether somebody wants it, as item 4.4 and the plan had it, for a window that is closed without a document would have the next one begin without a panel. It is noted beside that, in
+    `[Panels]` of the app's file; the side and the width are `KMainWindow`'s.

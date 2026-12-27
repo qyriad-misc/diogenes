@@ -375,6 +375,9 @@ impl KdeIdiomRules {
                 "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/mainwindow.cpp#L228, against \
                  https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L2538",
             ),
+            // Ark takes what its panel asks for (`app/mainwindow.cpp` 217), which has no archive then. This is what a date with the time needs
+            // beside its label, in KDE's own font at its own size; it leaves 616 of the window's 846 to the names and three columns.
+            width_at_first: 230,
             // Ark's (`InfoPanel::getPixmap`).
             icon_size: 48,
             // Dolphin's words and icon (`InformationPanelContent::showItems`). Ark's are "%1 files selected", and folders may be among them.

@@ -109,10 +109,11 @@ impl KdePage {
                 | KdePartRealisation::InDoubt(_)
                 | KdePartRealisation::MessageWidget(_)
                 | KdePartRealisation::FilterBar { .. }
+                // The window's (`facts.rs`).
+                | KdePartRealisation::InfoPanel { .. }
                 | KdePartRealisation::NotRealisedHere => {}
                 KdePartRealisation::Breadcrumb
-                | KdePartRealisation::InfoPanel { .. }
-                | KdePartRealisation::FormRows
+                | KdePartRealisation::FormRows { .. }
                 | KdePartRealisation::HandWritten => report_not_written(format_args!("the part `{}` of the scene `{}`", part.part.0, plan.scene.0)),
             }
         }

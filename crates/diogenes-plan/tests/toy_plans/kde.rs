@@ -357,9 +357,14 @@
                             host: KdePanelHost::Splitter,
                             title: words("Information"),
                             shown_at_first: true,
+                            width_at_first: 230,
                             icon_size: 48,
                             several_selected: words("{count} items selected"),
                             icon_of_several: KdeIconName(text!("dialog-information")),
+                            facts: list![
+                                KdeFactPlan { fact: FactId("curator"), label: title("curator") },
+                                KdeFactPlan { fact: FactId("total-size"), label: title("total-size") },
+                            ],
                         },
                         because: rule("kde.part.detail-in-browser", "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp"),
                     },
@@ -436,7 +441,7 @@
                 default_height: 400,
                 parts: list![KdePartPlan {
                     part: PART_PROPERTIES,
-                    realised_as: KdePartRealisation::FormRows,
+                    realised_as: KdePartRealisation::FormRows { facts: list![KdeFactPlan { fact: FactId("curator"), label: title("curator") }] },
                     because: rule("kde.part.detail-in-fact-sheet", "https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/propertiesdialog.ui"),
                 }],
                 housing: None,

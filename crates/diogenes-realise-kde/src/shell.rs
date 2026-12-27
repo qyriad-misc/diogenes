@@ -13,6 +13,7 @@ use diogenes_store::{
 };
 use diogenes_ui_model::{ActionId, AppDefinition, SceneDeclaration, SceneId};
 
+use crate::facts::{KdeFactsDialog, KdeWatchedFacts};
 use crate::job::KdeShownJobs;
 use crate::page::KdePage;
 use crate::prompt::KdeAskedPrompts;
@@ -37,6 +38,10 @@ pub(crate) struct KdeShell {
     pub(crate) refusals: KdeToldRefusals,
     /// The last dialog for the settings there was. [`settings_dialog`](Self::settings_dialog) says whether it is open.
     pub(crate) settings: RefCell<Option<Rc<KdeSettingsDialog>>>,
+    /// The windows with facts about a document that are open.
+    pub(crate) facts: RefCell<Vec<Rc<KdeFactsDialog>>>,
+    /// What the store has been told that somebody can see.
+    pub(crate) watched_facts: RefCell<KdeWatchedFacts>,
     /// The first turn is over, and so there is or has been a window.
     has_begun: Cell<bool>,
     /// The gestures that no turn has followed yet.
@@ -72,6 +77,8 @@ impl KdeShell {
             jobs: KdeShownJobs::default(),
             refusals: KdeToldRefusals::default(),
             settings: RefCell::default(),
+            facts: RefCell::default(),
+            watched_facts: RefCell::default(),
             has_begun: Cell::new(false),
             invoked: RefCell::default(),
             quitting: Cell::new(false),
@@ -272,6 +279,7 @@ impl KdeShell {
         for window in windows {
             let _ = window.show(ui, view).and_then(|()| window.offer_actions_on_tabs(ui, with_documents)); // Gone: closed just now.
         }
+        self.show_facts(ui, view);
     }
 
     /// Gives every document that has no window the one that [`place_document`] says, and

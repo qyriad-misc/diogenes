@@ -180,7 +180,6 @@ impl ArchiverAction {
                 group: GROUP_CONTENT,
                 effect: ActionEffect::Presents(Presentable::Scene(SCENE_PROPERTIES)),
                 enabled: ActionAvailability::InADocument,
-                offered_on: crate::content::WHERE_FACTS_ARE_SHOWN,
                 ..ActionDeclaration::new(self.id())
             },
             Self::Preferences => ActionDeclaration {

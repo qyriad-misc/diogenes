@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtParented, KdeStandardKeys, KdeUiThread, qt};
+use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtParented, KdeSidePanelMethods, KdeStandardKeys, KdeUiThread, qt};
 use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeCustomAction, KdeStandardAction, KdeStandardShortcut, KdeWithoutASelectionPlan};
 use diogenes_store::{ChangeSet, DocumentId, StoreView};
 use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
@@ -175,6 +175,7 @@ pub(crate) fn make_catalog_actions(
     ui: KdeUiThread,
     shell: &KdeShell,
     collection: &Collection,
+    panel: Option<&KdeQtParented<qt::QDockWidget>>,
     carry_out: impl Fn(KdeUiThread, KdeActionEffect) + Clone + 'static,
 ) -> Result<(KdeMenuBarActions, KdeActionsOnTabs), KdeQtObjectGone> {
     let (mut for_the_menu_bar, mut on_tabs) = (KdeMenuBarActions::default(), KdeActionsOnTabs::new());
@@ -182,7 +183,19 @@ pub(crate) fn make_catalog_actions(
         let (made, standard) = match &planned.made_by {
             KdeCatalogActionMaker::KStandardAction(standard) => (add_standard(ui, collection, *standard, &planned.name)?, Some(*standard)),
             KdeCatalogActionMaker::Custom(custom) => {
-                let action = collection.add_action(ui, &planned.name.0)?;
+                let action = match (planned.effect, panel) {
+                    (KdeActionEffect::ToggleInfoPanel, None) => {
+                        report(format_args!("`{}` is to show and hide a panel, and the window has none. This is a mistake in the resolver.", planned.name.0));
+                        continue;
+                    }
+                    // It is KDE's own, and has a check mark while the panel is there.
+                    (KdeActionEffect::ToggleInfoPanel, Some(panel)) => {
+                        let action = panel.toggle_action(ui)?;
+                        collection.add_action_of_another(ui, &planned.name.0, &action)?;
+                        action
+                    }
+                    _ => collection.add_action(ui, &planned.name.0)?,
+                };
                 action.set_text(ui, &shell.wording.with_mnemonic(&custom.label))?;
                 if let Some(icon) = &custom.icon {
                     action.set_icon_name(ui, &icon.0)?;
@@ -206,6 +219,7 @@ pub(crate) fn make_catalog_actions(
             (KdeActionEffect::FrameworkHandles, Some(KdeStandardAction::ShowMenubar)) => for_the_menu_bar.show_menu_bar = Some(action),
             (KdeActionEffect::FrameworkHandles, Some(KdeStandardAction::HamburgerMenu)) => for_the_menu_bar.hamburger_menu = action.downcast(ui)?,
             (KdeActionEffect::FrameworkHandles, _) => report_not_written(format_args!("what KDE means by `{}`", planned.name.0)),
+            (KdeActionEffect::ToggleInfoPanel, _) => {}
             (effect, _) => {
                 let carry_out = carry_out.clone();
                 action.on_triggered(ui, move |ui| carry_out(ui, effect))?;

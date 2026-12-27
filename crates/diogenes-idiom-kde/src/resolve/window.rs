@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::kde::{
+use diogenes_plan::kde::{KdeFactPlan, 
     KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionPlan, KdeCloseSeveralPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeTabsPlan,
     KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
@@ -11,6 +11,7 @@ use diogenes_plan::kde::{
 use diogenes_plan::{Because, PlanLabel, render_label};
 use diogenes_ui_hints::{CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
+    FactSheetId,
     ActionEffect, ActionGroupDeclaration, ActionId, ActionRelevance, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration,
     DeclaredRef, FactSheetSceneDeclaration, PartId, Presentable, SceneDeclaration,
 };
@@ -439,9 +440,11 @@ impl<'a> KdeResolver<'a> {
                 host: rule.host,
                 title: wording::words(rule.title),
                 shown_at_first: rule.shown_at_first,
+                width_at_first: rule.width_at_first,
                 icon_size: rule.icon_size,
                 several_selected: wording::words(rule.several_selected),
                 icon_of_several: KdeIconName(rule.icon_of_several.into()),
+                facts: self.facts(detail.facts),
             };
             self.record(DeclaredRef::Part(detail.id), &rule.at_first);
             parts.push(self.part(detail.id, panel, rule.rule));
@@ -640,7 +643,7 @@ impl<'a> KdeResolver<'a> {
         }
         let mut parts = Vec::new();
         if is_offered(scene.detail.offered_on) {
-            parts.push(self.part(scene.detail.id, KdePartRealisation::FormRows, self.rules.detail_in_fact_sheet));
+            parts.push(self.part(scene.detail.id, KdePartRealisation::FormRows { facts: self.facts(scene.detail.facts) }, self.rules.detail_in_fact_sheet));
         }
         KdeWindowPlan {
             scene: scene.id,
@@ -651,6 +654,15 @@ impl<'a> KdeResolver<'a> {
             housing: None,
             because: window.rule.because(),
         }
+    }
+}
+
+impl KdeResolver<'_> {
+    /// The facts of a sheet that there are on KDE, in its order.
+    fn facts(&self, sheet: FactSheetId) -> Cow<'static, [KdeFactPlan]> {
+        let sheet = self.definition.fact_sheets.iter().find(|declared| declared.id == sheet && is_offered(declared.offered_on));
+        let facts = sheet.into_iter().flat_map(|sheet| sheet.facts).filter(|fact| is_offered(fact.offered_on));
+        facts.map(|fact| KdeFactPlan { fact: fact.id, label: PlanLabel::phrase(fact.label, self.rules.wording.labels.0) }).collect()
     }
 }
 

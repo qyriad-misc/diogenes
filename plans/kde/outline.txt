@@ -16,12 +16,14 @@ actions:
     made_by: Custom, label: “Extract…” (access key e), icon: archive-extract, default_shortcuts: [Ctrl+E], tool_bar_menu: none
       without_a_selection: collection: entries, does: extract-all  [kde.action.selection-else-everything]
   - action: find, name: edit_find, made_by: KStandardAction Find, effect: ShowFilterBar filter, description: none  [kde.action.role-find]
+  - action: properties, name: properties, made_by: Custom { label: “Properties” (access key p), icon: document-properties, default_shortcuts: [Alt+Return], without_a_selection: none, tool_bar_menu: none }, effect: ShowWindow properties, description: none  [kde.action.role-properties]
   - action: preferences, name: options_configure, made_by: KStandardAction Preferences, effect: ShowConfigDialog, description: none  [kde.action.role-preferences]
   - action: about, name: help_about_app, made_by: HelpMenu, effect: FrameworkHandles, description: none  [kde.action.role-about]
   - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: CloseWindow, description: “Close this window”  [kde.action.quit-closes-the-window]
 
 catalog_actions:
   - name: new_window, made_by: Custom { label: “New Window”, icon: window-new, keys_of: none, default_shortcuts: [Ctrl+N] }, effect: NewWindow  [kde.catalog.new-window]
+  - name: show_information_panel, made_by: Custom { label: “Show Information Panel”, icon: documentinfo, keys_of: none, default_shortcuts: [F11] }, effect: ToggleInfoPanel  [kde.catalog.show-information-panel]
   - name: detach_tab, made_by: Custom { label: “Detach Tab”, icon: tab-detach, keys_of: none, default_shortcuts: none }, effect: DetachTab  [kde.catalog.detach-tab]
   - name: merge_all_windows, made_by: Custom { label: “Merge All Windows”, icon: none, keys_of: none, default_shortcuts: none }, effect: MergeAllWindows  [kde.catalog.merge-all-windows]
   - name: activate_next_tab, made_by: Custom { label: “Go to Next Tab”, icon: none, keys_of: TabNext, default_shortcuts: [Ctrl+Tab] }, effect: ShowNextTab  [kde.catalog.next-and-previous-tab]
@@ -60,6 +62,8 @@ windows:
             - item: Action extract-to, placed_by: Ours  [kde.menu.own-title-is-taken]
         - name: "view", title: none  [kde.standards.places-by-name]
           entries:
+            - item: Action show_information_panel, placed_by: Ours  [kde.catalog.show-information-panel]
+            - item: Separator, placed_by: Ours  [kde.menu.groups-apart]
             - item: Action detach_tab, placed_by: Ours  [kde.catalog.detach-tab]
             - item: Action merge_all_windows, placed_by: Ours  [kde.catalog.merge-all-windows]
             - item: Action activate_next_tab, placed_by: Ours  [kde.catalog.next-and-previous-tab]
@@ -67,6 +71,7 @@ windows:
         - name: "content", title: “Archive”  [kde.menu.group-with-noun-is-top-level]
           entries:
             - item: Action extract-all, placed_by: Ours  [kde.menu.group-with-noun-is-top-level]
+            - item: Action properties, placed_by: Ours  [kde.menu.group-with-noun-is-top-level]
         - name: "settings", title: none  [kde.standards.places-by-name]
           entries:
             - item: Action options_show_menubar, placed_by: Standards  [kde.standards.places-by-name]
@@ -119,6 +124,7 @@ windows:
       - part: filter  [kde.part.filter]
         realised_as: FilterBar, placeholder: “Search”, close: “Hide Search Bar”, ignoring_case: true, opens_folders_up_to: 50000
           nothing_found: text: “No items matching the search”  [kde.filter.says-if-nothing-found]
+      - part: details, realised_as: InfoPanel { host: DockWidget, title: “Information”, shown_at_first: true, width_at_first: 230, icon_size: 48, several_selected: “{count} items selected”, icon_of_several: dialog-information, facts: [{ fact: name, label: “Name” }, { fact: kind, label: “Type” }, { fact: format, label: “Format” }, { fact: contents, label: “Contents” }, { fact: archive-size, label: “Archive size” }, { fact: files, label: “Files” }, { fact: folders, label: “Folders” }, { fact: size, label: “Size” }, { fact: packed-size, label: “Packed size” }, { fact: ratio, label: “Packed to” }, { fact: modified, label: “Modified” }, { fact: created, label: “Created” }, { fact: encrypted, label: “Encrypted” }, { fact: comment, label: “Comment” }] }  [kde.part.detail-in-browser]
       - part: nothing-open, realised_as: WelcomePage { shown_when: NoDocument, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
       - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open, way_past: open-anyway }  [kde.part.unreadable]
       - part: in-doubt, realised_as: InDoubt { message_type: Warning, described_in_more_than_one_way: “This archive describes its contents in more than one way. Other apps may show different files.”, opened_though_damaged: “This archive appears to be damaged. Some files may be missing, and other apps may show different ones.”, closable: false }  [kde.part.in-doubt]
@@ -126,6 +132,9 @@ windows:
     housing:  [kde.window.shared-by-tabs]
       housing: Tabs, placement: { asked_in_a_window: SameWindow, rest_of_a_request: SameWindow }, detach: detach_tab, merge_all: merge_all_windows, tab_menu: [{ does: Detach, label: “Detach Tab” (access key d), icon: tab-detach }, { does: Close, label: “Close Tab” (access key c), icon: tab-close }]
         before_closing_several: Ask, title: “Confirm Close”, message: “You have multiple tabs open in this window. Are you sure you want to close it?”, close_window: Custom { label: “Close Window” (access key w), icon: window-close }, close_tab: Custom { label: “Close Current Tab” (access key t), icon: tab-close }, do_not_ask_again: “Do not ask again”, remembered_as: "CloseWindowWithSeveralTabs"  [kde.window.asks-before-closing-tabs]
+  - scene: properties, frame: Dialog { title: “Properties for {document}” }, default_width: 450, default_height: 450, housing: none  [kde.window.fact-sheet]
+    parts:
+      - part: properties-facts, realised_as: FormRows { facts: [{ fact: format, label: “Format” }, { fact: contents, label: “Contents” }, { fact: archive-size, label: “Archive size” }, { fact: modified, label: “Modified” }, { fact: files, label: “Files” }, { fact: folders, label: “Folders” }, { fact: size, label: “Unpacked size” }, { fact: packed-size, label: “Packed size” }, { fact: ratio, label: “Packed to” }, { fact: methods, label: “Compression” }, { fact: encryption, label: “Encryption” }, { fact: same-names, label: “Files that share a name” }, { fact: shared-data, label: “Files that share data” }, { fact: data-before, label: “Data before the archive” }, { fact: data-after, label: “Data after the archive” }, { fact: contradictions, label: “Contradictions” }] }  [kde.part.detail-in-fact-sheet]
 
 empty_start: window: browser  [kde.start.browser-with-placeholder]
 

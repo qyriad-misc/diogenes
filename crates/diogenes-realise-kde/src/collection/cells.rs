@@ -57,7 +57,7 @@ impl KdeCellFormat {
     }
 
     /// The icon theme's names for the picture of this, the better first.
-    pub(super) fn icon_of(&self, kind: CellKind<'_>) -> (String, String) {
+    pub(crate) fn icon_of(&self, kind: CellKind<'_>) -> (String, String) {
         match (self.type_of(kind), kind) {
             // The emblem first, which Breeze has. It has no picture for the type, and to
             // find that out KIconLoader tries 9,500 file names, in the middle of a paint
@@ -69,7 +69,7 @@ impl KdeCellFormat {
     }
 
     /// What is shown for a file of which nothing is known.
-    pub(super) fn icon_of_anything(&self) -> (String, String) {
+    pub(crate) fn icon_of_anything(&self) -> (String, String) {
         let unknown = self.types.type_of_name("");
         (unknown.icon, unknown.generic_icon)
     }

@@ -180,6 +180,7 @@ pub const PHRASE_ARCHIVE: PhraseKey = PhraseKey("archive");
 pub const PHRASE_ARCHIVES: PhraseKey = PhraseKey("archives");
 pub const PHRASE_FILE: PhraseKey = PhraseKey("file");
 pub const PHRASE_FILES: PhraseKey = PhraseKey("files");
+pub const PHRASE_FILE_COUNT: PhraseKey = PhraseKey("file-count");
 pub const PHRASE_NAME: PhraseKey = PhraseKey("name");
 pub const PHRASE_SIZE: PhraseKey = PhraseKey("size");
 pub const PHRASE_MODIFIED: PhraseKey = PhraseKey("modified");

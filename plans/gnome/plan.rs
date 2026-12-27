@@ -1045,7 +1045,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             fact: FactId("files"),
                                             title: PlanLabel {
                                                 text: PlanLabelText::Phrase {
-                                                    key: PhraseKey("files"),
+                                                    key: PhraseKey("file-count"),
                                                     casing: PlanCasing::Title,
                                                 },
                                                 ellipsis: false,
@@ -1374,7 +1374,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             fact: FactId("files"),
                                             title: PlanLabel {
                                                 text: PlanLabelText::Phrase {
-                                                    key: PhraseKey("files"),
+                                                    key: PhraseKey("file-count"),
                                                     casing: PlanCasing::Title,
                                                 },
                                                 ellipsis: false,

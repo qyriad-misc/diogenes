@@ -172,7 +172,11 @@ impl<'a> Said<'a> {
                 self.labels.push(&view.empty.text);
             }
             KdePartRealisation::FilterBar { placeholder, close, nothing_found, .. } => self.labels.extend([placeholder, close, &nothing_found.text]),
-            KdePartRealisation::InfoPanel { title, several_selected, .. } => self.labels.extend([title, several_selected]),
+            KdePartRealisation::InfoPanel { title, several_selected, facts, .. } => {
+                self.labels.extend([title, several_selected]);
+                self.labels.extend(facts.iter().map(|fact| &fact.label));
+            }
+            KdePartRealisation::FormRows { facts } => self.labels.extend(facts.iter().map(|fact| &fact.label)),
             KdePartRealisation::WelcomePage(page) => {
                 self.labels.push(&page.heading);
                 self.messages.extend(&page.explanation);
@@ -180,7 +184,7 @@ impl<'a> Said<'a> {
             KdePartRealisation::Unreadable(widget) => self.labels.extend([&widget.heading, &widget.incomplete]),
             KdePartRealisation::InDoubt(widget) => self.messages.extend([&widget.described_in_more_than_one_way, &widget.opened_though_damaged]),
             KdePartRealisation::MessageWidget(widget) => self.messages.push(&widget.text),
-            KdePartRealisation::Breadcrumb | KdePartRealisation::FormRows | KdePartRealisation::HandWritten | KdePartRealisation::NotRealisedHere => {}
+            KdePartRealisation::Breadcrumb | KdePartRealisation::HandWritten | KdePartRealisation::NotRealisedHere => {}
         }
     }
 

@@ -41,6 +41,7 @@ mod actions;
 mod arrivals;
 pub mod collection;
 mod context_menu;
+mod facts;
 mod failure;
 mod gather;
 mod job;
@@ -68,7 +69,7 @@ use diogenes_kde_toolkit::{KdeApplication, KdeQtParented, KdeUiThread, qt};
 use diogenes_plan::PlanDigest;
 use diogenes_plan::kde::{KdePlan, KdeWindowFrame};
 use diogenes_store::{DocumentId, StoreHandle};
-use diogenes_ui_model::{AppDefinition, SettingId};
+use diogenes_ui_model::{AppDefinition, FactId, SettingId};
 
 pub use diogenes_kde_toolkit::KdeStartError;
 pub use settings::{KdeSettingControls, KdeSettingStorage};
@@ -125,8 +126,30 @@ pub struct KdeWindowAndTabs {
     pub list: Option<Rc<KdeCollectionAdapter>>,
     /// The line that narrows it, while it is there.
     pub search: Option<KdeQtParented<qt::QLineEdit>>,
+    /// The panel with facts at its side, whether or not it is in view.
+    pub panel: Option<KdeSideFacts>,
     /// What asks whether to close all tabs.
     pub question: Option<KdeQtParented<qt::KMessageDialog>>,
+}
+
+/// The facts at the side of a window as they are now.
+#[derive(Debug)]
+pub struct KdeSideFacts {
+    /// What they are in.
+    pub panel: KdeQtParented<qt::QDockWidget>,
+    /// The facts, and their values as they read.
+    pub shown: Vec<(FactId, String)>,
+}
+
+/// A window with facts about a document, as it is now.
+#[derive(Debug)]
+pub struct KdeOpenFacts {
+    /// It.
+    pub dialog: KdeQtParented<qt::QDialog>,
+    /// What it is about.
+    pub document: DocumentId,
+    /// The facts that it shows, and their values as they read.
+    pub shown: Vec<(FactId, String)>,
 }
 
 /// The dialog for the settings as it is now.
@@ -160,6 +183,7 @@ impl KdeRealisedApp {
             current: window.current_document(ui),
             list: window.current_page(ui).and_then(|page| page.collection()),
             search: window.current_page(ui).and_then(|page| page.search_line(ui)),
+            panel: window.panel.as_ref().map(|panel| KdeSideFacts { panel: panel.panel.clone(), shown: panel.shown() }),
             question: window.question(),
             widget: window.widget.clone(),
             tabs: window.tabs.clone(),
@@ -177,6 +201,11 @@ impl KdeRealisedApp {
     /// it is over, if it is over any.
     pub fn refusals(&self) -> Vec<(KdeQtParented<qt::QDialog>, Option<KdeQtParented<qt::KXmlGuiWindow>>)> {
         self.shell.refusals.dialogs()
+    }
+
+    /// The windows with facts about a document that are open.
+    pub fn facts(&self) -> Vec<KdeOpenFacts> {
+        self.shell.facts.borrow().iter().map(|open| KdeOpenFacts { dialog: open.dialog.clone(), document: open.document, shown: open.shown() }).collect()
     }
 
     /// The dialog for the settings, while it is open.

@@ -31,7 +31,7 @@ KEYS = {
 	**{letter: 16 + nth for nth, letter in enumerate("qwertyuiop")},
 	**{letter: 30 + nth for nth, letter in enumerate("asdfghjkl")},
 	**{letter: 44 + nth for nth, letter in enumerate("zxcvbnm")},
-	**{f"f{number}": 58 + number for number in range(1, 11)},
+	**{f"f{number}": 58 + number for number in range(1, 11)}, "f11": 87, "f12": 88,
 }
 # What a client is told apart from the keys: the first modifiers of every XKB keymap.
 MODIFIER_BITS = {"shift": 1, "ctrl": 4, "alt": 8}

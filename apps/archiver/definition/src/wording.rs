@@ -27,6 +27,7 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
     phrase(PHRASE_COMMENT, "Comment", "Comment", "Column title, and label: what someone wrote about a file, in the archive"),
     phrase(PHRASE_FORMAT, "Format", "Format", "Label: what sort of archive it is, such as \"ZIP\""),
     phrase(PHRASE_CONTENTS, "Contents", "Contents", "Label: whether everything in the archive has been read. It is there only while not everything has"),
+    phrase(PHRASE_FILE_COUNT, "Files", "Files", "Label: how many files are in the archive"),
     phrase(PHRASE_FOLDERS, "Folders", "Folders", "Label: how many folders are in the archive"),
     phrase(PHRASE_METHODS, "Compression", "Compression", "Label: how the files in the archive are compressed. One or more names of methods follow, such as \"Deflate\""),
     phrase(PHRASE_STORED, "Stored", "Stored", "Among the names of methods beside the label \"Compression\": some files are in the archive as they are, not compressed"),

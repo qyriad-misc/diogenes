@@ -11,7 +11,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId};
 
 use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
 
@@ -808,19 +808,29 @@ pub enum KdePartRealisation {
         host: KdePanelHost,
         /// Its title, which a dock shows.
         title: PlanLabel,
-        /// Whether it is there when the app is started for the first time. After that it is as the last window was left, which
-        /// `KMainWindow` keeps with the toolbars ([`KdeSetupGuiOptions::save`]).
+        /// Whether it is there when the app is started for the first time. After that it is as somebody left it last, which the realiser
+        /// notes; where it is and how wide, `KMainWindow` keeps with the toolbars ([`KdeSetupGuiOptions::save`]).
+        ///
+        /// It is never there in a window without a document, and its command cannot be used there: as in Ark, whose
+        /// welcome page has the window to itself.
         shown_at_first: bool,
+        /// How wide it is then, in logical pixels.
+        width_at_first: u32,
         /// How large the icon is, in logical pixels.
         icon_size: u32,
         /// What heads the rows while several things are selected: "{count}" of them.
         several_selected: PlanLabel,
         /// The icon then.
         icon_of_several: KdeIconName,
+        /// The rows.
+        facts: Cow<'static, [KdeFactPlan]>,
     },
     /// Rows of facts in a `QFormLayout`, filling the window, as Ark's
     /// Properties.
-    FormRows,
+    FormRows {
+        /// The rows.
+        facts: Cow<'static, [KdeFactPlan]>,
+    },
     /// A page in place of the central widget, in one `QStackedWidget` with it, as
     /// Ark's welcome page.
     WelcomePage(KdeWelcomePagePlan),
@@ -835,6 +845,19 @@ pub enum KdePartRealisation {
     HandWritten,
     /// Nothing, for the reason given.
     NotRealisedHere,
+}
+
+/// A row of facts: what it is, and beside that the value, which people can select and copy. It is there while the fact has a value.
+///
+/// A value stands in one line in a panel, which is narrow, and is cut in its middle there if it is too long, with all of it in its tool
+/// tip: a `KSqueezedTextLabel`, as in Ark's. Many names of files have no place where a line could end. In a window its lines break.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeFactPlan {
+    /// Which.
+    pub fact: FactId,
+    /// What stands in front of it. The realiser adds the colon.
+    pub label: PlanLabel,
 }
 
 /// What is said in an empty view: a `QLabel` in its middle, in larger letters and dimmed, as Dolphin's. The view keeps its header. A

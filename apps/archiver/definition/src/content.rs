@@ -4,7 +4,7 @@ use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, Semantic
 use diogenes_ui_model::{
     AutomationClassDeclaration, AutomationSubject, BrowserSceneDeclaration, CellValueType, CollectionDeclaration, CollectionPart, ColumnAlignment, ColumnId, ContentsInDoubtPart,
     ColumnDeclaration, ColumnSort, ContentTypeDeclaration, DetailPart, DocumentKindDeclaration, DocumentWindowSharing, FactDeclaration, FactId, FactSheetDeclaration,
-    FactSheetSceneDeclaration, FilterPart, FourCharCode, LocationPart, NoticePart, NounPhrase, PhraseKey, PlaceholderCondition, PlaceholderPart, Platform, PlatformSet, SceneDeclaration,
+    FactSheetSceneDeclaration, FilterPart, FourCharCode, LocationPart, NoticePart, NounPhrase, PhraseKey, PlaceholderCondition, PlaceholderPart, PlatformSet, SceneDeclaration,
     SortDirection, UnreadablePart,
 };
 
@@ -62,15 +62,6 @@ pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration
     ..CollectionDeclaration::new(ENTRIES)
 }];
 
-// The next is no difference between platforms. All four plans have a node for each of
-// these. The realiser of KDE lacks what it needs for it, and there a command would be on the screen that does
-// nothing, so it is held back. Two others have no realiser, and nobody can press what is only planned. Whoever
-// writes one for a platform adds that platform here, and the last one takes the constant away. That the rules
-// of every platform can place all of it already is held by a test (`xtask/tests/nothing_held_back.rs`).
-
-/// The facts beside the list, the window of properties, and what opens that. On KDE M3.H.
-pub(crate) const WHERE_FACTS_ARE_SHOWN: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows, Platform::Gnome]);
-
 /// What is known of an archive: its Properties.
 ///
 /// Nothing on it needs the disk, since whoever answers may not look there (0025 item 5.5). How large the archive's own
@@ -83,7 +74,7 @@ pub(crate) const SHEET_ARCHIVE: FactSheetDeclaration = FactSheetDeclaration {
         fact(FACT_CONTENTS, PHRASE_CONTENTS, CellValueType::Text),
         fact(FACT_ARCHIVE_SIZE, PHRASE_ARCHIVE_SIZE, CellValueType::ByteCount),
         fact(FACT_MODIFIED, PHRASE_MODIFIED, CellValueType::Timestamp),
-        fact(FACT_FILES, PHRASE_FILES, CellValueType::Count),
+        fact(FACT_FILES, PHRASE_FILE_COUNT, CellValueType::Count),
         fact(FACT_FOLDERS, PHRASE_FOLDERS, CellValueType::Count),
         fact(FACT_SIZE, PHRASE_UNPACKED_SIZE, CellValueType::ByteCount),
         fact(FACT_PACKED_SIZE, PHRASE_PACKED_SIZE, CellValueType::ByteCount),
@@ -112,7 +103,7 @@ pub(crate) const SHEET_BESIDE_THE_LIST: FactSheetDeclaration = FactSheetDeclarat
         fact(FACT_FORMAT, PHRASE_FORMAT, CellValueType::Text),
         fact(FACT_CONTENTS, PHRASE_CONTENTS, CellValueType::Text),
         fact(FACT_ARCHIVE_SIZE, PHRASE_ARCHIVE_SIZE, CellValueType::ByteCount),
-        fact(FACT_FILES, PHRASE_FILES, CellValueType::Count),
+        fact(FACT_FILES, PHRASE_FILE_COUNT, CellValueType::Count),
         fact(FACT_FOLDERS, PHRASE_FOLDERS, CellValueType::Count),
         fact(FACT_SIZE, PHRASE_SIZE, CellValueType::ByteCount),
         fact(FACT_PACKED_SIZE, PHRASE_PACKED_SIZE, CellValueType::ByteCount),
@@ -135,7 +126,6 @@ pub(crate) const SCENES: &[SceneDeclaration] = &[SceneDeclaration::Browser(BROWS
 const PROPERTIES: FactSheetSceneDeclaration = FactSheetSceneDeclaration {
     document: ARCHIVE,
     detail: DetailPart { facts: SHEET_ARCHIVE_FACTS, ..DetailPart::new(PART_PROPERTIES) },
-    offered_on: WHERE_FACTS_ARE_SHOWN,
     ..FactSheetSceneDeclaration::new(SCENE_PROPERTIES)
 };
 
@@ -153,7 +143,6 @@ const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
         // As Ark's information panel (0002 "What was checked").
         describes: DetailSubject::SelectionElseDocument,
         facts: SHEET_DETAILS,
-        offered_on: WHERE_FACTS_ARE_SHOWN,
         ..DetailPart::new(PART_DETAILS)
     }),
     placeholders: &[PlaceholderPart {

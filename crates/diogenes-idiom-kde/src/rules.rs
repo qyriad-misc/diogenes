@@ -623,6 +623,8 @@ pub struct KdePanelRule {
     pub shown_at_first: bool,
     /// Why, or why not. It is no node's reason: the panel has that of [`rule`](Self::rule).
     pub at_first: KdeRule,
+    /// How wide it is then.
+    pub width_at_first: u32,
     /// How large the icon above the facts is.
     pub icon_size: u32,
     /// What heads them if several things are selected.

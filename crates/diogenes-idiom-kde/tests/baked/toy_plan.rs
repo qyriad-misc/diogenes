@@ -1315,6 +1315,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                     access_key: None,
                                 },
                                 shown_at_first: true,
+                                width_at_first: 230u32,
                                 icon_size: 48u32,
                                 several_selected: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
@@ -1325,6 +1326,32 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                 },
                                 icon_of_several: diogenes_plan::kde::KdeIconName(
                                     alloc::borrow::Cow::Borrowed("dialog-information"),
+                                ),
+                                facts: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::kde::KdeFactPlan {
+                                            fact: diogenes_ui_model::FactId("curator"),
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("curator"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                        diogenes_plan::kde::KdeFactPlan {
+                                            fact: diogenes_ui_model::FactId("total-size"),
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("total-size"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                    ],
                                 ),
                             },
                             because: diogenes_plan::Because::Rule {
@@ -1567,7 +1594,23 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     &[
                         diogenes_plan::kde::KdePartPlan {
                             part: diogenes_ui_model::PartId("properties-facts"),
-                            realised_as: diogenes_plan::kde::KdePartRealisation::FormRows,
+                            realised_as: diogenes_plan::kde::KdePartRealisation::FormRows {
+                                facts: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::kde::KdeFactPlan {
+                                            fact: diogenes_ui_model::FactId("curator"),
+                                            label: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("curator"),
+                                                    casing: diogenes_plan::PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId(
                                     "kde.part.detail-in-fact-sheet",

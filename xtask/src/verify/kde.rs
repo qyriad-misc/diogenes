@@ -502,6 +502,7 @@ impl DesktopChecks for KdeChecks {
     fn compare_lists(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
         super::kde_list::compare_lists(self, staged, captures, settle_seconds, report);
         super::kde_settings::compare_settings(self, staged, captures, settle_seconds, report);
+        super::kde_facts::compare_facts(self, staged, captures, settle_seconds, report);
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
