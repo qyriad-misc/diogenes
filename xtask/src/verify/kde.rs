@@ -15,7 +15,7 @@ use diogenes_plan::kde::{
     KdeWindowFrame, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
-use diogenes_ui_model::{ContentsDoubt, JobCircumstance};
+use diogenes_ui_model::{ActionId, ContentsDoubt, JobCircumstance};
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::against_plan::Situation;
@@ -418,6 +418,14 @@ impl DesktopChecks for KdeChecks {
         if scenario.document.is_some() {
             self.compare_list(frame, scenario, report);
         }
+    }
+
+    fn what_gathers(&self) -> Vec<(ActionId, Option<String>)> {
+        let by = |dialog: &KdeGatheringDialog| match dialog {
+            KdeGatheringDialog::FileDialog(_) => None,
+            other => Some(format!("{other:?}").split(['(', '{', ' ']).next().unwrap_or_default().to_owned()),
+        };
+        self.plan.gathering.iter().map(|gathering| (gathering.action, by(&gathering.dialog))).collect()
     }
 
     fn compare_file_dialogs(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {

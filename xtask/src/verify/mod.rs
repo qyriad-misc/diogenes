@@ -144,6 +144,9 @@ trait DesktopChecks: std::fmt::Debug {
     /// dialog against the plan. It stays open.
     fn compare_file_dialogs(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport);
 
+    /// Each action that the plan has ask for something first, by its id, and what that is if it is no file dialog.
+    fn what_gathers(&self) -> Vec<(ActionId, Option<String>)>;
+
     /// Activates the plan's action that quits.
     fn ask_to_quit(&self, session: &AppSession) -> Result<(), String>;
 
@@ -394,6 +397,7 @@ pub fn run(args: VerifyArgs) -> CommandResult {
     }
 
     checks.compare_whole_plan(&staged, &captures, args.settle_seconds, began, &mut report);
+    compare_nothing_was_passed_over(&checks.what_gathers(), &mut report);
 
     let said = report.to_string();
     println!("\n{said}\nCaptures: {}", captures.display());
@@ -412,6 +416,20 @@ pub fn run(args: VerifyArgs) -> CommandResult {
             captures.display()
         ),
     })
+}
+
+/// A run asks for the file dialogs that can be asked for in it, and passes over the others. Each has to have been asked for in one.
+fn compare_nothing_was_passed_over(gathers: &[(ActionId, Option<String>)], report: &mut VerifyReport) {
+    let was_looked_at = |action: &ActionId| report.comparisons.iter().any(|comparison| comparison.subject.ends_with(&format!("(asks-{})", action.0)));
+    let passed_over: Vec<String> = gathers
+        .iter()
+        .filter_map(|(action, otherwise)| match otherwise {
+            Some(what) => Some(format!("`{}` asks with {what}, and nothing here knows how to look at that", action.0)),
+            None => (!was_looked_at(action)).then(|| format!("no run could ask for the file dialog of `{}`", action.0)),
+        })
+        .collect();
+    let outcome = if passed_over.is_empty() { Ok(ComparisonOutcome::Pass(format!("each of the {} that the plan has was looked at in some run", gathers.len()))) } else { Err(passed_over.join("; ")) };
+    report.compared("every run", "the dialogs that ask for something first", outcome);
 }
 
 fn look_again(args: &VerifyArgs) -> CommandResult {
@@ -458,7 +476,7 @@ const NOISE_OF_EITHER: &[SessionNoise] = &[
     },
     SessionNoise {
         holds: "`update` took ",
-        because: "the store tells of each update over its budget, and one run of a debug build is no measurement. The scale tests are what holds the budget",
+        because: "the store tells of each update over its budget, and one run of a debug build is no measurement. The scale tests are what holds the budget. One of `LONGEST_UPDATE` or more is reported all the same",
     },
     SessionNoise {
         holds: "the archive names more folders that it does not list than get a row",
@@ -469,6 +487,18 @@ const NOISE_OF_EITHER: &[SessionNoise] = &[
         because: "the examples of KDE that refuse things and that take every disk for one that seeks have no storage for settings, and say so. The app itself has one",
     },
 ];
+
+/// An update takes so long only if the window stands still for somebody, whatever machine this is and however busy: a budget is some milliseconds.
+const LONGEST_UPDATE: Duration = Duration::from_secs(1);
+
+/// Whether the store says of an update that it took longer than that: "`update` took 1.03s for …".
+fn took_too_long(line: &str) -> bool {
+    let Some((_, after)) = line.split_once("`update` took ") else { return false };
+    let took = after.split(' ').next().unwrap_or_default();
+    // As `Duration` prints itself. Whatever this cannot read is no excuse either.
+    let seconds = [("ns", 1e-9), ("µs", 1e-6), ("ms", 1e-3), ("s", 1.0)].into_iter().find_map(|(unit, seconds)| Some(took.strip_suffix(unit)?.parse::<f64>().ok()? * seconds));
+    seconds.is_none_or(|seconds| seconds >= LONGEST_UPDATE.as_secs_f64())
+}
 
 /// How the store's log says that a job ran to its end and something is otherwise than anybody chose (`StoreDiagnostic::JobNotAllAsAsked`).
 const NOT_ALL_AS_ASKED: &str = "is done, and not everything is as it was asked for: ";
@@ -507,7 +537,7 @@ const OF_ANOTHER_BUILD: &str = "diogenes-job: this is build ";
 /// Toolkits say on standard error what they were asked to do and could not, and the
 /// realisers what a plan has that they do not show. Nothing else in a session would tell.
 fn compare_printed(session: &AppSession, noise: &[SessionNoise]) -> Result<ComparisonOutcome, String> {
-    let (known, complaints): (Vec<String>, Vec<String>) = session.printed_by_the_app()?.into_iter().partition(|line| noise.iter().chain(NOISE_OF_EITHER).any(|noise| line.contains(noise.holds)));
+    let (known, complaints): (Vec<String>, Vec<String>) = session.printed_by_the_app()?.into_iter().partition(|line| !took_too_long(line) && noise.iter().chain(NOISE_OF_EITHER).any(|noise| line.contains(noise.holds)));
     let advice = |line: &str| match line.contains(OF_ANOTHER_BUILD) {
         true => ". The app and its worker were built from different sources: somebody changed a crate that jobs run through between the two builds. Nothing is wrong with the app; run this again",
         false => "",
@@ -722,6 +752,31 @@ pub fn run_verify_windows(_typed: UnwrittenCommandArgs) -> CommandResult {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_window_that_stands_still_is_no_noise() {
+        let line = |took: Duration| format!("diogenes: `update` took {took:?} for `SortRequested`, of which 1ms in the application");
+        let long = [Duration::from_secs(1), Duration::from_millis(1_500), Duration::from_secs(38)];
+        assert!(long.iter().all(|took| took_too_long(&line(*took))));
+        let short = [Duration::ZERO, Duration::from_nanos(12), Duration::from_micros(812), Duration::from_micros(3_214), Duration::from_millis(999)];
+        assert!(!short.iter().any(|took| took_too_long(&line(*took))));
+        assert!(took_too_long("`update` took ages for `SortRequested`") && !took_too_long("anything else"));
+    }
+
+    #[test]
+    fn a_dialog_that_no_run_asked_for_is_named() {
+        let gathers = [(ActionId("open"), None), (ActionId("extract-to"), None)];
+        let judged = |subjects: &[&str], gathers: &[(ActionId, Option<String>)]| {
+            let mut report = VerifyReport::default();
+            subjects.iter().for_each(|subject| report.compared("a run", *subject, Ok(ComparisonOutcome::Pass(String::new()))));
+            compare_nothing_was_passed_over(gathers, &mut report);
+            format!("{:?}", report.comparisons.pop().unwrap().outcome)
+        };
+        assert!(judged(&["the whole of it (asks-open)", "the whole of it (asks-extract-to)"], &gathers).starts_with("Pass"));
+        let one = judged(&["the whole of it (asks-open)"], &gathers);
+        assert!(one.starts_with("NotChecked") && one.contains("`extract-to`") && !one.contains("`open`"), "{one}");
+        assert!(judged(&[], &[(ActionId("open"), Some("Form".to_owned()))]).contains("Form"));
+    }
 
     fn entry(name: &str, size: Option<u64>) -> CorpusEntry {
         CorpusEntry { name: name.to_owned(), size }

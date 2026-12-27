@@ -11,14 +11,14 @@ use diogenes_ui_model::{EmptyListCase, JobCircumstance};
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::against_plan::{
-    ASKED_FOR, AgainstPlan, DesktopTables, InPlaceOf, PlaceShown, PlannedCommandText, PlannedText, PlannedTexts, Presence, ReachedByTab, Rewording, SeenText, ShownAs, Situation, SpecialCase, SpecialCaseKind, SpecialCasesMet, Surface,
+    ASKED_FOR, AgainstPlan, DesktopTables, DialogsThatCame, InPlaceOf, PlaceShown, PlannedCommandText, PlannedText, PlannedTexts, Presence, ReachedByTab, Rewording, SeenText, ShownAs, Situation, SpecialCase, SpecialCaseKind, SpecialCasesMet, Surface,
     Sweep, TabStop, Together, UnplannedWords, WordPattern, dumps_below, never_caused, rows_of_jobs, sweep_dumps,
 };
 use super::job_runs::make_with_helper;
 use super::kde::KdeChecks;
 use super::report::{ComparisonOutcome, VerifyReport};
 use super::session::{AppSession, SessionRequest};
-use super::{DesktopChecks, compare_printed, quit};
+use super::{BusObject, DesktopChecks, call, compare_printed, quit};
 use crate::plan::{PlanNode, PlanValue, as_tree};
 use crate::stage::{StagedProduct, repository_root};
 
@@ -357,6 +357,17 @@ const DIALOGS: &[(&str, &[&str])] = &[
     ("windows[browser].housing.housing.before_closing_several", &["KdeCloseSeveralPlan.title"]),
 ];
 
+/// Those of them that no run brings up. A run that does is told to take its line out, and one that is not here and does not come fails.
+const NEVER_BROUGHT_UP: &[(&str, &str)] = &[];
+
+/// Dialogs that KDE makes and titles by itself, and why each comes.
+const KDE_S_OWN_DIALOGS: &[(&str, &str)] = &[
+    ("About Diogenes", "KAboutApplicationDialog's, with the app's name in it"),
+    ("Configure", "KConfigDialog's own title, for whatever is in it (KdeSettingsPlan)"),
+    ("Configure Keyboard Shortcuts", "KShortcutsDialog's"),
+    ("Error", "KMessageBox's own title for an error: of a job that failed, for which the plan has no title"),
+];
+
 // ---- the runs ------------------------------------------------------------------
 
 const FILES: &[&str] = &["nothing/", "readme.txt", "Work/draft 2.txt", "Work/draft 10.txt"];
@@ -407,7 +418,12 @@ pub(super) fn compare_whole_plan(checks: &KdeChecks, staged: &StagedProduct, cap
         match AppSession::start(&SessionRequest { staged, desktop: checks.desktop(), scenario, arguments, captures: captures.join(scenario), settle_seconds, worker: None, instead: None }) {
             Ok(mut session) => {
                 let run = WholePlanRun { checks, session: &session, against: &against, scenario };
-                if has_document { run.of_an_archive(report) } else { run.of_nothing(report) }
+                if has_document {
+                    run.of_an_archive(report);
+                    run.of_two_archives(report, &archive);
+                } else {
+                    run.of_nothing(report);
+                }
                 report.compared(scenario, "quitting", quit(&mut session, checks));
                 report.compared(scenario, "what the app printed", compare_printed(&session, checks.session_noise()));
                 session.stop();
@@ -429,38 +445,35 @@ pub(super) fn look_again(checks: &KdeChecks, captures: &Path, report: &mut Verif
 
 /// Every capture: is what is there planned, and is each dialog that came the whole of the one planned?
 fn sweep(against: &AgainstPlan<'_>, cases: &[EmptyListCase], captures: &Path, since: SystemTime, report: &mut VerifyReport) {
-    let dumps = dumps_below(captures, Some(since), OF_ANOTHER_PLAN);
+    let below = dumps_below(captures, Some(since), OF_ANOTHER_PLAN);
     let mut sweep = Sweep::new(against);
-    let looked = sweep_dumps(&mut sweep, captures, &dumps);
-    report.compared("every run", "words that nobody planned", looked.map(|()| sweep.made_up()));
-    report.compared("every run", "the dialogs that came", dialogs_that_came(against, captures, &dumps));
+    let looked = sweep_dumps(&mut sweep, captures, &below.dumps);
+    report.compared("every run", "words that nobody planned", below.judged(looked.map(|()| sweep.made_up())));
+    report.compared("every run", "the dialogs that came", dialogs_that_came(against, captures, &below.dumps));
     report.never_seen = sweep.never_seen();
     report.never_caused = never_caused(against, cases, report);
 }
 
-/// Whose title the plan has. A box that tells of a refusal or an end is titled with what the job does, and has nothing else that is always there.
+/// Those that come by themselves are held against the plan, and any other has to be one that is known by its title: by the plan's, by what a job does, which is all that a
+/// box about a refusal or an end has, or as KDE's own.
 fn dialogs_that_came(against: &AgainstPlan<'_>, captures: &Path, dumps: &[(PathBuf, String)]) -> Result<ComparisonOutcome, String> {
-    let planned: Vec<(&str, Vec<PlannedText>, &[&str])> = DIALOGS.iter().map(|(at, known_by)| (*at, against.texts.under(at), *known_by)).collect();
-    let mut differences: BTreeMap<String, String> = BTreeMap::new();
-    let mut came: BTreeMap<&str, usize> = BTreeMap::new();
+    let planned: Vec<(&'static str, Vec<PlannedText>, &[&str])> = DIALOGS.iter().map(|(at, known_by)| (*at, against.texts.under(at), *known_by)).collect();
+    let titles: Vec<PlannedText> = against.texts.all().into_iter().filter(|text| text.kind == "KdeJobPlan.activity" || against.tables.shown_as(text).is_some_and(|shown| shown.roles.contains(&"dialog"))).collect();
+    let mut came = DialogsThatCame::default();
     for (path, text) in dumps {
         let capture = path.strip_prefix(captures).unwrap_or(path).with_extension("").display().to_string();
         for application in read_applications(text)? {
             for dialog in application.children.iter().filter(|window| window.role == "dialog" && window.is_showing()) {
-                let is_titled = |text: &PlannedText| WordPattern::read(&with_the_app(&text.words.to_string())).is(&dialog.name, &against.texts.known);
-                let Some((at, planned, _)) = planned.iter().find(|(_, texts, known_by)| texts.iter().any(|text| known_by.contains(&text.kind.as_str()) && is_titled(text))) else { continue };
-                *came.entry(at).or_default() += 1;
-                let (situation, enabled) = (Situation::default(), BTreeMap::new());
-                if let ComparisonOutcome::Differs(found) = against.compare_surface(&Surface { planned: planned.clone(), root: dialog, is_hidden: false, situation: &situation, enabled: &enabled }) {
-                    found.into_iter().for_each(|difference| {
-                        differences.entry(difference).or_insert_with(|| capture.clone());
-                    });
+                let is_titled = |text: &PlannedText| [text.words.to_string(), with_the_app(&text.words.to_string())].iter().any(|title| WordPattern::read(title).is(&dialog.name, &against.texts.known));
+                if let Some((at, planned, _)) = planned.iter().find(|(_, texts, known_by)| texts.iter().any(|text| known_by.contains(&text.kind.as_str()) && is_titled(text))) {
+                    came.hold(against, at, planned, dialog, &capture);
+                } else if !titles.iter().any(is_titled) && !KDE_S_OWN_DIALOGS.iter().any(|(title, _)| [*title, &with_the_app(title)].contains(&dialog.name.as_str())) {
+                    came.differs(format!("a dialog “{}” came, and neither the plan nor KDE has one of that title", dialog.name), &capture);
                 }
             }
         }
     }
-    let differences = differences.into_iter().map(|(difference, capture)| format!("{difference} ({capture})")).collect();
-    Ok(ComparisonOutcome::of(differences, || format!("each whose title the plan has is the whole of it: {}", came.iter().map(|(at, times)| format!("`{at}` {times} times")).collect::<Vec<_>>().join(", "))))
+    came.judged(&planned.iter().map(|(at, ..)| *at).collect::<Vec<_>>(), NEVER_BROUGHT_UP)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -636,6 +649,27 @@ impl WholePlanRun<'_> {
         report.compared(self.scenario, "what Tab reaches", self.reached_by_keys(&now));
     }
 
+    /// What comes before a window closes that has two tabs. Leaves one.
+    fn of_two_archives(&self, report: &mut VerifyReport, archive: &Path) {
+        let other = archive.with_file_name("other papers.zip");
+        let opened = || {
+            std::fs::copy(archive, &other).map_err(|error| format!("{}: {error}", other.display()))?;
+            let (bus_name, path) = self.checks.opens_files(self.session)?;
+            let app = BusObject { bus_name: &bus_name, path: &path, interface: "org.freedesktop.Application" };
+            call(self.session, app, "Open", &["asa{sv}", "1", &format!("file://{}", other.display().to_string().replace(' ', "%20")), "0"])?;
+            self.keys(&["wait:1500"])?;
+            // It has a window of its own. `KdeTabsPlan::merge_all` has both in one, and Quit closes that.
+            self.checks.activate(self.session, super::kde_jobs::catalog_action(self.checks, KdeActionEffect::MergeAllWindows)?)?;
+            self.keys(&["wait:800"])?;
+            self.checks.ask_to_quit(self.session)
+        };
+        if self.done(report, "closing a window with two archives in it", opened()) {
+            let planned = self.against.texts.under(&format!("{}.housing.housing.before_closing_several", self.window_at()));
+            self.compare(report, "closes-several", planned, the_dialog, &Situation::default());
+            self.done(report, "leaving the window open, and closing one tab", self.keys(&["Escape", "wait:500", "Ctrl+w", "wait:800"]));
+        }
+    }
+
     fn reached_by_keys(&self, now: &Situation) -> Result<ComparisonOutcome, String> {
         let walk = repository_root().join("xtask/src/verify/tab-walk.py");
         let printed = self.session.ask(&["python3", &walk.to_string_lossy()])?;
@@ -675,6 +709,23 @@ mod tests {
             let told_by = format!("{:?}", job[0]);
             fewer.plan.list_mut(TABLES.job_line).unwrap().retain(|step| step.as_node().unwrap().field("circumstance") != Some(&PlanValue::Word(told_by.clone())));
             assert!(matches!(line_of(&fewer, &row, job), ComparisonOutcome::Differs(_)), "without `{told_by}` in its order the plan does not tell “{says:?}”");
+        }
+    }
+
+    #[test]
+    fn a_dialog_that_nobody_knows_is_said_and_one_that_is_known_is_not() {
+        let texts = planned_texts(&KdeChecks::new());
+        let against = AgainstPlan { texts: &texts, tables: &TABLES, met: &SpecialCasesMet::default() };
+        let dialogs = |title: &str| {
+            let dump = format!("# application \"diogenes\" pid=1 toolkit=Qt\napplication \"diogenes\"\n  dialog \"{title}\" [showing] @0,0 10x10\n    label \"Anything\" @0,0 10x10\n");
+            dialogs_that_came(&against, Path::new("/a"), &[(PathBuf::from("/a/box.txt"), dump)])
+        };
+        let unknown = dialogs("A Rabbit — Diogenes");
+        assert!(matches!(&unknown, Ok(ComparisonOutcome::Differs(found)) if found[0].contains("neither the plan nor KDE")), "{unknown:?}");
+        // Known, but none of those that come by themselves came.
+        for title in ["Extracting — Diogenes", "Error — Diogenes"] {
+            let known = dialogs(title);
+            assert!(known.as_ref().is_err_and(|problem| problem.contains("`job_questions.name_taken`")), "{title}: {known:?}");
         }
     }
 

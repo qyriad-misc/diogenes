@@ -851,6 +851,10 @@ impl AgainstPlan<'_> {
             }
         }
         differences.extend(self.controls_too_many(surface, &there, &claimed));
+        if differences.is_empty() && agreed == 0 {
+            // About half of what a plan has may be absent for a reason. If all of it is, then this was no comparison, or it was looked for in the wrong place.
+            return ComparisonOutcome::NotChecked(format!("nothing that the plan has there was found, and each of {} things may be absent for some reason: so nothing was compared", surface.planned.len()));
+        }
         ComparisonOutcome::of(differences, || format!("each of {agreed} things of the plan is there, as what the plan has it, in its order, and enabled as its action is; and no control is there that is not planned"))
     }
 
@@ -1220,26 +1224,109 @@ pub(super) fn never_caused(against: &AgainstPlan<'_>, cases: &[EmptyListCase], r
     of_a_job.chain(of_a_list).collect()
 }
 
-/// The accessibility dumps below a directory that were written since. The files of an older run may lie beside them.
-pub(super) fn dumps_below(directory: &Path, since: Option<SystemTime>, leave_out: &[&str]) -> Vec<(PathBuf, String)> {
-    let mut found = Vec::new();
-    let Ok(entries) = std::fs::read_dir(directory) else { return found };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            if !leave_out.iter().any(|name| path.file_name().is_some_and(|own| own == *name)) {
-                found.extend(dumps_below(&path, since, leave_out));
+/// The accessibility dumps below a directory.
+#[derive(Debug, Default)]
+pub(super) struct DumpsBelow {
+    /// Where each is, and what it says.
+    pub dumps: Vec<(PathBuf, String)>,
+    /// Those that should be one and cannot be read, each with why. What they would have shown nobody has looked at.
+    pub unreadable: Vec<String>,
+}
+
+impl DumpsBelow {
+    /// Of what was found out by looking through all of them.
+    pub(super) fn judged(&self, outcome: Result<ComparisonOutcome, String>) -> Result<ComparisonOutcome, String> {
+        match outcome? {
+            ComparisonOutcome::Pass(agreed) if !self.unreadable.is_empty() => Err(format!("{} captures could not be looked through: {}. Of the others: {agreed}", self.unreadable.len(), self.unreadable.join("; "))),
+            ComparisonOutcome::Differs(mut differences) => {
+                differences.extend(self.unreadable.iter().map(|problem| format!("a capture could not be looked through: {problem}")));
+                Ok(ComparisonOutcome::Differs(differences))
             }
-        } else if path.extension().is_some_and(|extension| extension == "txt")
-            && since.is_none_or(|since| entry.metadata().and_then(|metadata| metadata.modified()).is_ok_and(|written| written >= since))
-            && let Ok(text) = std::fs::read_to_string(&path)
-            && text.starts_with("# application ")
-        {
-            found.push((path, text));
+            outcome => Ok(outcome),
         }
     }
-    found.sort();
+}
+
+/// Of the texts among the captures, those that are none: what the bus says, and this command's own report.
+const NO_DUMPS: &[&str] = &["dbus.txt", "report.txt"];
+
+/// Those that were written since. The files of an older run may lie beside them.
+pub(super) fn dumps_below(directory: &Path, since: Option<SystemTime>, leave_out: &[&str]) -> DumpsBelow {
+    fn look(directory: &Path, since: Option<SystemTime>, leave_out: &[&str], found: &mut DumpsBelow) -> std::io::Result<()> {
+        for entry in std::fs::read_dir(directory)? {
+            let path = entry?.path();
+            if path.is_dir() {
+                if !leave_out.iter().any(|name| path.file_name().is_some_and(|own| own == *name))
+                    && let Err(error) = look(&path, since, leave_out, found)
+                {
+                    found.unreadable.push(format!("{}: {error}", path.display()));
+                }
+                continue;
+            }
+            if path.extension().is_none_or(|extension| extension != "txt") || since.is_some_and(|since| path.metadata().and_then(|metadata| metadata.modified()).is_ok_and(|written| written < since)) {
+                continue;
+            }
+            match std::fs::read_to_string(&path) {
+                Ok(text) if text.starts_with("# application ") => found.dumps.push((path, text)),
+                Ok(_) if NO_DUMPS.iter().any(|name| path.file_name().is_some_and(|own| own == *name)) => {}
+                Ok(_) => found.unreadable.push(format!("{}: it is no dump of the accessibility tree, and should be one", path.display())),
+                Err(error) => found.unreadable.push(format!("{}: {error}", path.display())),
+            }
+        }
+        Ok(())
+    }
+    let mut found = DumpsBelow::default();
+    if let Err(error) = look(directory, since, leave_out, &mut found) {
+        found.unreadable.push(format!("{}: {error}", directory.display()));
+    }
+    found.dumps.sort();
+    found.unreadable.sort();
     found
+}
+
+/// What came of the dialogs that come by themselves, in every capture.
+#[derive(Debug, Default)]
+pub(super) struct DialogsThatCame {
+    /// Each difference, and the first capture that has it.
+    pub differences: BTreeMap<String, String>,
+    /// How often each came, by where it is in the plan.
+    pub came: BTreeMap<&'static str, usize>,
+}
+
+impl DialogsThatCame {
+    /// Holds one that came against the plan of it.
+    pub(super) fn hold(&mut self, against: &AgainstPlan<'_>, at: &'static str, planned: &[PlannedText], dialog: &AccessibleNode, capture: &str) {
+        *self.came.entry(at).or_default() += 1;
+        let (situation, enabled) = (Situation::default(), BTreeMap::new());
+        let found = match against.compare_surface(&Surface { planned: planned.to_vec(), root: dialog, is_hidden: false, situation: &situation, enabled: &enabled }) {
+            ComparisonOutcome::Pass(_) => Vec::new(),
+            ComparisonOutcome::Differs(found) => found,
+            ComparisonOutcome::NotChecked(problem) => vec![format!("`{at}`: {problem}")],
+        };
+        found.into_iter().for_each(|difference| self.differs(difference, capture));
+    }
+
+    pub(super) fn differs(&mut self, difference: String, capture: &str) {
+        self.differences.entry(difference).or_insert_with(|| capture.to_owned());
+    }
+
+    /// `planned`: every dialog that the plan has, by where it is. `never_brought_up`: those that no run brings up, each with the reason.
+    pub(super) fn judged(self, planned: &[&str], never_brought_up: &[(&'static str, &'static str)]) -> Result<ComparisonOutcome, String> {
+        let mut differences: Vec<String> = self.differences.into_iter().map(|(difference, capture)| format!("{difference} ({capture})")).collect();
+        for (at, because) in never_brought_up.iter().filter(|(at, _)| self.came.contains_key(at)) {
+            differences.push(format!("`{at}` came, and verify has it among those that no run brings up, because {because}: take it out there"));
+        }
+        if !differences.is_empty() {
+            return Ok(ComparisonOutcome::Differs(differences));
+        }
+        let absent: Vec<String> = planned.iter().filter(|at| !self.came.contains_key(*at) && !never_brought_up.iter().any(|(known, _)| known == *at)).map(|at| format!("`{at}`")).collect();
+        let came = self.came.iter().map(|(at, times)| format!("`{at}` {times} times")).collect::<Vec<_>>().join(", ");
+        if !absent.is_empty() {
+            return Err(format!("{} came in no capture, so nothing is known of them; those that came are as planned: {}", absent.join(", "), if came.is_empty() { "none" } else { &came }));
+        }
+        let known = never_brought_up.iter().map(|(at, because)| format!("; no run brings up `{at}`, because {because}")).collect::<String>();
+        Ok(ComparisonOutcome::Pass(format!("each is the whole of the one that the plan has: {came}{known}")))
+    }
 }
 
 /// Looks through all of them. The desktop's own helpers are other processes with other people's words.
@@ -1286,6 +1373,27 @@ mod tests {
         let pattern = WordPattern::read("{count} items were left out");
         assert!(pattern.is_among("2 items were left out. One item was kept.", &known()));
         assert!(!pattern.is_among("2 items were left alone. One item was kept.", &known()));
+    }
+
+    #[test]
+    fn a_capture_that_cannot_be_read_is_missed() {
+        let folder = std::env::temp_dir().join(format!("diogenes-dumps-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("run")).unwrap();
+        let write = |name: &str, bytes: &[u8]| std::fs::write(folder.join("run").join(name), bytes).unwrap();
+        write("window.txt", b"# application \"a\"\napplication \"a\"\n");
+        write("dbus.txt", b"what the bus says");
+        let agreed = || Ok(ComparisonOutcome::Pass("all".to_owned()));
+        let whole = dumps_below(&folder, None, &[]);
+        assert_eq!((whole.dumps.len(), &whole.unreadable), (1, &Vec::new()));
+        assert_eq!(whole.judged(agreed()), agreed());
+
+        write("question.txt", b"# application \"\xff\"");
+        write("empty.txt", b"");
+        let holed = dumps_below(&folder, None, &[]);
+        assert_eq!((holed.dumps.len(), holed.unreadable.len()), (1, 2), "{holed:?}");
+        assert!(holed.judged(agreed()).is_err_and(|problem| problem.contains("question.txt") && problem.contains("empty.txt")));
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(dumps_below(&folder, None, &[]).unreadable.len(), 1, "a folder that is not there has shown nothing");
     }
 
     #[test]

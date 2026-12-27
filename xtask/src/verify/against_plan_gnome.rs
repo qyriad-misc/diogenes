@@ -11,7 +11,7 @@ use diogenes_ui_model::{EmptyListCase, JobCircumstance};
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::against_plan::{
-    ASKED_FOR, AgainstPlan, DesktopTables, InPlaceOf, Nameless, PlaceShown, PlannedCommandText, PlannedText, PlannedTexts, Presence, ReachedByTab, SeenText, ShownAs, Situation, SpecialCase, SpecialCaseKind, SpecialCasesMet, Surface, Sweep, TabStop, Together,
+    ASKED_FOR, AgainstPlan, DesktopTables, DialogsThatCame, InPlaceOf, Nameless, PlaceShown, PlannedCommandText, PlannedText, PlannedTexts, Presence, ReachedByTab, SeenText, ShownAs, Situation, SpecialCase, SpecialCaseKind, SpecialCasesMet, Surface, Sweep, TabStop, Together,
     UnplannedWords, WordPattern, dumps_below, never_caused, rows_of_jobs, sweep_dumps,
 };
 use super::gnome::{CLOSE_BUTTON, GnomeChecks, accelerator_as_gtk_says_it, label};
@@ -361,6 +361,9 @@ const DIALOGS: &[(&[&str], &[&str])] = &[
     (&["job_presentation.toast", "job_presentation.ended", "job_presentation.row.details"], &["GnomeJobToastPlan.completed", "GnomeJobToastPlan.folder_not_shown", "GnomeJobEndingWords.left_out_one", "GnomeJobEndingWords.left_out_many", "GnomeJobEndingWords.left_incomplete_one", "GnomeJobEndingWords.left_incomplete_many", "GnomeJobEndingWords.called_otherwise_one", "GnomeJobEndingWords.called_otherwise_many", "GnomeJobEndingWords.kept_as_chosen_one", "GnomeJobEndingWords.kept_as_chosen_many"]),
 ];
 
+/// Those of them that no run brings up. A run that does is told to take its line out, and one that is not here and does not come fails.
+const NEVER_BROUGHT_UP: &[(&str, &str)] = &[("job_questions.password", "no run opens an archive whose files want a password before the reader of zip files can decrypt them (roadmap M6)")];
+
 // ---- the runs ------------------------------------------------------------------
 
 const FILES: &[&str] = &["nothing/", "readme.txt", "Work/draft 2.txt", "Work/draft 10.txt"];
@@ -436,41 +439,32 @@ pub(super) fn look_again(checks: &GnomeChecks, captures: &Path, report: &mut Ver
 
 /// Every capture: is what is there planned, and is each dialog that came the whole of the one planned?
 fn sweep(against: &AgainstPlan<'_>, cases: &[EmptyListCase], captures: &Path, since: SystemTime, report: &mut VerifyReport) {
-    let dumps = dumps_below(captures, Some(since), &[]);
+    let below = dumps_below(captures, Some(since), &[]);
     let mut sweep = Sweep::new(against);
-    let looked = sweep_dumps(&mut sweep, captures, &dumps);
-    report.compared("every run", "words that nobody planned", looked.map(|()| sweep.made_up()));
-    report.compared("every run", "the dialogs that came", dialogs_that_came(against, captures, &dumps));
+    let looked = sweep_dumps(&mut sweep, captures, &below.dumps);
+    report.compared("every run", "words that nobody planned", below.judged(looked.map(|()| sweep.made_up())));
+    report.compared("every run", "the dialogs that came", dialogs_that_came(against, captures, &below.dumps));
     report.never_seen = sweep.never_seen();
     report.never_caused = never_caused(against, cases, report);
 }
 
 fn dialogs_that_came(against: &AgainstPlan<'_>, captures: &Path, dumps: &[(PathBuf, String)]) -> Result<ComparisonOutcome, String> {
-    let planned: Vec<(&str, Vec<PlannedText>, &[&str])> = DIALOGS.iter().map(|(places, known_by)| (places[0], places.iter().flat_map(|at| against.texts.under(at)).collect(), *known_by)).collect();
-    let mut differences: BTreeMap<String, String> = BTreeMap::new();
-    let mut came: BTreeMap<&str, usize> = BTreeMap::new();
+    let planned: Vec<(&'static str, Vec<PlannedText>, &[&str])> = DIALOGS.iter().map(|(places, known_by)| (places[0], places.iter().flat_map(|at| against.texts.under(at)).collect(), *known_by)).collect();
+    let mut came = DialogsThatCame::default();
     for (path, text) in dumps {
         let capture = path.strip_prefix(captures).unwrap_or(path).with_extension("").display().to_string();
         for application in read_applications(text)?.iter().filter(|application| !application.name.starts_with("xdg-desktop-portal")) {
             for dialog in application.walk().filter(|node| node.role == "alert" && node.is_showing()) {
                 let is_known_by = |text: &PlannedText| dialog.walk().any(|node| node.role == "label" && text.words.is_among(&node.name, &against.texts.known));
-                let Some((at, planned, _)) = planned.iter().find(|(_, texts, known_by)| texts.iter().any(|text| known_by.contains(&text.kind.as_str()) && is_known_by(text))) else {
-                    differences.entry(format!("an alert “{}” came, and no dialog of the plan has its heading", dialog.name)).or_insert(capture.clone());
-                    continue;
-                };
-                *came.entry(at).or_default() += 1;
-                // A dialog that asks something may take no answer at first.
-                let (situation, enabled) = (Situation::default(), BTreeMap::new());
-                if let ComparisonOutcome::Differs(found) = against.compare_surface(&Surface { planned: planned.clone(), root: dialog, is_hidden: false, situation: &situation, enabled: &enabled }) {
-                    found.into_iter().for_each(|difference| {
-                        differences.entry(difference).or_insert_with(|| capture.clone());
-                    });
+                match planned.iter().find(|(_, texts, known_by)| texts.iter().any(|text| known_by.contains(&text.kind.as_str()) && is_known_by(text))) {
+                    // A dialog that asks something may take no answer at first.
+                    Some((at, planned, _)) => came.hold(against, at, planned, dialog, &capture),
+                    None => came.differs(format!("an alert “{}” came, and no dialog of the plan has its heading", dialog.name), &capture),
                 }
             }
         }
     }
-    let differences = differences.into_iter().map(|(difference, capture)| format!("{difference} ({capture})")).collect();
-    Ok(ComparisonOutcome::of(differences, || format!("each is the whole of the one that the plan has: {}", came.iter().map(|(at, times)| format!("`{at}` {times} times")).collect::<Vec<_>>().join(", "))))
+    came.judged(&planned.iter().map(|(at, ..)| *at).collect::<Vec<_>>(), NEVER_BROUGHT_UP)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -805,6 +799,66 @@ mod tests {
         let mut plan = plan();
         plan.windows.to_mut()[0].header_bar.start.to_mut().reverse();
         assert!(said(&compared(&plan, ARCHIVE, true, &[])).contains("the other way round"));
+    }
+
+    /// The question about a folder of the name, as GTK puts it in the tree.
+    const ASKS: &str = r#"# application "me.qyriad.Diogenes" pid=1 toolkit=GTK
+application "me.qyriad.Diogenes"
+  frame "a.zip"
+    alert "“one.bin” Is a Folder" [showing]
+      label "“one.bin” Is a Folder" @0,0 10x10
+      label "Extracting “a.zip”⏎⏎A folder with this name is already in “work”. It stays as it is." @0,0 10x10
+      button "Cancel" [focusable] @0,0 10x10
+      button "Skip" [focusable] @0,0 10x10
+      button "Keep Both" [focusable] @0,0 10x10
+      label "Choose a Name" @0,0 10x10
+      list item "Already There" [focusable] @0,0 10x10
+        label "Last modified: today" @0,0 10x10
+      list item "New" [focusable] @0,0 10x10
+        label "Size: 1.0 MB⏎Last modified: today" @0,0 10x10
+      check box "Apply to everything whose name is taken" [focusable] @0,0 10x10
+"#;
+
+    fn dialogs_in(dumps: &[&str]) -> Result<ComparisonOutcome, String> {
+        let texts = planned_texts(&plan());
+        let against = AgainstPlan { texts: &texts, tables: &TABLES, met: &SpecialCasesMet::default() };
+        let dumps: Vec<_> = dumps.iter().map(|dump| (PathBuf::from("/a/question.txt"), (*dump).to_owned())).collect();
+        dialogs_that_came(&against, Path::new("/a"), &dumps)
+    }
+
+    #[test]
+    fn dialogs_that_did_not_come_are_not_agreed_with() {
+        let none = dialogs_in(&[EMPTY]).unwrap_err();
+        assert!(none.contains("`job_questions.name_taken`") && none.contains("those that came are as planned: none"), "{none}");
+        assert!(!none.contains("password"), "of that it is known: {none}");
+        // One is not all.
+        let one = dialogs_in(&[ASKS]);
+        assert!(one.as_ref().is_err_and(|one| one.contains("`refusals`") && one.contains("`job_questions.name_taken_by_a_folder` 1 times")), "{one:?}");
+        let other = dialogs_in(&[&ASKS.replace("Is a Folder", "Is a Rabbit")]);
+        assert!(matches!(&other, Ok(ComparisonOutcome::Differs(found)) if found[0].contains("no dialog of the plan has its heading")), "{other:?}");
+    }
+
+    #[test]
+    fn a_dialog_that_comes_after_all_is_taken_off_the_list() {
+        let mut came = DialogsThatCame::default();
+        came.came.insert("a", 1);
+        let judged = came.judged(&["a"], &[("a", "it cannot")]);
+        assert!(matches!(&judged, Ok(ComparisonOutcome::Differs(found)) if found[0].contains("take it out")), "{judged:?}");
+        assert!(matches!(DialogsThatCame::default().judged(&["a"], &[("a", "it cannot")]), Ok(ComparisonOutcome::Pass(said)) if said.contains("because it cannot")));
+    }
+
+    /// All of these may be absent, each for its own reason. If all of them are, nobody has compared anything.
+    #[test]
+    fn a_surface_of_which_nothing_was_found_does_not_agree() {
+        let texts = planned_texts(&plan());
+        let met = SpecialCasesMet::default();
+        let against = AgainstPlan { texts: &texts, tables: &TABLES, met: &met };
+        let planned: Vec<PlannedText> = texts.all().into_iter().filter(|text| TABLES.shown_as(text).is_some_and(|shown| matches!(shown.when, Presence::Perhaps(_)))).collect();
+        assert!(planned.len() > 10);
+        let tree = read_dump("application \"a\"\n  frame \"a\"\n    panel \"\"\n").unwrap();
+        let (situation, enabled) = (Situation::default(), BTreeMap::new());
+        let outcome = against.compare_surface(&Surface { planned, root: &tree.children[0], is_hidden: false, situation: &situation, enabled: &enabled });
+        assert!(matches!(outcome, ComparisonOutcome::NotChecked(_)), "{outcome:?}");
     }
 
     /// The row of a job in the popover, from a capture of `job-makes-many-folders`, with this line.

@@ -16,7 +16,7 @@ use diogenes_plan::gnome::{
     GnomeStatusPagePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
-use diogenes_ui_model::{ContentsDoubt, JobCircumstance};
+use diogenes_ui_model::{ActionId, ContentsDoubt, JobCircumstance};
 use serde::Deserialize;
 
 use crate::stage::StagedProduct;
@@ -478,6 +478,14 @@ impl DesktopChecks for GnomeChecks {
         if let (Some(menu), Some(button)) = (&window.primary_menu, button) {
             report.compared(scenario.name, "primary menu", self.compare_primary_menu(session, menu, &label(&button.tooltip)));
         }
+    }
+
+    fn what_gathers(&self) -> Vec<(ActionId, Option<String>)> {
+        let first = |steps: &[GnomeGatheringStep]| match steps.first() {
+            Some(GnomeGatheringStep::FileDialog(_)) => None,
+            other => Some(format!("{other:?}").split(['(', '{', ' ']).next().unwrap_or_default().to_owned()),
+        };
+        self.plan.gathering.iter().map(|gathering| (gathering.action, first(&gathering.steps))).collect()
     }
 
     fn compare_file_dialogs(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {

@@ -208,7 +208,7 @@ pub(super) fn close_window(checks: &KdeChecks, session: &AppSession) -> Result<(
     checks.activate(session, catalog_action(checks, KdeActionEffect::CloseTabElseWindow)?)
 }
 
-fn catalog_action(checks: &KdeChecks, effect: KdeActionEffect) -> Result<&KdeActionName, String> {
+pub(super) fn catalog_action(checks: &KdeChecks, effect: KdeActionEffect) -> Result<&KdeActionName, String> {
     checks.plan().catalog_actions.iter().find(|action| action.effect == effect).map(|action| &action.name).ok_or_else(|| format!("the plan has no command with the effect {effect:?}"))
 }
 
