@@ -84,6 +84,13 @@ A scar that lives only in a commit message or a chat transcript is lost.
   work in one directory of your own under the session scratchpad, and delete
   its build output (clones, `target/` directories) when your package is done.
   Never delete a directory you did not create.
+- **Enter the Nix shell as `nix develop`, never as `path:`.** From inside the
+  repository, `nix develop` (or `nix develop .#kde-floor`) takes only what git
+  tracks. A flake written as `path:/…/diogenes` or `path:.` is copied whole
+  into the Nix store before anything starts, `target/` included, and that
+  filled this machine's disk for every agent at once on 2026-12-27. The same
+  holds for a scratch clone that has a `target/` in it.
+  (<https://discourse.nixos.org/t/flakes-without-git-copies-entire-tree-to-nix-store/10743>)
 - **Do not weaken the experiment to make it pass.** If the native route is
   hard (a binding is missing, a toolkit wants its own language), the answer is
   a small generic shim or a recorded limitation — not a web view, not a
