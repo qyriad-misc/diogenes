@@ -263,3 +263,24 @@ Of sentences (option a): ten texts with their documentation read well. The docum
 - A realiser is found that asks the set for more than one member to choose a text.
 - A person sees a line flicker between two circumstances, as with a stall that comes and goes: then the facts need a duration, which no order can give.
 - An app wants another order than its platform: add the arm to the overrides.
+
+## Amendments
+
+### 2026-12-27: by M8.Both-a, which built it
+
+What was built and seen is in `docs/milestones/m8/when-a-thing-shows.md`. 1 to 9 fill gaps, and none changes what was ruled. 10 answers Deferred 3 in part and builds nothing.
+
+1. **Section 2, "The check", is C20.** C18 and C19 were 0056's by then. `diogenes_plan::job_line_faults` does it for all four, as `setting_default_faults` does C17. It asks one thing more: that each step has a reason. For section 3 C20 asks the same of what a plan does *not* tell.
+2. **Section 2, "without a wildcard", is held by clippy.** With `_ => return None` in all four `words_for` and in the store's `match`, every test passed (tried). `clippy::wildcard_enum_match_arm` is denied on those functions, on the function of section 3 in each plan, on both functions of the store, and where the two
+   realisers pick a job's words.
+3. **Section 6, a row of the rule table.** The order is a table by itself (`jobs.line`; on KDE `job_line`), a row for each step with a rule of its own, so that `plan --explain` has a sentence for each. The resolver puts it into the row. The row's piece in the table has `PlanJobLineOrder::NO_STEPS` until then, and C20 fails if it stays.
+4. **Section 2, the facts: fewer situations than the experiment had.** The store has no question open of a job that is to stop, and asks nothing more of one that says `Cancelling`. With the three reasons of a queue there are 497 situations that it can be brought into (`diogenes_store::testing::JobSituation`). In each the lines are what they were before, but
+   for `CleaningUp` on KDE: the tests of both realisers hold the old code and compare.
+5. **Section 3, "one function from `EmptyListCase`",** is on the plan of a *window*, for its fields stand in two parts, the list and what searches it: `page_without_rows` on GNOME and macOS, `text_without_rows` on KDE and Windows. It gives `None` where a window has no such part. A page is lent as `GnomePageWithoutRows` or `MacosPageWithoutRows`, which are no part of a plan.
+6. **Section 3, KDE, the announcement.** The view compares the text that it says and no longer the reason. Two cases have one text, and a screen reader need not hear it twice.
+7. **Section 3, macOS and Windows, "while rows for the last letter are still to come".** Their documentation of `nothing_found` does not say what happens meanwhile, since nobody has decided it: M8.Mac-b and M8.Win-c choose, and write it there as GNOME's and KDE's have it.
+8. **Section 7, a line's texts are `Presence::InAJobsLine(…)`** and not `When`, whose condition cannot see the plan. Where one circumstance has several texts (three queues; a total that is known or not) one of them has to be there. A circumstance counts as brought about in a run whose line *told* it. No run brings about `ToldToStop` on GNOME: the host
+   ends a worker that does not hear it two seconds later, which is too short to look for certain.
+9. **Section 8, KDE.** The rule for facts by themselves is a rule with a value now (`KdeFactFormRule`), so that whoever alters the tables can change how their lines break.
+10. **Deferred 3, whether a person can stop a listing and keep the document: they can, on both desktops,** by "Cancel" in the popover for jobs and by "Stop" in the row under the list. The rows that came stay, and nothing over them says that there are more (`verify`'s run `listing-is-stopped`). If none had come, the list is empty without a
+    word on both (`listing-is-stopped-at-once`). By that entry `incomplete` should then cover it. It is not built: the words would be new on the screen, "Some Files Are Not Listed" was written for a failure whose reason is in the job's row, and here there is no such row.

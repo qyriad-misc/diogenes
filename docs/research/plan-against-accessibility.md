@@ -360,7 +360,7 @@ the prose, and not for the oracle.**
 | **On KDE no key leads to the button of the page without an archive.** Tab, Space: nothing. Nothing in that window has the keyboard at all | `new_action_button`, used in `crates/diogenes-realise-kde/src/page.rs` | Mended by M3.AA, and it was more than that: `QTabWidget` has its bar for a focus proxy, and while that is hidden Tab stops in front of it (`docs/research/kde-binding.md`, "Traps"). So the list was not reached from the toolbar either, and "Tab comes to no button of a QToolBar", which stood in the table above, was wrong |
 | "Details…" is "Details" on KDE's message for a job's end | the plan: `job_endings.message.details`; Qt takes the dots off what a `QToolButton` says | known before; found by itself |
 | no key leads to the titles of the columns, on both | – | known before; found by itself, by Tab |
-| "nothing found" and "Folder is Empty" take the titles of the columns away too on GNOME; the documentation of the plan says "in place of the rows" | `GnomeNothingFoundPlan`, `GnomeEmptyListPlan` | the sentence or the window should change. KDE's says that the view keeps its header, and it does |
+| "nothing found" and "Folder is Empty" take the titles of the columns away too on GNOME; the documentation of the plan says "in place of the rows" | `GnomeNothingFoundPlan`, `GnomeEmptyListPlan` | the sentence or the window should change. KDE's says that the view keeps its header, and it does. **Mended on 2026-12-27 (M8.Both-a):** the sentence says so now |
 | `KAcceleratorManager` puts an access key into a title | – | not there any more; "&Information" would be a name that nobody planned |
 
 Two things about the toolkits, found on the way:
@@ -421,3 +421,17 @@ As of 2026-12-27, for motion 44, which asks whether the sentences of "Only in pr
 - **Visual Studio Code's `when` clauses** have logical, equality, comparison and matching operators, with a table of precedence ([when clause contexts](https://code.visualstudio.com/api/references/when-clause-contexts)): what 0001 calls a rule language.
 
 AppKit was not looked up.
+
+## What became of them: a job's line and a list without rows
+
+As of 2026-12-27, built by M8.Both-a (0054). GTK 4.24.1 with libadwaita 1.10, Qt 6.12.1 with KDE Frameworks 6.33.
+
+**These are no special cases any more:** the texts of a job's line (10 kinds on GNOME, 7 on KDE), which were "perhaps", and the pages of a list without rows. The scenario writes down what it has done to the job, and the matcher reads the expected line out of the steps in the printed plan. A line that is missing is an error now, and so is one that comes
+later in the order. What of a job's row is still "perhaps" is its buttons and its name.
+
+**What a scenario can bring about, and what not:**
+
+- **A job that cleans up is seen for certain only with folders in bulk.** 500 damaged files, each 300 unlisted folders deep, in `/dev/shm`: the job makes 150,000 folders and takes them back, and its worker is stopped as soon as there is one fewer at the top. An ordinary extraction is `CleaningUp` too, for a moment at its end: KDE's list of jobs is
+  told "Cleaning up…" then, and nobody can read it.
+- **A job that was told to stop and has not yet** is there for two seconds at most, since the host ends a worker that does not hear it. That is as long as two captures take, so no run looks at it.
+- **A held worker may have said nothing yet.** It is stopped with its first byte, and its first sample of progress can come later. Whoever expects an amount in its row lets it go on for 30 ms at a time until there is one.

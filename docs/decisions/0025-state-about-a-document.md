@@ -522,3 +522,7 @@ Items 46 and 47 confirm amendments that change what was ruled. Item 48 is about 
 ### 2026-12-27: by the short second reading at the end of M3
 
 56. **Amendment 53 holds for the pane and Properties,** and its "one number has one name" does not hold for the column beside them; the line under it says why that may stay. 54 and 55 hold. (Reader D.)
+
+### 2026-12-27: by 0054, as built by M8.Both-a
+
+57. **Amendments 51 and 52 are mended.** `several_selected` is there only where the part can be about the selection, on all four platforms, and no realiser asks. How many lines a value has is `KdeFactValueLines` in KDE's plan.

@@ -745,3 +745,9 @@ Appended after the whole of both Linux plans had been compared with the accessib
     It needs special cases on both platforms, by kinds of thing and for no single control of the application: 46 on GNOME and 55 on KDE, of which 29 and 23 are conditions that a plan states only in the documentation of
     a type (item 29). Those are where the comparison is weak, and resolving at run time would not change them. They are listed, with the reasons and what was found, in
     `docs/research/plan-against-accessibility.md`, "The whole plan, by one matcher". Whether the cost comparison is to be redone is for a judge; M3.J's advice is that it need not be.
+
+### 2026-12-27: by 0054, as built by M8.Both-a
+
+34. **Item 29 is narrowed.** What a node's documentation says of all of its kind, **and that never varies**, is part of the plan. A condition on the store's state that picks among texts is data: an order over circumstances where several can hold (`PlanJobLineOrder`), and something for each case where they exclude each other (`PlanTold`).
+35. **Item 32, a second function.** `PlanJobLineOrder::told` evaluates a datum of the plan as `place_document` does: what a job's line tells, of several things that are true of it.
+36. **Item 33 and the last of "Revisit if" are answered.** The cost comparison is not redone (0054 section 9): to resolve at run time would carry the same conditions. The texts of a job's line and of a list without rows are no special cases of the comparison any more.

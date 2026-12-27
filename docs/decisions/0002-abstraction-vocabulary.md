@@ -1018,3 +1018,7 @@ Both fill a gap: each entry says what settles it, and this is what was found (`d
 
 55. **D2, `OperationRuns::AsJob`** gains `doubts`, required: whether its job may ask if it is to go on, and what the button for that is called. `activity` stands alone or before a name in quotation marks, and never inside a sentence. **D10.5** resolves `go_on` as it does `activity`.
 56. **D8.1, two casings and no third.** The one place that wanted a small first letter, the question before quitting on macOS and Windows, has it no longer (0027, amendment 45).
+
+### 2026-12-27: by 0054, as built by M8.Both-a
+
+57. **D10.4** gains C20: whatever can be true of a job that has not ended has one step in the plan's order, is told with words or not told for a reason, and what is passed over stands last; and where a plan has nothing for a list without rows it says why.

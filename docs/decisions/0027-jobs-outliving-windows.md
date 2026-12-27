@@ -457,3 +457,7 @@ Built with roadmap M3.W, in the plans; neither platform has a realiser yet.
 ### 2026-12-27: by the second reading of M3
 
 46. **Amendment 32, "beside its Cancel",** is not so on GNOME: there "Answer…" stands below the text of the row (0033 amendment 42, and 0028 amendment 27).
+
+### 2026-12-27: by 0054, as built by M8.Both-a
+
+47. **Amendment 37, KDE.** Its plan has "Cleaning up…" too (`KdePlan::cleaning_up`), for a job that has *done* everything and takes back what came to nothing. It went on saying "Extracting". One that was cancelled is shown nowhere, as before.

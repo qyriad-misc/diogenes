@@ -40,7 +40,7 @@ Library crates are `crates/diogenes-*`; this app's crates are
 |---|---|---|
 | `diogenes-ui-hints` | ui-pure | The enums idiom rules read and realisers may not name (0001 D4.4; 0002 D9) |
 | `diogenes-ui-model` | ui-pure | The vocabulary: `AppDefinition`, declarations, wire ids, `Platform`, `closed_keys!` (0001 D1–D2; 0002 D1–D8) |
-| `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanDigest`, `SettingDefaultPlan`; `place_document`, the one rule that runs (0001 D3.2, D7; 0018 item 5; 0021 item 4; 0048) |
+| `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanDigest`, `SettingDefaultPlan`; the two rules that run, `place_document` and `PlanJobLineOrder::told` (0001 D3.2, D7; 0018 item 5; 0021 item 4; 0048; 0054) |
 | `diogenes-idiom-{macos,windows,kde,gnome}` | ui-pure | Rule tables, `resolve_<p>`, override types, artifact emitters (0001 D3, D5, D6) |
 | `diogenes-store` | store | The UI-thread store, `update`, `StoreApplication`, intents, messages, effects, snapshots, selection, settings; `store::job`, the job names realisers use (0003; 0011; 0012 E4; 0045). The library's, for an app whose collection is the listing of an archive (0052) |
 | `diogenes-realise-{macos,windows,kde,gnome}` | ui-toolkit | Executes a plan against the toolkit; holds the waker, change sink and collection adapter (0001 D4; 0003 D9) |
@@ -395,6 +395,9 @@ Ruled by 0027, and built in the store and on GNOME and KDE. macOS and Windows ha
   by the plan's node `refusals`. Nothing in the shipped app refuses a person anything yet.
 - **How a job ended** is a toast, a row, a notification, a message or a box, by the plan. What did not come out as asked is told by number and class. Which, and why, the engine keeps an account of, by cause, and the store holds it (`StoreView::job_account`, `JobAccountCounts::standing`); a report shows it on GNOME and KDE (0033).
 - **A job that stops** cleans up first, for as long as that takes, and says so where there are rows (0036 section 5; 0041 item 13). What it made it takes back, unless each file goes to its place by itself: those stay.
+
+- **What a job's line tells, of several things that are true of it,** is the plan's order, as data: the store says which circumstances hold (`StoreView::job_circumstances`), and `PlanJobLineOrder::told` finds the first that counts. Why a list has no rows is a case that the store names
+  (`StoreView::empty_list_case`), and each plan has something for each, or a reason for nothing (`PlanTold`). So a realiser holds no order of its own, and a silence is written down (0054).
 
 - **A job says how much it will make** before it makes anything (`JobEvent::Planned { makes }`), and asks whether to go ahead in two cases: if folders that no entry stands for are more than `max(10,000, 4 × entries)`, and if all of it is new at the
   destination and the disk says that it does not fit, in bytes or in number of files. Unattended it fails with a typed error, and nothing is written. An archive without an index is counted as it is read (0036 sections 1 to 4; the engine's `pipeline/extract/makes.rs`).
