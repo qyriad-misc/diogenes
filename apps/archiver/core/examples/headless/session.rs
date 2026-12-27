@@ -8,13 +8,13 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
 
 use archiver_core::ArchiverComposition;
-use archiver_definition::ArchiverOperation;
+use archiver_definition::{ARCHIVER, ArchiverOperation};
 use archiver_definition::ids::{COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE, ENTRIES};
 use diogenes_job_host::InProcessJobHost;
 use diogenes_store::job::JobTimestamp;
 use diogenes_store::testing::RecordingSettingStorage;
 use diogenes_store::{
-    CellValue, ChangeSink, CollectionSnapshot, DocumentId, SnapshotRow, Store, StoreDiagnostic, StoreHandle, StoreJobEnding, StoreJobState, StorePlatformRequest,
+    CellValue, ChangeSink, CollectionSnapshot, DocumentId, SettingDefaults, SnapshotRow, Store, StoreDiagnostic, StoreHandle, StoreJobEnding, StoreJobState, StorePlatformRequest,
     StoreRefusalReport, StoreTurn, UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
@@ -80,7 +80,7 @@ impl HeadlessSession {
     /// entries in folders, as they are on the others.
     pub fn start(adjust: impl FnOnce(&mut ArchiverComposition)) -> Self {
         let (waker, wakes) = channel();
-        let mut composition = ArchiverComposition::new(Platform::Gnome, Arc::new(LoopWaker(waker)), Arc::new(InProcessJobHost::new()), Box::new(RecordingSettingStorage::default()));
+        let mut composition = ArchiverComposition::new(Platform::Gnome, SettingDefaults::as_declared(&ARCHIVER, Platform::Gnome), Arc::new(LoopWaker(waker)), Arc::new(InProcessJobHost::new()), Box::new(RecordingSettingStorage::default()));
         adjust(&mut composition);
         Self { store: composition.start(), shown: ShownLists::default(), wakes }
     }

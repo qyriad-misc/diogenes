@@ -6,10 +6,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use archiver_core::{ArchiverComposition, sweep_into};
+use archiver_definition::ARCHIVER;
 use diogenes_job_host::{InProcessJobHost, JobHostConfig};
 use diogenes_store::job::{JobSweepFinding, JobWireOsString};
 use diogenes_store::testing::{CountingWaker, RecordingSettingStorage, RecordingSink};
-use diogenes_store::{Intent, StoreDiagnostic, StoreLeftoverStanding};
+use diogenes_store::{Intent, SettingDefaults, StoreDiagnostic, StoreLeftoverStanding};
 use diogenes_ui_model::Platform;
 
 #[test]
@@ -35,7 +36,7 @@ fn what_an_earlier_run_left_is_told_and_logged() {
     fs::write(journals.join(format!("{:032x}.journal", 3)), "no journal").unwrap();
 
     let config = JobHostConfig { state_directory: Some(state.clone()), ..Default::default() };
-    let store = ArchiverComposition::new(Platform::Kde, Arc::new(CountingWaker::default()), Arc::new(InProcessJobHost::new()), Box::new(RecordingSettingStorage::default())).start();
+    let store = ArchiverComposition::new(Platform::Kde, SettingDefaults::as_declared(&ARCHIVER, Platform::Kde), Arc::new(CountingWaker::default()), Arc::new(InProcessJobHost::new()), Box::new(RecordingSettingStorage::default())).start();
     sweep_into(store.inbox(), &config);
     let findings = || {
         let finding = |said: &StoreDiagnostic| if let StoreDiagnostic::EarlierRunSwept(finding) = said { Some(finding.clone()) } else { None };

@@ -11,7 +11,7 @@ use archiver_definition::ids::{
 };
 use diogenes_job_host::JobHost;
 use diogenes_store::{
-    AppState, DerivationWorkers, EntryArrangement, EntryFact, EntryPresentation, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DerivationWorkers, EntryArrangement, EntryFact, EntryPresentation, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingDefaults, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
     UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
@@ -27,8 +27,9 @@ use crate::{ArchiverApplication, ArchiverBackendRules, ArchiverEffectExecutor, A
 /// use std::sync::Arc;
 ///
 /// use archiver_core::ArchiverComposition;
+/// use archiver_definition::ARCHIVER;
 /// use diogenes_job_host::InProcessJobHost;
-/// use diogenes_store::NoSettingStorage;
+/// use diogenes_store::{NoSettingStorage, SettingDefaults};
 /// use diogenes_store::testing::{CountingWaker, RecordingSink};
 /// use diogenes_ui_model::Platform;
 ///
@@ -38,8 +39,11 @@ use crate::{ArchiverApplication, ArchiverBackendRules, ArchiverEffectExecutor, A
 /// let settings = NoSettingStorage::new("this is an example");
 /// let mut sink = RecordingSink::default();
 ///
+/// // What each setting is until somebody sets it. A platform's program takes this from its plan.
+/// let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Gnome);
+///
 /// // On the UI thread.
-/// let store = ArchiverComposition::new(Platform::Gnome, waker, Arc::new(InProcessJobHost::new()), Box::new(settings)).start();
+/// let store = ArchiverComposition::new(Platform::Gnome, defaults, waker, Arc::new(InProcessJobHost::new()), Box::new(settings)).start();
 ///
 /// // Whenever the loop calls, because the waker was told to have it call:
 /// store.run_turn(&mut sink);
@@ -57,6 +61,8 @@ use crate::{ArchiverApplication, ArchiverBackendRules, ArchiverEffectExecutor, A
 pub struct ArchiverComposition {
     /// The one this program is built for. No `cfg` can tell KDE from GNOME.
     pub platform: Platform,
+    /// What each setting is there until the person sets it (0048). For the same platform as `platform`.
+    pub defaults: SettingDefaults,
     /// Has the platform's loop call `StoreHandle::run_turn`.
     pub waker: Arc<dyn UiThreadWaker>,
     /// Where jobs run: in a process of their own, with `WorkerProcessJobHost`, unless a
@@ -82,9 +88,13 @@ pub struct ArchiverComposition {
 impl ArchiverComposition {
     /// With the archiver's own choice for everything a platform need not say. Every
     /// field may be set afterwards.
-    pub fn new(platform: Platform, waker: Arc<dyn UiThreadWaker>, jobs: Arc<dyn JobHost>, settings: Box<dyn SettingStorage>) -> Self {
+    ///
+    /// `defaults` is asked for, so that no program forgets that its plan has them and runs on what the definition
+    /// declares.
+    pub fn new(platform: Platform, defaults: SettingDefaults, waker: Arc<dyn UiThreadWaker>, jobs: Arc<dyn JobHost>, settings: Box<dyn SettingStorage>) -> Self {
         Self {
             platform,
+            defaults,
             waker,
             jobs,
             settings,
@@ -100,17 +110,15 @@ impl ArchiverComposition {
 
     /// Starts the store on this thread, which is from now on the UI thread.
     pub fn start(self) -> StoreHandle {
-        let Self { platform, waker, jobs, settings, backends, open_policy, presentation, tuning, instance } = self;
+        let Self { platform, defaults, waker, jobs, settings, backends, open_policy, presentation, tuning, instance } = self;
         let inbox = StoreInbox::new(waker);
         let derivations = DerivationWorkers::new(&ARCHIVER, presentation, Arc::new(ArchiverFactSource::default()), inbox.clone(), &tuning);
         let executor = ArchiverEffectExecutor::new(jobs, derivations, inbox.clone(), backends);
-        let state = AppState {
-            store: match open_policy {
-                Some(policy) => StoreState::new(&ARCHIVER, platform, instance).with_open_disposition_policy(policy),
-                None => archiver_state(platform, instance),
-            },
-            application: ArchiverApplication::default(),
+        let state = match open_policy {
+            Some(policy) => StoreState::new(&ARCHIVER, platform, instance).with_open_disposition_policy(policy),
+            None => archiver_state(platform, instance),
         };
+        let state = AppState { store: state.with_setting_defaults(defaults), application: ArchiverApplication::default() };
         StoreHandle::new(Store::new(state, Box::new(executor), settings, inbox, tuning))
     }
 }

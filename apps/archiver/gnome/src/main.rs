@@ -21,13 +21,15 @@ fn main() -> ExitCode {
     use archiver_plans::GNOME_PLAN;
     use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
     use diogenes_realise_gnome::{GnomeUiThreadWaker, realise_gnome};
-    use diogenes_store::NoSettingStorage;
+    use diogenes_store::{NoSettingStorage, SettingDefaults};
     use diogenes_ui_model::Platform;
 
     let jobs = JobHostConfig::default();
     // Until roadmap package M3.G writes the storage: every setting is at its default, and the log says so.
     let settings = NoSettingStorage::new("this version of the app cannot remember them on GNOME yet");
-    let store = ArchiverComposition::new(Platform::Gnome, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(jobs.clone())), Box::new(settings)).start();
+    // Until the plan has a default for each setting (0048 section 3).
+    let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Gnome);
+    let store = ArchiverComposition::new(Platform::Gnome, defaults, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(jobs.clone())), Box::new(settings)).start();
     sweep_into(store.inbox(), &jobs);
     realise_gnome(&GNOME_PLAN, &ARCHIVER, store).run()
 }

@@ -9,12 +9,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use archiver_core::ArchiverComposition;
-use archiver_definition::ArchiverAction;
+use archiver_definition::{ARCHIVER, ArchiverAction};
 use archiver_definition::ids::{COLUMN_NAME, ENTRIES, ENTRIES_ARE_SELECTED, SOME_FILES_CANNOT_BE_EXTRACTED};
 use diogenes_job_host::InProcessJobHost;
 use diogenes_store::testing::CountingWaker;
 use diogenes_store::{
-    ActionContext, CellValue, DocumentId, DocumentListing, DocumentLocation, EntryArrangement, EntryId, Intent, NoSettingStorage, RequestOrigin, SelectionEdit, SnapshotRow, StoreJobEnding,
+    ActionContext, CellValue, DocumentId, DocumentListing, DocumentLocation, EntryArrangement, EntryId, Intent, NoSettingStorage, RequestOrigin, SelectionEdit, SettingDefaults, SnapshotRow, StoreJobEnding,
 };
 use diogenes_ui_model::Platform;
 use session::{HeadlessSession, listing_of};
@@ -56,7 +56,7 @@ fn listed_in(session: &HeadlessSession, document: DocumentId, folder: Option<Ent
 #[test]
 fn entries_are_in_folders_where_a_window_leads_out_of_them_again() {
     for platform in Platform::ALL {
-        let composition = ArchiverComposition::new(*platform, Arc::new(CountingWaker::default()), Arc::new(InProcessJobHost::new()), Box::new(NoSettingStorage::new("this is a test")));
+        let composition = ArchiverComposition::new(*platform, SettingDefaults::as_declared(&ARCHIVER, *platform), Arc::new(CountingWaker::default()), Arc::new(InProcessJobHost::new()), Box::new(NoSettingStorage::new("this is a test")));
         let expected = if *platform == Platform::Gnome { EntryArrangement::SideBySide } else { EntryArrangement::AsDeclared };
         assert_eq!(composition.presentation.arrangement, expected, "{platform:?}");
     }

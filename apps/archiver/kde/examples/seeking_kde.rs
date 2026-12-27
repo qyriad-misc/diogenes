@@ -17,7 +17,7 @@ fn main() -> ExitCode {
     use archiver_plans::{KDE_PLAN, KDE_XMLGUI_RC_DIGEST};
     use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
     use diogenes_realise_kde::{realise_kde, start_kde};
-    use diogenes_store::NoSettingStorage;
+    use diogenes_store::{NoSettingStorage, SettingDefaults};
     use diogenes_ui_model::Platform;
 
     let application = match start_kde(&ARCHIVER, std::env::args_os()) {
@@ -29,7 +29,8 @@ fn main() -> ExitCode {
     };
     let jobs = JobHostConfig { believe_fast_devices: false, ..JobHostConfig::default() };
     let settings = NoSettingStorage::new("this is an example of something else");
-    let store = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs)), Box::new(settings)).start();
+    let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Kde);
+    let store = ArchiverComposition::new(Platform::Kde, defaults, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs)), Box::new(settings)).start();
     realise_kde(&KDE_PLAN, &ARCHIVER, store, application, &KDE_XMLGUI_RC_DIGEST).run()
 }
 

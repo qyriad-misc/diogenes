@@ -9,13 +9,15 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use archiver_definition::ARCHIVER;
 use archiver_definition::ids::{CHOICE_EXTRACT_HERE, CHOICE_SHOW, ENTRIES, GROUP_FOLDERS_FIRST, WHEN_A_FILE_MANAGER_OPENS};
 use diogenes_store::testing::RecordingSettingStorage;
 use diogenes_store::{
-    DocumentId, DocumentLocation, Intent, NoSettingStorage, ObservedSetting, OpenDisposition, OpenDispositionPolicy, OperationRefusalReason, RequestOrigin, SettingChange, SettingChanger,
+    DocumentId, DocumentLocation, EntryArrangement, Intent, NoSettingStorage, ObservedSetting, OpenDisposition, OpenDispositionPolicy, OperationRefusalReason, RequestOrigin, SettingChange, SettingChanger, SettingDefaults,
     SettingRefusalReason, SettingTarget, SettingValue, StoreDiagnostic, StoredSetting,
 };
 
+use diogenes_ui_model::{ParamConstant, Platform};
 use session::{HeadlessSession, is_listed};
 
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -130,6 +132,26 @@ fn folders_come_first_in_every_archive_that_is_open_and_in_the_next() {
     assert!(session.run_until(PATIENCE, |store, _| !store.view().setting(GROUP_FOLDERS_FIRST)));
     assert!(session.run_until(PATIENCE, is_so(false)));
     assert_eq!(session.names(three), ["a.txt", "b"]);
+}
+
+/// 0048 section 4: what a platform's plan says a setting is, from the first row on, until the person says otherwise.
+#[test]
+fn a_platform_may_have_folders_first_until_somebody_says_otherwise() {
+    let folder = Folder::new("platforms-own");
+    let archive = folder.zip("one.zip", &["a.txt", "b/"]);
+    let declared = ARCHIVER.settings.offered_on(Platform::Gnome).map(|declared| (declared.id, declared.default));
+    let its_own = declared.map(|(setting, default)| (setting, if setting == GROUP_FOLDERS_FIRST.id() { ParamConstant::Flag(true) } else { default }));
+    let its_own = SettingDefaults::new(&ARCHIVER, Platform::Gnome, its_own).unwrap();
+    for (held, expected) in [(None, ["b", "a.txt"]), (Some(false), ["a.txt", "b"])] {
+        let storage = RecordingSettingStorage::holding(held.map(|first| (GROUP_FOLDERS_FIRST.id(), stored(SettingValue::Flag(first)))));
+        let mut session = HeadlessSession::start(|composition| {
+            composition.settings = Box::new(storage.clone());
+            composition.defaults = its_own.clone();
+            composition.presentation.arrangement = EntryArrangement::InFolders;
+        });
+        let document = session.open(&archive);
+        assert_eq!(session.names(document), expected, "{held:?}");
+    }
 }
 
 /// 0017 item 7: what the file manager hands over is the first thing that arrives.
