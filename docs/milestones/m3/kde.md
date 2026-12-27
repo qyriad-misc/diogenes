@@ -225,7 +225,8 @@ on all platforms.
 | `diogenes-ui-hints`, `SemanticIcon` | eight icons, chosen for an archiver. "Throw Away" has that of a package |
 | `diogenes-realise-kde/src/wording.rs`, `report` | what goes to stderr begins with "diogenes:", whichever app it is |
 
-**Also seen:** a job that is `Stalled` looks like one that runs: neither KDE's plan nor the realiser has words for it (`waits_for` in `job/mod.rs`). A form dialog, and a file dialog with options, are planned nowhere and not written, so the gallery has neither.
+**Also seen:** neither KDE's plan nor the realiser has words for a job that is `Stalled` (`waits_for` in `job/mod.rs`). **It was written here that such a job looks like one that runs. By the sources that is half right:** `KJob` announces a speed of 0 five seconds after the last it was told, and KDE's own window
+and our row write "Stalled" for that, the row behind its bar until that is clicked. A job that is paused gets the same word. Not run with a real stall (`docs/research/held-questions.md`, motion 47). A form dialog, and a file dialog with options, are planned nowhere and not written, so the gallery has neither.
 
 **Not checked:** a Plasma session; a drag; numbers, text and folders as settings, which the realiser has no controls for yet.
 
