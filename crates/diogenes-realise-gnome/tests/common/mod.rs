@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use diogenes_plan::gnome::{
-    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeIconName, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
+    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeIconName, GnomeListTab, GnomeListTabPlan, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
 };
 use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlanTold};
 use diogenes_realise_gnome::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, GnomeRowObject};
@@ -44,6 +44,7 @@ pub fn plan() -> GnomeColumnViewPlan {
         activation: testing::ACTION_SHOW_DETAILS,
         activation_gesture: GnomeActivationGesture::DoubleClick,
         selection: GnomeSelectionIdiom::Extended,
+        tab: GnomeListTabPlan { leads: GnomeListTab::OutOfTheList, because: BECAUSE },
         context_menu: None,
         entry_transfer: None,
         sort_offer: PlannedSortOffer::ShownColumns,

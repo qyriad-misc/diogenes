@@ -394,6 +394,7 @@
                             activation: HerbariumAction::ViewSpecimen.id(),
                             activation_gesture: GnomeActivationGesture::DoubleClick,
                             selection: GnomeSelectionIdiom::Extended,
+                            tab: GnomeListTabPlan { leads: GnomeListTab::OutOfTheList, because: rule("gnome.collection.tab-leaves-the-list", "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-list-view.c") },
                             context_menu: Some(GnomeMenuPlan {
                                 sections: list![
                                     GnomeMenuSection {

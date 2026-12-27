@@ -646,6 +646,22 @@ fn a_row_that_somebody_went_to_with_a_key_is_followed() {
 }
 
 /// 0047 item 1. What comes above the list takes its height from it, and the rows stay where they are on the screen.
+/// Otherwise whatever comes after a list of a hundred thousand rows is a hundred thousand presses away.
+#[gtk::test]
+fn tab_leads_out_of_the_list_and_not_to_its_next_row() {
+    let stage = stage();
+    let shown = Shown::new(&stage);
+    stage.show(SyntheticCollection::new(DECLARATION).entries(300).folder_every(10).snapshot());
+    shown.settle();
+    for direction in [gtk::DirectionType::TabForward, gtk::DirectionType::TabBackward] {
+        focus(&stage, 3);
+        shown.settle();
+        assert!(shown.list_has_focus(&stage));
+        shown.window.child_focus(direction);
+        assert!(!shown.list_has_focus(&stage), "{direction:?}");
+    }
+}
+
 #[gtk::test]
 fn rows_stay_under_the_pointer_when_something_comes_above_them() {
     for from_the_top in [0.0, 333.0, 7_000.0, f64::MAX] {

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
     GnomeActionPlan, GnomeBannerPlan, GnomeCatalogAction, GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan,
-    GnomeColumnWidth, GnomeCommand, GnomeEmptyListPlan, GnomeEntryTransferPlan, GnomeFactRowPlan, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeIconName,
+    GnomeColumnWidth, GnomeListTabPlan, GnomeCommand, GnomeEmptyListPlan, GnomeEntryTransferPlan, GnomeFactRowPlan, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeIconName,
     GnomeMenuEntry, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation, GnomePlanCondition, GnomeStatusPageButton, GnomeStatusPagePlan,
     GnomeInDoubtPlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
@@ -424,7 +424,7 @@ impl<'a> GnomeResolver<'a> {
 
         let columns: Vec<_> =
             collection.columns.iter().filter(|column| is_offered(column.offered_on)).filter_map(|column| self.column(subject, column)).collect();
-        for rule in [self.rules.activation.rule, self.rules.selection.rule] {
+        for rule in [self.rules.activation.rule, self.rules.selection.rule, self.rules.list_tab.rule] {
             self.record(subject, &rule);
         }
         if collection.shape == CollectionShape::Hierarchical {
@@ -446,6 +446,7 @@ impl<'a> GnomeResolver<'a> {
             activation: part.activation,
             activation_gesture: self.rules.activation.gesture,
             selection: self.rules.selection.idiom,
+            tab: GnomeListTabPlan { leads: self.rules.list_tab.leads, because: self.rules.list_tab.rule.because() },
             context_menu: self.context_menu(part, actions, copies),
             entry_transfer,
             empty: GnomeEmptyListPlan {

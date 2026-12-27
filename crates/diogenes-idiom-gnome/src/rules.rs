@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy,
     GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
-    GnomeJobReportPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeLeftoverRowPlan, GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClosePlan,
+    GnomeJobReportPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeLeftoverRowPlan, GnomeListTab, GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -146,6 +146,8 @@ pub struct GnomeIdiomRules {
     pub activation: GnomeActivationRule,
     /// How several items are selected.
     pub selection: GnomeSelectionRule,
+    /// Where Tab leads from an item of a list.
+    pub list_tab: GnomeListTabRule,
     /// Where a column stands, by how much it matters.
     pub columns: GnomeRuleTable<GnomeColumnRule>,
     /// How wide a column is that does not take what is left, by what it holds.
@@ -489,6 +491,15 @@ pub struct GnomeActivationRule {
 pub struct GnomeSelectionRule {
     /// The idiom.
     pub idiom: GnomeSelectionIdiom,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
+/// Where Tab leads from a row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeListTabRule {
+    /// Where.
+    pub leads: GnomeListTab,
     /// Why.
     pub rule: GnomeRule,
 }
@@ -859,7 +870,7 @@ impl GnomeIdiomRules {
             primary_menu, menu_new_window_first, menu_by_group, groups, menu_omits, menu_tail, menu_leaves_out_selection, menu_when_disabled,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog,
             browser_window, fact_sheet_window, fact_sheet_subtitle: _, housing, dialog_header, empty_start,
-            collection, hierarchy, activation, selection, columns, column_widths: _, column_width, sorting, column_chooser, column_memory, entry_transfer,
+            collection, hierarchy, activation, selection, list_tab, columns, column_widths: _, column_width, sorting, column_chooser, column_memory, entry_transfer,
             location, empty_list, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, row_in_doubt, setting_roles, setting_default_as_declared, name_order, automation,
         } = self;
@@ -871,7 +882,7 @@ impl GnomeIdiomRules {
             *primary_menu, *menu_new_window_first, *menu_by_group, menu_omits.rule, menu_tail.rule, *menu_leaves_out_selection, menu_when_disabled.rule,
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last, *shortcuts_dialog,
             browser_window.rule, fact_sheet_window.rule, *dialog_header, *empty_start,
-            *collection, hierarchy.rule, activation.rule, selection.rule, *column_width, sorting.rule, column_chooser.rule, column_memory.rule, entry_transfer.rule,
+            *collection, hierarchy.rule, activation.rule, selection.rule, list_tab.rule, *column_width, sorting.rule, column_chooser.rule, column_memory.rule, entry_transfer.rule,
             *location, empty_list.rule, empty_list.not_all_was_read, filter.rule, filter.case, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, settings.rule, row_in_doubt.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
             jobs.words.rule, jobs.row.rule, jobs.toast.rule, jobs.report.rule, jobs.leftover.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,

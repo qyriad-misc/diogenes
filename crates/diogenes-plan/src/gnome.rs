@@ -747,6 +747,8 @@ pub struct GnomeColumnViewPlan {
     pub activation_gesture: GnomeActivationGesture,
     /// How several rows are chosen and acted on.
     pub selection: GnomeSelectionIdiom,
+    /// Where Tab goes from a row.
+    pub tab: GnomeListTabPlan,
     /// The menu of a secondary click, the Menu key and Shift+F10.
     pub context_menu: Option<GnomeMenuPlan>,
     /// How entries leave by drag or clipboard, if the definition offers it.
@@ -759,6 +761,26 @@ pub struct GnomeColumnViewPlan {
     pub chooser: Option<GnomeColumnChooserPlan>,
     /// What a new window takes over from the last change of columns. `None`: nothing is kept.
     pub column_memory: Option<PlannedColumnMemory>,
+}
+
+/// Where Tab, and Shift+Tab, lead from a row of a list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeListTabPlan {
+    /// Where.
+    pub leads: GnomeListTab,
+    /// Why.
+    pub because: Because,
+}
+
+/// The two things that a `GtkColumnView` can be told of them: a `GtkListTabBehavior`. The arrow keys go from row to row in any case.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeListTab {
+    /// Out of the list, to what comes after it or before it (`GTK_LIST_TAB_ITEM`).
+    OutOfTheList,
+    /// To the next row, and out of the list only after the last (`GTK_LIST_TAB_ALL`, which is what GTK does unasked).
+    ThroughEveryRow,
 }
 
 /// The `AdwDialog` in which a person chooses the columns of a list and their order, as Files' (0056 section 3).

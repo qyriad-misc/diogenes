@@ -99,6 +99,7 @@ windows:
             - column: created, title: “Created”, width: WidestOfFormat, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
             - column: encrypted, title: “Encrypted”, width: WidestOfFormat, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
             - column: comment, title: “Comment”, width: Characters 16, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
+          tab: leads: OutOfTheList  [gnome.collection.tab-leaves-the-list]
           context_menu:  [gnome.context-menu.selection-actions]
             sections:
               - label: none

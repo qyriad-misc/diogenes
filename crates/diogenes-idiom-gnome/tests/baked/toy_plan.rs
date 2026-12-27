@@ -1046,6 +1046,15 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 activation: diogenes_ui_model::ActionId("view-specimen"),
                                 activation_gesture: diogenes_plan::gnome::GnomeActivationGesture::DoubleClick,
                                 selection: diogenes_plan::gnome::GnomeSelectionIdiom::Extended,
+                                tab: diogenes_plan::gnome::GnomeListTabPlan {
+                                    leads: diogenes_plan::gnome::GnomeListTab::OutOfTheList,
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.collection.tab-leaves-the-list",
+                                        ),
+                                        cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-list-view.c",
+                                    },
+                                },
                                 context_menu: Some(diogenes_plan::gnome::GnomeMenuPlan {
                                     sections: alloc::borrow::Cow::Borrowed(
                                         &[

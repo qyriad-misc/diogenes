@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use diogenes_plan::gnome::{GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnViewPlan, GnomeRowInDoubtPlan, GnomeSelectionIdiom};
+use diogenes_plan::gnome::{GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnViewPlan, GnomeListTab, GnomeRowInDoubtPlan, GnomeSelectionIdiom};
 use diogenes_plan::render_message;
 use diogenes_store::{
     ActionContext, CollectionChange, CollectionTransition, DocumentId, EntryId, Intent, Store, StoreHandle, StoreTurn,
@@ -123,6 +123,10 @@ impl GnomeCollectionAdapter {
         let view = gtk::ColumnView::builder()
             .enable_rubberband(plan.selection == GnomeSelectionIdiom::Extended)
             .single_click_activate(plan.activation_gesture == GnomeActivationGesture::SingleClick)
+            .tab_behavior(match plan.tab.leads {
+                GnomeListTab::OutOfTheList => gtk::ListTabBehavior::Item,
+                GnomeListTab::ThroughEveryRow => gtk::ListTabBehavior::All,
+            })
             .build();
         if plan.selection == GnomeSelectionIdiom::SelectionMode {
             glib::g_warning!("diogenes", "the plan wants a selection mode for `{}`, which is not written; Ctrl and Shift select", declaration.id.0);

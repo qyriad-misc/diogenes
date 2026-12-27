@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
-    GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
+    GnomeColumnWidth, GnomeListTab, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
     GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
@@ -300,6 +300,16 @@ impl GnomeIdiomRules {
                 "One click selects one item, and Ctrl and Shift select more.",
                 "no source found; the guidelines describe selection mode only. Follows Files, whose lists have a `GtkMultiSelection`, as read on \
                  2026-12-25: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-view-model.c",
+            ),
+        },
+        list_tab: GnomeListTabRule {
+            leads: GnomeListTab::OutOfTheList,
+            rule: GnomeRule::new(
+                "gnome.collection.tab-leaves-the-list",
+                "Tab leads out of a list and not to its next row, for which there are the arrow keys.",
+                "no source found; the guidelines want everything to be within reach of the keyboard and do not say what Tab does in a list. Follows \
+                 Files, whose list, grid and sidebar all have `GTK_LIST_TAB_ITEM`, as read on 2026-12-27: \
+                 https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-list-view.c (`gtk_column_view_set_tab_behavior`)",
             ),
         },
         columns: Cow::Borrowed(COLUMNS),

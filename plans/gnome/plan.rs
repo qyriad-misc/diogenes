@@ -25,18 +25,18 @@ use diogenes_plan::gnome::{
     GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionLeft,
     GnomeJobQuestionsPlan, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan,
     GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown,
-    GnomeKeepBothPlan, GnomeLeftoverRowPlan, GnomeMenuEntry, GnomeMenuItem,
-    GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder, GnomeNameOrderPlan,
-    GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords,
-    GnomeNothingFoundPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
-    GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan,
-    GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingChoicePlan, GnomeSettingControl,
-    GnomeSettingRowPlan, GnomeSettingsGroupPlan, GnomeSettingsPagePlan,
-    GnomeSettingsPlan, GnomeSettingsTaken, GnomeShortcutsDialogPlan,
-    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan, GnomeSubmenuPlan,
-    GnomeSubmenuSection, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowAskedToClose,
-    GnomeWindowAskedToClosePlan, GnomeWindowHousingPlan, GnomeWindowPlan,
-    GnomeWindowShape, GnomeWindowTitle,
+    GnomeKeepBothPlan, GnomeLeftoverRowPlan, GnomeListTab, GnomeListTabPlan,
+    GnomeMenuEntry, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder,
+    GnomeNameOrderPlan, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan,
+    GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePartPlan, GnomePartRealisation,
+    GnomePlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance,
+    GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingChoicePlan,
+    GnomeSettingControl, GnomeSettingRowPlan, GnomeSettingsGroupPlan,
+    GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken,
+    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
+    GnomeStatusPagePlan, GnomeSubmenuPlan, GnomeSubmenuSection, GnomeUnreadablePlan,
+    GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
+    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
@@ -1283,6 +1283,13 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 activation: ActionId("open-entry"),
                                 activation_gesture: GnomeActivationGesture::DoubleClick,
                                 selection: GnomeSelectionIdiom::Extended,
+                                tab: GnomeListTabPlan {
+                                    leads: GnomeListTab::OutOfTheList,
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.collection.tab-leaves-the-list"),
+                                        cites: "no source found; the guidelines want everything to be within reach of the keyboard and do not say what Tab does in a list. Follows Files, whose list, grid and sidebar all have `GTK_LIST_TAB_ITEM`, as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-list-view.c (`gtk_column_view_set_tab_behavior`)",
+                                    },
+                                },
                                 context_menu: Some(GnomeMenuPlan {
                                     sections: Cow::Borrowed(
                                         &[
