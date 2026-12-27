@@ -35,7 +35,9 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Kde);
+    // The plan's, as in the program itself (0048 section 3).
+    let planned = KDE_PLAN.setting_defaults.iter().map(|default| (default.setting, default.value));
+    let defaults = SettingDefaults::new(&ARCHIVER, Platform::Kde, planned).expect("the plan says of every setting what it is: `cargo xtask plan --check`");
     let mut composition = ArchiverComposition::new(Platform::Kde, defaults, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(JobHostConfig::default())), Box::new(NoSettingStorage::new("this is an example of something else")));
     arranged.arrange(&mut composition);
     let store = composition.start();

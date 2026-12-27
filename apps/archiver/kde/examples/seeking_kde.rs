@@ -29,7 +29,9 @@ fn main() -> ExitCode {
     };
     let jobs = JobHostConfig { believe_fast_devices: false, ..JobHostConfig::default() };
     let settings = NoSettingStorage::new("this is an example of something else");
-    let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Kde);
+    // The plan's, as in the program itself (0048 section 3).
+    let planned = KDE_PLAN.setting_defaults.iter().map(|default| (default.setting, default.value));
+    let defaults = SettingDefaults::new(&ARCHIVER, Platform::Kde, planned).expect("the plan says of every setting what it is: `cargo xtask plan --check`");
     let store = ArchiverComposition::new(Platform::Kde, defaults, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs)), Box::new(settings)).start();
     realise_kde(&KDE_PLAN, &ARCHIVER, store, application, &KDE_XMLGUI_RC_DIGEST).run()
 }

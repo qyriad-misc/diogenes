@@ -21,7 +21,7 @@ fn main() -> ExitCode {
     use archiver_plans::{GNOME_GSETTINGS_SCHEMA_DIGEST, GNOME_PLAN};
     use arranged::Arranged;
     use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
-    use diogenes_realise_gnome::{GnomeSettingStorage, GnomeUiThreadWaker, realise_gnome};
+    use diogenes_realise_gnome::{GnomeSettingStorage, GnomeUiThreadWaker, gnome_name_collations, realise_gnome};
     use diogenes_store::SettingDefaults;
     use diogenes_ui_model::Platform;
     use gtk::glib;
@@ -33,10 +33,13 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Gnome);
+    // The plan's, as in the program itself (0048 section 3).
+    let planned = GNOME_PLAN.setting_defaults.iter().map(|default| (default.setting, default.value));
+    let defaults = SettingDefaults::new(&ARCHIVER, Platform::Gnome, planned).expect("the plan says of every setting what it is: `cargo xtask plan --check`");
     let settings = GnomeSettingStorage::new(&GNOME_PLAN, GNOME_GSETTINGS_SCHEMA_DIGEST);
     let windows = settings.window_memory();
     let mut composition = ArchiverComposition::new(Platform::Gnome, defaults, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(JobHostConfig::default())), Box::new(settings));
+    composition.presentation.collations = gnome_name_collations(&GNOME_PLAN);
     arranged.arrange(&mut composition);
     let store = composition.start();
     let watched = store.clone();
