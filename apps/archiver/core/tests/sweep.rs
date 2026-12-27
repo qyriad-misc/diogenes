@@ -52,7 +52,7 @@ fn what_an_earlier_run_left_is_told_and_logged() {
 
     let mut told = store.with(|store| store.view().leftovers().to_vec());
     told.sort_by_key(|left| left.standing == StoreLeftoverStanding::GivenUp);
-    let expected = [(StoreLeftoverStanding::WillTryAgain, 1), (StoreLeftoverStanding::GivenUp, 2)];
+    let expected = [(StoreLeftoverStanding::FolderNotThere, 1), (StoreLeftoverStanding::GivenUp, 2)];
     let named: Vec<_> = told.iter().map(|left| (left.standing, left.places.iter().map(|place| place.os.to_os_string().unwrap()).collect::<Vec<_>>())).collect();
     assert_eq!(named, expected.map(|(standing, job)| (standing, vec![staging(job).into_os_string()])));
 
