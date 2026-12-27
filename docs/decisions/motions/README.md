@@ -38,3 +38,4 @@ A motion leaves this list when its decision is written.
 | [60](60-how-a-value-reads-in-a-cell.md) | Who says how a value reads in a cell: "Yes" or "✓", a special file, nothing known | M8.Mac-b and M8.Win-c |
 | [61](61-measures-that-no-guideline-gives.md) | Whether a width, a wrap or a delay that no guideline gives is the plan's | M8.Mac-a and M8.Win-a |
 | [62](62-what-the-placeholders-are-called.md) | What `{archive}`, `{entry}` and `{entries}` are called in a library that is not about archives | M8.Mac-a and M8.Win-a, and before any catalogue |
+| [63](63-whose-words-a-refusals-are.md) | Whose words a refusal and a failure have: the plan's, one table of the library's, or those of whoever fails | M8.Mac-d and M8.Win-e, and before any catalogue |
