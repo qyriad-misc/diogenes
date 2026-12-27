@@ -254,7 +254,7 @@ Each fills a gap.
 
 1. **Section 1.** The two problems of a definition are `SettingRoleTaken` and `SettingRoleDoesNotFit`. A second setting with the role is one also where the two are offered on different platforms.
 2. **Section 4, `SettingDefaults`.** Of two values for one setting the later holds: that there is exactly one is for C17 to find, in the plan. `SettingDefaultsProblem` has a `Display` for whoever builds the app, to which a `main.rs` adds "run `cargo xtask plan`". `with_setting_defaults` panics if a setting that is offered is missing, which is so only of defaults that were made for another platform.
-3. **Section 4, `ArchiverComposition`** keeps them in a field, `defaults`, that can be set afterwards as every other. The two examples of each desktop pass what is declared, as the programs do.
+3. **Section 4, `ArchiverComposition`** keeps them in a field, `defaults`, that can be set afterwards as every other. The two examples of each desktop pass what is declared, ~~as the programs do~~. (Not since M3.D: amendment 20.)
 4. **Section 5, the test for any pair** is `diogenes_store::testing::assert_name_collations_are_a_pair`: 3000 made-up names without a digit 0–9 stand the same way round in both, and in five pairs with one, 2 is before 10 in the one and after it in the other. M3.G calls it with GLib's.
 5. **Section 5, "10 before 2" and "2 before 10".** `order-of-names` is declared with those words (0047 item 10).
 6. **Section 7.** `CollectionSnapshot::arrangement` goes on saying what was asked for, also where it does nothing. So a list that has caught up with a change can be known by it.
@@ -290,5 +290,11 @@ Nothing ruled is changed. Neither vendor documents a default, and both citations
 
 ### 2026-12-27: section 5, by M3.G
 
-13. **`gnome_name_collations` is built**, and is what the plan says, so the portable pair until the owner has answered. GLib's pair is held by the property and by both lists of "What was checked" in `en_US.UTF-8`, and by the property in `C.UTF-8`; `C`, `POSIX` and a locale that is not installed give the portable pair. **`sv_SE` was not run:** the dev shell has one locale of a real place.
-14. **Section 5, a name with a NUL in it** has U+FFFD there for the key. GLib would stop at it, and two names that differ behind it would be one.
+18. **`gnome_name_collations` is built**, and is what the plan says, so the portable pair until the owner has answered. GLib's pair is held by the property and by both lists of "What was checked" in `en_US.UTF-8`, and by the property in `C.UTF-8`; `C`, `POSIX` and a locale that is not installed give the portable pair. **`sv_SE` was not run:** the dev shell has one locale of a real place.
+19. **Section 5, a name with a NUL in it** has U+FFFD there for the key. GLib would stop at it, and two names that differ behind it would be one.
+
+### 2026-12-27: by the second reading of M3
+
+Items 18 and 19 were called 13 and 14 until then, which M3.E and M3.F had taken. A "13" or "14" that is cited anywhere means M3.E's and M3.F's.
+
+20. **Amendment 3, the examples.** The programs have passed their plan's defaults since M3.D and M3.E, and the four examples (`apps/archiver/{gnome,kde}/examples/`) still pass what is declared. The two are the same today. If the owner says yes to the first question of section 6, the examples would show another default than the plan that `verify` holds them to. To be mended before that. Not done yet.
