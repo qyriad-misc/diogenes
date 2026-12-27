@@ -49,6 +49,7 @@ pub enum PublishedListing {
     /// Everything there is, is there: `entries` has all that the archive lists. This is said a moment later
     /// than [`DocumentListing::Complete`](crate::DocumentListing::Complete), when the last rows have come.
     Complete,
-    /// It failed or was stopped, or has more than there can be rows for, and nothing more will come.
+    /// It failed or was stopped, has more than there can be rows for, or the threads that make rows of it
+    /// have failed; and nothing more will come.
     NotToItsEnd,
 }

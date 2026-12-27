@@ -167,6 +167,7 @@ impl StoreState {
             let archive = &mut document.archive;
             archive.deadly.clear();
             archive.seal = None;
+            archive.rows_have_failed = false;
             overtaken = archive.listing.replace(job);
             // What was observed is about entries. Where none are shown, it is about nothing.
             if archive.entries_of.is_none() {

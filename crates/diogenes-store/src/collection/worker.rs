@@ -15,6 +15,8 @@
 )]
 
 use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -24,7 +26,7 @@ use diogenes_archive_model::EntryRef;
 use diogenes_ui_model::{AppDefinition, CollectionId};
 
 use super::{CollectionPresenter, CollectionSnapshot, DerivationBasis, DerivationEpoch, DerivationRequest, EntryId, EntryListing, EntryPresentation, EntryTable, SelectedRows, SelectionRef, TextCollation, UnlistedFolderLimitPassed, carried_over};
-use crate::job::JobUnlistedFolderLimit;
+use crate::job::{JobId, JobUnlistedFolderLimit};
 use crate::fact::FactThreads;
 use crate::{DocumentId, FactRequest, Message, StoreFactSource, StoreInbox, StoreTuning};
 
@@ -48,8 +50,18 @@ pub struct DerivationWorkers {
     cadence: Duration,
     unlisted_folder_rows: JobUnlistedFolderLimit,
     inbox: StoreInbox,
-    running: BTreeMap<(DocumentId, CollectionId), Sender<DerivationRequest>>,
+    running: BTreeMap<(DocumentId, CollectionId), RunningDerivations>,
     facts: FactThreads,
+}
+
+/// The two threads of one collection.
+#[derive(Debug)]
+struct RunningDerivations {
+    requests: Sender<DerivationRequest>,
+    /// One of them has, and nothing more comes of them.
+    have_panicked: Arc<AtomicBool>,
+    /// The last that they were given anything of.
+    listing: Option<JobId>,
 }
 
 impl DerivationWorkers {
@@ -98,16 +110,16 @@ impl DerivationWorkers {
         let key @ (document, collection) = (basis.document, basis.collection);
         let failed = |because: String| Message::DerivationFailed { document, collection, because };
 
-        let worker = match self.running.get(&key) {
-            Some(worker) => worker,
-            None => {
+        let worker = match self.running.entry(key) {
+            Entry::Occupied(running) => running.into_mut(),
+            Entry::Vacant(vacant) => {
                 let Some(declaration) = self.definition.collections.iter().find(|declared| declared.id == collection) else {
                     let because = "the definition its workers were given does not declare it, so it stays empty; give them the store's".to_owned();
                     return self.inbox.post(failed(because));
                 };
                 let listing = EntryListing::new(declaration, self.presentation.clone(), self.unlisted_folder_rows);
                 match start(listing, Arc::clone(&self.presentation.collation), self.cadence, self.inbox.clone(), key) {
-                    Ok(worker) => self.running.entry(key).or_insert(worker),
+                    Ok(worker) => vacant.insert(worker),
                     Err(error) => {
                         let because = format!("no thread could be started to work on it ({error}); it stays as it is. Open the archive again");
                         return self.inbox.post(failed(because));
@@ -115,8 +127,15 @@ impl DerivationWorkers {
                 }
             }
         };
+        if let DerivationRequest::Ingest { listing, .. } = &request
+            && worker.listing.replace(*listing) != Some(*listing)
+            && worker.have_panicked.load(Ordering::Acquire)
+        {
+            // They said so of an earlier listing, and somebody waits for this one.
+            self.inbox.post(failed("a thread that works on it panicked while an earlier listing was shown, so there are no rows of this one. Close the archive, and open it again".to_owned()));
+        }
         // An error: that thread has ended, and has said why.
-        let _ = worker.send(request);
+        let _ = worker.requests.send(request);
     }
 
     /// Has facts worked out, for [`Effect::DeriveFacts`](crate::Effect::DeriveFacts), on a thread that each
@@ -261,6 +280,8 @@ impl Exchange {
 #[derive(Debug, Clone)]
 struct Correspondent {
     inbox: StoreInbox,
+    /// Shared with [`RunningDerivations`].
+    have_panicked: Arc<AtomicBool>,
     document: DocumentId,
     collection: CollectionId,
 }
@@ -274,6 +295,7 @@ impl Correspondent {
 impl Drop for Correspondent {
     fn drop(&mut self) {
         if thread::panicking() {
+            self.have_panicked.store(true, Ordering::Release);
             self.failed("a thread that works on it has panicked, which is a mistake in it; its rows stay as they are. Open the archive again");
         }
     }
@@ -285,8 +307,9 @@ fn start(
     cadence: Duration,
     inbox: StoreInbox,
     (document, collection): (DocumentId, CollectionId),
-) -> std::io::Result<Sender<DerivationRequest>> {
-    let store = Correspondent { inbox, document, collection };
+) -> std::io::Result<RunningDerivations> {
+    let have_panicked = Arc::new(AtomicBool::new(false));
+    let store = Correspondent { inbox, have_panicked: Arc::clone(&have_panicked), document, collection };
     let exchange = Arc::new(Exchange { wanted: Mutex::new(Wanted { latest: None, is_new: false, at_once: false, over: false }), changed: Condvar::new() });
     let (requests, received) = mpsc::channel();
 
@@ -298,7 +321,7 @@ fn start(
     // closure is dropped, and that ends it too.
     let ends_the_other = EndsTheOther(exchange);
     thread::Builder::new().name("diogenes-ingest".to_owned()).spawn(move || ingest(listing, &store, &ends_the_other.0, &received))?;
-    Ok(requests)
+    Ok(RunningDerivations { requests, have_panicked, listing: None })
 }
 
 #[derive(Debug)]
@@ -390,7 +413,6 @@ fn present(mut presenter: CollectionPresenter, store: &Correspondent, exchange: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::job::JobId;
     use crate::testing::{COLLECTION, COLUMN_NAME, CountingWaker, SYNTHETIC_APP, entry_records};
     use crate::{CollectionSelection, CollectionSnapshot, EntryArrangement, EntryFact, FilterSpec, SnapshotGeneration, SortSpec, StoreInput};
     use diogenes_ui_model::SortDirection;
@@ -490,7 +512,7 @@ mod tests {
         listing.leave_room_for_three();
         let basis = basis_of(&listing, 1);
         let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
-        let store = Correspondent { inbox: inbox.clone(), document: DocumentId(1), collection: COLLECTION };
+        let store = Correspondent { inbox: inbox.clone(), have_panicked: Arc::default(), document: DocumentId(1), collection: COLLECTION };
         let exchange = nothing_wanted();
         let (requests, received) = mpsc::channel();
         for job in [1, 1, 2, 2] {

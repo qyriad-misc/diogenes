@@ -108,6 +108,9 @@ pub(crate) struct DocumentArchiveState {
     /// Of the last listing that has sent every entry. `None` while there is none:
     /// no job can address an entry.
     pub seal: Option<ArchiveListingSeal>,
+    /// The threads that make rows of the latest listing have failed, so no more may come, and nobody who reads the
+    /// document may wait for them (0047, on 0025 no. 18). Until it is listed anew.
+    pub rows_have_failed: bool,
     /// As the listing's backend observed them. Of no listing whose entries are neither shown
     /// nor to come.
     pub facts: Option<Arc<ArchiveSessionFacts>>,

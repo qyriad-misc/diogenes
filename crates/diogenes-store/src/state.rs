@@ -340,13 +340,13 @@ impl StoreState {
     /// collection to publish.
     pub(crate) fn publication_of(&mut self, document: DocumentId) -> Option<DocumentPublication> {
         let entries = Arc::clone(self.documents.get(&document)?.collections.get(&self.listed_collection()?)?.snapshot.table());
-        let is_cut_short = entries.listed().is_cut_short;
+        // Rows for all of it do not come, whatever the job still sends.
+        let is_cut_short = entries.listed().is_cut_short || self.documents.get(&document)?.archive.rows_have_failed;
         let listing = self.view().listing(document).map(|listing| match listing {
-            DocumentListing::Underway { .. } => PublishedListing::Underway,
             DocumentListing::Complete if self.view().has_every_row(document) => PublishedListing::Complete,
-            // The job has read it all, and what it sent is on its way to the list.
-            DocumentListing::Complete if !is_cut_short => PublishedListing::Underway,
-            DocumentListing::Complete | DocumentListing::Stopped | DocumentListing::Failed { .. } => PublishedListing::NotToItsEnd,
+            // Or the job has read it all, and what it sent is on its way to the list.
+            DocumentListing::Underway { .. } | DocumentListing::Complete if !is_cut_short => PublishedListing::Underway,
+            DocumentListing::Underway { .. } | DocumentListing::Complete | DocumentListing::Stopped | DocumentListing::Failed { .. } => PublishedListing::NotToItsEnd,
         });
         let state = self.documents.get(&document)?;
         let shown = state.collections.get(&self.listed_collection()?)?;
@@ -689,7 +689,10 @@ impl Flow<'_> {
             }
             Message::DerivationFailed { document, collection, because } => {
                 // Only if it still matters to someone.
-                if self.store.documents.contains_key(&document) {
+                let is_listed_in = self.store.listed_collection() == Some(collection);
+                if let Some(state) = self.store.documents.get_mut(&document) {
+                    state.archive.rows_have_failed |= is_listed_in;
+                    self.store.outbox.publish.insert(document);
                     return Err(StoreDiagnostic::DerivationFailed { document, collection, because });
                 }
             }

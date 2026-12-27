@@ -344,7 +344,8 @@ pub enum Message {
     },
     /// A derivation worker could not do what it was asked: the listing is longer
     /// than can be shown (0003 "Consequences"), or no thread was to be had. Recorded
-    /// as a diagnostic; what is shown stays. No ruling names this variant; 0003 asks
+    /// as a diagnostic; what is shown stays, and the document says until it is listed anew that it was
+    /// [not read to its end](crate::PublishedListing::NotToItsEnd), unless every row is there. No ruling names this variant; 0003 asks
     /// for the message and gives it no way to the store.
     DerivationFailed {
         /// Of which document.

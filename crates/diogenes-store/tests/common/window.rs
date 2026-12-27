@@ -15,7 +15,7 @@ use diogenes_store::testing::{
 };
 use diogenes_store::{
     ActionContext, AppState, CellValue, CollectionChange, CollectionSnapshot, CollectionTransition, DerivationWorkers, DocumentId, Effect, EffectExecutor, EntryArrangement, EntryFact, EntryId,
-    EntryPresentation, FilterSpec, Intent, Message, NoFactSource, PromptAnswer, RequestOrigin, SelectionEdit, SnapshotRow, SortSpec, Store, StoreDiagnostic, StoreHandle, StoreInbox, StoreState, StoreTuning, StoreView,
+    EntryPresentation, FilterSpec, Intent, Message, NoFactSource, PromptAnswer, PublishedListing, RequestOrigin, SelectionEdit, SnapshotRow, SortSpec, Store, StoreDiagnostic, StoreHandle, StoreInbox, StoreState, StoreTuning, StoreView,
 };
 use diogenes_ui_model::{ColumnId, SortDirection};
 
@@ -164,6 +164,11 @@ impl Window {
         let (prompt, _) = self.store.with(|store| store.view().prompts().next().map(|(prompt, question)| (prompt, question.clone()))).unwrap();
         self.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
         self.store.run_turn(&mut self.sink);
+    }
+
+    /// How far the document says that it is read, to another thread.
+    pub fn published_listing(&self) -> Option<PublishedListing> {
+        self.store.inbox().publication(self.document).unwrap().listing
     }
 
     pub fn transitions(&self) -> Vec<CollectionTransition> {

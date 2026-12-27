@@ -11,7 +11,7 @@ use diogenes_job_proto::{JobEnd, JobOutcome};
 use diogenes_store::job::{JobTimestamp, JobUnlistedFolderLimit};
 use diogenes_store::testing::{ACTION_FOLDERS_FIRST, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, entry_record, entry_records, job_has_listed};
 use diogenes_store::{
-    ActionContext, ArchiveWallClock, CellValue, CollectionChange, CollectionSnapshot, EntryFact, EntryPresentation, Intent, Message, SnapshotRow, SortSpec, StoreDiagnostic,
+    ActionContext, ArchiveWallClock, CellValue, CollectionChange, CollectionSnapshot, EntryFact, EntryPresentation, Intent, Message, PublishedListing, SnapshotRow, SortSpec, StoreDiagnostic,
     StoreTuning, StoreView, TextCollation,
 };
 use diogenes_ui_model::SortDirection;
@@ -578,6 +578,46 @@ fn a_worker_that_panics_is_heard_of() {
     }
     let [StoreDiagnostic::DerivationFailed { because, .. }] = &window.diagnostics()[..] else { panic!("{:?}", window.diagnostics()) };
     assert!(because.contains("panicked"), "{because}");
+
+    // Whoever reads what is published does not wait for ever, while it is read, when it has been, and when it is read again
+    // by a thread that is not there (0047, on 0025 no. 18).
+    assert_eq!(window.published_listing(), Some(PublishedListing::NotToItsEnd));
+    window.store.inbox().post(job_has_listed(window.job(), 2));
+    window.store.run_turn(&mut window.sink);
+    assert_eq!(window.published_listing(), Some(PublishedListing::NotToItsEnd));
+    window.read_again();
+    for part in [&["a", "b"][..], &["c"]] {
+        window.send(records(part));
+    }
+    window.store.inbox().post(job_has_listed(window.job(), 3));
+    for _ in 0..3 {
+        window.store.run_turn(&mut window.sink);
+    }
+    assert_eq!(window.published_listing(), Some(PublishedListing::NotToItsEnd));
+    assert_eq!(window.diagnostics().len(), 2, "once for each listing: {:?}", window.diagnostics());
+}
+
+/// No thread was to be had for a moment, say. What has come does not make it whole; that all has come does, and so
+/// does another listing.
+#[test]
+fn a_listing_whose_rows_failed_says_so_until_the_archive_is_listed_anew() {
+    let mut window = Window::new(in_folders(), Duration::ZERO);
+    window.list(records(&["a", "b"]));
+    assert_eq!(window.published_listing(), Some(PublishedListing::Underway));
+    let failed = Message::DerivationFailed { document: window.document, collection: COLLECTION, because: "a test says so".to_owned() };
+    window.store.inbox().post(failed);
+    window.store.inbox().post(job_has_listed(window.job(), 3));
+    window.store.run_turn(&mut window.sink);
+    assert_eq!(window.published_listing(), Some(PublishedListing::NotToItsEnd));
+
+    window.read_again();
+    assert_eq!(window.published_listing(), Some(PublishedListing::Underway));
+    window.list(records(&["a", "b", "c"]));
+    let failed = Message::DerivationFailed { document: window.document, collection: COLLECTION, because: "a test says so".to_owned() };
+    window.store.inbox().post(failed);
+    window.store.inbox().post(job_has_listed(window.job(), 3));
+    window.store.run_turn(&mut window.sink);
+    assert_eq!(window.published_listing(), Some(PublishedListing::Complete), "nothing is missing");
 }
 
 /// The workers hold the table and the last snapshot. When the document closes,
