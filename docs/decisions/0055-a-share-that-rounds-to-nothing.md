@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2026-12-27; litigated (motion 42; briefs `42-for.md`, `42-against.md`). Mostly the brief against; the way the locale is mended is the judge's.
-Clarifies `0015` D4.2, amends the samples of `0043` section 3. Not built.
+Clarifies `0015` D4.2, amends the samples of `0043` section 3. Built on GNOME and KDE on 2026-12-27 with roadmap M3.X.
 
 | Question of the motion | Ruling |
 |---|---|
@@ -188,3 +188,16 @@ It is given the text that is shown. Whoever builds this listens to, or logs, wha
 - A platform's first-party app is seen to write small shares in a way of its own: that is an idiom with evidence, and gets a node.
 - The mixture of "99%" and "99.6%" in one column is taken for a fault: then one decimal throughout, as Disk Usage Analyzer has two, is the next thing to try.
 - ">99.9%" or "100.4%" is cut off in a real font at 70 or 80 pixels.
+
+## Amendments
+
+### 2026-12-27: by M3.X, which built it
+
+All of it is built that is not M8's. 1 to 3 fill gaps; none departs from the ruling.
+
+1. **Section 2, one method more.** `ShareReading::sign_and_percent` gives "<", ">" or nothing, and the percentage. Without it each of four realisers would choose the sign for itself, by the same three arms.
+2. **Section 4, KDE.** The pattern stands beside `KdeLocaleFormat::percentage` in `diogenes-kde-toolkit`, which is also what asks Qt for the sign. It is still one named constant.
+3. **Section 6, listened to by its logs.** Orca 51.1 hands "<0.1%" and ">100%" over as they are shown, and Speech Dispatcher 0.12.1 makes "less 0 .1 percent" and "greater 100 percent" of them at Orca's own setting, "most", and at "some". So no reader leaves the sign out by default, and **no cell gets another accessible text**.
+   It says "less" and not "less than". Only at "none" are the signs gone, and then the percent sign is too (`docs/research/shares-that-round.md`).
+4. **The table and its "0 of 0".** `ShareReading::of(0, 0)` is `None`, as `5 of 0`: an empty file has no share, and its cell is empty.
+5. **For M8,** what this record asks of it is with what else is to be looked at there: `docs/research/macos-idiom-rules.md` and `docs/research/windows-idiom-rules.md`.

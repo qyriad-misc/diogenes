@@ -294,3 +294,7 @@ Strains met in writing the full archive manager. None is decided here. The first
 ### 2026-12-26: by 0042
 
 3. **Deferred 2**, its first half, is settled: absence is declared, by `ParamDefault::Absent { means }`, and reaches the app as `ParamValue::NotGiven`. That one parameter depends on another is not declared, and the interim rule stands for it.
+
+### 2026-12-27: by 0055, as built by M3.X
+
+4. **D4.2, "nothing central rounds",** is about the *value*: two integers, compared exactly, and the same for a script. What a share *reads as* is decided in one place, `ShareReading::of` in `diogenes-store`, and no realiser rounds. It never reads as 0 % or 100 % unless it is exactly that.

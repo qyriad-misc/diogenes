@@ -253,3 +253,11 @@ Read on Microsoft Learn that day; no Windows app was looked at.
 - **In our plan:** `quit_with_jobs` is "{app} is still {activity} “{archive}”", for which the realiser has to make a small letter, as on macOS. Not built, not decided.
 
 To be looked at on a real machine: what Explorer says and offers when a copy does not fit.
+
+## 2026-12-27: how a share is written (0055, for M8)
+
+`CellValue::Ratio` is written in one place, for the column, the panel and Properties alike: what `ShareReading::of` in `diogenes-store` makes of it, with "<" or ">" directly before the whole percentage. No arithmetic on a `Ratio` in the realiser. The formatter is `PercentFormatter` with `FractionDigits` the decimals of the reading, `IsGrouped` on, and an `IncrementNumberRounder` of 1/100 or 1/1000 as its `NumberRounder`, since `FractionDigits` is only a minimum; fed the number divided by 100. **Nothing of this was run.**
+
+To be looked at on a real machine:
+- whether ">99.9%" and "100.4%" fit into the column's 80 pixels in the platform's font;
+- what Narrator says for "<0.1%" and ">100%" at its default setting. If it leaves the sign out, the cell gets "less than" or "more than" as its accessible text. Orca does not (`docs/research/shares-that-round.md`).

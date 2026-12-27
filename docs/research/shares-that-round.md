@@ -37,3 +37,23 @@ Cutting off has a fault of its own at the other end: in Ark a file that was made
 An encrypted entry that is stored is larger than its file by what the encryption adds: 12 bytes in ZIP's own encryption ([APPNOTE 6.1.3](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT)). Of a file of a megabyte that is 100.001 %, so "100 %" is wrong there from above.
 
 To falsify: a file of 100 MB of zeros, and one of random bytes with ten thousand zeros after them, in Explorer, Finder, Ark and File Roller.
+
+## What a screen reader says for "<" and ">"
+
+As of 2026-12-27, **run**, on Linux alone: Orca 51.1 and Speech Dispatcher 0.12.1 with espeak-ng, both from the nixpkgs of `flake.lock`. Nobody listened: these are what the programs write into their logs.
+
+**Orca gives the text as it is shown.** The staged GNOME app in `tools/headless-run`, `orca --debug-file`, Properties of an archive with one encrypted, stored file, and of one that claims 4.3 GB for 2 bytes; Down from row to row. Orca said "Packed To", ">100%" and "Packed To", "<0.1%". In the *list* it speaks the cell with the focus alone, and that is the name; a share there is reached by its review of the screen, which was not tried.
+
+**Speech Dispatcher makes words of the signs,** by its dictionary `locale/en/symbols.dic`, in which "<" is "less", ">" is "greater" and "%" is "percent", each from the level "some" on. `spd-say -l en -m <level>`, and what was sent to the synthesiser:
+
+| Level | "<0.1%" | ">100%" |
+|---|---|---|
+| most (Orca's default) | "less 0 .1 percent" | "greater 100 percent" |
+| some | the same | the same |
+| none | "0 .1" | "100" |
+
+- So the sign is not left out by default. Who has turned punctuation off hears "0 .1", and hears no "percent" either.
+- "0.5%" comes to the synthesiser as "0 .5 percent" too: the space before the decimal mark is Speech Dispatcher's, and has nothing to do with the sign.
+- With no language set (`spd-say` without `-l`, in the C locale) nothing is replaced, and the synthesiser gets "<0.1%" as it is.
+
+To falsify: the same with another synthesiser, and with somebody listening. VoiceOver and Narrator are M8's.

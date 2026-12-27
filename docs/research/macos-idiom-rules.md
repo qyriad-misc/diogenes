@@ -262,3 +262,11 @@ Read as served that day; no Mac app was looked at.
 - **In our plan:** `quit_with_jobs` is "{app} is still {activity} “{archive}”.", and `activity` is planned in title case. Its documentation has the realiser make the first letter small. `0002` D8.1 lets nothing compute a casing. Not built, not decided.
 
 To be looked at on a real machine: what Finder says and offers when a copy does not fit, and what Archive Utility does.
+
+## 2026-12-27: how a share is written (0055, for M8)
+
+`CellValue::Ratio` is written in one place, for the column, the panel and Properties alike: what `ShareReading::of` in `diogenes-store` makes of it, with "<" or ">" directly before the whole percentage. No arithmetic on a `Ratio` in the realiser. The formatter is `NumberFormatter`, style percent, with `minimumFractionDigits` and `maximumFractionDigits` both the decimals of the reading, and `usesGroupingSeparator` on; fed the number divided by 100. **Nothing of this was run.**
+
+To be looked at on a real machine:
+- whether ">99.9%" and "100.4%" fit into the column's 70 pixels in the platform's font;
+- what VoiceOver says for "<0.1%" and ">100%" at its default setting. If it leaves the sign out, the cell gets "less than" or "more than" as its accessible text. Orca does not (`docs/research/shares-that-round.md`).

@@ -206,3 +206,7 @@ Built with roadmap M3.V.
 10. **Amendment 8, "nothing was built": there is a cheap cue** that nobody had looked at. libadwaita's style classes `.undershoot-start` and `.undershoot-end` on a `GtkScrolledWindow` draw a shadow at an edge beyond which there is more
     ([style classes](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/style-classes.html#undershoot-indicators)). They move nothing and hide nothing, so nothing ruled here is touched. To be tried, and looked at at 360 pixels and at 890, where there must be none; if it looks wrong over a list, Deferred 3 stays open. Not done yet.
 11. **The 37 pixels by which the list runs over at 360** are of a session in the C locale, whose dates have a year of two digits. glibc's `en_US` writes four (`d_fmt` is `%m/%d/%Y`), so there the column is about two digits wider, and the list runs over by as much more. Not measured.
+
+### 2026-12-27: by 0055, as built by M3.X
+
+12. **Section 3, the row `Ratio`** has three samples: 999 of 100, 9999 of 10,000 (">99.9%") and 1004 of 1000 ("100.4%"). That a share above 999 % ends in "…" stays. In English the title of the column is wider than any of them.
