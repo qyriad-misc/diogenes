@@ -9,6 +9,7 @@ use std::os::windows::io::AsRawHandle as _;
 use std::path::Path;
 use std::ptr::null_mut;
 
+use windows_sys::Win32::Foundation::{ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED};
 use windows_sys::Win32::Storage::FileSystem::{
     BusTypeMmc, BusTypeSd, BusTypeUsb, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, GetDiskFreeSpaceExW, GetDriveTypeW, GetVolumeInformationW, GetVolumeNameForVolumeMountPointW, GetVolumePathNameW,
 };
@@ -25,22 +26,26 @@ use crate::JobDeviceFacts;
 
 pub(super) fn report(path: &Path) -> JobDeviceReport {
     // The next function takes the nearest folder that exists for an answer.
-    let Ok(path) = std::path::absolute(path).and_then(|path| path.metadata().map(|_| path)) else { return JobDeviceReport::default() };
+    let mut report = JobDeviceReport::default();
+    let Some(path) = report.read("what is there", std::path::absolute(path).and_then(|path| path.metadata().map(|_| path))) else { return report };
     let units: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
     let mut mounted_at = vec![0u16; units.len().max(260) + 1];
     // SAFETY: `units` ends in a zero, and `mounted_at` has as much room as is said.
     if unsafe { GetVolumePathNameW(units.as_ptr(), mounted_at.as_mut_ptr(), mounted_at.len() as u32) } == 0 {
-        return JobDeviceReport::default();
+        report.read::<()>("where its volume is mounted", Err(io::Error::last_os_error()));
+        return report;
     }
 
     let mut free = 0;
     // SAFETY: the path ends in a zero, and the unwanted answers may be null.
     let has_free = unsafe { GetDiskFreeSpaceExW(units.as_ptr(), &mut free, null_mut(), null_mut()) } != 0;
+    let has_free = report.read("the free space", if has_free { Ok(()) } else { Err(io::Error::last_os_error()) }).is_some();
     let (mut serial, mut name) = (0, [0u16; 32]);
     // SAFETY: the path ends in a zero and `name` has as much room as is said.
     let has_name = unsafe {
         GetVolumeInformationW(mounted_at.as_ptr(), null_mut(), 0, &mut serial, null_mut(), null_mut(), name.as_mut_ptr(), name.len() as u32)
     } != 0;
+    let has_name = report.read("the file system", if has_name { Ok(()) } else { Err(io::Error::last_os_error()) }).is_some();
     // SAFETY: the path ends in a zero.
     let kind = unsafe { GetDriveTypeW(mounted_at.as_ptr()) };
     let remote = match kind {
@@ -48,7 +53,7 @@ pub(super) fn report(path: &Path) -> JobDeviceReport {
         DRIVE_FIXED | DRIVE_REMOVABLE | DRIVE_CDROM | DRIVE_RAMDISK => No,
         _ => Unknown,
     };
-    let disk = if remote == No { ask_the_disk(&mounted_at) } else { AnsweredDisk::default() };
+    let disk = if remote == No { ask_the_disk(&mounted_at, &mut report) } else { AnsweredDisk::default() };
     JobDeviceReport {
         facts: JobDeviceFacts { seek_penalty: if kind == DRIVE_RAMDISK { No } else { disk.seek_penalty }, remote, atomic_no_replace: Unknown },
         removable: match (kind, disk.is_on_a_cable) {
@@ -61,6 +66,7 @@ pub(super) fn report(path: &Path) -> JobDeviceReport {
         // NTFS has a limit of 2³² of them, and nobody says how many there are.
         free_files: None,
         volume: has_name.then_some(serial.into()),
+        not_read: report.not_read,
     }
 }
 
@@ -70,13 +76,21 @@ struct AnsweredDisk {
     is_on_a_cable: JobDeviceAnswer,
 }
 
-fn ask_the_disk(mounted_at: &[u16]) -> AnsweredDisk {
-    let Ok(volume) = open_volume(mounted_at) else { return AnsweredDisk::default() };
-    let penalty: io::Result<DEVICE_SEEK_PENALTY_DESCRIPTOR> = ask(&volume, StorageDeviceSeekPenaltyProperty);
-    let device: io::Result<STORAGE_DEVICE_DESCRIPTOR> = ask(&volume, StorageDeviceProperty);
+fn ask_the_disk(mounted_at: &[u16], report: &mut JobDeviceReport) -> AnsweredDisk {
+    let Some(volume) = report.read("the disk", open_volume(mounted_at)) else { return AnsweredDisk::default() };
+    let penalty: Option<DEVICE_SEEK_PENALTY_DESCRIPTOR> = answered("whether the disk seeks", ask(&volume, StorageDeviceSeekPenaltyProperty), report);
+    let device: Option<STORAGE_DEVICE_DESCRIPTOR> = answered("how the disk is connected", ask(&volume, StorageDeviceProperty), report);
     AnsweredDisk {
         seek_penalty: penalty.map_or(Unknown, |penalty| answer(penalty.IncursSeekPenalty != 0)),
         is_on_a_cable: device.map_or(Unknown, |device| answer([BusTypeUsb, BusTypeSd, BusTypeMmc].contains(&device.BusType))),
+    }
+}
+
+/// A driver that does not know the question has refused nothing: it has nothing to say.
+fn answered<T>(what: &str, answer: io::Result<T>, report: &mut JobDeviceReport) -> Option<T> {
+    match answer {
+        Err(error) if [ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED].iter().any(|known| error.raw_os_error() == Some(*known as i32)) => None,
+        answer => report.read(what, answer),
     }
 }
 
@@ -138,6 +152,8 @@ mod tests {
         });
         writeln!(io::stderr(), "observed: the disk of C: says of its seek penalty and its bus: {said:?}; so {:?}", report(Path::new("C:\\"))).unwrap();
         assert_eq!(report(Path::new("C:\\")).facts.remote, No);
-        assert_eq!(report(Path::new("C:\\not there")), JobDeviceReport::default());
+        let nowhere = report(Path::new("C:\\not there"));
+        assert_eq!(JobDeviceReport { not_read: Vec::new(), ..nowhere.clone() }, JobDeviceReport::default());
+        assert_eq!(nowhere.not_read.len(), 1, "{nowhere:?}");
     }
 }

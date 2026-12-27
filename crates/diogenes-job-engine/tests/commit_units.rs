@@ -14,7 +14,7 @@ use diogenes_archive::JobStageContext;
 use diogenes_job_engine::{
     DestinationError, JobArchiveCommit, JobArchiveCommitError, JobArchivePlace, JobDestination, JobDestinationEnding, JobDestinationFacts, JobDestinationTree, JobDeviceAnswer,
 };
-use diogenes_job_proto::{JobDurability, JobStagingPlan};
+use diogenes_job_proto::{JobDiagnostic, JobDurability, JobStagingPlan};
 
 use disk::{Scratch, Told, link_to, links_climb, name, observed, wire};
 use JobDestinationEnding::{Complete, Stopped};
@@ -550,6 +550,20 @@ fn a_caller_who_knows_better_is_believed() {
     let scratch = Scratch::new();
     let known = JobDestinationFacts { device: Default::default(), can_stage: false, naming: diogenes_job_engine::DestinationNamingRules::WINDOWS, free_bytes: None, free_files: Some(1) };
     assert_eq!(destination(&scratch.0.join("not there")).with_facts(known).facts(&JobStageContext::detached()), Ok(known));
+}
+
+/// The plan is made without it, and whoever wonders why finds the reason in the job's log.
+#[test]
+fn what_a_disk_would_not_say_is_told() {
+    let scratch = Scratch::new();
+    let (cx, told) = Told::context();
+    let known = diogenes_job_engine::device_report(&scratch.0, &cx);
+    assert_eq!(told.noted(), [], "nothing was refused: {known:?}");
+
+    let gone = scratch.0.join("gone");
+    let report = diogenes_job_engine::device_report(&gone, &cx);
+    assert!(!report.not_read.is_empty() && report.free_bytes.is_none(), "{report:?}");
+    assert_eq!(told.noted(), [JobDiagnostic::DeviceNotKnown { path: wire(&gone), not_read: report.not_read }]);
 }
 
 /// For a disk that is at hand: `DIOGENES_TEST_FOLDER=/mnt/stick`.

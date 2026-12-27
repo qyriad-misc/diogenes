@@ -95,6 +95,11 @@ impl Told {
         std::mem::take(&mut *self.1.lock().unwrap())
     }
 
+    /// All that was said.
+    pub fn noted(&self) -> Vec<JobDiagnostic> {
+        self.0.lock().unwrap().clone()
+    }
+
     /// Why which guarantee does not hold, each time it was said.
     pub fn degraded(&self) -> Vec<String> {
         let because = |diagnostic: &JobDiagnostic| match diagnostic {

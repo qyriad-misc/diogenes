@@ -13,10 +13,13 @@ mod macos;
 #[cfg(windows)]
 mod windows;
 
+use std::io;
 use std::path::Path;
 
 use diogenes_archive::JobStageContext;
 use diogenes_job_model::{JobSyscall, JobSyscallSite};
+
+use diogenes_job_proto::JobDiagnostic;
 
 use crate::destination_root::wire;
 use crate::{JobDeviceAnswer, JobDeviceFacts};
@@ -40,12 +43,35 @@ pub struct JobDeviceReport {
     /// Two paths with the same number are on one volume, and one can be renamed to the
     /// other. Two numbers may still be one disk.
     pub volume: Option<u64>,
+    /// What the system refused to say, each with its error, for the log. That it has nothing to say
+    /// of something is no refusal, and is not here: the answer is unknown then, and nobody can do
+    /// anything about it.
+    pub not_read: Vec<String>,
+}
+
+impl JobDeviceReport {
+    /// `None` if the system refused, which is put down.
+    fn read<T>(&mut self, what: &str, answer: io::Result<T>) -> Option<T> {
+        answer.map_err(|error| self.not_read.push(format!("{what}: {error}"))).ok()
+    }
 }
 
 /// Asks about the device of `path`, which must be there. It may take as long as the device
-/// does, and is marked; whatever cannot be learnt is unknown, and no error.
+/// does, and is marked; whatever cannot be learnt is unknown, and no error. What the system refused to
+/// say is told to `cx` as well: a plan that was made without it, or a question about room that was
+/// not asked, can be understood then.
 pub fn device_report(path: &Path, cx: &JobStageContext) -> JobDeviceReport {
-    let _inside = cx.entering(JobSyscallSite { call: JobSyscall::ReadMetadata, path: wire(path) });
+    let report = {
+        let _inside = cx.entering(JobSyscallSite { call: JobSyscall::ReadMetadata, path: wire(path) });
+        ask_the_system(path)
+    };
+    if !report.not_read.is_empty() {
+        cx.note(JobDiagnostic::DeviceNotKnown { path: wire(path), not_read: report.not_read.clone() });
+    }
+    report
+}
+
+fn ask_the_system(path: &Path) -> JobDeviceReport {
     #[cfg(target_os = "linux")]
     return linux::report(path);
     #[cfg(target_os = "macos")]
@@ -58,7 +84,8 @@ pub fn device_report(path: &Path, cx: &JobStageContext) -> JobDeviceReport {
 
 /// The same for a caller that is no job: a host, which goes by it when it decides which
 /// jobs wait for each other (0008 §3; 0032 item 20). It may never return either, and
-/// nobody marks that: ask on a thread that can be done without.
+/// nobody marks that: ask on a thread that can be done without. What could not be read is not told here: the job, which asks the
+/// same, tells it.
 pub fn device_facts(path: &Path) -> JobDeviceFacts {
     device_report(path, &JobStageContext::detached()).facts
 }

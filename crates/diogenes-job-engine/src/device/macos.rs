@@ -1,6 +1,7 @@
 //! macOS: the mount, and what the registry of devices says of the disk behind it.
 
 use std::ffi::{CStr, CString, c_char, c_void};
+use std::io;
 use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::Path;
@@ -10,8 +11,9 @@ use crate::JobDeviceAnswer::{self, No, Unknown, Yes};
 use crate::JobDeviceFacts;
 
 pub(super) fn report(path: &Path) -> JobDeviceReport {
-    let volume = path.metadata().ok().map(|metadata| metadata.dev());
-    let Some(mount) = mount_of(path) else { return JobDeviceReport { volume, ..Default::default() } };
+    let mut report = JobDeviceReport::default();
+    report.volume = report.read("the number of the volume", path.metadata()).map(|metadata| metadata.dev());
+    let Some(mount) = report.read("the file system and its free space", mount_of(path)) else { return report };
 
     let text = |characters: &[c_char]| -> String {
         // SAFETY: the kernel ends both in a zero, within the array they were given in.
@@ -27,16 +29,16 @@ pub(super) fn report(path: &Path) -> JobDeviceReport {
         // Whatever is counted is not nothing in all. `statvfs` would say the second in 32 bits.
         free_bytes: (mount.f_blocks > 0).then(|| mount.f_bavail.saturating_mul(mount.f_bsize.into())),
         free_files: (mount.f_files > 0).then_some(mount.f_ffree),
-        volume,
+        ..report
     }
 }
 
-fn mount_of(path: &Path) -> Option<libc::statfs> {
-    let path = CString::new(path.as_os_str().as_bytes()).ok()?;
+fn mount_of(path: &Path) -> io::Result<libc::statfs> {
+    let path = CString::new(path.as_os_str().as_bytes())?;
     let mut mount = std::mem::MaybeUninit::<libc::statfs>::uninit();
     // SAFETY: the path ends in a zero, and there is room for the answer, which is whole if
     // the call says that it succeeded.
-    unsafe { (libc::statfs(path.as_ptr(), mount.as_mut_ptr()) == 0).then(|| mount.assume_init()) }
+    unsafe { if libc::statfs(path.as_ptr(), mount.as_mut_ptr()) == 0 { Ok(mount.assume_init()) } else { Err(io::Error::last_os_error()) } }
 }
 
 #[derive(Debug, Default)]

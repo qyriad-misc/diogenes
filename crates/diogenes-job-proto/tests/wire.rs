@@ -130,6 +130,7 @@ fn diagnostics() -> Vec<JobDiagnostic> {
     let failure = JobFailure { what: "It did not decode.".to_owned(), to: None, remedy: None, way_past: None };
     let mut diagnostics = vec![
         JobDiagnostic::RanInProcess { error: JobStartError::WorkerNotSpawned { program: archive(), error: "ENOENT".to_owned() } },
+        JobDiagnostic::DeviceNotKnown { path: archive(), not_read: vec!["the free space: no such device".to_owned()] },
         JobDiagnostic::GuaranteeDegraded { because: "this file system cannot rename without replacing".to_owned() },
         JobDiagnostic::MayNotFit { destination: archive(), makes: makes(), free_files: Some(0), free_bytes: None },
         JobDiagnostic::IncompleteFileLeft { entry: path(), left: archive(), error: "EACCES".to_owned() },

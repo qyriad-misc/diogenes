@@ -1,6 +1,7 @@
 //! Linux: the mount table and what the kernel says of block devices in `/sys`.
 
 use std::fs::read_to_string;
+use std::io;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 
@@ -11,25 +12,45 @@ use crate::JobDeviceAnswer::{self, No, Unknown, Yes};
 use crate::JobDeviceFacts;
 
 pub(super) fn report(path: &Path) -> JobDeviceReport {
-    let (free_bytes, free_files) = rustix::fs::statvfs(path).ok().map(|space| free_of(&space)).unwrap_or_default();
-    let volume = path.metadata().ok().map(|metadata| metadata.dev());
-    let table = read_to_string("/proc/self/mountinfo").unwrap_or_default();
-    let mount = mount_of(path, volume, &table);
-    let Some(mount) = mount else { return JobDeviceReport { free_bytes, free_files, volume, ..Default::default() } };
+    report_by(path, "/proc/self/mountinfo")
+}
 
-    let disk = mount.disk(Path::new("/sys/dev/block"));
+fn report_by(path: &Path, mount_table: &str) -> JobDeviceReport {
+    let mut report = JobDeviceReport::default();
+    let space = report.read("the free space", rustix::fs::statvfs(path).map_err(Into::into));
+    (report.free_bytes, report.free_files) = space.map(|space| free_of(&space)).unwrap_or_default();
+    report.volume = report.read("the number of the volume", path.metadata()).map(|metadata| metadata.dev());
+    let table = report.read("the table of what is mounted", read_to_string(mount_table)).unwrap_or_default();
+    let volume = report.volume;
+    let Some(mount) = mount_of(path, volume, &table, &mut report) else {
+        if report.not_read.is_empty() {
+            report.not_read.push(format!("the file system: “{mount_table}” does not have the one that this is on"));
+        }
+        return report;
+    };
+
+    let disk = mount.disk(Path::new("/sys/dev/block"), &mut report);
     let in_memory = matches!(mount.file_system, "tmpfs" | "ramfs");
-    JobDeviceReport {
-        facts: JobDeviceFacts {
-            seek_penalty: if in_memory { No } else { disk.as_deref().map_or(Unknown, |disk| seek_penalty(disk, 0)) },
-            remote: is_remote(mount.file_system),
-            atomic_no_replace: Unknown,
-        },
-        removable: if in_memory { No } else { disk.as_deref().map_or(Unknown, is_removable) },
-        file_system: Some(mount.file_system.to_owned()),
-        free_bytes,
-        free_files,
-        volume,
+    report.facts = JobDeviceFacts {
+        seek_penalty: if in_memory { No } else { disk.as_deref().map_or(Unknown, |disk| seek_penalty(disk, 0, &mut report)) },
+        remote: is_remote(mount.file_system),
+        atomic_no_replace: Unknown,
+    };
+    report.removable = if in_memory { No } else { disk.as_deref().map_or(Unknown, |disk| is_removable(disk, &mut report)) };
+    report.file_system = Some(mount.file_system.to_owned());
+    report
+}
+
+/// What the kernel says in a file of `/sys`; nothing if it has no such file, as of a disk that is no disk.
+fn said_in(file: &Path, report: &mut JobDeviceReport) -> String {
+    is_there(file, read_to_string(file), report).unwrap_or_default()
+}
+
+/// `None` if there is none, and also if it cannot be looked at, which is put down.
+fn is_there<T>(file: &Path, looked: io::Result<T>, report: &mut JobDeviceReport) -> Option<T> {
+    match looked {
+        Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => None,
+        looked => report.read(&format!("“{}”", file.display()), looked),
     }
 }
 
@@ -63,18 +84,20 @@ impl<'t> Mount<'t> {
     }
 
     /// Where `/sys` describes the disk that this is on.
-    fn disk(&self, by_number: &Path) -> Option<PathBuf> {
+    fn disk(&self, by_number: &Path, report: &mut JobDeviceReport) -> Option<PathBuf> {
         let (major, minor) = match self.device {
             // btrfs and others that may be on several disks have a number that is no
             // disk's. The source is one of them.
             (0, _) if self.source.starts_with("/dev/") => {
                 use std::os::unix::fs::FileTypeExt as _;
-                let device = std::fs::metadata(self.source).ok().filter(|metadata| metadata.file_type().is_block_device())?;
+                let source = Path::new(self.source);
+                let device = is_there(source, source.metadata(), report).filter(|metadata| metadata.file_type().is_block_device())?;
                 (major(device.rdev()), minor(device.rdev()))
             }
             device => device,
         };
-        let block = by_number.join(format!("{major}:{minor}")).canonicalize().ok()?;
+        let block = by_number.join(format!("{major}:{minor}"));
+        let block = is_there(&block, block.canonicalize(), report)?;
         // A partition lies in its disk's folder.
         if block.join("partition").exists() { block.parent().map(Path::to_owned) } else { Some(block) }
     }
@@ -82,8 +105,9 @@ impl<'t> Mount<'t> {
 
 /// By the mount's own number (Linux 5.8), since btrfs gives its files a device that is in
 /// no table; or by the device.
-fn mount_of<'t>(path: &Path, device: Option<u64>, table: &'t str) -> Option<Mount<'t>> {
-    let id = rustix::fs::statx(CWD, path, AtFlags::empty(), StatxFlags::MNT_ID).ok().filter(|answer| answer.stx_mask & StatxFlags::MNT_ID.bits() != 0).map(|answer| answer.stx_mnt_id);
+fn mount_of<'t>(path: &Path, device: Option<u64>, table: &'t str, report: &mut JobDeviceReport) -> Option<Mount<'t>> {
+    let asked = rustix::fs::statx(CWD, path, AtFlags::empty(), StatxFlags::MNT_ID).map_err(Into::into);
+    let id = report.read("the number of the mount", asked).filter(|answer| answer.stx_mask & StatxFlags::MNT_ID.bits() != 0).map(|answer| answer.stx_mnt_id);
     let mounts = || table.lines().filter_map(Mount::of_line);
     match id {
         Some(id) => mounts().find(|mount| mount.id == id),
@@ -95,28 +119,30 @@ fn mount_of<'t>(path: &Path, device: Option<u64>, table: &'t str) -> Option<Moun
 ///
 /// The kernel says "rotational" of every disk that did not say it is not, so 0 can be
 /// believed and 1 less so. A virtual disk's 1 says nothing at all of what is behind it.
-fn seek_penalty(disk: &Path, depth: u32) -> JobDeviceAnswer {
+fn seek_penalty(disk: &Path, depth: u32, report: &mut JobDeviceReport) -> JobDeviceAnswer {
     // What an encrypted or a logical volume is made of.
-    let below: Vec<PathBuf> = std::fs::read_dir(disk.join("slaves")).into_iter().flatten().filter_map(|slave| slave.ok()?.path().canonicalize().ok()).collect();
+    let slaves = disk.join("slaves");
+    let slaves = is_there(&slaves, std::fs::read_dir(&slaves).and_then(Iterator::collect::<io::Result<Vec<_>>>), report).unwrap_or_default();
+    let below: Vec<PathBuf> = slaves.iter().filter_map(|slave| is_there(&slave.path(), slave.path().canonicalize(), report)).collect();
     if !below.is_empty() && depth < 8 {
-        let answers: Vec<JobDeviceAnswer> = below.iter().map(|disk| seek_penalty(&whole(disk), depth + 1)).collect();
+        let answers: Vec<JobDeviceAnswer> = below.iter().map(|disk| seek_penalty(&whole(disk), depth + 1, report)).collect();
         return [Yes, Unknown].into_iter().find(|answer| answers.contains(answer)).unwrap_or(No);
     }
-    match read_to_string(disk.join("queue/rotational")).unwrap_or_default().trim() {
+    match said_in(&disk.join("queue/rotational"), report).trim() {
         "0" => No,
-        "1" if !is_virtual(disk) => Yes,
+        "1" if !is_virtual(disk, report) => Yes,
         _ => Unknown,
     }
 }
 
 /// A machine that is itself in a machine has a disk that is a file, or anything.
-fn is_virtual(disk: &Path) -> bool {
+fn is_virtual(disk: &Path, report: &mut JobDeviceReport) -> bool {
     let on_a_virtual_bus = disk.components().any(|component| {
         let name = component.as_os_str().as_encoded_bytes();
         [&b"virtio"[..], b"vbd-", b"loop", b"nbd", b"VMBUS"].iter().any(|bus| name.starts_with(bus))
     });
     // What a SCSI disk says of itself.
-    let said = ["device/vendor", "device/model"].map(|file| read_to_string(disk.join(file)).unwrap_or_default()).concat();
+    let said = ["device/vendor", "device/model"].map(|file| said_in(&disk.join(file), report)).concat();
     on_a_virtual_bus || ["Msft", "VMware", "QEMU", "VBOX", "Virtual"].iter().any(|maker| said.contains(maker))
 }
 
@@ -129,9 +155,9 @@ fn whole(block: &Path) -> PathBuf {
 
 /// The kernel's flag is about the medium: a card in its reader has it, and a hard disk on
 /// a cable has not. So how it is connected counts too.
-fn is_removable(disk: &Path) -> JobDeviceAnswer {
+fn is_removable(disk: &Path, report: &mut JobDeviceReport) -> JobDeviceAnswer {
     let is_on_a_cable = disk.components().any(|component| component.as_os_str().as_encoded_bytes().starts_with(b"usb"));
-    match read_to_string(disk.join("removable")).unwrap_or_default().trim() {
+    match said_in(&disk.join("removable"), report).trim() {
         "1" => Yes,
         "0" => answer(is_on_a_cable),
         _ => Unknown,
@@ -209,17 +235,25 @@ a line that is none
         std::fs::create_dir(in_another.join("device")).unwrap();
         std::fs::write(in_another.join("device/model"), "Virtual Disk    \n").unwrap();
 
-        let penalties = [&nvme, &spinning, &on_a_cable, &in_a_machine, &in_another, &encrypted, &mixed, &on_virtual, &sys].map(|disk| seek_penalty(disk, 0));
+        let mut report = JobDeviceReport::default();
+        let penalties = [&nvme, &spinning, &on_a_cable, &in_a_machine, &in_another, &encrypted, &mixed, &on_virtual, &sys].map(|disk| seek_penalty(disk, 0, &mut report));
         assert_eq!(penalties, [No, Yes, Yes, Unknown, Unknown, No, Yes, Unknown, Unknown]);
-        assert_eq!([&nvme, &on_a_cable, &card, &sys].map(|disk| is_removable(disk)), [No, Yes, Yes, Unknown]);
+        assert_eq!([&nvme, &on_a_cable, &card, &sys].map(|disk| is_removable(disk, &mut report)), [No, Yes, Yes, Unknown]);
 
         // By its number, from a partition to its disk.
         let by_number = sys.join("dev");
         std::fs::create_dir(&by_number).unwrap();
         std::os::unix::fs::symlink(&partition, by_number.join("259:2")).unwrap();
         let mount = Mount { id: 1, device: (259, 2), file_system: "ext4", source: "/dev/nvme0n1p2" };
-        assert_eq!(mount.disk(&by_number).unwrap(), nvme.canonicalize().unwrap());
-        assert_eq!(Mount { device: (0, 9), source: "none", ..mount }.disk(&by_number), None);
+        assert_eq!(mount.disk(&by_number, &mut report).unwrap(), nvme.canonicalize().unwrap());
+        assert_eq!(Mount { device: (0, 9), source: "none", ..mount }.disk(&by_number, &mut report), None);
+        assert_eq!(report.not_read, [""; 0], "that something is not said is no refusal");
+
+        // A file that is there and cannot be read: it is a folder.
+        std::fs::remove_file(spinning.join("queue/rotational")).unwrap();
+        std::fs::create_dir(spinning.join("queue/rotational")).unwrap();
+        assert_eq!(seek_penalty(&spinning, 0, &mut report), Unknown);
+        assert!(matches!(&report.not_read[..], [only] if only.contains("sda/queue/rotational")), "{report:?}");
         std::fs::remove_dir_all(&sys).unwrap();
     }
 
@@ -242,6 +276,15 @@ a line that is none
         let here = report(&std::env::temp_dir());
         assert!(here.free_bytes.is_some_and(|free| free > 0) && here.volume.is_some() && here.file_system.is_some(), "{here:?}");
         assert_ne!(here.volume, memory.volume);
-        assert_eq!(report(Path::new("/not there")), JobDeviceReport::default());
+        assert_eq!((&here.not_read, &memory.not_read), (&Vec::new(), &Vec::new()));
+
+        let nowhere = report(Path::new("/not there"));
+        assert_eq!(JobDeviceReport { not_read: Vec::new(), ..nowhere.clone() }, JobDeviceReport::default());
+        assert_eq!(nowhere.not_read.len(), 3, "the space, the volume and the mount: {nowhere:?}");
+        let without_a_table = report_by(Path::new("/dev/shm"), "/not there");
+        assert!(matches!(&without_a_table.not_read[..], [only] if only.starts_with("the table of what is mounted: ")), "{without_a_table:?}");
+        assert_eq!((without_a_table.free_bytes.is_some(), without_a_table.facts), (memory.free_bytes.is_some(), JobDeviceFacts::default()), "the rest is known");
+        let in_no_line = report_by(Path::new("/dev/shm"), "/dev/null");
+        assert!(matches!(&in_no_line.not_read[..], [only] if only.starts_with("the file system: ")), "{in_no_line:?}");
     }
 }

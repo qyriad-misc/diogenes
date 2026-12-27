@@ -24,6 +24,9 @@ pub enum JobDiagnostic {
     /// some of it may be there already, or whoever started it said that they know better (0036
     /// section 3).
     MayNotFit { destination: JobWirePath, makes: JobMakes, free_files: Option<u64>, free_bytes: Option<u64> },
+    /// The system refused to say something of the disk that `path` is on, each with its error. The job goes on by what is known:
+    /// without the free space, for one, nobody is asked whether there is enough.
+    DeviceNotKnown { path: JobWirePath, not_read: Vec<String> },
     /// The unfinished file of an entry that failed lies in the destination under `left`, and could not
     /// be removed because of `error`. If the job runs to its end a person hears of it from the
     /// account; if not, this is all that says so.
