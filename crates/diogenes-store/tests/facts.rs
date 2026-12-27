@@ -321,6 +321,22 @@ fn facts_are_worked_out_again_when_they_could_have_changed_and_only_then() {
     assert_eq!(pane.asked(), asked);
 }
 
+/// It is listed, and nothing else has changed by that: neither the rows, which have failed, nor what was observed.
+#[test]
+fn facts_are_worked_out_again_when_the_archives_own_file_is_known() {
+    let mut pane = Pane::new(records(PATHS));
+    pane.watch(PROPERTIES, true);
+    pane.read_again();
+    pane.store.inbox().post(Message::JobEvent { job: pane.job, event: JobEvent::Entries(records(&["x"])) });
+    pane.store.inbox().post(Message::DerivationFailed { document: pane.document, collection: COLLECTION, because: "a test says so".to_owned() });
+    pane.until_about(PROPERTIES, &format!("File(\"/a.zip\"), {:?}, false", Some(PublishedListing::NotToItsEnd)));
+    pane.wait_a_little();
+    let asked = pane.asked();
+    pane.store.inbox().post(job_has_listed(pane.job, 9));
+    pane.wait_a_little();
+    assert_eq!(pane.asked(), asked + 1);
+}
+
 /// A listing is complete when its job has sent everything, and the rows come later. A publication speaks for
 /// what is in it, and is as good as its worst reader: it never says that all is there before it is, also
 /// where folders that nobody lists make up the number, and when the archive is read again.

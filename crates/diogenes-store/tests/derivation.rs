@@ -631,8 +631,11 @@ fn a_listing_whose_rows_failed_says_so_until_the_archive_is_listed_anew() {
     window.store.run_turn(&mut window.sink);
     assert_eq!(window.published_listing(), Some(PublishedListing::NotToItsEnd));
 
+    let file = |window: &Window| window.store.inbox().publication(window.document).unwrap().archive_file.clone();
+    assert!(file(&window).is_some());
     window.read_again();
     assert_eq!(window.published_listing(), Some(PublishedListing::Underway));
+    assert_eq!(file(&window), None, "nobody has looked at the file again yet");
     window.list(records(&["a", "b", "c"]));
     let failed = Message::DerivationFailed { document: window.document, collection: COLLECTION, because: "a test says so".to_owned() };
     window.store.inbox().post(failed);
