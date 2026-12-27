@@ -73,7 +73,7 @@ fn a_listed_folder_counts_if_something_came_into_it_before_the_stop() {
         };
         let ran = if is_real { setting.run_for_real_replying(cancel) } else { setting.run_replying(cancel) };
         let committed = of_a_stopped_job(&ran);
-        assert_eq!((committed.entries, committed.bytes, ran.tree()), (2, 1, files([("b/1", "x")])), "`b/` and what is in it");
+        assert_eq!((committed.entries, committed.bytes, ran.tree()), (2, 1, files([("b/1", "x")])), "`b/` and what is in it, for real: {is_real}; {committed:?}, {:?}", ran.diagnostics());
         assert_eq!(committed.folders, u64::from(is_real), "the double does not count them");
     }
 }

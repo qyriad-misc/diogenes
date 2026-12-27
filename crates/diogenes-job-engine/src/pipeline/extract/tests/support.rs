@@ -35,9 +35,15 @@ pub struct Scratch(pub PathBuf);
 impl Scratch {
     pub fn new() -> Self {
         static COUNT: AtomicU32 = AtomicU32::new(0);
-        let path = std::env::temp_dir().join(format!("diogenes-extract-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
-        std::fs::create_dir(&path).unwrap();
-        Self(path)
+        loop {
+            let path = std::env::temp_dir().join(format!("diogenes-extract-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
+            match std::fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                // Left by a run that was killed, whose number this one has again.
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+                Err(error) => panic!("{}: {error}", path.display()),
+            }
+        }
     }
 }
 
@@ -191,12 +197,16 @@ impl ExtractionPlaces for PlacesDouble {
 
     fn create_folder(&self, place: ExtractionPlace, name: &DestinationName, _access: DestinationAccess, _cx: &JobStageContext) -> Result<(), DestinationError> {
         let path = self.at(place, name);
-        if path.is_dir() {
-            return Ok(());
+        // Made first and looked at afterwards, as the real one does: a writer can make the same folder
+        // for a file in it at any moment.
+        match self.make_parents(&path).and_then(|()| std::fs::create_dir(&path)) {
+            Ok(()) => {
+                self.folders_made.lock().unwrap().push(path);
+                Ok(())
+            }
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists && path.symlink_metadata().is_ok_and(|there| there.is_dir()) => Ok(()),
+            Err(error) => result(JobSyscall::CreateDirectory, &path, Err(error)),
         }
-        let made = self.make_parents(&path).and_then(|()| std::fs::create_dir(&path));
-        self.folders_made.lock().unwrap().push(path.clone());
-        result(JobSyscall::CreateDirectory, &path, made)
     }
 
     #[cfg(unix)]
