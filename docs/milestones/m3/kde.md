@@ -348,7 +348,7 @@ A "Raw disk image" has no icon in Breeze, in the list and in the panel, and in t
 
 **Found, and not mended:** a screen reader hears the columns in the plan's order whatever was dragged, because Qt reads a header that way (`docs/research/columns-by-keys.md`).
 
-@@VK@@
+`cargo xtask verify kde` ran whole at `d342392`: 229 pass on Qt 6.12.1, none differs, none is unchecked; and in `nix develop .#kde-floor` (Qt 6.11.3) at `6ae070a`, 231 pass, none differs. There were two lines more then, about the stand-in for Plasma, which `c8550b9` says only where something differs.
 
 **Not checked:** a screen reader; a Plasma session.
 
