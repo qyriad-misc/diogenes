@@ -130,7 +130,8 @@ impl DerivationWorkers {
     /// a thread of its own, and calls `then` with them there (0003 D1.3; 0007 D5).
     ///
     /// A selected folder stands for everything in it that is in the snapshot, itself
-    /// included if the archive has an entry for it; what a filter hides is not in
+    /// included if the archive has an entry for it, and also if its row is not under
+    /// the folder's because that was listed later (0047 item 5); what a filter hides is not in
     /// the snapshot (0003 D6.3). Where entries are shown side by side, a folder's
     /// row is that entry and no more. Each entry comes once.
     ///
@@ -155,7 +156,8 @@ fn entries_of(selection: &SelectionRef) -> Vec<EntryRef> {
     refs
 }
 
-/// These rows, and whatever of the snapshot is in them if they are folders. Each once. O(selected).
+/// These rows, and whatever of the snapshot is in them if they are folders, wherever its row is. Each once.
+/// O(selected); of a listing with more unlisted folders than get a row, O(n).
 pub(crate) fn everything_selected(snapshot: &CollectionSnapshot, rows: &SelectedRows) -> Vec<EntryId> {
     let table = snapshot.table();
     let mut entries = Vec::new();
@@ -173,6 +175,15 @@ pub(crate) fn everything_selected(snapshot: &CollectionSnapshot, rows: &Selected
         for range in rows.iter() {
             siblings[range.start.get() as usize..range.end.get() as usize].iter().for_each(|entry| take(*entry, &mut entries));
         }
+    }
+    if table.passes_folders_over() {
+        let folders: Vec<_> = entries.iter().copied().filter(|entry| table.can_contain(*entry)).collect();
+        if !folders.is_empty() {
+            let inside = table.is_led_through(&folders).into_iter().enumerate().filter(|(_, is_inside)| *is_inside);
+            // What a filter hides stays out here too.
+            inside.map(|(index, _)| table.id_at(index)).filter(|entry| snapshot.locate(*entry).is_some()).for_each(|entry| take(entry, &mut entries));
+        }
+        return entries;
     }
     let mut next = 0;
     while let Some(entry) = entries.get(next).copied() {
@@ -423,6 +434,52 @@ mod tests {
         }
         exchange.change(|wanted| (wanted.latest, wanted.over) = (None, true));
         assert!(is_overtaken());
+    }
+
+    /// 0047 item 5, against a reading of the rule that has every path whole: whatever the order and the limit, a folder
+    /// stands for what its path leads to, whether a filter shows the folder or not.
+    #[test]
+    fn a_folder_stands_for_everything_that_its_path_leads_to() {
+        let mut random = 1_u64;
+        let mut below = move |limit: u64| {
+            random = random.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            (random >> 33) % limit
+        };
+        let mut late = 0;
+        for _ in 0..2_000 {
+            let presentation = EntryPresentation { arrangement: EntryArrangement::InFolders, ..EntryPresentation::new([(COLUMN_NAME, EntryFact::Name)]) };
+            let limit = JobUnlistedFolderLimit::AtMost { always: below(4), for_each_entry: 0 };
+            let mut listing = EntryListing::new(&SYNTHETIC_APP.collections[0], presentation, limit);
+            let mut paths: Vec<String> = Vec::new();
+            for _ in 0..12 {
+                let parts: Vec<_> = (0..=below(4)).map(|_| ["a", "b"][below(2) as usize]).collect();
+                let path = parts.join("/") + if below(3) == 0 { "/" } else { "" };
+                // Of a folder that is listed twice the first has what is in it, within the limit.
+                if !paths.contains(&path) {
+                    paths.push(path);
+                }
+            }
+            let batch = paths.iter().zip(0..).map(|(path, ordinal)| crate::testing::entry_record(ordinal, path)).collect();
+            let basis = basis_of(&listing, 1);
+            listing.take(JobId(1), batch).unwrap();
+
+            let everything = CollectionPresenter::new(Arc::new(crate::PortableNaturalOrder)).present(listing.table(), &basis, &|| false).unwrap().derived.snapshot;
+            let table = everything.table();
+            let ordinals = |entries: Vec<EntryId>| {
+                let mut ordinals: Vec<_> = entries.into_iter().filter_map(|entry| table.entry_ref(entry)).map(|entry| entry.ordinal).collect();
+                ordinals.sort_unstable();
+                ordinals
+            };
+            for (path, ordinal) in paths.iter().zip(0..).filter(|(path, _)| path.ends_with('/')) {
+                let entry = table.ids().find(|entry| table.entry_ref(*entry).is_some_and(|entry| entry.ordinal == ordinal)).unwrap();
+                let expected: Vec<u64> = paths.iter().zip(0..).filter(|(other, at)| *at == ordinal || (other.starts_with(&**path) && other.len() > path.len())).map(|(_, at)| at).collect();
+                let (parent, row) = everything.locate(entry).unwrap();
+                assert_eq!(ordinals(everything_selected(&everything, &SelectedRows::one(parent, row))), expected, "{path} of {paths:?}");
+                assert_eq!(ordinals(table.everything_in(entry)), expected, "{path} of {paths:?}, hidden");
+                late += usize::from(table.passes_folders_over());
+            }
+        }
+        assert!(late > 1_000, "{late}");
     }
 
     /// A listing that is too long is told of once, and says nothing about the next one: the

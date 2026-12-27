@@ -137,6 +137,35 @@ fn the_limit_on_rows_for_unlisted_folders_is_the_callers_to_set() {
     assert_eq!((tree(&window.shown(), None), window.diagnostics()), ("a/b/x c/y".to_owned(), vec![]));
 }
 
+/// 0047 item 5. Past the limit what came before its folder keeps its row beside it; and whoever selects the folder
+/// gets it all the same.
+#[test]
+fn past_the_limit_a_folder_that_is_listed_late_stands_for_what_came_before_it() {
+    let none = StoreTuning { listing_cadence: Duration::ZERO, unlisted_folder_rows: JobUnlistedFolderLimit::AtMost { always: 0, for_each_entry: 0 }, ..Default::default() };
+    for (paths, selected, filter, expected) in [
+        (&["a/x", "a/", "a/y"][..], "a", "", &[0, 1, 2][..]),
+        // The folder came after one below it that has a row of its own.
+        (&["a/b/c/", "a/b/c/x", "a/", "z"], "a", "", &[0, 1, 2]),
+        // One in the middle, which itself is under the rest of its name.
+        (&["a/b/x", "a/b/c/y", "a/b/", "a/z"], "a/b", "", &[0, 1, 2]),
+        // Parts that say nothing do not lead elsewhere, and a name that only begins the same does.
+        (&["./a//x", "ab/x", "./a/"], "a", "", &[0, 2]),
+        // A file of that name is not in it. Nor is the archive's own root the folder of everything: it holds nothing.
+        (&["a", "a/x", "a/"], "a", "", &[0, 1, 2]),
+        (&["./", "a/x"], "./", "", &[0]),
+        // What a filter hides stays behind.
+        (&["a/x", "a/", "a/y"], "a", "y", &[1, 2]),
+    ] {
+        let mut window = Window::tuned(in_folders(), none.clone());
+        window.list(records(paths));
+        window.filter(filter);
+        let shown = window.shown();
+        let at = (0..shown.child_count(None)).filter(|row| name(&shown, shown.child_at(None, SnapshotRow::new(*row))) == selected);
+        at.for_each(|row| window.select(None, row..row + 1));
+        assert_eq!(window.resolved().iter().map(|entry| entry.ordinal).collect::<Vec<_>>(), expected, "{paths:?}");
+    }
+}
+
 /// What the limit is worth: rows, time and `update`s with it and without, for the zip of 0036 and for
 /// its test 7. Not a test, and takes gigabytes: `cargo test --release -p diogenes-store --test derivation
 /// -- --ignored --nocapture what_the_limit`. `docs/research/store-collections-at-scale.md` has what it said.

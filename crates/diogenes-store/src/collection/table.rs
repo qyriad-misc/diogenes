@@ -5,7 +5,7 @@
 //! columns (0003 D2.2; 0007 D5). `docs/research/store-collections-at-scale.md` has
 //! what that comes to for each entry.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::sync::Arc;
 
@@ -13,6 +13,7 @@ use diogenes_archive_model::{ArchiveReported, EntryCheck, EntryChecksum, EntryRe
 use diogenes_ui_model::{CellValueType, CollectionDeclaration, ColumnId};
 
 use super::free::free_elsewhere;
+use super::listing::components;
 use super::{EntryFact, EntryId, SelectionSummary};
 use crate::job::{JobId, JobTimestamp};
 use crate::{CellKind, CellValue, StoredCellValue};
@@ -47,6 +48,9 @@ pub struct EntryTable {
     /// Of every entry, shown or not.
     totals: SelectionSummary,
     listed: ListedEntries,
+    /// Some folder that a name leads through had no row when that name came, because there were too many
+    /// (0036 section 6). So a folder's rows may not be all that its path leads to.
+    passes_folders_over: bool,
 }
 
 /// What of a listing is in a table. The store hears that a listing is complete before the last of it is here.
@@ -265,7 +269,7 @@ impl EntryTable {
                 .map(|column| column.id),
             folders_contain,
         };
-        Self { schema: Arc::new(schema), chunks: Vec::new(), entries: 0, first: 0, revised: Arc::default(), in_doubt: Arc::default(), totals: SelectionSummary::default(), listed: ListedEntries::default() }
+        Self { schema: Arc::new(schema), chunks: Vec::new(), entries: 0, first: 0, revised: Arc::default(), in_doubt: Arc::default(), totals: SelectionSummary::default(), listed: ListedEntries::default(), passes_folders_over: false }
     }
 
     /// The same columns and no entries. Those to come get other ids than any in
@@ -284,6 +288,7 @@ impl EntryTable {
             in_doubt: Arc::default(),
             totals: SelectionSummary::default(),
             listed: ListedEntries::default(),
+            passes_folders_over: false,
         }
     }
 
@@ -298,6 +303,15 @@ impl EntryTable {
 
     pub(crate) fn cut_short(&mut self) {
         self.listed.is_cut_short = true;
+    }
+
+    pub(crate) fn has_passed_a_folder_over(&mut self) {
+        self.passes_folders_over = true;
+    }
+
+    /// Whether [`is_led_through`](Self::is_led_through) finds more than going down by the rows does.
+    pub(crate) fn passes_folders_over(&self) -> bool {
+        self.passes_folders_over
     }
 
     /// How many entries there are, folders included.
@@ -322,6 +336,10 @@ impl EntryTable {
         if !self.can_contain(entry) {
             return vec![entry];
         }
+        if self.passes_folders_over {
+            let inside = self.is_led_through(&[entry]).into_iter().enumerate().filter(|(_, is_inside)| *is_inside);
+            return [entry].into_iter().chain(inside.map(|(index, _)| self.id_at(index))).collect();
+        }
         // What is in a folder comes after it.
         let mut is_in_it = vec![false; self.entries as usize - first];
         is_in_it[0] = true;
@@ -334,6 +352,43 @@ impl EntryTable {
             }
         }
         inside
+    }
+
+    /// Of every entry, in order, whether its path leads through one of these folders, wherever its row is: past the
+    /// limit on rows for unlisted folders, a folder may be listed after something in it, which then keeps
+    /// the row it has (0047 item 5). Not the folders themselves. Goes once through all names: workers only.
+    pub(crate) fn is_led_through(&self, folders: &[EntryId]) -> Vec<bool> {
+        // Their paths as a tree, by its nodes' numbers. The first is the root, where every path begins.
+        const ROOT: u32 = 0;
+        const OUTSIDE: u32 = u32::MAX;
+        const INSIDE: u32 = u32::MAX - 1;
+        let mut steps: HashMap<(u32, &str), u32> = HashMap::new();
+        let mut is_chosen = vec![false];
+        for folder in folders {
+            let mut way: Vec<_> = std::iter::successors(Some(*folder), |entry| self.parent(*entry)).collect();
+            way.reverse();
+            let mut node = ROOT;
+            for part in way.into_iter().flat_map(|entry| components(self.name(entry))) {
+                node = *steps.entry((node, part)).or_insert_with(|| {
+                    is_chosen.push(false);
+                    is_chosen.len() as u32 - 1
+                });
+            }
+            // An archive's own root, "./", contains nothing.
+            is_chosen[node as usize] = node != ROOT;
+        }
+
+        // What an entry is in comes before it, so where that is is known.
+        let mut places: Vec<u32> = Vec::with_capacity(self.entries as usize);
+        for entry in self.ids() {
+            let from = self.parent(entry).and_then(|parent| self.index_of(parent)).map_or(ROOT, |parent| places[parent]);
+            places.push(components(self.name(entry)).fold(from, |place, part| match place {
+                OUTSIDE | INSIDE => place,
+                node if is_chosen[node as usize] => INSIDE,
+                node => steps.get(&(node, part)).copied().unwrap_or(OUTSIDE),
+            }));
+        }
+        places.into_iter().map(|place| place == INSIDE).collect()
     }
 
     /// The id of the entry at an index that [`index_of`](Self::index_of) gave.

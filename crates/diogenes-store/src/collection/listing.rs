@@ -348,6 +348,9 @@ impl EntryListing {
         };
         let way = folders.way_to(inside, &mut self.table, self.columns.len())?;
         let parent = way.deepest;
+        if way.rest.is_some() {
+            self.table.has_passed_a_folder_over();
+        }
         let shown_name = match way.rest {
             None => name,
             Some(rest) => &whole[rest..offset_in(whole, name) + name.len()],
@@ -391,7 +394,7 @@ fn folder_and_name(path: &str) -> Option<(&str, &str)> {
 
 /// The parts of a path that say something: not "" and not ".". `..` is a name like
 /// any other, because a path is shown here and not followed.
-fn components(path: &str) -> impl Iterator<Item = &str> {
+pub(super) fn components(path: &str) -> impl Iterator<Item = &str> {
     path.split('/').filter(|component| !matches!(*component, "" | "."))
 }
 
