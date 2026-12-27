@@ -496,11 +496,12 @@ impl<'a> KdeResolver<'a> {
         jobs
     }
 
-    /// The button that goes on although it is too much. That of "Cancel" beside it is KDE's own, and so is its access key.
+    /// The button that goes on although it is too much. That of "Cancel" beside it is KDE's own, with KDE's letter, and so this one's gives way
+    /// (0051 section 3).
     fn go_on(&self, doubts: OperationJobDoubts) -> Option<PlanLabel> {
         match doubts {
             OperationJobDoubts::Never => None,
-            OperationJobDoubts::MayAsk { go_on } => Some(self.title(go_on)),
+            OperationJobDoubts::MayAsk { go_on } => Some(wording::giving_way(self.title(go_on), wording::LETTER_OF_CANCEL, self.definition.phrases)),
         }
     }
 

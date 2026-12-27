@@ -1479,6 +1479,32 @@ fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_
     fails("C12", "never asks whether to go ahead", &|plan: &mut KdePlan| plan.jobs.to_mut()[0].go_on = Some(PlanLabel::platform("Open Anyway")));
 }
 
+/// "Cancel" has the letter c in every such question, by `KStandardGuiItem`, and so the other gives way.
+#[test]
+fn the_button_that_goes_on_has_another_letter_than_cancel() {
+    let mut phrases = HERBARIUM_APP.phrases.to_vec();
+    phrases.push(PhraseDeclaration { title_style: "Continue Copying", access_key: Some('c'), ..PhraseDeclaration::new(PhraseKey("continue-copying")) });
+    phrases.push(PhraseDeclaration { title_style: "Copy the Rest", access_key: Some('c'), ..PhraseDeclaration::new(PhraseKey("copy-the-rest")) });
+    let with = |go_on| {
+        let mut operations = HERBARIUM_APP.operations.to_vec();
+        let export = operations.iter_mut().find(|operation| operation.id == HerbariumOperation::Export.id()).unwrap();
+        let OperationRuns::AsJob { doubts, .. } = &mut export.runs else { panic!("it is a job") };
+        *doubts = OperationJobDoubts::MayAsk { go_on: PhraseKey(go_on) };
+        AppDefinition { phrases: phrases.clone().leak(), operations: operations.leak(), ..HERBARIUM_APP }
+    };
+    for (go_on, letter) in [("continue-copying", 'o'), ("copy-the-rest", 't')] {
+        let app = with(go_on);
+        let mut plan = resolve_kde(&app, &KdeIdiomRules::STANDARD, &[]).plan;
+        let job = plan.jobs.iter().position(|job| job.operation == HerbariumOperation::Export.id()).unwrap();
+        assert_eq!(plan.jobs[job].go_on.as_ref().unwrap().access_key, Some(letter));
+        assert_eq!(kde_conformance(&plan, &app), []);
+
+        plan.jobs.to_mut()[job].go_on.as_mut().unwrap().access_key = Some('c');
+        let failures: Vec<String> = kde_conformance(&plan, &app).iter().map(ToString::to_string).collect();
+        assert!(failures.len() == 1 && failures[0].contains("the access key of KDE's own “Cancel”"), "{failures:?}");
+    }
+}
+
 // ---- columns by keys (0056) --------------------------------------------------------------
 
 fn supplied<'a>(plan: &'a KdePlan, name: &str) -> &'a KdeCatalogActionPlan {

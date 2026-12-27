@@ -620,6 +620,9 @@ impl<'a> Check<'a> {
             if !may_ask && go_on.is_some() {
                 self.fail("C12", format!("the operation `{}` never asks whether to go ahead, and the plan has a button for it, “{says}”", operation.id.0));
             }
+            if go_on.and_then(|go_on| go_on.access_key).is_some_and(|key| key.eq_ignore_ascii_case(&crate::wording::LETTER_OF_CANCEL)) {
+                self.fail("KDE", format!("the button that goes on with `{}` has the access key of KDE's own “Cancel” beside it", operation.id.0));
+            }
         }
     }
 
