@@ -268,7 +268,7 @@ impl<'a> Check<'a> {
     }
 
     fn job_questions(&self) -> impl Iterator<Item = JobQuestion<'a>> + use<'a> {
-        let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, window_asked_to_close: _ } = &self.plan.job_questions;
+        let GnomeJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead, window_asked_to_close: _ } = &self.plan.job_questions;
         [
             JobQuestion {
                 whose: "a name that is taken",
@@ -276,6 +276,12 @@ impl<'a> Check<'a> {
                 left: name_taken.left,
                 // Keeping both is no button of its own: `GnomeKeepBothPlan` makes one of Replace.
                 answers: &[GnomeJobAnswer::StopJob, GnomeJobAnswer::Skip, GnomeJobAnswer::Replace],
+            },
+            JobQuestion {
+                whose: "a name that a folder has",
+                dialog: &name_taken_by_a_folder.dialog,
+                left: name_taken.left,
+                answers: &[GnomeJobAnswer::StopJob, GnomeJobAnswer::Skip, GnomeJobAnswer::KeepBoth],
             },
             JobQuestion {
                 whose: "a password",
@@ -738,7 +744,25 @@ impl<'a> Check<'a> {
         if [expander, name, placeholder, response].into_iter().any(|label| self.says(label).is_empty()) {
             self.fail("C12", "a running job asks about a name that is taken, and what keeps both says nothing".to_owned());
         }
-        let is_there = asks.dialog.responses.iter().any(|other| other.answer == GnomeAlertAnswer::AnswerJob(asks.focus));
+        let of_a_folder = &self.plan.job_questions.name_taken_by_a_folder;
+        if self.says(&of_a_folder.expander).is_empty() {
+            self.fail("C12", "a running job asks about a name that a folder has, and what leads to another name says nothing".to_owned());
+        }
+        // 0008 amendment 60: it would not do what it says.
+        if of_a_folder.dialog.responses.iter().any(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace)) {
+            self.fail("C12", "a running job offers to replace a folder, and never does".to_owned());
+        }
+        for dialog in [&asks.dialog, &of_a_folder.dialog] {
+            let says = dialog.body.as_ref().map(|body| render_message(body, self.definition.messages)).unwrap_or_default();
+            if !says.contains("{destination}") {
+                self.fail("C12", format!("a running job asks about a name that is taken, and “{says}” does not say in which folder"));
+            }
+        }
+        let about = self.says(&asks.about);
+        for argument in ["{activity}", "{archive}"].into_iter().filter(|argument| !about.contains(*argument)) {
+            self.fail("C12", format!("a running job asks about a name that is taken, and “{about}” does not have {argument}, so nobody knows whose question it is"));
+        }
+        let is_there = [&asks.dialog, &of_a_folder.dialog].into_iter().all(|dialog| dialog.responses.iter().any(|other| other.answer == GnomeAlertAnswer::AnswerJob(asks.focus)));
         if !is_there || matches!(asks.focus, GnomeJobAnswer::StopJob | GnomeJobAnswer::Replace) {
             self.fail("C12", format!("the question about a name that is taken has its focus on {:?}, which has no button or costs something", asks.focus));
         }
@@ -879,12 +903,14 @@ impl<'a> Check<'a> {
             }
         }
 
-        let GnomeJobQuestionsPlan { name_taken, password: _, entry_failed, go_ahead: _, window_asked_to_close: _ } = &self.plan.job_questions;
+        let GnomeJobQuestionsPlan { name_taken, name_taken_by_a_folder, password: _, entry_failed, go_ahead: _, window_asked_to_close: _ } = &self.plan.job_questions;
         for (whose, dialog) in self.alerts() {
             let mut access_keys: Vec<char> = dialog.responses.iter().filter_map(|response| response.label.access_key).collect();
             // What is above the buttons has some too.
             if std::ptr::eq(dialog, &name_taken.dialog) {
                 access_keys.extend([&name_taken.keep_both.expander, &name_taken.keep_both.response, &name_taken.for_all].into_iter().filter_map(|label| label.access_key));
+            } else if std::ptr::eq(dialog, &name_taken_by_a_folder.dialog) {
+                access_keys.extend([&name_taken_by_a_folder.expander, &name_taken.for_all].into_iter().filter_map(|label| label.access_key));
             } else if std::ptr::eq(dialog, &entry_failed.dialog) {
                 access_keys.extend(entry_failed.for_all.access_key);
             }

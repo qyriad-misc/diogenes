@@ -8,7 +8,7 @@ use diogenes_archive_model::{ArchiveDispute, ArchiveOwnHeaders, ArchiveReading, 
 use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome, JobWorkerExit};
 use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome, JobError, JobEvent};
 use diogenes_store::job::{
-    JobAccountCounts, JobCommand, JobConflictChoice, JobControl, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
+    JobAccountCounts, JobCommand, JobConflictChoice, JobControl, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobFileKind, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobStartError, JobState, JobTypedName, JobWireOsString, JobWirePath,
 };
 use diogenes_store::testing::{
@@ -70,7 +70,7 @@ fn password() -> JobPromptQuestion {
 }
 
 fn conflict() -> JobPromptQuestion {
-    let facts = JobFileFacts { label: JobItemLabel("a.txt".to_owned()), path: None, size: Some(1), modified: None };
+    let facts = JobFileFacts { label: JobItemLabel("a.txt".to_owned()), kind: JobFileKind::File, path: None, size: Some(1), modified: None };
     JobPromptQuestion::Conflict { existing: facts.clone(), incoming: facts, refused: None }
 }
 

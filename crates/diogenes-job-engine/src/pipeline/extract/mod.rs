@@ -49,7 +49,7 @@ use diogenes_archive_model::{
     ArchiveOpenOptions, ArchiveOwnHeaders, ArchiveVerb, BackendChoice, BackendResolution, EntryDisagreementCounts, EntryPath, EntryRecord, EntryRef, EntrySelection,
     JobArchiveFingerprint, OwnHeaderComparisonEnd,
 };
-use diogenes_job_model::{JobCommitReport, JobConflictChoice, JobConflictPolicy, JobIsolation, JobPromptRoute, JobState, JobSyscall, JobSyscallSite, JobWirePath};
+use diogenes_job_model::{JobCommitReport, JobConflictChoice, JobConflictPolicy, JobFileKind, JobIsolation, JobPromptRoute, JobState, JobSyscall, JobSyscallSite, JobWirePath};
 use diogenes_job_proto::{JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides, JobStagedLimit};
 
 use self::entry::{Closers, EntryToWrite, Extraction, ExtractionOutput, ExtractionTicket, StagedEntry, aside, is_left_out, wire};
@@ -787,6 +787,7 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
         LinkTo::Text(target) => output.places.create_link(place, name, target, &stage.cx),
     };
     let trouble = |error| EntryTrouble::of_destination(error, &path, &job.archive);
+    let kind = if is_hard { JobFileKind::File } else { JobFileKind::Link };
 
     if job.plan.commit == JobCommitUnit::InPlaceBestEffort {
         // A link is there whole or not at all, so nothing is lost by it.
@@ -806,7 +807,7 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
                 Err(error) => return Err(trouble(error)),
             };
             // Every file has been done, so there is nothing else to go on with.
-            match job.questions.ask_at_once(job, AskedAbout { path: &path, name: &asked_about, size: None, modified, staged: None }, refused, stage)? {
+            match job.questions.ask_at_once(job, AskedAbout { path: &path, name: &asked_about, kind, size: None, modified, staged: None }, refused, stage)? {
                 NameDecision::Under(name) => typed = Some(name),
                 NameDecision::Choice(JobConflictChoice::Skip) => {
                     job.skip(&path, &asked_about, None, stage);

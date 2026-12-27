@@ -625,9 +625,10 @@ fn a_folder_is_asked_for_by_what_is_then_done_there() {
 /// is 0028's table.
 #[test]
 fn a_running_job_asks_with_few_buttons_and_nothing_red_by_default() {
-    let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, window_asked_to_close } = plan().job_questions;
+    let GnomeJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead, window_asked_to_close } = plan().job_questions;
     for (dialog, left, closing) in [
         (&name_taken.dialog, name_taken.left, Some((GnomeJobAnswer::StopJob, "Cancel"))),
+        (&name_taken_by_a_folder.dialog, name_taken.left, Some((GnomeJobAnswer::StopJob, "Cancel"))),
         (&password.dialog, password.left, Some((GnomeJobAnswer::KeepLocked, "Keep Locked"))),
         (&entry_failed.dialog, entry_failed.left, None),
         (&go_ahead.dialog, go_ahead.left, Some((GnomeJobAnswer::StopJob, "Cancel"))),
@@ -660,6 +661,30 @@ fn a_row_in_doubt_has_a_sign_after_its_name() {
     assert_eq!((&*icon.0, place), ("dialog-warning-symbolic", GnomeRowMarkPlace::AfterName));
     assert!(matches!(&description.text, PlanMessageText::Platform { text } if !text.is_empty()), "never by its look alone");
     assert!(matches!(because, Because::Rule { rule: IdiomRuleId("gnome.collection.mark-if-in-doubt"), .. }), "{because:?}");
+}
+
+/// 0008 amendment 60: a folder stays whatever is answered. And of any name that is taken the question says where, and which job asks.
+#[test]
+fn nothing_offers_to_replace_a_folder() {
+    let answers: Vec<_> = plan().job_questions.name_taken_by_a_folder.dialog.responses.iter().map(|response| response.answer).collect();
+    assert_eq!(answers, [GnomeJobAnswer::StopJob, GnomeJobAnswer::Skip, GnomeJobAnswer::KeepBoth].map(GnomeAlertAnswer::AnswerJob));
+    type Broken = fn(&mut GnomeJobQuestionsPlan);
+    let breaks: [(&str, Broken); 5] = [
+        ("offers to replace a folder", |asks| {
+            let replace = asks.name_taken.dialog.responses[2].clone();
+            asks.name_taken_by_a_folder.dialog.responses.to_mut().push(replace);
+        }),
+        ("no button answers KeepBoth", |asks| drop(asks.name_taken_by_a_folder.dialog.responses.to_mut().pop())),
+        ("does not say in which folder", |asks| asks.name_taken_by_a_folder.dialog.body = None),
+        ("does not have {archive}", |asks| asks.name_taken.about = PlanLabel::platform("{activity}")),
+        ("what leads to another name says nothing", |asks| asks.name_taken_by_a_folder.expander = PlanLabel::platform("")),
+    ];
+    for (says, change) in breaks {
+        let mut plan = plan();
+        change(&mut plan.job_questions);
+        let failed = conformance(&plan, &HERBARIUM_APP);
+        assert!(failed.iter().any(|failure| failure.property == "C12" && failure.problem.contains(says)), "{says}: {failed:?}");
+    }
 }
 
 /// 0028 item 9, each part broken once.
@@ -709,7 +734,7 @@ fn a_question_of_a_job_that_cannot_be_answered_or_left_does_not_conform() {
     }
 
     // The field and the buttons say different things, either way.
-    assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = GnomeJobQuestionLeft::SetsAside), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = GnomeJobQuestionLeft::SetsAside), ["C12", "C12"], "and of the dialog about a folder, which has no field of its own");
     assert_eq!(failures(&|plan| plan.job_questions.entry_failed.left = GnomeJobQuestionLeft::PressesItsButton), ["C12"]);
     // Escape stops, and the button says something else; or one says so, and Escape does something else.
     assert_eq!(failures(&|plan| response(&mut plan.job_questions.name_taken.dialog, GnomeJobAnswer::StopJob).label = PlanLabel::platform("Stop")), ["C12"]);

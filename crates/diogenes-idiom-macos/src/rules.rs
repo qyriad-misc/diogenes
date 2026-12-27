@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::macos::{
     MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosGoAheadPlan, MacosFormControl, MacosHousing, MacosJobEndingWords, MacosJobNotificationPlan,
-    MacosJobPasswordPlan, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosNothingFoundPlan,
+    MacosJobPasswordPlan, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenByAFolderPlan, MacosNameTakenPlan, MacosNothingFoundPlan,
     MacosOwnWindowPlan, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosToolbarStyle, MacosVisibilityPriority,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
@@ -753,6 +753,8 @@ pub struct MacosJobWordsRule {
 pub struct MacosJobQuestionRules {
     /// About a name that is taken.
     pub name_taken: MacosNodeRule<MacosNameTakenPlan>,
+    /// The same where a folder has the name.
+    pub name_taken_by_a_folder: MacosNodeRule<MacosNameTakenByAFolderPlan>,
     /// For a password.
     pub password: MacosNodeRule<MacosJobPasswordPlan>,
     /// About an entry that could not be done.
@@ -855,7 +857,7 @@ impl MacosIdiomRules {
             *location, filter.rule, filter.case, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, unreadable.rule, *way_past, *in_doubt, row_in_doubt.rule, *notice,
             *open_lists_documents, *question,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_window.rule, jobs.notification.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.without_window.rule, refusals.rule, settings.rule, *setting_default_as_declared, *refusal_without_window, quit_with_jobs.rule,
+            job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.without_window.rule, refusals.rule, settings.rule, *setting_default_as_declared, *refusal_without_window, quit_with_jobs.rule,
             *scripting_suite, *scripting_command, scripting_standard_verbs.rule, *scripting_class, *app_intents, document_types.rule,
         ];
         every.extend(jobs.line.iter().map(|row| row.rule));

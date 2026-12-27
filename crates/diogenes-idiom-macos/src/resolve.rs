@@ -373,6 +373,7 @@ impl<'a> MacosResolver<'a> {
         let rules = &self.rules.job_questions;
         MacosJobQuestionsPlan {
             name_taken: rules.name_taken.node.clone(),
+            name_taken_by_a_folder: rules.name_taken_by_a_folder.node.clone(),
             password: rules.password.node.clone(),
             entry_failed: rules.entry_failed.node.clone(),
             go_ahead: rules.go_ahead.node.clone(),

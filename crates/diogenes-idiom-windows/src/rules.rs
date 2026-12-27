@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::windows::{
     WindowsActionEffect, WindowsCatalogCommand, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsGoAheadPlan, WindowsFileDialogMode, WindowsFormControl, WindowsHousing,
     WindowsInfoBarSeverity, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobReportPlan, WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord,
-    WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
+    WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenByAFolderPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
     WindowsSettingsTaken,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
@@ -719,6 +719,8 @@ pub struct WindowsJobWordsRule {
 pub struct WindowsJobQuestionRules {
     /// About a name that is taken.
     pub name_taken: WindowsNodeRule<WindowsNameTakenPlan>,
+    /// The same where a folder has the name.
+    pub name_taken_by_a_folder: WindowsNodeRule<WindowsNameTakenByAFolderPlan>,
     /// For a password.
     pub password: WindowsNodeRule<WindowsJobPasswordPlan>,
     /// About an entry that could not be done.
@@ -808,7 +810,7 @@ impl WindowsIdiomRules {
             *location, filter.rule, filter.case, filter.nothing_found.1, filter.nothing_found_in_what_was_read.1, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, *unreadable, *way_past, *in_doubt, row_in_doubt.rule, notice.rule,
             *open_lists_documents, *question, *automation,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_frame.rule, jobs.notification.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule,
+            job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule,
         ];
         every.extend(jobs.line.iter().map(|row| row.rule));
         every.extend(roles.iter().map(|row| row.rule));

@@ -15,7 +15,7 @@ use diogenes_ui_model::{
 };
 
 use crate::resolve::{has_inspector, is_offered};
-use crate::undeclared::{alerts_of, everything_said, sentences_of};
+use crate::undeclared::{TAKEN_BY_A_FOLDER, alerts_of, everything_said, sentences_of};
 
 /// Something every plan has to satisfy and this one does not.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -494,7 +494,7 @@ impl<'a> Check<'a> {
                 }
             }
         }
-        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window } = &self.plan.job_questions;
+        let MacosJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead, without_window } = &self.plan.job_questions;
         self.c12_a_doubt_is_put_in_numbers();
         // 0039 item 6: nobody may be expecting it, and somebody may be typing. Its title is the only place that says which archive it is about.
         if without_window.arrives != MacosOwnWindowArrival::InFrontWithoutTheKeyboard || without_window.width == 0 {
@@ -504,8 +504,21 @@ impl<'a> Check<'a> {
         if !one.contains("{archive}") {
             self.fail("C12", format!("a question without a window is titled “{one}”, and does not say of which archive"));
         }
+        // 0008 amendment 60: it would not do what it says.
+        if name_taken_by_a_folder.alert.buttons.iter().any(|button| button.answer == MacosAlertAnswer::AnswerJob(MacosJobAnswer::Replace)) {
+            self.fail("C12", "a running job offers to replace a folder, and never does".to_owned());
+        }
+        let where_it_is = [&name_taken.alert, &name_taken_by_a_folder.alert].map(|alert| render_label(&alert.message_text, self.definition.phrases));
+        for says in where_it_is.into_iter().filter(|says| !says.contains("{destination}")) {
+            self.fail("C12", format!("a running job asks about a name that is taken, and “{says}” does not say in which folder"));
+        }
+        let about = render_label(&name_taken.about, self.definition.phrases);
+        for argument in ["{activity}", "{archive}"].into_iter().filter(|argument| !about.contains(*argument)) {
+            self.fail("C12", format!("a running job asks about a name that is taken, and “{about}” does not have {argument}, so nobody knows whose question it is"));
+        }
         let of_jobs = [
             ("a name that is taken", &name_taken.alert, name_taken.left, &[MacosJobAnswer::Skip, MacosJobAnswer::KeepBoth, MacosJobAnswer::Replace][..]),
+            (TAKEN_BY_A_FOLDER, &name_taken_by_a_folder.alert, name_taken.left, &[MacosJobAnswer::Skip, MacosJobAnswer::KeepBoth]),
             ("a password", &password.alert, password.left, &[MacosJobAnswer::KeepLocked, MacosJobAnswer::Unlock]),
             ("an entry that failed", &entry_failed.alert, entry_failed.left, &[MacosJobAnswer::Skip, MacosJobAnswer::TryAgain, MacosJobAnswer::StopJob]),
             ("going ahead", &go_ahead.alert, go_ahead.left, &[MacosJobAnswer::StopJob, MacosJobAnswer::GoAhead]),

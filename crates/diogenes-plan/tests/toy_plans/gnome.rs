@@ -811,13 +811,14 @@
             name_taken: GnomeNameTakenPlan {
                 dialog: GnomeAlertDialogPlan {
                     heading: words("Replace “{name}”?"),
-                    body: None,
+                    body: Some(platform_says("Something with this name is already in “{destination}”.")),
                     responses: list![
                         has_escape(GnomeJobAnswer::StopJob, words("Cancel")),
                         answer(GnomeJobAnswer::Skip, words("Skip"), GnomeResponseAppearance::Default),
                         answer(GnomeJobAnswer::Replace, words("Replace"), GnomeResponseAppearance::Destructive),
                     ],
                 },
+                about: words("{activity} “{archive}”"),
                 left: GnomeJobQuestionLeft::PressesItsButton,
                 focus: GnomeJobAnswer::Skip,
                 unanswerable_for_ms: 1000,
@@ -833,6 +834,19 @@
                 },
                 for_all: words("Apply to everything whose name is taken"),
                 because: rule("gnome.job.asks-before-replacing", DIALOGS),
+            },
+            name_taken_by_a_folder: GnomeNameTakenByAFolderPlan {
+                dialog: GnomeAlertDialogPlan {
+                    heading: words("“{name}” Is a Folder"),
+                    body: Some(platform_says("A folder with this name is already in “{destination}”. It stays as it is.")),
+                    responses: list![
+                        has_escape(GnomeJobAnswer::StopJob, words("Cancel")),
+                        answer(GnomeJobAnswer::Skip, words("Skip"), GnomeResponseAppearance::Default),
+                        answer(GnomeJobAnswer::KeepBoth, words("Keep Both"), GnomeResponseAppearance::Default),
+                    ],
+                },
+                expander: words("Choose a Name"),
+                because: rule("gnome.job.never-replaces-a-folder", DIALOGS),
             },
             password: GnomeJobPasswordPlan {
                 dialog: GnomeAlertDialogPlan {

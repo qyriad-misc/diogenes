@@ -22,14 +22,15 @@ use diogenes_plan::macos::{
     MacosJobQueuedWords, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface,
     MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuBarPlan, MacosMenuItem,
     MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
-    MacosNameTakenPlan, MacosNothingFoundPlan, MacosNoticePlan, MacosOwnWindowArrival,
-    MacosOwnWindowPlan, MacosPartPlan, MacosPartRealisation, MacosPlan,
-    MacosPlanCondition, MacosPresentation, MacosProgressWindowPlan,
-    MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosRuntimeClassPlan,
-    MacosScriptClassPlan, MacosScriptCommandPlan, MacosScriptingDictionary,
-    MacosSettingChoicePlan, MacosSettingControl, MacosSettingRowPlan,
-    MacosSettingsGroupPlan, MacosSettingsPanePlan, MacosSettingsPlan, MacosSettingsTaken,
-    MacosSymbolName, MacosTablePlan, MacosTableWithoutRowsPlan, MacosToolbarControl,
+    MacosNameTakenByAFolderPlan, MacosNameTakenPlan, MacosNothingFoundPlan,
+    MacosNoticePlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosPartPlan,
+    MacosPartRealisation, MacosPlan, MacosPlanCondition, MacosPresentation,
+    MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan,
+    MacosRowInDoubtPlan, MacosRuntimeClassPlan, MacosScriptClassPlan,
+    MacosScriptCommandPlan, MacosScriptingDictionary, MacosSettingChoicePlan,
+    MacosSettingControl, MacosSettingRowPlan, MacosSettingsGroupPlan,
+    MacosSettingsPanePlan, MacosSettingsPlan, MacosSettingsTaken, MacosSymbolName,
+    MacosTablePlan, MacosTableWithoutRowsPlan, MacosToolbarControl,
     MacosToolbarItemIdentifier, MacosToolbarItemPlan, MacosToolbarPlan,
     MacosToolbarStyle, MacosUnreadablePlan, MacosVisibilityPriority,
     MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
@@ -2861,7 +2862,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 message_text: PlanLabel {
                     text: PlanLabelText::Platform {
                         text: Cow::Borrowed(
-                            "Something named “{name}” is already there. Do you want to replace it?",
+                            "Something named “{name}” is already in “{destination}”. Do you want to replace it?",
                         ),
                     },
                     ellipsis: false,
@@ -2917,6 +2918,13 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 ),
                 presented: MacosPresentation::Sheet,
             },
+            about: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             left: MacosJobQuestionLeft::SetsAside,
             existing: PlanLabel {
                 text: PlanLabelText::Platform {
@@ -2956,6 +2964,61 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             because: Because::Rule {
                 rule: IdiomRuleId("macos.job.asks-before-replacing"),
                 cites: "https://developer.apple.com/design/human-interface-guidelines/alerts; that Escape answers nothing is docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Finder does was not found",
+            },
+        },
+        name_taken_by_a_folder: MacosNameTakenByAFolderPlan {
+            alert: MacosAlertPlan {
+                critical: false,
+                message_text: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed(
+                            "A folder named “{name}” is already in “{destination}”.",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed("It stays as it is."),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: Cow::Borrowed(
+                    &[
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(
+                                MacosJobAnswer::KeepBoth,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Keep Both"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::None,
+                        },
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::Skip),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::None,
+                        },
+                    ],
+                ),
+                presented: MacosPresentation::Sheet,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.never-replaces-a-folder"),
+                cites: "docs/decisions/0008-job-engine.md amendment 60: the folder stays, whatever is answered; what Finder offers there was not found",
             },
         },
         password: MacosJobPasswordPlan {

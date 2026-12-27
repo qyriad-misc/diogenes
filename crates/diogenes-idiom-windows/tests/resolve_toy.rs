@@ -555,9 +555,10 @@ fn a_job_shows_in_its_frame_or_else_in_one_of_its_own() {
 /// Enter does what costs least, and Escape does not decide about a file (0028).
 #[test]
 fn a_running_job_asks_with_few_buttons_and_enter_and_escape_cost_nothing() {
-    let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = plan().job_questions;
+    let WindowsJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead } = plan().job_questions;
     for (prompt, left, enter, escape) in [
         (&name_taken.prompt, name_taken.left, WindowsJobAnswer::Skip, None),
+        (&name_taken_by_a_folder.prompt, name_taken.left, WindowsJobAnswer::Skip, None),
         (&password.prompt, password.left, WindowsJobAnswer::Unlock, Some(WindowsJobAnswer::KeepLocked)),
         (&entry_failed.prompt, entry_failed.left, WindowsJobAnswer::Skip, None),
         // Nothing is done yet that stopping would cost (0036 section 4).
@@ -576,10 +577,10 @@ fn a_running_job_asks_with_few_buttons_and_enter_and_escape_cost_nothing() {
 #[test]
 fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
     fn prompt(plan: &mut WindowsPlan, which: usize) -> &mut WindowsPromptPlan {
-        let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &mut plan.job_questions;
-        [&mut name_taken.prompt, &mut password.prompt, &mut entry_failed.prompt, &mut go_ahead.prompt].into_iter().nth(which).unwrap()
+        let WindowsJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead } = &mut plan.job_questions;
+        [&mut name_taken.prompt, &mut password.prompt, &mut entry_failed.prompt, &mut go_ahead.prompt, &mut name_taken_by_a_folder.prompt].into_iter().nth(which).unwrap()
     }
-    for which in 0..4 {
+    for which in 0..5 {
         for button in 0..prompt(&mut plan(), which).buttons.len() {
             let mut plan = plan();
             prompt(&mut plan, which).buttons.to_mut().remove(button);
@@ -598,7 +599,21 @@ fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
 
     let mut one_letter_twice = plan();
     one_letter_twice.job_questions.name_taken.for_all.access_key = Some('S');
-    assert_eq!(failed_properties(&one_letter_twice), ["WINDOWS"]);
+    assert_eq!(failed_properties(&one_letter_twice), ["WINDOWS", "WINDOWS"], "in the prompt about a folder as well");
+}
+
+/// 0008 amendment 60: a folder stays whatever is answered. And of any name that is taken the question says where, and which job asks.
+#[test]
+fn nothing_offers_to_replace_a_folder() {
+    let asks = plan().job_questions;
+    let answers: Vec<_> = asks.name_taken_by_a_folder.prompt.buttons.iter().map(|button| button.answer).collect();
+    assert_eq!(answers, [WindowsJobAnswer::KeepBoth, WindowsJobAnswer::Skip].map(WindowsPromptAnswer::AnswerJob));
+    assert_fails("C12", "offers to replace a folder", |plan| {
+        let replace = plan.job_questions.name_taken.prompt.buttons[0].clone();
+        plan.job_questions.name_taken_by_a_folder.prompt.buttons.to_mut().push(replace);
+    });
+    assert_fails("C12", "does not say in which folder", |plan| plan.job_questions.name_taken_by_a_folder.prompt.body = None);
+    assert_fails("C12", "does not have {archive}", |plan| plan.job_questions.name_taken.about = PlanLabel::platform("{activity}"));
 }
 
 /// 0028 item 9, each part broken once.
@@ -610,8 +625,8 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
         failed_properties(&plan)
     };
     fn buttons(plan: &mut WindowsPlan, which: usize) -> &mut Vec<WindowsPromptButton> {
-        let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &mut plan.job_questions;
-        [&mut name_taken.prompt, &mut password.prompt, &mut entry_failed.prompt, &mut go_ahead.prompt].into_iter().nth(which).unwrap().buttons.to_mut()
+        let WindowsJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead } = &mut plan.job_questions;
+        [&mut name_taken.prompt, &mut password.prompt, &mut entry_failed.prompt, &mut go_ahead.prompt, &mut name_taken_by_a_folder.prompt].into_iter().nth(which).unwrap().buttons.to_mut()
     }
     fn button(plan: &mut WindowsPlan, which: usize, answer: WindowsJobAnswer) -> &mut WindowsPromptButton {
         buttons(plan, which).iter_mut().find(|button| button.answer == WindowsPromptAnswer::AnswerJob(answer)).unwrap()
@@ -631,7 +646,8 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
             *[&mut name_taken.left, &mut entry_failed.left][which / 2] = WindowsJobQuestionLeft::PressesItsButton;
             button(plan, which, answer).is_cancel = true;
         });
-        assert_eq!(failed, ["C12"], "{answer:?}");
+        // What is said of a taken name is said of one that a folder has too.
+        assert_eq!(failed, vec!["C12"; if which == 0 { 2 } else { 1 }], "{answer:?}");
     }
     // With that word it may, if an override wants it so.
     let stops = |plan: &mut WindowsPlan| {
@@ -644,7 +660,7 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
     // But not with a "Cancel" that Escape does not press.
     assert_eq!(failures(&|plan| button(plan, 2, WindowsJobAnswer::StopJob).label = PlanLabel::platform("Cancel")), ["C12"]);
     // The field and the buttons say different things, either way.
-    assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = WindowsJobQuestionLeft::PressesItsButton), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = WindowsJobQuestionLeft::PressesItsButton), ["C12", "C12"]);
     assert_eq!(failures(&|plan| plan.job_questions.password.left = WindowsJobQuestionLeft::SetsAside), ["C12"]);
     assert_eq!(failures(&|plan| button(plan, 3, WindowsJobAnswer::StopJob).label = PlanLabel::platform("Stop")), ["C12"]);
     // A doubt without one of its numbers, and one that is left.
@@ -660,8 +676,8 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
     }
     assert!(failures(&|plan| plan.job_questions.go_ahead.left = WindowsJobQuestionLeft::SetsAside).contains(&"C12"));
     assert_eq!(failures(&|plan| plan.job_presentation.row.making_folders = PlanLabel::platform("Making folders: {done}")), ["C12"]);
-    // Two can be left, and would never be seen again.
-    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12", "WINDOWS"]);
+    // Three can be left, and would never be seen again.
+    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12", "C12", "WINDOWS"]);
 }
 
 // ---- asking for a folder, keys, and what one glyph says ------------------------------------------

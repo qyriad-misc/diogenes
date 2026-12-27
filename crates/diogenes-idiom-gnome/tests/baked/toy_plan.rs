@@ -2712,7 +2712,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ellipsis: false,
                     access_key: None,
                 },
-                body: None,
+                body: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Something with this name is already in “{destination}”.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
                 responses: alloc::borrow::Cow::Borrowed(
                     &[
                         diogenes_plan::gnome::GnomeAlertResponse {
@@ -2762,6 +2769,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         },
                     ],
                 ),
+            },
+            about: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
             },
             left: diogenes_plan::gnome::GnomeJobQuestionLeft::PressesItsButton,
             focus: diogenes_plan::gnome::GnomeJobAnswer::Skip,
@@ -2835,6 +2849,85 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("gnome.job.asks-before-replacing"),
+                cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
+            },
+        },
+        name_taken_by_a_folder: diogenes_plan::gnome::GnomeNameTakenByAFolderPlan {
+            dialog: diogenes_plan::gnome::GnomeAlertDialogPlan {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("“{name}” Is a Folder"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "A folder with this name is already in “{destination}”. It stays as it is.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                responses: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::StopJob,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Cancel"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: true,
+                        },
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::Skip,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::KeepBoth,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Keep Both"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                    ],
+                ),
+            },
+            expander: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Choose a Name"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.never-replaces-a-folder"),
                 cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
             },
         },

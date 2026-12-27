@@ -7,7 +7,7 @@ use std::time::Duration;
 use diogenes_archive::testing::ToyArchive;
 use diogenes_job_model::JobPromptScope::{AllOfThisKind, ThisOne};
 use diogenes_job_model::{
-    JobAmount, JobCommand, JobEntryFailedChoice, JobOutcome, JobPassword, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptScope, JobTotal,
+    JobAmount, JobCommand, JobEntryFailedChoice, JobFileKind, JobOutcome, JobPassword, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptScope, JobTotal,
 };
 
 use super::super::*;
@@ -98,6 +98,46 @@ fn conflict_shows_both_files(listed: diogenes_archive_model::ArchiveReported<dio
     });
     assert_eq!(ran.tree(), files([("d/a.txt", "old")]));
     assert_eq!(ran.counts(), (0, 1));
+}
+
+/// Of a folder nobody may be offered to replace it, since it is not replaced (0008 amendment 60): so the question
+/// says what is there, and what comes. A link is itself, whatever it leads to.
+#[test]
+fn a_question_says_which_of_the_two_is_a_folder() {
+    let asked = |archive: &ToyArchive, commit, put: &dyn Fn(&std::path::Path), choice| {
+        let mut setting = Setting::new(archive);
+        setting.request.plan_overrides.commit = Some(commit);
+        put(&setting.out().join("a"));
+        let ran = setting.run_for_real_replying(always(conflict(choice, ThisOne)));
+        let [prompt] = ran.prompts()[..] else { panic!("{:?}", ran.prompts()) };
+        let JobPromptQuestion::Conflict { existing, incoming, .. } = &prompt.question else { panic!("{prompt:?}") };
+        ((existing.kind, incoming.kind, existing.kind.can_be_replaced()), ran.counts(), ran.tree())
+    };
+    let folder = |at: &std::path::Path| {
+        std::fs::create_dir(at).unwrap();
+        std::fs::write(at.join("theirs"), "old").unwrap();
+    };
+    for commit in [JobCommitUnit::PerFile, JobCommitUnit::InPlaceBestEffort] {
+        let file = ToyArchive::independent().file("a", "new");
+        let (kinds, counts, tree) = asked(&file, commit, &folder, JobConflictChoice::Overwrite);
+        assert_eq!((kinds, counts), ((JobFileKind::Folder, JobFileKind::File, false), (0, 1)), "{commit:?}");
+        assert_eq!(tree, files([("a/theirs", "old")]), "what is in it is there");
+        let (_, counts, tree) = asked(&file, commit, &folder, JobConflictChoice::KeepBoth);
+        assert_eq!((counts, tree), ((1, 0), files([("a (2)", "new"), ("a/theirs", "old")])));
+
+        let old = |at: &std::path::Path| std::fs::write(at, "old").unwrap();
+        let (kinds, counts, tree) = asked(&file, commit, &old, JobConflictChoice::Overwrite);
+        assert_eq!((kinds, counts, tree), ((JobFileKind::File, JobFileKind::File, true), (1, 0), files([("a", "new")])));
+
+        #[cfg(unix)]
+        {
+            let to_a_folder = |at: &std::path::Path| std::os::unix::fs::symlink("/", at).unwrap();
+            let (kinds, counts, tree) = asked(&file, commit, &to_a_folder, JobConflictChoice::Overwrite);
+            assert_eq!((kinds, counts, tree), ((JobFileKind::Link, JobFileKind::File, true), (1, 0), files([("a", "new")])));
+            let link = ToyArchive::independent().link("a", "b");
+            assert_eq!(asked(&link, commit, &folder, JobConflictChoice::Skip).0, (JobFileKind::Folder, JobFileKind::Link, false), "{commit:?}");
+        }
+    }
 }
 
 #[test]

@@ -597,6 +597,7 @@
                 cancel: KdeJobQuestionCancel::StopJob,
                 because: rule("kde.job.name-taken", IDIOMS),
             },
+            name_taken_by_a_folder: KdeNameTakenByAFolderPlan { title: words("Already Exists as Folder"), because: rule("kde.job.name-taken-by-a-folder", IDIOMS) },
             password: KdeJobPasswordPlan {
                 prompt_for_entry: platform_says("“{entry}” in “{archive}” is password protected."),
                 prompt_for_archive: platform_says("“{archive}” is password protected."),

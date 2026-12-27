@@ -12,7 +12,7 @@ use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
-    GnomeNameOrder, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
+    GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -583,7 +583,7 @@ impl GnomeIdiomRules {
             name_taken: GnomeNodeRule { rule: NAME_TAKEN, node: GnomeNameTakenPlan {
                 dialog: GnomeAlertDialogPlan {
                     heading: PlanLabel::platform("Replace “{name}”?"),
-                    body: Some(sentences("Something with this name is there already. Replacing it deletes what is there now.")),
+                    body: Some(sentences("Something with this name is already in “{destination}”. Replacing it deletes what is there now.")),
                     responses: Cow::Borrowed(&[
                         // It stops the job, and is called what Escape is said to press.
                         has_escape(answers_job(GnomeJobAnswer::StopJob, "Cancel", 'c', GnomeResponseAppearance::Default)),
@@ -591,6 +591,7 @@ impl GnomeIdiomRules {
                         answers_job(GnomeJobAnswer::Replace, "Replace", 'r', GnomeResponseAppearance::Destructive),
                     ]),
                 },
+                about: PlanLabel::platform("{activity} “{archive}”"),
                 left: GnomeJobQuestionLeft::PressesItsButton,
                 // Not the first, or Return and Space would stop the job.
                 focus: GnomeJobAnswer::Skip,
@@ -609,6 +610,19 @@ impl GnomeIdiomRules {
                 },
                 for_all: PlanLabel::platform("Apply to everything whose name is taken").with_access_key('a'),
                 because: NAME_TAKEN.because(),
+            } },
+            name_taken_by_a_folder: GnomeNodeRule { rule: NAME_TAKEN_BY_A_FOLDER, node: GnomeNameTakenByAFolderPlan {
+                dialog: GnomeAlertDialogPlan {
+                    heading: PlanLabel::platform("“{name}” Is a Folder"),
+                    body: Some(sentences("A folder with this name is already in “{destination}”. It stays as it is.")),
+                    responses: Cow::Borrowed(&[
+                        has_escape(answers_job(GnomeJobAnswer::StopJob, "Cancel", 'c', GnomeResponseAppearance::Default)),
+                        answers_job(GnomeJobAnswer::Skip, "Skip", 's', GnomeResponseAppearance::Default),
+                        answers_job(GnomeJobAnswer::KeepBoth, "Keep Both", 'k', GnomeResponseAppearance::Default),
+                    ]),
+                },
+                expander: PlanLabel::platform("Choose a Name").with_access_key('n'),
+                because: NAME_TAKEN_BY_A_FOLDER.because(),
             } },
             password: GnomeNodeRule { rule: PASSWORD, node: GnomeJobPasswordPlan {
                 dialog: GnomeAlertDialogPlan {
@@ -870,6 +884,14 @@ const NAME_TAKEN: GnomeRule = GnomeRule::new(
      https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/resources/ui/nautilus-file-conflict-dialog.blp, whose expander is called \"Rename\" \
      and is disabled under \"apply to all\"; ours is not, because it can keep both without being given a name. That replacing is red is libadwaita's own \
      \"Replace File?\", https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.AlertDialog.html",
+);
+const NAME_TAKEN_BY_A_FOLDER: GnomeRule = GnomeRule::new(
+    "gnome.job.never-replaces-a-folder",
+    "If a folder has the name of a file, the dialog says so and offers to stop, to skip the file or to keep both, and not to replace the folder.",
+    "docs/decisions/0008-job-engine.md amendment 60: the folder stays, whatever is answered. Files copies no file over a folder either \
+     (\"Any sane backend will fail with G_IO_ERROR_IS_DIRECTORY\", https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-file-operations.c), and where \
+     a link meets one its dialog has \"Replace\" disabled, \"to avoid the deletion of the destination folder’s contents\" \
+     (https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-operations-ui-manager.c). A button that is never enabled is left out here",
 );
 const PASSWORD: GnomeRule = GnomeRule::new(
     "gnome.job.asks-for-password",

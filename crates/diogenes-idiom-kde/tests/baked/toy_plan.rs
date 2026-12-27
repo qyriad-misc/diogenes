@@ -2292,6 +2292,19 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 cites: "docs/research/kde.md §1.1",
             },
         },
+        name_taken_by_a_folder: diogenes_plan::kde::KdeNameTakenByAFolderPlan {
+            title: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Already Exists as Folder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("kde.job.name-taken-by-a-folder"),
+                cites: "docs/research/kde.md §1.1",
+            },
+        },
         password: diogenes_plan::kde::KdeJobPasswordPlan {
             prompt_for_entry: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {

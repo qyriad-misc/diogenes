@@ -17,7 +17,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use diogenes_archive::{ArchiveSecrets, JobCancelled};
 use diogenes_archive_model::{EntryPath, EntryTimestamp};
 use diogenes_job_model::{
-    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptRoute,
+    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFileFacts, JobFileKind, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptRoute,
     JobPromptScope, JobRefusedName, JobSyscall, JobSyscallSite,
 };
 use diogenes_job_proto::JobStagedLimit;
@@ -92,6 +92,8 @@ pub(crate) enum ConflictToDecide {
 pub(crate) struct AskedAbout<'c> {
     pub(crate) path: &'c EntryPath,
     pub(crate) name: &'c DestinationName,
+    /// What it will be. If it is staged, that is looked at.
+    pub(crate) kind: JobFileKind,
     pub(crate) size: Option<u64>,
     /// As the archive says.
     pub(crate) modified: Option<EntryTimestamp>,
@@ -101,7 +103,7 @@ pub(crate) struct AskedAbout<'c> {
 
 impl<'c> AskedAbout<'c> {
     fn of(staged: &'c StagedEntry) -> Self {
-        Self { path: &staged.path, name: &staged.name, size: Some(staged.bytes), modified: staged.modified, staged: Some(staged.staged()) }
+        Self { path: &staged.path, name: &staged.name, kind: JobFileKind::File, size: Some(staged.bytes), modified: staged.modified, staged: Some(staged.staged()) }
     }
 }
 
@@ -192,7 +194,7 @@ impl ExtractionQuestions {
             match conflict {
                 ConflictToDecide::Staged(staged) => self.see_to_its_name(staged, extraction, stage)?,
                 ConflictToDecide::BeforeWriting { path, name, size, modified, refused, ticket } => {
-                    let about = AskedAbout { path: &path, name: &name, size, modified, staged: None };
+                    let about = AskedAbout { path: &path, name: &name, kind: JobFileKind::File, size, modified, staged: None };
                     let decided = self.decision_about(extraction, &about, refused, stage)?;
                     let ExtractionTicket { mut work, list } = ticket;
                     let list = list.expect("what comes by once is asked about at once");
@@ -472,12 +474,12 @@ fn next_or_closed<T>(next: Option<T>, closed: bool) -> Option<Option<T>> {
 
 /// `None`: what had the name is gone, or nobody can look at it.
 fn question_about(extraction: &Extraction, conflict: &AskedAbout<'_>, refused: Option<JobRefusedName>, stage: &JobStage) -> Option<JobPromptQuestion> {
-    let AskedAbout { path, name, size, modified, staged } = *conflict;
+    let AskedAbout { path, name, kind, size, modified, staged } = *conflict;
     let places = extraction.places();
     let existing = places.path(extraction.final_place(), name);
     let existing = facts_of(JobItemLabel(name.relative_path().to_string_lossy().into_owned()), &existing, stage)?;
     let incoming = staged.and_then(|staged| facts_of(label(path), &places.path(ExtractionPlace::Staging, staged), stage));
-    let mut incoming = incoming.unwrap_or_else(|| JobFileFacts { label: label(path), path: None, size, modified: None });
+    let mut incoming = incoming.unwrap_or_else(|| JobFileFacts { label: label(path), kind, path: None, size, modified: None });
     // Which of two versions is the newer is what a person decides by, and the staged
     // file was made a moment ago whatever is in it. If the archive says nothing, that is
     // the answer.
@@ -494,9 +496,23 @@ fn facts_of(label: JobItemLabel, path: &Path, stage: &JobStage) -> Option<JobFil
     let metadata = metadata.ok()?;
     Some(JobFileFacts {
         label,
+        kind: kind_of(&metadata),
         path: Some(wire(path)),
         // A folder's own size says nothing about what is in it.
         size: metadata.is_file().then_some(metadata.len()),
         modified: metadata.modified().ok().and_then(timestamp),
     })
+}
+
+fn kind_of(metadata: &std::fs::Metadata) -> JobFileKind {
+    let file_type = metadata.file_type();
+    if file_type.is_symlink() {
+        JobFileKind::Link
+    } else if file_type.is_dir() {
+        JobFileKind::Folder
+    } else if file_type.is_file() {
+        JobFileKind::File
+    } else {
+        JobFileKind::Special
+    }
 }

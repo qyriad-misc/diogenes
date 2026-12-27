@@ -22,7 +22,7 @@ mod linux {
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
-        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
+        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeNameHolder, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
         KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in,
     };
@@ -483,7 +483,7 @@ mod linux {
         ] {
             let incoming = KdeIncomingFile { scheme: "ark", path: "/shore.zip/shell <1>", size: Some(5) };
             let (kept, pressed) = (Rc::clone(&answers), press.clone());
-            let dialog = new_rename_dialog(ui, over, "File Already Exists", incoming, "/dev/null", move |_ui, result| kept.borrow_mut().push((pressed, result))).unwrap();
+            let dialog = new_rename_dialog(ui, over, "File Already Exists", incoming, KdeNameHolder::File("/dev/null"), move |_ui, result| kept.borrow_mut().push((pressed, result))).unwrap();
             dialog.open_without_activating(ui).unwrap();
             assert!(dialog.is_wanted_visible(ui).unwrap());
             dialog.finish_with(ui, press.number()).unwrap();
@@ -512,7 +512,7 @@ mod linux {
         assert_eq!(window.window_title(ui).unwrap(), NAME);
 
         let incoming = KdeIncomingFile { scheme: "ark", path: &format!("/shore.zip/{NAME}"), size: Some(5) };
-        let dialog = new_rename_dialog(ui, None, "File Already Exists", incoming, &format!("/nowhere/{NAME}"), |_ui, _result| ()).unwrap();
+        let dialog = new_rename_dialog(ui, None, "File Already Exists", incoming, KdeNameHolder::File(&format!("/nowhere/{NAME}")), |_ui, _result| ()).unwrap();
         dialog.open_without_activating(ui).unwrap();
         KdeApplication::process_events(ui);
         let seen = what_is_seen_in(ui, &dialog).unwrap();
@@ -520,6 +520,20 @@ mod linux {
         assert_eq!(tool_tips().count(), 2, "each place is cut, and is there whole: {seen:?}");
         assert!(tool_tips().all(|tool_tip| !tool_tip.contains("<img")) && tool_tips().any(|tool_tip| tool_tip.contains("&lt;img src=x&gt; &amp;amp; [*]")), "{seen:?}");
         dialog.close(ui).unwrap();
+
+        // Where a folder has the name nothing offers to overwrite it, and the times say which of the two is the older.
+        for (times, says) in [(None, "A similar file named"), (Some([2, 1]), "An older item named"), (Some([1, 2]), "A more recent item named")] {
+            let path = format!("/nowhere/{NAME}");
+            let dialog = new_rename_dialog(ui, None, "Already Exists as Folder", incoming, KdeNameHolder::Folder { path: &path, times }, |_ui, _result| ()).unwrap();
+            dialog.open_without_activating(ui).unwrap();
+            KdeApplication::process_events(ui);
+            let seen = what_is_seen_in(ui, &dialog).unwrap();
+            let has = |wanted: &str| seen.iter().any(|seen| matches!(seen, KdeSeen::Button { text } if text.replace('&', "") == wanted));
+            assert!(["Skip", "Rename", "Cancel"].into_iter().all(has) && !has("Overwrite") && !has("Write Into"), "{seen:?}");
+            let sentences: Vec<_> = seen.iter().filter_map(|seen| if let KdeSeen::Label { tool_tip, .. } = seen { Some(tool_tip) } else { None }).filter(|tool_tip| !tool_tip.is_empty()).collect();
+            assert!(matches!(sentences[..], [sentence] if sentence.contains(says) && sentence.contains("&lt;img src=x&gt; &amp;amp; [*]")), "{seen:?}");
+            dialog.close(ui).unwrap();
+        }
 
         let nothing = || Box::new(|_ui| true);
         let job = new_job(ui, KdeJobHandlers { kill: nothing(), suspend: nothing(), resume: nothing() });

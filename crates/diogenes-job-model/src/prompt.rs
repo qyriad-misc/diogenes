@@ -178,11 +178,33 @@ impl fmt::Debug for JobPassword {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobFileFacts {
     pub label: JobItemLabel,
+    /// What it is, which decides whether "Replace" can be offered: [`JobFileKind::can_be_replaced`].
+    pub kind: JobFileKind,
     /// For a realiser whose toolkit's dialog looks at the file itself, as
     /// KDE's does.
     pub path: Option<JobWirePath>,
     pub size: Option<u64>,
     pub modified: Option<JobTimestamp>,
+}
+
+/// What one of the two in a question about a taken name is, itself: of a link not what it leads to.
+///
+/// The other of the two is never a folder: a folder that comes to one of its name goes into it, and nobody is asked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum JobFileKind {
+    File,
+    Folder,
+    Link,
+    /// A device, a pipe or a socket.
+    Special,
+}
+
+impl JobFileKind {
+    /// Whether [`JobConflictChoice::Overwrite`] puts another file in its place. Of a folder it does not, whoever says so
+    /// (0008 amendment 60): what is in it would go too, and the question is about one name. So nobody may be offered it.
+    pub const fn can_be_replaced(self) -> bool {
+        !matches!(self, Self::Folder)
+    }
 }
 
 /// An instant: since the Unix epoch, UTC (0012 C5.2). A file system's time, or an

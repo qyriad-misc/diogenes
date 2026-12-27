@@ -850,6 +850,8 @@ pub struct KdeJobRule {
 pub struct KdeJobQuestionRules {
     /// A name is taken.
     pub name_taken: KdeNameTakenRule,
+    /// The dialog's title where a folder has the name, and why it offers less.
+    pub name_taken_by_a_folder: (&'static str, KdeRule),
     /// Something is locked.
     pub password: KdeJobPasswordRule,
     /// An entry could not be done.
@@ -1113,7 +1115,7 @@ impl KdeIdiomRules {
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *dialog_names_its_document, *empty_start,
             *collection, hierarchy.rule, activation.rule, *column_width, sorting.rule, column_choice.rule, column_memory.rule, elides.rule, scrolls.rule, opens_a_lone_folder.1, empty.rule, empty.folder, empty.not_all_was_read, row_in_doubt.rule,
             *location, filter.rule, filter.case, filter.folders, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, detail_in_browser.at_first, detail_in_fact_sheet.rule, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
-            *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
+            *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.1, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
             making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, *log, refusals.rule, refusals.setting_not_written.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];
         every.extend(job_line.iter().map(|row| row.rule));

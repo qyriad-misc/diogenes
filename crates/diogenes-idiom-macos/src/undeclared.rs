@@ -103,8 +103,8 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, will_try_again, folder_not_there, given_up]);
     messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]));
 
-    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = &plan.job_questions;
-    labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
+    let MacosJobQuestionsPlan { name_taken, name_taken_by_a_folder: _, password, entry_failed, go_ahead, without_window: _ } = &plan.job_questions;
+    labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all, &name_taken.about]);
     labels.extend([&password.field, &entry_failed.for_all, &plan.quit_with_jobs.about, &plan.quit_with_jobs.of_several]);
     messages.extend([&password.after_a_wrong_one, &go_ahead.informative_text_of_one]);
     labels.push(&go_ahead.about);
@@ -168,6 +168,9 @@ fn in_menu<'a>(menu: &'a MacosMenuPlan, labels: &mut Vec<&'a PlanLabel>) {
     }
 }
 
+/// Which question it is, for whoever reads what is wrong with it.
+pub(crate) const TAKEN_BY_A_FOLDER: &str = "a name that a folder has";
+
 /// Every alert, and the wire id of what it is about; of those that no app declares, what they
 /// are about in words.
 pub(crate) fn alerts_of(plan: &MacosPlan) -> Vec<(&'static str, &MacosAlertPlan)> {
@@ -176,7 +179,7 @@ pub(crate) fn alerts_of(plan: &MacosPlan) -> Vec<(&'static str, &MacosAlertPlan)
         MacosBeforeConsequence::Ask(alert) => Some((consequence.action.0, alert)),
         MacosBeforeConsequence::ProceedWithoutAsking => None,
     });
-    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = &plan.job_questions;
-    let of_jobs = [("a name that is taken", &name_taken.alert), ("a password", &password.alert), ("an entry that failed", &entry_failed.alert), ("going ahead", &go_ahead.alert)];
+    let MacosJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead, without_window: _ } = &plan.job_questions;
+    let of_jobs = [("a name that is taken", &name_taken.alert), (TAKEN_BY_A_FOLDER, &name_taken_by_a_folder.alert), ("a password", &password.alert), ("an entry that failed", &entry_failed.alert), ("going ahead", &go_ahead.alert)];
     questions.chain(consequences).chain(of_jobs).chain([("quitting", &plan.quit_with_jobs.alert)]).collect()
 }

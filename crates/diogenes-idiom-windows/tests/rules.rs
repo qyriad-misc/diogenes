@@ -37,7 +37,7 @@ fn every_row_cites_something_that_can_be_looked_up() {
 
     // Not a budget: a number that is written down is one that somebody sees rise.
     let unsourced = rules.iter().filter(|rule| !rule.is_sourced()).count();
-    assert_eq!((rules.len(), unsourced), (118, 6), "rules, and rules without a source");
+    assert_eq!((rules.len(), unsourced), (119, 6), "rules, and rules without a source");
 }
 
 /// What is written out in a table goes into the plan as it is, so its reason has to be that of the rule beside it.
@@ -52,6 +52,7 @@ fn a_piece_of_plan_in_a_table_has_the_reason_of_its_rule() {
         (jobs.progress_frame.node.because, jobs.progress_frame.rule),
         (jobs.notification.node.because, jobs.notification.rule),
         (asks.name_taken.node.because, asks.name_taken.rule),
+        (asks.name_taken_by_a_folder.node.because, asks.name_taken_by_a_folder.rule),
         (asks.password.node.because, asks.password.rule),
         (asks.entry_failed.node.because, asks.entry_failed.rule),
         (asks.go_ahead.node.because, asks.go_ahead.rule),

@@ -23,6 +23,16 @@ pub struct KdeIncomingFile<'a> {
     pub size: Option<u64>,
 }
 
+/// What has the name: a path of this machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeNameHolder<'a> {
+    /// A file, or a link, which can be overwritten.
+    File(&'a str),
+    /// A folder, which KDE overwrites with no file. `times`: when the incoming file and the folder were last changed, in seconds
+    /// since 1970, if both are known.
+    Folder { path: &'a str, times: Option<[i64; 2]> },
+}
+
 /// `KProtocolManager::protocolForArchiveMimetype(mimeType)`: the scheme under which KDE's file managers go into an
 /// archive of this type, as `zip`. `None`: no KIO worker that is installed can.
 pub fn scheme_of_archives(_ui: KdeUiThread, mime_type: &str) -> Option<String> {
@@ -68,26 +78,28 @@ impl KdeRenameDialogResult {
     }
 }
 
-/// `new KIO::RenameDialog(…)` with the options `Overwrite`, `MultipleItems` and `Skip`, not shown
-/// yet. `answered` runs once.
+/// `new KIO::RenameDialog(…)` with the options `Overwrite`, `MultipleItems` and `Skip`, or with `DestIsDirectory` for the first of these if a folder has
+/// the name; not shown yet. `answered` runs once.
 ///
-/// Of `existing`, a file of this machine, KDE looks up the size and the date by itself. It is
+/// Of a file that is there KDE looks up the size and the date by itself. It is
 /// told no date. With one alone it says that this file is the more recent, whatever the other is
 /// (run, Qt 6.12.1: a time counts as later than none), and with two it offers to overwrite what is
-/// older.
+/// older. Of a folder it says its path and which of the two is the older, by the times that it is told, and nothing else.
 pub fn new_rename_dialog(
     ui: KdeUiThread,
     parent: KdeDialogParent<'_>,
     title: &str,
     incoming: KdeIncomingFile<'_>,
-    existing: &str,
+    existing: KdeNameHolder<'_>,
     answered: impl FnOnce(KdeUiThread, KdeRenameDialogResult) + 'static,
 ) -> Result<KdeQtParented<sys::QDialog>, KdeQtObjectGone> {
-    const OPTIONS: c_int = (sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_OVERWRITE
-        | sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_MULTIPLEITEMS
-        | sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_SKIP) as c_int;
+    const ALWAYS: c_int = (sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_MULTIPLEITEMS | sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_SKIP) as c_int;
     // What KIO takes for "not known".
     const NO_SIZE: u64 = u64::MAX;
+    let (path, times, options) = match existing {
+        KdeNameHolder::File(path) => (path, None, ALWAYS | sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_OVERWRITE as c_int),
+        KdeNameHolder::Folder { path, times } => (path, times, ALWAYS | sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_DESTISDIRECTORY as c_int),
+    };
     let parent = parent_pointer(ui, parent)?;
     // SAFETY: the parent is null or alive, on this thread. The URLs and the times are values for
     // us to delete, and are copied. The dialog is deleted by its parent or by `when_finished`.
@@ -95,12 +107,16 @@ pub fn new_rename_dialog(
         let from: KdeQtOwned<sys::QUrl> = KdeQtOwned::from_raw(sys::QUrl_New());
         sys::QUrl_SetScheme(from.as_ptr(), lent(incoming.scheme));
         sys::QUrl_SetPath(from.as_ptr(), lent(incoming.path));
-        let to: KdeQtOwned<sys::QUrl> = KdeQtOwned::from_raw(sys::QUrl_FromLocalFile(lent(existing)));
+        let to: KdeQtOwned<sys::QUrl> = KdeQtOwned::from_raw(sys::QUrl_FromLocalFile(lent(path)));
         let unknown: KdeQtOwned<sys::QDateTime> = KdeQtOwned::from_raw(sys::QDateTime_New());
+        let changed: [KdeQtOwned<sys::QDateTime>; 2] = match times {
+            Some(times) => times.map(|seconds| KdeQtOwned::from_raw(sys::QDateTime_FromSecsSinceEpoch3(seconds))),
+            None => [(); 2].map(|()| KdeQtOwned::from_raw(sys::QDateTime_New())),
+        };
         let size = incoming.size.unwrap_or(NO_SIZE);
         // RenameDialog(parent, title, src, dest, options, sizeSrc, sizeDest, ctimeSrc, ctimeDest, mtimeSrc, mtimeDest)
         let dialog = sys::KIO__RenameDialog_New7(
-            parent, lent(title), from.as_ptr(), to.as_ptr(), OPTIONS, size, NO_SIZE, unknown.as_ptr(), unknown.as_ptr(), unknown.as_ptr(), unknown.as_ptr(),
+            parent, lent(title), from.as_ptr(), to.as_ptr(), options, size, NO_SIZE, unknown.as_ptr(), unknown.as_ptr(), changed[0].as_ptr(), changed[1].as_ptr(),
         );
         KdeQtParented::<sys::KIO__RenameDialog>::from_raw(ui, dialog)
     };

@@ -1642,6 +1642,8 @@ pub enum GnomeInhibitFlag {
 pub struct GnomeJobQuestionsPlan {
     /// `JobPromptQuestion::Conflict`.
     pub name_taken: GnomeNameTakenPlan,
+    /// The same question where what is there is a folder, which nothing replaces.
+    pub name_taken_by_a_folder: GnomeNameTakenByAFolderPlan,
     /// `JobPromptQuestion::Password`.
     pub password: GnomeJobPasswordPlan,
     /// `JobPromptQuestion::EntryFailed`.
@@ -1702,8 +1704,10 @@ pub enum GnomeJobQuestionLeft {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeNameTakenPlan {
-    /// The dialog. `{name}` in its heading is the name that is taken.
+    /// The dialog. `{name}` in its heading is the name that is taken, below the folder that the job writes to, whose name is `{destination}` in the body.
     pub dialog: GnomeAlertDialogPlan,
+    /// Above the body, whichever it is, in a paragraph of its own: the job's `{activity}` and the `{archive}`.
+    pub about: PlanLabel,
     /// What Escape does.
     pub left: GnomeJobQuestionLeft,
     /// The response that has the keyboard focus at first: Return and Space press it.
@@ -1726,6 +1730,23 @@ pub struct GnomeNameTakenPlan {
     pub keep_both: GnomeKeepBothPlan,
     /// The check button, off at first: with it the answer is `JobPromptScope::AllOfThisKind`.
     pub for_all: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// What has the name is a folder, `JobFileKind::Folder`. The dialog is that of [`GnomeNameTakenPlan`], with all that is above its
+/// buttons and all that holds for it, but for what is here.
+///
+/// The folder is not replaced whatever is answered (0008 amendment 60), so there is no response that says so. In the place of
+/// [`Replace`](GnomeJobAnswer::Replace) is [`KeepBoth`](GnomeJobAnswer::KeepBoth), whose words do not change. It answers by the table
+/// of [`GnomeKeepBothPlan`], and as if the entry were empty while the expander is closed; while that is open it is the dialog's default.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeNameTakenByAFolderPlan {
+    /// The dialog, with the arguments of the other.
+    pub dialog: GnomeAlertDialogPlan,
+    /// The expander's label: "Keep Both" is a button here.
+    pub expander: PlanLabel,
     /// Why like this.
     pub because: Because,
 }

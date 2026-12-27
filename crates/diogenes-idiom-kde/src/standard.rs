@@ -552,6 +552,15 @@ impl KdeIdiomRules {
                     KIO_RENAMES,
                 ),
             },
+            name_taken_by_a_folder: (
+                "Already Exists as Folder",
+                KdeRule::new(
+                    "kde.job.name-taken-by-a-folder",
+                    "If a folder has the name of a file, KDE's own dialog says so and offers to rename, skip or stop, and not to overwrite it.",
+                    "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/core/copyjob.cpp: \"We can't overwrite a dir with a file\", with that title; and \
+                     docs/decisions/0008-job-engine.md amendment 60: the folder stays, whatever is answered",
+                ),
+            ),
             password: KdeJobPasswordRule {
                 for_entry: "“{entry}” in “{archive}” is password protected. Please enter the password.",
                 for_archive: "“{archive}” is password protected. Please enter the password.",

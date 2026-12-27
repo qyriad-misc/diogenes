@@ -1383,6 +1383,8 @@ pub struct WindowsJobNotificationPlan {
 pub struct WindowsJobQuestionsPlan {
     /// `JobPromptQuestion::Conflict`.
     pub name_taken: WindowsNameTakenPlan,
+    /// The same question where what is there is a folder, which nothing replaces.
+    pub name_taken_by_a_folder: WindowsNameTakenByAFolderPlan,
     /// `JobPromptQuestion::Password`.
     pub password: WindowsJobPasswordPlan,
     /// `JobPromptQuestion::EntryFailed`.
@@ -1414,8 +1416,10 @@ pub enum WindowsJobQuestionLeft {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsNameTakenPlan {
-    /// The prompt. `{name}` in its heading is the name that is taken.
+    /// The prompt. `{name}` in its heading is the name that is taken, and `{destination}` in its text that of the folder that the job writes to.
     pub prompt: WindowsPromptPlan,
+    /// Above the text, in a paragraph of its own: the job's `{activity}` and the `{archive}`.
+    pub about: PlanLabel,
     /// What Escape does.
     pub left: WindowsJobQuestionLeft,
     /// The heading of the file that is there.
@@ -1429,6 +1433,17 @@ pub struct WindowsNameTakenPlan {
     /// The checkbox, off at first: with it the answer is `JobPromptScope::AllOfThisKind`,
     /// whichever button is pressed.
     pub for_all: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// What has the name is a folder, `JobFileKind::Folder`. The prompt is that of [`WindowsNameTakenPlan`], with all that is beside its text and
+/// all that holds for it, but for what is here. The folder is not replaced whatever is answered (0008 amendment 60), so no button says so.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsNameTakenByAFolderPlan {
+    /// The prompt, with the arguments of the other.
+    pub prompt: WindowsPromptPlan,
     /// Why like this.
     pub because: Because,
 }

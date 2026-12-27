@@ -24,11 +24,11 @@ use diogenes_plan::kde::{
     KdeJobSurface, KdeJobUnit, KdeKeySequence, KdeLeftoverMessagePlan, KdeLogPlan,
     KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMergePoint, KdeMessageBoxAnswer,
     KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition,
-    KdeMessageBoxText, KdeMessageType, KdeMessageWidgetPlan, KdeNameTakenPlan,
-    KdeNameTakenSource, KdePageDialogFace, KdePanelHost, KdePartPlan, KdePartRealisation,
-    KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan,
-    KdeRowInDoubtPlan, KdeScrollStep, KdeSettingChoicePlan, KdeSettingControl,
-    KdeSettingNotWrittenPlan, KdeSettingRowPlan, KdeSettingsGroupPlan,
+    KdeMessageBoxText, KdeMessageType, KdeMessageWidgetPlan, KdeNameTakenByAFolderPlan,
+    KdeNameTakenPlan, KdeNameTakenSource, KdePageDialogFace, KdePanelHost, KdePartPlan,
+    KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile,
+    KdeRefusalsPlan, KdeRowInDoubtPlan, KdeScrollStep, KdeSettingChoicePlan,
+    KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingRowPlan, KdeSettingsGroupPlan,
     KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken, KdeSetupGuiOptions,
     KdeSortWords, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem,
     KdeTabsPlan, KdeTextElide, KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan,
@@ -3166,6 +3166,19 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             because: Because::Rule {
                 rule: IdiomRuleId("kde.job.name-taken"),
                 cites: "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/renamedialog.cpp, as Ark has it: https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/queries.cpp",
+            },
+        },
+        name_taken_by_a_folder: KdeNameTakenByAFolderPlan {
+            title: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Already Exists as Folder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("kde.job.name-taken-by-a-folder"),
+                cites: "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/core/copyjob.cpp: \"We can't overwrite a dir with a file\", with that title; and docs/decisions/0008-job-engine.md amendment 60: the folder stays, whatever is answered",
             },
         },
         password: KdeJobPasswordPlan {

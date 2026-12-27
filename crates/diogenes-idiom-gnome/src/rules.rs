@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy,
     GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
-    GnomeJobReportPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeLeftoverRowPlan, GnomeNameOrder, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClosePlan,
+    GnomeJobReportPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeLeftoverRowPlan, GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -787,6 +787,8 @@ pub struct GnomeJobWordsRule {
 pub struct GnomeJobQuestionRules {
     /// About a name that is taken.
     pub name_taken: GnomeNodeRule<GnomeNameTakenPlan>,
+    /// The same where a folder has the name.
+    pub name_taken_by_a_folder: GnomeNodeRule<GnomeNameTakenByAFolderPlan>,
     /// For a password.
     pub password: GnomeNodeRule<GnomeJobPasswordPlan>,
     /// About an entry that could not be done.
@@ -873,7 +875,7 @@ impl GnomeIdiomRules {
             *location, empty_list.rule, empty_list.not_all_was_read, filter.rule, filter.case, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, settings.rule, row_in_doubt.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
             jobs.words.rule, jobs.row.rule, jobs.toast.rule, jobs.report.rule, jobs.leftover.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.window_asked_to_close.rule, refusals.rule, *setting_default_as_declared, name_order.rule,
+            job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.window_asked_to_close.rule, refusals.rule, *setting_default_as_declared, name_order.rule,
         ];
         every.extend(jobs.line.iter().map(|row| row.rule));
         every.extend(quit_with_jobs.iter().map(|asks| asks.rule));

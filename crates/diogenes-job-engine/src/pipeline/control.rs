@@ -438,7 +438,7 @@ fn answers(answer: &JobPromptAnswer, question: &JobPromptQuestion) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use diogenes_job_model::{JobConflictChoice, JobEntryFailedChoice, JobFileFacts, JobOutcome, JobPassword, JobPromptScope, JobTypedName};
+    use diogenes_job_model::{JobConflictChoice, JobEntryFailedChoice, JobFileFacts, JobFileKind, JobOutcome, JobPassword, JobPromptScope, JobTypedName};
 
     use super::*;
 
@@ -451,7 +451,7 @@ mod tests {
         let password = JobPromptAnswer::Password { password: JobPassword("open sesame".to_owned()), scope };
         let entry_failed = JobPromptAnswer::EntryFailed { choice: JobEntryFailedChoice::Skip, scope };
         let typed = JobPromptAnswer::KeepBothAs { name: JobTypedName("b".to_owned()) };
-        let facts = JobFileFacts { label: JobItemLabel("a".to_owned()), path: None, size: None, modified: None };
+        let facts = JobFileFacts { label: JobItemLabel("a".to_owned()), kind: JobFileKind::File, path: None, size: None, modified: None };
         let taken = JobPromptQuestion::Conflict { existing: facts.clone(), incoming: facts, refused: None };
         for (question, fit) in [(JobPromptQuestion::Password { for_entry: None, attempt: 1 }, [false, false, true, false, true]), (taken, [true, true, false, false, true])] {
             assert_eq!([&conflict, &typed, &password, &entry_failed, &JobPromptAnswer::Dismissed].map(|answer| answers(answer, &question)), fit);

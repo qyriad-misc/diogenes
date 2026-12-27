@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::macos::{
     MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosGoAheadPlan, MacosGoAheadWords, MacosFormControl,
     MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan,
-    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosNothingFoundPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosSymbolName, MacosToolbarStyle,
+    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenByAFolderPlan, MacosNameTakenPlan, MacosNothingFoundPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
 };
 use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
@@ -498,7 +498,7 @@ impl MacosIdiomRules {
             name_taken: MacosNodeRule { rule: NAME_TAKEN, node: MacosNameTakenPlan {
                 alert: MacosAlertPlan {
                     critical: false,
-                    message_text: PlanLabel::platform("Something named “{name}” is already there. Do you want to replace it?"),
+                    message_text: PlanLabel::platform("Something named “{name}” is already in “{destination}”. Do you want to replace it?"),
                     informative_text: Some(tells("Replacing it deletes what is there now.")),
                     buttons: Cow::Borrowed(&[
                         // Nobody chose to replace anything when they chose to extract.
@@ -513,6 +513,7 @@ impl MacosIdiomRules {
                     ]),
                     presented: MacosPresentation::Sheet,
                 },
+                about: PlanLabel::platform("{activity} “{archive}”"),
                 left: MacosJobQuestionLeft::SetsAside,
                 existing: PlanLabel::platform("Already There"),
                 incoming: PlanLabel::platform("New"),
@@ -520,6 +521,19 @@ impl MacosIdiomRules {
                 modified: PlanLabel::platform("Modified: {modified}"),
                 for_all: PlanLabel::platform("Apply to All"),
                 because: NAME_TAKEN.because(),
+            } },
+            name_taken_by_a_folder: MacosNodeRule { rule: NAME_TAKEN_BY_A_FOLDER, node: MacosNameTakenByAFolderPlan {
+                alert: MacosAlertPlan {
+                    critical: false,
+                    message_text: PlanLabel::platform("A folder named “{name}” is already in “{destination}”."),
+                    informative_text: Some(tells("It stays as it is.")),
+                    buttons: Cow::Borrowed(&[
+                        answers_job(MacosJobAnswer::KeepBoth, "Keep Both", MacosAlertKey::None),
+                        answers_job(MacosJobAnswer::Skip, "Skip", MacosAlertKey::None),
+                    ]),
+                    presented: MacosPresentation::Sheet,
+                },
+                because: NAME_TAKEN_BY_A_FOLDER.because(),
             } },
             password: MacosNodeRule { rule: PASSWORD, node: MacosJobPasswordPlan {
                 alert: MacosAlertPlan {
@@ -1727,6 +1741,11 @@ const NAME_TAKEN: MacosRule = MacosRule::new(
     "macos.job.asks-before-replacing",
     "Before a file is replaced, an alert shows both and offers to skip it, to keep both, or to replace it; Escape leaves the question for later.",
     LEFT_BY_ESCAPE,
+);
+const NAME_TAKEN_BY_A_FOLDER: MacosRule = MacosRule::new(
+    "macos.job.never-replaces-a-folder",
+    "If a folder has the name of a file, the alert says so and offers to skip the file or to keep both, and not to replace the folder.",
+    "docs/decisions/0008-job-engine.md amendment 60: the folder stays, whatever is answered; what Finder offers there was not found",
 );
 /// "You might need to present a secure text field to receive a password."
 const PASSWORD: MacosRule = MacosRule::new(

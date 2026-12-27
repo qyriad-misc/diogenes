@@ -675,6 +675,7 @@
                         answers(WindowsJobAnswer::Skip, "Skip", 'S', true, false),
                     ],
                 },
+                about: words("{activity} “{archive}”"),
                 left: WindowsJobQuestionLeft::SetsAside,
                 existing: words("Already there"),
                 incoming: words("New"),
@@ -682,6 +683,17 @@
                 modified: words("Modified: {modified}"),
                 for_all: words("Do this for all").with_access_key('D'),
                 because: rule("windows.job.asks-before-replacing", PROGRESS),
+            },
+            name_taken_by_a_folder: WindowsNameTakenByAFolderPlan {
+                prompt: WindowsPromptPlan {
+                    heading: words("“{name}” is a folder"),
+                    body: Some(platform_says("A folder with this name is already in “{destination}”. It stays as it is.")),
+                    buttons: list![
+                        answers(WindowsJobAnswer::KeepBoth, "Keep both", 'K', false, false),
+                        answers(WindowsJobAnswer::Skip, "Skip", 'S', true, false),
+                    ],
+                },
+                because: rule("windows.job.never-replaces-a-folder", PROGRESS),
             },
             password: WindowsJobPasswordPlan {
                 prompt: WindowsPromptPlan {

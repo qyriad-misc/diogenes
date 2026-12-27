@@ -31,7 +31,7 @@ mod linux {
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanMessageText};
     use diogenes_realise_kde::KdeRealisedApp;
     use diogenes_store::job::{
-        JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountItem, JobAccountPart, JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobLeftBecause, JobLeftPlace, JobPromptAnswer, JobPromptId, JobPromptQuestion,
+        JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountItem, JobAccountPart, JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobFileKind, JobId, JobItemLabel, JobLeftBecause, JobLeftPlace, JobPromptAnswer, JobPromptId, JobPromptQuestion,
         JobPromptRoute, JobPromptScope, JobRefusedName, JobState, JobSweepFinding, JobTypedName, JobWireOsString, JobWirePath,
     };
     use diogenes_store::testing::{account_of_damaged, job_accounted_for, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_cancelled_leaving, job_completed, job_is, job_takes_back, job_worker_died};
@@ -172,11 +172,18 @@ mod linux {
     fn conflict() -> JobPromptQuestion {
         let facts = |path: &str| JobFileFacts {
             label: JobItemLabel("shell.txt".to_owned()),
+            kind: JobFileKind::File,
             path: Some(JobWirePath { os: JobWireOsString::Unix(path.into()), access_grant: None }),
             size: Some(1),
             modified: None,
         };
         JobPromptQuestion::Conflict { existing: facts("/dev/null"), incoming: facts("/shore/.diogenes-staging-1/shell.txt"), refused: None }
+    }
+
+    /// The same, where a folder has the name.
+    fn conflict_with_a_folder() -> JobPromptQuestion {
+        let JobPromptQuestion::Conflict { existing, incoming, refused } = conflict() else { unreachable!("it is one") };
+        JobPromptQuestion::Conflict { existing: JobFileFacts { kind: JobFileKind::Folder, ..existing }, incoming, refused }
     }
 
     /// The same, after somebody has typed "..".
@@ -216,6 +223,16 @@ mod linux {
             let [(dialog, _)] = &rig.app.questions()[..] else { panic!("one question is asked") };
             dialog.finish_with(rig.ui, press).unwrap();
             assert_eq!(rig.told(job), answered(id, expected));
+        }
+        // Nothing offers to overwrite a folder.
+        for (id, question, title, is_offered) in [(80, conflict(), "File Already Exists", true), (81, conflict_with_a_folder(), "Already Exists as Folder", false)] {
+            rig.ask(job, id, question);
+            let [(dialog, _)] = &rig.app.questions()[..] else { panic!("one question is asked") };
+            assert!(dialog.window_title(rig.ui).unwrap().starts_with(title), "{:?}", dialog.window_title(rig.ui));
+            let seen = what_is_seen_in(rig.ui, dialog).unwrap();
+            assert_eq!(seen.iter().any(|seen| matches!(seen, KdeSeen::Button { text } if text.contains("Overwrite"))), is_offered, "{seen:?}");
+            dialog.finish_with(rig.ui, KdeRenameDialogResult::Skip.number()).unwrap();
+            assert_eq!(rig.told(job), answered(id, conflicts(JobConflictChoice::Skip, this)));
         }
         // In the plan of this test, "Cancel" of a password stops nothing. A click on it, or Escape.
         rig.ask(job, 90, JobPromptQuestion::Password { for_entry: Some(JobItemLabel("<b>shell".to_owned())), attempt: 2 });

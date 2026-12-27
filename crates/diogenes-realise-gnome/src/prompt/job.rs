@@ -4,8 +4,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use adw::prelude::*;
+use diogenes_plan::PlanLabel;
 use diogenes_plan::gnome::{
-    GnomeAlertAnswer, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeJobAnswer, GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeKeepBothPlan, GnomeNameTakenPlan, GnomeResponseAppearance,
+    GnomeAlertAnswer, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeJobAnswer, GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeKeepBothPlan, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeResponseAppearance,
     GnomeWindowAskedToClose,
 };
 use diogenes_store::job::{
@@ -80,19 +81,28 @@ impl GnomeJobQuestion<'_> {
     pub(super) fn put(self, parent: Option<&adw::ApplicationWindow>, replied: impl Fn(GnomeJobReply) + 'static) -> GnomeShownAlert {
         let replied: GnomeJobReplied = Box::new(replied);
         match self.question {
-            JobPromptQuestion::Conflict { existing, incoming, refused } => self.name_taken(&self.plan.name_taken, [existing, incoming], refused.as_ref(), parent, replied),
+            JobPromptQuestion::Conflict { existing, incoming, refused } => self.name_taken(&self.plan.name_taken, (!existing.kind.can_be_replaced()).then_some(&self.plan.name_taken_by_a_folder), [existing, incoming], refused.as_ref(), parent, replied),
             JobPromptQuestion::Password { for_entry, attempt } => self.password(&self.plan.password, for_entry.as_ref(), *attempt, parent, replied),
             JobPromptQuestion::EntryFailed { entry, error } => self.entry_failed(&self.plan.entry_failed, entry, error, parent, replied),
             JobPromptQuestion::GoAhead { doubt } => self.go_ahead(&self.plan.go_ahead, *doubt, parent, replied),
         }
     }
 
-    fn name_taken(&self, plan: &'static GnomeNameTakenPlan, [existing, incoming]: [&JobFileFacts; 2], refused: Option<&JobRefusedName>, parent: Option<&adw::ApplicationWindow>, replied: GnomeJobReplied) -> GnomeShownAlert {
+    /// `by_a_folder`: what is otherwise, if that is what has the name.
+    fn name_taken(&self, plan: &'static GnomeNameTakenPlan, by_a_folder: Option<&'static GnomeNameTakenByAFolderPlan>, [existing, incoming]: [&JobFileFacts; 2], refused: Option<&JobRefusedName>, parent: Option<&adw::ApplicationWindow>, replied: GnomeJobReplied) -> GnomeShownAlert {
+        let dialog = by_a_folder.map_or(&plan.dialog, |plan| &plan.dialog);
+        let activity = self.planned.map(|planned| self.wording.plain(&planned.activity)).unwrap_or_default();
+        let name = legible_text(&existing.label.0);
+        let mut arguments = vec![("name", &*name), ("activity", &*activity)];
+        arguments.extend(self.archive.as_deref().map(|archive| ("archive", archive)));
+        arguments.extend(self.destination.as_deref().map(|destination| ("destination", destination)));
         let body = match refused {
             Some(refused) => Some(failure_in_words(&refused.because)),
-            None => plan.dialog.body.as_ref().map(|body| self.wording.message(body)),
+            None => dialog.body.as_ref().map(|body| fill(&self.wording.message(body), &arguments)),
         };
-        let mut alert = GnomeAlert::new(&plan.dialog, self.wording, &[("name", &legible_text(&existing.label.0))], body.as_deref());
+        // Whose question it is, and what is the matter: two paragraphs, each whole. What was said of a name that somebody typed has no arguments to fill.
+        let body = [Some(fill(&self.wording.plain(&plan.about), &arguments)), body].into_iter().flatten().collect::<Vec<_>>().join("\n\n");
+        let mut alert = GnomeAlert::new(dialog, self.wording, &arguments, Some(&body));
 
         let files = adw::PreferencesGroup::new();
         for (title, facts) in [(&plan.existing, existing), (&plan.incoming, incoming)] {
@@ -101,7 +111,7 @@ impl GnomeJobQuestion<'_> {
             files.add(&row);
         }
         let for_all = gtk::CheckButton::with_mnemonic(&self.wording.with_mnemonic(&plan.for_all));
-        let (expander, name) = self.keep_both(&plan.keep_both, &alert);
+        let (expander, name) = self.keep_both(&plan.keep_both, by_a_folder.map_or(&plan.keep_both.expander, |plan| &plan.expander), &alert);
         // One name cannot serve two files.
         let entry = name.clone();
         for_all.connect_toggled(move |for_all| {
@@ -133,11 +143,11 @@ impl GnomeJobQuestion<'_> {
         })
     }
 
-    /// The expander and the entry in it. While it is open, the response that replaces is about keeping both.
-    fn keep_both(&self, plan: &'static GnomeKeepBothPlan, alert: &GnomeAlert) -> (gtk::Expander, gtk::Entry) {
+    /// The expander and the entry in it. While it is open, the response that replaces is about keeping both, and where nothing can be replaced there is one for that anyway.
+    fn keep_both(&self, plan: &'static GnomeKeepBothPlan, label: &'static PlanLabel, alert: &GnomeAlert) -> (gtk::Expander, gtk::Entry) {
         let name = gtk::Entry::builder().placeholder_text(self.wording.plain(&plan.placeholder)).activates_default(true).margin_top(SPACING / 2).build();
         name.update_property(&[gtk::accessible::Property::Label(&self.wording.plain(&plan.name))]);
-        let expander = gtk::Expander::builder().label(self.wording.with_mnemonic(&plan.expander)).use_underline(true).child(&name).build();
+        let expander = gtk::Expander::builder().label(self.wording.with_mnemonic(label)).use_underline(true).child(&name).build();
         let entry = name.clone();
         expander.connect_expanded_notify(move |expander| {
             if expander.is_expanded() {
@@ -156,6 +166,13 @@ impl GnomeJobQuestion<'_> {
                 // Not by `set_default_response`, which reads the id's letters also where there is no id (libadwaita 1.10, a crash).
                 let button = button.as_ref().and_then(|button| button.upgrade()).filter(|_| expander.is_expanded());
                 dialog.set_default_widget(button.as_ref());
+            });
+        }
+        if let Some(keeps) = alert.button(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::KeepBoth)) {
+            let (keeps, dialog) = (keeps.downgrade(), alert.dialog.downgrade());
+            expander.connect_expanded_notify(move |expander| {
+                let Some(dialog) = dialog.upgrade() else { return };
+                dialog.set_default_widget(keeps.upgrade().filter(|_| expander.is_expanded()).as_ref());
             });
         }
         (expander, name)
@@ -285,11 +302,10 @@ fn reply_of(GnomeJobAsked { kind, left }: GnomeJobAsked, answer: Option<GnomeAle
         (_, Some(GnomeAlertAnswer::Dismiss)) => JobPromptAnswer::Dismissed,
         (_, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::StopJob))) => return GnomeJobReply::StopJob,
         (GnomeJobQuestionKind::NameTaken, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Skip))) => conflict(JobConflictChoice::Skip),
-        (GnomeJobQuestionKind::NameTaken, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::KeepBoth))) => conflict(JobConflictChoice::KeepBoth),
-        (GnomeJobQuestionKind::NameTaken, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace))) => match keep_both {
-            None => conflict(JobConflictChoice::Overwrite),
+        (GnomeJobQuestionKind::NameTaken, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace))) if keep_both.is_none() => conflict(JobConflictChoice::Overwrite),
+        (GnomeJobQuestionKind::NameTaken, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::KeepBoth | GnomeJobAnswer::Replace))) => match keep_both {
             Some(name) if !for_all && !name.is_empty() => JobPromptAnswer::KeepBothAs { name: JobTypedName(name) },
-            Some(_) => conflict(JobConflictChoice::KeepBoth),
+            _ => conflict(JobConflictChoice::KeepBoth),
         },
         (GnomeJobQuestionKind::Password, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::KeepLocked))) => JobPromptAnswer::Dismissed,
         (GnomeJobQuestionKind::Password, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Unlock))) => {
@@ -311,7 +327,7 @@ mod tests {
     use std::rc::Rc;
     use std::time::{Duration, Instant};
 
-    use diogenes_store::job::JobTimestamp;
+    use diogenes_store::job::{JobFileKind, JobTimestamp};
     use diogenes_ui_model::{PhraseDeclaration, PhraseKey};
 
     use super::*;
@@ -465,7 +481,7 @@ mod tests {
     }
 
     fn facts(label: &str, size: Option<u64>) -> JobFileFacts {
-        JobFileFacts { label: JobItemLabel(label.to_owned()), path: None, size, modified: size.map(|_| JobTimestamp { seconds: 0, nanos: 0 }) }
+        JobFileFacts { label: JobItemLabel(label.to_owned()), kind: JobFileKind::File, path: None, size, modified: size.map(|_| JobTimestamp { seconds: 0, nanos: 0 }) }
     }
 
     fn conflict(choice: JobConflictChoice, scope: JobPromptScope) -> GnomeJobReply {
@@ -511,6 +527,10 @@ mod tests {
             reply_of(asked, Some(GnomeAlertAnswer::AnswerJob(says)), GnomeJobEntered { for_all, password: String::new(), keep_both: name.map(ToOwned::to_owned) })
         };
         let named = |name: &str| GnomeJobReply::Answer(JobPromptAnswer::KeepBothAs { name: JobTypedName(name.to_owned()) });
+        // Where a folder has the name it has a button of its own.
+        assert_eq!(said(GnomeJobAnswer::KeepBoth, Some("b.txt"), false), named("b.txt"));
+        assert_eq!(said(GnomeJobAnswer::KeepBoth, Some("b.txt"), true), conflict(JobConflictChoice::KeepBoth, JobPromptScope::AllOfThisKind));
+        assert_eq!(said(GnomeJobAnswer::KeepBoth, None, false), conflict(JobConflictChoice::KeepBoth, JobPromptScope::ThisOne));
         let replaces = GnomeJobAnswer::Replace;
         assert_eq!(said(replaces, Some(""), false), conflict(JobConflictChoice::KeepBoth, JobPromptScope::ThisOne));
         assert_eq!(said(replaces, Some("b.txt"), false), named("b.txt"));
@@ -534,6 +554,32 @@ mod tests {
         asked.all::<gtk::CheckButton>()[0].set_active(true);
         asked.button("Replace").emit_clicked();
         assert_eq!(asked.replies.take(), [conflict(JobConflictChoice::Overwrite, JobPromptScope::AllOfThisKind)]);
+    }
+
+    /// It is not replaced, whatever is answered: so nothing says that it would be, and the question says what it is and where.
+    #[gtk::test]
+    fn a_folder_that_has_the_name_is_not_offered_to_be_replaced() {
+        let named = |name: &str| GnomeJobReply::Answer(JobPromptAnswer::KeepBothAs { name: JobTypedName(name.to_owned()) });
+        let folder = JobFileFacts { kind: JobFileKind::Folder, ..facts("a", None) };
+        let question = JobPromptQuestion::Conflict { existing: folder, incoming: facts("a", Some(1)), refused: None };
+        for (name, reply) in [(None, conflict(JobConflictChoice::KeepBoth, JobPromptScope::ThisOne)), (Some("b"), named("b"))] {
+            let asked = Asked::new(&question);
+            let texts = asked.texts();
+            assert!(texts.contains(&"“a” Is a Folder".to_owned()), "{texts:?}");
+            assert!(texts.contains(&"Exporting “a.zip”\n\nA folder with this name is already in “Backup {free}”. It stays as it is.".to_owned()), "{texts:?}");
+            assert!(!texts.iter().any(|text| text.contains("eplac")), "{texts:?}");
+            run_for(GUARD);
+            assert_eq!(asked.focused(), asked.button("Skip").upcast::<gtk::Widget>());
+            assert_eq!(asked.dialog().unwrap().default_widget(), None);
+            if let Some(name) = name {
+                asked.all::<gtk::Expander>().remove(0).set_expanded(true);
+                asked.all::<gtk::Entry>().remove(0).set_text(name);
+                asked.settle();
+                assert_eq!(asked.dialog().unwrap().default_widget(), Some(asked.button("Keep Both").upcast()), "Return in the entry keeps both");
+            }
+            asked.button("Keep Both").emit_clicked();
+            assert_eq!(asked.replies.take(), [reply]);
+        }
     }
 
     /// Each doubt in its own words, with its numbers as the desktop writes them (0036 section 4).
@@ -672,7 +718,7 @@ mod tests {
     fn a_name_that_was_refused_is_there_again_with_the_reason() {
         let because = JobFailure { what: "“a/b” cannot be a name here, because of the “/”.".to_owned(), to: None, remedy: Some("Leave it out.".to_owned()), way_past: None };
         let asked = Asked::name_taken(Some(JobRefusedName { typed: JobTypedName("a/b".to_owned()), because }));
-        assert!(asked.texts().contains(&"“a/b” cannot be a name here, because of the “/”.\n\nLeave it out.".to_owned()), "{:?}", asked.texts());
+        assert!(asked.texts().contains(&"Exporting “a.zip”\n\n“a/b” cannot be a name here, because of the “/”.\n\nLeave it out.".to_owned()), "{:?}", asked.texts());
         let entry = asked.all::<gtk::Entry>().remove(0);
         assert_eq!(entry.text(), "a/b");
         assert!(asked.focused().is_ancestor(&entry), "it is there to be put right, and {:?} has the focus", asked.focused());

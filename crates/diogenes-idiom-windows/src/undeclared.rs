@@ -109,8 +109,8 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
     messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, will_try_again, folder_not_there, given_up]);
     messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]));
 
-    let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
-    labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
+    let WindowsJobQuestionsPlan { name_taken, name_taken_by_a_folder: _, password, entry_failed, go_ahead } = &plan.job_questions;
+    labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all, &name_taken.about]);
     labels.extend([&password.field, &entry_failed.for_all]);
     labels.extend(plan.quit_with_jobs.iter().flat_map(|asks| [&asks.about, &asks.of_several]));
     messages.extend([&password.after_a_wrong_one, &go_ahead.body_of_one]);
@@ -162,6 +162,9 @@ pub(crate) fn sentences_of(ended: &WindowsJobEndingWords) -> [(&'static str, &Pl
     ]
 }
 
+/// Which question it is, for whoever reads what is wrong with it.
+pub(crate) const TAKEN_BY_A_FOLDER: &str = "a name that a folder has";
+
 /// Every prompt, and the wire id of what it is about; of those that no app declares, what they
 /// are about in words.
 pub(crate) fn prompts_of(plan: &WindowsPlan) -> Vec<(&'static str, &WindowsPromptPlan)> {
@@ -170,8 +173,8 @@ pub(crate) fn prompts_of(plan: &WindowsPlan) -> Vec<(&'static str, &WindowsPromp
         WindowsBeforeConsequence::Ask(prompt) => Some((consequence.action.0, prompt)),
         WindowsBeforeConsequence::ProceedWithoutAsking => None,
     });
-    let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
-    let of_jobs = [("a name that is taken", &name_taken.prompt), ("a password", &password.prompt), ("an entry that failed", &entry_failed.prompt), ("going ahead", &go_ahead.prompt)];
+    let WindowsJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead } = &plan.job_questions;
+    let of_jobs = [("a name that is taken", &name_taken.prompt), (TAKEN_BY_A_FOLDER, &name_taken_by_a_folder.prompt), ("a password", &password.prompt), ("an entry that failed", &entry_failed.prompt), ("going ahead", &go_ahead.prompt)];
     let quitting = plan.quit_with_jobs.iter().map(|asks| ("quitting", &asks.prompt));
     questions.chain(consequences).chain(of_jobs).chain(quitting).collect()
 }

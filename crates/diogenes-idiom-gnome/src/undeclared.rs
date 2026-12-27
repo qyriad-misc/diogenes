@@ -97,8 +97,8 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
         GnomeBeforeConsequence::Ask(dialog) => Some(dialog),
         GnomeBeforeConsequence::ProceedWithoutAsking => None,
     }));
-    let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, window_asked_to_close: _ } = &plan.job_questions;
-    alerts.extend([&name_taken.dialog, &password.dialog, &entry_failed.dialog, &go_ahead.dialog]);
+    let GnomeJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead, window_asked_to_close: _ } = &plan.job_questions;
+    alerts.extend([&name_taken.dialog, &name_taken_by_a_folder.dialog, &password.dialog, &entry_failed.dialog, &go_ahead.dialog]);
     alerts.extend(plan.quit_with_jobs.as_ref().map(|asks| &asks.dialog));
     for alert in alerts {
         labels.push(&alert.heading);
@@ -106,7 +106,7 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
         messages.extend(&alert.body);
     }
 
-    labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
+    labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all, &name_taken.about, &name_taken_by_a_folder.expander]);
     let GnomeKeepBothPlan { expander, name, placeholder, response } = &name_taken.keep_both;
     labels.extend([expander, name, placeholder, response, &password.entry, &entry_failed.for_all]);
     messages.push(&password.body_after_a_wrong_one);

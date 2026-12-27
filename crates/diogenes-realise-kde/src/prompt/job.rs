@@ -6,7 +6,7 @@
 //! is asked with a message box, which KDE has no other dialog for: [`reply_to_go_ahead`].
 
 use diogenes_kde_toolkit::{
-    KdeDialogParent, KdeIncomingFile, KdeMimeDatabase, KdeNoticeKind, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt, scheme_of_archives,
+    KdeDialogParent, KdeIncomingFile, KdeMimeDatabase, KdeNameHolder, KdeNoticeKind, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt, scheme_of_archives,
 };
 use diogenes_plan::kde::{KdeGoAheadPlan, KdeGoAheadWords, KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeMessageBoxText, KdeNameTakenSource};
 use diogenes_store::job::{
@@ -137,7 +137,14 @@ impl KdeJobAsking<'_> {
             KdeNameTakenSource::UnderTheDocument => "file".to_owned(),
         };
         let file = KdeIncomingFile { scheme: &scheme, path: &source, size: incoming.size };
-        new_rename_dialog(self.ui, self.parent, &self.wording.plain(&plan.title), file, &legible_text(&taken), move |_ui, result| {
+        let taken = legible_text(&taken);
+        let (title, holder) = if existing.kind.can_be_replaced() {
+            (&plan.title, KdeNameHolder::File(&taken))
+        } else {
+            let times = incoming.modified.zip(existing.modified).map(|(comes, is_there)| [comes.seconds, is_there.seconds]);
+            (&self.plan.name_taken_by_a_folder.title, KdeNameHolder::Folder { path: &taken, times })
+        };
+        new_rename_dialog(self.ui, self.parent, &self.wording.plain(title), file, holder, move |_ui, result| {
             replied(reply_to_name_taken(result, plan.cancel));
         })
     }

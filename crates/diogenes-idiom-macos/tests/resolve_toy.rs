@@ -565,10 +565,11 @@ fn a_job_shows_in_its_window_or_else_in_one_of_its_own() {
 /// decide about one (0028).
 #[test]
 fn a_running_job_asks_with_few_buttons_and_escape_costs_nothing() {
-    let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = plan().job_questions;
+    let MacosJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead, without_window: _ } = plan().job_questions;
     let pressed_by = |alert: &MacosAlertPlan, key| alert.buttons.iter().filter(|button| button.key == key).map(|button| button.answer).collect::<Vec<_>>();
     for (alert, left, escape, enter) in [
         (&name_taken.alert, name_taken.left, None, None),
+        (&name_taken_by_a_folder.alert, name_taken.left, None, None),
         (&password.alert, password.left, Some(MacosJobAnswer::KeepLocked), Some(MacosJobAnswer::Unlock)),
         (&entry_failed.alert, entry_failed.left, None, None),
         // No default, so that it is read (0036 section 4).
@@ -588,10 +589,10 @@ fn a_running_job_asks_with_few_buttons_and_escape_costs_nothing() {
 #[test]
 fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
     fn alert(plan: &mut MacosPlan, which: usize) -> &mut MacosAlertPlan {
-        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = &mut plan.job_questions;
-        [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert, &mut go_ahead.alert].into_iter().nth(which).unwrap()
+        let MacosJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead, without_window: _ } = &mut plan.job_questions;
+        [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert, &mut go_ahead.alert, &mut name_taken_by_a_folder.alert].into_iter().nth(which).unwrap()
     }
-    for which in 0..4 {
+    for which in 0..5 {
         for button in 0..alert(&mut plan(), which).buttons.len() {
             let mut plan = plan();
             alert(&mut plan, which).buttons.to_mut().remove(button);
@@ -607,6 +608,20 @@ fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
     }
 }
 
+/// 0008 amendment 60: a folder stays whatever is answered. And of any name that is taken the question says where, and which job asks.
+#[test]
+fn nothing_offers_to_replace_a_folder() {
+    let asks = plan().job_questions;
+    let answers: Vec<_> = asks.name_taken_by_a_folder.alert.buttons.iter().map(|button| button.answer).collect();
+    assert_eq!(answers, [MacosJobAnswer::KeepBoth, MacosJobAnswer::Skip].map(MacosAlertAnswer::AnswerJob));
+    assert_fails("C12", "offers to replace a folder", |plan| {
+        let replace = plan.job_questions.name_taken.alert.buttons[0].clone();
+        plan.job_questions.name_taken_by_a_folder.alert.buttons.to_mut().push(replace);
+    });
+    assert_fails("C12", "does not say in which folder", |plan| plan.job_questions.name_taken_by_a_folder.alert.message_text = PlanLabel::platform("“{name}” is a folder"));
+    assert_fails("C12", "does not have {archive}", |plan| plan.job_questions.name_taken.about = PlanLabel::platform("{activity}"));
+}
+
 /// 0028 item 9, each part broken once.
 #[test]
 fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
@@ -616,8 +631,8 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
         failed_properties(&plan)
     };
     fn buttons(plan: &mut MacosPlan, which: usize) -> &mut Vec<MacosAlertButton> {
-        let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = &mut plan.job_questions;
-        [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert, &mut go_ahead.alert].into_iter().nth(which).unwrap().buttons.to_mut()
+        let MacosJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead, without_window: _ } = &mut plan.job_questions;
+        [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert, &mut go_ahead.alert, &mut name_taken_by_a_folder.alert].into_iter().nth(which).unwrap().buttons.to_mut()
     }
     fn button(plan: &mut MacosPlan, which: usize, answer: MacosJobAnswer) -> &mut MacosAlertButton {
         buttons(plan, which).iter_mut().find(|button| button.answer == MacosAlertAnswer::AnswerJob(answer)).unwrap()
@@ -637,7 +652,8 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
             *[&mut name_taken.left, &mut entry_failed.left][which / 2] = MacosJobQuestionLeft::PressesItsButton;
             button(plan, which, answer).key = MacosAlertKey::Escape;
         });
-        assert_eq!(failed, ["C12"], "{answer:?}");
+        // What is said of a taken name is said of one that a folder has too.
+        assert_eq!(failed, vec!["C12"; if which == 0 { 2 } else { 1 }], "{answer:?}");
     }
     // With that word it may, if an override wants it so.
     let stops = |plan: &mut MacosPlan| {
@@ -650,7 +666,7 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
     // But not with a "Cancel" that Escape does not press.
     assert_eq!(failures(&|plan| button(plan, 2, MacosJobAnswer::StopJob).label = PlanLabel::platform("Cancel")), ["C12"]);
     // The field and the buttons say different things, either way.
-    assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = MacosJobQuestionLeft::PressesItsButton), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = MacosJobQuestionLeft::PressesItsButton), ["C12", "C12"]);
     assert_eq!(failures(&|plan| plan.job_questions.password.left = MacosJobQuestionLeft::SetsAside), ["C12"]);
     assert_eq!(failures(&|plan| button(plan, 3, MacosJobAnswer::StopJob).label = PlanLabel::platform("Stop")), ["C12"]);
     // A doubt without one of its numbers, and one that is left.
@@ -666,8 +682,8 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
     }
     assert!(failures(&|plan| plan.job_questions.go_ahead.left = MacosJobQuestionLeft::SetsAside).contains(&"C12"));
     assert_eq!(failures(&|plan| plan.job_presentation.row.making_folders = PlanLabel::platform("Making folders: {done}")), ["C12"]);
-    // Two can be left, and would never be seen again.
-    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12", "MACOS"]);
+    // Three can be left, and would never be seen again.
+    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12", "C12", "MACOS"]);
 }
 
 // ---- asking for a folder, and what one symbol says ------------------------------------------

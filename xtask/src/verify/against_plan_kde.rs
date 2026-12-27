@@ -94,6 +94,7 @@ const SHOWN_AS: &[ShownAs] = &[
     // What a job asks.
     shown("KdeNameTakenPlan.title", DIALOG, Presence::Perhaps("a name is refused in a box of its own, before this dialog (KdeNameTakenPlan)")),
     shown("KdeNameTakenPlan.refused_title", DIALOG, Presence::Perhaps("a name is refused in a box of its own, before this dialog (KdeNameTakenPlan)")),
+    shown("KdeNameTakenByAFolderPlan.title", DIALOG, Presence::Always),
     shown("KdeJobPasswordPlan.prompt_for_entry", LABEL, Presence::Perhaps("an entry is locked, or the whole archive, or the last password was wrong (KdeJobPasswordPlan)")),
     shown("KdeJobPasswordPlan.prompt_for_archive", LABEL, Presence::Perhaps("an entry is locked, or the whole archive, or the last password was wrong (KdeJobPasswordPlan)")),
     shown("KdeJobPasswordPlan.after_a_wrong_one", LABEL, Presence::Perhaps("an entry is locked, or the whole archive, or the last password was wrong (KdeJobPasswordPlan)")),
@@ -351,6 +352,7 @@ pub(super) fn planned_texts(checks: &KdeChecks) -> PlannedTexts {
 /// The dialogs that come by themselves, and by which of their titles each is known. They are looked for in every capture.
 const DIALOGS: &[(&str, &[&str])] = &[
     ("job_questions.name_taken", &["KdeNameTakenPlan.title", "KdeNameTakenPlan.refused_title"]),
+    ("job_questions.name_taken_by_a_folder", &["KdeNameTakenByAFolderPlan.title"]),
     ("job_questions.go_ahead", &["KdeMessageBoxPlan.title", "KdeGoAheadWords.title"]),
     ("windows[browser].housing.housing.before_closing_several", &["KdeCloseSeveralPlan.title"]),
 ];

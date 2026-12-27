@@ -89,8 +89,11 @@ const SHOWN_AS: &[ShownAs] = &[
     // What a job asks.
     shown("GnomeAlertDialogPlan.heading", LABEL, Presence::Always),
     shown("job_questions.name_taken.dialog.body", LABEL, Presence::Perhaps("after a name that cannot be, the body is what the engine says of it (GnomeNameTakenPlan)")),
+    shown("job_questions.name_taken_by_a_folder.dialog.body", LABEL, Presence::Perhaps("after a name that cannot be, the body is what the engine says of it (GnomeNameTakenPlan)")),
     shown("GnomeAlertDialogPlan.body", LABEL, Presence::Always),
     shown("GnomeAlertResponse.label", BUTTON, Presence::Always),
+    shown("GnomeNameTakenPlan.about", LABEL, Presence::Always),
+    shown("GnomeNameTakenByAFolderPlan.expander", LABEL, Presence::Always),
     shown("GnomeNameTakenPlan.existing", &["list item"], Presence::Always),
     shown("GnomeNameTakenPlan.incoming", &["list item"], Presence::Always),
     shown("GnomeNameTakenPlan.size", LABEL, Presence::Always),
@@ -337,6 +340,20 @@ pub(super) fn planned_texts(plan: &GnomePlan) -> PlannedTexts {
 /// The dialogs that come by themselves, and by which of their texts each is known. They are looked for in every capture.
 const DIALOGS: &[(&[&str], &[&str])] = &[
     (&["job_questions.name_taken"], &["GnomeAlertDialogPlan.heading"]),
+    // What is not of a folder is above its buttons as well: the documentation of `GnomeNameTakenByAFolderPlan` says so.
+    (
+        &[
+            "job_questions.name_taken_by_a_folder",
+            "job_questions.name_taken.about",
+            "job_questions.name_taken.existing",
+            "job_questions.name_taken.incoming",
+            "job_questions.name_taken.size",
+            "job_questions.name_taken.modified",
+            "job_questions.name_taken.keep_both.name",
+            "job_questions.name_taken.for_all",
+        ],
+        &["GnomeAlertDialogPlan.heading"],
+    ),
     (&["job_questions.password"], &["GnomeAlertDialogPlan.heading"]),
     (&["job_questions.entry_failed"], &["GnomeAlertDialogPlan.heading"]),
     (&["job_questions.go_ahead"], &["GnomeAlertDialogPlan.heading", "GnomeGoAheadWords.heading"]),

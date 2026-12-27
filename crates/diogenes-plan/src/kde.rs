@@ -1729,6 +1729,8 @@ pub enum KdeJobUnit {
 pub struct KdeJobQuestionsPlan {
     /// `JobPromptQuestion::Conflict`.
     pub name_taken: KdeNameTakenPlan,
+    /// The same question where what is there is a folder, which nothing replaces.
+    pub name_taken_by_a_folder: KdeNameTakenByAFolderPlan,
     /// `JobPromptQuestion::Password`.
     pub password: KdeJobPasswordPlan,
     /// `JobPromptQuestion::EntryFailed`.
@@ -1781,6 +1783,20 @@ pub struct KdeNameTakenPlan {
     /// What its "Cancel" does.
     pub cancel: KdeJobQuestionCancel,
     /// Why this dialog.
+    pub because: Because,
+}
+
+/// What has the name is a folder, `JobFileKind::Folder`. The dialog is that of [`KdeNameTakenPlan`], but for its title and its options, which are
+/// those that KIO gives it for a file that meets a folder: `RenameDialog_MultipleItems`, `RenameDialog_Skip` and `RenameDialog_DestIsDirectory`, without
+/// `RenameDialog_Overwrite`, for the folder is not replaced whatever is answered (0008 amendment 60). Without that option KDE compares nothing. It says with
+/// the whole path of the folder that an "older", a "more recent" or a "similar" item exists, by the times of both, so here they are given, if both are known.
+/// If not, none is, and the item is "similar".
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeNameTakenByAFolderPlan {
+    /// The dialog's title.
+    pub title: PlanLabel,
+    /// Why like this.
     pub because: Because,
 }
 

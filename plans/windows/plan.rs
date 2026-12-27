@@ -27,15 +27,15 @@ use diogenes_plan::windows::{
     WindowsJobPresentationPlan, WindowsJobQuestionLeft, WindowsJobQuestionsPlan,
     WindowsJobQueuedWords, WindowsJobReportPlan, WindowsJobRowPlan, WindowsJobSurface,
     WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan,
-    WindowsListWithoutRowsPlan, WindowsNameTakenPlan, WindowsPartPlan,
-    WindowsPartRealisation, WindowsPlacedAction, WindowsPlaceholderButton,
-    WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan, WindowsPlanCondition,
-    WindowsProgressFramePlan, WindowsPromptAnswer, WindowsPromptButton,
-    WindowsPromptPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsScenePlan,
-    WindowsSettingChoicePlan, WindowsSettingControl, WindowsSettingRowPlan,
-    WindowsSettingsGroupPlan, WindowsSettingsPagePlan, WindowsSettingsPlan,
-    WindowsSettingsTaken, WindowsStatusBandPlan, WindowsUnreadablePlan,
-    WindowsVirtualKey, WindowsWindowHousingPlan,
+    WindowsListWithoutRowsPlan, WindowsNameTakenByAFolderPlan, WindowsNameTakenPlan,
+    WindowsPartPlan, WindowsPartRealisation, WindowsPlacedAction,
+    WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan,
+    WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
+    WindowsPromptButton, WindowsPromptPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
+    WindowsScenePlan, WindowsSettingChoicePlan, WindowsSettingControl,
+    WindowsSettingRowPlan, WindowsSettingsGroupPlan, WindowsSettingsPagePlan,
+    WindowsSettingsPlan, WindowsSettingsTaken, WindowsStatusBandPlan,
+    WindowsUnreadablePlan, WindowsVirtualKey, WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, JobCircumstance,
@@ -2605,7 +2605,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 body: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Something with this name is already there. Replacing it deletes what is there now.",
+                            "Something with this name is already in “{destination}”. Replacing it deletes what is there now.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2657,6 +2657,13 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ],
                 ),
             },
+            about: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             left: WindowsJobQuestionLeft::SetsAside,
             existing: PlanLabel {
                 text: PlanLabelText::Platform {
@@ -2696,6 +2703,61 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             because: Because::Rule {
                 rule: IdiomRuleId("windows.job.asks-before-replacing"),
                 cites: "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm; that Escape answers nothing is docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Explorer does was not found",
+            },
+        },
+        name_taken_by_a_folder: WindowsNameTakenByAFolderPlan {
+            prompt: WindowsPromptPlan {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("“{name}” is a folder"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "A folder with this name is already in “{destination}”. It stays as it is.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: Cow::Borrowed(
+                    &[
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::KeepBoth,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Keep both"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('K'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::Skip,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('S'),
+                            },
+                            is_default: true,
+                            is_cancel: false,
+                        },
+                    ],
+                ),
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("windows.job.never-replaces-a-folder"),
+                cites: "docs/decisions/0008-job-engine.md amendment 60: the folder stays, whatever is answered. Windows' own copying of files refuses it: \"If destination is a directory, an error occurs\", https://learn.microsoft.com/office/vba/language/reference/user-interface-help/copyfile-method. What Explorer offers there was not found",
             },
         },
         password: WindowsJobPasswordPlan {

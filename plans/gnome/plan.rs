@@ -27,15 +27,16 @@ use diogenes_plan::gnome::{
     GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown,
     GnomeKeepBothPlan, GnomeLeftoverRowPlan, GnomeMenuEntry, GnomeMenuItem,
     GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder, GnomeNameOrderPlan,
-    GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePartPlan,
-    GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeRefusalsPlan,
-    GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
-    GnomeSettingChoicePlan, GnomeSettingControl, GnomeSettingRowPlan,
-    GnomeSettingsGroupPlan, GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken,
-    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
-    GnomeStatusPagePlan, GnomeSubmenuPlan, GnomeSubmenuSection, GnomeUnreadablePlan,
-    GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
-    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords,
+    GnomeNothingFoundPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
+    GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan,
+    GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingChoicePlan, GnomeSettingControl,
+    GnomeSettingRowPlan, GnomeSettingsGroupPlan, GnomeSettingsPagePlan,
+    GnomeSettingsPlan, GnomeSettingsTaken, GnomeShortcutsDialogPlan,
+    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan, GnomeSubmenuPlan,
+    GnomeSubmenuSection, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowAskedToClose,
+    GnomeWindowAskedToClosePlan, GnomeWindowHousingPlan, GnomeWindowPlan,
+    GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
@@ -2842,7 +2843,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 body: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Something with this name is there already. Replacing it deletes what is there now.",
+                            "Something with this name is already in “{destination}”. Replacing it deletes what is there now.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2890,6 +2891,13 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                         },
                     ],
                 ),
+            },
+            about: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
             },
             left: GnomeJobQuestionLeft::PressesItsButton,
             focus: GnomeJobAnswer::Skip,
@@ -2962,6 +2970,81 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.asks-before-replacing"),
                 cites: "docs/decisions/0028-answers-to-a-jobs-question.md item 5: the shape is Files', https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/resources/ui/nautilus-file-conflict-dialog.blp, whose expander is called \"Rename\" and is disabled under \"apply to all\"; ours is not, because it can keep both without being given a name. That replacing is red is libadwaita's own \"Replace File?\", https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.AlertDialog.html",
+            },
+        },
+        name_taken_by_a_folder: GnomeNameTakenByAFolderPlan {
+            dialog: GnomeAlertDialogPlan {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("“{name}” Is a Folder"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "A folder with this name is already in “{destination}”. It stays as it is.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                responses: Cow::Borrowed(
+                    &[
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::StopJob),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Cancel"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('c'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: true,
+                        },
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Skip),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('s'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(
+                                GnomeJobAnswer::KeepBoth,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Keep Both"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('k'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                    ],
+                ),
+            },
+            expander: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Choose a Name"),
+                },
+                ellipsis: false,
+                access_key: Some('n'),
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.never-replaces-a-folder"),
+                cites: "docs/decisions/0008-job-engine.md amendment 60: the folder stays, whatever is answered. Files copies no file over a folder either (\"Any sane backend will fail with G_IO_ERROR_IS_DIRECTORY\", https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-file-operations.c), and where a link meets one its dialog has \"Replace\" disabled, \"to avoid the deletion of the destination folder’s contents\" (https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-operations-ui-manager.c). A button that is never enabled is left out here",
             },
         },
         password: GnomeJobPasswordPlan {

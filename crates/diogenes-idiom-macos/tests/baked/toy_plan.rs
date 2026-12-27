@@ -2758,6 +2758,13 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 ),
                 presented: diogenes_plan::macos::MacosPresentation::Sheet,
             },
+            about: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             left: diogenes_plan::macos::MacosJobQuestionLeft::SetsAside,
             existing: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
@@ -2796,6 +2803,63 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("macos.job.asks-before-replacing"),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+            },
+        },
+        name_taken_by_a_folder: diogenes_plan::macos::MacosNameTakenByAFolderPlan {
+            alert: diogenes_plan::macos::MacosAlertPlan {
+                critical: false,
+                message_text: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "A folder named “{name}” is already in “{destination}”.",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("It stays as it is."),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::KeepBoth,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Keep Both"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::None,
+                        },
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::Skip,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::None,
+                        },
+                    ],
+                ),
+                presented: diogenes_plan::macos::MacosPresentation::Sheet,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.never-replaces-a-folder"),
                 cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
             },
         },

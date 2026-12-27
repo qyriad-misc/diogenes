@@ -7,7 +7,7 @@ use diogenes_plan::{PlanJobLineOrder, PlanJobLineStep, PlanLabel};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeCatalogActionPlan, KdeConsequencePlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
     KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeIconName, KdeJobPasswordPlan, KdeJobQuestionsPlan, KdeJobQueuedWords,
-    KdeNameTakenPlan, KdeNameTakenSource, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeRefusalsPlan,
+    KdeNameTakenByAFolderPlan, KdeNameTakenPlan, KdeNameTakenSource, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeRefusalsPlan,
     KdeMessageBoxPosition, KdeMessageBoxText, KdeQuestionPlan,
 };
 use diogenes_ui_hints::{OperationConsequence, QuestionChoiceRole, StandardActionRole};
@@ -291,7 +291,7 @@ impl<'a> KdeResolver<'a> {
     // ---- the questions of a job, and its end ----------------------------------------------------
 
     pub(super) fn job_questions(&self) -> KdeJobQuestionsPlan {
-        let KdeJobQuestionRules { name_taken, password, entry_failed, go_ahead, while_unanswered } = self.rules.job_questions;
+        let KdeJobQuestionRules { name_taken, name_taken_by_a_folder: (folder_title, folder_rule), password, entry_failed, go_ahead, while_unanswered } = self.rules.job_questions;
         KdeJobQuestionsPlan {
             name_taken: KdeNameTakenPlan {
                 title: words(name_taken.title),
@@ -304,6 +304,7 @@ impl<'a> KdeResolver<'a> {
                 cancel: name_taken.cancel,
                 because: name_taken.rule.because(),
             },
+            name_taken_by_a_folder: KdeNameTakenByAFolderPlan { title: words(folder_title), because: folder_rule.because() },
             password: KdeJobPasswordPlan {
                 prompt_for_entry: wording::platform_tells(password.for_entry),
                 prompt_for_archive: wording::platform_tells(password.for_archive),

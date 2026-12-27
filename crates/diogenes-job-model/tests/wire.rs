@@ -40,6 +40,7 @@ fn failure() -> JobFailure {
 fn facts() -> JobFileFacts {
     JobFileFacts {
         label: label(),
+        kind: JobFileKind::Folder,
         path: Some(path()),
         size: Some(u64::MAX),
         modified: Some(JobTimestamp { seconds: -1, nanos: 999_999_999 }),
@@ -57,7 +58,7 @@ fn refused() -> JobRefusedName {
 
 fn questions() -> Vec<JobPromptQuestion> {
     vec![
-        JobPromptQuestion::Conflict { existing: facts(), incoming: JobFileFacts { label: label(), path: None, size: None, modified: None }, refused: None },
+        JobPromptQuestion::Conflict { existing: facts(), incoming: JobFileFacts { label: label(), kind: JobFileKind::Special, path: None, size: None, modified: None }, refused: None },
         JobPromptQuestion::Conflict { existing: facts(), incoming: facts(), refused: Some(refused()) },
         JobPromptQuestion::Password { for_entry: None, attempt: 1 },
         JobPromptQuestion::EntryFailed { entry: label(), error: failure() },
@@ -161,6 +162,7 @@ fn every_type_round_trips() {
     wire.samples(&questions());
     wire.samples(&answers());
     wire.samples(&[JobPromptScope::ThisOne, JobPromptScope::AllOfThisKind]);
+    wire.samples(&[JobFileKind::File, JobFileKind::Folder, JobFileKind::Link, JobFileKind::Special]);
     wire.samples(&[JobConflictChoice::Skip, JobConflictChoice::Overwrite, JobConflictChoice::KeepBoth]);
     wire.samples(&[JobEntryFailedChoice::Skip, JobEntryFailedChoice::Retry]);
     wire.samples(&[JobPassword("pässword\0".to_owned())]);

@@ -141,6 +141,12 @@ pub(super) fn compare_jobs(checks: &KdeChecks, staged: &StagedProduct, captures:
             report.compared(scenario, "quitting", quit(session, checks));
         });
     }
+    let scenario = "job-asks-about-a-folder";
+    let folder = scratch.join(scenario);
+    with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &taken[..1], |session, report| {
+        report.compared(scenario, "a folder has the name", compare_name_taken_by_a_folder(checks, &folder, taken[0].0, session));
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
     super::kde_ends::compare_ends(checks, staged, captures, settle_seconds, &scratch, report);
     let _ = fs::remove_dir_all(&scratch);
 }
@@ -551,6 +557,33 @@ fn compare_name_taken(checks: &KdeChecks, scenario: &'static str, folder: &Path,
         report.compared(scenario, subject, outcome);
     }
     report.compared(scenario, "after the last answer", compare_after_the_questions(checks, session, folder, &names, presses));
+}
+
+/// KDE's own dialog as KIO has it for a file that meets a folder. What is in the folder stays, and the file gets another name.
+fn compare_name_taken_by_a_folder(checks: &KdeChecks, folder: &Path, file: &str, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let theirs = folder.join(file).join("theirs");
+    fs::create_dir(folder.join(file)).and_then(|()| fs::write(&theirs, "was there")).map_err(|error| error.to_string())?;
+    extract(checks, session)?;
+    std::thread::sleep(Duration::from_millis(1500));
+    let title = format!("{} — {}", label(&checks.plan().job_questions.name_taken_by_a_folder.title), ARCHIVER.identity.display_name);
+    let windows = windows(session, "question")?;
+    let Some(dialog) = windows.iter().find(|window| window.role == "dialog" && window.name == title) else {
+        return Ok(ComparisonOutcome::Differs(vec![format!("nothing asks “{title}”; the windows are {}", names(&windows))]));
+    };
+    let mut differences = missing(dialog, &[("button", kde_says::SKIP.to_owned()), ("button", kde_says::RENAME.to_owned()), ("button", kde_says::CANCEL.to_owned())], "the question has");
+    if dialog.walk().any(|node| node.name == kde_says::OVERWRITE) {
+        differences.push(format!("it has “{}” for a folder, which is never done (question.png)", kde_says::OVERWRITE));
+    }
+    let path = folder.join(file).display().to_string();
+    if !dialog.walk().any(|node| node.name.contains(&path) || node.description.contains(&path)) {
+        differences.push(format!("it does not say which folder {path} is (question.png)"));
+    }
+    session.press_keys(&["Ctrl+a", &format!("type:{TYPED_NAME}"), "wait:300"])?;
+    session.press_in(&title, "button", kde_says::RENAME)?;
+    if !wait_until(|| fs::metadata(folder.join(TYPED_NAME)).is_ok_and(|file| file.len() == 1_000_000)) || !fs::read(&theirs).is_ok_and(|text| text == b"was there") {
+        differences.push(format!("both were to be kept; the folder has {:?}", listed(folder)));
+    }
+    Ok(ComparisonOutcome::of(differences, || format!("“{title}” offers not to overwrite it, and the file is there under the name that was typed")))
 }
 
 const TYPED_NAME: &str = "typed.txt";

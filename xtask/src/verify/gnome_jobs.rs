@@ -90,6 +90,13 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
         report.compared(scenario, "quitting", quit(session, checks));
     });
 
+    let scenario = "job-asks-about-a-folder";
+    let folder = scratch.join(scenario);
+    with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &taken[..1], |session, report| {
+        report.compared(scenario, "a folder has the name", compare_name_taken_by_a_folder(checks, &folder, taken[0].0, session));
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
+
     let scenario = "job-question-left";
     let folder = scratch.join(scenario);
     let several = several();
@@ -408,6 +415,31 @@ fn compare_name_taken(checks: &GnomeChecks, scenario: &'static str, folder: &Pat
     report.compared(scenario, "after the last answer", run.compare_end());
 }
 
+/// What is in the folder that has the name stays, nothing says that it would go, and the file is there beside it.
+fn compare_name_taken_by_a_folder(checks: &GnomeChecks, folder: &Path, file: &str, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let (theirs, asks) = (folder.join(file).join("theirs"), &checks.plan().job_questions);
+    fs::create_dir(folder.join(file)).and_then(|()| fs::write(&theirs, WAS_THERE)).map_err(|error| error.to_string())?;
+    extract(checks, session)?;
+    std::thread::sleep(Duration::from_millis(u64::from(asks.name_taken.unanswerable_for_ms) + 1000));
+    let shown = windows(session, "question")?;
+    let where_it_is = folder.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();
+    let body = asks.name_taken_by_a_folder.dialog.body.as_ref().map(|body| render_message(body, ARCHIVER.messages)).unwrap_or_default().replace("{destination}", &where_it_is);
+    let heading = words(&asks.name_taken_by_a_folder.dialog.heading).replace("{name}", file);
+    let says = |text: &str| shown.iter().flat_map(AccessibleNode::walk).any(|node| node.name.contains(text));
+    let mut differences: Vec<String> = [&heading, &body, ARCHIVE].into_iter().filter(|text| !says(text)).map(|text| format!("the question does not say “{text}” (question.png)")).collect();
+    let replace = asks.name_taken.dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace)).ok_or("the plan has no button that replaces")?;
+    if says(&words(&replace.label)) {
+        differences.push(format!("it says “{}” of a folder, which is never done (question.png)", words(&replace.label)));
+    }
+    let keeps = asks.name_taken_by_a_folder.dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::KeepBoth)).ok_or("the plan has no button that keeps both")?;
+    session.press("button", &words(&keeps.label))?;
+    let numbered = folder.join(file.replace(".bin", " (2).bin"));
+    if !wait_until(|| fs::metadata(&numbered).is_ok_and(|file| file.len() == 1_000_000)) || !fs::read(&theirs).is_ok_and(|text| text == WAS_THERE) {
+        differences.push(format!("both were to be kept; the folder has {:?}", listed(folder)));
+    }
+    Ok(ComparisonOutcome::of(differences, || format!("“{heading}” offers not to replace it, says where it is, and keeps both")))
+}
+
 impl NameTakenRun<'_> {
     fn plan(&self) -> &GnomeNameTakenPlan {
         &self.checks.plan().job_questions.name_taken
@@ -485,8 +517,11 @@ impl NameTakenRun<'_> {
                 windows(self.session, &format!("{capture}-typed"))?;
                 self.session.press_keys(&[&answers])?;
                 let again = self.asked(&format!("{capture}-refused"))?;
+                // Up to the name of the folder.
                 let usual = self.plan().dialog.body.as_ref().map(|body| render_message(body, ARCHIVER.messages)).unwrap_or_default();
-                if !is_shown(&again, &self.heading(name)) || !is_shown(&again, &words(&keep_both.name)) || is_shown(&again, &usual) {
+                let usual = usual.split('{').next().unwrap_or_default();
+                let says_it = again.iter().flat_map(AccessibleNode::walk).any(|node| node.name.contains(usual));
+                if !is_shown(&again, &self.heading(name)) || !is_shown(&again, &words(&keep_both.name)) || says_it {
                     return Ok(Some(format!("there can be no file “a/b”, and {name}.bin should be asked about again with the reason for that and a place to type another")));
                 }
                 // What was typed has the focus. It is not in the dump.

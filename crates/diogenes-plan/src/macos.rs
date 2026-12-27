@@ -1352,6 +1352,8 @@ pub struct MacosJobNotificationPlan {
 pub struct MacosJobQuestionsPlan {
     /// `JobPromptQuestion::Conflict`.
     pub name_taken: MacosNameTakenPlan,
+    /// The same question where what is there is a folder, which nothing replaces.
+    pub name_taken_by_a_folder: MacosNameTakenByAFolderPlan,
     /// `JobPromptQuestion::Password`.
     pub password: MacosJobPasswordPlan,
     /// `JobPromptQuestion::EntryFailed`.
@@ -1389,8 +1391,10 @@ pub enum MacosJobQuestionLeft {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosNameTakenPlan {
-    /// The alert. `{name}` in its message text is the name that is taken.
+    /// The alert. `{name}` in its message text is the name that is taken, and `{destination}` that of the folder that the job writes to.
     pub alert: MacosAlertPlan,
+    /// Above the informative text, in a paragraph of its own: the job's `{activity}` and the `{archive}`.
+    pub about: PlanLabel,
     /// What Escape does.
     pub left: MacosJobQuestionLeft,
     /// The heading of the file that is there.
@@ -1404,6 +1408,17 @@ pub struct MacosNameTakenPlan {
     /// The checkbox, off at first: with it the answer is `JobPromptScope::AllOfThisKind`,
     /// whichever button is pressed.
     pub for_all: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// What has the name is a folder, `JobFileKind::Folder`. The alert is that of [`MacosNameTakenPlan`], with all that is beside its text and
+/// all that holds for it, but for what is here. The folder is not replaced whatever is answered (0008 amendment 60), so no button says so.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosNameTakenByAFolderPlan {
+    /// The alert, with the arguments of the other.
+    pub alert: MacosAlertPlan,
     /// Why like this.
     pub because: Because,
 }

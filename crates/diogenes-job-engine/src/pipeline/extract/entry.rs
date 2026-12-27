@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use diogenes_archive::{ArchiveError, ArchiveIndexedReader, ArchiveSecrets, JobCancelled};
 use diogenes_archive_model::{ArchiveReported, EntryEncryption, EntryPath, EntryRecord, EntryTimestamp};
-use diogenes_job_model::{JobAccountCause, JobConflictChoice, JobRefusedName, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
+use diogenes_job_model::{JobAccountCause, JobConflictChoice, JobFileKind, JobRefusedName, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitUnit, JobDiagnostic, JobDurability, JobExecutionPlan};
 
 use super::intake::RepeatedName;
@@ -398,7 +398,7 @@ impl Extraction {
                     // It comes by once, in a stream, and there is no staging to keep it
                     // in. So the stream waits, with none of the entry read yet.
                     None => {
-                        let about = AskedAbout { path: &entry.path, name: &name, size: entry.size, modified: entry.modified, staged: None };
+                        let about = AskedAbout { path: &entry.path, name: &name, kind: JobFileKind::File, size: entry.size, modified: entry.modified, staged: None };
                         ticket.work.decided = Some(self.questions.ask_at_once(self, about, refused, stage)?);
                         ticket.work.asked_about = Some(Box::new(name));
                         continue;

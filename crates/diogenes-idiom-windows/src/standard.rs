@@ -15,7 +15,7 @@ use std::borrow::Cow;
 use diogenes_plan::windows::{
     WindowsActionEffect, WindowsCatalogCommand, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsFileDialogMode, WindowsFormControl, WindowsGlyph,
     WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobReportPlan, WindowsJobRowPlan,
-    WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
+    WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenByAFolderPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
     WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsSettingsTaken, WindowsVirtualKey,
 };
 use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
@@ -534,13 +534,14 @@ impl WindowsIdiomRules {
             name_taken: WindowsNodeRule { rule: NAME_TAKEN, node: WindowsNameTakenPlan {
                 prompt: WindowsPromptPlan {
                     heading: PlanLabel::platform("Replace “{name}”?"),
-                    body: Some(tells("Something with this name is already there. Replacing it deletes what is there now.")),
+                    body: Some(tells("Something with this name is already in “{destination}”. Replacing it deletes what is there now.")),
                     buttons: Cow::Borrowed(&[
                         answers_job(WindowsJobAnswer::Replace, "Replace", 'R', PressedBy::Nothing),
                         answers_job(WindowsJobAnswer::KeepBoth, "Keep both", 'K', PressedBy::Nothing),
                         answers_job(WindowsJobAnswer::Skip, "Skip", 'S', PressedBy::Enter),
                     ]),
                 },
+                about: PlanLabel::platform("{activity} “{archive}”"),
                 left: WindowsJobQuestionLeft::SetsAside,
                 existing: PlanLabel::platform("Already there"),
                 incoming: PlanLabel::platform("New"),
@@ -548,6 +549,17 @@ impl WindowsIdiomRules {
                 modified: PlanLabel::platform("Date modified: {modified}"),
                 for_all: PlanLabel::platform("Do this for every name that is taken").with_access_key('D'),
                 because: NAME_TAKEN.because(),
+            } },
+            name_taken_by_a_folder: WindowsNodeRule { rule: NAME_TAKEN_BY_A_FOLDER, node: WindowsNameTakenByAFolderPlan {
+                prompt: WindowsPromptPlan {
+                    heading: PlanLabel::platform("“{name}” is a folder"),
+                    body: Some(tells("A folder with this name is already in “{destination}”. It stays as it is.")),
+                    buttons: Cow::Borrowed(&[
+                        answers_job(WindowsJobAnswer::KeepBoth, "Keep both", 'K', PressedBy::Nothing),
+                        answers_job(WindowsJobAnswer::Skip, "Skip", 'S', PressedBy::Enter),
+                    ]),
+                },
+                because: NAME_TAKEN_BY_A_FOLDER.because(),
             } },
             password: WindowsNodeRule { rule: PASSWORD, node: WindowsJobPasswordPlan {
                 prompt: WindowsPromptPlan {
@@ -1569,6 +1581,13 @@ const NAME_TAKEN: WindowsRule = WindowsRule::new(
     "Before a file is replaced, a dialog shows both and offers to replace it, to keep both, or to skip it, which Enter does; Escape leaves it for later.",
     "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm; that Escape answers nothing is \
      docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Explorer does was not found",
+);
+const NAME_TAKEN_BY_A_FOLDER: WindowsRule = WindowsRule::new(
+    "windows.job.never-replaces-a-folder",
+    "If a folder has the name of a file, the dialog says so and offers to keep both or to skip the file, which Enter does, and not to replace the folder.",
+    "docs/decisions/0008-job-engine.md amendment 60: the folder stays, whatever is answered. Windows' own copying of files refuses it: \
+     \"If destination is a directory, an error occurs\", https://learn.microsoft.com/office/vba/language/reference/user-interface-help/copyfile-method. \
+     What Explorer offers there was not found",
 );
 const PASSWORD: WindowsRule = WindowsRule::new(
     "windows.job.asks-for-password",

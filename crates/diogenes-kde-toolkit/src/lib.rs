@@ -91,7 +91,7 @@ pub use folder::show_folder;
 pub use format::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType};
 pub use item_model::{KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, KdeRowPlace};
 pub use job::{KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, new_job, new_job_row, new_window_job_tracker};
-pub use job_questions::{KdeIncomingFile, KdeRenameDialogResult, KdeSkipDialogResult, new_password_dialog, new_rename_dialog, new_skip_dialog, scheme_of_archives};
+pub use job_questions::{KdeIncomingFile, KdeNameHolder, KdeRenameDialogResult, KdeSkipDialogResult, new_password_dialog, new_rename_dialog, new_skip_dialog, scheme_of_archives};
 pub use line_edit::{KdeLineEditMethods, new_line_edit};
 pub use log::KdeLogCategory;
 pub use list::{KdeReturnedList, KdeReturnedValues};

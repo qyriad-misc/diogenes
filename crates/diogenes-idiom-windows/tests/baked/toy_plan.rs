@@ -2354,6 +2354,13 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                     ],
                 ),
             },
+            about: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             left: diogenes_plan::windows::WindowsJobQuestionLeft::SetsAside,
             existing: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
@@ -2392,6 +2399,61 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("windows.job.asks-before-replacing"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        name_taken_by_a_folder: diogenes_plan::windows::WindowsNameTakenByAFolderPlan {
+            prompt: diogenes_plan::windows::WindowsPromptPlan {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("“{name}” is a folder"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "A folder with this name is already in “{destination}”. It stays as it is.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::KeepBoth,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Keep both"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('K'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::Skip,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('S'),
+                            },
+                            is_default: true,
+                            is_cancel: false,
+                        },
+                    ],
+                ),
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("windows.job.never-replaces-a-folder"),
                 cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
             },
         },

@@ -16,7 +16,7 @@ use diogenes_ui_model::{
 
 use crate::resolve::is_offered;
 use crate::rules::WindowsIdiomRules;
-use crate::undeclared::{everything_said, prompts_of, sentences_of};
+use crate::undeclared::{TAKEN_BY_A_FOLDER, everything_said, prompts_of, sentences_of};
 use crate::wording::{commands_in, surfaces_of, commands_of, menus_in};
 
 /// Something every plan has to satisfy and this one does not.
@@ -485,10 +485,23 @@ impl<'a> Check<'a> {
                 }
             }
         }
-        let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &self.plan.job_questions;
+        let WindowsJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed, go_ahead } = &self.plan.job_questions;
         self.c12_a_doubt_is_put_in_numbers();
+        // 0008 amendment 60: it would not do what it says.
+        if name_taken_by_a_folder.prompt.buttons.iter().any(|button| button.answer == WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::Replace)) {
+            self.fail("C12", "a running job offers to replace a folder, and never does".to_owned());
+        }
+        let where_it_is = [&name_taken.prompt, &name_taken_by_a_folder.prompt].map(|prompt| prompt.body.as_ref().map(|body| render_message(body, self.definition.messages)).unwrap_or_default());
+        for says in where_it_is.into_iter().filter(|says| !says.contains("{destination}")) {
+            self.fail("C12", format!("a running job asks about a name that is taken, and “{says}” does not say in which folder"));
+        }
+        let about = render_label(&name_taken.about, self.definition.phrases);
+        for argument in ["{activity}", "{archive}"].into_iter().filter(|argument| !about.contains(*argument)) {
+            self.fail("C12", format!("a running job asks about a name that is taken, and “{about}” does not have {argument}, so nobody knows whose question it is"));
+        }
         let of_jobs = [
             ("a name that is taken", &name_taken.prompt, name_taken.left, &[WindowsJobAnswer::Skip, WindowsJobAnswer::KeepBoth, WindowsJobAnswer::Replace][..]),
+            (TAKEN_BY_A_FOLDER, &name_taken_by_a_folder.prompt, name_taken.left, &[WindowsJobAnswer::Skip, WindowsJobAnswer::KeepBoth]),
             ("a password", &password.prompt, password.left, &[WindowsJobAnswer::KeepLocked, WindowsJobAnswer::Unlock]),
             ("an entry that failed", &entry_failed.prompt, entry_failed.left, &[WindowsJobAnswer::Skip, WindowsJobAnswer::TryAgain, WindowsJobAnswer::StopJob]),
             ("going ahead", &go_ahead.prompt, go_ahead.left, &[WindowsJobAnswer::StopJob, WindowsJobAnswer::GoAhead]),
@@ -727,8 +740,8 @@ impl<'a> Check<'a> {
                 }
             }
         }
-        let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead: _ } = &plan.job_questions;
-        let beside_the_buttons = [("a name that is taken", &name_taken.for_all), ("a password", &password.field), ("an entry that failed", &entry_failed.for_all)];
+        let WindowsJobQuestionsPlan { name_taken, name_taken_by_a_folder: _, password, entry_failed, go_ahead: _ } = &plan.job_questions;
+        let beside_the_buttons = [("a name that is taken", &name_taken.for_all), (TAKEN_BY_A_FOLDER, &name_taken.for_all), ("a password", &password.field), ("an entry that failed", &entry_failed.for_all)];
         for (whose, prompt) in prompts_of(plan) {
             let others = beside_the_buttons.iter().filter(|(other, _)| *other == whose).filter_map(|(_, label)| label.access_key);
             let keys = prompt.buttons.iter().filter_map(|button| button.label.access_key).chain(others).map(WindowsAccessKey);

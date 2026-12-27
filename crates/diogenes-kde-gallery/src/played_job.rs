@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use diogenes_job_model::{
     JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobAmount, JobCommand, JobCommitReport, JobDoubt, JobEnd,
-    JobFailure, JobFileFacts, JobId, JobItemLabel, JobOutcome, JobPauseOrigin, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId,
+    JobFailure, JobFileFacts, JobFileKind, JobId, JobItemLabel, JobOutcome, JobPauseOrigin, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId,
     JobPromptQuestion, JobQueueReason, JobState, JobSyscall, JobSyscallSite, JobTimestamp, JobTotal, JobWireOsString, JobWirePath,
     JobWorkerExit,
 };
@@ -203,7 +203,7 @@ fn progress(done: u64, current: Option<&str>) -> JobProgressSnapshot {
 }
 
 fn name_taken() -> JobPromptQuestion {
-    let facts = |file, size, seconds| JobFileFacts { label: label("periwinkle 2.jpg"), path: file, size: Some(size), modified: Some(JobTimestamp { seconds, nanos: 0 }) };
+    let facts = |file, size, seconds| JobFileFacts { label: label("periwinkle 2.jpg"), kind: JobFileKind::File, path: file, size: Some(size), modified: Some(JobTimestamp { seconds, nanos: 0 }) };
     JobPromptQuestion::Conflict { existing: facts(Some(path("/shore/periwinkle 2.jpg")), 1_400_000, 1_700_000_000), incoming: facts(None, 1_500_000, 1_750_000_000), refused: None }
 }
 

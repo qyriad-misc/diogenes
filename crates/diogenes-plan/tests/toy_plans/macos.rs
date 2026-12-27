@@ -710,6 +710,7 @@
                     ],
                     presented: MacosPresentation::Sheet,
                 },
+                about: words("{activity} “{archive}”"),
                 left: MacosJobQuestionLeft::SetsAside,
                 existing: words("Already There"),
                 incoming: words("New"),
@@ -717,6 +718,19 @@
                 modified: words("Modified: {modified}"),
                 for_all: words("Apply to all"),
                 because: rule("macos.job.asks-before-replacing", ALERTS),
+            },
+            name_taken_by_a_folder: MacosNameTakenByAFolderPlan {
+                alert: MacosAlertPlan {
+                    critical: false,
+                    message_text: words("A folder named “{name}” is already in “{destination}”."),
+                    informative_text: Some(platform_says("It stays as it is.")),
+                    buttons: list![
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::KeepBoth), "Keep Both", false, MacosAlertKey::None),
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::Skip), "Skip", false, MacosAlertKey::None),
+                    ],
+                    presented: MacosPresentation::Sheet,
+                },
+                because: rule("macos.job.never-replaces-a-folder", ALERTS),
             },
             password: MacosJobPasswordPlan {
                 alert: MacosAlertPlan {
