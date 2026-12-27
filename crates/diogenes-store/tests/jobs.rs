@@ -680,6 +680,25 @@ fn an_archive_whose_listing_killed_its_worker_is_listed_without_what_it_died_of(
     assert_eq!(started(&bench.message(died(once_more, "x"))).len(), 1);
 }
 
+/// The end has the words for a person, which name no backend. Whoever looks into it needs what stands beside it (0052).
+#[test]
+fn the_app_and_the_log_hear_of_a_failure_with_its_typed_cause() {
+    let mut bench = lister();
+    let job = extracting(&mut bench, None);
+    let archive = JobWirePath { os: JobWireOsString::Unix(b"/a.zip".to_vec()), access_grant: None };
+    let error = JobError::ArchiveDamaged { archive, what: "unexpected end at offset 7".to_owned() };
+    let found = ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared };
+    let whole = ArchiveJobEnd::reported(ArchiveJobOutcome::failed(error, JobCommitReport::default(), vec![], vec![], found));
+    bench.message(job_ended(job, whole.clone()));
+
+    let ArchiveJobEnd { end, archive } = whole;
+    assert_eq!(bench.state.application.calls.to_vec().last(), Some(&RecordedApplicationCall::JobEnded { job, end, archive }));
+    let Some(StoreJobEnding::Failed(failure)) = bench.view().job(job).unwrap().ending.clone() else { panic!("it failed") };
+    assert!(!failure.what.contains("offset"), "{failure:?}");
+    let logged = bench.diagnostics().last().expect("it is in the log").to_string();
+    assert!(logged.contains("unexpected end at offset 7"), "{logged}");
+}
+
 /// 0031 item 2.2: what was agreed to is a reading of the backend that found the dispute, and
 /// the next one would open another without a word.
 #[test]
