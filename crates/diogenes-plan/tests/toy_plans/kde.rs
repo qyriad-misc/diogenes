@@ -383,6 +383,7 @@
                         realised_as: KdePartRealisation::FilterBar {
                             placeholder: words("Search").with_ellipsis(),
                             close: words("Hide Search Bar"),
+                            leads_to_the_view: list![KdeKeySequence(text!("Down"))],
                             ignoring_case: true,
                             opens_folders_up_to: Some(50_000),
                             nothing_found: KdeViewPlaceholderPlan { text: words("No items matching the search"), because: rule("kde.filter.says-if-nothing-found", IDIOMS) },

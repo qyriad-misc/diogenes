@@ -435,12 +435,13 @@ impl<'a> KdeResolver<'a> {
             let bar = KdePartRealisation::FilterBar {
                 placeholder: wording::words(rule.placeholder),
                 close: wording::words(rule.close),
+                leads_to_the_view: rule.leads_to_the_view.clone(),
                 ignoring_case: rule.ignoring_case,
                 opens_folders_up_to: rule.opens_folders_up_to.filter(|_| shows == KdeCollectionExtent::Tree),
                 nothing_found: rule.nothing_found.node.clone(),
                 nothing_found_in_what_was_read: rule.nothing_found_in_what_was_read.node.clone(),
             };
-            for reason in [rule.case, rule.folders] {
+            for reason in [rule.keys, rule.case, rule.folders] {
                 self.record(DeclaredRef::Part(filter.id), &reason);
             }
             parts.push(self.part(filter.id, bar, rule.rule));

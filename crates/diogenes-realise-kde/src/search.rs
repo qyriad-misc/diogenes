@@ -8,6 +8,7 @@ use diogenes_kde_toolkit::{
     new_flat_icon_button, new_line_edit, new_widget, qt,
 };
 use diogenes_plan::PlanLabel;
+use diogenes_plan::kde::KdeKeySequence;
 use diogenes_store::{DocumentId, FilterSpec, Intent, StoreHandle};
 use diogenes_ui_model::{CollectionId, PartId};
 
@@ -26,6 +27,7 @@ pub(crate) struct KdeSearchBarPlan {
     pub(crate) part: PartId,
     pub(crate) placeholder: &'static PlanLabel,
     pub(crate) close: &'static PlanLabel,
+    pub(crate) leads_to_the_view: &'static [KdeKeySequence],
     pub(crate) ignoring_case: bool,
 }
 
@@ -88,11 +90,15 @@ impl KdeSearchBar {
             }
         })?;
         let weak = Rc::downgrade(&state);
-        state.line.on_return_pressed(ui, move |ui| {
+        let leads = move |ui| {
             if let Some(state) = weak.upgrade() {
                 let _ = state.lead_to_the_list(ui);
             }
-        })?;
+        };
+        state.line.on_return_pressed(ui, leads.clone())?;
+        for KdeKeySequence(keys) in plan.leads_to_the_view {
+            new_action_within(ui, &state.line, "", "", keys)?.on_triggered(ui, leads.clone())?;
+        }
         let weak = Rc::downgrade(&state);
         state.close.on_triggered(ui, move |ui| {
             if let Some(state) = weak.upgrade() {
@@ -111,6 +117,8 @@ impl KdeSearchBar {
         self.state.document.set(None);
         self.state.put_away(ui)?;
         self.state.document.set(Some(document));
+        // Else Tab goes by the order in which things were made, and the first page of a window is there before its list and the window's toolbar.
+        self.state.line.leads_on_to(ui, list.view())?;
         *self.state.list.borrow_mut() = Rc::downgrade(list);
         Ok(())
     }

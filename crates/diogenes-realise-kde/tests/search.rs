@@ -27,7 +27,7 @@ mod linux {
     use diogenes_kde_toolkit::{KdeCellValue, KdeLineEditMethods, KdeRowId, KdeTreeViewMethods, KdeUiThread, qt};
     use diogenes_plan::{PlanLabel, PlanTold};
     use diogenes_plan::kde::{
-        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCollectionExtent, KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction,
+        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCollectionExtent, KdeKeySequence, KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction,
     };
     use diogenes_realise_kde::collection::KdeCollectionAdapter;
     use diogenes_realise_kde::{KdeRealisedApp, KdeWindowAndTabs};
@@ -358,6 +358,7 @@ mod linux {
                 realised_as: KdePartRealisation::FilterBar {
                     placeholder: PlanLabel::platform("Search"),
                     close: PlanLabel::platform("Hide Search Bar"),
+                    leads_to_the_view: Cow::Borrowed(&[KdeKeySequence(Cow::Borrowed("Down"))]),
                     ignoring_case: true,
                     opens_folders_up_to: Some(MOST_ROWS_OPENED),
                     nothing_found: common::NOTHING_FOUND.clone(),

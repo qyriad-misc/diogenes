@@ -2264,6 +2264,9 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                     ellipsis: false,
                                     access_key: None,
                                 },
+                                leads_to_the_view: Cow::Borrowed(
+                                    &[KdeKeySequence(Cow::Borrowed("Down"))],
+                                ),
                                 ignoring_case: true,
                                 opens_folders_up_to: Some(50000u32),
                                 nothing_found: KdeViewPlaceholderPlan {

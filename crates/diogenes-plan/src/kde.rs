@@ -892,12 +892,14 @@ pub enum KdePartRealisation {
     Breadcrumb,
     /// A line above the view with a `QLineEdit` and a button that closes it, as
     /// Ark's search. Closing it, which Escape does too while the keyboard is in the line or in the view, empties it and leads back
-    /// to the view. So does Return, and what was typed stays, as in Dolphin's.
+    /// to the view. Return leads there too, and what was typed stays, as in Dolphin's.
     FilterBar {
         /// The line's placeholder text.
         placeholder: PlanLabel,
         /// What the button that closes it is called: its tool tip, for it has an icon alone.
         close: PlanLabel,
+        /// The keys that do in the line what Return does.
+        leads_to_the_view: Cow<'static, [KdeKeySequence]>,
         /// Whether "readme" finds "README". The store does what it is told, and is told nothing by default: whoever makes a
         /// `FilterSpec` takes this from here (0047 item 9).
         ignoring_case: bool,

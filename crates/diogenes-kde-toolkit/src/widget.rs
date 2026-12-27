@@ -58,6 +58,16 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         Ok(())
     }
 
+    /// `QWidget::setTabOrder(this, next)`: from this one the Tab key leads to that. Both are in one window.
+    fn leads_on_to<W>(&self, ui: KdeUiThread, next: &W) -> Result<(), KdeQtObjectGone>
+    where
+        W: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>,
+    {
+        // SAFETY: as for `show`, both.
+        unsafe { sys::QWidget_SetTabOrder(self.raw(ui)?.as_ptr().cast(), next.raw(ui)?.as_ptr().cast()) };
+        Ok(())
+    }
+
     /// `QWidget::focusWidget()`: whether anything in it had the keyboard last and is still there.
     fn has_a_place_for_the_keyboard(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
         // SAFETY: as for `show`.

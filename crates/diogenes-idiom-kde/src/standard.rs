@@ -381,6 +381,13 @@ impl KdeIdiomRules {
             placeholder: "Search",
             // Dolphin's "Hide Filter Bar" (filterbar.cpp, v26.12.0). Ark's button has no word at all, and so says nothing to a screen reader.
             close: "Hide Search Bar",
+            // Dolphin's filter bar has the view move on by a row as well, and so passes over the first thing found; its search bar does not.
+            leads_to_the_view: Cow::Borrowed(&[KdeKeySequence(Cow::Borrowed("Down"))]),
+            keys: KdeRule::new(
+                "kde.filter.down-leads-to-the-list",
+                "Down leads from the search line to the list below it, as Return does.",
+                "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/search/bar.cpp#L295 (`keyReleaseEvent`)",
+            ),
             ignoring_case: true,
             case: KdeRule::new(
                 "kde.filter.ignores-case",

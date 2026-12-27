@@ -1492,6 +1492,13 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                     ellipsis: false,
                                     access_key: None,
                                 },
+                                leads_to_the_view: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::kde::KdeKeySequence(
+                                            alloc::borrow::Cow::Borrowed("Down"),
+                                        ),
+                                    ],
+                                ),
                                 ignoring_case: true,
                                 opens_folders_up_to: Some(50000u32),
                                 nothing_found: diogenes_plan::kde::KdeViewPlaceholderPlan {

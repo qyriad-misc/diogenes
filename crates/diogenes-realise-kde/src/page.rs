@@ -297,8 +297,8 @@ pub(crate) fn planned_list(plan: &'static KdeWindowPlan) -> Option<&'static KdeT
 /// The line that narrows the list, and what becomes of the list meanwhile.
 fn planned_search(plan: &'static KdeWindowPlan) -> Option<(KdeSearchBarPlan, KdeCollectionSearch)> {
     plan.parts.iter().find_map(|part| match &part.realised_as {
-        KdePartRealisation::FilterBar { placeholder, close, ignoring_case, opens_folders_up_to, .. } => {
-            Some((KdeSearchBarPlan { part: part.part, placeholder, close, ignoring_case: *ignoring_case }, KdeCollectionSearch { opens_folders_up_to: *opens_folders_up_to }))
+        KdePartRealisation::FilterBar { placeholder, close, leads_to_the_view, ignoring_case, opens_folders_up_to, .. } => {
+            Some((KdeSearchBarPlan { part: part.part, placeholder, close, leads_to_the_view, ignoring_case: *ignoring_case }, KdeCollectionSearch { opens_folders_up_to: *opens_folders_up_to }))
         }
         _ => None,
     })
