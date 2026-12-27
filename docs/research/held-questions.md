@@ -42,3 +42,11 @@ Confidence: high for what a source says, medium for what follows from it on a sc
 - **Unknown:** Photos (a search engine's summary says Settings) and File Explorer.
 
 *To falsify:* open the settings of each on Windows 11 and scroll down.
+
+## Copying out of an error or a report (motion 52)
+- **KDE:** the text of a `KMessageWidget`, and the text and the details of a `KMessageDialog`, can be selected. Its list cannot (`setListWidgetItems` sets `NoSelection`), nor can the text of KIO's `SkipDialog`, a `QLabel` with Qt's default flags.
+- **GNOME:** the labels of an `AdwAlertDialog` are not selectable, and Files does not change that for its errors. The values in its Properties are.
+- **Windows:** a standard message box copies itself with Ctrl+C, by a Microsoft blog of 2005; one that an app draws itself does not.
+- **Unknown:** Finder's alert, and Explorer's dialogs about a copy.
+
+*To falsify:* copy a folder with an unreadable file in it, and try to copy what is said.
