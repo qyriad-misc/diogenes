@@ -4,10 +4,10 @@
 use diogenes_archive_model::{
     ArchiveAppleDoublePresence, ArchiveContentsFindings, ArchiveListing, ArchiveListingSeal, BackendBuildIdentity, BackendId, EntryOwnHeaderDisagreement, JobArchiveFingerprint,
 };
-use diogenes_job_proto::{EntryOwnHeaderRemark, JobCommitReport, JobEnd, JobEntryBatch, JobEvent, JobOutcome};
+use diogenes_job_proto::{EntryOwnHeaderRemark, JobCommitReport, JobDiagnostic, JobEnd, JobEntryBatch, JobEvent, JobOutcome, JobWorkerExit};
 
 use crate::Message;
-use crate::job::{JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobFailure, JobId, JobItemLabel, JobPrompt, JobPromptId, JobPromptQuestion, JobState};
+use crate::job::{JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobFailure, JobId, JobItemLabel, JobPrompt, JobPromptId, JobPromptQuestion, JobState, JobWirePath};
 
 /// It does something else now.
 pub fn job_is(job: JobId, state: JobState) -> Message {
@@ -52,6 +52,11 @@ pub fn job_has_compared(job: JobId, compared: u64, other_names: impl IntoIterato
     Message::JobEvent { job, event: JobEvent::OwnHeaders { compared, differ } }
 }
 
+/// It has something for the log, in these words.
+pub fn job_remarks(job: JobId, because: &str) -> Message {
+    Message::JobEvent { job, event: JobEvent::Diagnostic(JobDiagnostic::GuaranteeDegraded { because: because.to_owned() }) }
+}
+
 /// It ran to its end, and left out so many of the entries it was asked for.
 pub fn job_completed(job: JobId, entries_left_out: u64) -> Message {
     let committed = JobCommitReport { entries_left_out, ..Default::default() };
@@ -78,4 +83,14 @@ pub fn account_of_damaged(entries: u64, named: impl IntoIterator<Item = String>)
 /// It has stopped, as it was told to, and has left nothing behind.
 pub fn job_cancelled(job: JobId) -> Message {
     Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris: vec![] }) }
+}
+
+/// The same, but for what it could not remove at these places.
+pub fn job_cancelled_leaving(job: JobId, debris: Vec<JobWirePath>) -> Message {
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris }) }
+}
+
+/// Its process was gone in the middle of it.
+pub fn job_worker_died(job: JobId) -> Message {
+    Message::JobEnded { job, end: JobEnd::WorkerDied { exit: JobWorkerExit::Signal(9), candidate: None, last_entry: None, stderr_tail: String::new() } }
 }

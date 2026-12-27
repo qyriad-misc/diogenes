@@ -65,6 +65,7 @@ mod ownership;
 mod page;
 mod panel;
 mod runtime_versions;
+mod seen;
 mod settings_form;
 mod string;
 mod tabs;
@@ -103,6 +104,7 @@ pub use page::{
 };
 pub use panel::{KdeSidePanelMethods, new_scrolled, new_side_panel};
 pub use runtime_versions::{KdeRuntimeVersions, KdeVersionMismatch};
+pub use seen::{KdeSeen, press_seen_button, what_is_seen_in};
 pub use settings_form::{
     KdeButtonMethods, KdeConfigDialogMethods, KdeConfigSkeletonMethods, KdeFormControlMethods, KdeFormMethods, KdeFormValue, KdeSettingsButton, lay_out_as_form, new_check_box, new_config_dialog,
     new_radio_buttons,

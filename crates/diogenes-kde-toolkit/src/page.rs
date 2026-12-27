@@ -537,6 +537,23 @@ pub trait KdeMessageWidgetMethods: KdeQtHandle<Class = sys::KMessageWidget> {
         Ok(text.as_str().into_owned())
     }
 
+    /// `messageType()`: its colour and its icon.
+    ///
+    /// `None`: a type that KDE has added since.
+    ///
+    /// For tests: that what is missing is told as a warning.
+    fn message_kind(&self, ui: KdeUiThread) -> Result<Option<KdeMessageKind>, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        let kind = unsafe { sys::KMessageWidget_MessageType(self.raw(ui)?.as_ptr()) };
+        Ok(match u32::try_from(kind) {
+            Ok(sys::KMESSAGEWIDGET_MESSAGETYPE_POSITIVE) => Some(KdeMessageKind::Positive),
+            Ok(sys::KMESSAGEWIDGET_MESSAGETYPE_INFORMATION) => Some(KdeMessageKind::Information),
+            Ok(sys::KMESSAGEWIDGET_MESSAGETYPE_WARNING) => Some(KdeMessageKind::Warning),
+            Ok(sys::KMESSAGEWIDGET_MESSAGETYPE_ERROR) => Some(KdeMessageKind::Error),
+            _ => None,
+        })
+    }
+
     /// `animatedHide()`, as its close button does.
     ///
     /// For tests: nobody is there to press it.
