@@ -12,7 +12,7 @@ use archiver_definition::ARCHIVER;
 use archiver_definition::ids::*;
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveContainer, ArchiveContentsFindings, ArchiveEncryptionExtent, ArchiveFormat, ArchiveMethodUse, ArchiveOwnHeaders, ArchiveReported, ArchiveSessionFacts, ArchiveStreamFilter,
-    EntryCompressionMethod, EntryDisagreementCounts, OwnHeaderComparisonEnd,
+    EntryCompressionMethod, EntryDisagreementCounts, JobArchiveFingerprint, OwnHeaderComparisonEnd,
 };
 use diogenes_store::{
     CellKind, CellValue, DocumentLocation, EntryId, FactBasis, FactSubject, FactsCancelled, PublishedListing, StoreFactSource, StoredCellKind, StoredCellValue,
@@ -37,6 +37,7 @@ impl StoreFactSource for ArchiverFactSource {
                     // Nothing has asked for it yet, and in the next moment it is being read.
                     read: publication.listing.unwrap_or(PublishedListing::Underway),
                     session: publication.session.as_deref(),
+                    file: publication.archive_file.as_ref(),
                     own_headers: publication.own_headers.as_ref(),
                     totals,
                 };
@@ -58,6 +59,8 @@ struct ArchiveAsRead<'a> {
     session: Option<&'a ArchiveSessionFacts>,
     /// `None` likewise.
     own_headers: Option<&'a ArchiveOwnHeaders>,
+    /// Its own file. `None`: it is not listed yet, or never was to its end.
+    file: Option<&'a JobArchiveFingerprint>,
     /// Of the entries that have been read.
     totals: EntryTotals,
 }
@@ -174,7 +177,7 @@ fn owned(value: CellValue<'_>) -> Option<StoredCellValue> {
 
 /// Of the archive. `None`: it is not known, or is not so, and is not shown.
 fn fact_of_archive(fact: FactId, archive: &ArchiveAsRead<'_>) -> Option<StoredCellValue> {
-    let ArchiveAsRead { location, read, session, own_headers, totals } = *archive;
+    let ArchiveAsRead { location, read, session, file, own_headers, totals } = *archive;
     // Half a sum looks like a whole one.
     let whole = (read == PublishedListing::Complete).then_some(totals);
     let findings = || archive.findings();
@@ -195,6 +198,8 @@ fn fact_of_archive(fact: FactId, archive: &ArchiveAsRead<'_>) -> Option<StoredCe
             };
             (!is_known).then(|| said(why, &[]))
         }
+        FACT_ARCHIVE_SIZE => file.map(|file| StoredCellValue::ByteCount(file.size)),
+        FACT_MODIFIED => file?.modified.map(StoredCellValue::Timestamp),
         FACT_FILES => whole.map(|whole| StoredCellValue::Count(whole.files)),
         FACT_FOLDERS => count(whole?.folders),
         FACT_SIZE => whole.map(|whole| StoredCellValue::ByteCount(whole.size)),
@@ -233,7 +238,8 @@ fn contradictions(own_headers: &ArchiveOwnHeaders, items: u64) -> Option<StoredC
     let found_words = &[found_words];
     Some(match (end, found) {
         (OwnHeaderComparisonEnd::Underway, 0) => said(MESSAGE_COMPARED_SO_FAR, &of_all),
-        (OwnHeaderComparisonEnd::Underway, _) => said(MESSAGE_FOUND_AND_COMPARED_SO_FAR, &of_all),
+        (OwnHeaderComparisonEnd::Underway, _) if is_exact => said(MESSAGE_FOUND_AND_COMPARED_SO_FAR, &of_all),
+        (OwnHeaderComparisonEnd::Underway, _) => said(MESSAGE_FOUND_AT_LEAST_AND_COMPARED_SO_FAR, &of_all),
         (OwnHeaderComparisonEnd::Finished, 0) => said(MESSAGE_NONE_FOUND, &[]),
         (OwnHeaderComparisonEnd::Finished, _) if is_exact => said(MESSAGE_FOUND, found_words),
         (OwnHeaderComparisonEnd::Finished, _) => said(MESSAGE_FOUND_AT_LEAST, found_words),
@@ -348,6 +354,7 @@ fn grouped(number: u64) -> String {
 #[cfg(test)]
 mod tests {
     use diogenes_archive_model::{ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveModifiability, EntryIndependence, EntryMetadataSurface};
+    use diogenes_store::job::JobTimestamp;
 
     use super::*;
 
@@ -380,6 +387,7 @@ mod tests {
             StoredCellValue::Text(text) => format!("{}: {text}", fact.0),
             StoredCellValue::Count(count) | StoredCellValue::ByteCount(count) => format!("{}: {count}", fact.0),
             StoredCellValue::Ratio { part, whole } => format!("{}: {part}/{whole}", fact.0),
+            StoredCellValue::Timestamp(time) => format!("{}: at {}", fact.0, time.seconds),
             other => panic!("{other:?}"),
         };
         facts.map(told).collect()
@@ -389,6 +397,7 @@ mod tests {
         DocumentLocation::File(place.into())
     }
 
+    const FILE: JobArchiveFingerprint = JobArchiveFingerprint { size: 700, modified: Some(JobTimestamp { seconds: 86_400, nanos: 0 }), zip_central_directory: None };
     const TOTALS: EntryTotals = EntryTotals { files: 19_000, folders: 1_000, size: 300, packed_size: Some(100) };
 
     #[test]
@@ -397,15 +406,15 @@ mod tests {
         let session = session(ArchiveContentsFacts::Known(findings(methods)));
         let compared = ArchiveOwnHeaders::Compared { entries: 20_000, disagree: EntryDisagreementCounts { size: 3, ..Default::default() }, end: OwnHeaderComparisonEnd::Finished };
         let location = at("/tmp/a.zip");
-        let archive = ArchiveAsRead { location: &location, read: PublishedListing::Complete, session: Some(&session), own_headers: Some(&compared), totals: TOTALS };
+        let archive = ArchiveAsRead { location: &location, read: PublishedListing::Complete, session: Some(&session), file: Some(&FILE), own_headers: Some(&compared), totals: TOTALS };
         assert_eq!(
             told(SHEET_ARCHIVE_FACTS, &archive),
             [
-                "format: ZIP", "files: 19000", "folders: 1000", "size: 300", "packed-size: 100", "ratio: 100/300", "methods: Deflate, Stored", "encryption: Some files",
+                "format: ZIP", "archive-size: 700", "modified: at 86400", "files: 19000", "folders: 1000", "size: 300", "packed-size: 100", "ratio: 100/300", "methods: Deflate, Stored", "encryption: Some files",
                 "same-names: 2", "data-before: 512", "contradictions: 3 found",
             ]
         );
-        assert_eq!(told(SHEET_DETAILS, &archive)[..3], ["name: a.zip", "format: ZIP", "files: 19000"]);
+        assert_eq!(told(SHEET_DETAILS, &archive)[..3], ["name: a.zip", "format: ZIP", "archive-size: 700"]);
     }
 
     /// 0037 item 4.5: what is not known yet is said as that, and no sum stands for less than it says.
@@ -413,7 +422,7 @@ mod tests {
     fn what_is_not_known_is_said_and_is_no_zero() {
         let session = session(ArchiveContentsFacts::AfterAllEntries);
         let location = at("/tmp/a.tar");
-        let of = |read| ArchiveAsRead { location: &location, read, session: Some(&session), own_headers: Some(&ArchiveOwnHeaders::NotCompared), totals: TOTALS };
+        let of = |read| ArchiveAsRead { location: &location, read, session: Some(&session), file: None, own_headers: Some(&ArchiveOwnHeaders::NotCompared), totals: TOTALS };
         for (read, why) in [
             (PublishedListing::Underway, "contents: Still being read"),
             (PublishedListing::NotToItsEnd, "contents: Not known: the archive was not read to its end"),
@@ -421,7 +430,7 @@ mod tests {
             assert_eq!(told(SHEET_ARCHIVE_FACTS, &of(read)), ["format: ZIP", why, "encryption: Some files", "data-before: 512"]);
         }
         // Refused: no backend has opened it.
-        let refused = ArchiveAsRead { read: PublishedListing::NotToItsEnd, session: None, own_headers: None, totals: EntryTotals::default(), location: &location };
+        let refused = ArchiveAsRead { read: PublishedListing::NotToItsEnd, session: None, file: None, own_headers: None, totals: EntryTotals::default(), location: &location };
         assert_eq!(told(SHEET_ARCHIVE_FACTS, &refused), ["contents: Not known: the archive was not read to its end"]);
     }
 
@@ -433,6 +442,8 @@ mod tests {
         for (disagree, end, expected) in [
             (none, OwnHeaderComparisonEnd::Underway, "Compared 7,000 of 20,000 items so far"),
             (of_names, OwnHeaderComparisonEnd::Underway, "1,200 found. Compared 7,000 of 20,000 items so far"),
+            // As at the end: one that differs on two points may be counted twice, or two once.
+            (EntryDisagreementCounts { name: 2, size: 1, ..none }, OwnHeaderComparisonEnd::Underway, "At least 2 found. Compared 7,000 of 20,000 items so far"),
             (none, OwnHeaderComparisonEnd::Finished, "None found"),
             (of_names, OwnHeaderComparisonEnd::Finished, "1,200 found"),
             (EntryDisagreementCounts { absent: 1, ..of_names }, OwnHeaderComparisonEnd::Finished, "1,201 found"),
@@ -458,7 +469,7 @@ mod tests {
         let compared = ArchiveOwnHeaders::Compared { entries: 1, disagree: Default::default(), end: OwnHeaderComparisonEnd::Finished };
         let location = at("/tmp/a.zip");
         for read in [PublishedListing::Complete, PublishedListing::Underway] {
-            let archive = ArchiveAsRead { location: &location, read, session: Some(&session), own_headers: Some(&compared), totals: TOTALS };
+            let archive = ArchiveAsRead { location: &location, read, session: Some(&session), file: Some(&FILE), own_headers: Some(&compared), totals: TOTALS };
             for sheet in ARCHIVER.fact_sheets {
                 for declared in sheet.facts {
                     let value = fact_of_archive(declared.id, &archive);

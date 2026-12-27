@@ -81,6 +81,7 @@ pub const FACT_KIND: FactId = FactId("kind");
 pub const FACT_SIZE: FactId = FactId("size");
 pub const FACT_PACKED_SIZE: FactId = FactId("packed-size");
 pub const FACT_RATIO: FactId = FactId("ratio");
+/// When it was last changed: of the archive, its own file.
 pub const FACT_MODIFIED: FactId = FactId("modified");
 pub const FACT_CREATED: FactId = FactId("created");
 pub const FACT_ENCRYPTED: FactId = FactId("encrypted");
@@ -89,6 +90,8 @@ pub const FACT_COMMENT: FactId = FactId("comment");
 pub const FACT_FORMAT: FactId = FactId("format");
 /// That not everything is known yet, or never will be, and why. Absent when it is.
 pub const FACT_CONTENTS: FactId = FactId("contents");
+/// How large the archive's own file is. Absent until the archive is listed.
+pub const FACT_ARCHIVE_SIZE: FactId = FactId("archive-size");
 /// How many files the archive holds, whatever is in folders included.
 pub const FACT_FILES: FactId = FactId("files");
 /// How many folders there are, those too that only the names of what is in them speak of.
@@ -176,6 +179,7 @@ pub const PHRASE_SIZE: PhraseKey = PhraseKey("size");
 pub const PHRASE_MODIFIED: PhraseKey = PhraseKey("modified");
 pub const PHRASE_KIND: PhraseKey = PhraseKey("kind");
 pub const PHRASE_PACKED_SIZE: PhraseKey = PhraseKey("packed-size");
+pub const PHRASE_ARCHIVE_SIZE: PhraseKey = PhraseKey("archive-size");
 pub const PHRASE_UNPACKED_SIZE: PhraseKey = PhraseKey("unpacked-size");
 pub const PHRASE_RATIO: PhraseKey = PhraseKey("ratio");
 pub const PHRASE_CREATED: PhraseKey = PhraseKey("created");
@@ -226,6 +230,7 @@ pub const MESSAGE_SOME_FILES_ENCRYPTED: MessageKey = MessageKey("some-files-encr
 pub const MESSAGE_NAMES_ENCRYPTED_TOO: MessageKey = MessageKey("names-encrypted-too");
 pub const MESSAGE_COMPARED_SO_FAR: MessageKey = MessageKey("compared-so-far");
 pub const MESSAGE_FOUND_AND_COMPARED_SO_FAR: MessageKey = MessageKey("found-and-compared-so-far");
+pub const MESSAGE_FOUND_AT_LEAST_AND_COMPARED_SO_FAR: MessageKey = MessageKey("found-at-least-and-compared-so-far");
 pub const MESSAGE_NONE_FOUND: MessageKey = MessageKey("none-found");
 pub const MESSAGE_FOUND: MessageKey = MessageKey("found");
 pub const MESSAGE_FOUND_AT_LEAST: MessageKey = MessageKey("found-at-least");

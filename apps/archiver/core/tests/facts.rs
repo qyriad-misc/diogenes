@@ -27,9 +27,12 @@ fn session() -> HeadlessSession {
     HeadlessSession::start(as_on_macos)
 }
 
+fn corpus(name: &str) -> PathBuf {
+    std::path::absolute(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/corpus/zip").join(name)).unwrap()
+}
+
 fn open(session: &mut HeadlessSession, name: &str) -> DocumentId {
-    let path: PathBuf = std::path::absolute(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/corpus/zip").join(name)).unwrap();
-    let location = DocumentLocation::File(path);
+    let location = DocumentLocation::File(corpus(name));
     session.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
     session.store.with(|store| store.view().document_at(&location)).unwrap()
 }
@@ -70,7 +73,13 @@ fn an_archives_properties() {
     // Both come after the listing has ended: the rows, and the comparison.
     let compared = |facts: &[String]| facts.iter().any(|fact| fact == "contradictions: None found") && !facts.iter().any(|fact| fact.starts_with("contents"));
     let facts = told(&mut session, document, PART_PROPERTIES, compared);
-    assert_eq!(facts, ["format: ZIP", "files: 2", "folders: 1", "size: 16", "packed-size: 21", "ratio: 21/16", "methods: Stored, Deflate", "encryption: None", "contradictions: None found"]);
+    let file = std::fs::metadata(corpus("plain.zip")).unwrap();
+    let modified = file.modified().unwrap().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+    let own = [format!("archive-size: {}", file.len()), "modified: a time".to_owned()];
+    assert_eq!(facts[..3], ["format: ZIP", &own[0], &own[1]], "the archive file's own (0047, on 0025 no. 15)");
+    let changed = session.store.with(|store| store.view().facts(document, PART_PROPERTIES).unwrap().iter().find_map(|(_, value)| if let StoredCellValue::Timestamp(time) = value { Some(time.seconds) } else { None }));
+    assert_eq!(changed, Some(modified as i64));
+    assert_eq!(facts[3..], ["files: 2", "folders: 1", "size: 16", "packed-size: 21", "ratio: 21/16", "methods: Stored, Deflate", "encryption: None", "contradictions: None found"]);
 }
 
 /// One sheet for all of them (0002 D5): the archive's own while nothing is selected, and then what is.
@@ -80,7 +89,8 @@ fn what_is_told_beside_the_list_follows_the_selection() {
     let document = open(&mut session, "plain.zip");
     session.store.dispatch(Intent::FactsWatched { document, part: PART_DETAILS, watched: true });
     let facts = told(&mut session, document, PART_DETAILS, |facts| facts.iter().any(|fact| fact.starts_with("ratio")));
-    assert_eq!(facts[..4], ["name: plain.zip", "format: ZIP", "files: 2", "folders: 1"]);
+    let size = format!("archive-size: {}", std::fs::metadata(corpus("plain.zip")).unwrap().len());
+    assert_eq!(facts, ["name: plain.zip", "format: ZIP", &size, "files: 2", "folders: 1", "size: 16", "packed-size: 21", "ratio: 21/16", "modified: a time"]);
 
     // By name: "deflated.txt", and then the folder with one file in it.
     select(&session, document, 0..1);

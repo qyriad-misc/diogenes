@@ -16,9 +16,10 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
     phrase(PHRASE_FILES, "Files", "files", "Noun, several: things in an archive"),
     phrase(PHRASE_NAME, "Name", "Name", "Column title: what a file in an archive is called"),
     phrase(PHRASE_SIZE, "Size", "Size", "Column title: how large a file is once it is out of the archive"),
-    phrase(PHRASE_MODIFIED, "Modified", "Modified", "Column title: when a file was last changed before it went into the archive"),
+    phrase(PHRASE_MODIFIED, "Modified", "Modified", "Column title, and label: when a file was last changed before it went into the archive; and of an archive, when that was last changed"),
     phrase(PHRASE_KIND, "Type", "Type", "Column title, and label: what sort of file it is, as the desktop calls it, such as \"PNG image\""),
     phrase(PHRASE_PACKED_SIZE, "Packed Size", "Packed size", "Column title, and label: how much room a file takes in the archive"),
+    phrase(PHRASE_ARCHIVE_SIZE, "Archive Size", "Archive size", "Label: how large the archive file itself is, on the disk"),
     phrase(PHRASE_UNPACKED_SIZE, "Unpacked Size", "Unpacked size", "Label: how large everything in the archive is once it is out"),
     phrase(PHRASE_RATIO, "Packed To", "Packed to", "Column title, and label. A percentage follows: the packed size as a part of the size, so that less is better"),
     phrase(PHRASE_CREATED, "Created", "Created", "Column title, and label: when a file was made before it went into the archive"),
@@ -136,6 +137,11 @@ pub(crate) const MESSAGES: &[MessageDeclaration] = &[
         text: "{found} found. Compared {compared} of {total} items so far.",
         note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. {found} is a number",
         ..MessageDeclaration::new(MESSAGE_FOUND_AND_COMPARED_SO_FAR)
+    },
+    MessageDeclaration {
+        text: "At least {found} found. Compared {compared} of {total} items so far.",
+        note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. One that differs in two ways may count once or twice. {found} is a number",
+        ..MessageDeclaration::new(MESSAGE_FOUND_AT_LEAST_AND_COMPARED_SO_FAR)
     },
     MessageDeclaration {
         text: "None found.",

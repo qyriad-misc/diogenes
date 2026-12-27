@@ -95,14 +95,16 @@ const NO_REALISER_YET: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform
 
 /// What is known of an archive: its Properties.
 ///
-/// Nothing on it needs the disk, since whoever answers may not look there (0025 item 5.5). So how large
-/// the archive itself is, and when it was changed, are not on it: the job that lists it would have to say.
+/// Nothing on it needs the disk, since whoever answers may not look there (0025 item 5.5). How large the archive's own
+/// file is, and when it was changed, the job that listed it has seen: they are of the file that was listed.
 pub(crate) const SHEET_ARCHIVE: FactSheetDeclaration = FactSheetDeclaration {
     facts: &[
         fact(FACT_FORMAT, PHRASE_FORMAT, CellValueType::Text),
         // There only while something is not known, and says so of all that is missing below. A fact
         // that is absent is not shown, and would be taken for "none" (0037 item 4.5).
         fact(FACT_CONTENTS, PHRASE_CONTENTS, CellValueType::Text),
+        fact(FACT_ARCHIVE_SIZE, PHRASE_ARCHIVE_SIZE, CellValueType::ByteCount),
+        fact(FACT_MODIFIED, PHRASE_MODIFIED, CellValueType::Timestamp),
         fact(FACT_FILES, PHRASE_FILES, CellValueType::Count),
         fact(FACT_FOLDERS, PHRASE_FOLDERS, CellValueType::Count),
         fact(FACT_SIZE, PHRASE_UNPACKED_SIZE, CellValueType::ByteCount),
@@ -131,6 +133,7 @@ pub(crate) const SHEET_BESIDE_THE_LIST: FactSheetDeclaration = FactSheetDeclarat
         fact(FACT_KIND, PHRASE_KIND, CellValueType::Kind),
         fact(FACT_FORMAT, PHRASE_FORMAT, CellValueType::Text),
         fact(FACT_CONTENTS, PHRASE_CONTENTS, CellValueType::Text),
+        fact(FACT_ARCHIVE_SIZE, PHRASE_ARCHIVE_SIZE, CellValueType::ByteCount),
         fact(FACT_FILES, PHRASE_FILES, CellValueType::Count),
         fact(FACT_FOLDERS, PHRASE_FOLDERS, CellValueType::Count),
         fact(FACT_SIZE, PHRASE_SIZE, CellValueType::ByteCount),
