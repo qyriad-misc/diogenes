@@ -97,3 +97,5 @@ As built. M8 waits for the ruling before it writes its `text`, or takes "Yes" an
 
 ## Not checked
 Nothing was run. What Orca says for "✓" was not heard. Explorer's text for a flag that is false *in a zip* was not seen; the page describes the property system in general. Whether Finder has any yes-or-no column was not found out.
+
+*2026-12-27:* **read `0061` section 7 and `0062` section 3 first.** The first gives KDE's plan words for a cell, "{files} of {total} files" in the "Size" of a folder that a search shows in part. The second gives KDE the widths by format that GNOME has, with samples "written by `text` itself"; so where the words of a cell move, the samples move too.

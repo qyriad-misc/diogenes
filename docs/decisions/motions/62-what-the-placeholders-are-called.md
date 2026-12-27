@@ -90,3 +90,6 @@ As built. A new rule text uses the names that are there.
 
 ## Not checked
 Nothing was run. The count of files is ripgrep's at `eb05abd`, tests and baked plans included. That gettext's catalogues are keyed by the text was not looked up again.
+
+*2026-12-27:* **read `0060` section 4 first,** item 2. It renames `{archive}` to `{name}` in one label of each plan, the `line` of a refusal, since what is named there may be a setting. It does not mention `0051` section 6, "The placeholders keep their names", which this motion asks to have looked at again; so whether that one label is renamed before this is ruled is open.
+`0059` adds labels with `{archive}` to KDE's plan ("Could Not {act} {archive}", "Unfinished Files from {archive}", "Details for {archive}"), which "are renamed with them". What `0060` puts into a failure's texts are names of values, checked by the compiler, and no placeholders of a plan.

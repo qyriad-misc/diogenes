@@ -62,3 +62,5 @@ It needs lasting shape: it is a noun of the vocabulary, and the next app with a 
 
 ## Not checked
 No Mac and no Windows was looked at, and nothing was run. Both titles should be read off the hosted runners before the ruling: it is one look at each, and the evidence above is accounts. Explorer's details pane is unknown.
+
+*2026-12-27:* **read `0063` first.** The menu for sorting has the column that the list is sorted by, whether it is there or not, and marks it. So a column's title is also read where no column stands under it: on GNOME, macOS and Windows for the one in force, on KDE for every one.

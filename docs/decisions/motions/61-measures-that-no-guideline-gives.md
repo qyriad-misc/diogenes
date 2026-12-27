@@ -87,3 +87,6 @@ As built. A mend may change such a number in the realiser, with a comment that s
 
 ## Not checked
 Nothing was run. The two realisers were searched for constants and for calls that lay out; a literal in another form was not found if there is one. macOS' own apps have no source to read, and no Apple template was measured.
+
+*2026-12-27:* **read `0062` first.** It rules one part of this for KDE: the columns' widths and the panel's are in its plan as `Contents`, `WidestOfFormat` and `Characters`, and none in pixels. It also has a delay that no guideline gives, 150 ms until scrolling has come to rest, and gives it no place in the plan.
+`0058` has another, the first second in which GNOME's alert takes no answer, and there it is a field of the plan. What motion 57 is cited for here is decided.

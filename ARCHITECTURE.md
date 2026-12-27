@@ -448,6 +448,12 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on macOS and Windows, where they are planned. GNOME and KDE have both | M8 |
 | 0039 | the window for a question on macOS, which is planned | M8.Mac-d |
 | 0053, sections 2 to 7 | an end that nobody has read is written down when it comes, so a quit closes what tells of it and the next window says it | M8.Both-b |
+| 0058 | on GNOME a job that failed, or was cancelled and left something behind, is told in an alert over its archive's window. Today it is a row behind the "•••" button, and nothing in front | M3.AG |
+| 0059 | on KDE a box about a job is titled with what came of it ("Could Not Extract a.zip"), and the report "Details for a.zip" | M3.AH |
+| 0060 | a failure crosses as an English text with its values still typed, and whoever shows it formats them; a refusal says whether its words are its own or the plan's, which three about settings are | M8.Both-f, M8.Both-g |
+| 0061 | a search covers the whole archive everywhere. On GNOME it lists what was found and no folder on the way, the nearest first, and a folder in that list is the whole folder; on KDE a folder on the way says that it is shown in part | M3.AF, M3.AK |
+| 0062 | on KDE the name's column is as wide as the names, measured when the rows change and not while one scrolls, and no width of a list is planned in pixels | M3.AI |
+| 0063 | putting a column away does not change the order, and the menu for sorting always has the column that is sorted by | M3.AJ |
 
 ## The life of a definition change
 
