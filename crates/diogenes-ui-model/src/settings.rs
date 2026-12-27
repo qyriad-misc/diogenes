@@ -1,6 +1,6 @@
 //! What a user can set.
 
-use diogenes_ui_hints::SemanticIcon;
+use diogenes_ui_hints::{SemanticIcon, StandardSettingRole};
 
 use crate::{ChoiceDeclaration, MessageKey, ParamConstant, PhraseKey, Platform, PlatformSet, SettingId, SettingsPageId};
 
@@ -86,7 +86,10 @@ pub struct SettingDeclaration {
     pub explanation: Option<MessageKey>,
     /// What it can be set to.
     pub value: SettingType,
-    /// What it is until the user sets it.
+    /// The habit that it stands for, on one setting at most. `None`, the usual case: its default is the app's own
+    /// opinion (0048 section 1).
+    pub role: Option<StandardSettingRole>,
+    /// What it is until the user sets it, where it has no role or the platform has no habit for that.
     pub default: ParamConstant,
     /// Where it exists at all (0001 D1.3).
     pub offered_on: PlatformSet,
@@ -100,6 +103,7 @@ impl SettingDeclaration {
             label: PhraseKey::UNSTATED,
             explanation: None,
             value: SettingType::Flag,
+            role: None,
             default: ParamConstant::Flag(false),
             offered_on: PlatformSet::ALL,
         }

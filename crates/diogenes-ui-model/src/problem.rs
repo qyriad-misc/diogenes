@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use diogenes_ui_hints::StandardActionRole;
+use diogenes_ui_hints::{StandardActionRole, StandardSettingRole};
 
 use crate::{ActionId, AutomationSubject, CollectionId, MessageKey, ObservableId, ObservableScope, OperationId, ParamConstant, PartId, PhraseKey, Platform, PlatformSet, QuestionId, SceneId, SettingId, WireIdFamily};
 
@@ -71,6 +71,22 @@ pub enum DefinitionProblem {
         setting: SettingId,
         /// What takes it for a yes-or-no.
         from: DefinitionSite,
+    },
+    /// Two settings stand for one habit of the platforms, which then sets both (0048 section 1).
+    SettingRoleTaken {
+        /// The second or later setting.
+        setting: SettingId,
+        /// The first.
+        by: SettingId,
+        /// The habit.
+        role: StandardSettingRole,
+    },
+    /// A setting of another type than its role has, so that no platform's answer fits (0048 section 1).
+    SettingRoleDoesNotFit {
+        /// The setting.
+        setting: SettingId,
+        /// The habit it is said to stand for.
+        role: StandardSettingRole,
     },
     /// A browser of a hierarchical collection declares a location part, because
     /// no platform has to show a tree (0002 D5.3).
@@ -631,6 +647,23 @@ impl DefinitionProblem {
                 text.say_id("setting", setting.0);
                 text.say(", which is declared with another type and so has no other side. Declare it as `SettingType::Flag`, or name one that is.");
             }
+            Self::SettingRoleTaken { setting, by, role } => {
+                text.say_id("setting", setting.0);
+                text.say(" has the role `");
+                text.say(name_of_setting_role(*role));
+                text.say("`, which ");
+                text.say_id("setting", by.0);
+                text.say(" has already. A platform has one habit, and one setting stands for it: leave the other without a `role`.");
+            }
+            Self::SettingRoleDoesNotFit { setting, role } => {
+                text.say_id("setting", setting.0);
+                text.say(" has the role `");
+                text.say(name_of_setting_role(*role));
+                text.say(match role {
+                    StandardSettingRole::FoldersBeforeFiles => "`, which is a yes or no, and is declared with another type. Declare it as `SettingType::Flag`",
+                });
+                text.say(", or leave it without a `role`.");
+            }
             Self::HierarchyWithoutLocation { scene, collection } => {
                 text.say_id("scene", scene.0);
                 text.say(" browses ");
@@ -954,5 +987,11 @@ impl DefinitionProblem {
             // Only a message cut off inside a character ends here.
             Err(_) => panic!("the definition is ill-formed; `cargo xtask plan --check` says how"),
         }
+    }
+}
+
+const fn name_of_setting_role(role: StandardSettingRole) -> &'static str {
+    match role {
+        StandardSettingRole::FoldersBeforeFiles => "FoldersBeforeFiles",
     }
 }

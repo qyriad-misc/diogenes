@@ -35,10 +35,12 @@ mod action;
 mod collection;
 mod consequence;
 mod icon;
+mod setting;
 mod shortcut;
 
 pub use action::{ActionGroupAbout, ActionProminence, StandardActionRole};
 pub use collection::{CollectionShape, ColumnStanding, DetailSubject};
 pub use consequence::{OperationConsequence, OperationReversal, QuestionChoiceRole};
 pub use icon::SemanticIcon;
+pub use setting::StandardSettingRole;
 pub use shortcut::{ShortcutIntent, ShortcutKey};

@@ -6,7 +6,7 @@
 
 mod toy;
 
-use diogenes_ui_hints::{ActionProminence, ColumnStanding, DetailSubject, QuestionChoiceRole, SemanticIcon, StandardActionRole};
+use diogenes_ui_hints::{ActionProminence, ColumnStanding, DetailSubject, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::*;
 use toy::HERBARIUM_APP;
 use toy::ids::*;
@@ -571,6 +571,26 @@ fn a_column_read_by_a_class_that_has_none() {
 }
 
 /// 0015 D3.
+/// 0048 section 1: a habit of the platforms has one setting, which takes what the platforms answer.
+#[test]
+fn a_setting_role_is_on_one_flag() {
+    let role = Some(StandardSettingRole::FoldersBeforeFiles);
+    let on_one = with_setting(0, 1, |notes| notes.role = role);
+    assert_eq!(on_one.problems().count(), 0);
+
+    let without_page = vec![SettingDeclaration { role, label: PhraseKey("trusted-sources"), ..SettingDeclaration::new(SETTING_TRUSTED_SOURCES) }].leak();
+    assert_only_problem(
+        AppDefinition { settings: SettingsDeclaration { without_page, ..on_one.settings }, ..on_one },
+        "setting `trusted-sources` has the role `FoldersBeforeFiles`, which setting `export-with-notes` has already. A platform has one \
+         habit, and one setting stands for it: leave the other without a `role`.",
+    );
+    assert_only_problem(
+        with_setting(1, 0, |content| content.role = role),
+        "setting `export-content` has the role `FoldersBeforeFiles`, which is a yes or no, and is declared with another type. Declare it \
+         as `SettingType::Flag`, or leave it without a `role`.",
+    );
+}
+
 #[test]
 fn a_setting_read_through_automation() {
     let read_by = |class: usize, setting| {

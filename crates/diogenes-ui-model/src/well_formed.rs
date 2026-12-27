@@ -11,7 +11,7 @@
 //! every action is relevant somewhere, that every required parameter is bound,
 //! that an unscripted operation says why.
 
-use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, QuestionChoiceRole, StandardActionRole};
+use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, QuestionChoiceRole, StandardActionRole, StandardSettingRole};
 
 use crate::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, MessageBreach, MessageDeclaration, MessageKey, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableScope, ObservableSource, OperationAnswers, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlaceholderCondition, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsDeclaration, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
@@ -277,10 +277,34 @@ impl ProblemSearch<'_> {
                 earlier += 1;
             }
             self.check_id(declared(WireIdFamily::Setting, setting.id.0), seen_before);
+            if let Some(role) = setting.role {
+                self.check_setting_role(setting, role, index);
+            }
             if let SettingType::Choice(choices) = setting.value {
                 check_ids!(self, Choice, DeclaredWithin::Owner(WireIdFamily::Setting, setting.id.0), choices, choice => choice.id.0);
             }
             index += 1;
+        }
+    }
+
+    /// `index`: where the setting is among all.
+    const fn check_setting_role(&mut self, setting: &SettingDeclaration, role: StandardSettingRole, index: usize) {
+        let mut earlier = 0;
+        while earlier < index {
+            if let Some((other, _)) = nth_setting(&self.definition.settings, earlier)
+                && let Some(its) = other.role
+                && its as u8 == role as u8
+            {
+                self.report(DefinitionProblem::SettingRoleTaken { setting: setting.id, by: other.id, role });
+                break;
+            }
+            earlier += 1;
+        }
+        let fits = match role {
+            StandardSettingRole::FoldersBeforeFiles => matches!(setting.value, SettingType::Flag),
+        };
+        if !fits {
+            self.report(DefinitionProblem::SettingRoleDoesNotFit { setting: setting.id, role });
         }
     }
 
