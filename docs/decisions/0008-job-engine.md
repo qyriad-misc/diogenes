@@ -987,3 +987,9 @@ What amendments 89 to 92 did not have, because it is not built: roadmap M3.R.
 
 100. **§3, the end of a job,** is in two parts, in one message. `JobEnd`, `JobOutcome` and `JobCommitReport`, now four numbers, are in `diogenes-job-model` and name no archive; `Failed` and `WorkerDied` have the words for a person in place of the typed cause. That, the diagnostics, and what 101 is about stand beside them in an `ArchiveJobReport`: `Finished(ArchiveJobOutcome)`, and `JobObserver::ended` with a second argument.
 101. **A7, the archive as a job left it,** is `ArchiveJobReport::changed`. `JobCommitReport::archive`, which nobody ever wrote, is gone.
+
+### 2026-12-27: by M3.AC
+
+102. **Amendment 60 holds, and nobody is offered otherwise any more** (`0028` amendment 28). It is for a folder in the place of a file. A folder that comes to a file of its name is asked about by nobody, as before, and what is in it is left out.
+103. **§4, what a device does not say** (gap). A disk that has nothing to say of itself is unknown, and that is all. If the system *refuses* to say something, the job tells it: `JobDiagnostic::DeviceNotKnown`, with each error. A question about room that was not asked is found in the log then.
+104. **§5 G2, the journal** (gap). What it cannot be relied on for is in the job's log before the job runs: that it could not be locked, or that it may not be on the disk. A sweep that got no thread, and an unfinished journal that could not be removed, are findings of the sweep (`JobSweepFinding::NotUnderstood`).

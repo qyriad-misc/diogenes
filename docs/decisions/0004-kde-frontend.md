@@ -821,3 +821,8 @@ Appended because 0038 item 2 wants the figures here from every package that adds
 ### 2026-12-27: by M3.Y
 
 45. **Three units more, for 0056 section 3:** `KActionMenu`, `KActionCategory` and `QActionGroup`; of `QHeaderView`, which was there, `moveSection`, `visualIndex`, `logicalIndex` and `sectionMoved`. The figures of 0038 item 2, as `kde-check` printed them at `abbdbb8`, before those of amendment 44: 536 functions of the C interface, 99 generated units (a comparison is due above 150), 4,931 lines of code, 2,057 of comments, 415 `unsafe` blocks. The supplement is the same.
+
+### 2026-12-27: by M3.AC
+
+46. **D1.5, three things of the plan that the realiser did not read** (`docs/research/m3-rules-and-seams-read.md` W6, R13). `KdeMessageBoxPlan::dangerous` decides now which button Return presses, and the kind is the picture and the sound; `KdeSettingsPlan::face` is given to `KPageDialog`; `KdePartRealisation::InfoPanel` has no `host` any more, since nobody could make a
+    splitter of it. `cargo xtask plan --check` fails for a field that no realiser reads (`xtask/src/plan/fields_read.rs`, which says what it cannot see).

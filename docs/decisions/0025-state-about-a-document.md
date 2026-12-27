@@ -526,3 +526,9 @@ Items 46 and 47 confirm amendments that change what was ruled. Item 48 is about 
 ### 2026-12-27: by 0054, as built by M8.Both-a
 
 57. **Amendments 51 and 52 are mended.** `several_selected` is there only where the part can be about the selection, on all four platforms, and no realiser asks. How many lines a value has is `KdeFactValueLines` in KDE's plan.
+
+### 2026-12-27: by M3.AC
+
+58. **Item 5, sums.** What an archive says of its sizes can come to more than 2^64. No sum that was cut is told as one: a fact says "More than any disk can hold", the share is left out, and `SelectionSummary::bytes` and `RangeSummary::bytes` are `None`. Not a wider sum: every platform's formatter takes 64 bits, and nobody has that many bytes,
+    so the number would be exact and of no use. Not "more than 18.4 EB" either: the core would have to write a size, which is the platform's to write.
+59. **`contents`** of a file that no backend has opened says "Not known: this file could not be read as an archive". That it was not read to its end is said of one that was opened.

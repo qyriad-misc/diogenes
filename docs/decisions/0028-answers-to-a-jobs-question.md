@@ -363,3 +363,13 @@ The second reading that amendment 24 asked for. Built with roadmap M3.U.
 ### 2026-12-27: by the second reading of M3
 
 27. **Item 3, "in the job's row, beside its Cancel",** is not so on GNOME: "Answer…" stands *below* the text of the row, since beside it there is no room for the text at 360 pixels (0033 amendment 42, which moved it and did not say so here). Confirmed, by the picture at that width. The other three platforms are as ruled.
+
+### 2026-12-27: by M3.AC, after the review at the end of M3
+
+28. **Item 5.1, the third response "Replace", and "Replace" in the dialogs of the other three: not where a folder has the name. This changes what was ruled, for that case alone.** A folder is never replaced, whatever is answered (`0008` amendment 60),
+    so the button said what would not be done, and whoever pressed it got no file for it (`docs/research/m3-gnome-looked-at.md` W3, `m3-kde-looked-at.md` W4). The question says that it is a folder and that it stays, and offers to stop (GNOME, KDE), to skip, and to keep both.
+    `JobFileFacts::kind` says what each of the two is; `name_taken_by_a_folder` in each plan is the dialog. What else has the name, a link or a device among it, is replaced as before.
+    On **GNOME** "Keep Both" is the third button and not only the expander's; the expander is called "Choose a Name", and while it is open Return in its field keeps both, as amendment 18 has it. A standing answer "Replace", given for all, still fails for a folder, and the report says so.
+    What the others do: KIO offers no "Overwrite" there ("We can't overwrite a dir with a file", `copyjob.cpp`, 6.33.0). Files does not ask: its copy fails with GIO's error (`nautilus-file-operations.c`, 51.2, 4958), and where a link meets a folder its "Replace" is disabled. For Finder and Explorer nothing was found.
+29. **Item 5, the words.** Above the body stands which job asks, as `0051` section 2 has it for the other question (`about`), on GNOME, macOS and Windows; and the text names the folder that the job writes to. The question can stand alone on the screen, and there can be two jobs. KDE's dialog has both places whole; where a folder has the name it has that one alone,
+    since KIO shows no source without "Overwrite".
