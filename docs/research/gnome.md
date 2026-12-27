@@ -1519,3 +1519,22 @@ As of 2026-12-27, libadwaita 1.10.0, GTK 4.24.1, GLib 2.90.1, Files 51.1, sway 1
 Not known: what Mutter and GNOME Shell do in practice, none of it was run; whether the bell is heard there; Alt+F4 on KDE (the headless session has nobody who listens for it).
 
 To falsify: extract onto a name that is taken; then `tools/headless-run --attach … -- python3 tools/headless/pointer.py click:…` on the ×, `keyboard.py Ctrl+w`, and `swaymsg '[title="…"] kill'`. In Files: copy a folder's files over others of the same names; and with one of them at mode 000.
+
+## 19. Told to quit from outside, and the end of the session
+
+As of 2026-12-27; `main` branches of GNOME Shell, GTK, GLib, gnome-session and Files. For motion 41. **All read, nothing run.**
+
+- **"Quit" in the dash and the overview is `app.quit`.** `shell_app_request_quit` activates that action on the bus if the app exports it without a parameter, and otherwise closes each window ([shell-app.c](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/src/shell-app.c#L1243);
+  called from [appMenu.js](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/ui/appMenu.js)). So a quit "over the bus" may be a person's, and nothing in it says so.
+- **The list of background apps** in the quick settings activates `quit` too. If that call fails it runs `flatpak kill`; if it succeeds and the app stays, a spinner stops after a while and nothing else happens
+  ([backgroundApps.js](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/ui/status/backgroundApps.js)).
+- **Files lets go of the application at an operation's `finished`**, whether somebody has seen the end or not (`release_application` in
+  [nautilus-progress-persistence-handler.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-progress-persistence-handler.c)). Its Quit: section 9.2.
+- **The Shell keeps an app's `GNotification`s itself** and saves them (`GtkNotificationDaemon._saveNotifications`,
+  [notificationDaemon.js](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/ui/notificationDaemon.js)): they outlive the app. They are loaded again as already acknowledged, so without a banner.
+- **At the end of a session GTK quits by itself.** When the portal's `session-state` is `Ending`, `gtkapplication-dbus.c` calls `g_application_quit`, which ignores every hold. At `Query End` the signal `query-end` is emitted, and an answer is due within a second
+  ([gtkapplication-dbus.c](https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtkapplication-dbus.c#L136),
+  [the portal's interface](https://github.com/flatpak/xdg-desktop-portal/blob/main/data/org.freedesktop.portal.Inhibit.xml)). gnome-session gives its clients one second to answer and ten to end ([gsm-manager.c](https://gitlab.gnome.org/GNOME/gnome-session/-/blob/main/gnome-session/gsm-manager.c)).
+- **`gtk_application_inhibit`** is for "an operation that should not be interrupted", and "Applications should not expect that they will always be able to block the action" ([gtkapplication.c](https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtkapplication.c#L1067)).
+
+To falsify: in a GNOME session, extract with the window closed, choose "Quit" in the dash while it runs and once more when it has failed, and look at the message list and at `busctl --user`.

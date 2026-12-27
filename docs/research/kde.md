@@ -1502,3 +1502,15 @@ As of 2026-12-27, KDE Frameworks 6.33.0 and Ark's `master`; for motion 40. **Rea
 - **Ark's scheme, if KIO has no worker for the archive's type, is its own name**, `ark` ([queries.cpp](https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/queries.cpp), `OverwriteQuery::execute`). Ours is `archive` (0041 item 1).
 
 To falsify: extract a type for which KIO has no worker twice into one folder with Ark, and read what stands under "Source".
+
+## Told to quit from outside
+
+As of 2026-12-27, Qt 6.12, KDE Frameworks 6.33.0, Ark's and Plasma's `master`. For motion 41. **Read, and nothing run**; what our own app does with Qt's event is under "Extracting on KDE" and in 0027.
+
+- **`kquitapp6`** calls `quit` on `/MainApplication` and says nothing if the app then stays ([kquitapp.cpp](https://invent.kde.org/frameworks/kdbusaddons/-/blob/v6.33.0/src/tools/kquitapp/kquitapp.cpp)).
+- **Qt by itself closes every window at that**, message boxes without a parent among them, and quits unless a window refuses ([qapplication.cpp](https://github.com/qt/qtbase/blob/6.12/src/widgets/kernel/qapplication.cpp#L1679), `handleQuitEvent`, `tryCloseAllWidgetWindows`).
+  So a box that tells why something failed goes with it unread. Inferred for Ark, whose box for a batch is a `KMessageBox::error` without a parent ([batchextract.cpp](https://invent.kde.org/utilities/ark/-/blob/master/app/batchextract.cpp)).
+- **Closing Ark's main window closes every other visible window of its process** ([mainwindow.cpp](https://invent.kde.org/utilities/ark/-/blob/master/app/mainwindow.cpp#L408), `closeEvent`).
+- **Plasma keeps a job that ended with an error**, and shows its `errorText` for its text; one that somebody cancelled, or a transient one that went well, it removes ([job_p.cpp](https://invent.kde.org/plasma/plasma-workspace/-/blob/master/libnotificationmanager/job_p.cpp), `finish`, `text`).
+
+To falsify: have Ark fail on two archives from Dolphin's menu, and run `kquitapp6 ark` while its box is there.
