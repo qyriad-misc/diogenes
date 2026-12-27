@@ -19,8 +19,9 @@ use super::{GnomeJobWords, ShownJob};
 const ROW_SPACING: i32 = 12;
 const LINE_SPACING: i32 = 6;
 /// Where the words wrap, in characters. With the round button beside them they fit on a screen of 360 pixels: a popover that has to be made
-/// narrower than it wants to be does not become taller for it, and cuts off the last lines (GTK 4.24.1).
-const WRAP_AT: i32 = 34;
+/// narrower than it wants to be does not become taller for it, and cuts off the last lines (GTK 4.24.1). At 34 it lost most of "Open Folder"
+/// below a long path.
+const WRAP_AT: i32 = 30;
 /// Beyond this many pixels the rows scroll, so that a hundred of them are not taller than the screen.
 const TALLEST: i32 = 480;
 
@@ -327,5 +328,22 @@ mod tests {
         assert_eq!(of(0, JobTotal::Known(0)), None);
         assert_eq!(of(1, JobTotal::AtLeast(4)), None);
         assert_eq!(of(1, JobTotal::Unknown), None);
+    }
+
+    /// On a screen of 360 pixels: what the popover, the space around the rows and the round button leave of it, as seen in the app (GTK 4.24.1).
+    /// A popover whose rows want more is made as narrow as that and not taller, and the lines that this makes are cut off at its end.
+    #[gtk::test]
+    fn the_words_of_a_row_have_the_room_they_want_on_a_narrow_screen() {
+        const LEFT_FOR_WORDS: i32 = 274;
+        let line = row_label();
+        for text in [
+            "/run/media/somebody/Backup/Photographs of the summer/.diogenes-staging-00000000000000000000000000000003\nThe app will try again when it next starts",
+            &"0".repeat(200),
+            &"Moderately long words, one after another. ".repeat(5),
+        ] {
+            line.set_label(text);
+            let (_, wanted, ..) = line.measure(gtk::Orientation::Horizontal, -1);
+            assert!(wanted <= LEFT_FOR_WORDS, "it wants {wanted} pixels for {text}");
+        }
     }
 }
