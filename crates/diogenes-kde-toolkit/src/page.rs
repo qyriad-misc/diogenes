@@ -3,6 +3,7 @@
 //! Every text is shown as it is, never read as markup: Qt guesses by default, and
 //! what is shown may quote a file's name.
 
+use std::borrow::Cow;
 use std::ffi::c_int;
 use std::fmt;
 
@@ -11,7 +12,7 @@ use diogenes_kde_qt6c_sys as sys;
 use crate::callback::{self, KdeCallbackState};
 use crate::class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
-use crate::string::{KdeReturnedString, escaped, lent};
+use crate::string::{KdeReturnedString, escaped, lent, shown_as_it_is};
 use crate::thread::KdeUiThread;
 
 const PLAIN_TEXT: c_int = sys::QT_TEXTFORMAT_PLAINTEXT as c_int;
@@ -49,14 +50,43 @@ pub fn new_label(ui: KdeUiThread, text: &str) -> KdeQtOwned<sys::QLabel> {
 }
 
 /// `new KSqueezedTextLabel()`, empty: one line, as narrow as it has to be, with "…" in its middle where the text is longer. All of that
-/// is in its tool tip then, and is what is copied from it.
+/// is in its tool tip then, and is what is copied from it. Neither is ever read as markup.
 pub fn new_squeezed_label(ui: KdeUiThread) -> KdeQtOwned<sys::KSqueezedTextLabel> {
     // SAFETY: as in `new_widget`; it starts with its QLabel (upcasts.rs).
     unsafe {
         let label: KdeQtOwned<sys::KSqueezedTextLabel> = KdeQtOwned::from_raw_object(ui, sys::KSqueezedTextLabel_New2());
         sys::QLabel_SetTextFormat(label.as_ptr().cast(), PLAIN_TEXT);
+        // The label becomes the filter's parent, and deletes it.
+        let filter = sys::QObject_New2(label.as_ptr().cast());
+        sys::QObject_OnEventFilter(filter, show_tool_tip_as_it_is);
+        sys::QObject_InstallEventFilter(label.as_ptr().cast(), filter);
         label
     }
+}
+
+/// `QObject::eventFilter` of a `KSqueezedTextLabel`. That class makes its whole text its tool tip whenever it is squeezed anew
+/// (`squeezeTextToLabel`, KWidgetsAddons 6.33.0), and Qt reads a tool tip that looks like markup as that. No format can be set for one.
+unsafe extern "C" fn show_tool_tip_as_it_is(_filter: *mut sys::QObject, label: *mut sys::QObject, event: *mut sys::QEvent) -> bool {
+    const TOOL_TIP_CHANGE: c_int = sys::QEVENT_TYPE_TOOLTIPCHANGE as c_int;
+    // SAFETY: Qt passes a live event.
+    if unsafe { sys::QEvent_Type(event) } != TOOL_TIP_CHANGE {
+        return false;
+    }
+    callback::enter("the event filter for a label's tool tip", |_ui| {
+        // SAFETY: the filter is installed on labels of this class alone, and Qt passes the one whose event it is, alive, whose QObject
+        // is at its beginning. Each call returns a string for us to free, or copies one.
+        unsafe {
+            let tool_tip = KdeReturnedString::from_raw(sys::QWidget_ToolTip(label.cast()));
+            let text = KdeReturnedString::from_raw(sys::KSqueezedTextLabel_FullText(label.cast()));
+            // What is set here is not the text any more, so this ends there.
+            if let Cow::Owned(markup) = shown_as_it_is(&text.as_str())
+                && tool_tip.as_str() == text.as_str()
+            {
+                sys::QWidget_SetToolTip(label.cast(), lent(&markup));
+            }
+        }
+        false
+    })
 }
 
 /// `KSqueezedTextLabel`'s methods.
