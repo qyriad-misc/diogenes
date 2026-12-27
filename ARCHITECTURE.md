@@ -362,7 +362,7 @@ Ruled by 0045. What is shared is built, and KDE's storage and page; the others' 
 - **What holds until somebody sets it** may be the platform's own (0048). Each plan says it of every setting that its platform has, by its rules (C17), and the store is told with `SettingDefaults`, for which every composition is asked. GNOME's and KDE's programs make them of their plans, and GNOME's schema is made of its own too.
 - **An order of names is a pair** (`NameCollations`): one with numbers by value and one digit by digit, which differ in digits and in nothing else.
 
-The archiver has three: `group-folders-first`, `order-of-names` and `when-a-file-manager-opens`. On KDE they are in `diogenesrc`, on a thread of their own (`KdeSettingStorage`), and in a `KConfigDialog`. On GNOME they are in `GSettings`, on a thread of their own (`GnomeSettingStorage`), and in an `AdwPreferencesDialog`; without its schema all are at their defaults there and cannot be changed (`NoSettingStorage`), which the app says in the dialog and in its log.
+The archiver has three: `group-folders-first`, `order-of-names` and `when-a-file-manager-opens`. On KDE they are in `diogenesrc`, on a thread of their own (`KdeSettingStorage`), and in a `KConfigDialog`. On GNOME they are in `GSettings`, on a thread of their own (`GnomeSettingStorage`), and in an `AdwPreferencesDialog`; without its schema, or while the folder of a file that they are kept in is closed, they cannot be changed there, and the dialog says which it is (0045, 59 to 61).
 
 ## Jobs that outlive their windows
 
@@ -379,7 +379,8 @@ Ruled by 0027, and built in the store and on GNOME and KDE. macOS and Windows ha
   window's close button does (`KdeActionEffect::CloseWindow`; 0019 D15, "for now"), and this is built. **Only macOS' Quit asks**,
   since there it must end the process: `Intent::QuitRequested`, answered by `StorePlatformRequest::QuitDecided` when each job that
   was stopped for it has ended. A script's `quit` on Qt's own D-Bus object is intercepted on KDE, so that it loses no
-  work (0027 item 5).
+  work (0027 item 5). What a quit does not close, on GNOME and KDE, is the window or box that is all there is about how a job ended; every refusal goes
+  (0053 section 8, "Now"). Such an end is in the log too.
 - **The end of the session** is held up for the same jobs where the platform lets an app do so; on KDE it does not yet
   (0027 item 6, Deferred 1).
 - **A job that has ended** is forgotten some time later, and never before a sink was shown its end (0026, amendment by M2.G;
@@ -443,6 +444,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
 | 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on macOS and Windows, where they are planned. GNOME and KDE have both | M8 |
 | 0039 | the window for a question on macOS, which is planned | M8.Mac-d |
+| 0053, sections 2 to 7 | an end that nobody has read is written down when it comes, so a quit closes what tells of it and the next window says it | M8.Both-b |
 
 ## The life of a definition change
 
