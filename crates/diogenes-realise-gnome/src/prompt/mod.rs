@@ -87,18 +87,11 @@ impl GnomePrompts {
         view.prompts().filter_map(|(prompt, _)| asked.get(&prompt)).any(|asked| asked.window.as_ref() == Some(window))
     }
 
-    /// If what is in front in `window` is a question of a job, takes down all that jobs ask there, unanswered, and says so. The next [`show`](Self::show) puts it
-    /// again, wherever there is a place for it then.
-    pub(crate) fn make_way(&self, window: &adw::ApplicationWindow) -> bool {
+    /// Whether what is in front in `window` is a question of a job.
+    pub(crate) fn a_job_asks_in_front_of(&self, window: &adw::ApplicationWindow) -> bool {
         let Some(front) = window.visible_dialog() else { return false };
-        let is_of_a_job = |asked: &GnomeAskedPrompt| asked.is_a_jobs && asked.window.as_ref() == Some(window);
         let is_in_front = |asked: &GnomeAskedPrompt| matches!(&asked.asks, GnomeAsking::Alert(alert) if alert.is(&front));
-        if !self.asked.borrow().values().any(|asked| is_of_a_job(asked) && is_in_front(asked)) {
-            return false;
-        }
-        let down: Vec<_> = self.asked.borrow_mut().extract_if(.., |_, asked| is_of_a_job(asked)).collect();
-        drop(down);
-        true
+        self.asked.borrow().values().any(|asked| asked.is_a_jobs && is_in_front(asked))
     }
 
     /// `window` is about to go. A job's question that was put in it is not answered by that, and
@@ -160,7 +153,8 @@ fn ask(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion, view: St
         PromptQuestion::Job { job, prompt: _, question } => {
             let state = view.job(*job);
             // Only in a window of its own document. No other has to do with it, and it would block what is done there.
-            let window = view.prompt_document(prompt).and_then(|document| shell.window_of(document));
+            let document = view.prompt_document(prompt);
+            let window = document.and_then(|document| shell.window_of(document));
             let question = GnomeJobQuestion {
                 question,
                 called: state.map(|state| GnomeJobWords { plan, wording: shell.wording }.called(state)).unwrap_or_default(),
@@ -172,6 +166,7 @@ fn ask(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion, view: St
             let (store, job) = (shell.store.clone(), *job);
             let shown = question.put(window.as_ref(), move |reply| {
                 store.dispatch(match reply {
+                    GnomeJobReply::CloseWindow => Intent::CloseRequested { documents: document.into_iter().collect() },
                     GnomeJobReply::Answer(answer) => Intent::PromptAnswered { prompt, answer: PromptAnswer::Job(answer) },
                     GnomeJobReply::StopJob => Intent::JobControlRequested { job, control: JobControl::Cancel },
                     // It leaves `prompts()` with that, and is put again when it is back there.

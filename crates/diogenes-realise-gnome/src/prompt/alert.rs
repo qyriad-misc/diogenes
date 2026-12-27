@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeResponseAppearance};
-use gtk::glib;
+use gtk::{gdk, glib};
 
 use crate::wording::{GnomeWording, fill};
 
@@ -32,8 +32,12 @@ struct GnomeAlertGuard {
 pub(super) struct GnomeShownAlert {
     dialog: adw::AlertDialog,
     response: Option<glib::SignalHandlerId>,
+    /// Or taken down. Nothing is heard of it after that.
     is_answered: Rc<Cell<bool>>,
 }
+
+/// Has the window go that a person has told to close.
+pub(super) type GnomeWindowGoes = Box<dyn Fn()>;
 
 /// A response of a dialog.
 #[derive(Debug)]
@@ -98,19 +102,83 @@ impl GnomeAlert {
     /// Shows it in `parent`, or as a window of its own. `answered` hears once what was chosen, and
     /// `None` if it was closed and the plan has no response for that. Never before this returns.
     pub(super) fn present(self, parent: Option<&adw::ApplicationWindow>, answered: impl Fn(Option<GnomeAlertAnswer>) + 'static) -> GnomeShownAlert {
-        let Self { dialog, plan, wording: _, guard } = self;
         let is_answered = Rc::new(Cell::new(false));
         let already = Rc::clone(&is_answered);
-        let response = dialog.connect_response(None, move |_, id| {
+        let plan = self.plan;
+        let response = self.dialog.connect_response(None, move |_, id| {
             if !already.replace(true) {
-                answered(plan.responses.iter().enumerate().find(|(at, _)| id_of(*at) == id).map(|(_, response)| response.answer));
+                answered(answer_of(plan, id));
             }
         });
+        // Escape chooses `close-response` without asking whether that is enabled.
+        let dialog = self.guarded(|dialog, is_usable| dialog.set_can_close(is_usable));
+        dialog.present(parent);
+        GnomeShownAlert { dialog, response: Some(response), is_answered }
+    }
+
+    /// Shows it in `window`, which stays for as long as it does: a person who tells the window to close has the error bell for an answer, or, if there is
+    /// `goes`, has that called. `answered` is as for [`present`](Self::present), of a button or Escape (0049).
+    ///
+    /// libadwaita gives a request to close the window to the dialog, as if it were Escape. It cannot make an answer of it while `can-close` is false, so
+    /// that this stays so until the dialog is gone. Then libadwaita closes it for no button and no Escape either, and both are done here.
+    pub(super) fn present_keeping(self, window: &adw::ApplicationWindow, goes: Option<GnomeWindowGoes>, answered: impl Fn(Option<GnomeAlertAnswer>) + 'static) -> GnomeShownAlert {
+        self.dialog.set_can_close(false);
+        let is_answered = Rc::new(Cell::new(false));
+        let (already, plan) = (Rc::clone(&is_answered), self.plan);
+        // Closing it chooses `close-response` once more, which the flag keeps from being heard: so it is set first.
+        let answer_once = Rc::new(move |dialog: &adw::AlertDialog, id: &str| {
+            if !already.replace(true) {
+                answered(answer_of(plan, id));
+                dialog.force_close();
+            }
+        });
+
+        let answers = Rc::clone(&answer_once);
+        let response = self.dialog.connect_response(None, move |dialog, id| answers(dialog, id));
+
+        let is_usable = Rc::new(Cell::new(true));
+        let (guarded, leaves) = (Rc::clone(&is_usable), self.dialog.downgrade());
+        let escape = gtk::CallbackAction::new(move |_, _| {
+            if let Some(dialog) = leaves.upgrade().filter(|_| guarded.get()) {
+                answer_once(&dialog, &dialog.close_response());
+            }
+            glib::Propagation::Stop
+        });
+        let keys = gtk::ShortcutController::new();
+        // Not in the capture phase: an input method that is composing in an entry needs Escape for itself. libadwaita's own is further out than the child.
+        keys.set_propagation_phase(gtk::PropagationPhase::Bubble);
+        keys.add_shortcut(gtk::Shortcut::new(Some(gtk::KeyvalTrigger::new(gdk::Key::Escape, gdk::ModifierType::empty())), Some(escape)));
+        match self.dialog.child() {
+            Some(child) => child.add_controller(keys),
+            None => glib::g_warning!("diogenes", "libadwaita's dialog has no child where it was looked for; Escape does nothing in it, and its buttons do"),
+        }
+
+        let already = Rc::clone(&is_answered);
+        let goes = goes.map(Rc::<dyn Fn()>::from);
+        self.dialog.connect_close_attempt(move |dialog| {
+            // A button says this too, just before its response.
+            let (dialog, already, goes) = (dialog.downgrade(), Rc::clone(&already), goes.clone());
+            glib::idle_add_local_once(move || {
+                let Some(dialog) = dialog.upgrade().filter(|_| !already.get()) else { return };
+                match goes {
+                    Some(goes) => goes(),
+                    None => dialog.error_bell(),
+                }
+            });
+        });
+
+        let dialog = self.guarded(move |_, usable| is_usable.set(usable));
+        dialog.present(Some(window));
+        GnomeShownAlert { dialog, response: Some(response), is_answered }
+    }
+
+    /// The dialog, which takes no answer for as long as its guard lasts, if it has one. `can_be_left` has Escape follow that.
+    fn guarded(self, can_be_left: impl Fn(&adw::AlertDialog, bool) + 'static) -> adw::AlertDialog {
+        let Self { dialog, plan, wording: _, guard } = self;
         if let Some(GnomeAlertGuard { lasts, focus }) = guard {
             let make_usable = move |dialog: &adw::AlertDialog, is_usable| {
                 (0..plan.responses.len()).for_each(|at| dialog.set_response_enabled(&id_of(at), is_usable));
-                // Escape chooses `close-response` without asking whether that is enabled.
-                dialog.set_can_close(is_usable);
+                can_be_left(dialog, is_usable);
                 if let Some(extra) = dialog.extra_child() {
                     extra.set_sensitive(is_usable);
                 }
@@ -127,8 +195,7 @@ impl GnomeAlert {
                 }
             });
         }
-        dialog.present(parent);
-        GnomeShownAlert { dialog, response: Some(response), is_answered }
+        dialog
     }
 }
 
@@ -144,10 +211,15 @@ impl Drop for GnomeShownAlert {
             self.dialog.disconnect(response);
         }
         // Once answered it closes by itself.
-        if !self.is_answered.get() {
+        if !self.is_answered.replace(true) {
             self.dialog.force_close();
         }
     }
+}
+
+/// What the response `id` says, if the plan has it.
+fn answer_of(plan: &GnomeAlertDialogPlan, id: &str) -> Option<GnomeAlertAnswer> {
+    plan.responses.iter().enumerate().find(|(at, _)| id_of(*at) == id).map(|(_, response)| response.answer)
 }
 
 fn id_of(place: usize) -> String {

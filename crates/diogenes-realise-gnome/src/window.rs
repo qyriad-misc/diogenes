@@ -631,7 +631,7 @@ impl GnomeShell {
             GnomeCatalogAction::KeyboardShortcuts => crate::dialogs::present_shortcuts(self.plan, self.wording, window),
             GnomeCatalogAction::CloseWindow => {
                 if let Some(window) = window {
-                    window.close();
+                    self.close_by_command(window);
                 }
             }
             GnomeCatalogAction::NewWindow => {

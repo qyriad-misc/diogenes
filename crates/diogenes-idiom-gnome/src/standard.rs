@@ -12,7 +12,7 @@ use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
-    GnomeNameOrder, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled,
+    GnomeNameOrder, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -620,6 +620,10 @@ impl GnomeIdiomRules {
                 },
                 because: GO_AHEAD.because(),
             } },
+            window_asked_to_close: GnomeNodeRule { rule: QUESTION_KEEPS_ITS_WINDOW, node: GnomeWindowAskedToClosePlan {
+                does: GnomeWindowAskedToClose::StaysWithItsQuestion,
+                because: QUESTION_KEEPS_ITS_WINDOW.because(),
+            } },
         },
         // Quit ends nothing (`gnome.action.quit-closes-every-window`).
         quit_with_jobs: None,
@@ -764,6 +768,14 @@ const GO_AHEAD: GnomeRule = GnomeRule::new(
     "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, a dialog says the numbers; Escape and Return do not go ahead.",
     "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, against Files, which says \"Not Enough Free Space to Extract\" and gives up \
      (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c): a disk that compresses can hold more than it says",
+);
+const QUESTION_KEEPS_ITS_WINDOW: GnomeRule = GnomeRule::new(
+    "gnome.job.question-keeps-its-window",
+    "While a job asks something in a window, a person's request to close that window closes nothing and answers nothing, and the error bell sounds.",
+    "docs/decisions/0049-gnome-window-closed-under-a-question.md section 1; as Files, whose window does nothing then while a taken name is asked about \
+     (docs/research/gnome.md section 18), and by the contract of a dialog that may not be closed \
+     (https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1.10/property.Dialog.can-close.html). For a file that failed, Files stops the copy, and we depart \
+     from it: closing a window does not say that the job is to stop (docs/decisions/0019-owner-directions-2026-12-25.md D1.1, docs/decisions/0028-answers-to-a-jobs-question.md)",
 );
 
 /// "Error dialogs … often include just a single button to close the dialog"; "a single button can have both escape and

@@ -5,7 +5,7 @@
 Decided 2026-12-27; litigated (motion `37-gnome-window-closed-under-a-question.md`, briefs `37-for.md` and `37-against.md`).
 
 The brief against prevails: option (d), built without the emission hook. One detail of its mechanism is corrected here (Escape is caught in the bubble phase, item 3.2). Replaces `0028` amendment 24 in part
-and `0027` amendment 41. **Not built:** until it is, (b) by the hook stands, and loses no job.
+and `0027` amendment 41. Built on 2026-12-27 with roadmap M3.U.
 
 | Asked by the motion | Ruling |
 |---|---|

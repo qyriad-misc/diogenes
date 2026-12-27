@@ -30,8 +30,9 @@ use diogenes_plan::gnome::{
     GnomeSettingChoicePlan, GnomeSettingControl, GnomeSettingRowPlan,
     GnomeSettingsGroupPlan, GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken,
     GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
-    GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan,
-    GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowAskedToClose,
+    GnomeWindowAskedToClosePlan, GnomeWindowHousingPlan, GnomeWindowPlan,
+    GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, MessageKey,
@@ -2565,6 +2566,13 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.asks-before-too-much"),
                 cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, against Files, which says \"Not Enough Free Space to Extract\" and gives up (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c): a disk that compresses can hold more than it says",
+            },
+        },
+        window_asked_to_close: GnomeWindowAskedToClosePlan {
+            does: GnomeWindowAskedToClose::StaysWithItsQuestion,
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.question-keeps-its-window"),
+                cites: "docs/decisions/0049-gnome-window-closed-under-a-question.md section 1; as Files, whose window does nothing then while a taken name is asked about (docs/research/gnome.md section 18), and by the contract of a dialog that may not be closed (https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1.10/property.Dialog.can-close.html). For a file that failed, Files stops the copy, and we depart from it: closing a window does not say that the job is to stop (docs/decisions/0019-owner-directions-2026-12-25.md D1.1, docs/decisions/0028-answers-to-a-jobs-question.md)",
             },
         },
     },

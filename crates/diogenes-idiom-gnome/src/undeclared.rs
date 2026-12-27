@@ -88,7 +88,7 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
         GnomeBeforeConsequence::Ask(dialog) => Some(dialog),
         GnomeBeforeConsequence::ProceedWithoutAsking => None,
     }));
-    let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
+    let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, window_asked_to_close: _ } = &plan.job_questions;
     alerts.extend([&name_taken.dialog, &password.dialog, &entry_failed.dialog, &go_ahead.dialog]);
     alerts.extend(plan.quit_with_jobs.as_ref().map(|asks| &asks.dialog));
     for alert in alerts {

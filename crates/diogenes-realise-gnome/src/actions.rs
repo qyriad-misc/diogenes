@@ -203,7 +203,7 @@ pub(crate) fn carry_out(shell: &GnomeShell, action: ActionId, document: Option<D
         GnomeActionEffect::PresentAboutDialog => crate::dialogs::present_about(shell.definition, shell.window_for(document).as_ref()),
         GnomeActionEffect::CloseWindow => {
             if let Some(window) = shell.window_for(document) {
-                window.close();
+                shell.close_by_command(&window);
             }
         }
         GnomeActionEffect::CloseEveryWindow => shell.close_every_window(),

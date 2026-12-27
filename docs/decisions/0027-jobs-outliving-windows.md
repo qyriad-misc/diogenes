@@ -440,3 +440,10 @@ Appended after both were decided. Not built: roadmap M3.M and M3.D to M3.H; M8.M
 
 41. **Amendment 25 no longer holds for a question of a job.** The window closes with the first request, and item 2.3 applies (0028, amendment 24, with its reason; it wants a second reading). It does hold for every other dialog. How it is done: `crates/diogenes-realise-gnome/src/closing.rs`.
 42. **Item 4.6 and amendment 24, "no window is in front":** no window *of an archive or an empty one*. The small window for jobs, or a question by itself, has no place for a toast, so that a job that ends while one of these is in front is notified of.
+
+### 2026-12-27: by 0049
+
+Built with roadmap M3.U.
+
+43. **Item 2.3** is unchanged and common to all four. To be read with it: "This holds for whatever closes the window. Whether a window can be closed while a question is in it is the platform's to say."
+44. **Amendment 41 is replaced by 0049:** on GNOME a person's request closes neither the window nor the question, and a program's closes the window. `closing.rs` is gone. **Amendment 25** holds for dialogs that are no job's; for a job's question the dialog is not closed either.

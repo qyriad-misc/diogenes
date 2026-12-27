@@ -14,7 +14,6 @@ use diogenes_ui_model::{AppDefinition, SceneDeclaration, SceneId};
 use gtk::{gio, glib};
 
 use crate::actions::{GnomeExportedActions, carry_out, export_catalog_actions, set_accelerators};
-use crate::closing::before_a_window_closes;
 use crate::facts::GnomeFactDialogs;
 use crate::job::GnomeJobPresence;
 use crate::prompt::GnomePrompts;
@@ -111,14 +110,6 @@ impl GnomeShell {
         self.app_actions.set(actions).expect("GApplication starts up once");
         let _never_disabled = export_catalog_actions(&self.app, GnomeActionGroup::App, self, |shell, action| shell.carry_out_catalog(action, shell.window_for(None).as_ref()));
         set_accelerators(&self.app, self.plan);
-        let weak = self.weak();
-        before_a_window_closes(move |window| match weak.upgrade() {
-            Some(shell) => {
-                shell.asked_to_close(window);
-                glib::ControlFlow::Continue
-            }
-            None => glib::ControlFlow::Break,
-        });
         let weak = self.weak();
         self.jobs.begin(move || {
             if let Some(shell) = weak.upgrade() {
@@ -251,16 +242,14 @@ impl GnomeShell {
         window
     }
 
-    /// Somebody wants `window` to close, and libadwaita has not heard of it yet. A question of a job in front of it makes way: closing a window is no answer to
-    /// that, and it is put again when the window has gone (0027 item 2.3).
-    fn asked_to_close(&self, window: &gtk::Window) {
-        let Some(ours) = self.windows().into_iter().find(|ours| ours.widget.upcast_ref::<gtk::Window>() == window) else { return };
-        if let Some(document) = ours.document()
-            && self.prompts.make_way(&ours.widget)
-            // Else our own handler is reached, and does this.
-            && ours.widget.visible_dialog().is_some()
-        {
-            self.store.dispatch(Intent::CloseRequested { documents: vec![document] });
+    /// A command closes `window`. With a job's question in front no key and no click gets to a command, so it is a program that asks,
+    /// and a question does not hold up a program (0027 item 2.2). It is put again when the window has gone (0027 item 2.3).
+    ///
+    /// What a person's request to close comes to is the plan's to say, and `prompt::alert`'s to do (0049).
+    pub(crate) fn close_by_command(&self, window: &adw::ApplicationWindow) {
+        match self.scene_window(window).and_then(|ours| ours.document()) {
+            Some(document) if self.prompts.a_job_asks_in_front_of(window) => self.store.dispatch(Intent::CloseRequested { documents: vec![document] }),
+            _ => window.close(),
         }
     }
 

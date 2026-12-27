@@ -423,11 +423,6 @@ impl NameTakenRun<'_> {
         fs::read(self.folder.join(format!("{name}.bin"))).is_ok_and(|text| text == WAS_THERE)
     }
 
-    /// The key that the plan gives a control of the dialog, for `keyboard.py`.
-    fn key(label: &PlanLabel) -> Result<String, String> {
-        label.access_key.map(|key| format!("Alt+{key}")).ok_or_else(|| format!("the plan gives “{}” no access key", words(label)))
-    }
-
     /// What asks now, once it takes an answer.
     fn asked(&self, capture: &str) -> Result<Vec<AccessibleNode>, String> {
         std::thread::sleep(Duration::from_millis(u64::from(self.plan().unanswerable_for_ms) + 500));
@@ -474,17 +469,17 @@ impl NameTakenRun<'_> {
                 wait_until(|| self.is_new(&format!("{name}.bin")) && !self.folder.join(&numbered).exists())
             }
             NameTakenStep::KeepBoth => {
-                self.session.press_keys(&[&Self::key(&keep_both.expander)?, "wait:300"])?;
+                self.session.press_keys(&[&key_of(&keep_both.expander)?, "wait:300"])?;
                 if !is_shown(&windows(self.session, &format!("{capture}-expanded"))?, &words(&keep_both.name)) {
                     return Ok(Some("the way to keep both was opened, and there is nowhere to type a name".to_owned()));
                 }
-                self.session.press_keys(&[&Self::key(&keep_both.response)?])?;
+                self.session.press_keys(&[&key_of(&keep_both.response)?])?;
                 wait_until(|| self.is_old(name) && self.is_new(&numbered))
             }
             NameTakenStep::KeepBothAs => {
                 const TYPED: &str = "typed.txt";
-                let answers = Self::key(&keep_both.response)?;
-                self.session.press_keys(&[&Self::key(&keep_both.expander)?, "wait:300", "type:a/b", "wait:300"])?;
+                let answers = key_of(&keep_both.response)?;
+                self.session.press_keys(&[&key_of(&keep_both.expander)?, "wait:300", "type:a/b", "wait:300"])?;
                 windows(self.session, &format!("{capture}-typed"))?;
                 self.session.press_keys(&[&answers])?;
                 let again = self.asked(&format!("{capture}-refused"))?;
@@ -566,7 +561,7 @@ fn compare_question_left(checks: &GnomeChecks, scenario: &'static str, folder: &
     let tried_again = || -> Result<ComparisonOutcome, String> {
         ask_helper(session, &[&["feed"], &held.iter().map(String::as_str).collect::<Vec<_>>()[..]].concat())?;
         let again = plan.dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::TryAgain)).ok_or("the plan has no button that tries again")?;
-        session.press_keys(&[&NameTakenRun::key(&plan.for_all)?, "wait:200", &NameTakenRun::key(&again.label)?])?;
+        session.press_keys(&[&key_of(&plan.for_all)?, "wait:200", &key_of(&again.label)?])?;
         let are_there = || several().iter().chain([&(LARGE.0.to_owned(), LARGE.1)]).all(|(name, megabytes)| fs::metadata(folder.join(name)).is_ok_and(|file| file.len() == megabytes * 1_000_000));
         let mut differences = if wait_until(are_there) { Vec::new() } else { vec![format!("not every file is there: {:?}", listed(folder))] };
         std::thread::sleep(Duration::from_secs(1));
@@ -591,6 +586,11 @@ fn has_close_button(window: &AccessibleNode) -> bool {
 fn events(log: &Path) -> Result<Vec<NotificationEvent>, String> {
     let text = fs::read_to_string(log).map_err(|error| format!("{}: {error}", log.display()))?;
     text.lines().map(|line| serde_json::from_str(line).map_err(|error| format!("the notification server wrote something else than it should ({error}): {line}"))).collect()
+}
+
+/// The key that the plan gives a control of a dialog, for `keyboard.py`.
+pub(super) fn key_of(label: &PlanLabel) -> Result<String, String> {
+    label.access_key.map(|key| format!("Alt+{key}")).ok_or_else(|| format!("the plan gives “{}” no access key", words(label)))
 }
 
 pub(super) fn words(label: &PlanLabel) -> String {

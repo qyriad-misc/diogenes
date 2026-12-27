@@ -605,7 +605,7 @@ fn a_folder_is_asked_for_by_what_is_then_done_there() {
 /// is 0028's table.
 #[test]
 fn a_running_job_asks_with_few_buttons_and_nothing_red_by_default() {
-    let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = plan().job_questions;
+    let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, window_asked_to_close } = plan().job_questions;
     for (dialog, left, closing) in [
         (&name_taken.dialog, name_taken.left, Some((GnomeJobAnswer::StopJob, "Cancel"))),
         (&password.dialog, password.left, Some((GnomeJobAnswer::KeepLocked, "Keep Locked"))),
@@ -617,6 +617,9 @@ fn a_running_job_asks_with_few_buttons_and_nothing_red_by_default() {
         assert_eq!(pressed, closing.map(|(answer, says)| (GnomeAlertAnswer::AnswerJob(answer), says.to_owned())).into_iter().collect::<Vec<_>>());
         assert_eq!(left == GnomeJobQuestionLeft::SetsAside, closing.is_none());
     }
+    // 0049: no answer, and no end of the job, for any of them.
+    assert_eq!(window_asked_to_close.does, GnomeWindowAskedToClose::StaysWithItsQuestion);
+    assert!(matches!(window_asked_to_close.because, Because::Rule { rule: IdiomRuleId("gnome.job.question-keeps-its-window"), .. }), "{:?}", window_asked_to_close.because);
     assert_eq!(said(&plan().job_presentation.row.answer), "Answer…", "what was left is brought back with it");
     // 0028 item 5: Files' order, and the focus not on what stops the job.
     let says: Vec<_> = name_taken.dialog.responses.iter().map(|response| response.answer).collect();

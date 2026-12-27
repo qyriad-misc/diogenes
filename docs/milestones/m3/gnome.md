@@ -72,7 +72,7 @@ once with `size=4m` and three files of 2 MB, once with `nr_inodes=200` and 300 s
 
 `cargo xtask verify gnome`: 105 pass, 8 of them new.
 
-**Found:** the window's own close command, while the question lies over it, closes the question and so stops the job, as with a taken name (0028 amendments 17, 23). That is libadwaita's.
+**Found:** the window's own close command, while the question lies over it, closes the question and so stops the job, as with a taken name (0028 amendments 17, 23). That is libadwaita's. Since M3.U it does not: a program closes the window without an answer, and a person closes nothing.
 
 **Not checked:** "Make More Than 10,000 Folders?" in the app, since no backend that is shipped reads an archive without an index: tested with a dialog of its own (`whether_to_go_ahead_is_asked_with_the_numbers`), and in the engine.
 
@@ -182,7 +182,8 @@ and a stand-in for a file manager that writes down which folder it is given.
 | "Open Folder" | by hand | the stand-in is started with the folder of the archive | – |
 | a file that nothing here can read is extracted with the rest | in `verify` | "One item was left out", and the other file is there | – |
 | the window is closed while the job runs, and there are no notifications | in `verify` | the small window for jobs has the row; its "Details" opens the report as a window of its own; when the row is closed the app ends with status 0 | `job-report-by-itself.png` |
-| **the window is closed while a taken name is asked about** | in `verify`; by hand as the compositor closes one, in the question's first second | the window goes and the question stays, by itself; "Replace" does so, and the app ends. Before, the job was stopped | `question-without-its-window.png` |
+| **a program closes the window while a taken name is asked about** (`win.close` over the bus) | in `verify` | the window goes and the question stays, by itself; "Replace" does so, and the app ends | `question-without-its-window.png` |
+| **a person does** (sway's `kill`, twice) | in `verify` since M3.U, below | neither goes | `question-keeps-its-window.png` |
 | a job's window is closed while it runs, and another is open | by hand | the toast and the row are in the other, and the report names the archive | – |
 | two jobs that were held are let go in the same moment | by hand | two toasts, one after the other | – |
 | the worker is killed | by hand | "Extracting “b.zip” Has Failed", why, and a close button; no "Details" and no toast | `job-of-two-archives.png` |
@@ -197,6 +198,24 @@ and a stand-in for a file manager that writes down which folder it is given.
 a screen reader; 150 % text; a right-to-left language. The small window for jobs is 400 pixels wide by plan, and on a screen of 360 its close button is off the edge.
 
 **Not built:** "Show Items" (0033 Deferred 1), which wants something of the engine and the store.
+
+## A window that is told to close under a question (M3.U; 0049)
+
+2026-12-27, a debug build. A person's request comes from the compositor, and sway's `kill` stands in for Alt+F4 and for the × in the overview. "In `verify`" is `its_question_keeps_its_window` and `its_question_outlives_the_window` in `gnome_ends.rs`.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| a taken name, "Keep Both", a name typed, `kill` twice | in `verify` | archive, question and typed name are there, and the job waits; "Skip"; `kill` once more, and the window goes and the app ends with status 0 | `question-keeps-its-window.png` |
+| the same with `win.close` | in `verify` | the window goes, the question stands by itself, and with its answer the job is done | `question-without-its-window.png` |
+| a file that cannot be opened, `kill` | by hand | window and question stay | – |
+| then Escape, and `kill` | by hand | Escape sets the question aside and the window stays; the first `kill` closes the window, and the question is there again by itself, over "Operations" (0028 item 3) | – |
+| Escape on a taken name | in `verify` (`job-asks`) | the job is stopped | – |
+
+**For the owner's session on a real GNOME**, since nothing here can settle them (0049, Deferred 1 to 3):
+
+1. While a taken name is asked about: Alt+F4, and then the × in the overview. Wanted: the question stays, GNOME does not say that the app does not respond, and a bell is noticed. Under sway the bell was asked for and reaches nobody.
+2. With IBus, composing in the entry of "Keep Both", Escape. Wanted: the composition goes and the question stays. In the tests a key controller in the entry stands in for the input method.
+3. Whether the bell is enough in the overview, where the question is small.
 
 ## What M3 is to be run and looked at for
 

@@ -262,7 +262,7 @@ impl<'a> Check<'a> {
     }
 
     fn job_questions(&self) -> impl Iterator<Item = JobQuestion<'a>> + use<'a> {
-        let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &self.plan.job_questions;
+        let GnomeJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, window_asked_to_close: _ } = &self.plan.job_questions;
         [
             JobQuestion {
                 whose: "a name that is taken",
@@ -720,7 +720,7 @@ impl<'a> Check<'a> {
             }
         }
 
-        let GnomeJobQuestionsPlan { name_taken, password: _, entry_failed, go_ahead: _ } = &self.plan.job_questions;
+        let GnomeJobQuestionsPlan { name_taken, password: _, entry_failed, go_ahead: _, window_asked_to_close: _ } = &self.plan.job_questions;
         for (whose, dialog) in self.alerts() {
             let mut access_keys: Vec<char> = dialog.responses.iter().filter_map(|response| response.label.access_key).collect();
             // What is above the buttons has some too.

@@ -492,6 +492,7 @@ impl<'a> GnomeResolver<'a> {
             password: rules.password.node.clone(),
             entry_failed: rules.entry_failed.node.clone(),
             go_ahead: rules.go_ahead.node.clone(),
+            window_asked_to_close: rules.window_asked_to_close.node.clone(),
         }
     }
 

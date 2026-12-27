@@ -1,5 +1,5 @@
 //! Runs of the GNOME app in which a job ends: what its window says, what its row and its report have, what is said if there is no window any more, and
-//! what becomes of a job whose window closes while it asks something (0027 item 2.3; 0033 sections 4 to 6).
+//! what becomes of a job whose window closes, or is told to, while it asks something (0027 item 2.3; 0033 sections 4 to 6; 0049).
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ use diogenes_plan::{PlanMessage, PlanMessageText, render_message};
 
 use super::accessibility::AccessibleNode;
 use super::gnome::GnomeChecks;
-use super::gnome_jobs::{close_window, extract, extract_and_hold, in_words_of, is_shown, show_jobs, words};
+use super::gnome_jobs::{close_window, extract, extract_and_hold, in_words_of, is_shown, key_of, show_jobs, words};
 use super::job_runs::{ask_helper, left_over, listed, make_with_helper, wait_until, windows, with_session_on};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::session::{AppSession, SessionRequest};
@@ -80,6 +80,12 @@ pub(super) fn compare_ends(checks: &GnomeChecks, staged: &StagedProduct, capture
     let folder = scratch.join(scenario);
     with_session_on(made(scenario, &["whole.bin:1"], "archive"), None, checks, staged, captures, settle_seconds, report, scenario, &folder, |session, report| {
         report.compared(scenario, "the question, and the job", its_question_outlives_the_window(checks, session, &folder));
+    });
+
+    let scenario = "job-asks-and-its-window-stays";
+    let folder = scratch.join(scenario);
+    with_session_on(made(scenario, &["whole.bin:1"], "archive"), None, checks, staged, captures, settle_seconds, report, scenario, &folder, |session, report| {
+        report.compared(scenario, "the window, told to close by the compositor", its_question_keeps_its_window(checks, session, &folder));
     });
 
     compare_leftover(checks, staged, captures, settle_seconds, report);
@@ -334,19 +340,71 @@ fn without_a_window(checks: &GnomeChecks, session: &mut AppSession, folder: &Pat
     Ok(ComparisonOutcome::of(differences, || format!("“{says}” in the window for jobs, with its report over it; the app ends when the row is closed (by-itself.png, report-by-itself.png)")))
 }
 
-/// Closing a window is no answer: the job goes on, and its question is there without the window (0027 item 2.3; 0028, amendment 24).
-fn its_question_outlives_the_window(checks: &GnomeChecks, session: &mut AppSession, folder: &Path) -> Result<ComparisonOutcome, String> {
-    const WAS_THERE: &str = "was there";
-    let file = folder.join(WHOLE);
-    fs::write(&file, WAS_THERE).map_err(|error| error.to_string())?;
+const WAS_THERE: &str = "was there";
+
+/// Has a job ask about a name that is taken, waits until that takes an answer, so that closing it could be one, and gives its heading.
+fn ask_about_a_taken_name(checks: &GnomeChecks, session: &AppSession, folder: &Path) -> Result<String, String> {
+    fs::write(folder.join(WHOLE), WAS_THERE).map_err(|error| error.to_string())?;
     extract(checks, session)?;
     let plan = &checks.plan().job_questions.name_taken;
     let heading = words(&plan.dialog.heading).replace("{name}", WHOLE);
     if !wait_until(|| windows(session, "asks").is_ok_and(|shown| is_shown(&shown, &heading))) {
         return Err(format!("nothing asks “{heading}” (asks.png)"));
     }
-    // It takes an answer from now on, so that closing it would be one.
     std::thread::sleep(Duration::from_millis(u64::from(plan.unanswerable_for_ms) + 500));
+    Ok(heading)
+}
+
+/// As Alt+F4 and the overview do on GNOME: a request from the compositor, which only a person makes.
+fn close_by_the_compositor(session: &AppSession, title: &str) -> Result<(), String> {
+    session.ask(&["swaymsg", &format!("[title=\"^{title}$\"] kill")])?;
+    std::thread::sleep(Duration::from_millis(700));
+    Ok(())
+}
+
+/// A person who tells the window to close has closed nothing and answered nothing, and what they had typed is there (0049 section 1).
+fn its_question_keeps_its_window(checks: &GnomeChecks, session: &mut AppSession, folder: &Path) -> Result<ComparisonOutcome, String> {
+    const TYPED: &str = "typed.bin";
+    let heading = ask_about_a_taken_name(checks, session, folder)?;
+    let plan = &checks.plan().job_questions.name_taken;
+    session.press_keys(&[&key_of(&plan.keep_both.expander)?, "wait:300", &format!("type:{TYPED}"), "wait:300"])?;
+    let mut differences = Vec::new();
+    for capture in ["told-to-close", "told-again"] {
+        close_by_the_compositor(session, ARCHIVE)?;
+        if let Some(ended) = session.app_has_ended() {
+            return Ok(ComparisonOutcome::Differs(vec![format!("the app ended ({ended})")]));
+        }
+        let shown = windows(session, capture)?;
+        if !shown.iter().any(|window| window.name == ARCHIVE && window.find(|node| node.name == heading && node.is_showing()).is_some()) {
+            differences.push(format!("the window of {ARCHIVE} does not ask “{heading}” any more ({capture}.png)"));
+            return Ok(ComparisonOutcome::Differs(differences));
+        }
+        let typed = ask_helper(session, &["text-of", "text"])?;
+        if typed.trim() != TYPED {
+            differences.push(format!("“{TYPED}” was typed, and now there is {typed:?} ({capture}.png)"));
+        }
+    }
+
+    let skip = plan.dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Skip)).ok_or("the plan has no button that skips")?;
+    session.press("button", &words(&skip.label))?;
+    std::thread::sleep(Duration::from_secs(1));
+    if fs::read_to_string(folder.join(WHOLE)).ok().as_deref() != Some(WAS_THERE) || folder.join(TYPED).exists() {
+        differences.push(format!("{WHOLE} was to be skipped; the folder has {:?}", listed(folder)));
+    }
+    close_by_the_compositor(session, ARCHIVE)?;
+    match session.wait_for_end(Duration::from_secs(20)) {
+        Some(ended) if ended == "status 0" => {}
+        Some(ended) => differences.push(format!("the app ended with {ended}")),
+        None => differences.push("the question was answered, and the window did not close then".to_owned()),
+    }
+    differences.extend(left_over(folder));
+    Ok(ComparisonOutcome::of(differences, || "told twice, the window and its question stayed, with the name that was typed; answered, it closed at the first request (told-again.png)".to_owned()))
+}
+
+/// A program's close is no answer either: the job goes on, and its question is there without the window (0027 item 2.3; 0049 section 4).
+fn its_question_outlives_the_window(checks: &GnomeChecks, session: &mut AppSession, folder: &Path) -> Result<ComparisonOutcome, String> {
+    let heading = ask_about_a_taken_name(checks, session, folder)?;
+    let (plan, file) = (&checks.plan().job_questions.name_taken, folder.join(WHOLE));
     close_window(checks, session)?;
     std::thread::sleep(Duration::from_millis(u64::from(plan.unanswerable_for_ms) + 1000));
     if let Some(ended) = session.app_has_ended() {

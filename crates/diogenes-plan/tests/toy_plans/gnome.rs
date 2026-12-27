@@ -798,6 +798,10 @@
                 lacks_files: GnomeGoAheadWords { heading: words("Extract Without Enough Space?"), body: platform_says("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."), body_of_one: Some(platform_says("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")) },
                 because: rule("gnome.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
             },
+            window_asked_to_close: GnomeWindowAskedToClosePlan {
+                does: GnomeWindowAskedToClose::StaysWithItsQuestion,
+                because: rule("gnome.job.question-keeps-its-window", "docs/decisions/0049-gnome-window-closed-under-a-question.md"),
+            },
         },
         quit_with_jobs: None,
         refusals: GnomeRefusalsPlan {

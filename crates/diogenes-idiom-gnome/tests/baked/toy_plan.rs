@@ -2671,6 +2671,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4",
             },
         },
+        window_asked_to_close: diogenes_plan::gnome::GnomeWindowAskedToClosePlan {
+            does: diogenes_plan::gnome::GnomeWindowAskedToClose::StaysWithItsQuestion,
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.question-keeps-its-window"),
+                cites: "docs/decisions/0049-gnome-window-closed-under-a-question.md",
+            },
+        },
     },
     quit_with_jobs: None,
     refusals: diogenes_plan::gnome::GnomeRefusalsPlan {

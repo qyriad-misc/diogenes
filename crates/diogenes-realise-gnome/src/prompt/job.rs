@@ -1,10 +1,12 @@
 //! The questions of a running job (0008 §3; 0012 C5.2; 0018 item 4).
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{
     GnomeAlertAnswer, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeJobAnswer, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeKeepBothPlan, GnomeNameTakenPlan, GnomeResponseAppearance,
+    GnomeWindowAskedToClose,
 };
 use diogenes_store::job::{
     JobConflictChoice, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobRefusedName, JobRoomLacking,
@@ -13,7 +15,7 @@ use diogenes_store::job::{
 use diogenes_store::{CellValue, legible_text};
 use gtk::glib;
 
-use super::alert::{GnomeAlert, GnomeResponse, GnomeShownAlert, appearance_of};
+use super::alert::{GnomeAlert, GnomeResponse, GnomeShownAlert, GnomeWindowGoes, appearance_of};
 use crate::collection::GnomeCellFormat;
 use crate::wording::{GnomeWording, failure_in_words, fill};
 
@@ -39,6 +41,8 @@ pub(super) enum GnomeJobReply {
     StopJob,
     /// Not an answer either: the question stays open.
     SetAside,
+    /// Nor this: the window that it is in is to close, and the question is put again when that has gone.
+    CloseWindow,
 }
 
 /// What hears of a reply.
@@ -235,7 +239,19 @@ impl GnomeJobQuestion<'_> {
     fn present(&self, alert: GnomeAlert, asked: GnomeJobAsked, parent: Option<&adw::ApplicationWindow>, replied: GnomeJobReplied, entered: impl Fn() -> GnomeJobEntered + 'static) -> GnomeShownAlert {
         // Shown only where it is a window of its own, which nothing else says the job of.
         alert.dialog.set_title(&self.called);
-        alert.present(parent, move |answer| replied(reply_of(asked, answer, entered())))
+        let replied = Rc::new(replied);
+        let answered = Rc::clone(&replied);
+        let answered = move |answer| answered(reply_of(asked, answer, entered()));
+        match parent {
+            Some(window) => {
+                let goes = match self.plan.window_asked_to_close.does {
+                    GnomeWindowAskedToClose::StaysWithItsQuestion => None,
+                    GnomeWindowAskedToClose::GoesWithoutItsQuestion => Some(Box::new(move || replied(GnomeJobReply::CloseWindow)) as GnomeWindowGoes),
+                };
+                alert.present_keeping(window, goes, answered)
+            }
+            None => alert.present(None, answered),
+        }
     }
 }
 
@@ -280,7 +296,7 @@ fn reply_of(GnomeJobAsked { kind, left }: GnomeJobAsked, answer: Option<GnomeAle
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
     use std::time::{Duration, Instant};
 
@@ -301,13 +317,17 @@ mod tests {
 
     impl Asked {
         fn new(question: &JobPromptQuestion) -> Self {
+            Self::as_planned(question, PLAN)
+        }
+
+        fn as_planned(question: &JobPromptQuestion, plan: &'static GnomeJobQuestionsPlan) -> Self {
             adw::init().unwrap();
             let window = adw::ApplicationWindow::builder().default_width(890).default_height(550).content(&gtk::Button::with_label("elsewhere")).build();
             window.present();
             let replies: Rc<RefCell<Vec<_>>> = Rc::default();
             let heard = Rc::clone(&replies);
             let wording = GnomeWording { phrases: &[], messages: &[] };
-            let question = GnomeJobQuestion { question, called: "Extracting “a.zip”".to_owned(), archive: Some("a.zip".to_owned()), destination: Some("Backup {free}".to_owned()), plan: PLAN, wording };
+            let question = GnomeJobQuestion { question, called: "Extracting “a.zip”".to_owned(), archive: Some("a.zip".to_owned()), destination: Some("Backup {free}".to_owned()), plan, wording };
             let alert = question.put(Some(&window), move |reply| heard.borrow_mut().push(reply));
             let asked = Self { window, alert: Some(alert), replies };
             asked.settle();
@@ -330,6 +350,33 @@ mod tests {
             let mut buttons: Vec<_> = self.all::<gtk::Button>().into_iter().filter(|button| button.label().is_some_and(|label| ["Replace", "Keep Both"].contains(&label.replace('_', "").as_str()))).collect();
             assert_eq!(buttons.len(), 1, "{buttons:?}");
             buttons.remove(0)
+        }
+
+        /// Each kind of question, one after the other and once it can be answered: a compositor gives the keyboard to the newest window.
+        fn each() -> impl Iterator<Item = (&'static str, Self)> {
+            let failure = JobFailure { what: "The disk is full.".to_owned(), to: None, remedy: None, way_past: None };
+            [
+                ("a taken name", JobPromptQuestion::Conflict { existing: facts("a", Some(1)), incoming: facts("a", Some(1)), refused: None }),
+                ("a password", JobPromptQuestion::Password { for_entry: None, attempt: 1 }),
+                ("a failed entry", JobPromptQuestion::EntryFailed { entry: JobItemLabel("b.txt".to_owned()), error: failure }),
+                ("too much", JobPromptQuestion::GoAhead { doubt: JobDoubt::ManyUnlistedFolders { entries: 200, folders: 380, is_all: true } }),
+            ]
+            .into_iter()
+            .map(|(whose, question)| {
+                let asked = Self::new(&question);
+                run_for(GUARD);
+                (whose, asked)
+            })
+        }
+
+        /// As a person does it: the compositor asks, whom only the window hears.
+        fn tell_its_window_to_close(&self) {
+            self.window.close();
+            self.settle();
+        }
+
+        fn has_its_window(&self) -> bool {
+            gtk::Window::list_toplevels().contains(self.window.upcast_ref())
         }
 
         fn dialog(&self) -> Option<adw::Dialog> {
@@ -372,6 +419,20 @@ mod tests {
             glib::MainContext::default().iteration(false);
             std::thread::sleep(Duration::from_millis(1));
         }
+    }
+
+    /// By the compositor's virtual keyboard, so that it comes by GTK's own way through the phases, to whatever has the keyboard.
+    fn press(key: &str) {
+        let keyboard = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tools/headless/keyboard.py");
+        let mut pressing = std::process::Command::new("python3").args([keyboard, "wait:200", key, "wait:200"]).spawn().expect("python3 starts");
+        let pressed = loop {
+            if let Some(ended) = pressing.try_wait().unwrap() {
+                break ended;
+            }
+            run_for(Duration::from_millis(5));
+        };
+        assert!(pressed.success(), "these tests are run in a session: tools/headless-run --desktop gnome -- cargo test -p diogenes-realise-gnome");
+        run_for(Duration::from_millis(300));
     }
 
     impl Drop for Asked {
@@ -471,10 +532,6 @@ mod tests {
                 assert!(body.contains(part), "{part:?} is not in {body:?}");
             }
             assert_eq!(asked.focused(), asked.button("Cancel").upcast::<gtk::Widget>(), "Return costs nothing");
-            assert!(asked.dialog().unwrap().close());
-            assert_eq!(asked.replies.take(), [GnomeJobReply::StopJob], "Escape presses Cancel");
-
-            let asked = Asked::new(&JobPromptQuestion::GoAhead { doubt });
             asked.button("Extract Anyway").emit_clicked();
             assert_eq!(asked.replies.take(), [GnomeJobReply::Answer(JobPromptAnswer::GoAhead)]);
         }
@@ -507,16 +564,22 @@ mod tests {
     /// It may come under the hands of somebody who types, and Escape is among what they may press.
     #[gtk::test]
     fn a_name_that_is_taken_takes_no_answer_at_first() {
-        let asked = Asked::new(&JobPromptQuestion::Conflict { existing: facts("a", None), incoming: facts("a", None), refused: None });
+        // Longer than it is planned, so that a slow machine presses the key in time.
+        const LONG: Duration = Duration::from_secs(8);
+        let mut plan = PLAN.clone();
+        plan.name_taken.unanswerable_for_ms = LONG.as_millis() as u32;
+        let since = Instant::now();
+        let asked = Asked::as_planned(&JobPromptQuestion::Conflict { existing: facts("a", None), incoming: facts("a", None), refused: None }, Box::leak(Box::new(plan)));
         let usable = || ["Cancel", "Skip", "Replace"].map(|words| asked.button(words).is_sensitive()).into_iter().chain([asked.all::<gtk::CheckButton>()[0].is_sensitive()]).collect::<Vec<_>>();
         assert_eq!(usable(), [false; 4]);
-        assert!(!asked.dialog().unwrap().close(), "it could be closed");
-        asked.settle();
-        assert!(asked.dialog().is_some() && asked.replies.borrow().is_empty());
+        press("Escape");
+        asked.tell_its_window_to_close();
+        assert_eq!(usable(), [false; 4], "the time is not over");
+        assert!(asked.dialog().is_some() && asked.has_its_window() && asked.replies.borrow().is_empty());
 
-        run_for(GUARD);
+        run_for((LONG + Duration::from_millis(300)).saturating_sub(since.elapsed()));
         assert_eq!(usable(), [true; 4]);
-        assert!(asked.dialog().unwrap().close());
+        press("Escape");
         assert_eq!(asked.replies.take(), [GnomeJobReply::StopJob], "Escape presses Cancel");
     }
 
@@ -598,23 +661,122 @@ mod tests {
         let question = JobPromptQuestion::Conflict { existing: facts("a", Some(1)), incoming: facts("a", Some(1)), refused: None };
         let wording = GnomeWording { phrases: &[], messages: &[] };
         let known: Vec<_> = gtk::Window::list_toplevels();
-        let _alert = GnomeJobQuestion { question: &question, called: "Extracting “a.zip”".to_owned(), archive: None, destination: None, plan: PLAN, wording }.put(None, |_| {});
+        let replies: Rc<RefCell<Vec<_>>> = Rc::default();
+        let heard = Rc::clone(&replies);
+        let _alert = GnomeJobQuestion { question: &question, called: "Extracting “a.zip”".to_owned(), archive: None, destination: None, plan: PLAN, wording }.put(None, move |reply| heard.borrow_mut().push(reply));
         run_for(GUARD + Duration::from_millis(300));
         let window = gtk::Window::list_toplevels().into_iter().find(|window| !known.contains(window)).and_downcast::<gtk::Window>().expect("a window of its own");
         assert_eq!(window.title().as_deref(), Some("Extracting “a.zip”"));
         let focused = GtkWindowExt::focus(&window).and_downcast::<gtk::Button>().expect("a button has the focus");
         assert_eq!(focused.label().map(|label| label.replace('_', "")).as_deref(), Some("Skip"));
+        // The window is the question's own, and closing it is Escape.
+        window.close();
+        run_for(Duration::from_millis(300));
+        assert_eq!(replies.take(), [GnomeJobReply::StopJob]);
+        assert!(!gtk::Window::list_toplevels().contains(window.upcast_ref()));
+    }
+
+    /// Whatever it asks, and however often: nothing is answered, and nothing that was entered is lost (0049).
+    #[gtk::test]
+    fn a_window_that_is_told_to_close_stays_with_its_question() {
+        for (whose, asked) in Asked::each() {
+            let dialog = asked.dialog().unwrap();
+            let entry = asked.all::<gtk::Text>().pop();
+            if let Some(entry) = &entry {
+                entry.set_text("typed");
+            }
+            for _ in 0..2 {
+                asked.tell_its_window_to_close();
+                assert_eq!((asked.dialog().as_ref(), asked.has_its_window()), (Some(&dialog), true), "{whose}");
+                assert_eq!(*asked.replies.borrow(), [], "{whose}");
+            }
+            assert!(entry.is_none_or(|entry| entry.text() == "typed"), "{whose}");
+
+            // A button gives its answer once and the dialog goes; and then the window at the first request.
+            let first = asked.all::<gtk::Button>().into_iter().filter(|button| button.label().is_some_and(|label| ["Skip", "Keep Locked", "Cancel"].contains(&label.replace('_', "").as_str())));
+            first.last().unwrap_or_else(|| panic!("{whose}: no such button")).emit_clicked();
+            asked.settle();
+            assert_eq!(asked.replies.borrow().len(), 1, "{whose}: {:?}", asked.replies);
+            assert!(asked.dialog().is_none() && asked.has_its_window(), "{whose}");
+            asked.tell_its_window_to_close();
+            assert!(!asked.has_its_window(), "{whose}");
+            assert_eq!(asked.replies.borrow().len(), 1, "{whose}");
+        }
     }
 
     #[gtk::test]
-    fn closing_is_no_choice_and_taking_it_down_no_answer() {
+    fn escape_says_once_what_the_plan_has_for_it() {
+        let says = [GnomeJobReply::StopJob, GnomeJobReply::Answer(JobPromptAnswer::Dismissed), GnomeJobReply::SetAside, GnomeJobReply::StopJob];
+        for ((whose, asked), says) in Asked::each().zip(says) {
+            press("Escape");
+            assert_eq!(asked.replies.take(), [says], "{whose}");
+            assert!(asked.dialog().is_none() && asked.has_its_window(), "{whose}");
+        }
+        // Also from an entry, where nothing else wants the key.
+        let asked = Asked::name_taken(None);
+        asked.all::<gtk::Expander>().remove(0).set_expanded(true);
+        asked.settle();
+        press("Escape");
+        assert_eq!(asked.replies.take(), [GnomeJobReply::StopJob]);
+    }
+
+    /// As an input method does while it is composing. In the capture phase our Escape would come first, and stop the job.
+    #[gtk::test]
+    fn escape_belongs_to_what_takes_it_in_an_entry() {
+        let asked = Asked::name_taken(None);
+        asked.all::<gtk::Expander>().remove(0).set_expanded(true);
+        asked.settle();
+        let composing = gtk::EventControllerKey::new();
+        let taken = Rc::new(Cell::new(0));
+        let takes = Rc::clone(&taken);
+        composing.connect_key_pressed(move |_, key, _, _| {
+            if key != gtk::gdk::Key::Escape {
+                return glib::Propagation::Proceed;
+            }
+            takes.set(takes.get() + 1);
+            glib::Propagation::Stop
+        });
+        asked.all::<gtk::Entry>().remove(0).delegate().unwrap().add_controller(composing);
+        press("Escape");
+        assert_eq!((taken.get(), asked.replies.take()), (1, vec![]));
+        assert!(asked.dialog().is_some());
+    }
+
+    /// The other value of the field: the window is to go, and the question is not answered.
+    #[gtk::test]
+    fn a_window_can_be_planned_to_go_without_its_question() {
+        let mut plan = PLAN.clone();
+        plan.window_asked_to_close.does = GnomeWindowAskedToClose::GoesWithoutItsQuestion;
+        let doubt = JobDoubt::ManyUnlistedFolders { entries: 200, folders: 380, is_all: true };
+        let mut asked = Asked::as_planned(&JobPromptQuestion::GoAhead { doubt }, Box::leak(Box::new(plan)));
+        asked.tell_its_window_to_close();
+        assert_eq!(asked.replies.take(), [GnomeJobReply::CloseWindow]);
+        // The window then goes as it does when Quit closes it.
+        drop(asked.alert.take());
+        asked.settle();
+        assert!(asked.dialog().is_none());
+        assert_eq!(asked.replies.take(), []);
+    }
+
+    /// Withdrawn between the request and its answer, it says nothing.
+    #[gtk::test]
+    fn a_question_that_has_gone_does_not_have_its_window_go() {
+        let mut plan = PLAN.clone();
+        plan.window_asked_to_close.does = GnomeWindowAskedToClose::GoesWithoutItsQuestion;
+        let mut asked = Asked::as_planned(&JobPromptQuestion::Password { for_entry: None, attempt: 1 }, Box::leak(Box::new(plan)));
+        asked.window.close();
+        drop(asked.alert.take());
+        asked.settle();
+        assert_eq!(asked.replies.take(), []);
+    }
+
+    #[gtk::test]
+    fn leaving_is_no_choice_and_taking_it_down_no_answer() {
         let error = JobFailure { what: "The disk is full.".to_owned(), to: None, remedy: None, way_past: None };
         let question = JobPromptQuestion::EntryFailed { entry: JobItemLabel("b.txt".to_owned()), error };
         let mut asked = Asked::new(&question);
         asked.all::<gtk::CheckButton>()[0].set_active(true);
-        // As Escape does.
-        assert!(asked.dialog().unwrap().close());
-        asked.settle();
+        press("Escape");
         assert_eq!(asked.replies.take(), [GnomeJobReply::SetAside]);
         assert!(asked.dialog().is_none());
         drop(asked.alert.take());
@@ -639,9 +801,9 @@ mod tests {
         asked.button("Unlock").emit_clicked();
         assert_eq!(asked.replies.take(), [GnomeJobReply::Answer(JobPromptAnswer::Password { password: JobPassword("sesame".to_owned()), scope: JobPromptScope::AllOfThisKind })]);
 
-        // As Escape does: it presses "Keep Locked", and the job goes on without.
+        // Escape presses "Keep Locked", and the job goes on without.
         let left = Asked::new(&JobPromptQuestion::Password { for_entry: None, attempt: 1 });
-        assert!(left.dialog().unwrap().close());
+        press("Escape");
         assert_eq!(left.replies.take(), [GnomeJobReply::Answer(JobPromptAnswer::Dismissed)]);
 
         let locked = |attempt| Asked::new(&JobPromptQuestion::Password { for_entry: Some(JobItemLabel("b.txt".to_owned())), attempt }).texts();

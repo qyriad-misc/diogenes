@@ -1441,11 +1441,36 @@ pub struct GnomeJobQuestionsPlan {
     pub entry_failed: GnomeEntryFailedPlan,
     /// `JobPromptQuestion::GoAhead`.
     pub go_ahead: GnomeGoAheadPlan,
+    /// What becomes of a person's request to close a window while a job asks something in it. One for all
+    /// four: what closing a *window* means does not vary with what is asked.
+    pub window_asked_to_close: GnomeWindowAskedToClosePlan,
+}
+
+/// What a window does that a *person* tells to close while a job's question is in front in it (0049).
+///
+/// What a program closes goes, whatever this says: nobody is there to see that it stays.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeWindowAskedToClosePlan {
+    /// What it does.
+    pub does: GnomeWindowAskedToClose,
+    /// Why.
+    pub because: Because,
+}
+
+/// The two things that a window can do then. Neither answers the question.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeWindowAskedToClose {
+    /// Nothing closes and nothing is answered. The dialog sounds the error bell.
+    StaysWithItsQuestion,
+    /// The window goes, the job goes on, and the question is put again without a parent.
+    GoesWithoutItsQuestion,
 }
 
 /// What Escape does to a job's question, and with it every other way in which a *person* closes the
 /// dialog without choosing. One that the program takes down says nothing to the store (0028 items
-/// 1, 4).
+/// 1, 4). Not the closing of the window under it: `window_asked_to_close`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub enum GnomeJobQuestionLeft {

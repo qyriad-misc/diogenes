@@ -1480,10 +1480,10 @@ To falsify: `cargo xtask verify gnome --only facts`, and `in_a_narrow_window_a_p
 
 ## 17. The end of a job: toasts, a popover that is used twice, and a window that closes
 
-As of 2026-12-27, libadwaita 1.10.0, GTK 4.24.1. By experiment in `crates/diogenes-realise-gnome/src/{closing.rs,job/}` and in the staged app under `tools/headless-run`; what is read is named.
+As of 2026-12-27, libadwaita 1.10.0, GTK 4.24.1. By experiment in `crates/diogenes-realise-gnome/src/job/`, in a file that has gone since (0049), and in the staged app under `tools/headless-run`; what is read is named.
 
 - **A handler of ours for `close-request` comes too late when a dialog is open**: `AdwDialogHost` connects its own when the window is made, closes the dialog and stops the signal (`close_request_cb`). `g_signal_add_emission_hook` is called before all handlers. A dialog that is closed in the hook is no longer counted
-  (`adw_dialog_force_close` takes it off the host's list at once, though it still fades), so the same request then reaches the window. No binding in `glib` 0.22: it takes some `unsafe`.
+  (`adw_dialog_force_close` takes it off the host's list at once, though it still fades), so the same request then reaches the window. No binding in `glib` 0.22: it takes some `unsafe`. Nothing of ours does it any more: section 18 has a way without.
 - **A `GtkPopover` does not get the keyboard each time that it opens.** It asks whether one of its widgets is the "focus child" (`gtk_popover_show`), and that stays so if the widget was taken out while it had the focus, as the row is that somebody closes. And it chooses by position, which a row that has come while the popover was closed does not
   have: then the last row has the keyboard, and Return presses its "Close". Giving it to the first row in an idle callback after `map` mends both.
 - **A popover that is made narrower than it wants to be does not become taller.** Its labels wrap into more lines, and the last are below its edge. What is in one has to fit the narrowest screen by itself.
@@ -1493,7 +1493,7 @@ As of 2026-12-27, libadwaita 1.10.0, GTK 4.24.1. By experiment in `crates/diogen
 - **After a popover closes, its button has the keyboard**; after a dialog that was opened from the popover closes, too.
 - **`GtkFileLauncher`** on a folder starts whatever is set for `inode/directory`. Seen with a stand-in, that wrote down the folder it was given; with none, or a folder that is not there, it gives an error and shows nothing.
 
-To falsify: `cargo xtask verify gnome --only job-`, `a_popover_has_the_keyboard_each_time_that_it_opens`, `the_first_row_has_the_keyboard_when_the_report_opens` and `a_question_that_makes_way_does_not_keep_its_window`.
+To falsify: `cargo xtask verify gnome --only job-`, `a_popover_has_the_keyboard_each_time_that_it_opens`, and `the_first_row_has_the_keyboard_when_the_report_opens`.
 
 ## 18. A window that is told to close while a dialog is over it
 
@@ -1510,6 +1510,12 @@ As of 2026-12-27, libadwaita 1.10.0, GTK 4.24.1, GLib 2.90.1, Files 51.1, sway 1
 - **GNOME Shell's overview closes a window's attached dialogs first, and then the window** ([windowPreview.js](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/ui/windowPreview.js), `_deleteAll`, `main`; read). An `AdwDialog` is no window, so there it gets the window's one request.
 - **On KDE a click on the × does nothing either** while a job's question is open: `QDialog::open()` blocks the window, and Qt refuses (`QGuiApplicationPrivate::processCloseEvent`; seen in our staged app under KWin). `file_close` over the bus closes the window, and the question stands by itself.
 
-Not known: what Mutter and GNOME Shell do in practice, none of it was run; Alt+F4 on KDE (the headless session has nobody who listens for it).
+- **`can-close = false` tells a close from Escape without hint or hook** (0049; built in `crates/diogenes-realise-gnome/src/prompt/alert.rs`). Then libadwaita answers nothing by itself: a request to close the window is `close-attempt` alone, a button is `close-attempt` and right after it `response`, and Escape is whatever the app makes of the key. What is
+  answered has to be followed by `adw_dialog_force_close`, which emits `response` once more, with `close-response`.
+- **Escape has to be caught in the bubble phase**, on the dialog's child. In the capture phase it comes before the text of an entry, and so before an input method that is composing there. By experiment with a controller on the `GtkText` that takes the key: `escape_belongs_to_what_takes_it_in_an_entry` fails in the capture phase.
+- **Files asks without its window**, too: its operations have the window by a weak pointer (`nautilus-file-operations.c`, 51.1, read), and one whose window has gone during a copy puts its question alone (run for 0049's brief for).
+- **`gtk_widget_error_bell` reaches nobody under sway 1.12**: of its Wayland globals none is about a bell (`WAYLAND_DEBUG=1`, no line with "bell").
+
+Not known: what Mutter and GNOME Shell do in practice, none of it was run; whether the bell is heard there; Alt+F4 on KDE (the headless session has nobody who listens for it).
 
 To falsify: extract onto a name that is taken; then `tools/headless-run --attach … -- python3 tools/headless/pointer.py click:…` on the ×, `keyboard.py Ctrl+w`, and `swaymsg '[title="…"] kill'`. In Files: copy a folder's files over others of the same names; and with one of them at mode 000.
