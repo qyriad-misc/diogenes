@@ -228,8 +228,11 @@ impl GnomeJobQuestion<'_> {
             JobDoubt::NotEnoughRoom { files, folders, bytes, free_files, free_bytes } => match JobRoomLacking::of(files, folders, bytes, free_files, free_bytes) {
                 Some(JobRoomLacking::Bytes { needed, free }) => (Some(&plan.lacks_bytes), [("needed", size(needed)), ("free", size(free))]),
                 Some(JobRoomLacking::Files { needed, free }) => (Some(&plan.lacks_files), [("needed", count(needed)), ("free", count(free))]),
-                // The engine asks by the same function.
-                None => (Some(&plan.lacks_bytes), [("needed", "?".to_owned()), ("free", "?".to_owned())]),
+                // The engine asks by the same function, so that nobody should see this.
+                None => {
+                    glib::g_critical!("diogenes", "a job asks whether there is enough room, and by its own numbers there is ({doubt:?}); the question is put without them. This is a mistake in the engine.");
+                    (Some(&plan.lacks_bytes), [("needed", "?".to_owned()), ("free", "?".to_owned())])
+                }
             },
         };
         let activity = self.planned.map(|planned| self.wording.plain(&planned.activity)).unwrap_or_default();
