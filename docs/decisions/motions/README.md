@@ -37,7 +37,7 @@ A motion leaves this list when its decision is written.
 | [51](51-where-about-goes-on-windows.md) | Where About is on Windows | M8.Win-e |
 | [52](52-copying-out-of-a-report.md) | Whether a job's report can be copied | M7 |
 | [53](53-the-order-a-screen-reader-hears-kdes-columns-in.md) | Whether a screen reader hears KDE's columns in the order that somebody gave them | M7.B, and not before somebody has heard Orca on KDE |
-| 54, not drafted yet | How KDE's dialog for a taken name is told where a file comes from that is in no archive: a `file:` address loses its size, and "The files are different" can be said without a comparison ([0052](../0052-a-second-app-and-the-store.md), amendment 7) | the first app other than the archiver ships on KDE |
+| [54](54-the-address-of-a-file-under-a-document-on-kde.md) | How KDE's dialog for a taken name is told where a file comes from that is in no archive: a `file:` address loses its size, and "The files are different" can be said without a comparison ([0052](../0052-a-second-app-and-the-store.md), amendment 7) | the first app other than the archiver ships on KDE |
 | [60](60-how-a-value-reads-in-a-cell.md) | Who says how a value reads in a cell: "Yes" or "✓", a special file, nothing known | M8.Mac-b and M8.Win-c |
 | [61](61-measures-that-no-guideline-gives.md) | Whether a width, a wrap or a delay that no guideline gives is the plan's | M8.Mac-a and M8.Win-a |
 | [62](62-what-the-placeholders-are-called.md) | What `{archive}`, `{entry}` and `{entries}` are called in a library that is not about archives | M8.Mac-a and M8.Win-a, and before any catalogue |
