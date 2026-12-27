@@ -59,7 +59,7 @@ struct RefusalRuns<'a> {
 }
 
 pub(super) fn compare_refusals(checks: &dyn DesktopChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, program: &Path, report: &mut VerifyReport) {
-    let scratch = std::env::temp_dir().join(format!("diogenes-verify-refusals-{}", std::process::id()));
+    let scratch = super::files_of_the_runs().join(format!("diogenes-verify-refusals-{}", std::process::id()));
     let runs = RefusalRuns { checks, staged, captures, settle_seconds, program, scratch };
 
     runs.run("refused-over-its-window", NO_FOLDER, 1, report, |session, folder, report| {

@@ -22,7 +22,7 @@ use diogenes_idiom_windows::{WindowsIdiomRules, resolve_windows, windows_conform
 use diogenes_ui_model::{ActionDeclaration, AppDefinition, CollectionDeclaration, ColumnDeclaration, FilterPart, DetailPart, NoticePart, PartId, PlatformSet, SceneDeclaration};
 
 /// What waits for a realiser. What waits for a *node* is not among it: there is none to be had.
-const HELD_BACK: [ArchiverAction; 3] = [ArchiverAction::Find, ArchiverAction::Properties, ArchiverAction::Preferences];
+const HELD_BACK: [ArchiverAction; 2] = [ArchiverAction::Properties, ArchiverAction::Preferences];
 
 /// `ARCHIVER`, with all that is held back for want of a realiser offered everywhere.
 fn whole() -> &'static AppDefinition {

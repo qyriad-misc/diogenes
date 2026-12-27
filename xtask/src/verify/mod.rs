@@ -27,6 +27,7 @@
 //! | `report` | what a comparison comes to |
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
@@ -46,6 +47,7 @@ mod going_ahead;
 mod job_runs;
 mod kde;
 mod kde_jobs;
+mod kde_list;
 mod kde_selection;
 mod kde_waits;
 mod refusals;
@@ -166,6 +168,31 @@ trait DesktopChecks: std::fmt::Debug {
     fn compare_jobs(&self, _staged: &StagedProduct, _captures: &Path, _settle_seconds: u32, _report: &mut VerifyReport) {}
 }
 
+/// Where every run keeps its archives, its sessions and what the app makes. Set once, before the first.
+static FILES_OF_THE_RUNS: OnceLock<PathBuf> = OnceLock::new();
+
+fn files_of_the_runs() -> PathBuf {
+    FILES_OF_THE_RUNS.get().cloned().unwrap_or_else(std::env::temp_dir)
+}
+
+/// KDE's file dialog watches the folders on the way to the one that it shows, and prints a complaint about each file that comes and
+/// goes there. A linker that runs anywhere on the machine makes such files in `/tmp`, and what the app prints is compared
+/// (`docs/research/linux-dev-environment.md`). So the runs of KDE are elsewhere, unless whoever starts them has said where.
+fn keep_away_from_linkers() -> Result<(), CommandFailure> {
+    // `nix develop` sets one that is in it.
+    if !std::env::temp_dir().starts_with("/tmp") {
+        return Ok(());
+    }
+    let folder = PathBuf::from("/var/tmp/diogenes-verify");
+    std::fs::create_dir_all(&folder).map_err(|error| CommandFailure::CouldNotRun {
+        doing: "making a folder for the files of the runs".to_owned(),
+        problem: format!("{}: {error}", folder.display()),
+        remedy: "set TMPDIR to a folder that is not `/tmp` nor in it".to_owned(),
+    })?;
+    let _ = FILES_OF_THE_RUNS.set(folder);
+    Ok(())
+}
+
 /// A line that is printed in `tools/headless-run` whether or not the app does all it should.
 #[derive(Debug, Clone, Copy)]
 struct SessionNoise {
@@ -192,7 +219,10 @@ pub fn run(args: VerifyArgs) -> CommandResult {
     let staged = stage(&args.stage)?;
     let checks: Box<dyn DesktopChecks> = match staged.target.platform {
         Platform::Gnome => Box::new(gnome::GnomeChecks::new()),
-        Platform::Kde => Box::new(kde::KdeChecks::new()),
+        Platform::Kde => {
+            keep_away_from_linkers()?;
+            Box::new(kde::KdeChecks::new())
+        }
         platform @ (Platform::Macos | Platform::Windows) => {
             return Err(CommandFailure::CouldNotRun {
                 doing: format!("verifying {}", staged.target.name),

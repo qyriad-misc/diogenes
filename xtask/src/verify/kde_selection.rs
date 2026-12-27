@@ -37,7 +37,7 @@ const RUNS: &[KeysOnTheSelection] = &[
 ];
 
 pub(super) fn compare_keys(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
-    let scratch = std::env::temp_dir().join(format!("diogenes-verify-keys-{}", std::process::id()));
+    let scratch = super::files_of_the_runs().join(format!("diogenes-verify-keys-{}", std::process::id()));
     for run in RUNS {
         let folder = scratch.join(run.scenario);
         with_session(checks, staged, captures, settle_seconds, report, run.scenario, &folder, FILES, |session, report| {

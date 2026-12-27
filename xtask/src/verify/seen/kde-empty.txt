@@ -13,6 +13,14 @@ application "diogenes" {Application}
               label [not-showing] @0,0 0x0
               label [focusable,not-showing] (Set Focus) @0,0 0x0
               button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+            panel "Note" [not-showing] @0,0 0x0
+              label [not-showing] @0,0 0x0
+              label [focusable,not-showing] (Set Focus) @0,0 0x0
+              button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+            filler [not-showing] @0,0 0x0
+              button "Hide Search Bar" desc='Hide Search Bar' [focusable,not-showing,insensitive] @0,0 0x0
+              text desc='Search' [editable,focusable,not-showing] (Set Focus) {EditableText,Text} @0,0 0x0
+                button [not-showing] (Press) @0,0 0x0
             layered pane @0,46 846x512
               filler @0,46 846x512
                 image @6,190 834x128
@@ -37,9 +45,11 @@ application "diogenes" {Application}
           menu item "Quit" [not-showing] (Press) @4,101 190x29
       menu item "Edit" [not-showing] (Show Menu) @41,0 44x30
         popup menu [not-showing] @0,0 0x0
-          menu item "Open" [not-showing,insensitive] (Press) @4,4 163x29
-          menu item "Extract Here" [not-showing,insensitive] (Press) @4,33 163x29
-          menu item "Extract…" [not-showing,insensitive] (Press) @4,62 163x29
+          menu item "Find…" [not-showing,insensitive] (Press) @4,4 163x29
+          separator [not-showing,insensitive] @4,33 163x5
+          menu item "Open" [not-showing,insensitive] (Press) @4,38 163x29
+          menu item "Extract Here" [not-showing,insensitive] (Press) @4,67 163x29
+          menu item "Extract…" [not-showing,insensitive] (Press) @4,96 163x29
       menu item "View" [not-showing] (Show Menu) @85,0 50x30
         popup menu [not-showing] @0,0 0x0
           menu item "Detach Tab" [not-showing,insensitive] (Press) @4,4 262x29
@@ -72,11 +82,13 @@ application "diogenes" {Application}
       check box [not-showing] (Toggle,Press) @0,0 0x0
       button "Open" desc='Open an existing document' [focusable] @6,6 78x34
       filler @84,6 8x34
-      button "Extract All" desc='Extract All' [focusable,insensitive] @92,6 105x34
-      filler @197,6 8x34
-      push button menu "Extract Here" desc='Extract Here' [focusable,insensitive] @205,6 139x34
+      button "Find" desc='Find' [focusable,insensitive] @92,6 34x34
+      filler @126,6 8x34
+      button "Extract All" desc='Extract All' [focusable,insensitive] @134,6 105x34
+      filler @239,6 8x34
+      push button menu "Extract Here" desc='Extract Here' [focusable,insensitive] @247,6 139x34
         popup menu [not-showing] @0,0 0x0
-          menu item "Extract…" [not-showing,insensitive] (Press) @4,62 163x29
-      filler @344,6 462x34
+          menu item "Extract…" [not-showing,insensitive] (Press) @4,96 163x29
+      filler @386,6 420x34
       push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
     filler [not-showing] @0,0 0x0

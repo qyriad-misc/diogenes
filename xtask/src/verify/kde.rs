@@ -74,6 +74,7 @@ const KDE_ACTION_WORDS: &[(&str, &str)] = &[
     ("file_open", "Open…"),
     ("file_close", "Close"),
     ("file_quit", "Quit"),
+    ("edit_find", "Find…"),
     ("options_show_menubar", "Show Menubar"),
     ("switch_application_language", "Configure Language…"),
     ("options_configure_keybinding", "Configure Keyboard Shortcuts…"),
@@ -314,10 +315,6 @@ impl DesktopChecks for KdeChecks {
                 because: "the portal wants an installed .desktop file of the app's id, which is roadmap package M4.H's. Take this row out with it",
             },
             SessionNoise {
-                holds: "the plan wants `entries` shown as Tree, which is written only in part",
-                because: "Qt opens and closes folders by itself, and the store is not told which are open, so they are closed after a list was made anew. Take this row out with roadmap package M3.H",
-            },
-            SessionNoise {
                 holds: "AtSpiAdaptor::applicationInterface does not implement \"GetApplicationBusAddress\"",
                 because: "Qt 6 says it of itself to whoever asks for the tree, as the dump does",
             },
@@ -499,6 +496,10 @@ impl DesktopChecks for KdeChecks {
 
     fn show_jobs_as_the_desktop_does(&self, session: &AppSession) -> Result<(), String> {
         super::kde_jobs::start_job_view_server(session, &session.capture("job-views.jsonl"))
+    }
+
+    fn compare_lists(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
+        super::kde_list::compare_lists(self, staged, captures, settle_seconds, report);
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {

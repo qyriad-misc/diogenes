@@ -24,7 +24,7 @@ const UNFINISHED: u32 = 8;
 
 pub(super) fn compare_waits(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, where_disks_seek: &Path, report: &mut VerifyReport) {
     for (scenario, compare) in [("job-waits-for-the-disk", compare_disk as fn(&JobsRun<'_>, &mut VerifyReport)), ("jobs-paused", compare_paused)] {
-        let folder = std::env::temp_dir().join(format!("diogenes-verify-waits-{}-{scenario}", std::process::id()));
+        let folder = super::files_of_the_runs().join(format!("diogenes-verify-waits-{}-{scenario}", std::process::id()));
         with_session_of(Some(where_disks_seek), checks, staged, captures, settle_seconds, report, scenario, &folder, &[LARGE, SMALL], |session, report| {
             let run = JobsRun { checks, scenario, folder: &folder, session };
             match start_job_view_server(session, &session.capture(LOG)) {

@@ -101,7 +101,7 @@ pub(super) struct JobViewEvent {
 
 pub(super) fn compare_jobs(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
     use {JobGoes::*, JobViewServer::*, LastWindowGoes::*};
-    let scratch = std::env::temp_dir().join(format!("diogenes-verify-jobs-{}", std::process::id()));
+    let scratch = super::files_of_the_runs().join(format!("diogenes-verify-jobs-{}", std::process::id()));
     let runs = [
         ("job-in-kde-s-window", Absent, ByQuitOverTheBus, ToItsEnd),
         ("job-cancelled-in-kde-s-window", Absent, ByClosing, Cancelled),

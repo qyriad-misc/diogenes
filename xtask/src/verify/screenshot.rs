@@ -47,6 +47,11 @@ impl Screenshot {
         Ok(Self { width: frame.width as i32, height: frame.height as i32, channels: frame.color_type.samples(), samples })
     }
 
+    /// Its width and height.
+    pub const fn size(&self) -> (i32, i32) {
+        (self.width, self.height)
+    }
+
     /// Whether the lines from `top` to `bottom` are the same in both. `None`: the pictures are not of one size, or have no such lines.
     pub fn is_the_same_across(&self, other: &Self, top: i32, bottom: i32) -> Option<bool> {
         if (self.width, self.height, self.channels) != (other.width, other.height, other.channels) || top < 0 || bottom > self.height {

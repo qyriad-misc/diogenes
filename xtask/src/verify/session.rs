@@ -103,7 +103,7 @@ impl AppSession {
         let log_path = captures.join(SESSION_LOG);
         let mut log = File::create(&log_path).map_err(not_writable)?;
 
-        let directory = std::env::temp_dir().join(format!("diogenes-verify-{}-{}", std::process::id(), request.scenario));
+        let directory = super::files_of_the_runs().join(format!("diogenes-verify-{}-{}", std::process::id(), request.scenario));
         fs::create_dir_all(&directory).map_err(not_writable)?;
         let wrapper_path = headless_run();
         let mut command = Command::new(&wrapper_path);
@@ -126,6 +126,8 @@ impl AppSession {
             // What is installed is found through the prefix, as on a real system (0004 D1.3).
             .env("XDG_DATA_DIRS", with_staged_data(request.staged))
             .envs(request.instead.as_ref().and_then(|instead| instead.environment))
+            // What else is started there, and the app, keep theirs in the same place.
+            .env("TMPDIR", super::files_of_the_runs())
             // `cargo run` adds its own library directories. The staged app has to start without.
             .env_remove("LD_LIBRARY_PATH")
             .stdin(Stdio::null())

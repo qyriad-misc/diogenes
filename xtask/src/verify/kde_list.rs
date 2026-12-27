@@ -1,0 +1,278 @@
+//! Runs of the KDE app in which somebody finds their way in a list: opening folders by keys, narrowing it with a capital, choosing
+//! columns with the pointer; and a notice that comes under their pointer (0047 items 1, 7, 9).
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use archiver_definition::ARCHIVER;
+use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdePartRealisation, KdeStandardAction, KdeTreeViewPlan};
+
+use super::accessibility::AccessibleNode;
+use super::job_runs::{PATIENCE, ask_helper, make_with_helper, wait_until, windows, with_session_on};
+use super::kde::{KdeChecks, label};
+use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
+use super::screenshot::Screenshot;
+use super::session::{AppSession, SCREENSHOT, SessionRequest};
+use super::{BusObject, DesktopChecks, SessionNoise, call, compare_printed, quit};
+use crate::stage::{StagedProduct, repository_root};
+
+/// `Work/` is a folder that no entry stands for, and "nothing/" one with nothing in it.
+const FILES: &[&str] = &["nothing/", "readme.txt", "Work/draft 2.txt", "Work/draft 10.txt", "Work/Letters/reply.txt"];
+const AT_FIRST: &[&str] = &["nothing", "readme.txt", "Work"];
+/// `KStandardAction::Find`, unless the person has others.
+const KEYS_OF_FIND: &str = "Ctrl+f";
+
+pub(super) fn compare_lists(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
+    let scratch = super::files_of_the_runs().join(format!("diogenes-verify-lists-{}", std::process::id()));
+    let made = |scenario: &str, files: &[&str]| -> Result<PathBuf, String> {
+        let folder = scratch.join(scenario);
+        std::fs::create_dir_all(&folder).map_err(|error| format!("{}: {error}", folder.display()))?;
+        let archive = folder.join("papers.zip");
+        make_with_helper(&[&["archive-with", &*archive.to_string_lossy()], files].concat())?;
+        Ok(archive)
+    };
+
+    let scenario = "list-in-folders";
+    with_session_on(made(scenario, FILES), None, checks, staged, captures, settle_seconds, report, scenario, &scratch.join(scenario), |session, report| {
+        report.compared(scenario, "a search by keys alone", searched(checks, session));
+        report.compared(scenario, "folders by keys", folders(session));
+        report.compared(scenario, "columns by the menu of the header", columns(checks, session));
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
+    let scenario = "list-of-nothing";
+    with_session_on(made(scenario, &[]), None, checks, staged, captures, settle_seconds, report, scenario, &scratch.join(scenario), |session, report| {
+        report.compared(scenario, "what an archive with nothing in it says", planned_list(checks).map(|list| says(session, "empty", &label(&list.empty.text))));
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
+    compare_late_notice(checks, staged, &captures.join("notice-comes-late"), settle_seconds, &scratch, report);
+    let _ = std::fs::remove_dir_all(&scratch);
+}
+
+fn planned_list(checks: &KdeChecks) -> Result<&KdeTreeViewPlan, String> {
+    let parts = checks.plan().windows.iter().flat_map(|window| window.parts.iter());
+    parts.filter_map(|part| if let KdePartRealisation::TreeView(view) = &part.realised_as { Some(view) } else { None }).next().ok_or_else(|| "the plan has no list".to_owned())
+}
+
+fn list_of(shown: &[AccessibleNode]) -> Option<&AccessibleNode> {
+    shown.iter().find_map(|window| window.find(|node| matches!(node.role.as_str(), "tree" | "tree table") && node.is_showing()))
+}
+
+fn headers(shown: &[AccessibleNode]) -> Vec<String> {
+    list_of(shown).into_iter().flat_map(|list| &list.children).filter(|child| child.role == "table column header").map(|header| header.name.clone()).collect()
+}
+
+/// The first cell of each row that is not in a closed folder. Qt has no accessible for a row: its cells follow one another.
+fn rows(shown: &[AccessibleNode]) -> Vec<String> {
+    let columns = headers(shown).len().max(1);
+    let cells = list_of(shown).into_iter().flat_map(|list| &list.children).filter(|child| child.role != "table column header");
+    cells.step_by(columns).map(|cell| cell.name.clone()).collect()
+}
+
+/// What is shown is looked for until it is there: the rows come a turn after the gesture.
+fn expect(differences: &mut Vec<String>, session: &AppSession, capture: &str, what: &str, wanted: &[&str], found: impl Fn(&[AccessibleNode]) -> Vec<String>) -> Result<(), String> {
+    let mut last = Vec::new();
+    for _ in 0..5 {
+        last = found(&windows(session, capture)?);
+        if last == wanted {
+            return Ok(());
+        }
+    }
+    let wanted: Vec<String> = wanted.iter().map(|name| (*name).to_owned()).collect();
+    differences.push(format!("{what} should be {}, and is {} ({capture}.png)", quoted_list(&wanted), quoted_list(&last)));
+    Ok(())
+}
+
+/// Qt tells the accessibility tree of a view's rows alone, so what lies over them is the view's description.
+fn says(session: &AppSession, capture: &str, text: &str) -> ComparisonOutcome {
+    if wait_until(|| windows(session, capture).is_ok_and(|shown| list_of(&shown).is_some_and(|list| list.description == text) && rows(&shown).is_empty())) {
+        return ComparisonOutcome::Pass(format!("it says “{text}” ({capture}.png)"));
+    }
+    ComparisonOutcome::Differs(vec![format!("the view does not say “{text}” ({capture}.png)")])
+}
+
+fn has_the_keyboard(shown: &[AccessibleNode], role: &str) -> bool {
+    shown.iter().any(|window| window.find(|node| node.role == role && node.is_showing() && node.has_state("focused")).is_some())
+}
+
+fn searched(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let plan = checks.plan();
+    let finds = plan.actions.iter().any(|action| matches!((&action.made_by, action.effect), (KdeActionMaker::KStandardAction(KdeStandardAction::Find), KdeActionEffect::ShowFilterBar(_))));
+    if !finds {
+        return Err("the plan has no Find of KDE's that shows the filter bar".to_owned());
+    }
+    let parts = plan.windows.iter().flat_map(|window| window.parts.iter()).map(|part| &part.realised_as);
+    let bar = parts.filter_map(|part| if let KdePartRealisation::FilterBar { close, nothing_found, .. } = part { Some((label(close), label(&nothing_found.text))) } else { None }).next();
+    let (close, nothing_found) = bar.ok_or("the plan has no filter bar")?;
+
+    let mut differences = Vec::new();
+    expect(&mut differences, session, "at-first", "the list", AT_FIRST, rows)?;
+    session.press_keys(&[KEYS_OF_FIND, "wait:300", "Shift+D", "Shift+R", "Shift+A", "wait:500"])?;
+    expect(&mut differences, session, "found", "what “DRA” finds", &["Work", "draft 2.txt", "draft 10.txt"], rows)?;
+    let shown = windows(session, "found")?;
+    if !has_the_keyboard(&shown, "text") || shown.iter().all(|window| window.find(|node| node.role == "button" && node.name == close && node.is_showing()).is_none()) {
+        differences.push(format!("the line has not the keyboard, or beside it is no button “{close}” (found.png)"));
+    }
+    session.press_keys(&["z", "z", "wait:500"])?;
+    if let ComparisonOutcome::Differs(said) = says(session, "nothing-found", &nothing_found) {
+        differences.extend(said);
+    }
+    session.press_keys(&["Escape", "wait:500"])?;
+    expect(&mut differences, session, "after-escape", "the list after Escape", AT_FIRST, rows)?;
+    if !has_the_keyboard(&windows(session, "after-escape")?, "tree") {
+        differences.push("after Escape the list has not the keyboard (after-escape.png)".to_owned());
+    }
+    // From the line into the list with Return, which keeps what was typed; one chosen there is still in sight when the search is over.
+    session.press_keys(&[KEYS_OF_FIND, "wait:300", "r", "e", "p", "l", "y", "wait:500", "Return", "wait:200", "Down", "Down", "Down", "wait:200", "Escape", "wait:500"])?;
+    expect(&mut differences, session, "where-it-is", "the list around what was found and chosen", &["nothing", "readme.txt", "Work", "draft 2.txt", "draft 10.txt", "Letters", "reply.txt"], rows)?;
+    Ok(ComparisonOutcome::of(differences, || {
+        format!("“DRA” opens “Work” and finds two files in it, “DRAzz” says “{nothing_found}”, Escape gives the list back; what was found and chosen stays in sight")
+    }))
+}
+
+/// `Left` closes a folder, and leads out to the one that something is in, as in any `QTreeView`.
+fn folders(session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let mut differences = Vec::new();
+    session.press_keys(&["Left", "Left", "wait:100", "Left", "Left", "wait:400"])?;
+    expect(&mut differences, session, "closed", "the list with its folders closed", AT_FIRST, rows)?;
+    session.press_keys(&["Right", "wait:400"])?;
+    expect(&mut differences, session, "opened", "the list with “Work” open", &["nothing", "readme.txt", "Work", "draft 2.txt", "draft 10.txt", "Letters"], rows)?;
+    Ok(ComparisonOutcome::of(differences, || "Left closes “Letters” and then “Work”, and Right opens it".to_owned()))
+}
+
+fn columns(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let list = planned_list(checks)?;
+    let title = |there: &dyn Fn(bool) -> bool| list.columns.iter().filter(|column| there(column.initially_visible)).map(|column| label(&column.title)).collect::<Vec<_>>();
+    let (at_first, asked_for) = (title(&|there| there), title(&|there| !there));
+    let wanted = asked_for.first().ok_or("the plan has no column that is there only if asked for")?;
+    let mut differences = Vec::new();
+    let as_words = |titles: &[String]| titles.to_vec();
+    let expect_headers = |differences: &mut Vec<String>, capture: &str, wanted: &[String]| expect(differences, session, capture, "the header", &wanted.iter().map(String::as_str).collect::<Vec<_>>(), headers);
+    expect_headers(&mut differences, "columns-at-first", &as_words(&at_first))?;
+
+    // Opened by the pointer, which has to stay while the menu does, and gone about in by keys: that one is the first after those that are
+    // there, but for the one with the icon, which is not offered.
+    let down = vec!["Down"; at_first.len()];
+    let choose = |down: &[&str]| -> Result<(), String> {
+        let (x, y) = on_the_header(session)?;
+        let pointer = repository_root().join("tools/headless/pointer.py");
+        session.ask_for_its_lifetime(&["python3", &pointer.to_string_lossy(), &format!("right-click:{x},{y}"), "wait:6000"])?;
+        std::thread::sleep(Duration::from_secs(2));
+        session.capture_again("columns-menu.png", "columns-menu.txt")?;
+        session.press_keys(&[down, &["wait:200", "Return", "wait:500"]].concat())?;
+        std::thread::sleep(Duration::from_secs(4));
+        Ok(())
+    };
+    choose(&down)?;
+    expect_headers(&mut differences, "column-asked-for", &[&at_first[..], std::slice::from_ref(wanted)].concat())?;
+    choose(&down)?;
+    expect_headers(&mut differences, "column-put-away", &at_first)?;
+    Ok(ComparisonOutcome::of(differences, || format!("“{wanted}” comes and goes by the menu of the header, and only what is there is told of (columns-menu.png)")))
+}
+
+/// Where what is in the window begins on the output of 1280 × 800: KWin puts it in the middle, and the picture that is taken of it as it
+/// starts has KWin's title bar.
+fn place_of_the_window(session: &AppSession, shown: &[AccessibleNode]) -> Result<(i32, i32), String> {
+    let (width, height) = Screenshot::read(&session.capture(SCREENSHOT))?.size();
+    let content = shown.first().and_then(|window| window.extents).ok_or("the window does not say how large it is")?;
+    Ok(((1280 - width) / 2, (800 - height) / 2 + height - content.height))
+}
+
+fn on_the_header(session: &AppSession) -> Result<(i32, i32), String> {
+    let shown = windows(session, "before-the-menu")?;
+    let (left, top) = place_of_the_window(session, &shown)?;
+    let list = list_of(&shown).ok_or("there is no list")?;
+    let header = list.children.iter().find(|child| child.role == "table column header").and_then(|header| header.extents).zip(list.extents).ok_or("the list has no header")?;
+    Ok((left + header.1.x + 40, top + header.1.y + header.0.height / 2))
+}
+
+// ---- a notice under a pointer --------------------------------------------------------
+
+/// Where the pointer rests: on a row in the middle of the window.
+const POINTER: (i32, i32) = (640, 420);
+/// So many that the comparison of their headers takes longer than it takes to look.
+const ENTRIES: &str = "200000";
+
+const ROWS_THAT_MOVED: SessionNoise = SessionNoise { holds: "Could not find accessible on path", because: "the dump asks for a cell that Qt has just made anew, since rows arrive meanwhile" };
+const THE_DOUBT: SessionNoise = SessionNoise { holds: "compared entries' own headers with the archive's index", because: "which entries differ is for the log, in full" };
+
+/// As in `gnome_list`: the app starts with nothing open, so that the pointer is there first. Then the archive is opened, whose worker
+/// goes on in small steps until there are rows, and stands still while they are looked at.
+fn compare_late_notice(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, scratch: &Path, report: &mut VerifyReport) {
+    let scenario = "notice-comes-late";
+    let archive = scratch.join("late.zip");
+    let made = std::fs::create_dir_all(scratch).map_err(|error| format!("{}: {error}", scratch.display())).and_then(|()| make_with_helper(&["archive-in-doubt", &archive.to_string_lossy(), ENTRIES]));
+    if let Err(problem) = made {
+        return report.compared(scenario, "everything", Err(problem));
+    }
+    println!("run: {} (with nothing to open, and then {})", staged.program().display(), archive.display());
+    let request = SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: Vec::new(), captures: captures.to_owned(), settle_seconds, worker: None, instead: None };
+    match AppSession::start(&request) {
+        Ok(mut session) => {
+            report.compared(scenario, "the row under the pointer", comes_under_the_pointer(checks, &session, &archive));
+            report.compared(scenario, "quitting", quit(&mut session, checks));
+            report.compared(scenario, "what the app printed", compare_printed(&session, &[checks.session_noise(), &[THE_DOUBT, ROWS_THAT_MOVED]].concat()));
+            session.stop();
+        }
+        Err(failure) => report.compared(scenario, "everything", Err(failure.to_string())),
+    }
+}
+
+fn is_said(shown: &[AccessibleNode], text: &str) -> bool {
+    shown.iter().any(|window| window.find(|node| node.name == text && node.is_showing()).is_some())
+}
+
+fn comes_under_the_pointer(checks: &KdeChecks, session: &AppSession, archive: &Path) -> Result<ComparisonOutcome, String> {
+    // Else KDE's own window of the listing comes between the pointer and the list.
+    checks.show_jobs_as_the_desktop_does(session)?;
+    let (x, y) = POINTER;
+    let pointer = repository_root().join("tools/headless/pointer.py");
+    let rests = format!("wait:{}", 2 * PATIENCE.as_millis());
+    session.ask_for_its_lifetime(&["python3", &pointer.to_string_lossy(), &format!("move:{x},{y}"), &rests])?;
+    std::thread::sleep(Duration::from_secs(2));
+
+    let object = format!("/{}", ARCHIVER.identity.id.replace('.', "/"));
+    let bus_name = checks.window_on_the_bus(session)?;
+    let app = BusObject { bus_name: &bus_name, path: &object, interface: "org.freedesktop.Application" };
+    call(session, app, "Open", &["asa{sv}", "1", &format!("file://{}", archive.display()), "0"])?;
+    let worker = ask_helper(session, &["hold-now"])?;
+    let worker = worker.trim();
+    let notice = checks.words_of_doubt()?.described_in_more_than_one_way;
+    let mut there_are_rows = false;
+    for _ in 0..60 {
+        let shown = windows(session, "before")?;
+        if is_said(&shown, &notice) {
+            ask_helper(session, &["go", worker])?;
+            return Err("the notice came with the first rows, so nothing can be said of what it does to them: make the archive larger".to_owned());
+        }
+        there_are_rows = !rows(&shown).is_empty();
+        if there_are_rows {
+            break;
+        }
+        ask_helper(session, &["step", "100", worker])?;
+    }
+    // Not by the pictures: with the first thing that moves under it, the row lights up.
+    let row = |capture: &str| -> Result<(String, i32), String> {
+        let shown = windows(session, capture)?;
+        let (_, top) = place_of_the_window(session, &shown)?;
+        let y = y - top;
+        let cells = list_of(&shown).into_iter().flat_map(|list| &list.children).filter(|child| child.role != "table column header").step_by(headers(&shown).len().max(1));
+        let under = cells.filter_map(|cell| Some((cell, cell.extents?))).find(|(_, place)| (place.y..place.y + place.height).contains(&y));
+        under.map(|(cell, place)| (cell.name.clone(), place.y)).ok_or_else(|| format!("no row is at {y} of the window ({capture}.txt)"))
+    };
+    let before = if there_are_rows { row("before") } else { Err("no rows came".to_owned()) };
+    ask_helper(session, &["go", worker])?;
+    if !wait_until(|| windows(session, "after").is_ok_and(|shown| is_said(&shown, &notice))) {
+        return Ok(ComparisonOutcome::Differs(vec![format!("“{notice}” never came")]));
+    }
+    let (before, after) = (before?, row("after")?);
+    let mut differences = Vec::new();
+    if before != after {
+        differences.push(format!("the notice came, and where “{}” was, at {}, is “{}”, at {} (before.png, after.png)", before.0, before.1, after.0, after.1));
+    }
+    Ok(ComparisonOutcome::of(differences, || format!("“{}” came over a list on which the pointer rested, and the row under it is still there", beginning_of(&notice))))
+}
+
+/// Enough to know it by.
+fn beginning_of(message: &str) -> &str {
+    message.split_once(". ").map_or(message, |(first, _)| first)
+}

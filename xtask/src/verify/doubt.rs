@@ -75,7 +75,7 @@ pub(super) fn compare_doubts(checks: &dyn DesktopChecks, staged: &StagedProduct,
     }
 
     let scenario = "opened-leniently";
-    let folder = std::env::temp_dir().join(format!("diogenes-verify-lenient-{}", std::process::id()));
+    let folder = super::files_of_the_runs().join(format!("diogenes-verify-lenient-{}", std::process::id()));
     let archive = folder.join(OPENED_LENIENTLY);
     let copied = fs::create_dir_all(&folder).and_then(|()| fs::copy(corpus.join("plain.zip"), &archive));
     if let Err(error) = copied {
