@@ -3395,8 +3395,8 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     circumstance: JobCircumstance::StandsStill,
                     answer: PlanJobLineAnswer::Silent,
                     because: Because::Rule {
-                        rule: IdiomRuleId("kde.job.leaves-a-pause-to-the-tracker"),
-                        cites: "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L240 (a paused job gets the same \"Stalled\")",
+                        rule: IdiomRuleId("kde.job.has-no-line-for-a-pause-yet"),
+                        cites: "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L188 (`setMode` shows the word or the bar, and our row asks for `ProgressOnly`; a click on the bar changes to the word); what the row should say is docs/decisions/motions/47-what-a-stalled-job-says.md, not ruled",
                     },
                 },
                 PlanJobLineStep {
@@ -3419,8 +3419,8 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     circumstance: JobCircumstance::Stalled,
                     answer: PlanJobLineAnswer::PassedOver,
                     because: Because::Rule {
-                        rule: IdiomRuleId("kde.job.leaves-a-stall-to-the-tracker"),
-                        cites: "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L240; docs/decisions/motions/47-what-a-stalled-job-says.md is about it and not ruled",
+                        rule: IdiomRuleId("kde.job.has-no-line-for-a-stall-yet"),
+                        cites: "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L188, and for the window https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kwidgetjobtracker.cpp#L442; docs/decisions/motions/47-what-a-stalled-job-says.md is about it and not ruled",
                     },
                 },
             ],

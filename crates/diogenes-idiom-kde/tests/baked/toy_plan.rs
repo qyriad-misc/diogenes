@@ -2536,7 +2536,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     answer: diogenes_plan::PlanJobLineAnswer::Silent,
                     because: diogenes_plan::Because::Rule {
                         rule: diogenes_plan::IdiomRuleId(
-                            "kde.job.leaves-a-pause-to-the-tracker",
+                            "kde.job.has-no-line-for-a-pause-yet",
                         ),
                         cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
                     },
@@ -2566,7 +2566,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     answer: diogenes_plan::PlanJobLineAnswer::PassedOver,
                     because: diogenes_plan::Because::Rule {
                         rule: diogenes_plan::IdiomRuleId(
-                            "kde.job.leaves-a-stall-to-the-tracker",
+                            "kde.job.has-no-line-for-a-stall-yet",
                         ),
                         cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
                     },

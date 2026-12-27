@@ -804,9 +804,10 @@ const JOB_LINE: &[KdeJobLineRule] = &[
         "docs/decisions/0034-listings-and-paused-jobs.md item 6",
     ) },
     KdeJobLineRule { circumstance: JobCircumstance::StandsStill, answer: PlanJobLineAnswer::Silent, rule: KdeRule::new(
-        "kde.job.leaves-a-pause-to-the-tracker",
-        "A job that stands still has no line of ours, for KDE's own trackers say that it does.",
-        "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L240 (a paused job gets the same \"Stalled\")",
+        "kde.job.has-no-line-for-a-pause-yet",
+        "A job that stands still has no line of ours, for our row does not yet say KDE's word for it, \"Stalled\", which the tracker has in another place than our bar.",
+        "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L188 (`setMode` shows the word or the bar, and our row asks for `ProgressOnly`; a click on the bar changes \
+         to the word); what the row should say is docs/decisions/motions/47-what-a-stalled-job-says.md, not ruled",
     ) },
     KdeJobLineRule { circumstance: JobCircumstance::MakesFolders, answer: PlanJobLineAnswer::Told, rule: KdeRule::new(
         "kde.job.counts-folders-while-making-them",
@@ -819,9 +820,10 @@ const JOB_LINE: &[KdeJobLineRule] = &[
         "https://github.com/KDE/kcoreaddons/blob/v6.33.0/src/lib/jobs/kjob.h (`setProcessedAmount`)",
     ) },
     KdeJobLineRule { circumstance: JobCircumstance::Stalled, answer: PlanJobLineAnswer::PassedOver, rule: KdeRule::new(
-        "kde.job.leaves-a-stall-to-the-tracker",
-        "A job that makes no progress is not said by us to make none, for KDE's own trackers say \"Stalled\", and whether we say more is not settled.",
-        "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L240; docs/decisions/motions/47-what-a-stalled-job-says.md is about it and not ruled",
+        "kde.job.has-no-line-for-a-stall-yet",
+        "That a job makes no progress is not said in its row yet, for KDE's word \"Stalled\" is behind the bar until somebody clicks on it, and only KDE's own window for a job shows it.",
+        "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L188, and for the window \
+         https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kwidgetjobtracker.cpp#L442; docs/decisions/motions/47-what-a-stalled-job-says.md is about it and not ruled",
     ) },
 ];
 /// It has two sentences, one for its filter and one for its search. Ours is called a search, as Ark's.

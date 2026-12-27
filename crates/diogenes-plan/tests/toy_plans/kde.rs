@@ -635,10 +635,10 @@
             step(JobCircumstance::CleaningUp, PlanJobLineAnswer::Told, rule("kde.job.says-first-that-it-cleans-up", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
             step(JobCircumstance::AsksSomething, PlanJobLineAnswer::Told, rule("kde.job.says-that-it-waits-for-an-answer", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
             step(JobCircumstance::Queued, PlanJobLineAnswer::Told, rule("kde.job.says-why-it-has-not-begun", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
-            step(JobCircumstance::StandsStill, PlanJobLineAnswer::Silent, rule("kde.job.leaves-a-pause-to-the-tracker", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
+            step(JobCircumstance::StandsStill, PlanJobLineAnswer::Silent, rule("kde.job.has-no-line-for-a-pause-yet", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
             step(JobCircumstance::MakesFolders, PlanJobLineAnswer::Told, rule("kde.job.counts-folders-while-making-them", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
             step(JobCircumstance::HasAmounts, PlanJobLineAnswer::PassedOver, rule("kde.job.leaves-amounts-to-the-tracker", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
-            step(JobCircumstance::Stalled, PlanJobLineAnswer::PassedOver, rule("kde.job.leaves-a-stall-to-the-tracker", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
+            step(JobCircumstance::Stalled, PlanJobLineAnswer::PassedOver, rule("kde.job.has-no-line-for-a-stall-yet", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
         ] },
         cleaning_up: words("Cleaning up…"),
         queued: KdeJobQueuedWords {
