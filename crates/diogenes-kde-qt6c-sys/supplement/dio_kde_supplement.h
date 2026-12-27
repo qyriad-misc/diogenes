@@ -16,6 +16,8 @@
 #include <qtlibc.h>
 
 #ifdef __cplusplus
+class KConfig;
+class KCoreConfigSkeleton;
 class KDBusService;
 class KJob;
 class QAbstractItemModel;
@@ -25,6 +27,8 @@ class QMenu;
 class QObject;
 extern "C" {
 #else
+typedef struct KConfig KConfig;
+typedef struct KCoreConfigSkeleton KCoreConfigSkeleton;
 typedef struct KDBusService KDBusService;
 typedef struct KJob KJob;
 typedef struct QAbstractItemModel QAbstractItemModel;
@@ -75,6 +79,20 @@ void dio_kde_job_describe(KJob* self, libqt_string title, libqt_string label1, l
 // S6: the scheme by which KIO goes into an archive of a type. Empty: by none.
 
 libqt_string dio_kde_archive_scheme(libqt_string mime_type);
+
+// S7: the app's own configuration on the thread that asks, with whoever watches it. To be deleted on that thread, by which
+// `changed` has run there for the last time.
+
+typedef struct DioKdeWatchedConfig DioKdeWatchedConfig;
+typedef void (*DioKdeConfigChanged)(void* user);
+
+DioKdeWatchedConfig* dio_kde_watched_config_new(void* user, DioKdeConfigChanged changed);
+KConfig* dio_kde_watched_config_config(const DioKdeWatchedConfig* self);
+void dio_kde_watched_config_delete(DioKdeWatchedConfig* self);
+
+// S8: a form's items over a configuration that is in memory and in no file.
+
+KCoreConfigSkeleton* dio_kde_config_skeleton_in_memory(QObject* parent);
 
 #ifdef __cplusplus
 }

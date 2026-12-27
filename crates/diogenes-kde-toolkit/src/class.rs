@@ -144,6 +144,15 @@ qt_classes! {
     QPixmap, delete_value QPixmap_Delete;
     QSize, delete_value QSize_Delete;
     KAboutLicense, delete_value KAboutLicense_Delete;
+    KPageDialog;
+    KConfigDialog;
+    KCoreConfigSkeleton;
+    QCheckBox, delete_object QCheckBox_Delete;
+    QRadioButton, delete_object QRadioButton_Delete;
+    QGroupBox, delete_object QGroupBox_Delete;
+    QFormLayout;
+    KConfigBase;
+    KConfig, delete_value KConfig_Delete;
     KConfigGroup, delete_value KConfigGroup_Delete;
     QUrl, delete_value QUrl_Delete;
     QTimer;

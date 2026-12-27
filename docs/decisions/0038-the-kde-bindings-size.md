@@ -242,5 +242,8 @@ Each fills a gap; none changes what was ruled.
 
 ### 2026-12-27: by M3.H, the list
 
-7. **What the list came to:** from 68 units to 76, and from 376 functions to the number that `kde-check` prints. The line that is typed in, the letters and the half transparency of what an empty view says, the event that tells a screen reader of it, how far a list is scrolled, the emblem, and a rectangle.
+7. **What the list came to:** from 68 units to 76, and from 376 functions to 422. The line that is typed in, the letters and the half transparency of what an empty view says, the event that tells a screen reader of it, how far a list is scrolled, the emblem, and a rectangle.
    Three functions went: a column is no longer hidden but taken out of the model. No `not_kept` row, and no line of the supplement.
+8. **What the settings came to:** 88 units and 475 functions (`kde-check` has the last figures). Two entries more in the supplement, S7 and S8, 33 lines: `KSharedConfig::Ptr` and `QSharedPointer` are the kind of argument and result that the generator projects nowhere, so a `KConfigWatcher` and a skeleton that is in no file could not be had otherwise.
+   Item 6's shape stands but for two points. A choice is kept by its position **in the form** alone, as `KConfigDialogManager` does for radio buttons; in the file it is the wire id, since the store writes that. So no `ItemEnum`, and none of its `not_kept` rows. And there are no combo box, spin box, line or folder yet: nothing plans one.
+   `KPageDialog_ButtonBox` ends the process if it is asked of a `KConfigDialog`, for it looks for the generator's own subclass; a protected function is called by the name of the class that was made.

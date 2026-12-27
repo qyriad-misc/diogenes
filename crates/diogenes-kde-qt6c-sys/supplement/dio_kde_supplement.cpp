@@ -2,9 +2,13 @@
 
 #include "dio_kde_supplement.h"
 
+#include <KConfig>
+#include <KConfigWatcher>
+#include <KCoreConfigSkeleton>
 #include <KDBusService>
 #include <KJob>
 #include <KProtocolManager>
+#include <KSharedConfig>
 #include <QAbstractItemModel>
 #include <QAbstractListModel>
 #include <QAbstractTableModel>
@@ -116,4 +120,28 @@ void dio_kde_job_describe(KJob* self, libqt_string title, libqt_string label1, l
 
 libqt_string dio_kde_archive_scheme(libqt_string mime_type) {
 	return returned(KProtocolManager::protocolForArchiveMimetype(read(mime_type)));
+}
+
+struct DioKdeWatchedConfig {
+	KSharedConfig::Ptr config;
+	KConfigWatcher::Ptr watcher;
+};
+
+DioKdeWatchedConfig* dio_kde_watched_config_new(void* user, DioKdeConfigChanged changed) {
+	const KSharedConfig::Ptr config = KSharedConfig::openConfig();
+	auto* self = new DioKdeWatchedConfig{config, KConfigWatcher::create(config)};
+	QObject::connect(self->watcher.data(), &KConfigWatcher::configChanged, self->watcher.data(), [user, changed] { changed(user); });
+	return self;
+}
+
+KConfig* dio_kde_watched_config_config(const DioKdeWatchedConfig* self) {
+	return self->config.data();
+}
+
+void dio_kde_watched_config_delete(DioKdeWatchedConfig* self) {
+	delete self;
+}
+
+KCoreConfigSkeleton* dio_kde_config_skeleton_in_memory(QObject* parent) {
+	return new KCoreConfigSkeleton(KSharedConfig::openConfig(QString(), KConfig::SimpleConfig), parent);
 }

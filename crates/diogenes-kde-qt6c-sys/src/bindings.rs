@@ -229,12 +229,147 @@ pub struct KConfigBase {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KConfigCompilerSignallingItem {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KConfigGroup {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KConfigSkeletonItem {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KCoreAddons {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemBool {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemDateTime {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemDouble {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemEnum {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemEnum__Choice {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemInt {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemIntList {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemLongLong {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemPassword {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemPath {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemPathList {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemPoint {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemPointF {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemProperty {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemRect {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemRectF {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemSize {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemSizeF {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemString {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemStringList {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemUInt {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemULongLong {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemUrl {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KCoreConfigSkeleton__ItemUrlList {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -260,6 +395,11 @@ pub struct KJobUiDelegate {
 #[repr(C)]
 #[derive(Debug)]
 pub struct KLocalizedString {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KPropertySkeletonItem {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -310,6 +450,16 @@ pub struct QDateTime {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QEasingCurve {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QEventLoop {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QEventLoopLocker {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -891,6 +1041,19 @@ pub type KJob__Capability = ::std::os::raw::c_uint;
 pub const KJOB_KILLVERBOSITY_QUIETLY: KJob__KillVerbosity = 0;
 pub const KJOB_KILLVERBOSITY_EMITRESULT: KJob__KillVerbosity = 1;
 pub type KJob__KillVerbosity = ::std::os::raw::c_uint;
+pub const KCONFIG_OPENFLAG_INCLUDEGLOBALS: KConfig__OpenFlag = 1;
+pub const KCONFIG_OPENFLAG_CASCADECONFIG: KConfig__OpenFlag = 2;
+pub const KCONFIG_OPENFLAG_SIMPLECONFIG: KConfig__OpenFlag = 0;
+pub const KCONFIG_OPENFLAG_NOCASCADE: KConfig__OpenFlag = 1;
+pub const KCONFIG_OPENFLAG_NOGLOBALS: KConfig__OpenFlag = 2;
+pub const KCONFIG_OPENFLAG_FULLCONFIG: KConfig__OpenFlag = 3;
+pub type KConfig__OpenFlag = ::std::os::raw::c_uint;
+pub const KCONFIGBASE_WRITECONFIGFLAG_PERSISTENT: KConfigBase__WriteConfigFlag = 1;
+pub const KCONFIGBASE_WRITECONFIGFLAG_GLOBAL: KConfigBase__WriteConfigFlag = 2;
+pub const KCONFIGBASE_WRITECONFIGFLAG_LOCALIZED: KConfigBase__WriteConfigFlag = 4;
+pub const KCONFIGBASE_WRITECONFIGFLAG_NOTIFY: KConfigBase__WriteConfigFlag = 9;
+pub const KCONFIGBASE_WRITECONFIGFLAG_NORMAL: KConfigBase__WriteConfigFlag = 1;
+pub type KConfigBase__WriteConfigFlag = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn qobject_QFindChildrenHelper(
         parent: *const QObject,
@@ -6869,6 +7032,2199 @@ unsafe extern "C" {
         signal: *const QMetaMethod,
     ) -> bool;
     pub fn QTimer_Delete(self_: *mut QTimer);
+    pub fn KConfig_New() -> *mut KConfig;
+    pub fn KConfig_New2(file: libqt_string, backend: libqt_string) -> *mut KConfig;
+    pub fn KConfig_New3(file: libqt_string) -> *mut KConfig;
+    pub fn KConfig_New4(file: libqt_string, mode: ::std::os::raw::c_int) -> *mut KConfig;
+    pub fn KConfig_New5(
+        file: libqt_string,
+        mode: ::std::os::raw::c_int,
+        type_: ::std::os::raw::c_int,
+    ) -> *mut KConfig;
+    pub fn KConfig_New6(
+        file: libqt_string,
+        backend: libqt_string,
+        type_: ::std::os::raw::c_int,
+    ) -> *mut KConfig;
+    pub fn KConfig_LocationType(self_: *const KConfig) -> ::std::os::raw::c_int;
+    pub fn KConfig_Name(self_: *const KConfig) -> libqt_string;
+    pub fn KConfig_OpenFlags(self_: *const KConfig) -> ::std::os::raw::c_int;
+    pub fn KConfig_Sync(self_: *mut KConfig) -> bool;
+    pub fn KConfig_IsDirty(self_: *const KConfig) -> bool;
+    pub fn KConfig_MarkAsClean(self_: *mut KConfig);
+    pub fn KConfig_AccessMode(self_: *const KConfig) -> ::std::os::raw::c_int;
+    pub fn KConfig_IsConfigWritable(self_: *mut KConfig, warnUser: bool) -> bool;
+    pub fn KConfig_CopyTo(self_: *const KConfig, file: libqt_string) -> *mut KConfig;
+    pub fn KConfig_CheckUpdate(
+        self_: *mut KConfig,
+        id: libqt_string,
+        updateFile: libqt_string,
+    );
+    pub fn KConfig_ReparseConfiguration(self_: *mut KConfig);
+    pub fn KConfig_AddConfigSources(self_: *mut KConfig, sources: libqt_list);
+    pub fn KConfig_AdditionalConfigSources(self_: *const KConfig) -> libqt_list;
+    pub fn KConfig_Locale(self_: *const KConfig) -> libqt_string;
+    pub fn KConfig_SetLocale(self_: *mut KConfig, aLocale: libqt_string) -> bool;
+    pub fn KConfig_SetReadDefaults(self_: *mut KConfig, b: bool);
+    pub fn KConfig_ReadDefaults(self_: *const KConfig) -> bool;
+    pub fn KConfig_IsImmutable(self_: *const KConfig) -> bool;
+    pub fn KConfig_GroupList(self_: *const KConfig) -> libqt_list;
+    pub fn KConfig_EntryMap(self_: *const KConfig) -> libqt_map;
+    pub fn KConfig_SetMainConfigName(str_: libqt_string);
+    pub fn KConfig_MainConfigName() -> libqt_string;
+    pub fn KConfig_HasGroupImpl(self_: *const KConfig, groupName: libqt_string) -> bool;
+    pub fn KConfig_DeleteGroupImpl(
+        self_: *mut KConfig,
+        groupName: libqt_string,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn KConfig_IsGroupImmutableImpl(
+        self_: *const KConfig,
+        groupName: libqt_string,
+    ) -> bool;
+    pub fn KConfig_VirtualHook(
+        self_: *mut KConfig,
+        id: ::std::os::raw::c_int,
+        data: *mut ::std::os::raw::c_void,
+    );
+    pub fn KConfig_CopyTo2(
+        self_: *const KConfig,
+        file: libqt_string,
+        config: *mut KConfig,
+    ) -> *mut KConfig;
+    pub fn KConfig_EntryMap1(self_: *const KConfig, aGroup: libqt_string) -> libqt_map;
+    pub fn KConfig_SuperSync(self_: *mut KConfig) -> bool;
+    pub fn KConfig_SuperMarkAsClean(self_: *mut KConfig);
+    pub fn KConfig_SuperAccessMode(self_: *const KConfig) -> ::std::os::raw::c_int;
+    pub fn KConfig_SuperIsImmutable(self_: *const KConfig) -> bool;
+    pub fn KConfig_SuperGroupList(self_: *const KConfig) -> libqt_list;
+    pub fn KConfig_SuperHasGroupImpl(
+        self_: *const KConfig,
+        groupName: libqt_string,
+    ) -> bool;
+    pub fn KConfig_SuperDeleteGroupImpl(
+        self_: *mut KConfig,
+        groupName: libqt_string,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn KConfig_SuperIsGroupImmutableImpl(
+        self_: *const KConfig,
+        groupName: libqt_string,
+    ) -> bool;
+    pub fn KConfig_SuperVirtualHook(
+        self_: *mut KConfig,
+        id: ::std::os::raw::c_int,
+        data: *mut ::std::os::raw::c_void,
+    );
+    pub fn KConfig_Delete(self_: *mut KConfig);
+    pub fn KConfigBase_GroupList(self_: *const KConfigBase) -> libqt_list;
+    pub fn KConfigBase_HasGroup(self_: *const KConfigBase, group: libqt_string) -> bool;
+    pub fn KConfigBase_Group(
+        self_: *mut KConfigBase,
+        group: libqt_string,
+    ) -> *mut KConfigGroup;
+    pub fn KConfigBase_Group2(
+        self_: *const KConfigBase,
+        group: libqt_string,
+    ) -> *mut KConfigGroup;
+    pub fn KConfigBase_DeleteGroup(self_: *mut KConfigBase, group: libqt_string);
+    pub fn KConfigBase_Sync(self_: *mut KConfigBase) -> bool;
+    pub fn KConfigBase_MarkAsClean(self_: *mut KConfigBase);
+    pub fn KConfigBase_AccessMode(self_: *const KConfigBase) -> ::std::os::raw::c_int;
+    pub fn KConfigBase_IsImmutable(self_: *const KConfigBase) -> bool;
+    pub fn KConfigBase_IsGroupImmutable(
+        self_: *const KConfigBase,
+        group: libqt_string,
+    ) -> bool;
+    pub fn KConfigBase_DeleteGroup2(
+        self_: *mut KConfigBase,
+        group: libqt_string,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigBase_Delete(self_: *mut KConfigBase);
+    pub fn QEventLoop_New() -> *mut QEventLoop;
+    pub fn QEventLoop_New2(parent: *mut QObject) -> *mut QEventLoop;
+    pub fn QEventLoop_MetaObject(self_: *const QEventLoop) -> *mut QMetaObject;
+    pub fn QEventLoop_Metacast(
+        self_: *mut QEventLoop,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QEventLoop_Metacall(
+        self_: *mut QEventLoop,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QEventLoop_ProcessEvents(self_: *mut QEventLoop) -> bool;
+    pub fn QEventLoop_ProcessEvents2(
+        self_: *mut QEventLoop,
+        flags: ::std::os::raw::c_int,
+        maximumTime: ::std::os::raw::c_int,
+    );
+    pub fn QEventLoop_ProcessEvents3(
+        self_: *mut QEventLoop,
+        flags: ::std::os::raw::c_int,
+        deadline: *mut QDeadlineTimer,
+    );
+    pub fn QEventLoop_Exec(self_: *mut QEventLoop) -> ::std::os::raw::c_int;
+    pub fn QEventLoop_IsRunning(self_: *const QEventLoop) -> bool;
+    pub fn QEventLoop_WakeUp(self_: *mut QEventLoop);
+    pub fn QEventLoop_Event(self_: *mut QEventLoop, event: *mut QEvent) -> bool;
+    pub fn QEventLoop_Exit(self_: *mut QEventLoop);
+    pub fn QEventLoop_Quit(self_: *mut QEventLoop);
+    pub fn QEventLoop_ProcessEvents1(
+        self_: *mut QEventLoop,
+        flags: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QEventLoop_Exec1(
+        self_: *mut QEventLoop,
+        flags: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QEventLoop_Exit1(self_: *mut QEventLoop, returnCode: ::std::os::raw::c_int);
+    pub fn QEventLoop_SuperMetaObject(self_: *const QEventLoop) -> *mut QMetaObject;
+    pub fn QEventLoop_SuperMetacast(
+        self_: *mut QEventLoop,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QEventLoop_SuperMetacall(
+        self_: *mut QEventLoop,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QEventLoop_SuperEvent(self_: *mut QEventLoop, event: *mut QEvent) -> bool;
+    pub fn QEventLoop_EventFilter(
+        self_: *mut QEventLoop,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QEventLoop_SuperEventFilter(
+        self_: *mut QEventLoop,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QEventLoop_TimerEvent(self_: *mut QEventLoop, event: *mut QTimerEvent);
+    pub fn QEventLoop_SuperTimerEvent(self_: *mut QEventLoop, event: *mut QTimerEvent);
+    pub fn QEventLoop_ChildEvent(self_: *mut QEventLoop, event: *mut QChildEvent);
+    pub fn QEventLoop_SuperChildEvent(self_: *mut QEventLoop, event: *mut QChildEvent);
+    pub fn QEventLoop_CustomEvent(self_: *mut QEventLoop, event: *mut QEvent);
+    pub fn QEventLoop_SuperCustomEvent(self_: *mut QEventLoop, event: *mut QEvent);
+    pub fn QEventLoop_ConnectNotify(self_: *mut QEventLoop, signal: *const QMetaMethod);
+    pub fn QEventLoop_SuperConnectNotify(
+        self_: *mut QEventLoop,
+        signal: *const QMetaMethod,
+    );
+    pub fn QEventLoop_DisconnectNotify(
+        self_: *mut QEventLoop,
+        signal: *const QMetaMethod,
+    );
+    pub fn QEventLoop_SuperDisconnectNotify(
+        self_: *mut QEventLoop,
+        signal: *const QMetaMethod,
+    );
+    pub fn QEventLoop_Sender(self_: *const QEventLoop) -> *mut QObject;
+    pub fn QEventLoop_SenderSignalIndex(
+        self_: *const QEventLoop,
+    ) -> ::std::os::raw::c_int;
+    pub fn QEventLoop_Receivers(
+        self_: *const QEventLoop,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QEventLoop_IsSignalConnected(
+        self_: *const QEventLoop,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QEventLoop_Delete(self_: *mut QEventLoop);
+    pub fn QEventLoopLocker_New() -> *mut QEventLoopLocker;
+    pub fn QEventLoopLocker_New2(loop_: *mut QEventLoop) -> *mut QEventLoopLocker;
+    pub fn QEventLoopLocker_New3(thread: *mut QThread) -> *mut QEventLoopLocker;
+    pub fn QEventLoopLocker_Swap(
+        self_: *mut QEventLoopLocker,
+        other: *mut QEventLoopLocker,
+    );
+    pub fn QEventLoopLocker_Delete(self_: *mut QEventLoopLocker);
+    pub fn KConfigSkeletonItem_New(
+        _group: libqt_string,
+        _key: libqt_string,
+    ) -> *mut KConfigSkeletonItem;
+    pub fn KConfigSkeletonItem_New2(
+        param1: *const KConfigSkeletonItem,
+    ) -> *mut KConfigSkeletonItem;
+    pub fn KConfigSkeletonItem_SetGroup(
+        self_: *mut KConfigSkeletonItem,
+        _group: libqt_string,
+    );
+    pub fn KConfigSkeletonItem_Group(self_: *const KConfigSkeletonItem) -> libqt_string;
+    pub fn KConfigSkeletonItem_SetGroup2(
+        self_: *mut KConfigSkeletonItem,
+        cg: *const KConfigGroup,
+    );
+    pub fn KConfigSkeletonItem_ConfigGroup(
+        self_: *const KConfigSkeletonItem,
+        config: *mut KConfig,
+    ) -> *mut KConfigGroup;
+    pub fn KConfigSkeletonItem_SetKey(
+        self_: *mut KConfigSkeletonItem,
+        _key: libqt_string,
+    );
+    pub fn KConfigSkeletonItem_Key(self_: *const KConfigSkeletonItem) -> libqt_string;
+    pub fn KConfigSkeletonItem_SetName(
+        self_: *mut KConfigSkeletonItem,
+        _name: libqt_string,
+    );
+    pub fn KConfigSkeletonItem_Name(self_: *const KConfigSkeletonItem) -> libqt_string;
+    pub fn KConfigSkeletonItem_SetLabel(
+        self_: *mut KConfigSkeletonItem,
+        l: libqt_string,
+    );
+    pub fn KConfigSkeletonItem_Label(self_: *const KConfigSkeletonItem) -> libqt_string;
+    pub fn KConfigSkeletonItem_SetToolTip(
+        self_: *mut KConfigSkeletonItem,
+        t: libqt_string,
+    );
+    pub fn KConfigSkeletonItem_ToolTip(
+        self_: *const KConfigSkeletonItem,
+    ) -> libqt_string;
+    pub fn KConfigSkeletonItem_SetWhatsThis(
+        self_: *mut KConfigSkeletonItem,
+        w: libqt_string,
+    );
+    pub fn KConfigSkeletonItem_WhatsThis(
+        self_: *const KConfigSkeletonItem,
+    ) -> libqt_string;
+    pub fn KConfigSkeletonItem_SetWriteFlags(
+        self_: *mut KConfigSkeletonItem,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigSkeletonItem_WriteFlags(
+        self_: *const KConfigSkeletonItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigSkeletonItem_ReadConfig(
+        self_: *mut KConfigSkeletonItem,
+        param1: *mut KConfig,
+    );
+    pub fn KConfigSkeletonItem_WriteConfig(
+        self_: *mut KConfigSkeletonItem,
+        param1: *mut KConfig,
+    );
+    pub fn KConfigSkeletonItem_ReadDefault(
+        self_: *mut KConfigSkeletonItem,
+        param1: *mut KConfig,
+    );
+    pub fn KConfigSkeletonItem_SetProperty(
+        self_: *mut KConfigSkeletonItem,
+        p: *const QVariant,
+    );
+    pub fn KConfigSkeletonItem_IsEqual(
+        self_: *const KConfigSkeletonItem,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KConfigSkeletonItem_Property(
+        self_: *const KConfigSkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KConfigSkeletonItem_MinValue(
+        self_: *const KConfigSkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KConfigSkeletonItem_MaxValue(
+        self_: *const KConfigSkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KConfigSkeletonItem_SetDefault(self_: *mut KConfigSkeletonItem);
+    pub fn KConfigSkeletonItem_SwapDefault(self_: *mut KConfigSkeletonItem);
+    pub fn KConfigSkeletonItem_IsImmutable(self_: *const KConfigSkeletonItem) -> bool;
+    pub fn KConfigSkeletonItem_IsDefault(self_: *const KConfigSkeletonItem) -> bool;
+    pub fn KConfigSkeletonItem_IsSaveNeeded(self_: *const KConfigSkeletonItem) -> bool;
+    pub fn KConfigSkeletonItem_GetDefault(
+        self_: *const KConfigSkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KConfigSkeletonItem_SuperMinValue(
+        self_: *const KConfigSkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KConfigSkeletonItem_SuperMaxValue(
+        self_: *const KConfigSkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KConfigSkeletonItem_ReadImmutability(
+        self_: *mut KConfigSkeletonItem,
+        group: *const KConfigGroup,
+    );
+    pub fn KConfigSkeletonItem_Delete(self_: *mut KConfigSkeletonItem);
+    pub fn KPropertySkeletonItem_New(
+        object: *mut QObject,
+        propertyName: libqt_string,
+        defaultValue: *const QVariant,
+    ) -> *mut KPropertySkeletonItem;
+    pub fn KPropertySkeletonItem_New2(
+        param1: *const KPropertySkeletonItem,
+    ) -> *mut KPropertySkeletonItem;
+    pub fn KPropertySkeletonItem_Property(
+        self_: *const KPropertySkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KPropertySkeletonItem_SetProperty(
+        self_: *mut KPropertySkeletonItem,
+        p: *const QVariant,
+    );
+    pub fn KPropertySkeletonItem_IsEqual(
+        self_: *const KPropertySkeletonItem,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KPropertySkeletonItem_ReadConfig(
+        self_: *mut KPropertySkeletonItem,
+        param1: *mut KConfig,
+    );
+    pub fn KPropertySkeletonItem_WriteConfig(
+        self_: *mut KPropertySkeletonItem,
+        param1: *mut KConfig,
+    );
+    pub fn KPropertySkeletonItem_ReadDefault(
+        self_: *mut KPropertySkeletonItem,
+        param1: *mut KConfig,
+    );
+    pub fn KPropertySkeletonItem_SetDefault(self_: *mut KPropertySkeletonItem);
+    pub fn KPropertySkeletonItem_SwapDefault(self_: *mut KPropertySkeletonItem);
+    pub fn KPropertySkeletonItem_SetNotifyFunction(
+        self_: *mut KPropertySkeletonItem,
+        impl_: isize,
+    );
+    pub fn KPropertySkeletonItem_SuperProperty(
+        self_: *const KPropertySkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KPropertySkeletonItem_SuperSetProperty(
+        self_: *mut KPropertySkeletonItem,
+        p: *const QVariant,
+    );
+    pub fn KPropertySkeletonItem_SuperIsEqual(
+        self_: *const KPropertySkeletonItem,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KPropertySkeletonItem_SuperReadConfig(
+        self_: *mut KPropertySkeletonItem,
+        param1: *mut KConfig,
+    );
+    pub fn KPropertySkeletonItem_SuperWriteConfig(
+        self_: *mut KPropertySkeletonItem,
+        param1: *mut KConfig,
+    );
+    pub fn KPropertySkeletonItem_SuperReadDefault(
+        self_: *mut KPropertySkeletonItem,
+        param1: *mut KConfig,
+    );
+    pub fn KPropertySkeletonItem_SuperSetDefault(self_: *mut KPropertySkeletonItem);
+    pub fn KPropertySkeletonItem_SuperSwapDefault(self_: *mut KPropertySkeletonItem);
+    pub fn KPropertySkeletonItem_MinValue(
+        self_: *const KPropertySkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KPropertySkeletonItem_SuperMinValue(
+        self_: *const KPropertySkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KPropertySkeletonItem_MaxValue(
+        self_: *const KPropertySkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KPropertySkeletonItem_SuperMaxValue(
+        self_: *const KPropertySkeletonItem,
+    ) -> *mut QVariant;
+    pub fn KPropertySkeletonItem_ReadImmutability(
+        self_: *mut KPropertySkeletonItem,
+        group: *const KConfigGroup,
+    );
+    pub fn KPropertySkeletonItem_Delete(self_: *mut KPropertySkeletonItem);
+    pub fn KConfigCompilerSignallingItem_ReadConfig(
+        self_: *mut KConfigCompilerSignallingItem,
+        param1: *mut KConfig,
+    );
+    pub fn KConfigCompilerSignallingItem_WriteConfig(
+        self_: *mut KConfigCompilerSignallingItem,
+        param1: *mut KConfig,
+    );
+    pub fn KConfigCompilerSignallingItem_ReadDefault(
+        self_: *mut KConfigCompilerSignallingItem,
+        param1: *mut KConfig,
+    );
+    pub fn KConfigCompilerSignallingItem_SetProperty(
+        self_: *mut KConfigCompilerSignallingItem,
+        p: *const QVariant,
+    );
+    pub fn KConfigCompilerSignallingItem_IsEqual(
+        self_: *const KConfigCompilerSignallingItem,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KConfigCompilerSignallingItem_Property(
+        self_: *const KConfigCompilerSignallingItem,
+    ) -> *mut QVariant;
+    pub fn KConfigCompilerSignallingItem_MinValue(
+        self_: *const KConfigCompilerSignallingItem,
+    ) -> *mut QVariant;
+    pub fn KConfigCompilerSignallingItem_MaxValue(
+        self_: *const KConfigCompilerSignallingItem,
+    ) -> *mut QVariant;
+    pub fn KConfigCompilerSignallingItem_SetDefault(
+        self_: *mut KConfigCompilerSignallingItem,
+    );
+    pub fn KConfigCompilerSignallingItem_SwapDefault(
+        self_: *mut KConfigCompilerSignallingItem,
+    );
+    pub fn KConfigCompilerSignallingItem_SetWriteFlags(
+        self_: *mut KConfigCompilerSignallingItem,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigCompilerSignallingItem_WriteFlags(
+        self_: *const KConfigCompilerSignallingItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigCompilerSignallingItem_SetGroup(
+        self_: *mut KConfigCompilerSignallingItem,
+        cg: *const KConfigGroup,
+    );
+    pub fn KConfigCompilerSignallingItem_ConfigGroup(
+        self_: *const KConfigCompilerSignallingItem,
+        config: *mut KConfig,
+    ) -> *mut KConfigGroup;
+    pub fn KConfigCompilerSignallingItem_Delete(
+        self_: *mut KConfigCompilerSignallingItem,
+    );
+    pub fn KCoreConfigSkeleton_New() -> *mut KCoreConfigSkeleton;
+    pub fn KCoreConfigSkeleton_New2(
+        configname: libqt_string,
+    ) -> *mut KCoreConfigSkeleton;
+    pub fn KCoreConfigSkeleton_New3(
+        configname: libqt_string,
+        parent: *mut QObject,
+    ) -> *mut KCoreConfigSkeleton;
+    pub fn KCoreConfigSkeleton_MetaObject(
+        self_: *const KCoreConfigSkeleton,
+    ) -> *mut QMetaObject;
+    pub fn KCoreConfigSkeleton_Metacast(
+        self_: *mut KCoreConfigSkeleton,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KCoreConfigSkeleton_Metacall(
+        self_: *mut KCoreConfigSkeleton,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KCoreConfigSkeleton_SetDefaults(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton_Load(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton_Read(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton_IsDefaults(self_: *const KCoreConfigSkeleton) -> bool;
+    pub fn KCoreConfigSkeleton_IsSaveNeeded(self_: *const KCoreConfigSkeleton) -> bool;
+    pub fn KCoreConfigSkeleton_SetCurrentGroup(
+        self_: *mut KCoreConfigSkeleton,
+        group: libqt_string,
+    );
+    pub fn KCoreConfigSkeleton_CurrentGroup(
+        self_: *const KCoreConfigSkeleton,
+    ) -> libqt_string;
+    pub fn KCoreConfigSkeleton_AddItem(
+        self_: *mut KCoreConfigSkeleton,
+        item: *mut KConfigSkeletonItem,
+    );
+    pub fn KCoreConfigSkeleton_AddItemString(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemString;
+    pub fn KCoreConfigSkeleton_AddItemPassword(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPassword;
+    pub fn KCoreConfigSkeleton_AddItemPath(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPath;
+    pub fn KCoreConfigSkeleton_AddItemProperty(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QVariant,
+    ) -> *mut KCoreConfigSkeleton__ItemProperty;
+    pub fn KCoreConfigSkeleton_AddItemBool(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut bool,
+    ) -> *mut KCoreConfigSkeleton__ItemBool;
+    pub fn KCoreConfigSkeleton_AddItemInt(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_int,
+    ) -> *mut KCoreConfigSkeleton__ItemInt;
+    pub fn KCoreConfigSkeleton_AddItemUInt(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_uint,
+    ) -> *mut KCoreConfigSkeleton__ItemUInt;
+    pub fn KCoreConfigSkeleton_AddItemLongLong(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_longlong,
+    ) -> *mut KCoreConfigSkeleton__ItemLongLong;
+    pub fn KCoreConfigSkeleton_AddItemULongLong(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_ulonglong,
+    ) -> *mut KCoreConfigSkeleton__ItemULongLong;
+    pub fn KCoreConfigSkeleton_AddItemDouble(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut f64,
+    ) -> *mut KCoreConfigSkeleton__ItemDouble;
+    pub fn KCoreConfigSkeleton_AddItemRect(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QRect,
+    ) -> *mut KCoreConfigSkeleton__ItemRect;
+    pub fn KCoreConfigSkeleton_AddItemRectF(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QRectF,
+    ) -> *mut KCoreConfigSkeleton__ItemRectF;
+    pub fn KCoreConfigSkeleton_AddItemPoint(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QPoint,
+    ) -> *mut KCoreConfigSkeleton__ItemPoint;
+    pub fn KCoreConfigSkeleton_AddItemPointF(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QPointF,
+    ) -> *mut KCoreConfigSkeleton__ItemPointF;
+    pub fn KCoreConfigSkeleton_AddItemSize(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QSize,
+    ) -> *mut KCoreConfigSkeleton__ItemSize;
+    pub fn KCoreConfigSkeleton_AddItemSizeF(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QSizeF,
+    ) -> *mut KCoreConfigSkeleton__ItemSizeF;
+    pub fn KCoreConfigSkeleton_AddItemDateTime(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QDateTime,
+    ) -> *mut KCoreConfigSkeleton__ItemDateTime;
+    pub fn KCoreConfigSkeleton_AddItemStringList(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemStringList;
+    pub fn KCoreConfigSkeleton_AddItemIntList(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemIntList;
+    pub fn KCoreConfigSkeleton_Config(self_: *mut KCoreConfigSkeleton) -> *mut KConfig;
+    pub fn KCoreConfigSkeleton_Config2(
+        self_: *const KCoreConfigSkeleton,
+    ) -> *mut KConfig;
+    pub fn KCoreConfigSkeleton_Items(self_: *const KCoreConfigSkeleton) -> libqt_list;
+    pub fn KCoreConfigSkeleton_RemoveItem(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+    );
+    pub fn KCoreConfigSkeleton_ClearItems(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton_IsImmutable(
+        self_: *const KCoreConfigSkeleton,
+        name: libqt_string,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton_FindItem(
+        self_: *const KCoreConfigSkeleton,
+        name: libqt_string,
+    ) -> *mut KConfigSkeletonItem;
+    pub fn KCoreConfigSkeleton_UseDefaults(
+        self_: *mut KCoreConfigSkeleton,
+        b: bool,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton_Save(self_: *mut KCoreConfigSkeleton) -> bool;
+    pub fn KCoreConfigSkeleton_ConfigChanged(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton_UsrUseDefaults(
+        self_: *mut KCoreConfigSkeleton,
+        b: bool,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton_UsrSetDefaults(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton_UsrRead(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton_UsrSave(self_: *mut KCoreConfigSkeleton) -> bool;
+    pub fn KCoreConfigSkeleton_AddItem2(
+        self_: *mut KCoreConfigSkeleton,
+        item: *mut KConfigSkeletonItem,
+        name: libqt_string,
+    );
+    pub fn KCoreConfigSkeleton_AddItemString3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_string,
+        defaultValue: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemString;
+    pub fn KCoreConfigSkeleton_AddItemString4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_string,
+        defaultValue: libqt_string,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemString;
+    pub fn KCoreConfigSkeleton_AddItemPassword3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_string,
+        defaultValue: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPassword;
+    pub fn KCoreConfigSkeleton_AddItemPassword4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_string,
+        defaultValue: libqt_string,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPassword;
+    pub fn KCoreConfigSkeleton_AddItemPath3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_string,
+        defaultValue: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPath;
+    pub fn KCoreConfigSkeleton_AddItemPath4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_string,
+        defaultValue: libqt_string,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPath;
+    pub fn KCoreConfigSkeleton_AddItemProperty3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QVariant,
+        defaultValue: *const QVariant,
+    ) -> *mut KCoreConfigSkeleton__ItemProperty;
+    pub fn KCoreConfigSkeleton_AddItemProperty4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QVariant,
+        defaultValue: *const QVariant,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemProperty;
+    pub fn KCoreConfigSkeleton_AddItemBool3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut bool,
+        defaultValue: bool,
+    ) -> *mut KCoreConfigSkeleton__ItemBool;
+    pub fn KCoreConfigSkeleton_AddItemBool4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut bool,
+        defaultValue: bool,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemBool;
+    pub fn KCoreConfigSkeleton_AddItemInt3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_int,
+        defaultValue: ::std::os::raw::c_int,
+    ) -> *mut KCoreConfigSkeleton__ItemInt;
+    pub fn KCoreConfigSkeleton_AddItemInt4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_int,
+        defaultValue: ::std::os::raw::c_int,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemInt;
+    pub fn KCoreConfigSkeleton_AddItemUInt3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_uint,
+        defaultValue: ::std::os::raw::c_uint,
+    ) -> *mut KCoreConfigSkeleton__ItemUInt;
+    pub fn KCoreConfigSkeleton_AddItemUInt4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_uint,
+        defaultValue: ::std::os::raw::c_uint,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemUInt;
+    pub fn KCoreConfigSkeleton_AddItemLongLong3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_longlong,
+        defaultValue: ::std::os::raw::c_longlong,
+    ) -> *mut KCoreConfigSkeleton__ItemLongLong;
+    pub fn KCoreConfigSkeleton_AddItemLongLong4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_longlong,
+        defaultValue: ::std::os::raw::c_longlong,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemLongLong;
+    pub fn KCoreConfigSkeleton_AddItemULongLong3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_ulonglong,
+        defaultValue: ::std::os::raw::c_ulonglong,
+    ) -> *mut KCoreConfigSkeleton__ItemULongLong;
+    pub fn KCoreConfigSkeleton_AddItemULongLong4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut ::std::os::raw::c_ulonglong,
+        defaultValue: ::std::os::raw::c_ulonglong,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemULongLong;
+    pub fn KCoreConfigSkeleton_AddItemDouble3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut f64,
+        defaultValue: f64,
+    ) -> *mut KCoreConfigSkeleton__ItemDouble;
+    pub fn KCoreConfigSkeleton_AddItemDouble4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut f64,
+        defaultValue: f64,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemDouble;
+    pub fn KCoreConfigSkeleton_AddItemRect3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QRect,
+        defaultValue: *const QRect,
+    ) -> *mut KCoreConfigSkeleton__ItemRect;
+    pub fn KCoreConfigSkeleton_AddItemRect4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QRect,
+        defaultValue: *const QRect,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemRect;
+    pub fn KCoreConfigSkeleton_AddItemRectF3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QRectF,
+        defaultValue: *const QRectF,
+    ) -> *mut KCoreConfigSkeleton__ItemRectF;
+    pub fn KCoreConfigSkeleton_AddItemRectF4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QRectF,
+        defaultValue: *const QRectF,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemRectF;
+    pub fn KCoreConfigSkeleton_AddItemPoint3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QPoint,
+        defaultValue: *const QPoint,
+    ) -> *mut KCoreConfigSkeleton__ItemPoint;
+    pub fn KCoreConfigSkeleton_AddItemPoint4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QPoint,
+        defaultValue: *const QPoint,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPoint;
+    pub fn KCoreConfigSkeleton_AddItemPointF3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QPointF,
+        defaultValue: *const QPointF,
+    ) -> *mut KCoreConfigSkeleton__ItemPointF;
+    pub fn KCoreConfigSkeleton_AddItemPointF4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QPointF,
+        defaultValue: *const QPointF,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPointF;
+    pub fn KCoreConfigSkeleton_AddItemSize3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QSize,
+        defaultValue: *const QSize,
+    ) -> *mut KCoreConfigSkeleton__ItemSize;
+    pub fn KCoreConfigSkeleton_AddItemSize4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QSize,
+        defaultValue: *const QSize,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemSize;
+    pub fn KCoreConfigSkeleton_AddItemSizeF3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QSizeF,
+        defaultValue: *const QSizeF,
+    ) -> *mut KCoreConfigSkeleton__ItemSizeF;
+    pub fn KCoreConfigSkeleton_AddItemSizeF4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QSizeF,
+        defaultValue: *const QSizeF,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemSizeF;
+    pub fn KCoreConfigSkeleton_AddItemDateTime3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QDateTime,
+        defaultValue: *const QDateTime,
+    ) -> *mut KCoreConfigSkeleton__ItemDateTime;
+    pub fn KCoreConfigSkeleton_AddItemDateTime4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: *mut QDateTime,
+        defaultValue: *const QDateTime,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemDateTime;
+    pub fn KCoreConfigSkeleton_AddItemStringList3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_list,
+        defaultValue: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemStringList;
+    pub fn KCoreConfigSkeleton_AddItemStringList4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_list,
+        defaultValue: libqt_list,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemStringList;
+    pub fn KCoreConfigSkeleton_AddItemIntList3(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_list,
+        defaultValue: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemIntList;
+    pub fn KCoreConfigSkeleton_AddItemIntList4(
+        self_: *mut KCoreConfigSkeleton,
+        name: libqt_string,
+        reference: libqt_list,
+        defaultValue: libqt_list,
+        key: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemIntList;
+    pub fn KCoreConfigSkeleton_SuperMetaObject(
+        self_: *const KCoreConfigSkeleton,
+    ) -> *mut QMetaObject;
+    pub fn KCoreConfigSkeleton_SuperMetacast(
+        self_: *mut KCoreConfigSkeleton,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KCoreConfigSkeleton_SuperMetacall(
+        self_: *mut KCoreConfigSkeleton,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KCoreConfigSkeleton_SuperSetDefaults(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton_SuperUseDefaults(
+        self_: *mut KCoreConfigSkeleton,
+        b: bool,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton_SuperUsrUseDefaults(
+        self_: *mut KCoreConfigSkeleton,
+        b: bool,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton_SuperUsrSetDefaults(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton_SuperUsrRead(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton_SuperUsrSave(self_: *mut KCoreConfigSkeleton) -> bool;
+    pub fn KCoreConfigSkeleton_Event(
+        self_: *mut KCoreConfigSkeleton,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton_SuperEvent(
+        self_: *mut KCoreConfigSkeleton,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton_EventFilter(
+        self_: *mut KCoreConfigSkeleton,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton_SuperEventFilter(
+        self_: *mut KCoreConfigSkeleton,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton_TimerEvent(
+        self_: *mut KCoreConfigSkeleton,
+        event: *mut QTimerEvent,
+    );
+    pub fn KCoreConfigSkeleton_SuperTimerEvent(
+        self_: *mut KCoreConfigSkeleton,
+        event: *mut QTimerEvent,
+    );
+    pub fn KCoreConfigSkeleton_ChildEvent(
+        self_: *mut KCoreConfigSkeleton,
+        event: *mut QChildEvent,
+    );
+    pub fn KCoreConfigSkeleton_SuperChildEvent(
+        self_: *mut KCoreConfigSkeleton,
+        event: *mut QChildEvent,
+    );
+    pub fn KCoreConfigSkeleton_CustomEvent(
+        self_: *mut KCoreConfigSkeleton,
+        event: *mut QEvent,
+    );
+    pub fn KCoreConfigSkeleton_SuperCustomEvent(
+        self_: *mut KCoreConfigSkeleton,
+        event: *mut QEvent,
+    );
+    pub fn KCoreConfigSkeleton_ConnectNotify(
+        self_: *mut KCoreConfigSkeleton,
+        signal: *const QMetaMethod,
+    );
+    pub fn KCoreConfigSkeleton_SuperConnectNotify(
+        self_: *mut KCoreConfigSkeleton,
+        signal: *const QMetaMethod,
+    );
+    pub fn KCoreConfigSkeleton_DisconnectNotify(
+        self_: *mut KCoreConfigSkeleton,
+        signal: *const QMetaMethod,
+    );
+    pub fn KCoreConfigSkeleton_SuperDisconnectNotify(
+        self_: *mut KCoreConfigSkeleton,
+        signal: *const QMetaMethod,
+    );
+    pub fn KCoreConfigSkeleton_Sender(self_: *const KCoreConfigSkeleton) -> *mut QObject;
+    pub fn KCoreConfigSkeleton_SenderSignalIndex(
+        self_: *const KCoreConfigSkeleton,
+    ) -> ::std::os::raw::c_int;
+    pub fn KCoreConfigSkeleton_Receivers(
+        self_: *const KCoreConfigSkeleton,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KCoreConfigSkeleton_IsSignalConnected(
+        self_: *const KCoreConfigSkeleton,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton_Delete(self_: *mut KCoreConfigSkeleton);
+    pub fn KCoreConfigSkeleton__ItemString_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemString;
+    pub fn KCoreConfigSkeleton__ItemString_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_string,
+        defaultValue: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemString;
+    pub fn KCoreConfigSkeleton__ItemString_New3(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_string,
+        defaultValue: libqt_string,
+        type_: ::std::os::raw::c_int,
+    ) -> *mut KCoreConfigSkeleton__ItemString;
+    pub fn KCoreConfigSkeleton__ItemString_WriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemString,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemString_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemString,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemString_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemString,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemString_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemString,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemString_Property(
+        self_: *const KCoreConfigSkeleton__ItemString,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemString_SuperWriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemString,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemString_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemString,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemString_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemString,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemString_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemString,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemString_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemString,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemString_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemString,
+    );
+    pub fn KCoreConfigSkeleton__ItemPassword_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPassword;
+    pub fn KCoreConfigSkeleton__ItemPassword_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_string,
+        defaultValue: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPassword;
+    pub fn KCoreConfigSkeleton__ItemPassword_WriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPassword,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPassword_SuperWriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPassword,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPassword_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPassword,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPassword_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPassword,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPassword_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemPassword,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemPassword_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemPassword,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemPassword_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemPassword,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemPassword_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemPassword,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemPassword_Property(
+        self_: *const KCoreConfigSkeleton__ItemPassword,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemPassword_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemPassword,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemPassword_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemPassword,
+    );
+    pub fn KCoreConfigSkeleton__ItemPath_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPath;
+    pub fn KCoreConfigSkeleton__ItemPath_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_string,
+        defaultValue: libqt_string,
+    ) -> *mut KCoreConfigSkeleton__ItemPath;
+    pub fn KCoreConfigSkeleton__ItemPath_WriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPath,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPath_SuperWriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPath,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPath_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPath,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPath_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPath,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPath_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemPath,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemPath_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemPath,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemPath_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemPath,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemPath_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemPath,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemPath_Property(
+        self_: *const KCoreConfigSkeleton__ItemPath,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemPath_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemPath,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemPath_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemPath,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrl_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QUrl,
+    ) -> *mut KCoreConfigSkeleton__ItemUrl;
+    pub fn KCoreConfigSkeleton__ItemUrl_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QUrl,
+        defaultValue: *const QUrl,
+    ) -> *mut KCoreConfigSkeleton__ItemUrl;
+    pub fn KCoreConfigSkeleton__ItemUrl_WriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemUrl,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrl_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemUrl,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrl_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemUrl,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrl_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemUrl,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemUrl_Property(
+        self_: *const KCoreConfigSkeleton__ItemUrl,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemUrl_SuperWriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemUrl,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrl_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemUrl,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrl_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemUrl,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrl_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemUrl,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemUrl_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemUrl,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemUrl_Delete(self_: *mut KCoreConfigSkeleton__ItemUrl);
+    pub fn KCoreConfigSkeleton__ItemProperty_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QVariant,
+    ) -> *mut KCoreConfigSkeleton__ItemProperty;
+    pub fn KCoreConfigSkeleton__ItemProperty_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QVariant,
+        defaultValue: *const QVariant,
+    ) -> *mut KCoreConfigSkeleton__ItemProperty;
+    pub fn KCoreConfigSkeleton__ItemProperty_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemProperty,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemProperty_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemProperty,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemProperty_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemProperty,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemProperty_Property(
+        self_: *const KCoreConfigSkeleton__ItemProperty,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemProperty_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemProperty,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemProperty_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemProperty,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemProperty_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemProperty,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemProperty_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemProperty,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemProperty_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemProperty,
+    );
+    pub fn KCoreConfigSkeleton__ItemBool_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut bool,
+    ) -> *mut KCoreConfigSkeleton__ItemBool;
+    pub fn KCoreConfigSkeleton__ItemBool_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut bool,
+        defaultValue: bool,
+    ) -> *mut KCoreConfigSkeleton__ItemBool;
+    pub fn KCoreConfigSkeleton__ItemBool_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemBool,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemBool_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemBool,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemBool_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemBool,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemBool_Property(
+        self_: *const KCoreConfigSkeleton__ItemBool,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemBool_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemBool,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemBool_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemBool,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemBool_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemBool,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemBool_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemBool,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemBool_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemBool,
+    );
+    pub fn KCoreConfigSkeleton__ItemInt_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut ::std::os::raw::c_int,
+    ) -> *mut KCoreConfigSkeleton__ItemInt;
+    pub fn KCoreConfigSkeleton__ItemInt_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut ::std::os::raw::c_int,
+        defaultValue: ::std::os::raw::c_int,
+    ) -> *mut KCoreConfigSkeleton__ItemInt;
+    pub fn KCoreConfigSkeleton__ItemInt_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemInt,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemInt_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemInt,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemInt_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemInt,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemInt_Property(
+        self_: *const KCoreConfigSkeleton__ItemInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemInt_MinValue(
+        self_: *const KCoreConfigSkeleton__ItemInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemInt_MaxValue(
+        self_: *const KCoreConfigSkeleton__ItemInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemInt_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemInt,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemInt_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemInt,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemInt_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemInt,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemInt_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemInt_SuperMinValue(
+        self_: *const KCoreConfigSkeleton__ItemInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemInt_SuperMaxValue(
+        self_: *const KCoreConfigSkeleton__ItemInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemInt_Delete(self_: *mut KCoreConfigSkeleton__ItemInt);
+    pub fn KCoreConfigSkeleton__ItemLongLong_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut ::std::os::raw::c_longlong,
+    ) -> *mut KCoreConfigSkeleton__ItemLongLong;
+    pub fn KCoreConfigSkeleton__ItemLongLong_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut ::std::os::raw::c_longlong,
+        defaultValue: ::std::os::raw::c_longlong,
+    ) -> *mut KCoreConfigSkeleton__ItemLongLong;
+    pub fn KCoreConfigSkeleton__ItemLongLong_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemLongLong,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemLongLong_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemLongLong,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemLongLong_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemLongLong,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemLongLong_Property(
+        self_: *const KCoreConfigSkeleton__ItemLongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemLongLong_MinValue(
+        self_: *const KCoreConfigSkeleton__ItemLongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemLongLong_MaxValue(
+        self_: *const KCoreConfigSkeleton__ItemLongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemLongLong_SetMinValue(
+        self_: *mut KCoreConfigSkeleton__ItemLongLong,
+        minValue: ::std::os::raw::c_longlong,
+    );
+    pub fn KCoreConfigSkeleton__ItemLongLong_SetMaxValue(
+        self_: *mut KCoreConfigSkeleton__ItemLongLong,
+        maxValue: ::std::os::raw::c_longlong,
+    );
+    pub fn KCoreConfigSkeleton__ItemLongLong_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemLongLong,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemLongLong_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemLongLong,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemLongLong_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemLongLong,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemLongLong_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemLongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemLongLong_SuperMinValue(
+        self_: *const KCoreConfigSkeleton__ItemLongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemLongLong_SuperMaxValue(
+        self_: *const KCoreConfigSkeleton__ItemLongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemLongLong_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemLongLong,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_New() -> *mut KCoreConfigSkeleton__ItemEnum__Choice;
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_New2(
+        param1: *const KCoreConfigSkeleton__ItemEnum__Choice,
+    ) -> *mut KCoreConfigSkeleton__ItemEnum__Choice;
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_Name(
+        self_: *const KCoreConfigSkeleton__ItemEnum__Choice,
+    ) -> libqt_string;
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_SetName(
+        self_: *mut KCoreConfigSkeleton__ItemEnum__Choice,
+        name: libqt_string,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_Label(
+        self_: *const KCoreConfigSkeleton__ItemEnum__Choice,
+    ) -> libqt_string;
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_SetLabel(
+        self_: *mut KCoreConfigSkeleton__ItemEnum__Choice,
+        label: libqt_string,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_ToolTip(
+        self_: *const KCoreConfigSkeleton__ItemEnum__Choice,
+    ) -> libqt_string;
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_SetToolTip(
+        self_: *mut KCoreConfigSkeleton__ItemEnum__Choice,
+        toolTip: libqt_string,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_WhatsThis(
+        self_: *const KCoreConfigSkeleton__ItemEnum__Choice,
+    ) -> libqt_string;
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_SetWhatsThis(
+        self_: *mut KCoreConfigSkeleton__ItemEnum__Choice,
+        whatsThis: libqt_string,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_Value(
+        self_: *const KCoreConfigSkeleton__ItemEnum__Choice,
+    ) -> libqt_string;
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_SetValue(
+        self_: *mut KCoreConfigSkeleton__ItemEnum__Choice,
+        value: libqt_string,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_OperatorAssign(
+        self_: *mut KCoreConfigSkeleton__ItemEnum__Choice,
+        param1: *const KCoreConfigSkeleton__ItemEnum__Choice,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum__Choice_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemEnum__Choice,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut ::std::os::raw::c_int,
+        choices: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemEnum;
+    pub fn KCoreConfigSkeleton__ItemEnum_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut ::std::os::raw::c_int,
+        choices: libqt_list,
+        defaultValue: ::std::os::raw::c_int,
+    ) -> *mut KCoreConfigSkeleton__ItemEnum;
+    pub fn KCoreConfigSkeleton__ItemEnum_Choices(
+        self_: *const KCoreConfigSkeleton__ItemEnum,
+    ) -> libqt_list;
+    pub fn KCoreConfigSkeleton__ItemEnum_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemEnum,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum_WriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemEnum,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum_ValueForChoice(
+        self_: *const KCoreConfigSkeleton__ItemEnum,
+        name: libqt_string,
+    ) -> libqt_string;
+    pub fn KCoreConfigSkeleton__ItemEnum_SetValueForChoice(
+        self_: *mut KCoreConfigSkeleton__ItemEnum,
+        name: libqt_string,
+        valueForChoice: libqt_string,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemEnum,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum_SuperWriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemEnum,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemEnum,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemEnum,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemEnum_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemEnum,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemEnum_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemEnum,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemEnum_Property(
+        self_: *const KCoreConfigSkeleton__ItemEnum,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemEnum_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemEnum,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemEnum_MinValue(
+        self_: *const KCoreConfigSkeleton__ItemEnum,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemEnum_SuperMinValue(
+        self_: *const KCoreConfigSkeleton__ItemEnum,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemEnum_MaxValue(
+        self_: *const KCoreConfigSkeleton__ItemEnum,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemEnum_SuperMaxValue(
+        self_: *const KCoreConfigSkeleton__ItemEnum,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemEnum_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemEnum,
+    );
+    pub fn KCoreConfigSkeleton__ItemUInt_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut ::std::os::raw::c_uint,
+    ) -> *mut KCoreConfigSkeleton__ItemUInt;
+    pub fn KCoreConfigSkeleton__ItemUInt_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut ::std::os::raw::c_uint,
+        defaultValue: ::std::os::raw::c_uint,
+    ) -> *mut KCoreConfigSkeleton__ItemUInt;
+    pub fn KCoreConfigSkeleton__ItemUInt_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemUInt,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemUInt_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemUInt,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemUInt_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemUInt,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemUInt_Property(
+        self_: *const KCoreConfigSkeleton__ItemUInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemUInt_MinValue(
+        self_: *const KCoreConfigSkeleton__ItemUInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemUInt_MaxValue(
+        self_: *const KCoreConfigSkeleton__ItemUInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemUInt_SetMinValue(
+        self_: *mut KCoreConfigSkeleton__ItemUInt,
+        minValue: ::std::os::raw::c_uint,
+    );
+    pub fn KCoreConfigSkeleton__ItemUInt_SetMaxValue(
+        self_: *mut KCoreConfigSkeleton__ItemUInt,
+        maxValue: ::std::os::raw::c_uint,
+    );
+    pub fn KCoreConfigSkeleton__ItemUInt_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemUInt,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemUInt_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemUInt,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemUInt_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemUInt,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemUInt_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemUInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemUInt_SuperMinValue(
+        self_: *const KCoreConfigSkeleton__ItemUInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemUInt_SuperMaxValue(
+        self_: *const KCoreConfigSkeleton__ItemUInt,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemUInt_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemUInt,
+    );
+    pub fn KCoreConfigSkeleton__ItemULongLong_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut ::std::os::raw::c_ulonglong,
+    ) -> *mut KCoreConfigSkeleton__ItemULongLong;
+    pub fn KCoreConfigSkeleton__ItemULongLong_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut ::std::os::raw::c_ulonglong,
+        defaultValue: ::std::os::raw::c_ulonglong,
+    ) -> *mut KCoreConfigSkeleton__ItemULongLong;
+    pub fn KCoreConfigSkeleton__ItemULongLong_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemULongLong,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemULongLong_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemULongLong,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemULongLong_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemULongLong,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemULongLong_Property(
+        self_: *const KCoreConfigSkeleton__ItemULongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemULongLong_MinValue(
+        self_: *const KCoreConfigSkeleton__ItemULongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemULongLong_MaxValue(
+        self_: *const KCoreConfigSkeleton__ItemULongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemULongLong_SetMinValue(
+        self_: *mut KCoreConfigSkeleton__ItemULongLong,
+        minValue: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KCoreConfigSkeleton__ItemULongLong_SetMaxValue(
+        self_: *mut KCoreConfigSkeleton__ItemULongLong,
+        maxValue: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KCoreConfigSkeleton__ItemULongLong_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemULongLong,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemULongLong_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemULongLong,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemULongLong_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemULongLong,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemULongLong_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemULongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemULongLong_SuperMinValue(
+        self_: *const KCoreConfigSkeleton__ItemULongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemULongLong_SuperMaxValue(
+        self_: *const KCoreConfigSkeleton__ItemULongLong,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemULongLong_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemULongLong,
+    );
+    pub fn KCoreConfigSkeleton__ItemDouble_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut f64,
+    ) -> *mut KCoreConfigSkeleton__ItemDouble;
+    pub fn KCoreConfigSkeleton__ItemDouble_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut f64,
+        defaultValue: f64,
+    ) -> *mut KCoreConfigSkeleton__ItemDouble;
+    pub fn KCoreConfigSkeleton__ItemDouble_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemDouble,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemDouble_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemDouble,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemDouble_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemDouble,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemDouble_Property(
+        self_: *const KCoreConfigSkeleton__ItemDouble,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemDouble_MinValue(
+        self_: *const KCoreConfigSkeleton__ItemDouble,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemDouble_MaxValue(
+        self_: *const KCoreConfigSkeleton__ItemDouble,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemDouble_SetMinValue(
+        self_: *mut KCoreConfigSkeleton__ItemDouble,
+        minValue: f64,
+    );
+    pub fn KCoreConfigSkeleton__ItemDouble_SetMaxValue(
+        self_: *mut KCoreConfigSkeleton__ItemDouble,
+        maxValue: f64,
+    );
+    pub fn KCoreConfigSkeleton__ItemDouble_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemDouble,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemDouble_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemDouble,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemDouble_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemDouble,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemDouble_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemDouble,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemDouble_SuperMinValue(
+        self_: *const KCoreConfigSkeleton__ItemDouble,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemDouble_SuperMaxValue(
+        self_: *const KCoreConfigSkeleton__ItemDouble,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemDouble_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemDouble,
+    );
+    pub fn KCoreConfigSkeleton__ItemRect_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QRect,
+    ) -> *mut KCoreConfigSkeleton__ItemRect;
+    pub fn KCoreConfigSkeleton__ItemRect_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QRect,
+        defaultValue: *const QRect,
+    ) -> *mut KCoreConfigSkeleton__ItemRect;
+    pub fn KCoreConfigSkeleton__ItemRect_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemRect,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemRect_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemRect,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemRect_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemRect,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemRect_Property(
+        self_: *const KCoreConfigSkeleton__ItemRect,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemRect_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemRect,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemRect_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemRect,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemRect_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemRect,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemRect_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemRect,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemRect_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemRect,
+    );
+    pub fn KCoreConfigSkeleton__ItemRectF_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QRectF,
+    ) -> *mut KCoreConfigSkeleton__ItemRectF;
+    pub fn KCoreConfigSkeleton__ItemRectF_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QRectF,
+        defaultValue: *const QRectF,
+    ) -> *mut KCoreConfigSkeleton__ItemRectF;
+    pub fn KCoreConfigSkeleton__ItemRectF_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemRectF,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemRectF_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemRectF,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemRectF_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemRectF,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemRectF_Property(
+        self_: *const KCoreConfigSkeleton__ItemRectF,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemRectF_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemRectF,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemRectF_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemRectF,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemRectF_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemRectF,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemRectF_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemRectF,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemRectF_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemRectF,
+    );
+    pub fn KCoreConfigSkeleton__ItemPoint_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QPoint,
+    ) -> *mut KCoreConfigSkeleton__ItemPoint;
+    pub fn KCoreConfigSkeleton__ItemPoint_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QPoint,
+        defaultValue: *const QPoint,
+    ) -> *mut KCoreConfigSkeleton__ItemPoint;
+    pub fn KCoreConfigSkeleton__ItemPoint_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPoint,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPoint_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemPoint,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemPoint_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemPoint,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemPoint_Property(
+        self_: *const KCoreConfigSkeleton__ItemPoint,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemPoint_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPoint,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPoint_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemPoint,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemPoint_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemPoint,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemPoint_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemPoint,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemPoint_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemPoint,
+    );
+    pub fn KCoreConfigSkeleton__ItemPointF_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QPointF,
+    ) -> *mut KCoreConfigSkeleton__ItemPointF;
+    pub fn KCoreConfigSkeleton__ItemPointF_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QPointF,
+        defaultValue: *const QPointF,
+    ) -> *mut KCoreConfigSkeleton__ItemPointF;
+    pub fn KCoreConfigSkeleton__ItemPointF_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPointF,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPointF_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemPointF,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemPointF_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemPointF,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemPointF_Property(
+        self_: *const KCoreConfigSkeleton__ItemPointF,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemPointF_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPointF,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPointF_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemPointF,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemPointF_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemPointF,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemPointF_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemPointF,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemPointF_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemPointF,
+    );
+    pub fn KCoreConfigSkeleton__ItemSize_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QSize,
+    ) -> *mut KCoreConfigSkeleton__ItemSize;
+    pub fn KCoreConfigSkeleton__ItemSize_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QSize,
+        defaultValue: *const QSize,
+    ) -> *mut KCoreConfigSkeleton__ItemSize;
+    pub fn KCoreConfigSkeleton__ItemSize_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemSize,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemSize_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemSize,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemSize_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemSize,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemSize_Property(
+        self_: *const KCoreConfigSkeleton__ItemSize,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemSize_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemSize,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemSize_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemSize,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemSize_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemSize,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemSize_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemSize,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemSize_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemSize,
+    );
+    pub fn KCoreConfigSkeleton__ItemSizeF_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QSizeF,
+    ) -> *mut KCoreConfigSkeleton__ItemSizeF;
+    pub fn KCoreConfigSkeleton__ItemSizeF_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QSizeF,
+        defaultValue: *const QSizeF,
+    ) -> *mut KCoreConfigSkeleton__ItemSizeF;
+    pub fn KCoreConfigSkeleton__ItemSizeF_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemSizeF,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemSizeF_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemSizeF,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemSizeF_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemSizeF,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemSizeF_Property(
+        self_: *const KCoreConfigSkeleton__ItemSizeF,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemSizeF_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemSizeF,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemSizeF_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemSizeF,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemSizeF_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemSizeF,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemSizeF_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemSizeF,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemSizeF_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemSizeF,
+    );
+    pub fn KCoreConfigSkeleton__ItemDateTime_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QDateTime,
+    ) -> *mut KCoreConfigSkeleton__ItemDateTime;
+    pub fn KCoreConfigSkeleton__ItemDateTime_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: *mut QDateTime,
+        defaultValue: *const QDateTime,
+    ) -> *mut KCoreConfigSkeleton__ItemDateTime;
+    pub fn KCoreConfigSkeleton__ItemDateTime_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemDateTime,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemDateTime_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemDateTime,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemDateTime_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemDateTime,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemDateTime_Property(
+        self_: *const KCoreConfigSkeleton__ItemDateTime,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemDateTime_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemDateTime,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemDateTime_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemDateTime,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemDateTime_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemDateTime,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemDateTime_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemDateTime,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemDateTime_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemDateTime,
+    );
+    pub fn KCoreConfigSkeleton__ItemStringList_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemStringList;
+    pub fn KCoreConfigSkeleton__ItemStringList_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_list,
+        defaultValue: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemStringList;
+    pub fn KCoreConfigSkeleton__ItemStringList_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemStringList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemStringList_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemStringList,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemStringList_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemStringList,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemStringList_Property(
+        self_: *const KCoreConfigSkeleton__ItemStringList,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemStringList_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemStringList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemStringList_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemStringList,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemStringList_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemStringList,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemStringList_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemStringList,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemStringList_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemStringList,
+    );
+    pub fn KCoreConfigSkeleton__ItemPathList_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemPathList;
+    pub fn KCoreConfigSkeleton__ItemPathList_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_list,
+        defaultValue: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemPathList;
+    pub fn KCoreConfigSkeleton__ItemPathList_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPathList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPathList_WriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPathList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPathList_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPathList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPathList_SuperWriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemPathList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemPathList_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemPathList,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemPathList_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemPathList,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemPathList_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemPathList,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemPathList_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemPathList,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemPathList_Property(
+        self_: *const KCoreConfigSkeleton__ItemPathList,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemPathList_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemPathList,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemPathList_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemPathList,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrlList_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemUrlList;
+    pub fn KCoreConfigSkeleton__ItemUrlList_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_list,
+        defaultValue: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemUrlList;
+    pub fn KCoreConfigSkeleton__ItemUrlList_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemUrlList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrlList_WriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemUrlList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrlList_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemUrlList,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrlList_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemUrlList,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemUrlList_Property(
+        self_: *const KCoreConfigSkeleton__ItemUrlList,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemUrlList_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemUrlList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrlList_SuperWriteConfig(
+        self_: *mut KCoreConfigSkeleton__ItemUrlList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrlList_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemUrlList,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemUrlList_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemUrlList,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemUrlList_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemUrlList,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemUrlList_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemUrlList,
+    );
+    pub fn KCoreConfigSkeleton__ItemIntList_New(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemIntList;
+    pub fn KCoreConfigSkeleton__ItemIntList_New2(
+        _group: libqt_string,
+        _key: libqt_string,
+        reference: libqt_list,
+        defaultValue: libqt_list,
+    ) -> *mut KCoreConfigSkeleton__ItemIntList;
+    pub fn KCoreConfigSkeleton__ItemIntList_ReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemIntList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemIntList_SetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemIntList,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemIntList_IsEqual(
+        self_: *const KCoreConfigSkeleton__ItemIntList,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemIntList_Property(
+        self_: *const KCoreConfigSkeleton__ItemIntList,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemIntList_SuperReadConfig(
+        self_: *mut KCoreConfigSkeleton__ItemIntList,
+        config: *mut KConfig,
+    );
+    pub fn KCoreConfigSkeleton__ItemIntList_SuperSetProperty(
+        self_: *mut KCoreConfigSkeleton__ItemIntList,
+        p: *const QVariant,
+    );
+    pub fn KCoreConfigSkeleton__ItemIntList_SuperIsEqual(
+        self_: *const KCoreConfigSkeleton__ItemIntList,
+        p: *const QVariant,
+    ) -> bool;
+    pub fn KCoreConfigSkeleton__ItemIntList_SuperProperty(
+        self_: *const KCoreConfigSkeleton__ItemIntList,
+    ) -> *mut QVariant;
+    pub fn KCoreConfigSkeleton__ItemIntList_Delete(
+        self_: *mut KCoreConfigSkeleton__ItemIntList,
+    );
 }
 
 /// The units that link a GUI library (0004 D2.8).
@@ -6932,7 +9288,17 @@ pub struct KAbstractWidgetJobTracker {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KAcceleratorManager {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KActionCollection {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KConfigDialog {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -6998,6 +9364,21 @@ pub struct KMessageDialog {
 #[repr(C)]
 #[derive(Debug)]
 pub struct KMessageWidget {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KPageDialog {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KPageWidget {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KPageWidgetItem {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -7272,6 +9653,16 @@ pub struct QBrush {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QButtonGroup {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QCheckBox {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QClipboard {
     _unused: [u8; 0],
 }
@@ -7387,6 +9778,16 @@ pub struct QFont__Tag {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QFormLayout {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QFormLayout__TakeRowResult {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QFrame {
     _unused: [u8; 0],
 }
@@ -7418,6 +9819,11 @@ pub struct QGraphicsOpacityEffect {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QGraphicsProxyWidget {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QGroupBox {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -7572,6 +9978,11 @@ pub struct QPushButton {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QRadioButton {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QRegion {
     _unused: [u8; 0],
 }
@@ -7638,6 +10049,11 @@ pub struct QStyleOptionButton {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QStyleOptionFrame {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionGroupBox {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -8027,6 +10443,13 @@ const _: () = {
         "Offset of field: pair_int_int::second",
     ][::std::mem::offset_of!(pair_int_int, second) - 4usize];
 };
+pub const KPAGEDIALOG_FACETYPE_AUTO: KPageDialog__FaceType = 0;
+pub const KPAGEDIALOG_FACETYPE_PLAIN: KPageDialog__FaceType = 1;
+pub const KPAGEDIALOG_FACETYPE_LIST: KPageDialog__FaceType = 2;
+pub const KPAGEDIALOG_FACETYPE_TREE: KPageDialog__FaceType = 3;
+pub const KPAGEDIALOG_FACETYPE_TABBED: KPageDialog__FaceType = 4;
+pub const KPAGEDIALOG_FACETYPE_FLATLIST: KPageDialog__FaceType = 5;
+pub type KPageDialog__FaceType = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn KAboutPerson_New() -> *mut KAboutPerson;
     pub fn KAboutPerson_New2(other: *const KAboutPerson) -> *mut KAboutPerson;
@@ -26847,5 +29270,2441 @@ unsafe extern "C" {
     pub fn QAccessible__ActivationObserver_Delete(
         self_: *mut QAccessible__ActivationObserver,
     );
+    pub fn KConfigDialog_New(
+        parent: *mut QWidget,
+        name: libqt_string,
+        config: *mut KCoreConfigSkeleton,
+    ) -> *mut KConfigDialog;
+    pub fn KConfigDialog_MetaObject(self_: *const KConfigDialog) -> *mut QMetaObject;
+    pub fn KConfigDialog_Metacast(
+        self_: *mut KConfigDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KConfigDialog_Metacall(
+        self_: *mut KConfigDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_WidgetModified(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_SettingsChanged(
+        self_: *mut KConfigDialog,
+        dialogName: libqt_string,
+    );
+    pub fn KConfigDialog_AddPage(
+        self_: *mut KConfigDialog,
+        page: *mut QWidget,
+        itemName: libqt_string,
+    ) -> *mut KPageWidgetItem;
+    pub fn KConfigDialog_AddPage2(
+        self_: *mut KConfigDialog,
+        page: *mut QWidget,
+        config: *mut KCoreConfigSkeleton,
+        itemName: libqt_string,
+    ) -> *mut KPageWidgetItem;
+    pub fn KConfigDialog_Exists(name: libqt_string) -> *mut KConfigDialog;
+    pub fn KConfigDialog_ShowDialog(name: libqt_string) -> bool;
+    pub fn KConfigDialog_UpdateSettings(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_UpdateWidgets(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_UpdateWidgetsDefault(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_ShowHelp(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_HasChanged(self_: *mut KConfigDialog) -> bool;
+    pub fn KConfigDialog_IsDefault(self_: *mut KConfigDialog) -> bool;
+    pub fn KConfigDialog_ShowEvent(self_: *mut KConfigDialog, e: *mut QShowEvent);
+    pub fn KConfigDialog_AddPage3(
+        self_: *mut KConfigDialog,
+        page: *mut QWidget,
+        itemName: libqt_string,
+        pixmapName: libqt_string,
+    ) -> *mut KPageWidgetItem;
+    pub fn KConfigDialog_AddPage4(
+        self_: *mut KConfigDialog,
+        page: *mut QWidget,
+        itemName: libqt_string,
+        pixmapName: libqt_string,
+        header: libqt_string,
+    ) -> *mut KPageWidgetItem;
+    pub fn KConfigDialog_AddPage5(
+        self_: *mut KConfigDialog,
+        page: *mut QWidget,
+        itemName: libqt_string,
+        pixmapName: libqt_string,
+        header: libqt_string,
+        manage: bool,
+    ) -> *mut KPageWidgetItem;
+    pub fn KConfigDialog_AddPage42(
+        self_: *mut KConfigDialog,
+        page: *mut QWidget,
+        config: *mut KCoreConfigSkeleton,
+        itemName: libqt_string,
+        pixmapName: libqt_string,
+    ) -> *mut KPageWidgetItem;
+    pub fn KConfigDialog_AddPage52(
+        self_: *mut KConfigDialog,
+        page: *mut QWidget,
+        config: *mut KCoreConfigSkeleton,
+        itemName: libqt_string,
+        pixmapName: libqt_string,
+        header: libqt_string,
+    ) -> *mut KPageWidgetItem;
+    pub fn KConfigDialog_SuperMetaObject(
+        self_: *const KConfigDialog,
+    ) -> *mut QMetaObject;
+    pub fn KConfigDialog_SuperMetacast(
+        self_: *mut KConfigDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KConfigDialog_SuperMetacall(
+        self_: *mut KConfigDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_SuperUpdateSettings(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_SuperUpdateWidgets(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_SuperUpdateWidgetsDefault(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_SuperShowHelp(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_SuperHasChanged(self_: *mut KConfigDialog) -> bool;
+    pub fn KConfigDialog_SuperIsDefault(self_: *mut KConfigDialog) -> bool;
+    pub fn KConfigDialog_SuperShowEvent(self_: *mut KConfigDialog, e: *mut QShowEvent);
+    pub fn KConfigDialog_SetVisible(self_: *mut KConfigDialog, visible: bool);
+    pub fn KConfigDialog_SuperSetVisible(self_: *mut KConfigDialog, visible: bool);
+    pub fn KConfigDialog_SizeHint(self_: *const KConfigDialog) -> *mut QSize;
+    pub fn KConfigDialog_SuperSizeHint(self_: *const KConfigDialog) -> *mut QSize;
+    pub fn KConfigDialog_MinimumSizeHint(self_: *const KConfigDialog) -> *mut QSize;
+    pub fn KConfigDialog_SuperMinimumSizeHint(self_: *const KConfigDialog) -> *mut QSize;
+    pub fn KConfigDialog_Open(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_SuperOpen(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_Exec(self_: *mut KConfigDialog) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_SuperExec(self_: *mut KConfigDialog) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_Done(self_: *mut KConfigDialog, param1: ::std::os::raw::c_int);
+    pub fn KConfigDialog_SuperDone(
+        self_: *mut KConfigDialog,
+        param1: ::std::os::raw::c_int,
+    );
+    pub fn KConfigDialog_Accept(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_SuperAccept(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_Reject(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_SuperReject(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_KeyPressEvent(
+        self_: *mut KConfigDialog,
+        param1: *mut QKeyEvent,
+    );
+    pub fn KConfigDialog_SuperKeyPressEvent(
+        self_: *mut KConfigDialog,
+        param1: *mut QKeyEvent,
+    );
+    pub fn KConfigDialog_CloseEvent(self_: *mut KConfigDialog, param1: *mut QCloseEvent);
+    pub fn KConfigDialog_SuperCloseEvent(
+        self_: *mut KConfigDialog,
+        param1: *mut QCloseEvent,
+    );
+    pub fn KConfigDialog_ResizeEvent(
+        self_: *mut KConfigDialog,
+        param1: *mut QResizeEvent,
+    );
+    pub fn KConfigDialog_SuperResizeEvent(
+        self_: *mut KConfigDialog,
+        param1: *mut QResizeEvent,
+    );
+    pub fn KConfigDialog_ContextMenuEvent(
+        self_: *mut KConfigDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn KConfigDialog_SuperContextMenuEvent(
+        self_: *mut KConfigDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn KConfigDialog_EventFilter(
+        self_: *mut KConfigDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KConfigDialog_SuperEventFilter(
+        self_: *mut KConfigDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KConfigDialog_DevType(self_: *const KConfigDialog) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_SuperDevType(
+        self_: *const KConfigDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_HeightForWidth(
+        self_: *const KConfigDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_SuperHeightForWidth(
+        self_: *const KConfigDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_HasHeightForWidth(self_: *const KConfigDialog) -> bool;
+    pub fn KConfigDialog_SuperHasHeightForWidth(self_: *const KConfigDialog) -> bool;
+    pub fn KConfigDialog_PaintEngine(self_: *const KConfigDialog) -> *mut QPaintEngine;
+    pub fn KConfigDialog_SuperPaintEngine(
+        self_: *const KConfigDialog,
+    ) -> *mut QPaintEngine;
+    pub fn KConfigDialog_Event(self_: *mut KConfigDialog, event: *mut QEvent) -> bool;
+    pub fn KConfigDialog_SuperEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KConfigDialog_MousePressEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KConfigDialog_SuperMousePressEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KConfigDialog_MouseReleaseEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KConfigDialog_SuperMouseReleaseEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KConfigDialog_MouseDoubleClickEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KConfigDialog_SuperMouseDoubleClickEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KConfigDialog_MouseMoveEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KConfigDialog_SuperMouseMoveEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KConfigDialog_WheelEvent(self_: *mut KConfigDialog, event: *mut QWheelEvent);
+    pub fn KConfigDialog_SuperWheelEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QWheelEvent,
+    );
+    pub fn KConfigDialog_KeyReleaseEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QKeyEvent,
+    );
+    pub fn KConfigDialog_SuperKeyReleaseEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QKeyEvent,
+    );
+    pub fn KConfigDialog_FocusInEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KConfigDialog_SuperFocusInEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KConfigDialog_FocusOutEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KConfigDialog_SuperFocusOutEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KConfigDialog_EnterEvent(self_: *mut KConfigDialog, event: *mut QEnterEvent);
+    pub fn KConfigDialog_SuperEnterEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QEnterEvent,
+    );
+    pub fn KConfigDialog_LeaveEvent(self_: *mut KConfigDialog, event: *mut QEvent);
+    pub fn KConfigDialog_SuperLeaveEvent(self_: *mut KConfigDialog, event: *mut QEvent);
+    pub fn KConfigDialog_PaintEvent(self_: *mut KConfigDialog, event: *mut QPaintEvent);
+    pub fn KConfigDialog_SuperPaintEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QPaintEvent,
+    );
+    pub fn KConfigDialog_MoveEvent(self_: *mut KConfigDialog, event: *mut QMoveEvent);
+    pub fn KConfigDialog_SuperMoveEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QMoveEvent,
+    );
+    pub fn KConfigDialog_TabletEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QTabletEvent,
+    );
+    pub fn KConfigDialog_SuperTabletEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QTabletEvent,
+    );
+    pub fn KConfigDialog_ActionEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QActionEvent,
+    );
+    pub fn KConfigDialog_SuperActionEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QActionEvent,
+    );
+    pub fn KConfigDialog_DragEnterEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KConfigDialog_SuperDragEnterEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KConfigDialog_DragMoveEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KConfigDialog_SuperDragMoveEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KConfigDialog_DragLeaveEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KConfigDialog_SuperDragLeaveEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KConfigDialog_DropEvent(self_: *mut KConfigDialog, event: *mut QDropEvent);
+    pub fn KConfigDialog_SuperDropEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QDropEvent,
+    );
+    pub fn KConfigDialog_HideEvent(self_: *mut KConfigDialog, event: *mut QHideEvent);
+    pub fn KConfigDialog_SuperHideEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QHideEvent,
+    );
+    pub fn KConfigDialog_NativeEvent(
+        self_: *mut KConfigDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KConfigDialog_SuperNativeEvent(
+        self_: *mut KConfigDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KConfigDialog_ChangeEvent(self_: *mut KConfigDialog, param1: *mut QEvent);
+    pub fn KConfigDialog_SuperChangeEvent(
+        self_: *mut KConfigDialog,
+        param1: *mut QEvent,
+    );
+    pub fn KConfigDialog_Metric(
+        self_: *const KConfigDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_SuperMetric(
+        self_: *const KConfigDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_InitPainter(
+        self_: *const KConfigDialog,
+        painter: *mut QPainter,
+    );
+    pub fn KConfigDialog_SuperInitPainter(
+        self_: *const KConfigDialog,
+        painter: *mut QPainter,
+    );
+    pub fn KConfigDialog_Redirected(
+        self_: *const KConfigDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KConfigDialog_SuperRedirected(
+        self_: *const KConfigDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KConfigDialog_SharedPainter(self_: *const KConfigDialog) -> *mut QPainter;
+    pub fn KConfigDialog_SuperSharedPainter(
+        self_: *const KConfigDialog,
+    ) -> *mut QPainter;
+    pub fn KConfigDialog_InputMethodEvent(
+        self_: *mut KConfigDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KConfigDialog_SuperInputMethodEvent(
+        self_: *mut KConfigDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KConfigDialog_InputMethodQuery(
+        self_: *const KConfigDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KConfigDialog_SuperInputMethodQuery(
+        self_: *const KConfigDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KConfigDialog_FocusNextPrevChild(
+        self_: *mut KConfigDialog,
+        next: bool,
+    ) -> bool;
+    pub fn KConfigDialog_SuperFocusNextPrevChild(
+        self_: *mut KConfigDialog,
+        next: bool,
+    ) -> bool;
+    pub fn KConfigDialog_TimerEvent(self_: *mut KConfigDialog, event: *mut QTimerEvent);
+    pub fn KConfigDialog_SuperTimerEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QTimerEvent,
+    );
+    pub fn KConfigDialog_ChildEvent(self_: *mut KConfigDialog, event: *mut QChildEvent);
+    pub fn KConfigDialog_SuperChildEvent(
+        self_: *mut KConfigDialog,
+        event: *mut QChildEvent,
+    );
+    pub fn KConfigDialog_CustomEvent(self_: *mut KConfigDialog, event: *mut QEvent);
+    pub fn KConfigDialog_SuperCustomEvent(self_: *mut KConfigDialog, event: *mut QEvent);
+    pub fn KConfigDialog_ConnectNotify(
+        self_: *mut KConfigDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KConfigDialog_SuperConnectNotify(
+        self_: *mut KConfigDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KConfigDialog_DisconnectNotify(
+        self_: *mut KConfigDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KConfigDialog_SuperDisconnectNotify(
+        self_: *mut KConfigDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KConfigDialog_UpdateButtons(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_SettingsChangedSlot(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_SetHelp(self_: *mut KConfigDialog, anchor: libqt_string);
+    pub fn KConfigDialog_SetHelp2(
+        self_: *mut KConfigDialog,
+        anchor: libqt_string,
+        appname: libqt_string,
+    );
+    pub fn KConfigDialog_PageWidget(self_: *mut KConfigDialog) -> *mut KPageWidget;
+    pub fn KConfigDialog_SetPageWidget(
+        self_: *mut KConfigDialog,
+        widget: *mut KPageWidget,
+    );
+    pub fn KConfigDialog_ButtonBox(self_: *mut KConfigDialog) -> *mut QDialogButtonBox;
+    pub fn KConfigDialog_SetButtonBox(
+        self_: *mut KConfigDialog,
+        box_: *mut QDialogButtonBox,
+    );
+    pub fn KConfigDialog_AdjustPosition(self_: *mut KConfigDialog, param1: *mut QWidget);
+    pub fn KConfigDialog_UpdateMicroFocus(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_Create(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_Destroy(self_: *mut KConfigDialog);
+    pub fn KConfigDialog_FocusNextChild(self_: *mut KConfigDialog) -> bool;
+    pub fn KConfigDialog_FocusPreviousChild(self_: *mut KConfigDialog) -> bool;
+    pub fn KConfigDialog_Sender(self_: *const KConfigDialog) -> *mut QObject;
+    pub fn KConfigDialog_SenderSignalIndex(
+        self_: *const KConfigDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_Receivers(
+        self_: *const KConfigDialog,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigDialog_IsSignalConnected(
+        self_: *const KConfigDialog,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KConfigDialog_GetDecodedMetricF(
+        self_: *const KConfigDialog,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn KConfigDialog_Delete(self_: *mut KConfigDialog);
+    pub fn KPageDialog_New(parent: *mut QWidget) -> *mut KPageDialog;
+    pub fn KPageDialog_New2() -> *mut KPageDialog;
+    pub fn KPageDialog_New3(
+        parent: *mut QWidget,
+        flags: ::std::os::raw::c_int,
+    ) -> *mut KPageDialog;
+    pub fn KPageDialog_MetaObject(self_: *const KPageDialog) -> *mut QMetaObject;
+    pub fn KPageDialog_Metacast(
+        self_: *mut KPageDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KPageDialog_Metacall(
+        self_: *mut KPageDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_SetFaceType(
+        self_: *mut KPageDialog,
+        faceType: ::std::os::raw::c_int,
+    );
+    pub fn KPageDialog_AddPage(
+        self_: *mut KPageDialog,
+        widget: *mut QWidget,
+        name: libqt_string,
+    ) -> *mut KPageWidgetItem;
+    pub fn KPageDialog_AddPage2(self_: *mut KPageDialog, item: *mut KPageWidgetItem);
+    pub fn KPageDialog_InsertPage(
+        self_: *mut KPageDialog,
+        before: *mut KPageWidgetItem,
+        widget: *mut QWidget,
+        name: libqt_string,
+    ) -> *mut KPageWidgetItem;
+    pub fn KPageDialog_InsertPage2(
+        self_: *mut KPageDialog,
+        before: *mut KPageWidgetItem,
+        item: *mut KPageWidgetItem,
+    );
+    pub fn KPageDialog_AddSubPage(
+        self_: *mut KPageDialog,
+        parent: *mut KPageWidgetItem,
+        widget: *mut QWidget,
+        name: libqt_string,
+    ) -> *mut KPageWidgetItem;
+    pub fn KPageDialog_AddSubPage2(
+        self_: *mut KPageDialog,
+        parent: *mut KPageWidgetItem,
+        item: *mut KPageWidgetItem,
+    );
+    pub fn KPageDialog_RemovePage(self_: *mut KPageDialog, item: *mut KPageWidgetItem);
+    pub fn KPageDialog_SetCurrentPage(
+        self_: *mut KPageDialog,
+        item: *mut KPageWidgetItem,
+    );
+    pub fn KPageDialog_CurrentPage(self_: *const KPageDialog) -> *mut KPageWidgetItem;
+    pub fn KPageDialog_SetStandardButtons(
+        self_: *mut KPageDialog,
+        buttons: ::std::os::raw::c_int,
+    );
+    pub fn KPageDialog_Button(
+        self_: *const KPageDialog,
+        which: ::std::os::raw::c_int,
+    ) -> *mut QPushButton;
+    pub fn KPageDialog_AddActionButton(
+        self_: *mut KPageDialog,
+        button: *mut QAbstractButton,
+    );
+    pub fn KPageDialog_CurrentPageChanged(
+        self_: *mut KPageDialog,
+        current: *mut KPageWidgetItem,
+        before: *mut KPageWidgetItem,
+    );
+    pub fn KPageDialog_PageRemoved(self_: *mut KPageDialog, page: *mut KPageWidgetItem);
+    pub fn KPageDialog_SuperMetaObject(self_: *const KPageDialog) -> *mut QMetaObject;
+    pub fn KPageDialog_SuperMetacast(
+        self_: *mut KPageDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KPageDialog_SuperMetacall(
+        self_: *mut KPageDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_SetVisible(self_: *mut KPageDialog, visible: bool);
+    pub fn KPageDialog_SuperSetVisible(self_: *mut KPageDialog, visible: bool);
+    pub fn KPageDialog_SizeHint(self_: *const KPageDialog) -> *mut QSize;
+    pub fn KPageDialog_SuperSizeHint(self_: *const KPageDialog) -> *mut QSize;
+    pub fn KPageDialog_MinimumSizeHint(self_: *const KPageDialog) -> *mut QSize;
+    pub fn KPageDialog_SuperMinimumSizeHint(self_: *const KPageDialog) -> *mut QSize;
+    pub fn KPageDialog_Open(self_: *mut KPageDialog);
+    pub fn KPageDialog_SuperOpen(self_: *mut KPageDialog);
+    pub fn KPageDialog_Exec(self_: *mut KPageDialog) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_SuperExec(self_: *mut KPageDialog) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_Done(self_: *mut KPageDialog, param1: ::std::os::raw::c_int);
+    pub fn KPageDialog_SuperDone(self_: *mut KPageDialog, param1: ::std::os::raw::c_int);
+    pub fn KPageDialog_Accept(self_: *mut KPageDialog);
+    pub fn KPageDialog_SuperAccept(self_: *mut KPageDialog);
+    pub fn KPageDialog_Reject(self_: *mut KPageDialog);
+    pub fn KPageDialog_SuperReject(self_: *mut KPageDialog);
+    pub fn KPageDialog_KeyPressEvent(self_: *mut KPageDialog, param1: *mut QKeyEvent);
+    pub fn KPageDialog_SuperKeyPressEvent(
+        self_: *mut KPageDialog,
+        param1: *mut QKeyEvent,
+    );
+    pub fn KPageDialog_CloseEvent(self_: *mut KPageDialog, param1: *mut QCloseEvent);
+    pub fn KPageDialog_SuperCloseEvent(
+        self_: *mut KPageDialog,
+        param1: *mut QCloseEvent,
+    );
+    pub fn KPageDialog_ShowEvent(self_: *mut KPageDialog, param1: *mut QShowEvent);
+    pub fn KPageDialog_SuperShowEvent(self_: *mut KPageDialog, param1: *mut QShowEvent);
+    pub fn KPageDialog_ResizeEvent(self_: *mut KPageDialog, param1: *mut QResizeEvent);
+    pub fn KPageDialog_SuperResizeEvent(
+        self_: *mut KPageDialog,
+        param1: *mut QResizeEvent,
+    );
+    pub fn KPageDialog_ContextMenuEvent(
+        self_: *mut KPageDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn KPageDialog_SuperContextMenuEvent(
+        self_: *mut KPageDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn KPageDialog_EventFilter(
+        self_: *mut KPageDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KPageDialog_SuperEventFilter(
+        self_: *mut KPageDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KPageDialog_DevType(self_: *const KPageDialog) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_SuperDevType(self_: *const KPageDialog) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_HeightForWidth(
+        self_: *const KPageDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_SuperHeightForWidth(
+        self_: *const KPageDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_HasHeightForWidth(self_: *const KPageDialog) -> bool;
+    pub fn KPageDialog_SuperHasHeightForWidth(self_: *const KPageDialog) -> bool;
+    pub fn KPageDialog_PaintEngine(self_: *const KPageDialog) -> *mut QPaintEngine;
+    pub fn KPageDialog_SuperPaintEngine(self_: *const KPageDialog) -> *mut QPaintEngine;
+    pub fn KPageDialog_Event(self_: *mut KPageDialog, event: *mut QEvent) -> bool;
+    pub fn KPageDialog_SuperEvent(self_: *mut KPageDialog, event: *mut QEvent) -> bool;
+    pub fn KPageDialog_MousePressEvent(self_: *mut KPageDialog, event: *mut QMouseEvent);
+    pub fn KPageDialog_SuperMousePressEvent(
+        self_: *mut KPageDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPageDialog_MouseReleaseEvent(
+        self_: *mut KPageDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPageDialog_SuperMouseReleaseEvent(
+        self_: *mut KPageDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPageDialog_MouseDoubleClickEvent(
+        self_: *mut KPageDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPageDialog_SuperMouseDoubleClickEvent(
+        self_: *mut KPageDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPageDialog_MouseMoveEvent(self_: *mut KPageDialog, event: *mut QMouseEvent);
+    pub fn KPageDialog_SuperMouseMoveEvent(
+        self_: *mut KPageDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPageDialog_WheelEvent(self_: *mut KPageDialog, event: *mut QWheelEvent);
+    pub fn KPageDialog_SuperWheelEvent(self_: *mut KPageDialog, event: *mut QWheelEvent);
+    pub fn KPageDialog_KeyReleaseEvent(self_: *mut KPageDialog, event: *mut QKeyEvent);
+    pub fn KPageDialog_SuperKeyReleaseEvent(
+        self_: *mut KPageDialog,
+        event: *mut QKeyEvent,
+    );
+    pub fn KPageDialog_FocusInEvent(self_: *mut KPageDialog, event: *mut QFocusEvent);
+    pub fn KPageDialog_SuperFocusInEvent(
+        self_: *mut KPageDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KPageDialog_FocusOutEvent(self_: *mut KPageDialog, event: *mut QFocusEvent);
+    pub fn KPageDialog_SuperFocusOutEvent(
+        self_: *mut KPageDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KPageDialog_EnterEvent(self_: *mut KPageDialog, event: *mut QEnterEvent);
+    pub fn KPageDialog_SuperEnterEvent(self_: *mut KPageDialog, event: *mut QEnterEvent);
+    pub fn KPageDialog_LeaveEvent(self_: *mut KPageDialog, event: *mut QEvent);
+    pub fn KPageDialog_SuperLeaveEvent(self_: *mut KPageDialog, event: *mut QEvent);
+    pub fn KPageDialog_PaintEvent(self_: *mut KPageDialog, event: *mut QPaintEvent);
+    pub fn KPageDialog_SuperPaintEvent(self_: *mut KPageDialog, event: *mut QPaintEvent);
+    pub fn KPageDialog_MoveEvent(self_: *mut KPageDialog, event: *mut QMoveEvent);
+    pub fn KPageDialog_SuperMoveEvent(self_: *mut KPageDialog, event: *mut QMoveEvent);
+    pub fn KPageDialog_TabletEvent(self_: *mut KPageDialog, event: *mut QTabletEvent);
+    pub fn KPageDialog_SuperTabletEvent(
+        self_: *mut KPageDialog,
+        event: *mut QTabletEvent,
+    );
+    pub fn KPageDialog_ActionEvent(self_: *mut KPageDialog, event: *mut QActionEvent);
+    pub fn KPageDialog_SuperActionEvent(
+        self_: *mut KPageDialog,
+        event: *mut QActionEvent,
+    );
+    pub fn KPageDialog_DragEnterEvent(
+        self_: *mut KPageDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KPageDialog_SuperDragEnterEvent(
+        self_: *mut KPageDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KPageDialog_DragMoveEvent(
+        self_: *mut KPageDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KPageDialog_SuperDragMoveEvent(
+        self_: *mut KPageDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KPageDialog_DragLeaveEvent(
+        self_: *mut KPageDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KPageDialog_SuperDragLeaveEvent(
+        self_: *mut KPageDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KPageDialog_DropEvent(self_: *mut KPageDialog, event: *mut QDropEvent);
+    pub fn KPageDialog_SuperDropEvent(self_: *mut KPageDialog, event: *mut QDropEvent);
+    pub fn KPageDialog_HideEvent(self_: *mut KPageDialog, event: *mut QHideEvent);
+    pub fn KPageDialog_SuperHideEvent(self_: *mut KPageDialog, event: *mut QHideEvent);
+    pub fn KPageDialog_NativeEvent(
+        self_: *mut KPageDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KPageDialog_SuperNativeEvent(
+        self_: *mut KPageDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KPageDialog_ChangeEvent(self_: *mut KPageDialog, param1: *mut QEvent);
+    pub fn KPageDialog_SuperChangeEvent(self_: *mut KPageDialog, param1: *mut QEvent);
+    pub fn KPageDialog_Metric(
+        self_: *const KPageDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_SuperMetric(
+        self_: *const KPageDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_InitPainter(self_: *const KPageDialog, painter: *mut QPainter);
+    pub fn KPageDialog_SuperInitPainter(
+        self_: *const KPageDialog,
+        painter: *mut QPainter,
+    );
+    pub fn KPageDialog_Redirected(
+        self_: *const KPageDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KPageDialog_SuperRedirected(
+        self_: *const KPageDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KPageDialog_SharedPainter(self_: *const KPageDialog) -> *mut QPainter;
+    pub fn KPageDialog_SuperSharedPainter(self_: *const KPageDialog) -> *mut QPainter;
+    pub fn KPageDialog_InputMethodEvent(
+        self_: *mut KPageDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KPageDialog_SuperInputMethodEvent(
+        self_: *mut KPageDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KPageDialog_InputMethodQuery(
+        self_: *const KPageDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KPageDialog_SuperInputMethodQuery(
+        self_: *const KPageDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KPageDialog_FocusNextPrevChild(self_: *mut KPageDialog, next: bool) -> bool;
+    pub fn KPageDialog_SuperFocusNextPrevChild(
+        self_: *mut KPageDialog,
+        next: bool,
+    ) -> bool;
+    pub fn KPageDialog_TimerEvent(self_: *mut KPageDialog, event: *mut QTimerEvent);
+    pub fn KPageDialog_SuperTimerEvent(self_: *mut KPageDialog, event: *mut QTimerEvent);
+    pub fn KPageDialog_ChildEvent(self_: *mut KPageDialog, event: *mut QChildEvent);
+    pub fn KPageDialog_SuperChildEvent(self_: *mut KPageDialog, event: *mut QChildEvent);
+    pub fn KPageDialog_CustomEvent(self_: *mut KPageDialog, event: *mut QEvent);
+    pub fn KPageDialog_SuperCustomEvent(self_: *mut KPageDialog, event: *mut QEvent);
+    pub fn KPageDialog_ConnectNotify(
+        self_: *mut KPageDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KPageDialog_SuperConnectNotify(
+        self_: *mut KPageDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KPageDialog_DisconnectNotify(
+        self_: *mut KPageDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KPageDialog_SuperDisconnectNotify(
+        self_: *mut KPageDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KPageDialog_PageWidget(self_: *mut KPageDialog) -> *mut KPageWidget;
+    pub fn KPageDialog_PageWidget2(self_: *const KPageDialog) -> *mut KPageWidget;
+    pub fn KPageDialog_SetPageWidget(self_: *mut KPageDialog, widget: *mut KPageWidget);
+    pub fn KPageDialog_ButtonBox(self_: *mut KPageDialog) -> *mut QDialogButtonBox;
+    pub fn KPageDialog_ButtonBox2(self_: *const KPageDialog) -> *mut QDialogButtonBox;
+    pub fn KPageDialog_SetButtonBox(
+        self_: *mut KPageDialog,
+        box_: *mut QDialogButtonBox,
+    );
+    pub fn KPageDialog_AdjustPosition(self_: *mut KPageDialog, param1: *mut QWidget);
+    pub fn KPageDialog_UpdateMicroFocus(self_: *mut KPageDialog);
+    pub fn KPageDialog_Create(self_: *mut KPageDialog);
+    pub fn KPageDialog_Destroy(self_: *mut KPageDialog);
+    pub fn KPageDialog_FocusNextChild(self_: *mut KPageDialog) -> bool;
+    pub fn KPageDialog_FocusPreviousChild(self_: *mut KPageDialog) -> bool;
+    pub fn KPageDialog_Sender(self_: *const KPageDialog) -> *mut QObject;
+    pub fn KPageDialog_SenderSignalIndex(
+        self_: *const KPageDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_Receivers(
+        self_: *const KPageDialog,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPageDialog_IsSignalConnected(
+        self_: *const KPageDialog,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KPageDialog_GetDecodedMetricF(
+        self_: *const KPageDialog,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn KPageDialog_Delete(self_: *mut KPageDialog);
+    pub fn QAbstractButton_New(parent: *mut QWidget) -> *mut QAbstractButton;
+    pub fn QAbstractButton_New2() -> *mut QAbstractButton;
+    pub fn QAbstractButton_MetaObject(self_: *const QAbstractButton) -> *mut QMetaObject;
+    pub fn QAbstractButton_Metacast(
+        self_: *mut QAbstractButton,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractButton_Metacall(
+        self_: *mut QAbstractButton,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_SetText(self_: *mut QAbstractButton, text: libqt_string);
+    pub fn QAbstractButton_Text(self_: *const QAbstractButton) -> libqt_string;
+    pub fn QAbstractButton_SetIcon(self_: *mut QAbstractButton, icon: *const QIcon);
+    pub fn QAbstractButton_Icon(self_: *const QAbstractButton) -> *mut QIcon;
+    pub fn QAbstractButton_IconSize(self_: *const QAbstractButton) -> *mut QSize;
+    pub fn QAbstractButton_SetShortcut(
+        self_: *mut QAbstractButton,
+        key: *const QKeySequence,
+    );
+    pub fn QAbstractButton_Shortcut(self_: *const QAbstractButton) -> *mut QKeySequence;
+    pub fn QAbstractButton_SetCheckable(self_: *mut QAbstractButton, checkable: bool);
+    pub fn QAbstractButton_IsCheckable(self_: *const QAbstractButton) -> bool;
+    pub fn QAbstractButton_IsChecked(self_: *const QAbstractButton) -> bool;
+    pub fn QAbstractButton_SetDown(self_: *mut QAbstractButton, down: bool);
+    pub fn QAbstractButton_IsDown(self_: *const QAbstractButton) -> bool;
+    pub fn QAbstractButton_SetAutoRepeat(self_: *mut QAbstractButton, autoRepeat: bool);
+    pub fn QAbstractButton_AutoRepeat(self_: *const QAbstractButton) -> bool;
+    pub fn QAbstractButton_SetAutoRepeatDelay(
+        self_: *mut QAbstractButton,
+        autoRepeatDelay: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractButton_AutoRepeatDelay(
+        self_: *const QAbstractButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_SetAutoRepeatInterval(
+        self_: *mut QAbstractButton,
+        autoRepeatInterval: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractButton_AutoRepeatInterval(
+        self_: *const QAbstractButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_SetAutoExclusive(
+        self_: *mut QAbstractButton,
+        autoExclusive: bool,
+    );
+    pub fn QAbstractButton_AutoExclusive(self_: *const QAbstractButton) -> bool;
+    pub fn QAbstractButton_Group(self_: *const QAbstractButton) -> *mut QButtonGroup;
+    pub fn QAbstractButton_SetIconSize(self_: *mut QAbstractButton, size: *const QSize);
+    pub fn QAbstractButton_AnimateClick(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_Click(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_Toggle(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_SetChecked(self_: *mut QAbstractButton, checked: bool);
+    pub fn QAbstractButton_Pressed(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_Released(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_Clicked(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_Toggled(self_: *mut QAbstractButton, checked: bool);
+    pub fn QAbstractButton_PaintEvent(self_: *mut QAbstractButton, e: *mut QPaintEvent);
+    pub fn QAbstractButton_HitButton(
+        self_: *const QAbstractButton,
+        pos: *const QPoint,
+    ) -> bool;
+    pub fn QAbstractButton_CheckStateSet(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_NextCheckState(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_Event(self_: *mut QAbstractButton, e: *mut QEvent) -> bool;
+    pub fn QAbstractButton_KeyPressEvent(self_: *mut QAbstractButton, e: *mut QKeyEvent);
+    pub fn QAbstractButton_KeyReleaseEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QKeyEvent,
+    );
+    pub fn QAbstractButton_MousePressEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QMouseEvent,
+    );
+    pub fn QAbstractButton_MouseReleaseEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QMouseEvent,
+    );
+    pub fn QAbstractButton_MouseMoveEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QMouseEvent,
+    );
+    pub fn QAbstractButton_FocusInEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QFocusEvent,
+    );
+    pub fn QAbstractButton_FocusOutEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QFocusEvent,
+    );
+    pub fn QAbstractButton_ChangeEvent(self_: *mut QAbstractButton, e: *mut QEvent);
+    pub fn QAbstractButton_TimerEvent(self_: *mut QAbstractButton, e: *mut QTimerEvent);
+    pub fn QAbstractButton_Clicked1(self_: *mut QAbstractButton, checked: bool);
+    pub fn QAbstractButton_SuperMetaObject(
+        self_: *const QAbstractButton,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractButton_SuperMetacast(
+        self_: *mut QAbstractButton,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractButton_SuperMetacall(
+        self_: *mut QAbstractButton,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_SuperHitButton(
+        self_: *const QAbstractButton,
+        pos: *const QPoint,
+    ) -> bool;
+    pub fn QAbstractButton_SuperCheckStateSet(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_SuperNextCheckState(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_SuperEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractButton_SuperKeyPressEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QKeyEvent,
+    );
+    pub fn QAbstractButton_SuperKeyReleaseEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QKeyEvent,
+    );
+    pub fn QAbstractButton_SuperMousePressEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QMouseEvent,
+    );
+    pub fn QAbstractButton_SuperMouseReleaseEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QMouseEvent,
+    );
+    pub fn QAbstractButton_SuperMouseMoveEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QMouseEvent,
+    );
+    pub fn QAbstractButton_SuperFocusInEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QFocusEvent,
+    );
+    pub fn QAbstractButton_SuperFocusOutEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QFocusEvent,
+    );
+    pub fn QAbstractButton_SuperChangeEvent(self_: *mut QAbstractButton, e: *mut QEvent);
+    pub fn QAbstractButton_SuperTimerEvent(
+        self_: *mut QAbstractButton,
+        e: *mut QTimerEvent,
+    );
+    pub fn QAbstractButton_DevType(
+        self_: *const QAbstractButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_SuperDevType(
+        self_: *const QAbstractButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_SetVisible(self_: *mut QAbstractButton, visible: bool);
+    pub fn QAbstractButton_SuperSetVisible(self_: *mut QAbstractButton, visible: bool);
+    pub fn QAbstractButton_SizeHint(self_: *const QAbstractButton) -> *mut QSize;
+    pub fn QAbstractButton_SuperSizeHint(self_: *const QAbstractButton) -> *mut QSize;
+    pub fn QAbstractButton_MinimumSizeHint(self_: *const QAbstractButton) -> *mut QSize;
+    pub fn QAbstractButton_SuperMinimumSizeHint(
+        self_: *const QAbstractButton,
+    ) -> *mut QSize;
+    pub fn QAbstractButton_HeightForWidth(
+        self_: *const QAbstractButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_SuperHeightForWidth(
+        self_: *const QAbstractButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_HasHeightForWidth(self_: *const QAbstractButton) -> bool;
+    pub fn QAbstractButton_SuperHasHeightForWidth(self_: *const QAbstractButton) -> bool;
+    pub fn QAbstractButton_PaintEngine(
+        self_: *const QAbstractButton,
+    ) -> *mut QPaintEngine;
+    pub fn QAbstractButton_SuperPaintEngine(
+        self_: *const QAbstractButton,
+    ) -> *mut QPaintEngine;
+    pub fn QAbstractButton_MouseDoubleClickEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractButton_SuperMouseDoubleClickEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractButton_WheelEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QWheelEvent,
+    );
+    pub fn QAbstractButton_SuperWheelEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QWheelEvent,
+    );
+    pub fn QAbstractButton_EnterEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QEnterEvent,
+    );
+    pub fn QAbstractButton_SuperEnterEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QEnterEvent,
+    );
+    pub fn QAbstractButton_LeaveEvent(self_: *mut QAbstractButton, event: *mut QEvent);
+    pub fn QAbstractButton_SuperLeaveEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractButton_MoveEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QMoveEvent,
+    );
+    pub fn QAbstractButton_SuperMoveEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QMoveEvent,
+    );
+    pub fn QAbstractButton_ResizeEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QResizeEvent,
+    );
+    pub fn QAbstractButton_SuperResizeEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QResizeEvent,
+    );
+    pub fn QAbstractButton_CloseEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QCloseEvent,
+    );
+    pub fn QAbstractButton_SuperCloseEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QCloseEvent,
+    );
+    pub fn QAbstractButton_ContextMenuEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QAbstractButton_SuperContextMenuEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QAbstractButton_TabletEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QTabletEvent,
+    );
+    pub fn QAbstractButton_SuperTabletEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QTabletEvent,
+    );
+    pub fn QAbstractButton_ActionEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QActionEvent,
+    );
+    pub fn QAbstractButton_SuperActionEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QActionEvent,
+    );
+    pub fn QAbstractButton_DragEnterEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QAbstractButton_SuperDragEnterEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QAbstractButton_DragMoveEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QAbstractButton_SuperDragMoveEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QAbstractButton_DragLeaveEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QAbstractButton_SuperDragLeaveEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QAbstractButton_DropEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QDropEvent,
+    );
+    pub fn QAbstractButton_SuperDropEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QDropEvent,
+    );
+    pub fn QAbstractButton_ShowEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QShowEvent,
+    );
+    pub fn QAbstractButton_SuperShowEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QShowEvent,
+    );
+    pub fn QAbstractButton_HideEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QHideEvent,
+    );
+    pub fn QAbstractButton_SuperHideEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QHideEvent,
+    );
+    pub fn QAbstractButton_NativeEvent(
+        self_: *mut QAbstractButton,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QAbstractButton_SuperNativeEvent(
+        self_: *mut QAbstractButton,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QAbstractButton_Metric(
+        self_: *const QAbstractButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_SuperMetric(
+        self_: *const QAbstractButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_InitPainter(
+        self_: *const QAbstractButton,
+        painter: *mut QPainter,
+    );
+    pub fn QAbstractButton_SuperInitPainter(
+        self_: *const QAbstractButton,
+        painter: *mut QPainter,
+    );
+    pub fn QAbstractButton_Redirected(
+        self_: *const QAbstractButton,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QAbstractButton_SuperRedirected(
+        self_: *const QAbstractButton,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QAbstractButton_SharedPainter(self_: *const QAbstractButton) -> *mut QPainter;
+    pub fn QAbstractButton_SuperSharedPainter(
+        self_: *const QAbstractButton,
+    ) -> *mut QPainter;
+    pub fn QAbstractButton_InputMethodEvent(
+        self_: *mut QAbstractButton,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QAbstractButton_SuperInputMethodEvent(
+        self_: *mut QAbstractButton,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QAbstractButton_InputMethodQuery(
+        self_: *const QAbstractButton,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractButton_SuperInputMethodQuery(
+        self_: *const QAbstractButton,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractButton_FocusNextPrevChild(
+        self_: *mut QAbstractButton,
+        next: bool,
+    ) -> bool;
+    pub fn QAbstractButton_SuperFocusNextPrevChild(
+        self_: *mut QAbstractButton,
+        next: bool,
+    ) -> bool;
+    pub fn QAbstractButton_EventFilter(
+        self_: *mut QAbstractButton,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractButton_SuperEventFilter(
+        self_: *mut QAbstractButton,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractButton_ChildEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractButton_SuperChildEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractButton_CustomEvent(self_: *mut QAbstractButton, event: *mut QEvent);
+    pub fn QAbstractButton_SuperCustomEvent(
+        self_: *mut QAbstractButton,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractButton_ConnectNotify(
+        self_: *mut QAbstractButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractButton_SuperConnectNotify(
+        self_: *mut QAbstractButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractButton_DisconnectNotify(
+        self_: *mut QAbstractButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractButton_SuperDisconnectNotify(
+        self_: *mut QAbstractButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractButton_UpdateMicroFocus(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_Create(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_Destroy(self_: *mut QAbstractButton);
+    pub fn QAbstractButton_FocusNextChild(self_: *mut QAbstractButton) -> bool;
+    pub fn QAbstractButton_FocusPreviousChild(self_: *mut QAbstractButton) -> bool;
+    pub fn QAbstractButton_Sender(self_: *const QAbstractButton) -> *mut QObject;
+    pub fn QAbstractButton_SenderSignalIndex(
+        self_: *const QAbstractButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_Receivers(
+        self_: *const QAbstractButton,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractButton_IsSignalConnected(
+        self_: *const QAbstractButton,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QAbstractButton_GetDecodedMetricF(
+        self_: *const QAbstractButton,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QAbstractButton_Delete(self_: *mut QAbstractButton);
+    pub fn QCheckBox_New(parent: *mut QWidget) -> *mut QCheckBox;
+    pub fn QCheckBox_New2() -> *mut QCheckBox;
+    pub fn QCheckBox_New3(text: libqt_string) -> *mut QCheckBox;
+    pub fn QCheckBox_New4(text: libqt_string, parent: *mut QWidget) -> *mut QCheckBox;
+    pub fn QCheckBox_MetaObject(self_: *const QCheckBox) -> *mut QMetaObject;
+    pub fn QCheckBox_Metacast(
+        self_: *mut QCheckBox,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QCheckBox_Metacall(
+        self_: *mut QCheckBox,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_SizeHint(self_: *const QCheckBox) -> *mut QSize;
+    pub fn QCheckBox_MinimumSizeHint(self_: *const QCheckBox) -> *mut QSize;
+    pub fn QCheckBox_SetTristate(self_: *mut QCheckBox);
+    pub fn QCheckBox_IsTristate(self_: *const QCheckBox) -> bool;
+    pub fn QCheckBox_CheckState(self_: *const QCheckBox) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_SetCheckState(self_: *mut QCheckBox, state: ::std::os::raw::c_int);
+    pub fn QCheckBox_StateChanged(self_: *mut QCheckBox, param1: ::std::os::raw::c_int);
+    pub fn QCheckBox_CheckStateChanged(
+        self_: *mut QCheckBox,
+        param1: ::std::os::raw::c_int,
+    );
+    pub fn QCheckBox_Event(self_: *mut QCheckBox, e: *mut QEvent) -> bool;
+    pub fn QCheckBox_HitButton(self_: *const QCheckBox, pos: *const QPoint) -> bool;
+    pub fn QCheckBox_CheckStateSet(self_: *mut QCheckBox);
+    pub fn QCheckBox_NextCheckState(self_: *mut QCheckBox);
+    pub fn QCheckBox_PaintEvent(self_: *mut QCheckBox, param1: *mut QPaintEvent);
+    pub fn QCheckBox_MouseMoveEvent(self_: *mut QCheckBox, param1: *mut QMouseEvent);
+    pub fn QCheckBox_InitStyleOption(
+        self_: *const QCheckBox,
+        option: *mut QStyleOptionButton,
+    );
+    pub fn QCheckBox_SetTristate1(self_: *mut QCheckBox, y: bool);
+    pub fn QCheckBox_SuperMetaObject(self_: *const QCheckBox) -> *mut QMetaObject;
+    pub fn QCheckBox_SuperMetacast(
+        self_: *mut QCheckBox,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QCheckBox_SuperMetacall(
+        self_: *mut QCheckBox,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_SuperSizeHint(self_: *const QCheckBox) -> *mut QSize;
+    pub fn QCheckBox_SuperMinimumSizeHint(self_: *const QCheckBox) -> *mut QSize;
+    pub fn QCheckBox_SuperEvent(self_: *mut QCheckBox, e: *mut QEvent) -> bool;
+    pub fn QCheckBox_SuperHitButton(self_: *const QCheckBox, pos: *const QPoint) -> bool;
+    pub fn QCheckBox_SuperCheckStateSet(self_: *mut QCheckBox);
+    pub fn QCheckBox_SuperNextCheckState(self_: *mut QCheckBox);
+    pub fn QCheckBox_SuperPaintEvent(self_: *mut QCheckBox, param1: *mut QPaintEvent);
+    pub fn QCheckBox_SuperMouseMoveEvent(
+        self_: *mut QCheckBox,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QCheckBox_SuperInitStyleOption(
+        self_: *const QCheckBox,
+        option: *mut QStyleOptionButton,
+    );
+    pub fn QCheckBox_KeyPressEvent(self_: *mut QCheckBox, e: *mut QKeyEvent);
+    pub fn QCheckBox_SuperKeyPressEvent(self_: *mut QCheckBox, e: *mut QKeyEvent);
+    pub fn QCheckBox_KeyReleaseEvent(self_: *mut QCheckBox, e: *mut QKeyEvent);
+    pub fn QCheckBox_SuperKeyReleaseEvent(self_: *mut QCheckBox, e: *mut QKeyEvent);
+    pub fn QCheckBox_MousePressEvent(self_: *mut QCheckBox, e: *mut QMouseEvent);
+    pub fn QCheckBox_SuperMousePressEvent(self_: *mut QCheckBox, e: *mut QMouseEvent);
+    pub fn QCheckBox_MouseReleaseEvent(self_: *mut QCheckBox, e: *mut QMouseEvent);
+    pub fn QCheckBox_SuperMouseReleaseEvent(self_: *mut QCheckBox, e: *mut QMouseEvent);
+    pub fn QCheckBox_FocusInEvent(self_: *mut QCheckBox, e: *mut QFocusEvent);
+    pub fn QCheckBox_SuperFocusInEvent(self_: *mut QCheckBox, e: *mut QFocusEvent);
+    pub fn QCheckBox_FocusOutEvent(self_: *mut QCheckBox, e: *mut QFocusEvent);
+    pub fn QCheckBox_SuperFocusOutEvent(self_: *mut QCheckBox, e: *mut QFocusEvent);
+    pub fn QCheckBox_ChangeEvent(self_: *mut QCheckBox, e: *mut QEvent);
+    pub fn QCheckBox_SuperChangeEvent(self_: *mut QCheckBox, e: *mut QEvent);
+    pub fn QCheckBox_TimerEvent(self_: *mut QCheckBox, e: *mut QTimerEvent);
+    pub fn QCheckBox_SuperTimerEvent(self_: *mut QCheckBox, e: *mut QTimerEvent);
+    pub fn QCheckBox_DevType(self_: *const QCheckBox) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_SuperDevType(self_: *const QCheckBox) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_SetVisible(self_: *mut QCheckBox, visible: bool);
+    pub fn QCheckBox_SuperSetVisible(self_: *mut QCheckBox, visible: bool);
+    pub fn QCheckBox_HeightForWidth(
+        self_: *const QCheckBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_SuperHeightForWidth(
+        self_: *const QCheckBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_HasHeightForWidth(self_: *const QCheckBox) -> bool;
+    pub fn QCheckBox_SuperHasHeightForWidth(self_: *const QCheckBox) -> bool;
+    pub fn QCheckBox_PaintEngine(self_: *const QCheckBox) -> *mut QPaintEngine;
+    pub fn QCheckBox_SuperPaintEngine(self_: *const QCheckBox) -> *mut QPaintEngine;
+    pub fn QCheckBox_MouseDoubleClickEvent(
+        self_: *mut QCheckBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QCheckBox_SuperMouseDoubleClickEvent(
+        self_: *mut QCheckBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QCheckBox_WheelEvent(self_: *mut QCheckBox, event: *mut QWheelEvent);
+    pub fn QCheckBox_SuperWheelEvent(self_: *mut QCheckBox, event: *mut QWheelEvent);
+    pub fn QCheckBox_EnterEvent(self_: *mut QCheckBox, event: *mut QEnterEvent);
+    pub fn QCheckBox_SuperEnterEvent(self_: *mut QCheckBox, event: *mut QEnterEvent);
+    pub fn QCheckBox_LeaveEvent(self_: *mut QCheckBox, event: *mut QEvent);
+    pub fn QCheckBox_SuperLeaveEvent(self_: *mut QCheckBox, event: *mut QEvent);
+    pub fn QCheckBox_MoveEvent(self_: *mut QCheckBox, event: *mut QMoveEvent);
+    pub fn QCheckBox_SuperMoveEvent(self_: *mut QCheckBox, event: *mut QMoveEvent);
+    pub fn QCheckBox_ResizeEvent(self_: *mut QCheckBox, event: *mut QResizeEvent);
+    pub fn QCheckBox_SuperResizeEvent(self_: *mut QCheckBox, event: *mut QResizeEvent);
+    pub fn QCheckBox_CloseEvent(self_: *mut QCheckBox, event: *mut QCloseEvent);
+    pub fn QCheckBox_SuperCloseEvent(self_: *mut QCheckBox, event: *mut QCloseEvent);
+    pub fn QCheckBox_ContextMenuEvent(
+        self_: *mut QCheckBox,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QCheckBox_SuperContextMenuEvent(
+        self_: *mut QCheckBox,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QCheckBox_TabletEvent(self_: *mut QCheckBox, event: *mut QTabletEvent);
+    pub fn QCheckBox_SuperTabletEvent(self_: *mut QCheckBox, event: *mut QTabletEvent);
+    pub fn QCheckBox_ActionEvent(self_: *mut QCheckBox, event: *mut QActionEvent);
+    pub fn QCheckBox_SuperActionEvent(self_: *mut QCheckBox, event: *mut QActionEvent);
+    pub fn QCheckBox_DragEnterEvent(self_: *mut QCheckBox, event: *mut QDragEnterEvent);
+    pub fn QCheckBox_SuperDragEnterEvent(
+        self_: *mut QCheckBox,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QCheckBox_DragMoveEvent(self_: *mut QCheckBox, event: *mut QDragMoveEvent);
+    pub fn QCheckBox_SuperDragMoveEvent(
+        self_: *mut QCheckBox,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QCheckBox_DragLeaveEvent(self_: *mut QCheckBox, event: *mut QDragLeaveEvent);
+    pub fn QCheckBox_SuperDragLeaveEvent(
+        self_: *mut QCheckBox,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QCheckBox_DropEvent(self_: *mut QCheckBox, event: *mut QDropEvent);
+    pub fn QCheckBox_SuperDropEvent(self_: *mut QCheckBox, event: *mut QDropEvent);
+    pub fn QCheckBox_ShowEvent(self_: *mut QCheckBox, event: *mut QShowEvent);
+    pub fn QCheckBox_SuperShowEvent(self_: *mut QCheckBox, event: *mut QShowEvent);
+    pub fn QCheckBox_HideEvent(self_: *mut QCheckBox, event: *mut QHideEvent);
+    pub fn QCheckBox_SuperHideEvent(self_: *mut QCheckBox, event: *mut QHideEvent);
+    pub fn QCheckBox_NativeEvent(
+        self_: *mut QCheckBox,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QCheckBox_SuperNativeEvent(
+        self_: *mut QCheckBox,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QCheckBox_Metric(
+        self_: *const QCheckBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_SuperMetric(
+        self_: *const QCheckBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_InitPainter(self_: *const QCheckBox, painter: *mut QPainter);
+    pub fn QCheckBox_SuperInitPainter(self_: *const QCheckBox, painter: *mut QPainter);
+    pub fn QCheckBox_Redirected(
+        self_: *const QCheckBox,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QCheckBox_SuperRedirected(
+        self_: *const QCheckBox,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QCheckBox_SharedPainter(self_: *const QCheckBox) -> *mut QPainter;
+    pub fn QCheckBox_SuperSharedPainter(self_: *const QCheckBox) -> *mut QPainter;
+    pub fn QCheckBox_InputMethodEvent(
+        self_: *mut QCheckBox,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QCheckBox_SuperInputMethodEvent(
+        self_: *mut QCheckBox,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QCheckBox_InputMethodQuery(
+        self_: *const QCheckBox,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QCheckBox_SuperInputMethodQuery(
+        self_: *const QCheckBox,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QCheckBox_FocusNextPrevChild(self_: *mut QCheckBox, next: bool) -> bool;
+    pub fn QCheckBox_SuperFocusNextPrevChild(self_: *mut QCheckBox, next: bool) -> bool;
+    pub fn QCheckBox_EventFilter(
+        self_: *mut QCheckBox,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QCheckBox_SuperEventFilter(
+        self_: *mut QCheckBox,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QCheckBox_ChildEvent(self_: *mut QCheckBox, event: *mut QChildEvent);
+    pub fn QCheckBox_SuperChildEvent(self_: *mut QCheckBox, event: *mut QChildEvent);
+    pub fn QCheckBox_CustomEvent(self_: *mut QCheckBox, event: *mut QEvent);
+    pub fn QCheckBox_SuperCustomEvent(self_: *mut QCheckBox, event: *mut QEvent);
+    pub fn QCheckBox_ConnectNotify(self_: *mut QCheckBox, signal: *const QMetaMethod);
+    pub fn QCheckBox_SuperConnectNotify(
+        self_: *mut QCheckBox,
+        signal: *const QMetaMethod,
+    );
+    pub fn QCheckBox_DisconnectNotify(self_: *mut QCheckBox, signal: *const QMetaMethod);
+    pub fn QCheckBox_SuperDisconnectNotify(
+        self_: *mut QCheckBox,
+        signal: *const QMetaMethod,
+    );
+    pub fn QCheckBox_UpdateMicroFocus(self_: *mut QCheckBox);
+    pub fn QCheckBox_Create(self_: *mut QCheckBox);
+    pub fn QCheckBox_Destroy(self_: *mut QCheckBox);
+    pub fn QCheckBox_FocusNextChild(self_: *mut QCheckBox) -> bool;
+    pub fn QCheckBox_FocusPreviousChild(self_: *mut QCheckBox) -> bool;
+    pub fn QCheckBox_Sender(self_: *const QCheckBox) -> *mut QObject;
+    pub fn QCheckBox_SenderSignalIndex(self_: *const QCheckBox) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_Receivers(
+        self_: *const QCheckBox,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QCheckBox_IsSignalConnected(
+        self_: *const QCheckBox,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QCheckBox_GetDecodedMetricF(
+        self_: *const QCheckBox,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QCheckBox_Delete(self_: *mut QCheckBox);
+    pub fn QRadioButton_New(parent: *mut QWidget) -> *mut QRadioButton;
+    pub fn QRadioButton_New2() -> *mut QRadioButton;
+    pub fn QRadioButton_New3(text: libqt_string) -> *mut QRadioButton;
+    pub fn QRadioButton_New4(
+        text: libqt_string,
+        parent: *mut QWidget,
+    ) -> *mut QRadioButton;
+    pub fn QRadioButton_MetaObject(self_: *const QRadioButton) -> *mut QMetaObject;
+    pub fn QRadioButton_Metacast(
+        self_: *mut QRadioButton,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QRadioButton_Metacall(
+        self_: *mut QRadioButton,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QRadioButton_SizeHint(self_: *const QRadioButton) -> *mut QSize;
+    pub fn QRadioButton_MinimumSizeHint(self_: *const QRadioButton) -> *mut QSize;
+    pub fn QRadioButton_Event(self_: *mut QRadioButton, e: *mut QEvent) -> bool;
+    pub fn QRadioButton_HitButton(
+        self_: *const QRadioButton,
+        param1: *const QPoint,
+    ) -> bool;
+    pub fn QRadioButton_PaintEvent(self_: *mut QRadioButton, param1: *mut QPaintEvent);
+    pub fn QRadioButton_MouseMoveEvent(
+        self_: *mut QRadioButton,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QRadioButton_InitStyleOption(
+        self_: *const QRadioButton,
+        button: *mut QStyleOptionButton,
+    );
+    pub fn QRadioButton_SuperMetaObject(self_: *const QRadioButton) -> *mut QMetaObject;
+    pub fn QRadioButton_SuperMetacast(
+        self_: *mut QRadioButton,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QRadioButton_SuperMetacall(
+        self_: *mut QRadioButton,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QRadioButton_SuperSizeHint(self_: *const QRadioButton) -> *mut QSize;
+    pub fn QRadioButton_SuperMinimumSizeHint(self_: *const QRadioButton) -> *mut QSize;
+    pub fn QRadioButton_SuperEvent(self_: *mut QRadioButton, e: *mut QEvent) -> bool;
+    pub fn QRadioButton_SuperHitButton(
+        self_: *const QRadioButton,
+        param1: *const QPoint,
+    ) -> bool;
+    pub fn QRadioButton_SuperPaintEvent(
+        self_: *mut QRadioButton,
+        param1: *mut QPaintEvent,
+    );
+    pub fn QRadioButton_SuperMouseMoveEvent(
+        self_: *mut QRadioButton,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QRadioButton_SuperInitStyleOption(
+        self_: *const QRadioButton,
+        button: *mut QStyleOptionButton,
+    );
+    pub fn QRadioButton_CheckStateSet(self_: *mut QRadioButton);
+    pub fn QRadioButton_SuperCheckStateSet(self_: *mut QRadioButton);
+    pub fn QRadioButton_NextCheckState(self_: *mut QRadioButton);
+    pub fn QRadioButton_SuperNextCheckState(self_: *mut QRadioButton);
+    pub fn QRadioButton_KeyPressEvent(self_: *mut QRadioButton, e: *mut QKeyEvent);
+    pub fn QRadioButton_SuperKeyPressEvent(self_: *mut QRadioButton, e: *mut QKeyEvent);
+    pub fn QRadioButton_KeyReleaseEvent(self_: *mut QRadioButton, e: *mut QKeyEvent);
+    pub fn QRadioButton_SuperKeyReleaseEvent(
+        self_: *mut QRadioButton,
+        e: *mut QKeyEvent,
+    );
+    pub fn QRadioButton_MousePressEvent(self_: *mut QRadioButton, e: *mut QMouseEvent);
+    pub fn QRadioButton_SuperMousePressEvent(
+        self_: *mut QRadioButton,
+        e: *mut QMouseEvent,
+    );
+    pub fn QRadioButton_MouseReleaseEvent(self_: *mut QRadioButton, e: *mut QMouseEvent);
+    pub fn QRadioButton_SuperMouseReleaseEvent(
+        self_: *mut QRadioButton,
+        e: *mut QMouseEvent,
+    );
+    pub fn QRadioButton_FocusInEvent(self_: *mut QRadioButton, e: *mut QFocusEvent);
+    pub fn QRadioButton_SuperFocusInEvent(self_: *mut QRadioButton, e: *mut QFocusEvent);
+    pub fn QRadioButton_FocusOutEvent(self_: *mut QRadioButton, e: *mut QFocusEvent);
+    pub fn QRadioButton_SuperFocusOutEvent(
+        self_: *mut QRadioButton,
+        e: *mut QFocusEvent,
+    );
+    pub fn QRadioButton_ChangeEvent(self_: *mut QRadioButton, e: *mut QEvent);
+    pub fn QRadioButton_SuperChangeEvent(self_: *mut QRadioButton, e: *mut QEvent);
+    pub fn QRadioButton_TimerEvent(self_: *mut QRadioButton, e: *mut QTimerEvent);
+    pub fn QRadioButton_SuperTimerEvent(self_: *mut QRadioButton, e: *mut QTimerEvent);
+    pub fn QRadioButton_DevType(self_: *const QRadioButton) -> ::std::os::raw::c_int;
+    pub fn QRadioButton_SuperDevType(
+        self_: *const QRadioButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QRadioButton_SetVisible(self_: *mut QRadioButton, visible: bool);
+    pub fn QRadioButton_SuperSetVisible(self_: *mut QRadioButton, visible: bool);
+    pub fn QRadioButton_HeightForWidth(
+        self_: *const QRadioButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QRadioButton_SuperHeightForWidth(
+        self_: *const QRadioButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QRadioButton_HasHeightForWidth(self_: *const QRadioButton) -> bool;
+    pub fn QRadioButton_SuperHasHeightForWidth(self_: *const QRadioButton) -> bool;
+    pub fn QRadioButton_PaintEngine(self_: *const QRadioButton) -> *mut QPaintEngine;
+    pub fn QRadioButton_SuperPaintEngine(
+        self_: *const QRadioButton,
+    ) -> *mut QPaintEngine;
+    pub fn QRadioButton_MouseDoubleClickEvent(
+        self_: *mut QRadioButton,
+        event: *mut QMouseEvent,
+    );
+    pub fn QRadioButton_SuperMouseDoubleClickEvent(
+        self_: *mut QRadioButton,
+        event: *mut QMouseEvent,
+    );
+    pub fn QRadioButton_WheelEvent(self_: *mut QRadioButton, event: *mut QWheelEvent);
+    pub fn QRadioButton_SuperWheelEvent(
+        self_: *mut QRadioButton,
+        event: *mut QWheelEvent,
+    );
+    pub fn QRadioButton_EnterEvent(self_: *mut QRadioButton, event: *mut QEnterEvent);
+    pub fn QRadioButton_SuperEnterEvent(
+        self_: *mut QRadioButton,
+        event: *mut QEnterEvent,
+    );
+    pub fn QRadioButton_LeaveEvent(self_: *mut QRadioButton, event: *mut QEvent);
+    pub fn QRadioButton_SuperLeaveEvent(self_: *mut QRadioButton, event: *mut QEvent);
+    pub fn QRadioButton_MoveEvent(self_: *mut QRadioButton, event: *mut QMoveEvent);
+    pub fn QRadioButton_SuperMoveEvent(self_: *mut QRadioButton, event: *mut QMoveEvent);
+    pub fn QRadioButton_ResizeEvent(self_: *mut QRadioButton, event: *mut QResizeEvent);
+    pub fn QRadioButton_SuperResizeEvent(
+        self_: *mut QRadioButton,
+        event: *mut QResizeEvent,
+    );
+    pub fn QRadioButton_CloseEvent(self_: *mut QRadioButton, event: *mut QCloseEvent);
+    pub fn QRadioButton_SuperCloseEvent(
+        self_: *mut QRadioButton,
+        event: *mut QCloseEvent,
+    );
+    pub fn QRadioButton_ContextMenuEvent(
+        self_: *mut QRadioButton,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QRadioButton_SuperContextMenuEvent(
+        self_: *mut QRadioButton,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QRadioButton_TabletEvent(self_: *mut QRadioButton, event: *mut QTabletEvent);
+    pub fn QRadioButton_SuperTabletEvent(
+        self_: *mut QRadioButton,
+        event: *mut QTabletEvent,
+    );
+    pub fn QRadioButton_ActionEvent(self_: *mut QRadioButton, event: *mut QActionEvent);
+    pub fn QRadioButton_SuperActionEvent(
+        self_: *mut QRadioButton,
+        event: *mut QActionEvent,
+    );
+    pub fn QRadioButton_DragEnterEvent(
+        self_: *mut QRadioButton,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QRadioButton_SuperDragEnterEvent(
+        self_: *mut QRadioButton,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QRadioButton_DragMoveEvent(
+        self_: *mut QRadioButton,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QRadioButton_SuperDragMoveEvent(
+        self_: *mut QRadioButton,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QRadioButton_DragLeaveEvent(
+        self_: *mut QRadioButton,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QRadioButton_SuperDragLeaveEvent(
+        self_: *mut QRadioButton,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QRadioButton_DropEvent(self_: *mut QRadioButton, event: *mut QDropEvent);
+    pub fn QRadioButton_SuperDropEvent(self_: *mut QRadioButton, event: *mut QDropEvent);
+    pub fn QRadioButton_ShowEvent(self_: *mut QRadioButton, event: *mut QShowEvent);
+    pub fn QRadioButton_SuperShowEvent(self_: *mut QRadioButton, event: *mut QShowEvent);
+    pub fn QRadioButton_HideEvent(self_: *mut QRadioButton, event: *mut QHideEvent);
+    pub fn QRadioButton_SuperHideEvent(self_: *mut QRadioButton, event: *mut QHideEvent);
+    pub fn QRadioButton_NativeEvent(
+        self_: *mut QRadioButton,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QRadioButton_SuperNativeEvent(
+        self_: *mut QRadioButton,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QRadioButton_Metric(
+        self_: *const QRadioButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QRadioButton_SuperMetric(
+        self_: *const QRadioButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QRadioButton_InitPainter(self_: *const QRadioButton, painter: *mut QPainter);
+    pub fn QRadioButton_SuperInitPainter(
+        self_: *const QRadioButton,
+        painter: *mut QPainter,
+    );
+    pub fn QRadioButton_Redirected(
+        self_: *const QRadioButton,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QRadioButton_SuperRedirected(
+        self_: *const QRadioButton,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QRadioButton_SharedPainter(self_: *const QRadioButton) -> *mut QPainter;
+    pub fn QRadioButton_SuperSharedPainter(self_: *const QRadioButton) -> *mut QPainter;
+    pub fn QRadioButton_InputMethodEvent(
+        self_: *mut QRadioButton,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QRadioButton_SuperInputMethodEvent(
+        self_: *mut QRadioButton,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QRadioButton_InputMethodQuery(
+        self_: *const QRadioButton,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QRadioButton_SuperInputMethodQuery(
+        self_: *const QRadioButton,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QRadioButton_FocusNextPrevChild(self_: *mut QRadioButton, next: bool) -> bool;
+    pub fn QRadioButton_SuperFocusNextPrevChild(
+        self_: *mut QRadioButton,
+        next: bool,
+    ) -> bool;
+    pub fn QRadioButton_EventFilter(
+        self_: *mut QRadioButton,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QRadioButton_SuperEventFilter(
+        self_: *mut QRadioButton,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QRadioButton_ChildEvent(self_: *mut QRadioButton, event: *mut QChildEvent);
+    pub fn QRadioButton_SuperChildEvent(
+        self_: *mut QRadioButton,
+        event: *mut QChildEvent,
+    );
+    pub fn QRadioButton_CustomEvent(self_: *mut QRadioButton, event: *mut QEvent);
+    pub fn QRadioButton_SuperCustomEvent(self_: *mut QRadioButton, event: *mut QEvent);
+    pub fn QRadioButton_ConnectNotify(
+        self_: *mut QRadioButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QRadioButton_SuperConnectNotify(
+        self_: *mut QRadioButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QRadioButton_DisconnectNotify(
+        self_: *mut QRadioButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QRadioButton_SuperDisconnectNotify(
+        self_: *mut QRadioButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QRadioButton_UpdateMicroFocus(self_: *mut QRadioButton);
+    pub fn QRadioButton_Create(self_: *mut QRadioButton);
+    pub fn QRadioButton_Destroy(self_: *mut QRadioButton);
+    pub fn QRadioButton_FocusNextChild(self_: *mut QRadioButton) -> bool;
+    pub fn QRadioButton_FocusPreviousChild(self_: *mut QRadioButton) -> bool;
+    pub fn QRadioButton_Sender(self_: *const QRadioButton) -> *mut QObject;
+    pub fn QRadioButton_SenderSignalIndex(
+        self_: *const QRadioButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QRadioButton_Receivers(
+        self_: *const QRadioButton,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QRadioButton_IsSignalConnected(
+        self_: *const QRadioButton,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QRadioButton_GetDecodedMetricF(
+        self_: *const QRadioButton,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QRadioButton_Delete(self_: *mut QRadioButton);
+    pub fn QGroupBox_New(parent: *mut QWidget) -> *mut QGroupBox;
+    pub fn QGroupBox_New2() -> *mut QGroupBox;
+    pub fn QGroupBox_New3(title: libqt_string) -> *mut QGroupBox;
+    pub fn QGroupBox_New4(title: libqt_string, parent: *mut QWidget) -> *mut QGroupBox;
+    pub fn QGroupBox_MetaObject(self_: *const QGroupBox) -> *mut QMetaObject;
+    pub fn QGroupBox_Metacast(
+        self_: *mut QGroupBox,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGroupBox_Metacall(
+        self_: *mut QGroupBox,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_Title(self_: *const QGroupBox) -> libqt_string;
+    pub fn QGroupBox_SetTitle(self_: *mut QGroupBox, title: libqt_string);
+    pub fn QGroupBox_Alignment(self_: *const QGroupBox) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_SetAlignment(
+        self_: *mut QGroupBox,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QGroupBox_MinimumSizeHint(self_: *const QGroupBox) -> *mut QSize;
+    pub fn QGroupBox_IsFlat(self_: *const QGroupBox) -> bool;
+    pub fn QGroupBox_SetFlat(self_: *mut QGroupBox, flat: bool);
+    pub fn QGroupBox_IsCheckable(self_: *const QGroupBox) -> bool;
+    pub fn QGroupBox_SetCheckable(self_: *mut QGroupBox, checkable: bool);
+    pub fn QGroupBox_IsChecked(self_: *const QGroupBox) -> bool;
+    pub fn QGroupBox_SetChecked(self_: *mut QGroupBox, checked: bool);
+    pub fn QGroupBox_Clicked(self_: *mut QGroupBox);
+    pub fn QGroupBox_Toggled(self_: *mut QGroupBox, param1: bool);
+    pub fn QGroupBox_Event(self_: *mut QGroupBox, event: *mut QEvent) -> bool;
+    pub fn QGroupBox_ChildEvent(self_: *mut QGroupBox, event: *mut QChildEvent);
+    pub fn QGroupBox_ResizeEvent(self_: *mut QGroupBox, event: *mut QResizeEvent);
+    pub fn QGroupBox_PaintEvent(self_: *mut QGroupBox, event: *mut QPaintEvent);
+    pub fn QGroupBox_FocusInEvent(self_: *mut QGroupBox, event: *mut QFocusEvent);
+    pub fn QGroupBox_ChangeEvent(self_: *mut QGroupBox, event: *mut QEvent);
+    pub fn QGroupBox_MousePressEvent(self_: *mut QGroupBox, event: *mut QMouseEvent);
+    pub fn QGroupBox_MouseMoveEvent(self_: *mut QGroupBox, event: *mut QMouseEvent);
+    pub fn QGroupBox_MouseReleaseEvent(self_: *mut QGroupBox, event: *mut QMouseEvent);
+    pub fn QGroupBox_InitStyleOption(
+        self_: *const QGroupBox,
+        option: *mut QStyleOptionGroupBox,
+    );
+    pub fn QGroupBox_Clicked1(self_: *mut QGroupBox, checked: bool);
+    pub fn QGroupBox_SuperMetaObject(self_: *const QGroupBox) -> *mut QMetaObject;
+    pub fn QGroupBox_SuperMetacast(
+        self_: *mut QGroupBox,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGroupBox_SuperMetacall(
+        self_: *mut QGroupBox,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_SuperMinimumSizeHint(self_: *const QGroupBox) -> *mut QSize;
+    pub fn QGroupBox_SuperEvent(self_: *mut QGroupBox, event: *mut QEvent) -> bool;
+    pub fn QGroupBox_SuperChildEvent(self_: *mut QGroupBox, event: *mut QChildEvent);
+    pub fn QGroupBox_SuperResizeEvent(self_: *mut QGroupBox, event: *mut QResizeEvent);
+    pub fn QGroupBox_SuperPaintEvent(self_: *mut QGroupBox, event: *mut QPaintEvent);
+    pub fn QGroupBox_SuperFocusInEvent(self_: *mut QGroupBox, event: *mut QFocusEvent);
+    pub fn QGroupBox_SuperChangeEvent(self_: *mut QGroupBox, event: *mut QEvent);
+    pub fn QGroupBox_SuperMousePressEvent(
+        self_: *mut QGroupBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QGroupBox_SuperMouseMoveEvent(self_: *mut QGroupBox, event: *mut QMouseEvent);
+    pub fn QGroupBox_SuperMouseReleaseEvent(
+        self_: *mut QGroupBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QGroupBox_SuperInitStyleOption(
+        self_: *const QGroupBox,
+        option: *mut QStyleOptionGroupBox,
+    );
+    pub fn QGroupBox_DevType(self_: *const QGroupBox) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_SuperDevType(self_: *const QGroupBox) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_SetVisible(self_: *mut QGroupBox, visible: bool);
+    pub fn QGroupBox_SuperSetVisible(self_: *mut QGroupBox, visible: bool);
+    pub fn QGroupBox_SizeHint(self_: *const QGroupBox) -> *mut QSize;
+    pub fn QGroupBox_SuperSizeHint(self_: *const QGroupBox) -> *mut QSize;
+    pub fn QGroupBox_HeightForWidth(
+        self_: *const QGroupBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_SuperHeightForWidth(
+        self_: *const QGroupBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_HasHeightForWidth(self_: *const QGroupBox) -> bool;
+    pub fn QGroupBox_SuperHasHeightForWidth(self_: *const QGroupBox) -> bool;
+    pub fn QGroupBox_PaintEngine(self_: *const QGroupBox) -> *mut QPaintEngine;
+    pub fn QGroupBox_SuperPaintEngine(self_: *const QGroupBox) -> *mut QPaintEngine;
+    pub fn QGroupBox_MouseDoubleClickEvent(
+        self_: *mut QGroupBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QGroupBox_SuperMouseDoubleClickEvent(
+        self_: *mut QGroupBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QGroupBox_WheelEvent(self_: *mut QGroupBox, event: *mut QWheelEvent);
+    pub fn QGroupBox_SuperWheelEvent(self_: *mut QGroupBox, event: *mut QWheelEvent);
+    pub fn QGroupBox_KeyPressEvent(self_: *mut QGroupBox, event: *mut QKeyEvent);
+    pub fn QGroupBox_SuperKeyPressEvent(self_: *mut QGroupBox, event: *mut QKeyEvent);
+    pub fn QGroupBox_KeyReleaseEvent(self_: *mut QGroupBox, event: *mut QKeyEvent);
+    pub fn QGroupBox_SuperKeyReleaseEvent(self_: *mut QGroupBox, event: *mut QKeyEvent);
+    pub fn QGroupBox_FocusOutEvent(self_: *mut QGroupBox, event: *mut QFocusEvent);
+    pub fn QGroupBox_SuperFocusOutEvent(self_: *mut QGroupBox, event: *mut QFocusEvent);
+    pub fn QGroupBox_EnterEvent(self_: *mut QGroupBox, event: *mut QEnterEvent);
+    pub fn QGroupBox_SuperEnterEvent(self_: *mut QGroupBox, event: *mut QEnterEvent);
+    pub fn QGroupBox_LeaveEvent(self_: *mut QGroupBox, event: *mut QEvent);
+    pub fn QGroupBox_SuperLeaveEvent(self_: *mut QGroupBox, event: *mut QEvent);
+    pub fn QGroupBox_MoveEvent(self_: *mut QGroupBox, event: *mut QMoveEvent);
+    pub fn QGroupBox_SuperMoveEvent(self_: *mut QGroupBox, event: *mut QMoveEvent);
+    pub fn QGroupBox_CloseEvent(self_: *mut QGroupBox, event: *mut QCloseEvent);
+    pub fn QGroupBox_SuperCloseEvent(self_: *mut QGroupBox, event: *mut QCloseEvent);
+    pub fn QGroupBox_ContextMenuEvent(
+        self_: *mut QGroupBox,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QGroupBox_SuperContextMenuEvent(
+        self_: *mut QGroupBox,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QGroupBox_TabletEvent(self_: *mut QGroupBox, event: *mut QTabletEvent);
+    pub fn QGroupBox_SuperTabletEvent(self_: *mut QGroupBox, event: *mut QTabletEvent);
+    pub fn QGroupBox_ActionEvent(self_: *mut QGroupBox, event: *mut QActionEvent);
+    pub fn QGroupBox_SuperActionEvent(self_: *mut QGroupBox, event: *mut QActionEvent);
+    pub fn QGroupBox_DragEnterEvent(self_: *mut QGroupBox, event: *mut QDragEnterEvent);
+    pub fn QGroupBox_SuperDragEnterEvent(
+        self_: *mut QGroupBox,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QGroupBox_DragMoveEvent(self_: *mut QGroupBox, event: *mut QDragMoveEvent);
+    pub fn QGroupBox_SuperDragMoveEvent(
+        self_: *mut QGroupBox,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QGroupBox_DragLeaveEvent(self_: *mut QGroupBox, event: *mut QDragLeaveEvent);
+    pub fn QGroupBox_SuperDragLeaveEvent(
+        self_: *mut QGroupBox,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QGroupBox_DropEvent(self_: *mut QGroupBox, event: *mut QDropEvent);
+    pub fn QGroupBox_SuperDropEvent(self_: *mut QGroupBox, event: *mut QDropEvent);
+    pub fn QGroupBox_ShowEvent(self_: *mut QGroupBox, event: *mut QShowEvent);
+    pub fn QGroupBox_SuperShowEvent(self_: *mut QGroupBox, event: *mut QShowEvent);
+    pub fn QGroupBox_HideEvent(self_: *mut QGroupBox, event: *mut QHideEvent);
+    pub fn QGroupBox_SuperHideEvent(self_: *mut QGroupBox, event: *mut QHideEvent);
+    pub fn QGroupBox_NativeEvent(
+        self_: *mut QGroupBox,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QGroupBox_SuperNativeEvent(
+        self_: *mut QGroupBox,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QGroupBox_Metric(
+        self_: *const QGroupBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_SuperMetric(
+        self_: *const QGroupBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_InitPainter(self_: *const QGroupBox, painter: *mut QPainter);
+    pub fn QGroupBox_SuperInitPainter(self_: *const QGroupBox, painter: *mut QPainter);
+    pub fn QGroupBox_Redirected(
+        self_: *const QGroupBox,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QGroupBox_SuperRedirected(
+        self_: *const QGroupBox,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QGroupBox_SharedPainter(self_: *const QGroupBox) -> *mut QPainter;
+    pub fn QGroupBox_SuperSharedPainter(self_: *const QGroupBox) -> *mut QPainter;
+    pub fn QGroupBox_InputMethodEvent(
+        self_: *mut QGroupBox,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QGroupBox_SuperInputMethodEvent(
+        self_: *mut QGroupBox,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QGroupBox_InputMethodQuery(
+        self_: *const QGroupBox,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QGroupBox_SuperInputMethodQuery(
+        self_: *const QGroupBox,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QGroupBox_FocusNextPrevChild(self_: *mut QGroupBox, next: bool) -> bool;
+    pub fn QGroupBox_SuperFocusNextPrevChild(self_: *mut QGroupBox, next: bool) -> bool;
+    pub fn QGroupBox_EventFilter(
+        self_: *mut QGroupBox,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGroupBox_SuperEventFilter(
+        self_: *mut QGroupBox,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGroupBox_TimerEvent(self_: *mut QGroupBox, event: *mut QTimerEvent);
+    pub fn QGroupBox_SuperTimerEvent(self_: *mut QGroupBox, event: *mut QTimerEvent);
+    pub fn QGroupBox_CustomEvent(self_: *mut QGroupBox, event: *mut QEvent);
+    pub fn QGroupBox_SuperCustomEvent(self_: *mut QGroupBox, event: *mut QEvent);
+    pub fn QGroupBox_ConnectNotify(self_: *mut QGroupBox, signal: *const QMetaMethod);
+    pub fn QGroupBox_SuperConnectNotify(
+        self_: *mut QGroupBox,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGroupBox_DisconnectNotify(self_: *mut QGroupBox, signal: *const QMetaMethod);
+    pub fn QGroupBox_SuperDisconnectNotify(
+        self_: *mut QGroupBox,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGroupBox_UpdateMicroFocus(self_: *mut QGroupBox);
+    pub fn QGroupBox_Create(self_: *mut QGroupBox);
+    pub fn QGroupBox_Destroy(self_: *mut QGroupBox);
+    pub fn QGroupBox_FocusNextChild(self_: *mut QGroupBox) -> bool;
+    pub fn QGroupBox_FocusPreviousChild(self_: *mut QGroupBox) -> bool;
+    pub fn QGroupBox_Sender(self_: *const QGroupBox) -> *mut QObject;
+    pub fn QGroupBox_SenderSignalIndex(self_: *const QGroupBox) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_Receivers(
+        self_: *const QGroupBox,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGroupBox_IsSignalConnected(
+        self_: *const QGroupBox,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QGroupBox_GetDecodedMetricF(
+        self_: *const QGroupBox,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QGroupBox_Delete(self_: *mut QGroupBox);
+    pub fn QFormLayout_New(parent: *mut QWidget) -> *mut QFormLayout;
+    pub fn QFormLayout_New2() -> *mut QFormLayout;
+    pub fn QFormLayout_MetaObject(self_: *const QFormLayout) -> *mut QMetaObject;
+    pub fn QFormLayout_Metacast(
+        self_: *mut QFormLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QFormLayout_Metacall(
+        self_: *mut QFormLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SetFieldGrowthPolicy(
+        self_: *mut QFormLayout,
+        policy: ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_FieldGrowthPolicy(
+        self_: *const QFormLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SetRowWrapPolicy(
+        self_: *mut QFormLayout,
+        policy: ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_RowWrapPolicy(self_: *const QFormLayout) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SetLabelAlignment(
+        self_: *mut QFormLayout,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_LabelAlignment(
+        self_: *const QFormLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SetFormAlignment(
+        self_: *mut QFormLayout,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_FormAlignment(self_: *const QFormLayout) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SetHorizontalSpacing(
+        self_: *mut QFormLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_HorizontalSpacing(
+        self_: *const QFormLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SetVerticalSpacing(
+        self_: *mut QFormLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_VerticalSpacing(
+        self_: *const QFormLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_Spacing(self_: *const QFormLayout) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SetSpacing(
+        self_: *mut QFormLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_AddRow(
+        self_: *mut QFormLayout,
+        label: *mut QWidget,
+        field: *mut QWidget,
+    );
+    pub fn QFormLayout_AddRow2(
+        self_: *mut QFormLayout,
+        label: *mut QWidget,
+        field: *mut QLayout,
+    );
+    pub fn QFormLayout_AddRow3(
+        self_: *mut QFormLayout,
+        labelText: libqt_string,
+        field: *mut QWidget,
+    );
+    pub fn QFormLayout_AddRow4(
+        self_: *mut QFormLayout,
+        labelText: libqt_string,
+        field: *mut QLayout,
+    );
+    pub fn QFormLayout_AddRow5(self_: *mut QFormLayout, widget: *mut QWidget);
+    pub fn QFormLayout_AddRow6(self_: *mut QFormLayout, layout: *mut QLayout);
+    pub fn QFormLayout_InsertRow(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+        label: *mut QWidget,
+        field: *mut QWidget,
+    );
+    pub fn QFormLayout_InsertRow2(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+        label: *mut QWidget,
+        field: *mut QLayout,
+    );
+    pub fn QFormLayout_InsertRow3(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+        labelText: libqt_string,
+        field: *mut QWidget,
+    );
+    pub fn QFormLayout_InsertRow4(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+        labelText: libqt_string,
+        field: *mut QLayout,
+    );
+    pub fn QFormLayout_InsertRow5(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+        widget: *mut QWidget,
+    );
+    pub fn QFormLayout_InsertRow6(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+        layout: *mut QLayout,
+    );
+    pub fn QFormLayout_RemoveRow(self_: *mut QFormLayout, row: ::std::os::raw::c_int);
+    pub fn QFormLayout_RemoveRow2(self_: *mut QFormLayout, widget: *mut QWidget);
+    pub fn QFormLayout_RemoveRow3(self_: *mut QFormLayout, layout: *mut QLayout);
+    pub fn QFormLayout_TakeRow(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+    ) -> *mut QFormLayout__TakeRowResult;
+    pub fn QFormLayout_TakeRow2(
+        self_: *mut QFormLayout,
+        widget: *mut QWidget,
+    ) -> *mut QFormLayout__TakeRowResult;
+    pub fn QFormLayout_TakeRow3(
+        self_: *mut QFormLayout,
+        layout: *mut QLayout,
+    ) -> *mut QFormLayout__TakeRowResult;
+    pub fn QFormLayout_SetItem(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+        role: ::std::os::raw::c_int,
+        item: *mut QLayoutItem,
+    );
+    pub fn QFormLayout_SetWidget(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+        role: ::std::os::raw::c_int,
+        widget: *mut QWidget,
+    );
+    pub fn QFormLayout_SetLayout(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+        role: ::std::os::raw::c_int,
+        layout: *mut QLayout,
+    );
+    pub fn QFormLayout_SetRowVisible(
+        self_: *mut QFormLayout,
+        row: ::std::os::raw::c_int,
+        on: bool,
+    );
+    pub fn QFormLayout_SetRowVisible2(
+        self_: *mut QFormLayout,
+        widget: *mut QWidget,
+        on: bool,
+    );
+    pub fn QFormLayout_SetRowVisible3(
+        self_: *mut QFormLayout,
+        layout: *mut QLayout,
+        on: bool,
+    );
+    pub fn QFormLayout_IsRowVisible(
+        self_: *const QFormLayout,
+        row: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QFormLayout_IsRowVisible2(
+        self_: *const QFormLayout,
+        widget: *mut QWidget,
+    ) -> bool;
+    pub fn QFormLayout_IsRowVisible3(
+        self_: *const QFormLayout,
+        layout: *mut QLayout,
+    ) -> bool;
+    pub fn QFormLayout_ItemAt(
+        self_: *const QFormLayout,
+        row: ::std::os::raw::c_int,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QFormLayout_GetItemPosition(
+        self_: *const QFormLayout,
+        index: ::std::os::raw::c_int,
+        rowPtr: *mut ::std::os::raw::c_int,
+        rolePtr: *mut ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_GetWidgetPosition(
+        self_: *const QFormLayout,
+        widget: *mut QWidget,
+        rowPtr: *mut ::std::os::raw::c_int,
+        rolePtr: *mut ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_GetLayoutPosition(
+        self_: *const QFormLayout,
+        layout: *mut QLayout,
+        rowPtr: *mut ::std::os::raw::c_int,
+        rolePtr: *mut ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_LabelForField(
+        self_: *const QFormLayout,
+        field: *mut QWidget,
+    ) -> *mut QWidget;
+    pub fn QFormLayout_LabelForField2(
+        self_: *const QFormLayout,
+        field: *mut QLayout,
+    ) -> *mut QWidget;
+    pub fn QFormLayout_AddItem(self_: *mut QFormLayout, item: *mut QLayoutItem);
+    pub fn QFormLayout_ItemAt2(
+        self_: *const QFormLayout,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QFormLayout_TakeAt(
+        self_: *mut QFormLayout,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QFormLayout_SetGeometry(self_: *mut QFormLayout, rect: *const QRect);
+    pub fn QFormLayout_MinimumSize(self_: *const QFormLayout) -> *mut QSize;
+    pub fn QFormLayout_SizeHint(self_: *const QFormLayout) -> *mut QSize;
+    pub fn QFormLayout_Invalidate(self_: *mut QFormLayout);
+    pub fn QFormLayout_HasHeightForWidth(self_: *const QFormLayout) -> bool;
+    pub fn QFormLayout_HeightForWidth(
+        self_: *const QFormLayout,
+        width: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_ExpandingDirections(
+        self_: *const QFormLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_Count(self_: *const QFormLayout) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_RowCount(self_: *const QFormLayout) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SuperMetaObject(self_: *const QFormLayout) -> *mut QMetaObject;
+    pub fn QFormLayout_SuperMetacast(
+        self_: *mut QFormLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QFormLayout_SuperMetacall(
+        self_: *mut QFormLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SuperSpacing(self_: *const QFormLayout) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SuperSetSpacing(
+        self_: *mut QFormLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QFormLayout_SuperAddItem(self_: *mut QFormLayout, item: *mut QLayoutItem);
+    pub fn QFormLayout_SuperItemAt2(
+        self_: *const QFormLayout,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QFormLayout_SuperTakeAt(
+        self_: *mut QFormLayout,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QFormLayout_SuperSetGeometry(self_: *mut QFormLayout, rect: *const QRect);
+    pub fn QFormLayout_SuperMinimumSize(self_: *const QFormLayout) -> *mut QSize;
+    pub fn QFormLayout_SuperSizeHint(self_: *const QFormLayout) -> *mut QSize;
+    pub fn QFormLayout_SuperInvalidate(self_: *mut QFormLayout);
+    pub fn QFormLayout_SuperHasHeightForWidth(self_: *const QFormLayout) -> bool;
+    pub fn QFormLayout_SuperHeightForWidth(
+        self_: *const QFormLayout,
+        width: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SuperExpandingDirections(
+        self_: *const QFormLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SuperCount(self_: *const QFormLayout) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_Geometry(self_: *const QFormLayout) -> *mut QRect;
+    pub fn QFormLayout_SuperGeometry(self_: *const QFormLayout) -> *mut QRect;
+    pub fn QFormLayout_MaximumSize(self_: *const QFormLayout) -> *mut QSize;
+    pub fn QFormLayout_SuperMaximumSize(self_: *const QFormLayout) -> *mut QSize;
+    pub fn QFormLayout_IndexOf(
+        self_: *const QFormLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SuperIndexOf(
+        self_: *const QFormLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_IsEmpty(self_: *const QFormLayout) -> bool;
+    pub fn QFormLayout_SuperIsEmpty(self_: *const QFormLayout) -> bool;
+    pub fn QFormLayout_ControlTypes(self_: *const QFormLayout) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SuperControlTypes(
+        self_: *const QFormLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_ReplaceWidget(
+        self_: *mut QFormLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QFormLayout_SuperReplaceWidget(
+        self_: *mut QFormLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QFormLayout_Layout(self_: *mut QFormLayout) -> *mut QLayout;
+    pub fn QFormLayout_SuperLayout(self_: *mut QFormLayout) -> *mut QLayout;
+    pub fn QFormLayout_ChildEvent(self_: *mut QFormLayout, e: *mut QChildEvent);
+    pub fn QFormLayout_SuperChildEvent(self_: *mut QFormLayout, e: *mut QChildEvent);
+    pub fn QFormLayout_Event(self_: *mut QFormLayout, event: *mut QEvent) -> bool;
+    pub fn QFormLayout_SuperEvent(self_: *mut QFormLayout, event: *mut QEvent) -> bool;
+    pub fn QFormLayout_EventFilter(
+        self_: *mut QFormLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QFormLayout_SuperEventFilter(
+        self_: *mut QFormLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QFormLayout_TimerEvent(self_: *mut QFormLayout, event: *mut QTimerEvent);
+    pub fn QFormLayout_SuperTimerEvent(self_: *mut QFormLayout, event: *mut QTimerEvent);
+    pub fn QFormLayout_CustomEvent(self_: *mut QFormLayout, event: *mut QEvent);
+    pub fn QFormLayout_SuperCustomEvent(self_: *mut QFormLayout, event: *mut QEvent);
+    pub fn QFormLayout_ConnectNotify(
+        self_: *mut QFormLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QFormLayout_SuperConnectNotify(
+        self_: *mut QFormLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QFormLayout_DisconnectNotify(
+        self_: *mut QFormLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QFormLayout_SuperDisconnectNotify(
+        self_: *mut QFormLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QFormLayout_MinimumHeightForWidth(
+        self_: *const QFormLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_SuperMinimumHeightForWidth(
+        self_: *const QFormLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_Widget(self_: *const QFormLayout) -> *mut QWidget;
+    pub fn QFormLayout_SuperWidget(self_: *const QFormLayout) -> *mut QWidget;
+    pub fn QFormLayout_SpacerItem(self_: *mut QFormLayout) -> *mut QSpacerItem;
+    pub fn QFormLayout_SuperSpacerItem(self_: *mut QFormLayout) -> *mut QSpacerItem;
+    pub fn QFormLayout_WidgetEvent(self_: *mut QFormLayout, param1: *mut QEvent);
+    pub fn QFormLayout_AddChildLayout(self_: *mut QFormLayout, l: *mut QLayout);
+    pub fn QFormLayout_AddChildWidget(self_: *mut QFormLayout, w: *mut QWidget);
+    pub fn QFormLayout_AdoptLayout(
+        self_: *mut QFormLayout,
+        layout: *mut QLayout,
+    ) -> bool;
+    pub fn QFormLayout_AlignmentRect(
+        self_: *const QFormLayout,
+        param1: *const QRect,
+    ) -> *mut QRect;
+    pub fn QFormLayout_Sender(self_: *const QFormLayout) -> *mut QObject;
+    pub fn QFormLayout_SenderSignalIndex(
+        self_: *const QFormLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_Receivers(
+        self_: *const QFormLayout,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFormLayout_IsSignalConnected(
+        self_: *const QFormLayout,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QFormLayout_Delete(self_: *mut QFormLayout);
+    pub fn QFormLayout__TakeRowResult_New() -> *mut QFormLayout__TakeRowResult;
+    pub fn QFormLayout__TakeRowResult_New2(
+        param1: *const QFormLayout__TakeRowResult,
+    ) -> *mut QFormLayout__TakeRowResult;
+    pub fn QFormLayout__TakeRowResult_LabelItem(
+        self_: *const QFormLayout__TakeRowResult,
+    ) -> *mut QLayoutItem;
+    pub fn QFormLayout__TakeRowResult_SetLabelItem(
+        self_: *mut QFormLayout__TakeRowResult,
+        labelItem: *mut QLayoutItem,
+    );
+    pub fn QFormLayout__TakeRowResult_FieldItem(
+        self_: *const QFormLayout__TakeRowResult,
+    ) -> *mut QLayoutItem;
+    pub fn QFormLayout__TakeRowResult_SetFieldItem(
+        self_: *mut QFormLayout__TakeRowResult,
+        fieldItem: *mut QLayoutItem,
+    );
+    pub fn QFormLayout__TakeRowResult_Delete(self_: *mut QFormLayout__TakeRowResult);
+    pub fn KAcceleratorManager_New(
+        other: *const KAcceleratorManager,
+    ) -> *mut KAcceleratorManager;
+    pub fn KAcceleratorManager_New2(
+        other: *mut KAcceleratorManager,
+    ) -> *mut KAcceleratorManager;
+    pub fn KAcceleratorManager_CopyAssign(
+        self_: *mut KAcceleratorManager,
+        other: *mut KAcceleratorManager,
+    );
+    pub fn KAcceleratorManager_MoveAssign(
+        self_: *mut KAcceleratorManager,
+        other: *mut KAcceleratorManager,
+    );
+    pub fn KAcceleratorManager_Manage(widget: *mut QWidget);
+    pub fn KAcceleratorManager_LastManage(
+        added: libqt_string,
+        changed: libqt_string,
+        removed: libqt_string,
+    );
+    pub fn KAcceleratorManager_SetNoAccel(widget: *mut QWidget);
+    pub fn KAcceleratorManager_AddStandardActionNames(names: libqt_list);
+    pub fn KAcceleratorManager_Manage2(widget: *mut QWidget, programmers_mode: bool);
+    pub fn KAcceleratorManager_Delete(self_: *mut KAcceleratorManager);
 }
 }

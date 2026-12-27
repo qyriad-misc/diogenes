@@ -25,9 +25,9 @@
 
 # The hand-written supplement, compiled beside the units (0004 D4).
 [supplement]
-links   = ["KF6DBusAddons", "KF6KIOCore", "KF6CoreAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+links   = ["KF6DBusAddons", "KF6ConfigCore", "KF6KIOCore", "KF6CoreAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "KDBusService (S1), QItemSelection's ranges (S2), a QAction's menu (S3), a flat model's parent (S4), a KJob's description (S5) and the scheme of a type of archive (S6); only the application uses any of them, never the job worker"
+because = "KDBusService (S1), QItemSelection's ranges (S2), a QAction's menu (S3), a flat model's parent (S4), a KJob's description (S5), the scheme of a type of archive (S6), a configuration that is watched (S7) and a form that is in no file (S8); only the application uses any of them, never the job worker"
 
 [[wrapper]]
 unit      = "libqobject"
@@ -530,3 +530,79 @@ unit    = "libqaccessible_base"
 links   = ["Qt6Gui", "Qt6Core"]
 feature = "gui"
 because = "sending that event"
+
+[[wrapper]]
+unit    = "extras-kconfig/libkconfig"
+links   = ["KF6ConfigCore", "Qt6Core"]
+feature = "core"
+because = "the app's settings on a thread of their own: read, written, and read back (0045 section 4)"
+enums   = ["KConfig__OpenFlag"]
+
+[[wrapper]]
+unit    = "extras-kconfig/libkconfigbase"
+links   = ["KF6ConfigCore", "Qt6Core"]
+feature = "core"
+because = "that a written entry is told to other processes, and that a file is read alone: enums of this header"
+enums   = ["KConfigBase__WriteConfigFlag"]
+
+[[wrapper]]
+unit    = "libqeventloop"
+links   = ["Qt6Core"]
+feature = "core"
+because = "what that thread runs, for KDE tells it of changes by an event"
+
+[[wrapper]]
+unit    = "extras-kconfig/libkcoreconfigskeleton"
+links   = ["KF6ConfigCore", "Qt6Core"]
+feature = "core"
+because = "what a KConfigDialog compares its controls with: `KdeSettingsPlan`. Not `AddItemString`, `…Path`, `…Password` or a list: they keep a reference to a variable that is gone (0038 item 3)"
+
+[[wrapper]]
+unit      = "extras-kconfigwidgets/libkconfigdialog"
+links     = ["KF6ConfigWidgets", "KF6ConfigCore", "KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "the settings: `KdeSettingsPlan`"
+callbacks = ["KConfigDialog_Connect_SettingsChanged"]
+
+[[wrapper]]
+unit    = "extras-kwidgetsaddons/libkpagedialog"
+links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "its buttons, and that a single page has no list beside it"
+enums   = ["KPageDialog__FaceType"]
+
+[[wrapper]]
+unit      = "libqabstractbutton"
+links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "whether a check box or a radio button is on"
+
+[[wrapper]]
+unit    = "libqcheckbox"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "yes or no: `KdeSettingControl::CheckBox`"
+
+[[wrapper]]
+unit    = "libqradiobutton"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "one of a few: `KdeSettingControl::RadioButtons`"
+
+[[wrapper]]
+unit    = "libqgroupbox"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "what makes several radio buttons one setting, by whose name KConfigDialogManager finds them"
+
+[[wrapper]]
+unit    = "libqformlayout"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "a page of settings, and rows of facts: words in one column, and what they are about in the other"
+
+[[wrapper]]
+unit    = "extras-kwidgetsaddons/libkacceleratormanager"
+links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "access keys for everything in a dialog, none twice, as KMainWindow has KDE give its menus"

@@ -252,3 +252,12 @@ unsafe extern "C" {
     /// Casts its slot to `void (*)(QLineEdit*)`.
     pub fn QLineEdit_Connect_ReturnPressed(self_: *mut QLineEdit, slot: QLineEdit_Connect_ReturnPressed_Callback);
 }
+
+/// `void (*)(KConfigDialog*, const char*)`
+#[cfg(feature = "gui")]
+pub type KConfigDialog_Connect_SettingsChanged_Callback = unsafe extern "C" fn(*mut KConfigDialog, *const c_char);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(KConfigDialog*, const char*)`.
+    pub fn KConfigDialog_Connect_SettingsChanged(self_: *mut KConfigDialog, slot: KConfigDialog_Connect_SettingsChanged_Callback);
+}

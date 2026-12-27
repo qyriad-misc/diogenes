@@ -1,0 +1,268 @@
+#pragma once
+#ifndef LIBQABSTRACTBUTTON_HPP
+#define LIBQABSTRACTBUTTON_HPP
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#else
+typedef struct QAbstractButton QAbstractButton;
+typedef struct QActionEvent QActionEvent;
+typedef struct QButtonGroup QButtonGroup;
+typedef struct QChildEvent QChildEvent;
+typedef struct QCloseEvent QCloseEvent;
+typedef struct QContextMenuEvent QContextMenuEvent;
+typedef struct QDragEnterEvent QDragEnterEvent;
+typedef struct QDragLeaveEvent QDragLeaveEvent;
+typedef struct QDragMoveEvent QDragMoveEvent;
+typedef struct QDropEvent QDropEvent;
+typedef struct QEnterEvent QEnterEvent;
+typedef struct QEvent QEvent;
+typedef struct QFocusEvent QFocusEvent;
+typedef struct QHideEvent QHideEvent;
+typedef struct QIcon QIcon;
+typedef struct QInputMethodEvent QInputMethodEvent;
+typedef struct QKeyEvent QKeyEvent;
+typedef struct QKeySequence QKeySequence;
+typedef struct QMetaMethod QMetaMethod;
+typedef struct QMetaObject QMetaObject;
+typedef struct QMouseEvent QMouseEvent;
+typedef struct QMoveEvent QMoveEvent;
+typedef struct QObject QObject;
+typedef struct QPaintDevice QPaintDevice;
+typedef struct QPaintEngine QPaintEngine;
+typedef struct QPaintEvent QPaintEvent;
+typedef struct QPainter QPainter;
+typedef struct QPoint QPoint;
+typedef struct QResizeEvent QResizeEvent;
+typedef struct QShowEvent QShowEvent;
+typedef struct QSize QSize;
+typedef struct QTabletEvent QTabletEvent;
+typedef struct QTimerEvent QTimerEvent;
+typedef struct QVariant QVariant;
+typedef struct QWheelEvent QWheelEvent;
+typedef struct QWidget QWidget;
+#endif
+
+QAbstractButton* QAbstractButton_New(QWidget* parent);
+QAbstractButton* QAbstractButton_New2();
+QMetaObject* QAbstractButton_MetaObject(const QAbstractButton* self);
+void* QAbstractButton_Metacast(QAbstractButton* self, const char* param1);
+int QAbstractButton_Metacall(QAbstractButton* self, int param1, int param2, void** param3);
+void QAbstractButton_SetText(QAbstractButton* self, const libqt_string text);
+libqt_string QAbstractButton_Text(const QAbstractButton* self);
+void QAbstractButton_SetIcon(QAbstractButton* self, const QIcon* icon);
+QIcon* QAbstractButton_Icon(const QAbstractButton* self);
+QSize* QAbstractButton_IconSize(const QAbstractButton* self);
+void QAbstractButton_SetShortcut(QAbstractButton* self, const QKeySequence* key);
+QKeySequence* QAbstractButton_Shortcut(const QAbstractButton* self);
+void QAbstractButton_SetCheckable(QAbstractButton* self, bool checkable);
+bool QAbstractButton_IsCheckable(const QAbstractButton* self);
+bool QAbstractButton_IsChecked(const QAbstractButton* self);
+void QAbstractButton_SetDown(QAbstractButton* self, bool down);
+bool QAbstractButton_IsDown(const QAbstractButton* self);
+void QAbstractButton_SetAutoRepeat(QAbstractButton* self, bool autoRepeat);
+bool QAbstractButton_AutoRepeat(const QAbstractButton* self);
+void QAbstractButton_SetAutoRepeatDelay(QAbstractButton* self, int autoRepeatDelay);
+int QAbstractButton_AutoRepeatDelay(const QAbstractButton* self);
+void QAbstractButton_SetAutoRepeatInterval(QAbstractButton* self, int autoRepeatInterval);
+int QAbstractButton_AutoRepeatInterval(const QAbstractButton* self);
+void QAbstractButton_SetAutoExclusive(QAbstractButton* self, bool autoExclusive);
+bool QAbstractButton_AutoExclusive(const QAbstractButton* self);
+QButtonGroup* QAbstractButton_Group(const QAbstractButton* self);
+void QAbstractButton_SetIconSize(QAbstractButton* self, const QSize* size);
+void QAbstractButton_AnimateClick(QAbstractButton* self);
+void QAbstractButton_Click(QAbstractButton* self);
+void QAbstractButton_Toggle(QAbstractButton* self);
+void QAbstractButton_SetChecked(QAbstractButton* self, bool checked);
+void QAbstractButton_Pressed(QAbstractButton* self);
+void QAbstractButton_Connect_Pressed(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_Released(QAbstractButton* self);
+void QAbstractButton_Connect_Released(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_Clicked(QAbstractButton* self);
+void QAbstractButton_Connect_Clicked(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_Toggled(QAbstractButton* self, bool checked);
+void QAbstractButton_Connect_Toggled(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_PaintEvent(QAbstractButton* self, QPaintEvent* e);
+bool QAbstractButton_HitButton(const QAbstractButton* self, const QPoint* pos);
+void QAbstractButton_CheckStateSet(QAbstractButton* self);
+void QAbstractButton_NextCheckState(QAbstractButton* self);
+bool QAbstractButton_Event(QAbstractButton* self, QEvent* e);
+void QAbstractButton_KeyPressEvent(QAbstractButton* self, QKeyEvent* e);
+void QAbstractButton_KeyReleaseEvent(QAbstractButton* self, QKeyEvent* e);
+void QAbstractButton_MousePressEvent(QAbstractButton* self, QMouseEvent* e);
+void QAbstractButton_MouseReleaseEvent(QAbstractButton* self, QMouseEvent* e);
+void QAbstractButton_MouseMoveEvent(QAbstractButton* self, QMouseEvent* e);
+void QAbstractButton_FocusInEvent(QAbstractButton* self, QFocusEvent* e);
+void QAbstractButton_FocusOutEvent(QAbstractButton* self, QFocusEvent* e);
+void QAbstractButton_ChangeEvent(QAbstractButton* self, QEvent* e);
+void QAbstractButton_TimerEvent(QAbstractButton* self, QTimerEvent* e);
+void QAbstractButton_Clicked1(QAbstractButton* self, bool checked);
+void QAbstractButton_Connect_Clicked1(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_OnMetaObject(QAbstractButton* self, intptr_t slot);
+QMetaObject* QAbstractButton_SuperMetaObject(const QAbstractButton* self);
+void QAbstractButton_OnMetacast(QAbstractButton* self, intptr_t slot);
+void* QAbstractButton_SuperMetacast(QAbstractButton* self, const char* param1);
+void QAbstractButton_OnMetacall(QAbstractButton* self, intptr_t slot);
+int QAbstractButton_SuperMetacall(QAbstractButton* self, int param1, int param2, void** param3);
+void QAbstractButton_OnPaintEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_OnHitButton(QAbstractButton* self, intptr_t slot);
+bool QAbstractButton_SuperHitButton(const QAbstractButton* self, const QPoint* pos);
+void QAbstractButton_OnCheckStateSet(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperCheckStateSet(QAbstractButton* self);
+void QAbstractButton_OnNextCheckState(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperNextCheckState(QAbstractButton* self);
+void QAbstractButton_OnEvent(QAbstractButton* self, intptr_t slot);
+bool QAbstractButton_SuperEvent(QAbstractButton* self, QEvent* e);
+void QAbstractButton_OnKeyPressEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperKeyPressEvent(QAbstractButton* self, QKeyEvent* e);
+void QAbstractButton_OnKeyReleaseEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperKeyReleaseEvent(QAbstractButton* self, QKeyEvent* e);
+void QAbstractButton_OnMousePressEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperMousePressEvent(QAbstractButton* self, QMouseEvent* e);
+void QAbstractButton_OnMouseReleaseEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperMouseReleaseEvent(QAbstractButton* self, QMouseEvent* e);
+void QAbstractButton_OnMouseMoveEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperMouseMoveEvent(QAbstractButton* self, QMouseEvent* e);
+void QAbstractButton_OnFocusInEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperFocusInEvent(QAbstractButton* self, QFocusEvent* e);
+void QAbstractButton_OnFocusOutEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperFocusOutEvent(QAbstractButton* self, QFocusEvent* e);
+void QAbstractButton_OnChangeEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperChangeEvent(QAbstractButton* self, QEvent* e);
+void QAbstractButton_OnTimerEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperTimerEvent(QAbstractButton* self, QTimerEvent* e);
+int QAbstractButton_DevType(const QAbstractButton* self);
+void QAbstractButton_OnDevType(QAbstractButton* self, intptr_t slot);
+int QAbstractButton_SuperDevType(const QAbstractButton* self);
+void QAbstractButton_SetVisible(QAbstractButton* self, bool visible);
+void QAbstractButton_OnSetVisible(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperSetVisible(QAbstractButton* self, bool visible);
+QSize* QAbstractButton_SizeHint(const QAbstractButton* self);
+void QAbstractButton_OnSizeHint(QAbstractButton* self, intptr_t slot);
+QSize* QAbstractButton_SuperSizeHint(const QAbstractButton* self);
+QSize* QAbstractButton_MinimumSizeHint(const QAbstractButton* self);
+void QAbstractButton_OnMinimumSizeHint(QAbstractButton* self, intptr_t slot);
+QSize* QAbstractButton_SuperMinimumSizeHint(const QAbstractButton* self);
+int QAbstractButton_HeightForWidth(const QAbstractButton* self, int param1);
+void QAbstractButton_OnHeightForWidth(QAbstractButton* self, intptr_t slot);
+int QAbstractButton_SuperHeightForWidth(const QAbstractButton* self, int param1);
+bool QAbstractButton_HasHeightForWidth(const QAbstractButton* self);
+void QAbstractButton_OnHasHeightForWidth(QAbstractButton* self, intptr_t slot);
+bool QAbstractButton_SuperHasHeightForWidth(const QAbstractButton* self);
+QPaintEngine* QAbstractButton_PaintEngine(const QAbstractButton* self);
+void QAbstractButton_OnPaintEngine(QAbstractButton* self, intptr_t slot);
+QPaintEngine* QAbstractButton_SuperPaintEngine(const QAbstractButton* self);
+void QAbstractButton_MouseDoubleClickEvent(QAbstractButton* self, QMouseEvent* event);
+void QAbstractButton_OnMouseDoubleClickEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperMouseDoubleClickEvent(QAbstractButton* self, QMouseEvent* event);
+void QAbstractButton_WheelEvent(QAbstractButton* self, QWheelEvent* event);
+void QAbstractButton_OnWheelEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperWheelEvent(QAbstractButton* self, QWheelEvent* event);
+void QAbstractButton_EnterEvent(QAbstractButton* self, QEnterEvent* event);
+void QAbstractButton_OnEnterEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperEnterEvent(QAbstractButton* self, QEnterEvent* event);
+void QAbstractButton_LeaveEvent(QAbstractButton* self, QEvent* event);
+void QAbstractButton_OnLeaveEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperLeaveEvent(QAbstractButton* self, QEvent* event);
+void QAbstractButton_MoveEvent(QAbstractButton* self, QMoveEvent* event);
+void QAbstractButton_OnMoveEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperMoveEvent(QAbstractButton* self, QMoveEvent* event);
+void QAbstractButton_ResizeEvent(QAbstractButton* self, QResizeEvent* event);
+void QAbstractButton_OnResizeEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperResizeEvent(QAbstractButton* self, QResizeEvent* event);
+void QAbstractButton_CloseEvent(QAbstractButton* self, QCloseEvent* event);
+void QAbstractButton_OnCloseEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperCloseEvent(QAbstractButton* self, QCloseEvent* event);
+void QAbstractButton_ContextMenuEvent(QAbstractButton* self, QContextMenuEvent* event);
+void QAbstractButton_OnContextMenuEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperContextMenuEvent(QAbstractButton* self, QContextMenuEvent* event);
+void QAbstractButton_TabletEvent(QAbstractButton* self, QTabletEvent* event);
+void QAbstractButton_OnTabletEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperTabletEvent(QAbstractButton* self, QTabletEvent* event);
+void QAbstractButton_ActionEvent(QAbstractButton* self, QActionEvent* event);
+void QAbstractButton_OnActionEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperActionEvent(QAbstractButton* self, QActionEvent* event);
+void QAbstractButton_DragEnterEvent(QAbstractButton* self, QDragEnterEvent* event);
+void QAbstractButton_OnDragEnterEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperDragEnterEvent(QAbstractButton* self, QDragEnterEvent* event);
+void QAbstractButton_DragMoveEvent(QAbstractButton* self, QDragMoveEvent* event);
+void QAbstractButton_OnDragMoveEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperDragMoveEvent(QAbstractButton* self, QDragMoveEvent* event);
+void QAbstractButton_DragLeaveEvent(QAbstractButton* self, QDragLeaveEvent* event);
+void QAbstractButton_OnDragLeaveEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperDragLeaveEvent(QAbstractButton* self, QDragLeaveEvent* event);
+void QAbstractButton_DropEvent(QAbstractButton* self, QDropEvent* event);
+void QAbstractButton_OnDropEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperDropEvent(QAbstractButton* self, QDropEvent* event);
+void QAbstractButton_ShowEvent(QAbstractButton* self, QShowEvent* event);
+void QAbstractButton_OnShowEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperShowEvent(QAbstractButton* self, QShowEvent* event);
+void QAbstractButton_HideEvent(QAbstractButton* self, QHideEvent* event);
+void QAbstractButton_OnHideEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperHideEvent(QAbstractButton* self, QHideEvent* event);
+bool QAbstractButton_NativeEvent(QAbstractButton* self, const libqt_string eventType, void* message, intptr_t* result);
+void QAbstractButton_OnNativeEvent(QAbstractButton* self, intptr_t slot);
+bool QAbstractButton_SuperNativeEvent(QAbstractButton* self, const libqt_string eventType, void* message, intptr_t* result);
+int QAbstractButton_Metric(const QAbstractButton* self, int param1);
+void QAbstractButton_OnMetric(QAbstractButton* self, intptr_t slot);
+int QAbstractButton_SuperMetric(const QAbstractButton* self, int param1);
+void QAbstractButton_InitPainter(const QAbstractButton* self, QPainter* painter);
+void QAbstractButton_OnInitPainter(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperInitPainter(const QAbstractButton* self, QPainter* painter);
+QPaintDevice* QAbstractButton_Redirected(const QAbstractButton* self, QPoint* offset);
+void QAbstractButton_OnRedirected(QAbstractButton* self, intptr_t slot);
+QPaintDevice* QAbstractButton_SuperRedirected(const QAbstractButton* self, QPoint* offset);
+QPainter* QAbstractButton_SharedPainter(const QAbstractButton* self);
+void QAbstractButton_OnSharedPainter(QAbstractButton* self, intptr_t slot);
+QPainter* QAbstractButton_SuperSharedPainter(const QAbstractButton* self);
+void QAbstractButton_InputMethodEvent(QAbstractButton* self, QInputMethodEvent* param1);
+void QAbstractButton_OnInputMethodEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperInputMethodEvent(QAbstractButton* self, QInputMethodEvent* param1);
+QVariant* QAbstractButton_InputMethodQuery(const QAbstractButton* self, int param1);
+void QAbstractButton_OnInputMethodQuery(QAbstractButton* self, intptr_t slot);
+QVariant* QAbstractButton_SuperInputMethodQuery(const QAbstractButton* self, int param1);
+bool QAbstractButton_FocusNextPrevChild(QAbstractButton* self, bool next);
+void QAbstractButton_OnFocusNextPrevChild(QAbstractButton* self, intptr_t slot);
+bool QAbstractButton_SuperFocusNextPrevChild(QAbstractButton* self, bool next);
+bool QAbstractButton_EventFilter(QAbstractButton* self, QObject* watched, QEvent* event);
+void QAbstractButton_OnEventFilter(QAbstractButton* self, intptr_t slot);
+bool QAbstractButton_SuperEventFilter(QAbstractButton* self, QObject* watched, QEvent* event);
+void QAbstractButton_ChildEvent(QAbstractButton* self, QChildEvent* event);
+void QAbstractButton_OnChildEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperChildEvent(QAbstractButton* self, QChildEvent* event);
+void QAbstractButton_CustomEvent(QAbstractButton* self, QEvent* event);
+void QAbstractButton_OnCustomEvent(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperCustomEvent(QAbstractButton* self, QEvent* event);
+void QAbstractButton_ConnectNotify(QAbstractButton* self, const QMetaMethod* signal);
+void QAbstractButton_OnConnectNotify(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperConnectNotify(QAbstractButton* self, const QMetaMethod* signal);
+void QAbstractButton_DisconnectNotify(QAbstractButton* self, const QMetaMethod* signal);
+void QAbstractButton_OnDisconnectNotify(QAbstractButton* self, intptr_t slot);
+void QAbstractButton_SuperDisconnectNotify(QAbstractButton* self, const QMetaMethod* signal);
+void QAbstractButton_UpdateMicroFocus(QAbstractButton* self);
+void QAbstractButton_Create(QAbstractButton* self);
+void QAbstractButton_Destroy(QAbstractButton* self);
+bool QAbstractButton_FocusNextChild(QAbstractButton* self);
+bool QAbstractButton_FocusPreviousChild(QAbstractButton* self);
+QObject* QAbstractButton_Sender(const QAbstractButton* self);
+int QAbstractButton_SenderSignalIndex(const QAbstractButton* self);
+int QAbstractButton_Receivers(const QAbstractButton* self, const char* signal);
+bool QAbstractButton_IsSignalConnected(const QAbstractButton* self, const QMetaMethod* signal);
+double QAbstractButton_GetDecodedMetricF(const QAbstractButton* self, int metricA, int metricB);
+void QAbstractButton_Delete(QAbstractButton* self);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif

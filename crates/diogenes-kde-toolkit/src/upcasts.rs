@@ -69,6 +69,12 @@ primary_base_chains! {
     QDialog => QWidget => QObject;
     QDialogButtonBox => QWidget => QObject;
     QPushButton => QAbstractButton => QWidget => QObject;
+    QCheckBox => QAbstractButton => QWidget => QObject;
+    QRadioButton => QAbstractButton => QWidget => QObject;
+    QGroupBox => QWidget => QObject;
+    KPageDialog => QDialog => QWidget => QObject;
+    KConfigDialog => KPageDialog => QDialog => QWidget => QObject;
+    KCoreConfigSkeleton => QObject;
     KMessageDialog => QDialog => QWidget => QObject;
     QFileDialog => QDialog => QWidget => QObject;
     KPasswordDialog => QDialog => QWidget => QObject;
@@ -80,6 +86,7 @@ primary_base_chains! {
     QBoxLayout => QLayout => QObject;
     QVBoxLayout => QBoxLayout => QLayout => QObject;
     QHBoxLayout => QBoxLayout => QLayout => QObject;
+    QFormLayout => QLayout => QObject;
 
     QAbstractItemModel => QObject;
     QItemSelectionModel => QObject;
@@ -98,4 +105,5 @@ primary_base_chains! {
 
     // A value, and no QObject.
     QAccessibleAnnouncementEvent => QAccessibleEvent;
+    KConfig => KConfigBase;
 }

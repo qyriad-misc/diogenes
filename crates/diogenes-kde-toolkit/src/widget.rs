@@ -107,6 +107,28 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         Ok(())
     }
 
+    /// `KAcceleratorManager::manage(widget)`: gives everything in it that can have an access key one, no letter twice, and keeps those
+    /// that are there.
+    fn share_out_access_keys(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `show`.
+        unsafe { sys::KAcceleratorManager_Manage(self.raw(ui)?.as_ptr().cast()) };
+        Ok(())
+    }
+
+    /// `QWidget::setMinimumWidth(int)`
+    fn set_least_width(&self, ui: KdeUiThread, width: i32) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `show`.
+        unsafe { sys::QWidget_SetMinimumWidth(self.raw(ui)?.as_ptr().cast(), width) };
+        Ok(())
+    }
+
+    /// `QWidget::setFixedHeight(int)`: for one that is there for the room it takes.
+    fn set_fixed_height(&self, ui: KdeUiThread, height: i32) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `show`.
+        unsafe { sys::QWidget_SetFixedHeight(self.raw(ui)?.as_ptr().cast(), height) };
+        Ok(())
+    }
+
     /// `QWidget::width()`, in device-independent pixels, without a window's frame.
     ///
     /// For tests: whether the compositor has let a window keep the size it was given.

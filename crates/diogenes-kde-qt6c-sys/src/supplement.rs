@@ -36,6 +36,14 @@ pub type DioKdeSelectionRangeSink = ::std::option::Option<
         bottom: ::std::os::raw::c_int,
     ),
 >;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct DioKdeWatchedConfig {
+    _unused: [u8; 0],
+}
+pub type DioKdeConfigChanged = ::std::option::Option<
+    unsafe extern "C" fn(user: *mut ::std::os::raw::c_void),
+>;
 unsafe extern "C" {
     pub fn dio_kde_dbus_service_new(
         options: ::std::os::raw::c_int,
@@ -72,4 +80,15 @@ unsafe extern "C" {
         value2: libqt_string,
     );
     pub fn dio_kde_archive_scheme(mime_type: libqt_string) -> libqt_string;
+    pub fn dio_kde_watched_config_new(
+        user: *mut ::std::os::raw::c_void,
+        changed: DioKdeConfigChanged,
+    ) -> *mut DioKdeWatchedConfig;
+    pub fn dio_kde_watched_config_config(
+        self_: *const DioKdeWatchedConfig,
+    ) -> *mut KConfig;
+    pub fn dio_kde_watched_config_delete(self_: *mut DioKdeWatchedConfig);
+    pub fn dio_kde_config_skeleton_in_memory(
+        parent: *mut QObject,
+    ) -> *mut KCoreConfigSkeleton;
 }

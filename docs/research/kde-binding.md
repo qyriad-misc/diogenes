@@ -261,6 +261,13 @@ QtWidgets.
    `QEventLoopLocker` has gone, is a posted `QEvent::Quit`, for which `QEvent::spontaneous()` is false; the slot called over D-Bus sends one for which it is true (Qt 6.12.1 and
    6.11.3; `docs/decisions/0027`, "What was checked"). An event filter on the application tells them apart. The toolkit's own `quit` therefore calls `exit`.
 
+22. **A protected function is projected for each class, and only the one of the class that was constructed works** (2026-12-27). `KPageDialog_ButtonBox` on a `KConfigDialog` ends the process with "stack smashing" or a fatal message: it casts to `VirtualKPageDialog`. `KConfigDialog_ButtonBox` is right. The cast table
+   allows the wrong one, since the classes are related; nothing but running it shows it.
+
+23. **`KConfigDialog` takes the height of a page from what is on it as `addPage` is called**, and its scroll area keeps that. Fill the page first. A `QLabel` that breaks its lines has no width of its own in a `QFormLayout` that is aligned to the middle, and becomes a column of words.
+
+24. **KConfig must be done before the process ends** (2026-12-27, KF 6.33.0). A thread that is in `reparseConfiguration` while `exit` runs the destructors of static objects crashes there (seen, SIGSEGV).
+
 ## Faults of the generated ABI's conventions
 
 As of 2026-12-26, libqt6c `08f963ec`. 0004 reopens the choice of this binding when "more than two memory-safety defects are traced to the generated ABI's

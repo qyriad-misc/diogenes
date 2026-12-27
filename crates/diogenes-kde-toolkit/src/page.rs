@@ -35,6 +35,17 @@ pub fn new_centred_label(ui: KdeUiThread, text: &str) -> KdeQtOwned<sys::QLabel>
     }
 }
 
+/// `new QLabel(text)` as far left as its language begins, in one line.
+pub fn new_label(ui: KdeUiThread, text: &str) -> KdeQtOwned<sys::QLabel> {
+    // SAFETY: as in `new_centred_label`.
+    unsafe {
+        let label: KdeQtOwned<sys::QLabel> = KdeQtOwned::from_raw_object(ui, sys::QLabel_New2());
+        sys::QLabel_SetTextFormat(label.as_ptr(), PLAIN_TEXT);
+        sys::QLabel_SetText(label.as_ptr(), lent(text));
+        label
+    }
+}
+
 /// `QLabel`'s methods.
 pub trait KdeLabelMethods: KdeQtHandle<Class = sys::QLabel> {
     /// `setText(const QString&)`: read as the label was told to when it was made.
@@ -196,6 +207,13 @@ pub trait KdeColumnMethods: KdeQtHandle<Class = sys::QVBoxLayout> {
     fn lay_out_now(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
         // SAFETY: alive, on its thread, and starts with its QLayout (upcasts.rs).
         unsafe { sys::QLayout_Activate(self.raw(ui)?.as_ptr().cast()) };
+        Ok(())
+    }
+
+    /// `setContentsMargins` with the same on every side: the rows keep their distance from each other.
+    fn set_margins(&self, ui: KdeUiThread, margin: i32) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread, and starts with its QLayout (upcasts.rs).
+        unsafe { sys::QLayout_SetContentsMargins(self.raw(ui)?.as_ptr().cast(), margin, margin, margin, margin) };
         Ok(())
     }
 

@@ -28,10 +28,10 @@ mod linux {
     use std::rc::Rc;
 
     use diogenes_kde_toolkit::{
-        KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeColumnMethods, KdeDialogMethods, KdeFileChoice, KdeFileDialogMethods,
+        KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeButtonMethods, KdeCellValue, KdeColumnMethods, KdeConfigDialogMethods, KdeConfigSkeletonMethods, KdeDialogMethods, KdeFileChoice, KdeFileDialogMethods, KdeFormControlMethods, KdeSettingsButton,
         KdeHamburgerMenuMethods, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods, KdeMenuMethods, KdeQtOwned, KdeQtParented,
         KdeRowFill, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeTreeViewColumnMethods, KdeTreeViewMethods,
-        KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, new_file_dialog, new_menu,
+        KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, new_check_box, new_config_dialog, new_file_dialog, new_menu,
         new_stacked_widget, new_tree_view, new_widget, new_xml_gui_window, qt,
     };
 
@@ -71,6 +71,8 @@ mod linux {
         ("menu-deleted-under-its-hamburger", menu_deleted_under_its_hamburger, Survives),
         ("widget-put-inside-itself", widget_put_inside_itself, Survives),
         ("flat-model-whose-rows-have-rows", flat_model_whose_rows_have_rows, Survives),
+        ("window-goes-as-its-settings-are-applied", window_goes_as_its_settings_are_applied, Survives),
+        ("settings-of-one-name", settings_of_one_name, Survives),
         ("handler-panics", handler_panics, AbortsSaying("the slot of QAction::triggered")),
     ];
 
@@ -651,6 +653,45 @@ mod linux {
         model.remove_rows(ui, ROOT, 0, 0, || rows.edit(ROOT, |rows| _ = rows.remove(0)));
         assert_eq!(view.selected_rows(ui).unwrap().len(), 1);
         KdeApplication::process_events(ui);
+    }
+
+    /// What C++ writes into belongs to the skeleton, which goes with the window; whoever still has it reads its last value.
+    fn window_goes_as_its_settings_are_applied(ui: KdeUiThread) {
+        let window = Rc::new(RefCell::new(Some(new_widget(ui))));
+        let (dialog, skeleton) = new_config_dialog(ui, window.borrow().as_ref().unwrap(), "going", false).unwrap();
+        let value = skeleton.add_flag(ui, "polished", false, false).unwrap();
+        let page = new_widget(ui);
+        let column = lay_out_as_column(ui, &page).unwrap();
+        let check_box = column.add_row(ui, new_check_box(ui, "Polished"), 0, KdeRowFill::FullWidth).unwrap();
+        check_box.be_the_control_of(ui, "polished").unwrap();
+        dialog.add_settings_page(ui, page, "Bowls", "configure", "Bowls").unwrap();
+        dialog.on_settings_applied(ui, {
+            let window = Rc::clone(&window);
+            move |_ui| drop(window.borrow_mut().take())
+        }).unwrap();
+        dialog.show(ui).unwrap();
+        check_box.set_on(ui, true).unwrap();
+        assert!(dialog.press_settings_button(ui, KdeSettingsButton::Apply).unwrap());
+        KdeApplication::process_events(ui);
+        assert!(window.borrow().is_none(), "nothing was applied");
+        assert!(value.get());
+        value.set(false);
+        // A window that is dropped in a callback goes in the event loop, which runs after this: the slot of the click has returned by then.
+        assert!(dialog.is_alive(ui));
+    }
+
+    /// The second takes the place of the first in the skeleton, and both are still written to.
+    fn settings_of_one_name(ui: KdeUiThread) {
+        let window = new_widget(ui);
+        let (dialog, skeleton) = new_config_dialog(ui, &window, "twice", false).unwrap();
+        let first = skeleton.add_flag(ui, "polished", true, false).unwrap();
+        let second = skeleton.add_position(ui, "polished", 3, 0).unwrap();
+        dialog.show(ui).unwrap();
+        dialog.press_settings_button(ui, KdeSettingsButton::Defaults).unwrap();
+        drop(first);
+        KdeApplication::process_events(ui);
+        drop(window);
+        assert_eq!(second.get(), 3);
     }
 
     fn handler_panics(ui: KdeUiThread) {
