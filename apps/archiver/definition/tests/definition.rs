@@ -1,10 +1,10 @@
 //! What roadmap package M1.A promises about the definition.
 
-use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, CHOICE_NUMBERS_BY_VALUE, CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SHEET_ARCHIVE_FACTS, SHEET_DETAILS};
+use archiver_definition::ids::{ARCHIVE, ARCHIVE_CAN_BE_EXTRACTED, CHOICE_NUMBERS_BY_VALUE, CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SHEET_ARCHIVE_FACTS, SHEET_DETAILS};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
 use diogenes_ui_hints::ColumnStanding;
 use diogenes_ui_model::{
-    ActionAvailability, ActionEffect, DetailDescribes, ObservableScope, ObservableSource, OperationJobServes, OperationRuns, OperationScripting, ParamBinding, ParamConstant, ParamDefault,
+    ActionAvailability, ActionEffect, DetailDescribes, ObservableScope, ObservableSource, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamConstant, ParamDefault,
     PlaceholderCondition, Platform, PlatformSet, SceneDeclaration, SettingType,
 };
 
@@ -82,6 +82,8 @@ fn what_is_extracted_and_where_to_is_all_that_tells_the_three_apart() {
     assert_eq!(offered(ArchiverAction::ExtractHere), (ParamBinding::CurrentSelection, ParamBinding::Default, selected));
     assert_eq!(offered(ArchiverAction::ExtractTo), (ParamBinding::CurrentSelection, ParamBinding::Ask, selected));
     assert_eq!(offered(ArchiverAction::ExtractAll), (ParamBinding::Fixed(ParamConstant::Everything), ParamBinding::Ask, ActionAvailability::When(ARCHIVE_CAN_BE_EXTRACTED)));
+    // Of an archive that is open or of a file, since nothing in it needs a list or a window (0044 section 7).
+    assert_eq!(ArchiverOperation::Extract.declaration().target, OperationTarget::DocumentOrFiles(ARCHIVE));
     // So a script that names neither gets both, and M5.B can put smart extract behind the second.
     let defaults: Vec<_> = ArchiverOperation::Extract.declaration().params.iter().map(|param| (param.id, param.default)).collect();
     let beside = ParamDefault::Computed { described: MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE };

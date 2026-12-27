@@ -153,13 +153,15 @@ setting_defaults:
   - setting: order-of-names, value: Choice numbers-by-value  [macos.setting.default-as-declared]
   - setting: when-a-file-manager-opens, value: Choice show  [macos.setting.default-as-declared]
 
-automation: app_intents: none
+automation:
   dictionary: suite_name: "Diogenes Suite", suite_code: 'DgAr'  [macos.scripting.one-suite]
     commands:
       - operation: open, name: "open archive", code: { class: 'DgAr', event: 'Open' }  [macos.scripting.standard-verb-names-its-object]
       - operation: extract, name: "extract", code: { class: 'DgAr', event: 'Extr' }  [macos.scripting.command-per-operation]
     classes:
       - represents: Application, name: "application", code: 'capp', cocoa_class: none, properties: none, elements: none  [macos.scripting.class-per-subject]
+  app_intents:
+    - operation: extract, type_name: "ExtractIntent", title: “Extract All”  [macos.intents.marked-operations]
 
 document_types:
   - kind: archive, uniform_type_identifier: "public.zip-archive", role: Viewer, document_class: "DiogenesMacosDocument"  [macos.document-type.viewer-until-known]

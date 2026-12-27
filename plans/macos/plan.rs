@@ -11,15 +11,15 @@ use diogenes_plan::{
 use diogenes_plan::macos::{
     MacosActionEffect, MacosActionPlan, MacosActionSelector, MacosAlertAnswer,
     MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosAllowedContent,
-    MacosAutomationPlan, MacosCatalogItem, MacosCatalogItemPlan, MacosClassLookup,
-    MacosCollectionExtent, MacosColumnPlan, MacosDocumentTypePlan, MacosDocumentTypeRole,
-    MacosEmptyStart, MacosEmptyStartPlan, MacosEntryFailedPlan, MacosGatheringPanel,
-    MacosGatheringPlan, MacosGoAheadPlan, MacosGoAheadWords, MacosHousing,
-    MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan,
-    MacosJobPlan, MacosJobPresentationPlan, MacosJobQuestionLeft, MacosJobQuestionsPlan,
-    MacosJobQueuedWords, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
-    MacosMenuBarPlan, MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan,
-    MacosMenuPlan, MacosMenuRole, MacosNameTakenPlan, MacosNoticePlan,
+    MacosAppIntentPlan, MacosAutomationPlan, MacosCatalogItem, MacosCatalogItemPlan,
+    MacosClassLookup, MacosCollectionExtent, MacosColumnPlan, MacosDocumentTypePlan,
+    MacosDocumentTypeRole, MacosEmptyStart, MacosEmptyStartPlan, MacosEntryFailedPlan,
+    MacosGatheringPanel, MacosGatheringPlan, MacosGoAheadPlan, MacosGoAheadWords,
+    MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan,
+    MacosJobPasswordPlan, MacosJobPlan, MacosJobPresentationPlan, MacosJobQuestionLeft,
+    MacosJobQuestionsPlan, MacosJobQueuedWords, MacosJobRowPlan, MacosJobSurface,
+    MacosKeyEquivalent, MacosMenuBarPlan, MacosMenuItem, MacosMenuItemMaker,
+    MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosNameTakenPlan, MacosNoticePlan,
     MacosOwnWindowArrival, MacosOwnWindowPlan, MacosPartPlan, MacosPartRealisation,
     MacosPlan, MacosPlanCondition, MacosPresentation, MacosProgressWindowPlan,
     MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRuntimeClassPlan,
@@ -2454,7 +2454,26 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 cites: "docs/decisions/0006-macos-frontend.md D5",
             },
         },
-        app_intents: Cow::Borrowed(&[]),
+        app_intents: Cow::Borrowed(
+            &[
+                MacosAppIntentPlan {
+                    operation: OperationId("extract"),
+                    type_name: Cow::Borrowed("ExtractIntent"),
+                    title: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract-all"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    because: Because::Rule {
+                        rule: IdiomRuleId("macos.intents.marked-operations"),
+                        cites: "docs/decisions/0006-macos-frontend.md D6",
+                    },
+                },
+            ],
+        ),
     },
     document_types: Cow::Borrowed(
         &[

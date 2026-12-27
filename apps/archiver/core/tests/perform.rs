@@ -422,6 +422,31 @@ fn of_several_to_extract_the_others_are_extracted_and_the_one_is_told() {
     assert_eq!((words(&pending), bench.told()), (Some(vec!["done", "refused", "done"]), vec![]));
 }
 
+/// 0044 section 6: there is one place that says what the default is. Whether a double-click means it or a
+/// verb says so, the same file gets the same job, open or not.
+#[test]
+fn an_open_that_extracts_beside_does_what_extract_does_when_nothing_is_said() {
+    let path = if cfg!(windows) { "C:\\in\\a.zip" } else { "/in/a.zip" };
+    let origin = RequestOrigin::FileManager;
+    for is_open in [false, true] {
+        let work = |intent| {
+            let mut bench = Bench::with_policy(OpenDispositionPolicy { from_file_manager: OpenDisposition::ExtractBeside });
+            if is_open {
+                bench.intent(Intent::OpenRequested { locations: vec![file(path)], origin: RequestOrigin::Recents, beside: None });
+            }
+            let work = started(&bench.intent(intent)).work.clone();
+            assert_eq!((bench.view().documents().count(), work.document.is_some()), (usize::from(is_open), is_open));
+            work
+        };
+        let subject = OperationSubject::Files(vec![path.into()]);
+        let extracted = work(Intent::OperationRequested { operation: ArchiverOperation::Extract.id(), subject, arguments: vec![], origin });
+        assert!(matches!(&extracted.kind, JobWorkKind::Extract { entries: JobWorkEntries::All, .. }), "{extracted:?}");
+        if !is_open {
+            assert_eq!(work(Intent::OpenRequested { locations: vec![file(path)], origin, beside: None }), extracted);
+        }
+    }
+}
+
 /// The operation `extract` itself, which a file manager's verb asks for by name: `perform` refuses it.
 #[test]
 fn an_extraction_that_a_file_manager_asked_for_and_that_is_refused_reaches_the_person() {
@@ -449,11 +474,10 @@ fn what_is_refused_for_want_of_an_archive_is_said_for_a_person() {
         bench.intent(Intent::OperationRequested { operation, subject, arguments: vec![], origin: RequestOrigin::FileManager });
     }
     let told = bench.told();
-    assert_eq!(told.len(), 2);
-    for (_, refused) in &told {
-        assert_eq!(refused[0].1.reason, OperationRefusalReason::NotNow);
-        assert_is_for_a_person(&refused[0].1);
-    }
+    let reasons: Vec<_> = told.iter().map(|(_, refused)| refused[0].1.reason).collect();
+    // The first is a mistake of whoever made the call, for which a plan has its own words.
+    assert_eq!(reasons, [OperationRefusalReason::BadSubject, OperationRefusalReason::NotNow]);
+    told.iter().for_each(|(_, refused)| assert_is_for_a_person(&refused[0].1));
 }
 
 // ---- whoever waits hears of each file (0029) ------------------------------------------------

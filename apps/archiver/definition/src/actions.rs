@@ -57,7 +57,8 @@ impl ArchiverOperation {
             },
             Self::Extract => OperationDeclaration {
                 verb: Some(PHRASE_EXTRACT),
-                target: OperationTarget::Document(ARCHIVE),
+                // Whether an archive is open is a fact about us, and not about what is wanted (0044).
+                target: OperationTarget::DocumentOrFiles(ARCHIVE),
                 params: const { &[
                     ParamDeclaration {
                         label: PHRASE_FILES,
@@ -81,8 +82,8 @@ impl ArchiverOperation {
                 runs: OperationRuns::AsJob { activity: PHRASE_EXTRACTING, serves: OperationJobServes::ThePerson },
                 scripting: OperationScripting::Scripted {
                     apple_event: AppleEventCode { class: FourCharCode(*b"DgAr"), event: FourCharCode(*b"Extr") },
-                    // It works on an archive that is open, and a shortcut has a file.
-                    in_shortcuts: false,
+                    // A shortcut has files, and needs none of them open.
+                    in_shortcuts: true,
                 },
                 ..OperationDeclaration::new(self.id())
             },
