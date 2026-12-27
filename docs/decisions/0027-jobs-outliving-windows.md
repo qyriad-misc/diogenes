@@ -447,3 +447,9 @@ Built with roadmap M3.U.
 
 43. **Item 2.3** is unchanged and common to all four. To be read with it: "This holds for whatever closes the window. Whether a window can be closed while a question is in it is the platform's to say."
 44. **Amendment 41 is replaced by 0049:** on GNOME a person's request closes neither the window nor the question, and a program's closes the window. `closing.rs` is gone. **Amendment 25** holds for dialogs that are no job's; for a job's question the dialog is not closed either.
+
+### 2026-12-27: by 0051
+
+Built with roadmap M3.W, in the plans; neither platform has a realiser yet.
+
+45. **Item 5.8, the words, and amendment 21 with them:** "Diogenes still has an operation in progress." (on Windows without the full stop), above the text the job as its row has it, "Extracting “backup.zip”", and then as before what is lost. Of several jobs the words are as they were. "Is still extracting" needed a small letter that nobody had declared.

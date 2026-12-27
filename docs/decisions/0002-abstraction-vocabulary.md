@@ -1013,3 +1013,8 @@ Both fill a gap: each entry says what settles it, and this is what was found (`d
 
 53. **Deferred 1 is settled: parts are the unit of reuse.** On GNOME and on KDE one function makes the rows of a fact sheet and one fills them, for the pane and for Properties (`GnomeFactRows`, `KdeFactRows`). They and what goes with them are 13 % and 25 % of the lines about facts; the rest is about the two places. macOS and Windows have not been asked.
 54. **Deferred 2 is settled for this app: three levels and order stay.** Of 11 actions on each platform, one has overrides: two, on KDE (18 %, where more than a quarter would reopen it), and both change words. None on any platform places, orders or withholds an action. The line under "Revisit if" stands, to be counted again when M5.D adds its actions and when macOS and Windows have been looked at.
+
+### 2026-12-27: by 0051, as built by M3.W
+
+55. **D2, `OperationRuns::AsJob`** gains `doubts`, required: whether its job may ask if it is to go on, and what the button for that is called. `activity` stands alone or before a name in quotation marks, and never inside a sentence. **D10.5** resolves `go_on` as it does `activity`.
+56. **D8.1, two casings and no third.** The one place that wanted a small first letter, the question before quitting on macOS and Windows, has it no longer (0027, amendment 45).

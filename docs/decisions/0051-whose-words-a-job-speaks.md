@@ -2,7 +2,7 @@
 
 ## Status
 
-Decided 2026-12-27; litigated (motion 39; briefs `39-for.md`, `39-against.md`). The brief against's option (e) wins, with changes of the judge's: the words about room, the button's icon on KDE, the row in doubt, the quit question, and how the check is made. Not built.
+Decided 2026-12-27; litigated (motion 39; briefs `39-for.md`, `39-against.md`). The brief against's option (e) wins, with changes of the judge's: the words about room, the button's icon on KDE, the row in doubt, the quit question, and how the check is made. Built on 2026-12-27 with roadmap M3.W.
 Amends `0036` section 4 (its words, amendments 26 to 28 and 38 with them), `0027` item 5.8, and one sentence each of KDE's password question and of the row in doubt.
 
 | Point of the motion | Ruling |
@@ -196,3 +196,15 @@ With these short words the dialog was narrower and put its two buttons one above
 - A fifth `JobDoubt` has no text that is true of every operation.
 - Two operations of one app need different *sentences*, and not only different buttons.
 - `JobDoubtNotDeclared` turns up in a log of a shipped app: then `Never` is being guessed.
+
+## Amendments
+
+### 2026-12-27: by M3.W, which built it
+
+All of it is built: on GNOME and KDE to the screen, on macOS and Windows in the plans. 1 to 5 fill gaps; none departs from a ruling.
+
+1. **Section 3, whose access key gives way.** That of `go_on`, on GNOME: "Cancel" is the same in every such question. On Windows "Cancel" has Esc and no letter, as in every prompt of ours, and on KDE it is KDE's own button, so in those two plans there is nothing to clash with. macOS has no access keys.
+2. **Section 6, the test over the herbarium's words,** reads the words out of what `Debug` prints of the whole plan, so that a field that is added cannot be forgotten (`crates/diogenes-plan/tests/platform_words/`). The question before quitting is in no plan of KDE's or of Windows', since nothing there ends the process by the standard rules; its words are taken from the rule.
+3. **Section 1, the gallery's `activity`** was "Lending Shells", which takes no name as its object: "Lending Shells “north shore.csv”". It is "Lending" now.
+4. **Section 1, the herbarium:** adding and exporting may ask, opening and discarding never do. In the sketch whatever makes files may ask; deleting, renaming and testing never do.
+5. **Section 2 on KDE.** An archive's name now stands in the text of a message box, which Qt reads as markup if it looks like that. The toolkit shows any such text as it is; a test holds it to that with a name of this kind (`crates/diogenes-realise-kde/tests/jobs.rs`).

@@ -243,6 +243,25 @@ That no column moves at 360, 460 and 890 pixels, when a doubt comes and when a d
 
 **Not checked:** 125 %; a right-to-left language in our app (0050 has it for the replica).
 
+## Whose words a job speaks (M3.W; 0051)
+
+2026-12-27, a debug build of the staged app. "By hand" is as in the section of M3.R, on disks called `Backup`: a tmpfs with `size=4m` and three files of 2 MB, one with `nr_inodes=200` and 300 small files, and the archive with 150,000 folders. Each was asked in a window, then Quit was chosen, and the question stood by itself; Escape ended the job there, and the disk was as before.
+
+**No backend that is shipped reads an archive without an index,** so the fourth doubt cannot come about by itself. For it a small program stood between the app and its worker (`DIOGENES_JOB_WORKER`) and turned the one byte on the wire that says that all folders are counted. What asks, and all after it, is the app's own.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| too few bytes, in a window | by hand | "Not Enough Space"; "Extracting “photos.zip”", an empty line, "This takes 6.0 MB, and “Backup” has 4.2 MB free"; "Extract Anyway" above "Cancel", which has the focus | `doubt-bytes.png` |
+| too few files | by hand | "Too Many Files for the Disk"; "This makes 301 files and folders, and “Backup” has room for 198 more" | `doubt-files.png` |
+| many folders | by hand, and in `verify` | "Make 150000 Folders?"; "500 items from “many.zip” make 150000 folders that it does not list. …" | `doubt-folders.png` |
+| no end in sight | by hand, with that program | "Make More Than 150000 Folders?"; "The first 500 items of “many.zip” alone make more than …". The dialog is wider, and its buttons stand side by side | `doubt-folders-so-far.png` |
+| each of the four without a window | by hand; bytes in `verify` too | the same words, over the small window "Operations" | `doubts-without-a-window.png` |
+| an archive called `<b>a&b.zip` | by hand | its name as it is, in the title of the window and in the question | – |
+
+**It reads as intended:** the line above the text says which job it is, and "This" is taken for that. The pictures of M3.R above show the words as they were before.
+
+**Not checked:** a screen reader. One that reads only the heading and the buttons says "Not Enough Space, Extract Anyway" (0051, "What the losing side got right").
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `cargo xtask verify gnome` ran whole on 2026-12-27: 162 pass, none differs, none is unchecked.

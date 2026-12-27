@@ -548,3 +548,7 @@ Built with roadmap M3.V.
 
 51. **Item 3, "A row", now reads:** "**A row** is marked by `CollectionSnapshot::is_in_doubt(entry)`. It is shown as a mark on the row with an accessible description, never by colour alone. Where on the row, is each platform's rule." On GNOME it stands after the name, and no longer over the icon
     as amendments 44 and 49 have it; the other three keep their places.
+
+### 2026-12-27: by 0051
+
+52. **Item 3, "A row", its sentence** is "This item is described in two different ways." on all four platforms, in place of the words in amendment 44 and in the plans of the others. It is the platform's, and so may not say "archive".

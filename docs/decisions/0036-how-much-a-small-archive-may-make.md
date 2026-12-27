@@ -365,3 +365,12 @@ Mended after `folders_that_come_by_are_counted_as_they_come` failed on the hoste
 ### 2026-12-27: by M3.G, on GNOME
 
 42. **Item 38 is built:** each of the texts that counts by 1 has its other form in the dialog.
+
+### 2026-12-27: by 0051
+
+Built with roadmap M3.W.
+
+43. **Section 4, the table of words,** and with it amendments 26, 27, 28 and 38, is read with the words of 0051 section 2. The headings about room are "Not Enough Space" and "Too Many Files for the Disk"; no text says what the operation is called, and above each stands which job it is, "Extracting “photos.zip”", as a paragraph of its own.
+44. **The button that goes on** is called what the job's operation declares (`OperationJobDoubts::MayAsk { go_on }`), whole, with its access key; "Extract Anyway" is the archiver's. On KDE its icon is `arrow-right` and no longer that of extracting.
+45. **C12** asks for `{destination}`, `{needed}` and `{free}` in the texts about room, and no longer for `{archive}`. It asks which job it is in the line above, and that the button is the operation's.
+46. **Who may ask.** A job whose operation does not declare it is not asked about: the store answers `Dismissed` and writes `JobDoubtNotDeclared`. The errors that a script gets are as they were.
