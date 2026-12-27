@@ -1931,7 +1931,8 @@ pub enum KdeJobQuestionCancel {
 /// KDE's own window of a job shows an `infoMessage` only behind its arrow. So without Plasma nobody is told of what was kept as they chose,
 /// where there is no window; no surface calls that a plain success (0033 Deferred 3).
 ///
-/// Each box is titled with the job's activity. The text of a box, but for the report's, is put into [`line`](Self::line), which names the archive: the box may be over a window that shows
+/// Each box is titled with the job's activity, but for one about a job that has failed: that has no title of ours, and so KDE's own for an error, "Error".
+/// Other titles are ruled and not built (0059). The text of a box, but for the report's, is put into [`line`](Self::line), which names the archive: the box may be over a window that shows
 /// another by then, or over none.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
