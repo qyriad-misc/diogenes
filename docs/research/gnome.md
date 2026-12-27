@@ -1465,3 +1465,15 @@ As of 2026-12-27, GLib 2.90.1, dconf 51.0, GTK 4.24.1, libadwaita 1.10.0. By exp
 - **`Atspi.Action.get_action_name` fails for an insensitive label of GTK's**, which counts its actions and then has none.
 
 To falsify: the tests in the two files; `cargo xtask verify gnome --only settings`.
+
+## 16. A pane of facts beside a list
+
+As of 2026-12-27, libadwaita 1.10.0, GTK 4.24.1. By experiment in `crates/diogenes-realise-gnome/src/facts.rs`; what is read is named.
+
+- **An `AdwOverlaySplitView` shows its sidebar by itself when there is room again**, also one that somebody had put away, and hides it when there is not (`adw_overlay_split_view_set_collapsed`, 1.10.0). `pin-sidebar` turns off both. Whoever wants "goes with the room, comes back only if it was wanted" has to keep that wish.
+- **While it is collapsed, Escape and a click beside the sidebar close it**, and the keyboard goes into it and back out by itself (`adw-overlay-split-view.c`).
+- **Files' sidebar is each window's own,** and nothing is remembered of it (`action_toggle_sidebar` in `nautilus-window.c`, `main`; F9).
+- **A `GAction` with a boolean state is a "check menu item"** on the accessibility bus, and a menu with one has all its words moved to the right.
+- **The style class `property`** has the name small and the value large, as in Files' properties. `subtitle-selectable` makes the value reachable by Tab.
+
+To falsify: `cargo xtask verify gnome --only facts`, and `in_a_narrow_window_a_pane_goes_and_comes_back_with_the_room`.

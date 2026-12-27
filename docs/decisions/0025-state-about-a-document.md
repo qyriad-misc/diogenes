@@ -476,3 +476,13 @@ Each fills a gap.
 32. **macOS:** the details are an inspector, with AppKit's own `toggleInspector`: "Show Inspector" in View, ⌥⌘I, and an item at the end of the toolbar. **Windows:** a button "Details" at the end of the command bar, the first to go into the overflow, and Alt+Shift+P, which is File Explorer's. Neither was planned before, so nothing could have brought the pane up.
 33. **The pane is hidden at first on both,** as on GNOME. That Finder's and Explorer's are is remembered and not looked up.
 34. **Properties say of what:** "letters.zip Info" and "letters.zip Properties". The second is Microsoft's own rule; Apple says how such a window behaves and not how it is titled.
+
+### 2026-12-27: items 4.4 and 5.2 on GNOME, as built by M3.G
+
+Items 35 to 39 fill gaps.
+
+35. **Deferred 2 is settled: each window's own,** as in Files. A new one begins as the last was left.
+36. **Where it is remembered:** the key `side-pane-shown` of the settings schema, named by the plan (`UtilityPane::remembered_as`) and written by the settings' thread. It is no setting: no page shows it, and the store does not know of it. Without the schema it lasts as long as the process.
+37. **In a narrow window** the pane goes, and comes back with the room. Opened there it lies over the list, and that is not remembered: a new window would else begin covered.
+38. **The names of the rows are the plan's** (`GnomeFactRowPlan`), for the pane and the dialog from one function. The plan had none, and the realiser would have had to choose the capitals.
+39. **Item 5.3, the heading that counts** follows the selection at once, and the facts come a moment later. So for that moment the heading can be of more things than the rows below it. The other way round, a heading would stay wrong where one more selected thing changes none of the facts.

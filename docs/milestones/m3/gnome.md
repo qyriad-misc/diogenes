@@ -145,3 +145,24 @@ from two folders down the path led to the top and to the first row; at 360 the p
 **Found and mended:** after Escape the first button of the window had the keyboard and not the list, if the list had been arranged anew behind the dialog; with every row locked, Escape closed nothing; the arrow keys stopped at a locked row.
 
 **Not checked:** a lock that dconf tells of while the app runs; 150 % text; a right-to-left language; inside a Flatpak.
+
+## What is known of an archive (M3.G, the third of its slices)
+
+2026-12-27, a debug build. "In `verify`" is `cargo xtask verify gnome` (`gnome_facts.rs`): two runs of one session, the second of them a restart. The archive is that of the settings.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| Alt+Return | in `verify` | "Properties" over the window: format, the archive's own size and date, what is in it added up, how it is packed; Escape closes it | `properties.png` |
+| F9 | in `verify` | a pane at the right with the archive's name and the same; its command has a tick | `pane.png` |
+| one file selected; a folder; all | in `verify`; the folder by hand | what is known of that; of the folder what is in it; "3 Items Selected" and what they come to | `pane-several.png` |
+| Return with the pane there | in `verify` | into the folder, and the pane tells of the archive again, since nothing is selected | – |
+| the app started again | in `verify` | the pane is there; F9 takes it away | – |
+| the archive closed under its properties | in `verify` | window and dialog go, and the app ends with status 0 | – |
+| 360 and 460 wide | by hand | F9 has the pane slide over the list, and Escape takes it away; nothing of that is remembered. Properties are a sheet from the bottom | `pane-360.png` |
+| 682 and 900 wide | by hand | the pane stands beside the list. At 682 names, sizes and dates are whole | `pane-682.png` |
+| F9 six times while a million rows arrive | by hand | the list goes on; the pane is as the last press left it | – |
+| a million selected, then one | by hand | "1000000 Items Selected" and the sums in the picture that was taken at once; the one selected last is what it shows | – |
+
+**By keys alone:** Alt+Return, F9, Tab into the values, which can be selected and copied, Escape.
+
+**Not checked:** a swipe; an archive that is read anew while its properties are open; 150 % text; a right-to-left language, where the pane is to be at the left.
