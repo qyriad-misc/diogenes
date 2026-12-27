@@ -207,3 +207,7 @@ The message of the commit that built item 1 calls this record 0038, which was ta
 ### 2026-12-26: by 0047
 
 6. **Amendment 3** let a wait escape: an `update` that worked for 2.1 ms and waited for 3 was tried again. One that is over its budget by its own doing fails at once also if the wait alone was longer than the budget. So amendment 5 is true. Not built: M3.P.
+
+### 2026-12-27: by M3.P, as built
+
+7. **Amendment 6 is built.** `run_scale_session` says so too.

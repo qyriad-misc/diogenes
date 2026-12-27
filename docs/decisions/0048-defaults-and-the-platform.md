@@ -245,3 +245,16 @@ The strawman and its case against, in the order in which I would come back to th
 - Somebody asks for a role for which three of four rows would say `None`: then it is no platform habit, and the hint is being used as `default_elsewhere`.
 - The property of the pair fails with a new GLib, or people on GNOME report lists in an order that Files does not have.
 - Sorting a large archive by name is noticeably slow on GNOME and not on KDE.
+
+## Amendments
+
+### 2026-12-27: sections 1, 4 and 7 and the pair of section 5, as built by M3.P
+
+Each fills a gap.
+
+1. **Section 1.** The two problems of a definition are `SettingRoleTaken` and `SettingRoleDoesNotFit`. A second setting with the role is one also where the two are offered on different platforms.
+2. **Section 4, `SettingDefaults`.** Of two values for one setting the later holds: that there is exactly one is for C17 to find, in the plan. `SettingDefaultsProblem` has a `Display` for whoever builds the app, to which a `main.rs` adds "run `cargo xtask plan`". `with_setting_defaults` panics if a setting that is offered is missing, which is so only of defaults that were made for another platform.
+3. **Section 4, `ArchiverComposition`** keeps them in a field, `defaults`, that can be set afterwards as every other. The two examples of each desktop pass what is declared, as the programs do.
+4. **Section 5, the test for any pair** is `diogenes_store::testing::assert_name_collations_are_a_pair`: 3000 made-up names without a digit 0–9 stand the same way round in both, and in five pairs with one, 2 is before 10 in the one and after it in the other. M3.G calls it with GLib's.
+5. **Section 5, "10 before 2" and "2 before 10".** `order-of-names` is declared with those words (0047 item 10).
+6. **Section 7.** `CollectionSnapshot::arrangement` goes on saying what was asked for, also where it does nothing. So a list that has caught up with a change can be known by it.

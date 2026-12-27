@@ -456,3 +456,11 @@ Each fills a gap.
 23. **Amendment 15 is overturned.** The job does say how large the archive file is and when it was changed: `ArchiveListingSeal::archive`. The publication gains it as `archive_file`, and both sheets gain the two facts. Not built: M3.P (0047).
 24. **Amendment 18:** a listing whose derivation has failed is `NotToItsEnd`, and not `Underway` for ever. Not built: M3.P.
 25. **Amendment 20:** where own headers differ, the rows that are marked are a new snapshot, and the facts of a selection are worked out again for it, at most four times in a second.
+
+### 2026-12-27: by M3.P, as built
+
+26. **Amendment 23 is built.** `DocumentPublication::archive_file` is there from `Listed` on, and is `None` again while the archive is read anew. The facts are `archive-size` ("Archive size", new) and `modified`, which was there for an entry and is now also of the archive, in both sheets. In both they stand below "Contents", which says
+    of what is missing *below* it why. An archive inside another has the date of the file it was taken out to, which is for M5.C to look at.
+27. **Amendment 24 is built, with three things that it leaves open.** A listing whose derivation has failed is `Complete` all the same if every row is there. One that is longer than there can be rows for says `NotToItsEnd` at once, and not only when its job has ended. And where a thread has panicked it stays dead for that document: if the archive is listed anew,
+    the worker says `DerivationFailed` once more, or that listing would be `Underway` for ever in its turn. A new thread was not tried, since the numbers of entries must never be used twice in a document (0003 D5) and only the dead one knows how far it had got.
+28. **Item 5.5, "3 found".** While own headers are compared, a count is told as "At least 3 found. Compared … so far." where entries differ on two points, as it is at the end (0047, "Faults found").

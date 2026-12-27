@@ -994,3 +994,7 @@ What the archiver's definition made of D5 to D7. Each fills a gap; none changes 
 47. **D5, `NoticePart`.** That an archive is read-only, the example there, is not declared: this app can change no archive before M5.A, so it would stand over every one and tell nothing. The first notice is that some files cannot be extracted, being encrypted or packed by a method that is not known.
 48. **D6.2.** Preferences presents the settings. It is held back likewise.
 49. **D10.5** has `FactOutsideDocument` (0025 item 1).
+
+### 2026-12-27: by 0048, as built by M3.P
+
+50. **D9** has `StandardSettingRole`, with one member, and **D6** `SettingDeclaration::role`. **D10.5** has `SettingRoleTaken` (a role is on one setting at most, wherever each is offered) and `SettingRoleDoesNotFit` (`FoldersBeforeFiles` is on a `Flag`). `group-folders-first` has no role until the owner has answered 0048 section 6.

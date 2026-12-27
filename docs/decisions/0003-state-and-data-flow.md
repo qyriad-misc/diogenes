@@ -913,3 +913,8 @@ Each fills a gap, but for 64, which changes the default order for names that are
 70. **Amendment 63** holds but for parts of a path that say nothing: `./` is found in a list of whole paths and not in folders. Whether case counts is a field of the filter's node in each plan (0047 item 9).
 71. **Amendment 64** is confirmed for letters with accents. **Changed:** a mark counts last only if it is of combining class 7, 8, 10 to 36, 107, 122, or 200 and more. The others are vowels, or join consonants (*u* and *uu* in Thai and Lao), and are letters in their place. Not built: M3.P.
     Its last conclusion, that ours stays the default on GNOME and KDE because their file managers differ from each other, does not follow, since they are two platforms. Ours stays meanwhile because the owner approved it (0019 D12). Motion 36.
+
+### 2026-12-27: by M3.P, as built
+
+72. **Amendment 71 is built** (`is_an_accent` in `order.rs`). By its letter a stroke or a slash *through* a character (class 1, as in `≠`) is a letter in its place too, so `≠` comes after `=` and all that begins with it. No letter that people write is composed so in Unicode, and nothing else was found that it moves.
+73. **D8.1.** A publication has `archive_file` (0025 no. 26).

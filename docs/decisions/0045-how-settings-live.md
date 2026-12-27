@@ -293,3 +293,9 @@ preference to override the sort order or to group folders first". Folders first 
 15. **Amendment 11:** M3.G and M3.H each take their own platform's line out of what `xtask verify` excuses, and not the later of them both.
 16. **Amendment 12** is so of macOS and Windows too, and KDE *is* affected, where one Apply changes several settings. The words are in 0030 amendment 20.
 17. **Amendment 13:** the setting is declared by M3.P, before D, E and F: `order-of-names`, with `numbers-by-value` ("2 before 10") and `digit-by-digit` ("10 before 2"). Whether a default may be a platform's own is motion 36.
+
+### 2026-12-27: by M3.P, as built
+
+18. **Amendments 14 and 17 are built.** `order-of-names` is on the page `general`, between the other two. `NameOrder::Portable` is `NumbersByValue`, and a composition root replaces the pair (`EntryPresentation::collations`) and never one half (0048 section 5).
+19. **Section 2, "the declared default"** is what the store was told with `StoreState::with_setting_defaults`; without that, the declared one (0048 section 4).
+20. **Section 6, folders first:** nowhere that entries lie side by side (0048 section 7). To change it there moves no row, and the change is claimed as `CellsChanged` with no span.

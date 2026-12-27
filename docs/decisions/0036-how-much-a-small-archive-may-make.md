@@ -331,3 +331,8 @@ Each fills a gap; none changes what was ruled. Numbers: `docs/research/store-col
 ### 2026-12-26: by 0047, the second reading of these
 
 30. **Amendment 15 is overturned, and 18 answered.** The rows stay where they are. But a selected folder stands for every entry of the snapshot whose path leads through it, wherever its row is, for an extraction and for what is told of a selection. So `d` alone brings `d/x`, and also what is in a folder further down that has a row of its own (amendment 14). Not built: M3.P (0047 item 5).
+
+### 2026-12-27: by M3.P, as built
+
+31. **Amendment 30 is built** (`EntryTable::is_led_through`). *Through* a folder is what is further down than it: a second entry for the same folder, or a file of its name, is not in it. The archive's own root (`./`) goes on containing nothing. A folder that the archive lists twice has everything in it whichever of the two is selected, past the limit; before it, that is so of the first alone.
+    It holds as well for a folder that a filter hides and a script asks about (`everything_in`).

@@ -42,3 +42,10 @@ A letter that a language counts as its own (Swedish `ä` after `z`) is right in 
 Dolphin has three choices for the order of names: by number values, and letter by letter with case or without (`Choice::NaturalSorting`, `CaseInsensitiveSorting`, `CaseSensitiveSorting` in the file above, read). Whether Files has any was not looked up.
 
 To falsify: sort the same names in the running file managers, which was not done, and with locales of other languages.
+
+## Marks that are letters
+
+As of 2026-12-27, Unicode's combining classes by Python's `unicodedata` and by the crate `unicode-normalization`. What counts last in our order are marks on a letter, and which marks are that no property says. By the class
+(0047, on 0003 no. 64): 200 and more, 7, 8, 10 to 36, and the tones of Thai (107) and Lao (122). Not the vowels *u* and *uu* of Thai (103) and Lao (118), the vowel signs of Tibetan (129 to 132), nor the sign that joins consonants in India's scripts and Khmer (9).
+
+So กบ กลม กาด กิน กุ้ง กุด is the order, as in Unicode's default table (Perl's `Unicode::Collate`), and before that the last two were first. Not looked at: vowels that Thai and Lao write before their consonant, which Unicode's table puts behind it and ours does not.

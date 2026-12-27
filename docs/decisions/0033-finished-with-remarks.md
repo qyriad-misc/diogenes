@@ -323,3 +323,9 @@ Each fills a gap; none changes what was ruled. What it costs: `docs/research/sto
 
 14. **Amendment 12 is overturned.** `RenamedByRule` is told only if the name that a person read in the list is not the one they will read on the disk. A name that lost something in decoding reads the same in both, and is in the log alone (0047 item 6). Not built: M3.P.
 15. **Amendment 3:** with one count the ruled invariant holds by itself and shows nothing. In its place the engine's tests hold, for a job over an archive with an index that runs to its end, that `entries + entries_left_out` is `JobMakes::entries`. Not built: M3.P.
+
+### 2026-12-27: by M3.P, as built
+
+16. **Amendment 14 is built.** Two things that it leaves open. A name that lost something and *also* did not get the name the rules made of it (it had to make way, or somebody chose "Keep Both") is told, as before and as `RenamedByRule`: it reads otherwise than in the list. And two folders that become one that way are not told, since the list shows them as one too.
+    0047 speaks of a test that held the old rule. There was none; there is one now for the new.
+17. **Amendment 15 is built,** in the helper that every test of an extraction in the engine goes through, and in the fuzz target `extract`, which ran 65,657 jobs on damaged zips with it. The comparison of the two numbers that are one is gone from there; `ledger.rs` has it for the ledger.
