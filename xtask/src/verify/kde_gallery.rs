@@ -94,6 +94,9 @@ fn wait_for(session: &AppSession, differences: &mut Vec<String>, capture: &str, 
     let has_come = wait_until(|| windows(session, capture).is_ok_and(|shown| says(&shown, text)));
     if !has_come {
         differences.push(format!("nothing says “{text}” ({capture}.png)"));
+    } else if let Err(problem) = windows(session, capture) {
+        // The picture was taken before the tree was read, and may be of a moment ago.
+        differences.push(problem);
     }
     has_come
 }
@@ -110,6 +113,9 @@ fn its_rows(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
     })?;
     session.press_keys(&["type:zz", "wait:500"])?;
     wait_for(session, &mut differences, "nothing-found", "No items matching the search");
+    if !says(&windows(session, "nothing-found")?, "12") {
+        differences.push("the panel says another number of shells while something is searched for than 12 (nothing-found.png)".to_owned());
+    }
     session.press_keys(&["Escape", "wait:500"])?;
     expect(&mut differences, session, "all-again", "the cabinet, no longer searched,", AS_OPENED, rows)?;
     Ok(ComparisonOutcome::of(differences, || "they are sorted, searched, and there again (cabinet.png, found.png, nothing-found.png)".to_owned()))

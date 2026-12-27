@@ -15,7 +15,7 @@ use std::time::Duration;
 use diogenes_job_model::{JobCommand, JobId};
 use diogenes_store::testing::entry_record;
 use diogenes_store::{
-    CellValue, DerivationRequest, DerivationWorkers, DocumentId, Effect, EffectExecutor, EntryFact, EntryPresentation, FactBasis, FactSubject, StoreFactSource, StoreInbox, StoreTuning, StoreView,
+    CellKind, CellValue, DerivationRequest, DerivationWorkers, DocumentId, Effect, EffectExecutor, EntryFact, EntryPresentation, FactBasis, FactSubject, StoreFactSource, StoreInbox, StoreTuning, StoreView,
     StoredCellValue,
 };
 use diogenes_ui_model::{FactId, FactSheetId};
@@ -157,7 +157,8 @@ impl StoreFactSource for CabinetFacts {
         let shown = &basis.publication.browser;
         let (mut shells, mut size) = (0, 0);
         let counted = basis.visit(cancelled, |entry| {
-            if !shown.is_expandable(entry) {
+            // Not by whether it can be opened: a drawer that a search has emptied cannot.
+            if !matches!(shown.kind(entry), Some(CellKind::Directory)) {
                 shells += 1;
             }
             if let CellValue::ByteCount(bytes) = shown.cell(entry, COLUMN_SIZE) {
