@@ -440,8 +440,9 @@ impl KdeAdapterState {
         let because = if shown.child_count(None) > 0 {
             None
         } else if is_searched(&shown) {
-            // Of a listing that ended early no more rows come either.
-            let may_come = !view.has_every_row(self.document) && !matches!(view.listing(self.document), Some(DocumentListing::Failed { .. } | DocumentListing::Stopped));
+            // Of a listing that ended early no more rows come either, nor of an app that has its rows from elsewhere.
+            let is_listed = matches!(view.listing(self.document), Some(DocumentListing::Underway { .. } | DocumentListing::Complete));
+            let may_come = is_listed && !view.has_every_row(self.document);
             (!may_come).then_some(KdeEmptyBecause::NothingWasFound)
         } else {
             view.has_every_row(self.document).then_some(KdeEmptyBecause::NothingIsThere)
