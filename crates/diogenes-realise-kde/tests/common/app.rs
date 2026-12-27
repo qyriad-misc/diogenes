@@ -13,7 +13,7 @@ use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeAppl
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuPlan, KdeIconName, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan,
     KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText,
-    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenPlan, KdeNameTakenSource, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
@@ -188,7 +188,7 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
         questions: Cow::Borrowed(&[]),
         jobs: Cow::Borrowed(&[]),
         job_questions: KdeJobQuestionsPlan {
-            name_taken: KdeNameTakenPlan { title: PlanLabel::platform(""), refused_title: PlanLabel::platform(""), cancel, because: BECAUSE },
+            name_taken: KdeNameTakenPlan { title: PlanLabel::platform(""), refused_title: PlanLabel::platform(""), source: KdeNameTakenSource::InTheArchive, cancel, because: BECAUSE },
             password: KdeJobPasswordPlan { prompt_for_entry: nothing(), prompt_for_archive: nothing(), after_a_wrong_one: nothing(), cancel, because: BECAUSE },
             entry_failed: KdeEntryFailedPlan { cancel, because: BECAUSE },
             go_ahead: KdeGoAheadPlan {

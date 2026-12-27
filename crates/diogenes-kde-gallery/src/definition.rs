@@ -144,7 +144,7 @@ pub static GALLERY: AppDefinition = AppDefinition {
         noun: NounPhrase { one: PhraseKey("cabinet"), many: PhraseKey("cabinets") },
         // A type that is known everywhere: the gallery is not installed, and could bring none along.
         content_types: &[ContentTypeDeclaration { extensions: &["csv"], ..ContentTypeDeclaration::new("text/csv") }],
-        ..DocumentKindDeclaration::new(CABINET, DocumentWindowSharing::MayShare)
+        ..DocumentKindDeclaration::new(CABINET, DocumentContents::ItsOwn, DocumentWindowSharing::MayShare)
     }],
     collections: &[CollectionDeclaration {
         item: NounPhrase { one: PhraseKey("shell"), many: PhraseKey("shells") },

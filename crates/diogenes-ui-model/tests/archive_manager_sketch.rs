@@ -150,7 +150,7 @@ const ARCHIVE_KIND: DocumentKindDeclaration = DocumentKindDeclaration {
         extensions: &["zip"],
         ..ContentTypeDeclaration::new("application/zip")
     }],
-    ..DocumentKindDeclaration::new(ARCHIVE, DocumentWindowSharing::MayShare)
+    ..DocumentKindDeclaration::new(ARCHIVE, DocumentContents::AnArchive, DocumentWindowSharing::MayShare)
 };
 const NAME: ColumnDeclaration = ColumnDeclaration {
     title: PhraseKey("name"),

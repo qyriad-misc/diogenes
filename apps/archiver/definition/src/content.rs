@@ -3,7 +3,7 @@
 use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, SemanticIcon};
 use diogenes_ui_model::{
     AutomationClassDeclaration, AutomationSubject, BrowserSceneDeclaration, CellValueType, CollectionDeclaration, CollectionPart, ColumnAlignment, ColumnId, ContentsInDoubtPart,
-    ColumnDeclaration, ColumnSort, ContentTypeDeclaration, DetailPart, DocumentKindDeclaration, DocumentWindowSharing, FactDeclaration, FactId, FactSheetDeclaration,
+    ColumnDeclaration, ColumnSort, ContentTypeDeclaration, DetailPart, DocumentContents, DocumentKindDeclaration, DocumentWindowSharing, FactDeclaration, FactId, FactSheetDeclaration,
     FactSheetSceneDeclaration, FilterPart, FourCharCode, LocationPart, NoticePart, NounPhrase, PhraseKey, PlaceholderCondition, PlaceholderPart, PlatformSet, SceneDeclaration,
     SortDirection, UnreadablePart,
 };
@@ -17,7 +17,7 @@ pub(crate) const DOCUMENTS: &[DocumentKindDeclaration] = &[DocumentKindDeclarati
         extensions: &["zip"],
         ..ContentTypeDeclaration::new("application/zip")
     }],
-    ..DocumentKindDeclaration::new(ARCHIVE, DocumentWindowSharing::MayShare)
+    ..DocumentKindDeclaration::new(ARCHIVE, DocumentContents::AnArchive, DocumentWindowSharing::MayShare)
 }];
 
 /// A column that whoever wants it can ask for: a quantity, unless more is said.

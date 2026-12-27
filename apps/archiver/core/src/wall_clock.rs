@@ -2,6 +2,7 @@
 
 use std::sync::OnceLock;
 
+use archiver_definition::ARCHIVER;
 use diogenes_store::ArchiveWallClock;
 use jiff::Timestamp;
 use jiff::tz::{Offset, TimeZone};
@@ -36,8 +37,9 @@ impl LocalWallClock {
         self.zone.get_or_init(|| {
             TimeZone::try_system().unwrap_or_else(|error| {
                 eprintln!(
-                    "diogenes: this machine's time zone could not be found out ({error}), so times that an archive gives without one are \
-                     read as UTC. Setting TZ, for example to Europe/Berlin, puts them right."
+                    "{}: this machine's time zone could not be found out ({error}), so times that an archive gives without one are \
+                     read as UTC. Setting TZ, for example to Europe/Berlin, puts them right.",
+                    ARCHIVER.component
                 );
                 TimeZone::UTC
             })

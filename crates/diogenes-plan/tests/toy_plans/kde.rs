@@ -588,6 +588,7 @@
             name_taken: KdeNameTakenPlan {
                 title: words("File Already Exists"),
                 refused_title: words("Name Cannot Be Used"),
+                source: KdeNameTakenSource::UnderTheDocument,
                 cancel: KdeJobQuestionCancel::StopJob,
                 because: rule("kde.job.name-taken", IDIOMS),
             },

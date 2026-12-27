@@ -2254,6 +2254,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ellipsis: false,
                 access_key: None,
             },
+            source: diogenes_plan::kde::KdeNameTakenSource::UnderTheDocument,
             cancel: diogenes_plan::kde::KdeJobQuestionCancel::StopJob,
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("kde.job.name-taken"),

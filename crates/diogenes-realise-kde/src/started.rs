@@ -14,7 +14,7 @@ use diogenes_ui_model::AppDefinition;
 
 use crate::arrivals::{files_among, path_of_url};
 use crate::shell::KdeShell;
-use crate::wording::report;
+use crate::wording::{report, report_as};
 
 /// Where what Qt calls before there is a shell will find it.
 pub(crate) type KdeShellSlot = Rc<OnceCell<Weak<KdeShell>>>;
@@ -51,6 +51,7 @@ impl UiThreadWaker for KdeStoreWaker {
 ///
 /// If this process has a KDE application already, or Qt cannot be given `arguments`.
 pub fn start_kde(definition: &'static AppDefinition, arguments: impl IntoIterator<Item = OsString>) -> Result<KdeStartedApplication, KdeStartError> {
+    report_as(definition.component);
     let identity = &definition.identity;
     let application = KdeApplication::new(
         KdeApplicationIdentity {

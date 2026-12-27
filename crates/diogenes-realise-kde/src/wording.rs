@@ -2,6 +2,7 @@
 //! realiser cannot execute yet.
 
 use std::fmt;
+use std::sync::OnceLock;
 
 use diogenes_plan::{PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
 use diogenes_store::job::JobFailure;
@@ -77,11 +78,23 @@ pub(crate) fn failure_in_words(failure: &JobFailure) -> String {
     lines.map(|line| legible_text(line)).collect::<Vec<_>>().join("\n")
 }
 
+/// What the lines of [`report`] begin with. A process has one KDE application.
+static COMPONENT: OnceLock<&'static str> = OnceLock::new();
+
+/// From now on [`report`] says whose app it is: [`AppDefinition::component`](diogenes_ui_model::AppDefinition::component),
+/// as KDE has it. For whoever starts it, before anything else.
+pub(crate) fn report_as(component: &'static str) {
+    // One that is there already is of the application that this process has, and to start another is refused.
+    let _ = COMPONENT.set(component);
+}
+
 /// For whoever maintains the app or packages it. Never for its user: that goes in a
 /// window.
 pub(crate) fn report(what: impl fmt::Display) {
+    // No app has been started: a part is used by itself, as by a test.
+    let whose = COMPONENT.get().copied().unwrap_or(env!("CARGO_PKG_NAME"));
     // May quote a name out of an archive, and a terminal obeys control characters.
-    eprintln!("diogenes: {}", legible_text(&what.to_string()));
+    eprintln!("{whose}: {}", legible_text(&what.to_string()));
 }
 
 /// The plan asks for something that no roadmap package has written here yet. Said and not

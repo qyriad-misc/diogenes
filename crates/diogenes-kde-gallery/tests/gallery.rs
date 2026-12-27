@@ -118,18 +118,32 @@ mod linux {
         if std::env::var_os("QT_QPA_PLATFORM").is_none() {
             command.env("QT_QPA_PLATFORM", "offscreen");
         }
+        let printed = settings.join("printed");
+        command.stderr(std::fs::File::create(&printed).map_err(|problem| problem.to_string())?);
         let mut app = command.spawn().map_err(|problem| problem.to_string())?;
         let started = Instant::now();
-        loop {
+        let ended = loop {
             match app.try_wait().map_err(|problem| problem.to_string())? {
-                Some(status) if status.success() => return Ok(()),
-                Some(status) => return Err(format!("the app ended with {status}")),
+                Some(status) if status.success() => break Ok(()),
+                Some(status) => break Err(format!("the app ended with {status}")),
                 None if started.elapsed() > DEADLINE => {
                     app.kill().and_then(|()| app.wait()).map_err(|problem| problem.to_string())?;
-                    return Err(format!("the app still ran after {DEADLINE:?}"));
+                    break Err(format!("the app still ran after {DEADLINE:?}"));
                 }
                 None => std::thread::sleep(Duration::from_millis(20)),
             }
+        };
+        let printed = String::from_utf8_lossy(&std::fs::read(&printed).map_err(|problem| problem.to_string())?).into_owned();
+        eprint!("{printed}");
+        ended.and_then(|()| says_whose_it_is(&printed))
+    }
+
+    /// What the library prints begins with the name of the app that runs, and not with another's (0052 section 5).
+    fn says_whose_it_is(printed: &str) -> Result<(), String> {
+        let ours = format!("{}: ", GALLERY.component);
+        match printed.lines().find(|line| line.starts_with("diogenes") && !line.starts_with(&ours)) {
+            Some(line) => Err(format!("a line should begin with “{ours}”: {line}")),
+            None => Ok(()),
         }
     }
 

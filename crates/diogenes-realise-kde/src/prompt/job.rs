@@ -8,7 +8,7 @@
 use diogenes_kde_toolkit::{
     KdeDialogParent, KdeIncomingFile, KdeMimeDatabase, KdeNoticeKind, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt, scheme_of_archives,
 };
-use diogenes_plan::kde::{KdeGoAheadPlan, KdeGoAheadWords, KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeMessageBoxText};
+use diogenes_plan::kde::{KdeGoAheadPlan, KdeGoAheadWords, KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeMessageBoxText, KdeNameTakenSource};
 use diogenes_store::job::{
     JobConflictChoice, JobDoubt, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobRefusedName, JobRoomLacking, JobTypedName, JobWirePath,
 };
@@ -122,15 +122,21 @@ impl KdeJobAsking<'_> {
 
     fn name_taken(&self, existing: &JobFileFacts, incoming: &JobFileFacts, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
         // Never the staged file, which is where nobody has put anything.
-        let archive = self.archive.map(|archive| KdePageTitle::of(archive).location).unwrap_or_default();
-        let source = format!("{archive}/{}", legible_text(&incoming.label.0));
+        let document = self.archive.map(|archive| KdePageTitle::of(archive).location).unwrap_or_default();
+        let source = format!("{document}/{}", legible_text(&incoming.label.0));
         // KDE looks for the file by the very path that it shows. If a name has to be shown
         // otherwise than it is, then its size and date are not found and are not shown.
         let taken = existing.path.as_ref().map(|path| path.os.to_string_lossy()).unwrap_or_else(|| existing.label.0.clone());
-        let name = self.archive.map(|archive| KdePageTitle::of(archive).name).filter(|_| !self.is_in_doubt);
-        let scheme = name.and_then(|name| scheme_of_archives(self.ui, &KdeMimeDatabase::new(self.ui).type_of_name(&name).name));
-        let file = KdeIncomingFile { scheme: scheme.as_deref().unwrap_or(IN_AN_ARCHIVE), path: &source, size: incoming.size };
         let plan = &self.plan.name_taken;
+        let scheme = match plan.source {
+            KdeNameTakenSource::InTheArchive => {
+                let name = self.archive.map(|archive| KdePageTitle::of(archive).name).filter(|_| !self.is_in_doubt);
+                name.and_then(|name| scheme_of_archives(self.ui, &KdeMimeDatabase::new(self.ui).type_of_name(&name).name)).unwrap_or_else(|| IN_AN_ARCHIVE.to_owned())
+            }
+            // There is nothing below a file, so KDE finds nothing there, and shows none of what the document itself is.
+            KdeNameTakenSource::UnderTheDocument => "file".to_owned(),
+        };
+        let file = KdeIncomingFile { scheme: &scheme, path: &source, size: incoming.size };
         new_rename_dialog(self.ui, self.parent, &self.wording.plain(&plan.title), file, &legible_text(&taken), move |_ui, result| {
             replied(reply_to_name_taken(result, plan.cancel));
         })

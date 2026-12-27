@@ -42,7 +42,7 @@ pub static HERBARIUM_APP: AppDefinition = AppDefinition {
             ..ContentTypeDeclaration::new("application/vnd.example.herbarium")
         }],
         commit_policy: DocumentCommitPolicy::WriteThrough,
-        ..DocumentKindDeclaration::new(HERBARIUM, DocumentWindowSharing::MayShare)
+        ..DocumentKindDeclaration::new(HERBARIUM, DocumentContents::ItsOwn, DocumentWindowSharing::MayShare)
     }],
     collections: &[SPECIMEN_COLLECTION],
     fact_sheets: &[FactSheetDeclaration {

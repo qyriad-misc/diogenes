@@ -7,12 +7,12 @@ use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeCatalogActionPlan, KdeConsequencePlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
     KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeIconName, KdeJobPasswordPlan, KdeJobQuestionsPlan, KdeJobQueuedWords,
-    KdeNameTakenPlan, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeRefusalsPlan,
+    KdeNameTakenPlan, KdeNameTakenSource, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeRefusalsPlan,
     KdeMessageBoxPosition, KdeMessageBoxText, KdeQuestionPlan,
 };
 use diogenes_ui_hints::{OperationConsequence, QuestionChoiceRole, StandardActionRole};
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionNaming, DeclaredRef, DocumentKindId, NounPhrase, OperationDeclaration, ParamBinding, ParamDeclaration, ParamType,
+    ActionDeclaration, ActionEffect, ActionNaming, DeclaredRef, DocumentContents, DocumentKindId, NounPhrase, OperationDeclaration, ParamBinding, ParamDeclaration, ParamType,
     QuestionChoiceDeclaration, QuestionDeclaration,
 };
 
@@ -296,6 +296,11 @@ impl<'a> KdeResolver<'a> {
             name_taken: KdeNameTakenPlan {
                 title: words(name_taken.title),
                 refused_title: words(name_taken.refused_title),
+                source: if self.definition.documents.iter().filter(|kind| is_offered(kind.offered_on)).all(|kind| kind.contents == DocumentContents::AnArchive) {
+                    KdeNameTakenSource::InTheArchive
+                } else {
+                    KdeNameTakenSource::UnderTheDocument
+                },
                 cancel: name_taken.cancel,
                 because: name_taken.rule.because(),
             },

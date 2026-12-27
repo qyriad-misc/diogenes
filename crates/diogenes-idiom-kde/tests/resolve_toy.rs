@@ -1025,6 +1025,22 @@ fn a_question_of_a_job_can_be_answered_without_guessing_what_cancel_does() {
     assert_eq!(resolve_kde(&HERBARIUM_APP, &rules, &[]).plan.job_questions.name_taken.cancel, KdeJobQuestionCancel::Dismiss);
 }
 
+/// KDE goes into archives and into nothing else. What a person reads as the source of a file says "archive" only if all that
+/// the app opens are some (0052 section 5).
+#[test]
+fn the_source_of_a_taken_name_is_in_an_archive_only_if_every_document_is_one() {
+    let source_with = |contents: &[DocumentContents]| {
+        let kinds: Vec<_> = contents.iter().map(|contents| DocumentKindDeclaration { contents: *contents, ..HERBARIUM_APP.documents[0] }).collect();
+        let app = AppDefinition { documents: kinds.leak(), ..HERBARIUM_APP };
+        resolve_kde(&app, &KdeIdiomRules::STANDARD, &[]).plan.job_questions.name_taken.source
+    };
+    use DocumentContents::{AnArchive, ItsOwn};
+    assert_eq!(source_with(&[AnArchive]), KdeNameTakenSource::InTheArchive);
+    assert_eq!(source_with(&[ItsOwn]), KdeNameTakenSource::UnderTheDocument);
+    assert_eq!(source_with(&[AnArchive, ItsOwn]), KdeNameTakenSource::UnderTheDocument, "of a job nothing says which kind it is about");
+    assert_eq!(plan().job_questions.name_taken.source, KdeNameTakenSource::UnderTheDocument);
+}
+
 /// 0036 section 4: a warning, whose Return and Escape both press "Cancel", with the numbers in it. Each part broken once.
 #[test]
 fn whether_to_go_ahead_is_asked_with_numbers_and_never_by_return() {

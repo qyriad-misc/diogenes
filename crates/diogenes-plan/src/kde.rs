@@ -1681,11 +1681,13 @@ pub struct KdeJobQuestionsPlan {
 ///
 /// Its options are `RenameDialog_Overwrite`, `RenameDialog_MultipleItems` and
 /// `RenameDialog_Skip`, so it has a field for another name too. Its `dest` is `existing.path`, of which KDE
-/// finds a preview, the size and the date. Its `src` is the archive's path with the entry's
+/// finds a preview, the size and the date. Its `src` is by [`source`](Self::source). In an archive it is the archive's path with the entry's
 /// after it, with `sizeSrc` from `incoming`, and as Ark has it under the scheme by which KDE goes into such an archive
 /// (`KProtocolManager::protocolForArchiveMimetype`: `zip:/home/…/a.zip/b.txt`), from which KDE finds the date too. Without a worker for the
 /// type, or if the archive's contents are in doubt and KDE may read others, the scheme is
-/// `archive`, which no worker has, so that nothing is looked for. It is never
+/// `archive`, which no worker has, so that nothing is looked for. Of any other document it is a `file:` address, the document's path with
+/// the item's label after it, where there is nothing for KDE to find; and not the document's address alone, or KDE would show the document's
+/// date and preview as those of the incoming file (0052 section 5). It is never
 /// `incoming.path`: the dialog writes the path of `src` above everything else, and that one is
 /// in the staging folder, of which nobody knows. What is lost is the incoming file's preview, and that KDE says of two files that they are identical.
 ///
@@ -1711,10 +1713,22 @@ pub struct KdeNameTakenPlan {
     pub title: PlanLabel,
     /// The title of the box that says why a name was refused.
     pub refused_title: PlanLabel,
+    /// Where it says that the file comes from which wants the name.
+    pub source: KdeNameTakenSource,
     /// What its "Cancel" does.
     pub cancel: KdeJobQuestionCancel,
     /// Why this dialog.
     pub because: Because,
+}
+
+/// How the `src` of [`KdeNameTakenPlan`] is written, which a person reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeNameTakenSource {
+    /// By the scheme by which KDE goes into such an archive, else `archive:`. Every kind of document of the app is an archive.
+    InTheArchive,
+    /// `file:`, under the document's own path.
+    UnderTheDocument,
 }
 
 /// An entry, or the archive as a whole, is locked: a `KPasswordDialog` without flags, whose

@@ -25,8 +25,8 @@ use diogenes_plan::kde::{
     KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMergePoint, KdeMessageBoxAnswer,
     KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition,
     KdeMessageBoxText, KdeMessageType, KdeMessageWidgetPlan, KdeNameTakenPlan,
-    KdePageDialogFace, KdePanelHost, KdePartPlan, KdePartRealisation, KdePlan,
-    KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan,
+    KdeNameTakenSource, KdePageDialogFace, KdePanelHost, KdePartPlan, KdePartRealisation,
+    KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan,
     KdeRowInDoubtPlan, KdeScrollStep, KdeSettingChoicePlan, KdeSettingControl,
     KdeSettingNotWrittenPlan, KdeSettingRowPlan, KdeSettingsGroupPlan,
     KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken, KdeSetupGuiOptions,
@@ -3134,6 +3134,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 ellipsis: false,
                 access_key: None,
             },
+            source: KdeNameTakenSource::InTheArchive,
             cancel: KdeJobQuestionCancel::StopJob,
             because: Because::Rule {
                 rule: IdiomRuleId("kde.job.name-taken"),

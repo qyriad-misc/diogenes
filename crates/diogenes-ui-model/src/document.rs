@@ -15,6 +15,8 @@ pub struct DocumentKindDeclaration {
     pub noun: NounPhrase,
     /// The file types that are this kind of document.
     pub content_types: &'static [ContentTypeDeclaration],
+    /// Whether what it shows are things inside its file.
+    pub contents: DocumentContents,
     /// When a change reaches the file.
     pub commit_policy: DocumentCommitPolicy,
     /// Whether several of them may be in one window.
@@ -26,18 +28,31 @@ pub struct DocumentKindDeclaration {
 impl DocumentKindDeclaration {
     /// A kind with no file types yet, written through. Its noun must be stated.
     ///
-    /// Whether they may share a window is an argument, because either default would hide a
-    /// choice that only the author can make (0021 item 1).
-    pub const fn new(id: DocumentKindId, window_sharing: DocumentWindowSharing) -> Self {
+    /// Whether they are archives and whether they may share a window are arguments, because either
+    /// default would hide what only the author can say (0052 section 5; 0021 item 1).
+    pub const fn new(id: DocumentKindId, contents: DocumentContents, window_sharing: DocumentWindowSharing) -> Self {
         Self {
             id,
             noun: NounPhrase::UNSTATED,
             content_types: &[],
+            contents,
             commit_policy: DocumentCommitPolicy::WriteThrough,
             window_sharing,
             offered_on: PlatformSet::ALL,
         }
     }
+}
+
+/// What a document has in it, as far as a platform has a way to say where that is (0052 section 5).
+///
+/// KDE goes into archives as into folders and has addresses for what is there. Elsewhere it is of no
+/// consequence yet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DocumentContents {
+    /// Files in an archive, which other apps find there too.
+    AnArchive,
+    /// Whatever the app makes of the file.
+    ItsOwn,
 }
 
 /// Whether moving between open documents is part of the work (0021 item 1).

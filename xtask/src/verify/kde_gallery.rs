@@ -192,6 +192,16 @@ fn its_job(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome
         if !wait_for(session, &mut differences, capture, text) {
             return Ok(ComparisonOutcome::Differs(differences));
         }
+        if capture == "job-asks-about-a-name" {
+            let shown = windows(session, capture)?;
+            // Where the file comes from. A cabinet is no archive, and KDE is to say so to nobody (0052 section 5).
+            if !says(&shown, "north shore.csv/periwinkle 2.jpg") {
+                differences.push(format!("nothing says that the file comes from “north shore.csv/periwinkle 2.jpg” ({capture}.png)"));
+            }
+            if says(&shown, "archive") {
+                differences.push(format!("the dialog speaks of an archive ({capture}.png)"));
+            }
+        }
         answer()?;
         std::thread::sleep(Duration::from_millis(500));
     }

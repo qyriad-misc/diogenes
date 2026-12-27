@@ -20,6 +20,7 @@ use diogenes_ui_model::{ActionId, CollectionDeclaration, ColumnId, MessageDeclar
 use super::KdeCellFormat;
 use super::columns::{KdeCollectionColumns, KdeColumnsThere};
 use super::rows::{KdeCollectionRows, KdeRowInDoubt, entry_of, row_id};
+use crate::wording::report;
 
 /// Below this either way of sorting with a selection takes a few milliseconds.
 const MOST_ROWS_QT_CARRIES: u64 = 1_000;
@@ -149,7 +150,7 @@ impl KdeCollectionAdapter {
         let shown = store.with(|store| store.view().shared_snapshot(document, declaration.id));
         let shown = shown.unwrap_or_else(|| panic!("{document:?} is not open, so there is nothing to show of it"));
         if plan.shows == KdeCollectionExtent::OneFolder {
-            eprintln!("diogenes: the plan wants `{}` shown a folder at a time, which the KDE realiser cannot do yet; it is shown as a tree", declaration.id.0);
+            report(format_args!("the plan wants `{}` shown a folder at a time, which the KDE realiser cannot do yet; it is shown as a tree", declaration.id.0));
         }
 
         let in_doubt = KdeRowInDoubt { emblem: row_in_doubt.emblem.0.to_string(), description: render_message(&row_in_doubt.description, messages) };
@@ -526,12 +527,12 @@ impl KdeAdapterState {
             change
         } else {
             // Never guess (0003 D5.4).
-            eprintln!(
-                "diogenes: the collection `{}` shows {:?} and was given a step from {from:?}; it is shown anew. This is a mistake in the store \
+            report(format_args!(
+                "the collection `{}` shows {:?} and was given a step from {from:?}; it is shown anew. This is a mistake in the store \
                  or in who calls the adapter: it must be called in every turn.",
                 self.declaration.id.0,
                 shown.generation()
-            );
+            ));
             &CollectionChange::Rebuilt
         };
 
