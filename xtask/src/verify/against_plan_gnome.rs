@@ -137,7 +137,7 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeJobEndingWords.failed", LABEL, BY_THE_END),
     shown("GnomeJobToastPlan.completed", LABEL, BY_THE_END),
     shown("GnomeJobToastPlan.open_folder", BUTTON, BY_THE_END),
-    shown("GnomeJobToastPlan.folder_not_shown", LABEL, Presence::When("a folder could not be shown, which GTK says after somebody has asked for it (GnomeJobToastPlan)", |_| false)),
+    shown("GnomeJobToastPlan.folder_not_shown", LABEL, Presence::Perhaps("a folder could not be shown, which GTK says after somebody has asked for it (GnomeJobToastPlan)")),
     shown("GnomeJobReportPlan.title", LABEL, Presence::Always),
     shown("GnomeJobReportPlan.subtitle", LABEL, Presence::Always),
     shown("GnomeJobReportPlan.now_called", LABEL, BY_THE_END),
@@ -332,7 +332,7 @@ const DIALOGS: &[(&[&str], &[&str])] = &[
     (&["job_questions.entry_failed"], &["GnomeAlertDialogPlan.heading"]),
     (&["job_questions.go_ahead"], &["GnomeAlertDialogPlan.heading", "GnomeGoAheadWords.heading"]),
     (&["refusals"], &["GnomeRefusalsPlan.one", "GnomeRefusalsPlan.same_operation", "GnomeRefusalsPlan.settings_not_saved", "GnomeRefusalsPlan.other"]),
-    (&["job_presentation.toast", "job_presentation.ended", "job_presentation.row.details"], &["GnomeJobToastPlan.completed", "GnomeJobEndingWords.left_out_one", "GnomeJobEndingWords.left_out_many", "GnomeJobEndingWords.left_incomplete_one", "GnomeJobEndingWords.left_incomplete_many", "GnomeJobEndingWords.called_otherwise_one", "GnomeJobEndingWords.called_otherwise_many", "GnomeJobEndingWords.kept_as_chosen_one", "GnomeJobEndingWords.kept_as_chosen_many"]),
+    (&["job_presentation.toast", "job_presentation.ended", "job_presentation.row.details"], &["GnomeJobToastPlan.completed", "GnomeJobToastPlan.folder_not_shown", "GnomeJobEndingWords.left_out_one", "GnomeJobEndingWords.left_out_many", "GnomeJobEndingWords.left_incomplete_one", "GnomeJobEndingWords.left_incomplete_many", "GnomeJobEndingWords.called_otherwise_one", "GnomeJobEndingWords.called_otherwise_many", "GnomeJobEndingWords.kept_as_chosen_one", "GnomeJobEndingWords.kept_as_chosen_many"]),
 ];
 
 // ---- the runs ------------------------------------------------------------------
