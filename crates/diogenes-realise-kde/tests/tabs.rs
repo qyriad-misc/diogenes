@@ -109,6 +109,8 @@ mod linux {
         assert_eq!(window.current, window.documents.last().copied(), "the last one added is shown");
         let says = |tab| window.tabs.tab_text(ui, tab).unwrap();
         assert_eq!([says(0), says(1), says(2)], ["first.zip", "<b>second & more.zip", "third.zip"]);
+        // Which a screen reader is told, too. What Qt could take for a tag has something in it that nobody sees.
+        assert_eq!([0, 1].map(|tab| window.tabs.tab_tool_tip(ui, tab).unwrap()), ["/shore/first.zip", "/shore/<\u{2060}b>second & more.zip"]);
 
         // Another request is another window (0021 item 4), and one that is open is shown where it is.
         open_from_outside(ui, &store, &["/shore/fourth.zip"]);

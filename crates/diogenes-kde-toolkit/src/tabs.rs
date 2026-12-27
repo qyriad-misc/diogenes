@@ -9,7 +9,7 @@ use crate::callback::{self, KdeCallbackState};
 use crate::class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::page::refuse_a_circle;
-use crate::string::{KdeReturnedString, lent, shown_as_it_is};
+use crate::string::{KdeReturnedString, lent, never_taken_for_markup};
 use crate::thread::KdeUiThread;
 use crate::tree_view::KdeTextElideMode;
 
@@ -193,11 +193,12 @@ pub trait KdeTabWidgetMethods: KdeQtHandle<Class = sys::QTabWidget> {
         Ok(text.as_str().replace("&&", "&"))
     }
 
-    /// `setTabToolTip(tab, tip)`, as it is: `QToolTip` reads markup where it finds any, and
-    /// is given none but what keeps this text from being taken for it.
+    /// `setTabToolTip(tab, tip)`, as it is. `QToolTip` reads markup where it finds any, and Qt gives the same text to a screen reader as the
+    /// tab's description, which it does not read as markup and for which it has nothing else (`QAccessibleTabButton::text`). So neither
+    /// finds any.
     fn set_tab_tool_tip(&self, ui: KdeUiThread, tab: usize, tip: &str) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as for `set_tab_text`.
-        unsafe { sys::QTabWidget_SetTabToolTip(self.raw(ui)?.as_ptr(), number(tab), lent(&shown_as_it_is(tip))) };
+        unsafe { sys::QTabWidget_SetTabToolTip(self.raw(ui)?.as_ptr(), number(tab), lent(&never_taken_for_markup(tip))) };
         Ok(())
     }
 

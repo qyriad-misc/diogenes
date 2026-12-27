@@ -10,8 +10,8 @@ pub(crate) fn lent(text: &str) -> libqt_string {
     libqt_string { len: text.len(), data: text.as_ptr().cast() }
 }
 
-/// `text`, or if Qt could take that for markup, markup that shows it and nothing else. No more
-/// often than needed: a tab's tool tip is what a screen reader is told of it, markup and all.
+/// `text`, or if Qt could take that for markup, markup that shows it and nothing else. Not for what somebody else is given too, who does not
+/// read markup: a screen reader is told of a tab by its tool tip.
 pub(crate) fn shown_as_it_is(text: &str) -> Cow<'_, str> {
     // What `Qt::mightBeRichText` looks for (qtextdocument.cpp, v6.12.1).
     if !text.contains('<') && !text.contains("&lt;") {
@@ -37,7 +37,7 @@ pub(crate) fn escaped(text: &str) -> String {
 }
 
 /// `text`, so that Qt does not take it for markup: for a label that guesses, and that nobody can tell because KDE makes it. Nor is there
-/// markup in it for whoever does not guess, as Plasma's list of jobs. What looks like a tag has a U+2060 in it, which is nowhere to be seen.
+/// markup in it for whoever does not guess, as Plasma's list of jobs, or a screen reader that is told a tab's tool tip. What looks like a tag has a U+2060 in it, which is nowhere to be seen.
 pub(crate) fn never_taken_for_markup(text: &str) -> Cow<'_, str> {
     // What `Qt::mightBeRichText` looks for (qtextdocument.cpp, v6.12.1). A tag has letters and digits after its "<" and nothing else.
     if !text.contains('<') && !text.contains("&lt;") {
