@@ -26,6 +26,7 @@ pub(crate) struct JobQueue<T> {
     went: Condvar,
 }
 
+#[derive(Debug)]
 struct JobQueueState<T> {
     items: VecDeque<T>,
     closed: bool,

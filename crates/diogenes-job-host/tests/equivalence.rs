@@ -36,6 +36,7 @@ mod scripted;
 mod shared;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 use std::fs::{self, File};
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
@@ -186,6 +187,13 @@ struct Job<'j> {
     is_as_far: bool,
     /// Whether it is known what the job had said when it was resumed.
     is_resumed_in_order: bool,
+}
+
+impl fmt::Debug for Job<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { name, spec, with, .. } = self;
+        f.debug_struct("Job").field("name", name).field("spec", spec).field("with", with).finish_non_exhaustive()
+    }
 }
 
 /// What a job is told while another is in front of it, so that it is known when it hears.

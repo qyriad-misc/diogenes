@@ -135,6 +135,14 @@ struct ChunkPoolState {
     made: usize,
 }
 
+/// How many and not what is in them: they are megabytes of somebody's files.
+impl fmt::Debug for ChunkPoolState {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { free, made } = self;
+        f.debug_struct("ChunkPoolState").field("free", &free.len()).field("made", made).finish()
+    }
+}
+
 impl ChunkPool {
     fn new(chunk: usize, most: usize) -> Self {
         Self { chunk, most, state: Mutex::default(), returned: Condvar::new() }

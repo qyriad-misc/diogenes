@@ -472,6 +472,12 @@ struct CountedData<'d> {
     by: AlteredBackend,
 }
 
+impl fmt::Debug for CountedData<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CountedData").field("by", &self.by).finish_non_exhaustive()
+    }
+}
+
 impl Read for CountedData<'_> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         (self.by.on_read)();
