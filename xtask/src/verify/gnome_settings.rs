@@ -272,7 +272,11 @@ impl SettingsRuns<'_> {
         for entry in std::fs::read_dir(self.staged.root.join("share")).map_err(failed)? {
             let entry = entry.map_err(failed)?;
             if entry.file_name() != "glib-2.0" {
-                std::os::unix::fs::symlink(entry.path(), share.join(entry.file_name())).map_err(failed)?;
+                // By a program, since this has to compile where there are no such links.
+                let linked = Command::new("ln").arg("-s").arg(entry.path()).arg(share).status().map_err(failed)?;
+                if !linked.success() {
+                    return Err(format!("{} was not linked into {}: `ln` ended with {linked}", entry.path().display(), share.display()));
+                }
             }
         }
         let rest = std::env::var("XDG_DATA_DIRS").map(|rest| format!(":{rest}")).unwrap_or_default();
