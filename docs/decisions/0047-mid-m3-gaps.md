@@ -308,3 +308,11 @@ The backend `rust-zip` was read only where headers are compared, and the realise
 1. **Item 1 is built without the fallback.** The row under the pointer is where it was in every frame that is drawn (`collection/steady.rs`; `docs/research/gnome.md` §14). It holds for every banner over the list, and also when one *goes* by itself, which the item does not say: the harm is the same. The search bar is not among them, since somebody opened it.
 2. **Item 11 is mended.** A row is a person's place if they went to it with a key or a click, came out of it as a folder, or have anything selected. The item speaks of a sort. The same row also led an untouched list down while rows still arrived, and that is mended too.
 3. **"What M3.D, E, F, G and H take from this", the page of an empty archive.** No plan had one. GNOME's has `GnomeColumnViewPlan::empty`: "Archive is Empty" and "Folder is Empty", in Files' words.
+
+### 2026-12-27: by M3.H, on KDE
+
+4. **Item 1 is built without the fallback,** for every message over the list, whether it comes by itself or goes. It is done before anything is painted: the page is laid out at once, and the list is scrolled by what its top has moved (`page.rs`). `verify kde` compares the row under a resting pointer.
+   For it the list scrolls by pixels, which Ark's does not and Dolphin's does: scrolled by rows, a list cannot go on by the height of a message. `KdeTreeViewPlan::scrolls_by` says so, with its reason. A list that is made anew keeps the part of its first row that is out of sight.
+5. **"What M3.D, E, F, G and H take from this", what opens in a search.** The plan had a yes or no for opening the folders with matches. It is a number now, `opens_folders_up_to`, 50,000 rows, found ones and folders together: Ark's `expandAll` for a million would hold the window up for a second and a half with each letter
+   (`docs/research/kde-collections-at-scale.md`). Of more rows the folders stay as somebody left them.
+6. **What was found stays in sight.** The plan said that the folders close again when the line is emptied. They do, but for those on the way to the row that the keyboard is on, if it is selected, and these count as opened by the person. Ark closes them all, and then "Extract" acts on something that nobody sees.

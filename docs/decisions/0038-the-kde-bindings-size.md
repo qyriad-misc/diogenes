@@ -239,3 +239,8 @@ Each fills a gap; none changes what was ruled.
    same name had hidden three (`width`, `answer`, `setup_gui`). Of 21 found, `set_checkable` went, and so did `set_default_shortcut`,
    whose one caller was a test that does as well with `set_default_shortcuts`. The other 19 say `For tests:`.
 6. **Item 6.1, measured again** with 68 units on 4 cores with little else to do: 4 min 0 s before, 26 s after; on the hosted runner 2 min 50 s and 4 min 3 s before, 32 s after. The workflow `kde bindings` now runs for a change of the root `Cargo.toml` too, since the speed is stated there.
+
+### 2026-12-27: by M3.H, the list
+
+7. **What the list came to:** from 68 units to 76, and from 376 functions to the number that `kde-check` prints. The line that is typed in, the letters and the half transparency of what an empty view says, the event that tells a screen reader of it, how far a list is scrolled, the emblem, and a rectangle.
+   Three functions went: a column is no longer hidden but taken out of the model. No `not_kept` row, and no line of the supplement.

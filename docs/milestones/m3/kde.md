@@ -85,3 +85,37 @@ Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `
 **Found, and mended:** each message box printed that KDE was asked for a check box it does not have. The toolkit asks that now only of a box that has one.
 
 **Left as it is:** the bar beside "Making folders" stays at 0%, since it shows bytes. GNOME's shows the folders.
+
+## Finding one's way in a list (M3.H, the first of its slices)
+
+2026-12-27, a debug build on Qt 6.12.1 and KDE Frameworks 6.33.0. "In `verify`" is `cargo xtask verify kde` (`kde_list.rs`). The pointer and the keys are `tools/headless`'s.
+
+| What | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| Ctrl+F, Shift+D, R, A | in `verify` | Ark's line above the list, with Dolphin's cross before it; "DRA" opens "Work" and finds the two drafts in it | `search.png` |
+| two letters too many | in `verify` | "No items matching the search", dimmed in the middle under the header, as Dolphin has it; the list says the same to a screen reader | `nothing-found.png` |
+| Escape | in `verify` | the line goes, the folders close, the list has the keyboard | – |
+| "reply", Return, three times Down, Escape | in `verify` | the file that was found is selected in its folder, and the folders to it are open | – |
+| Left and Right in the tree | in `verify` | folders close and open | – |
+| an archive with nothing in it | in `verify` | "Archive is empty" | `empty-archive.png` |
+| a right click on the header; "Packed Size" by Down and Return, and again | in `verify` | the menu has every column but "Name", with a check mark for those that are there; it comes and goes, and the accessibility tree has only what is there | `columns-menu.png` |
+| a notice that comes while the pointer rests on a row | in `verify` | the same row is under it, at the same pixel; the row at the top is half out of sight | `late-notice-before.png`, `late-notice-after.png` |
+| six entries whose own headers disagree | by hand | an emblem over the lower right of each icon, and "This archive says two different things about this item." as its tool tip and its accessible description | `row-in-doubt.png` |
+| methods that are not known, and locked entries | by hand | the notice in blue, in one line | `notice-not-all.png` |
+| a long name | by hand | "A very long name of a file that …third edition of the year.tar.gz" | `long-name.png` |
+
+**Beside Ark and Dolphin.** Ark has the same line in the same place, and its button has no word for a screen reader; ours says "Hide Search Bar". Ark opens every folder however many there are; we do up to 50,000 rows, since `QTreeView` holds the window up for 1.6 µs a row (`docs/research/kde-collections-at-scale.md`).
+When Ark's search is closed, what was found is in a closed folder again. Ark has no menu on its header; Dolphin's has more in it (automatic widths, side padding). Ark cuts a long name at its end, Dolphin in the middle.
+
+**By keys alone:** Ctrl+F, Return from the line into the list, Escape from either, Tab from the line to the list, the arrows in the tree. **The columns cannot be chosen by keys**: Qt gives a header no focus. Dolphin has a submenu of View for it, "Show Additional Information", which our plan does not have.
+
+**Found and mended:**
+
+- a filter that is empty but still says "ignoring case" was taken for a search, so nothing closed when the line was emptied;
+- a letter more that finds the same rows left a folder closed that somebody had closed meanwhile;
+- Return on a file asked the store for an action that cannot be used, which it wrote to its log each time;
+- the folders that were open closed when a list was made anew, for the store was never told of them.
+
+**Not kept:** which columns somebody has chosen, and how wide they are. No plan says where. Dolphin keeps them for each folder, Ark none.
+
+**Not checked:** the tool tip under a real pointer; a screen reader that speaks; a right-to-left language.

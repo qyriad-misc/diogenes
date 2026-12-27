@@ -331,4 +331,7 @@ Whoever hears the list hears a packed size that nobody sees. Whether Orca passes
 So the archiver offers those columns on KDE only once its list has a menu to choose them by (`WHERE_COLUMNS_CAN_BE_CHOSEN` in its definition; roadmap package M3.H), which then has this to settle. A model that has
 only the columns that are shown would.
 
+*Settled 2026-12-27 by M3.H:* so it is. The model has only the columns that are there, and gets one more or one fewer by `beginInsertColumns` and `beginRemoveColumns`. Qt splits a selection across a column that is put into it, and keeps the column of an index below any row but the root, so nothing is selected meanwhile
+and the current row is in its first column (`KdeItemModel::insert_column`). `verify kde` reads the header of the accessibility tree before and after.
+
 **To falsify:** `setColumnHidden(1, true)` on any `QTreeView` with a model of two columns, and `tools/headless-run --a11y-dump`.

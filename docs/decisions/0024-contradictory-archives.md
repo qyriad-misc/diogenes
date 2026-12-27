@@ -537,3 +537,7 @@ Appended after both were decided. Items 38 and 39 are not built: roadmap M3.N, a
 ### 2026-12-27: by M3.G, on item 44
 
 49. **The emblem was looked at** on a 16 pixel icon, 10 pixels wide, in the lower trailing corner. It can be seen at a glance and hides about a quarter of the icon; what it is, a triangle, can be told, and the mark in it hardly. Built as ruled. Whether Files' place after the name is better is for whoever confirms item 44.
+
+### 2026-12-27: by M3.H, on item 45
+
+50. **Built as ruled, and looked at,** on a 16 pixel icon: KDE draws the triangle over the lower right quarter, as it does in Dolphin. A tool tip and the accessible description of the cell say it in words, and the dump of the accessibility tree has them.

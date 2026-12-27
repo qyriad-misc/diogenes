@@ -419,3 +419,10 @@ source, `content/hig/` of [develop-kde-org](https://invent.kde.org/documentation
 - `QDockWidget::toggleViewAction()` is put into the collection under our name, given an icon and enabled (`DolphinMainWindow::createPanelAction`); its text is the dock's title until it is given another.
 
 To falsify: start Ark and Dolphin with an empty configuration and see which has its panel; open Ark's settings with every page but one taken away; mark a file in Dolphin with an overlay plugin at an icon size of 16.
+
+### 2026-12-27, from building the list (M3.H)
+
+- **Ark's list scrolls by rows** (Qt's own; no call in `part/archiveview.cpp`, v26.12.0), Dolphin's by pixels (`kitemlistcontainer.cpp`). Breeze does not change it: a `QTreeView` under Breeze 6.8.4 moved forty rows when it was told to go on by forty. Ours goes by pixels.
+- **Dolphin leaves its filter line with Return, and with an arrow or a page key** (`filterbar.cpp`, `keyPressEvent`), and its Escape empties the line first and closes it the second time. Ark's Escape does both at once, and there Return does nothing. Ours: Ark's Escape, Dolphin's Return.
+- **Ark opens a folder that is alone** at the top of an archive as it is listed, and again when a search ends (`expandIfSingleFolder`, `archiveview.cpp` 46). Ours does since then (`kde.collection.opens-a-lone-folder`), and leaves it closed if somebody has closed it.
+- **Dolphin offers its columns by keys too,** in View, "Show Additional Information". Ours are only in the menu of the header, which no key opens.

@@ -158,3 +158,22 @@ visible, which gives up that the view has the whole selection (0003 D6.2), and i
 
 Not explained: a sort with everything selected takes 0.09 s offscreen and 0.3 s in a Wayland session, with
 accessibility off as well.
+
+## All folders open, as a search has them (2026-12-27, M3.H)
+
+Same example, same machine at a load of about 1, offscreen, Qt 6.12.1: 10⁶ rows of a tree, all folders open. Verified by experiment: `cargo run --release -p diogenes-realise-kde --example kde-collection-at-scale`.
+
+| | 20,000 folders | 200 folders |
+|---|---|---|
+| `expandAll` | 1.6 s | 1.5 s |
+| once more, as after another letter that finds everything | 887 ms | 847 ms |
+| 4096 rows put in at the front, and painted | 2.2 s | 2.0 s |
+| sorted and painted | 2.2 s | 2.1 s |
+| `collapseAll`, and painted | 1.8 s | 1.6 s |
+
+With 20,000 rows in 400 folders `expandAll` takes 30 ms. So it is about 1.6 µs a row, twenty times what a flat list costs: for each row Qt asks the model whether it has children, which is two calls through the binding.
+
+**What follows.** A search opens the folders only while there are at most 50,000 rows (`KdePartRealisation::FilterBar::opens_folders_up_to`), which is some 80 ms. Of more, the folders stay closed until another letter leaves fewer. With a listing still underway the limit matters more: each batch lays everything out again, up to four times
+a second. Nothing keeps a person from opening a folder with a million files by hand, and then each change costs these two seconds.
+
+**Not tried:** an override of `hasChildren`, which would make one call of two. **To falsify:** the example.
