@@ -13,14 +13,14 @@
 use std::borrow::Cow;
 
 use diogenes_plan::windows::{
-    WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsFileDialogMode, WindowsFormControl, WindowsGlyph,
-    WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobRowPlan,
-    WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
-    WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsVirtualKey,
+    WindowsActionEffect, WindowsCatalogCommand, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsFileDialogMode, WindowsFormControl, WindowsGlyph,
+    WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobReportPlan, WindowsJobRowPlan,
+    WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
+    WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsSettingsTaken, WindowsVirtualKey,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
-use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
+use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
 use crate::rules::*;
 
@@ -87,6 +87,7 @@ impl WindowsIdiomRules {
                 ACCELERATORS,
             ),
         },
+        catalog: Cow::Borrowed(CATALOG),
         wording: WindowsWordingRules {
             // "Use sentence-style capitalization."
             labels: (PlanCasing::Sentence, WindowsRule::new(
@@ -238,6 +239,12 @@ impl WindowsIdiomRules {
                 "docs/decisions/0005-windows-frontend.md D6.3. The size is our own choice",
             ),
         },
+        // "For a single object, use '[object name] Properties.'"; "don't use hyphens". The page wants title-style capitals there.
+        properties_caption: ("{document} Properties", WindowsRule::new(
+            "windows.frame.properties-say-of-what",
+            "The window that Properties brings up is called after the document it is about.",
+            "https://learn.microsoft.com/windows/win32/uxguide/win-property-win (\"Property sheet titles\")",
+        )),
         housing: Cow::Borrowed(&[
             WindowsHousingRule { sharing: DocumentWindowSharing::MayShare, housing: WindowsHousing::OneDocument, rule: ONE_DOCUMENT_FOR_NOW },
             WindowsHousingRule { sharing: DocumentWindowSharing::KeepApart, housing: WindowsHousing::OneDocument, rule: ONE_DOCUMENT_FOR_NOW },
@@ -279,6 +286,13 @@ impl WindowsIdiomRules {
                 "docs/decisions/0005-windows-frontend.md D4",
             ),
         },
+        // File Explorer's own words, by those who ask why they see them. The control has a place for them.
+        empty_folder: ("This folder is empty.", WindowsRule::new(
+            "windows.collection.says-that-a-folder-is-empty",
+            "A folder with nothing in it says so in the middle of the list.",
+            "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, by an account: \
+             https://learn.microsoft.com/answers/questions/5923541/this-folder-is-empty",
+        )),
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         // "Choose default column widths appropriate for the longest data."
@@ -292,12 +306,32 @@ impl WindowsIdiomRules {
             "Where in the folders one is shows as a path, if there are folders to go into.",
             "https://learn.microsoft.com/windows/apps/develop/ui/controls/breadcrumbbar",
         ),
-        filter: WindowsRule::new(
-            "windows.part.filter",
-            "A list is narrowed with a search box.",
-            "https://learn.microsoft.com/windows/apps/develop/ui/controls/auto-suggest-box",
-        ),
+        filter: WindowsFilterRule {
+            ignoring_case: true,
+            // Accents do not count there either, which our filter has no word for: 0047 item 9 is about case alone.
+            case: WindowsRule::new(
+                "windows.filter.ignores-case",
+                "What is typed is found whether or not it has the same capitals.",
+                "https://learn.microsoft.com/windows/win32/search/-search-3x-advancedquerysyntax (\"AQS is not case sensitive\", of what is typed into File \
+                 Explorer's search box), as read on 2026-12-27",
+            ),
+            nothing_found: ("No items match your search.", WindowsRule::new(
+                "windows.filter.list-says-if-nothing-found",
+                "A search that finds nothing says so in the middle of the list, and not that the folder is empty.",
+                "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, as remembered and by \
+                 accounts, such as https://windowsreport.com/no-items-match-your-search-windows-10/",
+            )),
+            rule: WindowsRule::new(
+                "windows.part.filter",
+                "A list is narrowed with a search box.",
+                "https://learn.microsoft.com/windows/apps/develop/ui/controls/auto-suggest-box",
+            ),
+        },
         detail_in_browser: WindowsPaneRule {
+            // One account has File Explorer's hidden until somebody asks for it: https://www.elevenforum.com/t/show-or-hide-details-pane-in-file-explorer-in-windows-11.1774/.
+            shown_at_first: false,
+            // The words of the status band, as Explorer has them there too.
+            several_selected: "{count} items selected",
             shown_when: WindowsPlanCondition::FrameAtLeast { epx: 800 },
             rule: WindowsRule::new(
                 "windows.part.detail-in-browser",
@@ -321,6 +355,28 @@ impl WindowsIdiomRules {
             "The button on such a page has the accent colour.",
             "no source found; the accent is what a dialog's default button has (dialogs, \"DefaultButton\"), and this is the only thing to do on the page",
         ),
+        // "InfoBar … for displaying app-wide status messages to users that are highly visible yet non-intrusive". A `ContentDialog` is for what must be read before
+        // going on, and here one can go on (0020 "Why").
+        unreadable: WindowsRule::new(
+            "windows.part.unreadable",
+            "A document that cannot be read is told of in an info bar over the empty list, with a button that leads out.",
+            "docs/decisions/0020-realiser-gaps-gnome.md item 1; https://learn.microsoft.com/windows/apps/develop/ui/controls/infobar",
+        ),
+        way_past: WindowsRule::new(
+            "windows.part.way-past-takes-the-button",
+            "What someone who knows better can do about it takes the place of that button, since opening another is on the command bar.",
+            "docs/decisions/0024-contradictory-archives.md item 3",
+        ),
+        in_doubt: WindowsRule::new(
+            "windows.part.in-doubt",
+            "That other apps may show something else is a warning in an info bar for as long as the document is open.",
+            "docs/decisions/0024-contradictory-archives.md item 3",
+        ),
+        row_in_doubt: WindowsNodeRule { rule: ROW_IN_DOUBT, node: WindowsRowInDoubtPlan {
+            glyph: WindowsGlyph('\u{E7BA}'), // Warning
+            description: tells("This archive says two different things about this item."),
+            because: ROW_IN_DOUBT.because(),
+        } },
         // "If the notification is required to be in view until the status is resolved …
         // set the IsClosable property to false."
         notice: WindowsNoticeRule {
@@ -373,6 +429,12 @@ impl WindowsIdiomRules {
                 completed: PlanLabel::platform("{activity} “{archive}” has finished"),
                 left_out_one: tells("One item was left out."),
                 left_out_many: tells("{count} items were left out."),
+                left_incomplete_one: tells("One unfinished file could not be removed."),
+                left_incomplete_many: tells("{count} unfinished files could not be removed."),
+                called_otherwise_one: tells("One item has another name here."),
+                called_otherwise_many: tells("{count} items have another name here."),
+                kept_as_chosen_one: tells("One item that was there already was kept, as you chose."),
+                kept_as_chosen_many: tells("{count} items that were there already were kept, as you chose."),
                 cancelled: PlanLabel::platform("{activity} “{archive}” was cancelled"),
                 failed: PlanLabel::platform("{activity} “{archive}” has failed"),
             },
@@ -391,7 +453,30 @@ impl WindowsIdiomRules {
                 cancel_glyph: WindowsGlyph('\u{E711}'), // Cancel
                 cancel: PlanLabel::platform("Cancel"),
                 answer: PlanLabel::platform("Answer").with_ellipsis(),
+                // "This doesn't mean you should use an ellipsis whenever an action displays another window": it asks for nothing (`cmd-menus`).
+                details: PlanLabel::platform("Details"),
+                close_glyph: WindowsGlyph('\u{E8BB}'), // ChromeClose
+                close: PlanLabel::platform("Close"),
                 because: JOB_ROW.because(),
+            } },
+            report: WindowsNodeRule { rule: JOB_REPORT, node: WindowsJobReportPlan {
+                heading: PlanLabel::platform("Not everything in “{archive}” is as you asked"),
+                // A little wider than the progress frame, which may own it.
+                width: 520,
+                height: 420,
+                now_called: tells("It is now “{name}”."),
+                not_named_one: tells("One more is not named here."),
+                not_named_many: tells("{count} more are not named here."),
+                close: PlanLabel::platform("Close"),
+                because: JOB_REPORT.because(),
+            } },
+            leftover: WindowsNodeRule { rule: LEFTOVER, node: WindowsLeftoverRowPlan {
+                heading: PlanLabel::platform("Unfinished files left behind"),
+                will_try_again: tells("The app will try again when it next starts."),
+                given_up: tells("If these folders come back, remove what is in them yourself."),
+                // The words of Edge's list of downloads, as remembered.
+                show_in_folder: PlanLabel::platform("Show in folder"),
+                because: LEFTOVER.because(),
             } },
             progress_frame: WindowsNodeRule { rule: PROGRESS_FRAME, node: WindowsProgressFramePlan {
                 caption_of_a_known_total: PlanLabel::platform("{percent}% complete"),
@@ -464,18 +549,22 @@ impl WindowsIdiomRules {
                         },
                     ]),
                 },
+                body_of_one: tells("Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 left: WindowsJobQuestionLeft::PressesItsButton,
                 so_far: WindowsGoAheadWords {
                     heading: PlanLabel::platform("Make more than {folders} folders?"),
                     body: tells("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."),
+                    body_of_one: Some(tells("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
                 },
                 lacks_bytes: WindowsGoAheadWords {
                     heading: PlanLabel::platform("Extract without enough space?"),
                     body: tells("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
+                    body_of_one: None,
                 },
                 lacks_files: WindowsGoAheadWords {
                     heading: PlanLabel::platform("Extract without enough space?"),
                     body: tells("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                    body_of_one: Some(tells("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")),
                 },
                 because: GO_AHEAD.because(),
             } },
@@ -500,6 +589,7 @@ impl WindowsIdiomRules {
         refusals: WindowsNodeRule { rule: REFUSAL, node: WindowsRefusalsPlan {
             one: PlanLabel::platform("{activity} “{archive}” has failed"),
             same_operation: PlanLabel::platform("{activity} has failed"),
+            settings_not_saved: PlanLabel::platform("Settings not saved"),
             other: PlanLabel::platform("This was not done"),
             line: PlanLabel::platform("“{archive}”: {message}"),
             lines: 3,
@@ -508,6 +598,25 @@ impl WindowsIdiomRules {
             close: PlanLabel::platform("Close"),
             because: REFUSAL.because(),
         } },
+        settings: WindowsSettingsRule {
+            taken: WindowsSettingsTaken::AtOnce,
+            // Our own numbers: three rows and their descriptions, and as wide as a card needs.
+            width: 720,
+            height: 480,
+            column_width: 1000,
+            // Windows Settings has "Some of these settings are managed by your organization" over a page, by the accounts of those who meet it
+            // (https://learn.microsoft.com/answers/a/8038093). Here it is about one row: "add a descriptive message if one of the controls is disabled".
+            locked: tells("This setting is managed by your organization."),
+            no_storage: tells("Settings can't be changed now, because they can't be saved."),
+            folder: ("Choose folder", "None"),
+            rule: WindowsRule::new(
+                "windows.settings.page-of-cards",
+                "Settings are rows in one column of a window of their own, and each holds as soon as it is changed.",
+                SETTINGS,
+            ),
+        },
+        setting_rows: Cow::Borrowed(SETTING_ROWS),
+        setting_roles: Cow::Borrowed(SETTING_ROLES),
         setting_default_as_declared: WindowsRule::new(
             "windows.setting.default-as-declared",
             "A setting is what the app says it is until somebody sets it, if it stands for no habit of the platform's.",
@@ -634,6 +743,29 @@ const fn place_of_asked(asked: WindowsAskedValue) -> usize {
     }
 }
 
+const fn place_of_setting(role: StandardSettingRole) -> usize {
+    match role {
+        StandardSettingRole::FoldersBeforeFiles => 0,
+    }
+}
+
+const fn place_of_setting_kind(kind: WindowsSettingKind) -> usize {
+    match kind {
+        WindowsSettingKind::Flag => 0,
+        WindowsSettingKind::Choice => 1,
+        WindowsSettingKind::Number => 2,
+        WindowsSettingKind::Directory => 3,
+        WindowsSettingKind::Text => 4,
+    }
+}
+
+const fn place_of_command(command: WindowsCatalogCommand) -> usize {
+    match command {
+        WindowsCatalogCommand::NewWindow => 0,
+        WindowsCatalogCommand::ToggleDetailsPane => 1,
+    }
+}
+
 /// In the order of the menu bar.
 const fn place_of_menu(menu: WindowsStandardMenu) -> usize {
     match menu {
@@ -672,6 +804,9 @@ rows_are_in_place! {
     GATHERING, asked at place_of_asked, 10 rows;
     COMMAND_BAR_PROMINENCE, prominence at place_of_prominence, 3 rows;
     CONSEQUENCES, reversal at place_of_reversal, 2 rows;
+    CATALOG, command at place_of_command, 2 rows;
+    SETTING_ROLES, role at place_of_setting, 1 rows;
+    SETTING_ROWS, kind at place_of_setting_kind, 5 rows;
 }
 
 // ---- keys -----------------------------------------------------------------------------
@@ -938,6 +1073,40 @@ const fn role(
     WindowsRoleRule { role, words: WindowsRoleWords::Words(words), access_key, glyph, accelerator, effect: None, rule }
 }
 
+/// Keys: the system's list. Of what New Window looks like in File Explorer nothing was found but its key; Windows Terminal and Notepad have it in a menu, as remembered.
+const CATALOG: &[WindowsCatalogRule] = &[
+    WindowsCatalogRule {
+        command: WindowsCatalogCommand::NewWindow,
+        supplied: WindowsCatalogOccasion::WhereThereIsABrowser,
+        words: "New window",
+        access_key: Some('W'),
+        glyph: '\u{E78B}', // NewWindow
+        accelerator: Some(control('n')),
+        primary: None,
+        rule: WindowsRule::new(
+            "windows.catalog.new-window",
+            "A new window can be opened with Ctrl+N, as in File Explorer, unless the app itself makes something new with those keys.",
+            SYSTEM_KEYS,
+        ),
+    },
+    // "Alt+Shift+P: Show or hide the details pane." Its place at the end of the bar and its word are by accounts of it, as a search engine quoted them:
+    // https://windowsreport.com/show-details-pane-file-explorer-windows-11/.
+    WindowsCatalogRule {
+        command: WindowsCatalogCommand::ToggleDetailsPane,
+        supplied: WindowsCatalogOccasion::WhereThereIsADetailsPane,
+        words: "Details",
+        access_key: Some('D'),
+        glyph: '\u{E90D}', // DockRight
+        accelerator: Some(WindowsKeyChord { alt: true, shift: true, ..plain(WindowsVirtualKey::character('P')) }),
+        primary: Some(WindowsLabelPosition::Default),
+        rule: WindowsRule::new(
+            "windows.catalog.shows-the-details-pane",
+            "Where there is a details pane, a button at the end of the command bar and Alt+Shift+P show and hide it, as in File Explorer.",
+            SYSTEM_KEYS,
+        ),
+    },
+];
+
 const GLYPHS: &[WindowsGlyphRule] = &[
     glyph(SemanticIcon::Document, '\u{E8A5}'),  // Document
     glyph(SemanticIcon::Container, '\u{E7B8}'), // Package
@@ -1004,6 +1173,7 @@ const CLASSIC_MENUS: &[WindowsClassicMenuRule] = &[
         sections: Cow::Borrowed(&[
             &[
                 WindowsMenuEntry::Role(StandardActionRole::New),
+                WindowsMenuEntry::Supplied(WindowsCatalogCommand::NewWindow),
                 WindowsMenuEntry::Role(StandardActionRole::Open),
                 WindowsMenuEntry::Role(StandardActionRole::OpenRecent),
                 WindowsMenuEntry::Role(StandardActionRole::Close),
@@ -1043,7 +1213,7 @@ const CLASSIC_MENUS: &[WindowsClassicMenuRule] = &[
         menu: WindowsStandardMenu::View,
         title: "View",
         access_key: 'V',
-        sections: Cow::Borrowed(&[&[WindowsMenuEntry::Groups]]),
+        sections: Cow::Borrowed(&[&[WindowsMenuEntry::Groups], &[WindowsMenuEntry::Supplied(WindowsCatalogCommand::ToggleDetailsPane)]]),
         rule: WindowsRule::new(
             "windows.classic-menu.view",
             "The classic View menu has what changes how things look.",
@@ -1258,8 +1428,24 @@ const CHOICES: &[WindowsChoiceRule] = &[
 /// "Along with a command to cancel or stop the operation."
 const JOB_ROW: WindowsRule = WindowsRule::new(
     "windows.job.row",
-    "A running job has a row with its name, a bar, how much is done, a button that cancels it, and one that brings back what it asked.",
+    "A running job has a row with its name, a bar, how much is done and a button that cancels it, and one that has ended says how until it is closed.",
     PROGRESS_DIALOGS,
+);
+const JOB_REPORT: WindowsRule = WindowsRule::new(
+    "windows.job.report-in-a-dialog",
+    "Which things a job did not do as asked is a list in a dialog over the window with its row, grouped by what became of them, and says of each why.",
+    "docs/decisions/0033-finished-with-remarks.md section 5",
+);
+const LEFTOVER: WindowsRule = WindowsRule::new(
+    "windows.job.leftovers-among-the-jobs",
+    "Files that an earlier run could not remove are told of in a row among the jobs, and never in a dialog.",
+    "docs/decisions/0033-finished-with-remarks.md section 6",
+);
+/// "An overlay is an image that is drawn transparently over another image."
+const ROW_IN_DOUBT: WindowsRule = WindowsRule::new(
+    "windows.collection.overlay-if-in-doubt",
+    "An item about which the archive says two things has an overlay on its icon, as a shortcut has its arrow, and says so in words as well.",
+    "docs/decisions/0024-contradictory-archives.md item 3; https://learn.microsoft.com/windows/win32/controls/image-lists#image-overlays",
 );
 /// "Implement modeless progress dialogs so that they continue to run even if the owner window
 /// is closed"; "the Close button on the title bar should have the same effect as the Cancel or
@@ -1324,6 +1510,42 @@ const REFUSAL: WindowsRule = WindowsRule::new(
     "What was not done is said at once, over the frame it was asked for in or by itself, in one prompt with \"Close\"; of many things three are named.",
     "docs/decisions/0030-refusals-nobody-waits-for.md item 4; https://learn.microsoft.com/windows/win32/uxguide/mess-error (\"Commit buttons\")",
 );
+
+// ---- settings --------------------------------------------------------------------------
+
+/// The page wants radio buttons "for settings that let users choose one item from a set of up to 5", and a `ComboBox` as "an action control" of a
+/// `SettingsCard`. Radio buttons do not fit on a card without an expander that is opened first. Notepad has a drop-down for two choices ("Open in a new tab",
+/// "Open in a new window"), by an account: <https://www.ninjaone.com/blog/how-to-open-notepad-in-separate-windows-or-tabs/>.
+const SETTING_ROWS: &[WindowsSettingRowRule] = &[
+    setting_row(WindowsSettingKind::Flag, WindowsSettingRow::ToggleSwitch),
+    setting_row(WindowsSettingKind::Choice, WindowsSettingRow::ComboBox),
+    setting_row(WindowsSettingKind::Number, WindowsSettingRow::NumberBox),
+    setting_row(WindowsSettingKind::Directory, WindowsSettingRow::FolderButton),
+    setting_row(WindowsSettingKind::Text, WindowsSettingRow::TextBox),
+];
+
+const fn setting_row(kind: WindowsSettingKind, row: WindowsSettingRow) -> WindowsSettingRowRule {
+    WindowsSettingRowRule { kind, row, rule: WindowsRule::new(
+        "windows.settings.control-by-type",
+        "A yes or no is a switch, one of a few is chosen from a drop-down list, and a number, a text or a folder has WinUI's control for it.",
+        SETTINGS,
+    ) }
+}
+
+/// No page of Microsoft's documentation has it, nor a setting for it. The nearest is what a developer of the shell wrote on Microsoft's own site, in 2005
+/// ("Explorer tries to keep all folders together") and in 2008: folders before files, as an "implementation detail, subject to change at any time". That it is so
+/// on Windows 11 is by users. By the first of them the folders come *last* where a list is sorted the other way round, which ours never do.
+const SETTING_ROLES: &[WindowsSettingRoleRule] = &[WindowsSettingRoleRule {
+    role: StandardSettingRole::FoldersBeforeFiles,
+    default: Some(ParamConstant::Flag(true)),
+    rule: WindowsRule::new(
+        "windows.setting.folders-before-files",
+        "Folders stand before files, whichever column sorts.",
+        "https://windhawk.net/mods/mix-files-and-folders-sorting (\"hardcoded shell behavior\"): Microsoft documents no default and no setting for it. That it is so is by \
+         users' accounts, this one and https://techcommunity.microsoft.com/discussions/windows11/sorting-folders-and-files-but-not-separating-folders-from-files/4232853, \
+         and by a shell developer's of 2008, https://devblogs.microsoft.com/oldnewthing/20080804-00/?p=21383",
+    ),
+}];
 
 const fn tells(text: &'static str) -> PlanMessage {
     PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed(text) }, shows_final_full_stop: true }

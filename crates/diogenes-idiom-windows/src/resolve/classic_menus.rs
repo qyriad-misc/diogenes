@@ -3,7 +3,7 @@
 
 use diogenes_plan::PlanLabel;
 use diogenes_plan::windows::{WindowsClassicMenu, WindowsClassicMenuItem};
-use diogenes_ui_model::{ActionGroupDeclaration, ActionId, DeclaredRef, PhraseKey};
+use diogenes_ui_model::{ActionDeclaration, ActionGroupDeclaration, ActionId, DeclaredRef, PhraseKey};
 
 use super::{WindowsResolver, is_offered};
 use crate::rules::{WindowsMenuEntry, WindowsRule, WindowsStandardMenu};
@@ -28,7 +28,7 @@ impl<'a> WindowsResolver<'a> {
             .flat_map(|menu| menu.sections.iter().flat_map(|section| section.iter()))
             .filter_map(|entry| match entry {
                 WindowsMenuEntry::Role(role) => self.action_with_role(*role),
-                WindowsMenuEntry::Groups => None,
+                WindowsMenuEntry::Supplied(_) | WindowsMenuEntry::Groups => None,
             })
             .map(|action| action.id)
             .collect();
@@ -36,7 +36,7 @@ impl<'a> WindowsResolver<'a> {
         let mut own_menus = self.own_menus(&homes, &by_role);
         let mut menus = Vec::new();
         for row in self.rules.classic_menus.iter() {
-            let mut sections: Vec<Vec<ActionId>> = Vec::new();
+            let mut sections: Vec<Vec<WindowsClassicMenuItem>> = Vec::new();
             for entries in row.sections.iter() {
                 let mut section = Vec::new();
                 for entry in entries.iter() {
@@ -44,9 +44,13 @@ impl<'a> WindowsResolver<'a> {
                         WindowsMenuEntry::Role(role) => {
                             if let Some(action) = self.action_with_role(*role) {
                                 self.record(DeclaredRef::Action(action.id), &row.rule);
-                                section.push(action.id);
+                                section.push(item(action.id));
                             }
                         }
+                        WindowsMenuEntry::Supplied(command) if self.has_supplied(*command) => {
+                            section.push(WindowsClassicMenuItem::Catalog { command: *command, access_key: None });
+                        }
+                        WindowsMenuEntry::Supplied(_) => {}
                         WindowsMenuEntry::Groups => {
                             for (group, _, rule) in homes.iter().filter(|(_, home, _)| *home == Home::Standard(row.menu)) {
                                 sections.push(std::mem::take(&mut section));
@@ -135,25 +139,31 @@ impl<'a> WindowsResolver<'a> {
         menus
     }
 
-    fn actions_of(&mut self, group: &ActionGroupDeclaration, by_role: &[ActionId], rule: &WindowsRule) -> Vec<ActionId> {
-        let here: Vec<ActionId> =
-            self.offered_actions().filter(|action| action.group == group.id && !by_role.contains(&action.id)).map(|action| action.id).collect();
+    fn actions_of(&mut self, group: &ActionGroupDeclaration, by_role: &[ActionId], rule: &WindowsRule) -> Vec<WindowsClassicMenuItem> {
+        // What is only the way past a refusal is on the bar that refuses (0024 item 3).
+        let is_here = |action: &&ActionDeclaration| action.group == group.id && !by_role.contains(&action.id) && !self.definition.is_only_a_way_past(action.id);
+        let here: Vec<ActionId> = self.offered_actions().filter(is_here).map(|action| action.id).collect();
         for action in &here {
             self.record(DeclaredRef::Action(*action), rule);
         }
-        here
+        here.into_iter().map(item).collect()
     }
+}
+
+/// Its letter is settled at the end.
+const fn item(action: ActionId) -> WindowsClassicMenuItem {
+    WindowsClassicMenuItem::Action { action, access_key: None }
 }
 
 /// The items of all sections, a line between one and the next. Their letters are
 /// settled at the end.
-fn with_separators(sections: Vec<Vec<ActionId>>) -> Vec<WindowsClassicMenuItem> {
+fn with_separators(sections: Vec<Vec<WindowsClassicMenuItem>>) -> Vec<WindowsClassicMenuItem> {
     let mut items = Vec::new();
     for section in sections.into_iter().filter(|section| !section.is_empty()) {
         if !items.is_empty() {
             items.push(WindowsClassicMenuItem::Separator);
         }
-        items.extend(section.into_iter().map(|action| WindowsClassicMenuItem::Action { action, access_key: None }));
+        items.extend(section);
     }
     items
 }

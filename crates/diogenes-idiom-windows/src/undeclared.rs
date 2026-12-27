@@ -2,7 +2,7 @@
 
 use diogenes_plan::windows::{
     WindowsBandPlan, WindowsBeforeConsequence, WindowsCaption, WindowsFileTypes, WindowsGatheringStep, WindowsJobEndingWords, WindowsJobPresentationPlan,
-    WindowsJobQuestionsPlan, WindowsPartRealisation, WindowsPlan, WindowsRefusalsPlan, WindowsPromptPlan,
+    WindowsJobQuestionsPlan, WindowsLeftoverRowPlan, WindowsPartRealisation, WindowsPlan, WindowsRefusalsPlan, WindowsPromptPlan, WindowsSettingControl, WindowsSettingsPlan,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -22,11 +22,12 @@ pub(crate) fn wording_in(plan: &WindowsPlan, definition: &AppDefinition) -> Vec<
     missing
 }
 
-fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
+pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     let mut labels: Vec<&PlanLabel> = Vec::new();
     let mut messages: Vec<&PlanMessage> = Vec::new();
 
     labels.extend(plan.actions.iter().map(|action| &action.label));
+    labels.extend(plan.catalog.iter().map(|supplied| &supplied.label));
     labels.extend(plan.jobs.iter().map(|job| &job.activity));
 
     for scene in plan.scenes.iter() {
@@ -36,7 +37,10 @@ fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
         labels.extend(scene.frame.classic_menu_bar.iter().map(|menu| &menu.title));
         for band in scene.frame.bands.iter() {
             match band {
-                WindowsBandPlan::Collection(collection) => labels.extend(collection.columns.iter().map(|column| &column.title)),
+                WindowsBandPlan::Collection(collection) => {
+                    labels.extend(collection.columns.iter().map(|column| &column.title));
+                    messages.push(&collection.empty_folder.text);
+                }
                 WindowsBandPlan::Status(status) => {
                     labels.extend([&status.items.one, &status.items.other, &status.selected.one, &status.selected.other]);
                 }
@@ -45,7 +49,13 @@ fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
         }
         for part in scene.parts.iter() {
             match &part.realised_as {
-                WindowsPartRealisation::SearchBox { placeholder } => labels.push(placeholder),
+                WindowsPartRealisation::SearchBox { placeholder, ignoring_case: _, nothing_found } => {
+                    labels.push(placeholder);
+                    messages.push(&nothing_found.text);
+                }
+                WindowsPartRealisation::DetailsPane { several_selected, .. } => labels.push(several_selected),
+                WindowsPartRealisation::Unreadable(bar) => labels.extend([&bar.heading, &bar.incomplete]),
+                WindowsPartRealisation::InDoubt(bar) => messages.extend([&bar.described_in_more_than_one_way, &bar.opened_though_damaged]),
                 WindowsPartRealisation::Placeholder(page) => {
                     labels.push(&page.heading);
                     messages.extend(&page.explanation);
@@ -53,7 +63,6 @@ fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
                 WindowsPartRealisation::InfoBar(bar) => messages.push(&bar.message),
                 WindowsPartRealisation::CollectionBand
                 | WindowsPartRealisation::BreadcrumbBar
-                | WindowsPartRealisation::DetailsPane { .. }
                 | WindowsPartRealisation::FactRows
                 | WindowsPartRealisation::HandWritten
                 | WindowsPartRealisation::NotRealisedHere => {}
@@ -83,27 +92,64 @@ fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     }
 
     // Without `..`, so that a new label cannot be left out.
-    let WindowsJobPresentationPlan { one, several, waiting, ended, row, progress_frame, notification: _, because: _ } = &plan.job_presentation;
-    let WindowsJobEndingWords { completed, left_out_one, left_out_many, cancelled, failed } = ended;
-    labels.extend([one, several, waiting, completed, cancelled, failed, &progress_frame.caption_of_a_known_total, &progress_frame.close]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
-    messages.extend([left_out_one, left_out_many]);
+    let WindowsJobPresentationPlan { one, several, waiting, ended, row, report, leftover, progress_frame, notification: _, because: _ } = &plan.job_presentation;
+    labels.extend([one, several, waiting, &ended.completed, &ended.cancelled, &ended.failed, &progress_frame.caption_of_a_known_total, &progress_frame.close]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer, &row.details, &row.close]);
+    let WindowsLeftoverRowPlan { heading, will_try_again, given_up, show_in_folder, because: _ } = leftover;
+    labels.extend([&report.heading, &report.close, heading, show_in_folder]);
+    messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, will_try_again, given_up]);
+    messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]));
 
     let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
     labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
     labels.extend([&password.field, &entry_failed.for_all]);
     labels.extend(plan.quit_with_jobs.as_ref().map(|asks| &asks.of_several));
-    messages.push(&password.after_a_wrong_one);
+    messages.extend([&password.after_a_wrong_one, &go_ahead.body_of_one]);
     for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
         labels.push(&words.heading);
         messages.push(&words.body);
+        messages.extend(&words.body_of_one);
     }
 
-    let WindowsRefusalsPlan { one, same_operation, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
-    labels.extend([one, same_operation, other, line, close]);
-    messages.extend([more, mistake]);
+    let WindowsRefusalsPlan { one, same_operation, settings_not_saved, other, line, lines: _, more, mistake, close, because: _ } = &plan.refusals;
+    labels.extend([one, same_operation, settings_not_saved, other, line, close]);
+    messages.extend([more, mistake, &plan.row_in_doubt.description]);
+
+    if let Some(WindowsSettingsPlan { taken: _, caption, default_width: _, default_height: _, column_width: _, pages, locked, no_storage, because: _ }) = &plan.settings {
+        labels.push(caption);
+        messages.extend([locked, no_storage]);
+        labels.extend(pages.iter().filter_map(|page| page.title.as_ref()));
+        for group in pages.iter().flat_map(|page| page.groups.iter()) {
+            labels.extend(&group.title);
+            for row in group.rows.iter() {
+                labels.push(&row.header);
+                messages.extend(&row.description);
+                match &row.control {
+                    WindowsSettingControl::ComboBox { choices } => labels.extend(choices.iter().map(|choice| &choice.label)),
+                    WindowsSettingControl::FolderButton { choose, none } => labels.extend([choose, none]),
+                    WindowsSettingControl::ToggleSwitch | WindowsSettingControl::NumberBox | WindowsSettingControl::TextBox => {}
+                }
+            }
+        }
+    }
 
     (labels, messages)
+}
+
+/// What is said of each class of what a job did not do as asked, for one and for several. Without `..`, so that a class that is
+/// added is among them.
+pub(crate) fn sentences_of(ended: &WindowsJobEndingWords) -> [(&'static str, &PlanMessage, &PlanMessage); 4] {
+    let WindowsJobEndingWords {
+        completed: _, cancelled: _, failed: _,
+        left_out_one, left_out_many, left_incomplete_one, left_incomplete_many,
+        called_otherwise_one, called_otherwise_many, kept_as_chosen_one, kept_as_chosen_many,
+    } = ended;
+    [
+        ("were left out", left_out_one, left_out_many),
+        ("were left incomplete", left_incomplete_one, left_incomplete_many),
+        ("have another name", called_otherwise_one, called_otherwise_many),
+        ("were kept as chosen", kept_as_chosen_one, kept_as_chosen_many),
+    ]
 }
 
 /// Every prompt, and the wire id of what it is about; of those that no app declares, what they

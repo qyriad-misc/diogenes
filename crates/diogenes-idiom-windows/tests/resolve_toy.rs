@@ -37,6 +37,10 @@ fn action(plan: &WindowsPlan, id: ActionId) -> &WindowsActionPlan {
     plan.actions.iter().find(|action| action.placed.action == id).expect("the action is in the plan")
 }
 
+fn supplied(plan: &WindowsPlan, command: WindowsCatalogCommand) -> &WindowsCatalogCommandPlan {
+    plan.catalog.iter().find(|supplied| supplied.command == command).expect("Windows supplies it in the plan")
+}
+
 fn said(label: &PlanLabel) -> String {
     render_label(label, HERBARIUM_APP.phrases)
 }
@@ -51,6 +55,7 @@ fn marked(label: &PlanLabel, key: Option<WindowsAccessKey>) -> String {
 fn commands(plan: &WindowsPlan, items: &[WindowsCommandBarItem]) -> String {
     let words = items.iter().map(|item| match item {
         WindowsCommandBarItem::Action(id) => marked(&action(plan, *id).label, action(plan, *id).placed.access_key),
+        WindowsCommandBarItem::Catalog(command) => marked(&supplied(plan, *command).label, supplied(plan, *command).access_key),
         WindowsCommandBarItem::Separator => "-".to_owned(),
     });
     words.collect::<Vec<_>>().join(", ")
@@ -79,6 +84,7 @@ fn classic_menu_bar(plan: &WindowsPlan) -> Vec<(String, String)> {
     let menus = plan.scenes[0].frame.classic_menu_bar.iter().map(|menu| {
         let items = menu.items.iter().map(|item| match item {
             WindowsClassicMenuItem::Action { action: id, access_key } => marked(&action(plan, *id).label, *access_key),
+            WindowsClassicMenuItem::Catalog { command, access_key } => marked(&supplied(plan, *command).label, *access_key),
             WindowsClassicMenuItem::Separator => "-".to_owned(),
         });
         let title = render_label_with_mnemonic(&menu.title, HERBARIUM_APP.phrases, PlanMnemonicMarker::Ampersand);
@@ -107,8 +113,8 @@ fn the_same_arguments_give_the_same_plan() {
 fn the_command_bar_has_what_matters_and_the_overflow_ends_with_exit() {
     let plan = plan();
     let band = command_band(&plan);
-    assert_eq!(commands(&plan, &band.primary), "&Open…, -, &Add specimens…, -, &View, -, Ope&n recent, -, E&xport to…");
-    assert_eq!(commands(&plan, &band.secondary), "P&roperties, &Unlock…, -, &Show details, -, Se&ttings, About &Herbarium, -, &Exit");
+    assert_eq!(commands(&plan, &band.primary), "&Open…, -, &Add specimens…, -, &View, -, Ope&n recent, -, E&xport to…, -, &Details");
+    assert_eq!(commands(&plan, &band.secondary), "Ne&w window, -, P&roperties, &Unlock…, -, &Show details, -, Se&ttings, About &Herbarium, -, &Exit");
 }
 
 /// "Lower goes into the overflow sooner", and what only matters if there is room has no
@@ -125,11 +131,11 @@ fn the_last_primary_command_leaves_first() {
     assert_eq!(
         placed,
         [
-            (HerbariumAction::Open.id(), WindowsLabelPosition::Default, Some(5)),
-            (HerbariumAction::OpenRecent.id(), WindowsLabelPosition::Collapsed, Some(2)),
-            (HerbariumAction::AddSpecimens.id(), WindowsLabelPosition::Default, Some(4)),
-            (HerbariumAction::ExportTo.id(), WindowsLabelPosition::Collapsed, Some(1)),
-            (HerbariumAction::ViewSpecimen.id(), WindowsLabelPosition::Default, Some(3)),
+            (HerbariumAction::Open.id(), WindowsLabelPosition::Default, Some(6)),
+            (HerbariumAction::OpenRecent.id(), WindowsLabelPosition::Collapsed, Some(3)),
+            (HerbariumAction::AddSpecimens.id(), WindowsLabelPosition::Default, Some(5)),
+            (HerbariumAction::ExportTo.id(), WindowsLabelPosition::Collapsed, Some(2)),
+            (HerbariumAction::ViewSpecimen.id(), WindowsLabelPosition::Default, Some(4)),
         ],
     );
 }
@@ -153,9 +159,9 @@ fn an_item_can_be_opened_from_its_menu_even_if_nothing_else_can_be_done_to_it() 
 #[test]
 fn the_classic_menu_bar_is_complete_and_in_the_standard_order() {
     let expected = [
-        ("&File", "&Open…, Ope&n recent, &Close, -, P&roperties, -, E&xit"),
+        ("&File", "Ne&w window, &Open…, Ope&n recent, &Close, -, P&roperties, -, E&xit"),
         ("&Edit", "&Delete…, -, &Find"),
-        ("&View", "&Show details"),
+        ("&View", "&Show details, -, &Details"),
         ("He&rbarium", "&Add specimens…, &Unlock…"),
         ("&Specimen", "E&xport to…, &Export here, &View"),
         ("&Tools", "&Settings"),
@@ -284,8 +290,8 @@ fn an_override_moves_a_command_to_the_overflow() {
     assert_eq!(resolution.diagnostics, []);
     let plan = &resolution.plan;
     let band = command_band(plan);
-    assert_eq!(commands(plan, &band.primary), "&Open…, -, &Add specimens…, -, &View, -, E&xport to…");
-    assert_eq!(commands(plan, &band.secondary), "P&roperties, &Unlock…, -, &Show details, Ope&n recent, -, Se&ttings, About &Herbarium, -, &Exit");
+    assert_eq!(commands(plan, &band.primary), "&Open…, -, &Add specimens…, -, &View, -, E&xport to…, -, &Details");
+    assert_eq!(commands(plan, &band.secondary), "Ne&w window, -, P&roperties, &Unlock…, -, &Show details, Ope&n recent, -, Se&ttings, About &Herbarium, -, &Exit");
     let placed = &action(plan, HerbariumAction::OpenRecent.id()).placed;
     assert!(matches!(placed.because, Because::Override { supersedes: IdiomRuleId("windows.command-bar.if-room-without-label"), .. }));
     assert_eq!(windows_conformance(plan, &HERBARIUM_APP), []);
@@ -433,10 +439,10 @@ fn a_window_of_documents_that_does_not_say_how_it_houses_them_does_not_conform()
     }
 }
 
-/// 0020 item 1.1, 0024 item 3: there is no node for either yet, and offering one here has to say so.
-#[test]
-fn a_refusal_that_is_offered_here_wants_a_node() {
-    let scenes = HERBARIUM_APP.scenes.iter().map(|scene| match *scene {
+/// The toy with an action that is only the way past a refusal, and both parts about refusals offered here.
+fn with_refusals() -> AppDefinition {
+    let toy = toy::with_a_way_past();
+    let scenes = toy.scenes.iter().map(|scene| match *scene {
         SceneDeclaration::Browser(mut browser) => {
             browser.unreadable.as_mut().unwrap().offered_on = PlatformSet::ALL;
             browser.in_doubt.as_mut().unwrap().offered_on = PlatformSet::ALL;
@@ -444,9 +450,44 @@ fn a_refusal_that_is_offered_here_wants_a_node() {
         }
         sheet => sheet,
     });
-    let definition = AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..HERBARIUM_APP };
-    let failures = windows_conformance(&resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]).plan, &definition);
-    assert_eq!(failures.iter().map(|failure| failure.property).collect::<Vec<_>>(), ["C10", "C10"], "{failures:?}");
+    AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..toy }
+}
+
+/// 0020 item 1, 0024 item 3, 0031 item 3.2.
+#[test]
+fn a_document_that_cannot_be_read_is_told_of_in_an_info_bar_with_a_way_past() {
+    let definition = with_refusals();
+    let resolution = resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]);
+    let plan = resolution.plan;
+    assert_eq!(resolution.diagnostics, []);
+    assert_eq!(windows_conformance(&plan, &definition), []);
+
+    let WindowsPartRealisation::Unreadable(bar) = &part(&plan, PART_UNREADABLE).realised_as else { panic!("{:?}", part(&plan, PART_UNREADABLE)) };
+    assert_eq!((bar.button, bar.way_past), (Some(HerbariumAction::Open.id()), Some(OPEN_ANYWAY)));
+    assert_ne!(bar.heading, bar.incomplete);
+    let WindowsPartRealisation::InDoubt(bar) = &part(&plan, PART_IN_DOUBT).realised_as else { panic!("{:?}", part(&plan, PART_IN_DOUBT)) };
+    assert_ne!(bar.message(ContentsDoubt::DescribedInMoreThanOneWay), bar.message(ContentsDoubt::OpenedThoughDamaged));
+
+    let past = action(&plan, OPEN_ANYWAY);
+    assert!(past.placed.placements.is_empty() && past.placed.access_key.is_some(), "it is on the bar and nowhere else, and has a letter there: {:?}", past.placed);
+    assert!(!format!("{:?}", plan.scenes[0].frame).contains("open-anyway"));
+
+    // Each of the three, taken away.
+    let failures = |spoil: &dyn Fn(&mut Vec<WindowsPartPlan>)| {
+        let mut plan = plan.clone();
+        spoil(plan.scenes.to_mut()[0].parts.to_mut());
+        windows_conformance(&plan, &definition).iter().map(|failure| failure.property).collect::<Vec<_>>()
+    };
+    assert_eq!(failures(&|parts| parts.retain(|part| part.part != PART_IN_DOUBT)), ["C10"]);
+    assert_eq!(failures(&|parts| parts.retain(|part| part.part != PART_UNREADABLE)), ["C2", "C10"]);
+    assert_eq!(failures(&|parts| for part in parts {
+        if let WindowsPartRealisation::Unreadable(bar) = &mut part.realised_as { bar.way_past = None }
+    }), ["C2"]);
+
+    let heading = change(DeclaredRef::Part(PART_UNREADABLE), "windows.part.unreadable", WindowsOverrideChange::Relabel(PlanLabel::platform("Not a herbarium")));
+    let relabelled = resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[heading]);
+    assert_eq!(relabelled.diagnostics, []);
+    assert!(matches!(&part(&relabelled.plan, PART_UNREADABLE).realised_as, WindowsPartRealisation::Unreadable(bar) if said(&bar.heading) == "Not a herbarium"));
 }
 
 /// 0027 item 3, C15: a notification alone is not sure to be seen. For a job that ends with its
@@ -622,7 +663,7 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
     assert!(failures(&|plan| plan.job_questions.go_ahead.left = WindowsJobQuestionLeft::SetsAside).contains(&"C12"));
     assert_eq!(failures(&|plan| plan.job_presentation.row.making_folders = PlanLabel::platform("Making folders: {done}")), ["C12"]);
     // Two can be left, and would never be seen again.
-    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12"]);
+    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12", "C12", "WINDOWS"]);
 }
 
 // ---- asking for a folder, keys, and what one glyph says ------------------------------------------
@@ -735,7 +776,7 @@ fn a_refusal_that_looks_like_a_question_does_not_conform() {
     assert_eq!(failures(&|told| told.other = words("Try Again?")), ["C16"]);
     assert_eq!(failures(&|told| told.close = words("Cancel")), ["C16"]);
     // It has no way out, or does not say what was not done, or why, or how much of it.
-    assert_eq!(failures(&|told| told.close = words("")), ["C16"]);
+    assert_eq!(failures(&|told| told.close = words("")), ["C16", "WINDOWS"], "and a button without a word is wrong anywhere");
     assert_eq!(failures(&|told| told.same_operation = words("It Has Failed")), ["C16"]);
     assert_eq!(failures(&|told| told.line = words("“{archive}”")), ["C16"]);
     assert_eq!(failures(&|told| told.more = told.mistake.clone()), ["C16"]);
@@ -767,4 +808,253 @@ fn a_setting_without_exactly_one_default_that_fits_does_not_conform() {
     assert_eq!(failures(&|defaults| defaults[0].value = ParamConstant::Number(71)), ["C17"]);
     assert_eq!(failures(&|defaults| defaults[0].value = ParamConstant::Flag(true)), ["C17"]);
     assert_eq!(failures(&|defaults| defaults[2].value = ParamConstant::Choice(ChoiceId("nobody-declared-it"))), ["C17"]);
+}
+
+/// The toy with a setting that people know from the apps of their platform.
+fn with_a_known_setting() -> AppDefinition {
+    const KNOWN: SettingDeclaration = SettingDeclaration {
+        label: PhraseKey("with-notes"),
+        role: Some(diogenes_ui_hints::StandardSettingRole::FoldersBeforeFiles),
+        ..SettingDeclaration::new(SETTING_WITH_NOTES.id())
+    };
+    const PAGE: SettingsPageDeclaration = SettingsPageDeclaration {
+        title: PhraseKey("exporting"),
+        groups: &[SettingsGroupDeclaration { title: None, settings: &[KNOWN], offered_on: PlatformSet::ALL }],
+        ..SettingsPageDeclaration::new(PAGE_EXPORT)
+    };
+    AppDefinition { settings: SettingsDeclaration { pages: &[PAGE], without_page: &[] }, ..HERBARIUM_APP }
+}
+
+/// 0048 section 2: the declared default is `false`, and nobody on Windows would expect that.
+#[test]
+fn a_setting_with_a_role_is_what_people_are_used_to() {
+    let definition = with_a_known_setting();
+    let default = |rules: &WindowsIdiomRules, overrides: &[WindowsOverride]| {
+        let resolution = resolve_windows(&definition, rules, overrides);
+        (resolution.plan.setting_defaults[0].clone(), resolution.diagnostics)
+    };
+    let (standard, diagnostics) = default(&WindowsIdiomRules::STANDARD, &[]);
+    assert_eq!((standard.value, diagnostics), (ParamConstant::Flag(true), vec![]));
+    let Because::Rule { rule: IdiomRuleId("windows.setting.folders-before-files"), cites } = standard.because else { panic!("{}", standard.because) };
+    assert!(cites.contains("Microsoft documents no default"), "{cites}");
+
+    // A platform on which nothing was found has a row all the same, which says where it was looked for.
+    let mut without_a_habit = WindowsIdiomRules::STANDARD;
+    without_a_habit.setting_roles.to_mut()[0].default = None;
+    let (declared, _) = default(&without_a_habit, &[]);
+    assert_eq!((declared.value, declared.because), (ParamConstant::Flag(false), standard.because));
+    without_a_habit.setting_roles.to_mut().clear();
+    assert!(matches!(default(&without_a_habit, &[]).1[..], [IdiomDiagnostic::Unanswered { .. }]));
+
+    // An app that knows better, one that agrees, and one that names a rule which does not decide it.
+    let subject = DeclaredRef::Setting(SETTING_WITH_NOTES.id());
+    let set = |rule, value| change(subject, rule, WindowsOverrideChange::SettingDefault(ParamConstant::Flag(value)));
+    let (known_better, diagnostics) = default(&WindowsIdiomRules::STANDARD, &[set("windows.setting.folders-before-files", false)]);
+    assert_eq!((known_better.value, diagnostics), (ParamConstant::Flag(false), vec![]));
+    assert!(matches!(known_better.because, Because::Override { .. }));
+    assert!(matches!(default(&WindowsIdiomRules::STANDARD, &[set("windows.setting.folders-before-files", true)]).1[..], [IdiomDiagnostic::RedundantOverride { .. }]));
+    assert!(matches!(default(&WindowsIdiomRules::STANDARD, &[set("windows.setting.default-as-declared", false)]).1[..], [IdiomDiagnostic::OverrideDidNotApply { .. }]));
+}
+
+/// What of a plan with one thing changed does not conform: the properties, and what is said of them.
+fn failures_with(change: impl Fn(&mut WindowsPlan)) -> Vec<String> {
+    let mut plan = plan();
+    change(&mut plan);
+    windows_conformance(&plan, &HERBARIUM_APP).iter().map(ToString::to_string).collect()
+}
+
+fn assert_fails(property: &str, says: &str, change: impl Fn(&mut WindowsPlan)) {
+    let failures = failures_with(change);
+    assert!(failures.len() == 1 && failures[0].starts_with(&format!("{property}: ")) && failures[0].contains(says), "{property}, “{says}”: {failures:#?}");
+}
+
+fn settings(plan: &mut WindowsPlan) -> &mut WindowsSettingsPlan {
+    plan.settings.as_mut().expect("the toy has an action that shows its settings")
+}
+
+/// 0045 section 7; 0002 D6.2.
+#[test]
+fn settings_are_cards_in_a_frame() {
+    let plan = plan();
+    let settings = plan.settings.as_ref().expect("the toy has an action that shows its settings");
+    assert_eq!((settings.taken, said(&settings.caption).as_str()), (WindowsSettingsTaken::AtOnce, "Settings"));
+    let [page] = &settings.pages[..] else { panic!("{:?}", settings.pages) };
+    assert_eq!(page.title, None, "one page needs no title: the caption says enough");
+    let rows: Vec<Vec<_>> = page.groups.iter().map(|group| group.rows.iter().map(|row| (row.setting, said(&row.header), &row.control)).collect()).collect();
+    let [scans, others] = &rows[..] else { panic!("{rows:?}") };
+    assert_eq!(scans[..], [
+        (SETTING_RESOLUTION.id(), "Resolution".to_owned(), &WindowsSettingControl::NumberBox),
+        (SETTING_WITH_NOTES.id(), "Include field notes".to_owned(), &WindowsSettingControl::ToggleSwitch),
+    ]);
+    assert!(matches!(others[0], (SETTING_CONTENT, _, WindowsSettingControl::ComboBox { choices }) if choices.len() == 2), "{others:?}");
+    assert!(matches!(others[1], (SETTING_FOLDER, _, WindowsSettingControl::FolderButton { choose, .. }) if said(choose) == "Choose folder…"), "{others:?}");
+    assert!(matches!(others[2], (SETTING_CAPTION, _, WindowsSettingControl::TextBox)));
+    assert!(rows.iter().flatten().all(|(setting, _, _)| *setting != SETTING_TRUSTED_SOURCES), "one that no page shows is in none");
+
+    let mut keys: Vec<_> = page.groups.iter().flat_map(|group| group.rows.iter()).map(|row| row.header.access_key).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    assert!(keys.len() == 5 && !keys.contains(&None), "each has a letter of its own: {keys:?}");
+
+    // A frame that nothing shows is none.
+    let actions: Vec<_> = HERBARIUM_APP.actions.iter().filter(|action| action.effect != ActionEffect::Presents(Presentable::Settings)).copied().collect();
+    let without = AppDefinition { actions: actions.leak(), ..HERBARIUM_APP };
+    assert_eq!(resolve_windows(&without, &WindowsIdiomRules::STANDARD, &[]).plan.settings, None);
+
+    // With two pages each has its title.
+    let another = SettingsPageDeclaration { id: SettingsPageId("another"), groups: &HERBARIUM_APP.settings.pages[0].groups[1..], ..HERBARIUM_APP.settings.pages[0] };
+    let pages = vec![SettingsPageDeclaration { groups: &HERBARIUM_APP.settings.pages[0].groups[..1], ..HERBARIUM_APP.settings.pages[0] }, another].leak();
+    let two = AppDefinition { settings: SettingsDeclaration { pages, ..HERBARIUM_APP.settings }, ..HERBARIUM_APP };
+    let titles: Vec<_> = resolve_windows(&two, &WindowsIdiomRules::STANDARD, &[]).plan.settings.unwrap().pages.iter().map(|page| page.title.as_ref().map(said)).collect();
+    assert_eq!(titles, [Some("Exporting".to_owned()), Some("Exporting".to_owned())]);
+
+    let mut rules = WindowsIdiomRules::STANDARD;
+    rules.setting_rows.to_mut().retain(|row| row.kind != diogenes_idiom_windows::rules::WindowsSettingKind::Flag);
+    let resolution = resolve_windows(&HERBARIUM_APP, &rules, &[]);
+    assert!(matches!(resolution.diagnostics[..], [IdiomDiagnostic::Unanswered { .. }]), "{:?}", resolution.diagnostics);
+}
+
+#[test]
+fn a_frame_that_leaves_out_a_setting_does_not_conform() {
+    fn rows(plan: &mut WindowsPlan, group: usize) -> &mut Vec<WindowsSettingRowPlan> {
+        settings(plan).pages.to_mut()[0].groups.to_mut()[group].rows.to_mut()
+    }
+    assert_eq!(failures_with(|_| ()), [""; 0]);
+    assert_fails("WINDOWS", "has no frame for them", |plan| plan.settings = None);
+    assert_fails("WINDOWS", "no action shows it", |plan| plan.actions.to_mut().iter_mut().filter(|action| action.effect == WindowsActionEffect::ShowSettings).for_each(|action| action.effect = WindowsActionEffect::StoreOnly));
+    assert_fails("WINDOWS", "`export-with-notes` is on a page and has 0 rows", |plan| drop(rows(plan, 0).remove(1)));
+    assert_fails("WINDOWS", "`export-with-notes` is on a page and has 2 rows", |plan| {
+        let mut again = rows(plan, 0)[1].clone();
+        again.header.access_key = None;
+        rows(plan, 1).push(again);
+    });
+    assert_fails("WINDOWS", "the frame for settings have the access key", |plan| rows(plan, 0)[1].header.access_key = rows(plan, 0)[0].header.access_key);
+    assert_fails("WINDOWS", "cannot be set to all that it can be", |plan| rows(plan, 0)[1].control = WindowsSettingControl::TextBox);
+    assert_fails("WINDOWS", "cannot be set to all that it can be", |plan| {
+        let WindowsSettingControl::ComboBox { choices } = &mut rows(plan, 1)[0].control else { panic!("a choice is a combo box") };
+        choices.to_mut().truncate(1);
+    });
+    assert_fails("WINDOWS", "`trusted-sources`, which is on no page", |plan| {
+        let mut of_none = WindowsSettingRowPlan { setting: SETTING_TRUSTED_SOURCES, ..rows(plan, 1)[2].clone() };
+        of_none.header.access_key = None;
+        rows(plan, 1).push(of_none);
+    });
+    assert_fails("WINDOWS", "say nothing", |plan| settings(plan).caption = PlanLabel::platform(""));
+}
+
+/// 0047 item 9.
+#[test]
+fn a_filter_ignores_case_and_the_list_says_why_it_is_empty() {
+    let plan = plan();
+    let WindowsPartRealisation::SearchBox { ignoring_case, nothing_found, .. } = &part(&plan, PART_FILTER).realised_as else { panic!("{:?}", part(&plan, PART_FILTER)) };
+    assert!(ignoring_case);
+    assert_ne!(nothing_found.text, collection(&plan).empty_folder.text, "that a filter finds nothing is not that there is nothing");
+
+    let mut rules = WindowsIdiomRules::STANDARD;
+    rules.filter.ignoring_case = false;
+    let exact = resolve_windows(&HERBARIUM_APP, &rules, &[]).plan;
+    assert!(matches!(part(&exact, PART_FILTER).realised_as, WindowsPartRealisation::SearchBox { ignoring_case: false, .. }), "it is the rule that says it");
+}
+
+/// 0025 item 4.4: Windows' own command, at the end of the bar and in the classic menus, and the first to leave.
+#[test]
+fn a_details_pane_can_be_shown_and_hidden() {
+    const TOGGLE: WindowsCommandBarItem = WindowsCommandBarItem::Catalog(WindowsCatalogCommand::ToggleDetailsPane);
+    let plan = plan();
+    assert!(matches!(&part(&plan, PART_DETAILS).realised_as, WindowsPartRealisation::DetailsPane { shown_at_first: false, several_selected, .. } if said(several_selected) == "{count} items selected"));
+    let toggle = supplied(&plan, WindowsCatalogCommand::ToggleDetailsPane);
+    assert_eq!(command_band(&plan).primary.last(), Some(&TOGGLE));
+    assert_eq!(toggle.placements[..], [WindowsPlacement::CommandBarPrimary { label: WindowsLabelPosition::Default, dynamic_overflow_order: Some(1) }]);
+    assert_eq!(toggle.accelerator.map(|keys| (keys.chord.alt, keys.chord.shift, keys.chord.control, keys.chord.key)), Some((true, true, false, WindowsVirtualKey::character('P'))));
+
+    fn band(plan: &mut WindowsPlan) -> &mut WindowsCommandBandPlan {
+        match &mut plan.scenes.to_mut()[0].frame.bands.to_mut()[0] {
+            WindowsBandPlan::Commands(commands) => commands,
+            other => panic!("the first band is {other:?}"),
+        }
+    }
+    let failures = failures_with(|plan| band(plan).primary.to_mut().retain(|item| *item != TOGGLE));
+    assert!(failures.len() == 2 && failures[0].contains("its placements say so and no frame has it there") && failures[1].contains("no command shows and hides it"), "{failures:#?}");
+    assert_fails("WINDOWS", "and no pane", |plan| plan.scenes.to_mut()[0].parts.to_mut().iter_mut().filter(|part| part.part == PART_DETAILS).for_each(|part| part.realised_as = WindowsPartRealisation::NotRealisedHere));
+    assert_fails("C3", "ToggleDetailsPane is in no classic menu", |plan| plan.scenes.to_mut()[0].frame.classic_menu_bar.to_mut().iter_mut().for_each(|menu| {
+        menu.items.to_mut().retain(|item| !matches!(item, WindowsClassicMenuItem::Catalog { command: WindowsCatalogCommand::ToggleDetailsPane, .. }));
+    }));
+    let failures = failures_with(|plan| plan.catalog.to_mut().retain(|supplied| supplied.command != WindowsCatalogCommand::ToggleDetailsPane));
+    assert!(failures.len() == 1 && failures[0].contains("the plan does not say what that is"), "{failures:#?}");
+
+    // Without facts beside the list there is none.
+    let scenes = HERBARIUM_APP.scenes.iter().map(|scene| match *scene {
+        SceneDeclaration::Browser(browser) => SceneDeclaration::Browser(BrowserSceneDeclaration { detail: None, ..browser }),
+        sheet => sheet,
+    });
+    let without = AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..HERBARIUM_APP };
+    let plan = resolve_windows(&without, &WindowsIdiomRules::STANDARD, &[]).plan;
+    assert!(!format!("{plan:?}").contains("ToggleDetailsPane"));
+}
+
+/// 0021 item 5: first in the overflow and in File, with Ctrl+N unless the app makes something new itself.
+#[test]
+fn a_new_window_can_be_opened_with_control_n() {
+    let new_window = |definition: &AppDefinition| resolve_windows(definition, &WindowsIdiomRules::STANDARD, &[]).plan.catalog.iter().find(|supplied| supplied.command == WindowsCatalogCommand::NewWindow).cloned();
+    let toy = new_window(&HERBARIUM_APP).expect("the toy has a browser");
+    assert_eq!(toy.placements[..], [WindowsPlacement::CommandBarSecondary]);
+    let keys = toy.accelerator.expect("nothing else has them");
+    assert_eq!((keys.chord, keys.yields_to_text_input), (WindowsKeyChord { control: true, shift: false, alt: false, key: WindowsVirtualKey::character('n') }, false));
+
+    let mut actions = HERBARIUM_APP.actions.to_vec();
+    actions[0].naming = ActionNaming::Standard(diogenes_ui_hints::StandardActionRole::New);
+    let makes_new = AppDefinition { actions: actions.leak(), ..HERBARIUM_APP };
+    let new = new_window(&makes_new).expect("it has a browser too");
+    assert_eq!(new.accelerator, None);
+    assert_eq!(windows_conformance(&resolve_windows(&makes_new, &WindowsIdiomRules::STANDARD, &[]).plan, &makes_new), []);
+
+    assert_fails("WINDOWS", "two commands have the keys", |plan| plan.actions.to_mut()[0].placed.accelerator = plan.catalog[0].accelerator);
+    assert_fails("WINDOWS", "have the access key", |plan| plan.catalog.to_mut()[0].access_key = plan.actions[0].placed.access_key);
+
+    // An app that only shows facts has no window to be without a document.
+    let sheets: Vec<_> = HERBARIUM_APP.scenes.iter().filter(|scene| matches!(scene, SceneDeclaration::FactSheet(_))).copied().collect();
+    assert_eq!(new_window(&AppDefinition { scenes: sheets.leak(), ..HERBARIUM_APP }), None);
+}
+
+/// Several of them can be open, and Microsoft's guide says how each is called.
+#[test]
+fn the_properties_say_whose_they_are() {
+    let plan = plan();
+    let scene = plan.scenes.iter().find(|scene| scene.scene == SCENE_PROPERTIES).unwrap();
+    assert!(matches!(&scene.caption, WindowsCaption::Fixed(caption) if said(caption) == "{document} Properties"), "{:?}", scene.caption);
+}
+
+/// 0047 item 3: the setting is in force, and only could not be saved.
+#[test]
+fn a_setting_that_was_not_saved_is_not_called_not_done() {
+    assert_eq!(said(&plan().refusals.settings_not_saved), "Settings not saved");
+    assert_fails("C16", "could not be saved", |plan| plan.refusals.settings_not_saved = plan.refusals.other.clone());
+    assert_fails("C16", "tells and does not ask", |plan| plan.refusals.settings_not_saved = PlanLabel::platform("Save settings?"));
+}
+
+/// 0033 sections 4 and 5.
+#[test]
+fn an_end_that_does_not_say_how_many_does_not_conform() {
+    fn ended(plan: &mut WindowsPlan) -> &mut WindowsJobEndingWords {
+        &mut plan.job_presentation.ended
+    }
+    // Each class, with one in place of several and the other way round.
+    assert_fails("WINDOWS", "were left out", |plan| ended(plan).left_out_many = ended(plan).left_out_one.clone());
+    assert_fails("WINDOWS", "were left incomplete", |plan| ended(plan).left_incomplete_many = ended(plan).left_incomplete_one.clone());
+    assert_fails("WINDOWS", "have another name", |plan| ended(plan).called_otherwise_one = ended(plan).called_otherwise_many.clone());
+    assert_fails("WINDOWS", "were kept as chosen", |plan| ended(plan).kept_as_chosen_one = ended(plan).kept_as_chosen_many.clone());
+    let report = |plan: &mut WindowsPlan, change: &dyn Fn(&mut WindowsJobReportPlan)| change(&mut plan.job_presentation.report);
+    assert_fails("WINDOWS", "not named in the report", |plan| report(plan, &|report| report.not_named_many = report.not_named_one.clone()));
+    assert_fails("WINDOWS", "has no {name}", |plan| report(plan, &|report| report.now_called = report.not_named_one.clone()));
+    assert_fails("WINDOWS", "has no {archive}", |plan| report(plan, &|report| report.heading = PlanLabel::platform("Details")));
+    assert_fails("WINDOWS", "say nothing", |plan| plan.job_presentation.row.close = PlanLabel::platform(""));
+}
+
+/// "Extracting 1 items" is what this is for.
+#[test]
+fn a_question_whether_to_go_ahead_with_one_thing_has_words_for_it() {
+    let asks = |plan: &mut WindowsPlan, change: &dyn Fn(&mut WindowsGoAheadPlan)| change(&mut plan.job_questions.go_ahead);
+    assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.body_of_one = asks.prompt.body.clone().unwrap()));
+    assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.so_far.body_of_one = None));
+    assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.lacks_files.body_of_one = Some(asks.lacks_files.body.clone())));
 }

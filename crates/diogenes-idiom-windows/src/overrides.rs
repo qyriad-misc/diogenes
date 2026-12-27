@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::{IdiomRuleId, PlanLabel};
 use diogenes_plan::windows::{WindowsAccelerator, WindowsAccessKey, WindowsPartRealisation, WindowsPlacement, WindowsScenePlan};
-use diogenes_ui_model::{ActionId, DeclaredRef};
+use diogenes_ui_model::{ActionId, DeclaredRef, ParamConstant};
 
 /// "Not that rule, here; this instead, because."
 ///
@@ -51,6 +51,8 @@ pub enum WindowsOverrideChange {
     Accelerator(Option<WindowsAccelerator>),
     /// Give an action this key tip, or none.
     AccessKey(Option<WindowsAccessKey>),
+    /// Let a setting be this until somebody sets it (0048 section 2).
+    SettingDefault(ParamConstant),
     /// Replace what the rules made of the subject with a hand-written fragment.
     /// It will be marked `Because::Authored` (0001 D5.3).
     Authored(WindowsAuthoredFragment),

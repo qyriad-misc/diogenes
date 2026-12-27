@@ -525,6 +525,65 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             },
         ],
     ),
+    catalog: alloc::borrow::Cow::Borrowed(
+        &[
+            diogenes_plan::windows::WindowsCatalogCommandPlan {
+                command: diogenes_plan::windows::WindowsCatalogCommand::NewWindow,
+                label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("New window"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: diogenes_plan::windows::WindowsGlyph('\u{e78b}'),
+                placements: alloc::borrow::Cow::Borrowed(
+                    &[diogenes_plan::windows::WindowsPlacement::CommandBarSecondary],
+                ),
+                access_key: Some(diogenes_plan::windows::WindowsAccessKey('W')),
+                accelerator: Some(diogenes_plan::windows::WindowsAccelerator {
+                    chord: diogenes_plan::windows::WindowsKeyChord {
+                        control: true,
+                        shift: false,
+                        alt: false,
+                        key: diogenes_plan::windows::WindowsVirtualKey(78u16),
+                    },
+                    yields_to_text_input: false,
+                }),
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId("windows.catalog.new-window"),
+                    cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                },
+            },
+            diogenes_plan::windows::WindowsCatalogCommandPlan {
+                command: diogenes_plan::windows::WindowsCatalogCommand::ToggleDetailsPane,
+                label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Details"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: diogenes_plan::windows::WindowsGlyph('\u{e90d}'),
+                placements: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::windows::WindowsPlacement::CommandBarPrimary {
+                            label: diogenes_plan::windows::WindowsLabelPosition::Default,
+                            dynamic_overflow_order: Some(1u16),
+                        },
+                    ],
+                ),
+                access_key: Some(diogenes_plan::windows::WindowsAccessKey('D')),
+                accelerator: None,
+                because: diogenes_plan::Because::Rule {
+                    rule: diogenes_plan::IdiomRuleId(
+                        "windows.catalog.shows-the-details-pane",
+                    ),
+                    cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                },
+            },
+        ],
+    ),
     scenes: alloc::borrow::Cow::Borrowed(
         &[
             diogenes_plan::windows::WindowsScenePlan {
@@ -549,10 +608,18 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                         diogenes_plan::windows::WindowsCommandBarItem::Action(
                                             diogenes_ui_model::ActionId("export-to"),
                                         ),
+                                        diogenes_plan::windows::WindowsCommandBarItem::Separator,
+                                        diogenes_plan::windows::WindowsCommandBarItem::Catalog(
+                                            diogenes_plan::windows::WindowsCatalogCommand::ToggleDetailsPane,
+                                        ),
                                     ],
                                 ),
                                 secondary: alloc::borrow::Cow::Borrowed(
                                     &[
+                                        diogenes_plan::windows::WindowsCommandBarItem::Catalog(
+                                            diogenes_plan::windows::WindowsCatalogCommand::NewWindow,
+                                        ),
+                                        diogenes_plan::windows::WindowsCommandBarItem::Separator,
                                         diogenes_plan::windows::WindowsCommandBarItem::Action(
                                             diogenes_ui_model::ActionId("open-recent"),
                                         ),
@@ -694,6 +761,20 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                         cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar-flyout",
                                     },
                                 }),
+                                empty_folder: diogenes_plan::windows::WindowsEmptyListPlan {
+                                    text: diogenes_plan::PlanMessage {
+                                        text: diogenes_plan::PlanMessageText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("This folder is empty."),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "windows.collection.says-that-a-folder-is-empty",
+                                        ),
+                                        cites: "docs/research/windows.md §1.2",
+                                    },
+                                },
                             }),
                             diogenes_plan::windows::WindowsBandPlan::Status(diogenes_plan::windows::WindowsStatusBandPlan {
                                 items: diogenes_plan::windows::WindowsCountWording {
@@ -750,6 +831,12 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                 },
                                 items: alloc::borrow::Cow::Borrowed(
                                     &[
+                                        diogenes_plan::windows::WindowsClassicMenuItem::Catalog {
+                                            command: diogenes_plan::windows::WindowsCatalogCommand::NewWindow,
+                                            access_key: Some(
+                                                diogenes_plan::windows::WindowsAccessKey('W'),
+                                            ),
+                                        },
                                         diogenes_plan::windows::WindowsClassicMenuItem::Action {
                                             action: diogenes_ui_model::ActionId("open"),
                                             access_key: Some(
@@ -983,6 +1070,23 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                     ellipsis: false,
                                     access_key: None,
                                 },
+                                ignoring_case: true,
+                                nothing_found: diogenes_plan::windows::WindowsEmptyListPlan {
+                                    text: diogenes_plan::PlanMessage {
+                                        text: diogenes_plan::PlanMessageText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed(
+                                                "No items match your search.",
+                                            ),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "windows.filter.list-says-if-nothing-found",
+                                        ),
+                                        cites: "docs/research/windows.md §1.2",
+                                    },
+                                },
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("windows.part.filter"),
@@ -992,6 +1096,14 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                         diogenes_plan::windows::WindowsPartPlan {
                             part: diogenes_ui_model::PartId("details"),
                             realised_as: diogenes_plan::windows::WindowsPartRealisation::DetailsPane {
+                                shown_at_first: false,
+                                several_selected: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("{count} items selected"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
                                 shown_when: diogenes_plan::windows::WindowsPlanCondition::FrameAtLeast {
                                     epx: 800u32,
                                 },
@@ -1079,7 +1191,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 scene: diogenes_ui_model::SceneId("properties"),
                 caption: diogenes_plan::windows::WindowsCaption::Fixed(diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
-                        text: alloc::borrow::Cow::Borrowed("Properties"),
+                        text: alloc::borrow::Cow::Borrowed("{document} Properties"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -1594,6 +1706,52 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 },
                 shows_final_full_stop: true,
             },
+            left_incomplete_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "One unfinished file could not be removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            left_incomplete_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} unfinished files could not be removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            called_otherwise_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("One item has another name here."),
+                },
+                shows_final_full_stop: true,
+            },
+            called_otherwise_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} items have another name here.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            kept_as_chosen_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "One item that was there already was kept.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            kept_as_chosen_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} items that were there already were kept.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             cancelled: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
@@ -1700,9 +1858,104 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                 ellipsis: true,
                 access_key: None,
             },
+            details: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Details"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            close_glyph: diogenes_plan::windows::WindowsGlyph('\u{e8bb}'),
+            close: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("windows.job.row"),
                 cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        report: diogenes_plan::windows::WindowsJobReportPlan {
+            heading: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Not everything in “{archive}” is as you asked",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 520u32,
+            height: 420u32,
+            now_called: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("It is now “{name}”."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("One more is not named here."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} more are not named here.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            close: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("windows.job.report-in-a-dialog"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        leftover: diogenes_plan::windows::WindowsLeftoverRowPlan {
+            heading: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Unfinished files left behind"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            will_try_again: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "The app will try again when it next starts.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            given_up: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "If these folders come back, remove what is in them yourself.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            show_in_folder: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Show in folder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("windows.job.leftovers-among-the-jobs"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5",
             },
         },
         progress_frame: diogenes_plan::windows::WindowsProgressFramePlan {
@@ -2027,6 +2280,14 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                     ],
                 ),
             },
+            body_of_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Extracting one item from “{archive}” makes {folders} folders that it does not list.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             left: diogenes_plan::windows::WindowsJobQuestionLeft::PressesItsButton,
             so_far: diogenes_plan::windows::WindowsGoAheadWords {
                 heading: diogenes_plan::PlanLabel {
@@ -2046,6 +2307,14 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                     },
                     shows_final_full_stop: true,
                 },
+                body_of_one: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             lacks_bytes: diogenes_plan::windows::WindowsGoAheadWords {
                 heading: diogenes_plan::PlanLabel {
@@ -2065,6 +2334,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                     },
                     shows_final_full_stop: true,
                 },
+                body_of_one: None,
             },
             lacks_files: diogenes_plan::windows::WindowsGoAheadWords {
                 heading: diogenes_plan::PlanLabel {
@@ -2084,6 +2354,14 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                     },
                     shows_final_full_stop: true,
                 },
+                body_of_one: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("windows.job.asks-before-too-much"),
@@ -2105,6 +2383,13 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
         same_operation: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
                 text: alloc::borrow::Cow::Borrowed("{activity} has failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        settings_not_saved: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Settings not saved"),
             },
             ellipsis: false,
             access_key: None,
@@ -2216,6 +2501,222 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             },
         ],
     ),
+    settings: Some(diogenes_plan::windows::WindowsSettingsPlan {
+        taken: diogenes_plan::windows::WindowsSettingsTaken::AtOnce,
+        caption: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Settings"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        default_width: 720u32,
+        default_height: 480u32,
+        column_width: 1000u32,
+        pages: alloc::borrow::Cow::Borrowed(
+            &[
+                diogenes_plan::windows::WindowsSettingsPagePlan {
+                    page: diogenes_ui_model::SettingsPageId("export"),
+                    title: None,
+                    groups: alloc::borrow::Cow::Borrowed(
+                        &[
+                            diogenes_plan::windows::WindowsSettingsGroupPlan {
+                                title: Some(diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("scans"),
+                                        casing: diogenes_plan::PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                }),
+                                rows: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::windows::WindowsSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-resolution"),
+                                            control: diogenes_plan::windows::WindowsSettingControl::NumberBox,
+                                            header: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("resolution"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('R'),
+                                            },
+                                            description: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "windows.settings.control-by-type",
+                                                ),
+                                                cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                                            },
+                                        },
+                                        diogenes_plan::windows::WindowsSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-with-notes"),
+                                            control: diogenes_plan::windows::WindowsSettingControl::ToggleSwitch,
+                                            header: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("with-notes"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('N'),
+                                            },
+                                            description: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "windows.settings.control-by-type",
+                                                ),
+                                                cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                            diogenes_plan::windows::WindowsSettingsGroupPlan {
+                                title: None,
+                                rows: alloc::borrow::Cow::Borrowed(
+                                    &[
+                                        diogenes_plan::windows::WindowsSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-content"),
+                                            control: diogenes_plan::windows::WindowsSettingControl::ComboBox {
+                                                choices: alloc::borrow::Cow::Borrowed(
+                                                    &[
+                                                        diogenes_plan::windows::WindowsSettingChoicePlan {
+                                                            choice: diogenes_ui_model::ChoiceId("scans"),
+                                                            label: diogenes_plan::PlanLabel {
+                                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                                    key: diogenes_ui_model::PhraseKey("scans"),
+                                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        diogenes_plan::windows::WindowsSettingChoicePlan {
+                                                            choice: diogenes_ui_model::ChoiceId("labels-only"),
+                                                            label: diogenes_plan::PlanLabel {
+                                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                                    key: diogenes_ui_model::PhraseKey("labels-only"),
+                                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            header: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("content"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('C'),
+                                            },
+                                            description: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "windows.settings.control-by-type",
+                                                ),
+                                                cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                                            },
+                                        },
+                                        diogenes_plan::windows::WindowsSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-folder"),
+                                            control: diogenes_plan::windows::WindowsSettingControl::FolderButton {
+                                                choose: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("Choose folder"),
+                                                    },
+                                                    ellipsis: true,
+                                                    access_key: None,
+                                                },
+                                                none: diogenes_plan::PlanLabel {
+                                                    text: diogenes_plan::PlanLabelText::Platform {
+                                                        text: alloc::borrow::Cow::Borrowed("None"),
+                                                    },
+                                                    ellipsis: false,
+                                                    access_key: None,
+                                                },
+                                            },
+                                            header: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("destination"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('D'),
+                                            },
+                                            description: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "windows.settings.control-by-type",
+                                                ),
+                                                cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                                            },
+                                        },
+                                        diogenes_plan::windows::WindowsSettingRowPlan {
+                                            setting: diogenes_ui_model::SettingId("export-caption"),
+                                            control: diogenes_plan::windows::WindowsSettingControl::TextBox,
+                                            header: diogenes_plan::PlanLabel {
+                                                text: diogenes_plan::PlanLabelText::Phrase {
+                                                    key: diogenes_ui_model::PhraseKey("label"),
+                                                    casing: diogenes_plan::PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('L'),
+                                            },
+                                            description: None,
+                                            because: diogenes_plan::Because::Rule {
+                                                rule: diogenes_plan::IdiomRuleId(
+                                                    "windows.settings.control-by-type",
+                                                ),
+                                                cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            ],
+        ),
+        locked: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "This setting is managed by your organization.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        no_storage: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Settings can't be changed now."),
+            },
+            shows_final_full_stop: true,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("windows.settings.page-of-cards"),
+            cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+        },
+    }),
+    row_in_doubt: diogenes_plan::windows::WindowsRowInDoubtPlan {
+        glyph: diogenes_plan::windows::WindowsGlyph('\u{e7ba}'),
+        description: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "This archive says two different things about this item.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("windows.collection.overlay-if-in-doubt"),
+            cites: "docs/research/windows.md §1.2",
+        },
+    },
     automation: diogenes_plan::windows::WindowsAutomationPlan {
         prog_id: alloc::borrow::Cow::Borrowed("Herbarium.Application"),
         methods: alloc::borrow::Cow::Borrowed(

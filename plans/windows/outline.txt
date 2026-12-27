@@ -6,15 +6,15 @@
 
 actions:
   - label: “Open…”, glyph: U+E8E5, effect: StoreOnly  [windows.action.role-open]
-    placed: action: open, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 4 }], access_key: O, accelerator: { chord: Ctrl+O, yields_to_text_input: false }  [windows.command-bar.in-view-is-primary]
+    placed: action: open, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 5 }], access_key: O, accelerator: { chord: Ctrl+O, yields_to_text_input: false }  [windows.command-bar.in-view-is-primary]
   - label: “Open”, glyph: U+E890, effect: StoreOnly  [windows.action.named]
     placed: action: open-entry, placements: [ContextFlyoutSecondary], access_key: O, accelerator: none  [windows.flyout.everything-that-can-be-done]
   - label: “Extract all…”, glyph: U+EDE1, effect: StoreOnly  [windows.action.shortcut-is-taken]
-    placed: action: extract-all, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 3 }], access_key: E, accelerator: none  [windows.command-bar.in-view-is-primary]
+    placed: action: extract-all, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 4 }], access_key: E, accelerator: none  [windows.command-bar.in-view-is-primary]
   - label: “Extract here”, glyph: U+EDE1, effect: StoreOnly  [windows.action.named]
-    placed: action: extract-here, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 2 }, ContextFlyoutSecondary], access_key: H, accelerator: none  [windows.command-bar.in-view-is-primary]
+    placed: action: extract-here, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 3 }, ContextFlyoutSecondary], access_key: H, accelerator: none  [windows.command-bar.in-view-is-primary]
   - label: “Extract to…”, glyph: U+EDE1, effect: StoreOnly  [windows.action.named]
-    placed: action: extract-to, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 1 }, ContextFlyoutSecondary], access_key: T, accelerator: none  [windows.command-bar.one-glyph-once-without-words]
+    placed: action: extract-to, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 2 }, ContextFlyoutSecondary], access_key: T, accelerator: none  [windows.command-bar.one-glyph-once-without-words]
   - label: “Find”, glyph: U+E721, effect: FocusSearchBox filter  [windows.action.role-find]
     placed: action: find, placements: [AcceleratorOnly], access_key: none, accelerator: { chord: Ctrl+F, yields_to_text_input: false }  [windows.command-bar.no-button-for-what-has-a-control]
   - label: “Properties”, glyph: U+E946, effect: ShowFrame properties  [windows.action.role-properties]
@@ -26,11 +26,15 @@ actions:
   - label: “Exit”, glyph: none, effect: CloseEveryFrame  [windows.action.exit-closes-every-frame]
     placed: action: quit, placements: [CommandBarSecondary], access_key: X, accelerator: none  [windows.command-bar.standard-commands-last]
 
+catalog:
+  - command: NewWindow, label: “New window”, glyph: U+E78B, placements: [CommandBarSecondary], access_key: W, accelerator: { chord: Ctrl+N, yields_to_text_input: false }  [windows.catalog.new-window]
+  - command: ToggleDetailsPane, label: “Details”, glyph: U+E90D, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 1 }], access_key: D, accelerator: { chord: Alt+Shift+P, yields_to_text_input: false }  [windows.catalog.shows-the-details-pane]
+
 scenes:
   - scene: browser, caption: DocumentAndApplication, default_width: 960, default_height: 600  [windows.frame.browser]
     frame:  [windows.frame.bands]
       bands:
-        - Commands { labels: Right, primary: [Action open, Separator, Action extract-all, Separator, Action extract-here, Action extract-to], secondary: [Action properties, Separator, Action preferences, Action about, Separator, Action quit] }
+        - Commands { labels: Right, primary: [Action open, Separator, Action extract-all, Separator, Action extract-here, Action extract-to, Separator, Catalog ToggleDetailsPane], secondary: [Catalog NewWindow, Separator, Action properties, Separator, Action preferences, Action about, Separator, Action quit] }
         - Collection, part: entry-list, collection: entries, shows: OneFolder, activation: open-entry
           columns:
             - column: name, title: “Name”, width: 340, shows_icon: true, initially_visible: true  [windows.column.identifying-has-the-icon]
@@ -43,24 +47,28 @@ scenes:
             - column: encrypted, title: “Encrypted”, width: 80, shows_icon: false, initially_visible: false  [windows.column.on-request-in-the-header-menu]
             - column: comment, title: “Comment”, width: 160, shows_icon: false, initially_visible: false  [windows.column.on-request-in-the-header-menu]
           context_flyout: primary: none, secondary: [Action open-entry, Separator, Action extract-here, Action extract-to]  [windows.flyout.everything-that-can-be-done]
+          empty_folder: text: “This folder is empty.”  [windows.collection.says-that-a-folder-is-empty]
         - Status, items: { one: “{count} item”, other: “{count} items” }, selected: { one: “{count} item selected”, other: “{count} items selected” }, selected_total: size  [windows.status.items-and-selected]
       classic_menu_bar:
-        - title: “File” (access key F), items: [Action { action: open, access_key: O }, Separator, Action { action: open-entry, access_key: N }, Action { action: extract-here, access_key: H }, Action { action: extract-to, access_key: T }, Separator, Action { action: properties, access_key: R }, Separator, Action { action: quit, access_key: X }]  [windows.classic-menu.file]
+        - title: “File” (access key F), items: [Catalog { command: NewWindow, access_key: W }, Action { action: open, access_key: O }, Separator, Action { action: open-entry, access_key: N }, Action { action: extract-here, access_key: H }, Action { action: extract-to, access_key: T }, Separator, Action { action: properties, access_key: R }, Separator, Action { action: quit, access_key: X }]  [windows.classic-menu.file]
         - title: “Edit” (access key E), items: [Action { action: find, access_key: F }]  [windows.classic-menu.edit]
+        - title: “View” (access key V), items: [Catalog { command: ToggleDetailsPane, access_key: D }]  [windows.classic-menu.view]
         - title: “Archive” (access key A), items: [Action { action: extract-all, access_key: E }]  [windows.group.content]
         - title: “Tools” (access key T), items: [Action { action: preferences, access_key: S }]  [windows.classic-menu.tools]
         - title: “Help” (access key H), items: [Action { action: about, access_key: A }]  [windows.classic-menu.help]
     parts:
       - part: entry-list, realised_as: CollectionBand  [windows.collection.details-view]
       - part: location, realised_as: BreadcrumbBar  [windows.part.location]
-      - part: filter, realised_as: SearchBox { placeholder: “Search files” }  [windows.part.filter]
-      - part: details, realised_as: DetailsPane { shown_when: FrameAtLeast { epx: 800 } }  [windows.part.detail-in-browser]
+      - part: filter  [windows.part.filter]
+        realised_as: SearchBox, placeholder: “Search files”, ignoring_case: true
+          nothing_found: text: “No items match your search.”  [windows.filter.list-says-if-nothing-found]
+      - part: details, realised_as: DetailsPane { shown_at_first: false, several_selected: “{count} items selected”, shown_when: FrameAtLeast { epx: 800 } }  [windows.part.detail-in-browser]
       - part: nothing-open  [windows.part.placeholder]
         realised_as: Placeholder, shown_when: NoDocument, glyph: U+E7B8, heading: “No archive open”, explanation: “Open an archive to see what is in it.”
           button: action: open, accent: true  [windows.placeholder.way-out-accented]
       - part: not-all-can-be-extracted, realised_as: InfoBar { shown_when: some-files-cannot-be-extracted, severity: Informational, message: “This app cannot extract some of the files in this archive, because they are encrypted or compressed in a way that it does not know.”, closable: false, button: none }  [windows.part.notice]
     housing: housing: OneDocument  [windows.window.one-document-for-now]
-  - scene: properties, caption: Fixed “Properties”, default_width: 400, default_height: 480, housing: none  [windows.frame.fact-sheet]
+  - scene: properties, caption: Fixed “{document} Properties”, default_width: 400, default_height: 480, housing: none  [windows.frame.fact-sheet]
     frame: bands: [WholeClient], classic_menu_bar: none  [windows.frame.fact-sheet]
     parts:
       - part: properties-facts, realised_as: FactRows  [windows.part.detail-in-fact-sheet]
@@ -82,8 +90,10 @@ jobs:
   - operation: open-anyway, activity: “Opening…”, with_frame: [StatusBand, TaskbarProgress], without_frame: [ProgressFrame, AppNotification]  [windows.job.status-else-progress-frame]
   - operation: extract, activity: “Extracting…”, with_frame: [StatusBand, TaskbarProgress], without_frame: [ProgressFrame, AppNotification]  [windows.job.status-else-progress-frame]
 
-job_presentation: one: “{activity} “{archive}”…”, several: “{count} operations in progress”, waiting: “Waiting for an answer”, ended: { completed: “{activity} “{archive}” has finished”, left_out_one: “One item was left out.”, left_out_many: “{count} items were left out.”, cancelled: “{activity} “{archive}” was cancelled”, failed: “{activity} “{archive}” has failed” }  [windows.job.says-what-and-of-what]
-  row: queued: { at_once: “Waiting for other tasks”, same_device: “Waiting for another task on the same drive”, unfinished: “Waiting for tasks that are paused or need attention” }, of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, making_folders: “Making folders: {done} of {total}”, making_folders_of_an_unknown_total: “Making folders: {done}”, cancelling: “Cancelling…”, cleaning_up: “Cleaning up…”, cancel_glyph: U+E711, cancel: “Cancel”, answer: “Answer…”  [windows.job.row]
+job_presentation: one: “{activity} “{archive}”…”, several: “{count} operations in progress”, waiting: “Waiting for an answer”, ended: { completed: “{activity} “{archive}” has finished”, left_out_one: “One item was left out.”, left_out_many: “{count} items were left out.”, left_incomplete_one: “One unfinished file could not be removed.”, left_incomplete_many: “{count} unfinished files could not be removed.”, called_otherwise_one: “One item has another name here.”, called_otherwise_many: “{count} items have another name here.”, kept_as_chosen_one: “One item that was there already was kept, as you chose.”, kept_as_chosen_many: “{count} items that were there already were kept, as you chose.”, cancelled: “{activity} “{archive}” was cancelled”, failed: “{activity} “{archive}” has failed” }  [windows.job.says-what-and-of-what]
+  row: queued: { at_once: “Waiting for other tasks”, same_device: “Waiting for another task on the same drive”, unfinished: “Waiting for tasks that are paused or need attention” }, of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, making_folders: “Making folders: {done} of {total}”, making_folders_of_an_unknown_total: “Making folders: {done}”, cancelling: “Cancelling…”, cleaning_up: “Cleaning up…”, cancel_glyph: U+E711, cancel: “Cancel”, answer: “Answer…”, details: “Details”, close_glyph: U+E8BB, close: “Close”  [windows.job.row]
+  report: heading: “Not everything in “{archive}” is as you asked”, width: 520, height: 420, now_called: “It is now “{name}”.”, not_named_one: “One more is not named here.”, not_named_many: “{count} more are not named here.”, close: “Close”  [windows.job.report-in-a-dialog]
+  leftover: heading: “Unfinished files left behind”, will_try_again: “The app will try again when it next starts.”, given_up: “If these folders come back, remove what is in them yourself.”, show_in_folder: “Show in folder”  [windows.job.leftovers-among-the-jobs]
   progress_frame: caption_of_a_known_total: “{percent}% complete”, width: 440, close: “Close”  [windows.job.progress-frame-closes-as-cancel]
   notification:  [windows.job.notification-when-its-frame-goes]
 
@@ -91,15 +101,27 @@ job_questions:
   name_taken: prompt: { heading: “Replace “{name}”?”, body: “Something with this name is already there. Replacing it deletes what is there now.”, buttons: [{ answer: AnswerJob Replace, label: “Replace” (access key R), is_default: false, is_cancel: false }, { answer: AnswerJob KeepBoth, label: “Keep both” (access key K), is_default: false, is_cancel: false }, { answer: AnswerJob Skip, label: “Skip” (access key S), is_default: true, is_cancel: false }] }, left: SetsAside, existing: “Already there”, incoming: “New”, size: “Size: {size}”, modified: “Date modified: {modified}”, for_all: “Do this for every name that is taken” (access key D)  [windows.job.asks-before-replacing]
   password: prompt: { heading: “Enter the password for “{locked}””, body: none, buttons: [{ answer: AnswerJob Unlock, label: “Unlock” (access key U), is_default: true, is_cancel: false }, { answer: AnswerJob KeepLocked, label: “Keep locked” (access key K), is_default: false, is_cancel: true }] }, left: PressesItsButton, after_a_wrong_one: “The last password didn't open it. Try another one.”, field: “Password” (access key P)  [windows.job.asks-for-password]
   entry_failed: prompt: { heading: “There is a problem with “{entry}””, body: none, buttons: [{ answer: AnswerJob TryAgain, label: “Try again” (access key T), is_default: false, is_cancel: false }, { answer: AnswerJob StopJob, label: “Stop” (access key O), is_default: false, is_cancel: false }, { answer: AnswerJob Skip, label: “Skip” (access key S), is_default: true, is_cancel: false }] }, left: SetsAside, for_all: “Do this for every later problem” (access key D)  [windows.job.asks-after-a-failure]
-  go_ahead: prompt: { heading: “Make {folders} folders?”, body: “Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.”, buttons: [{ answer: AnswerJob GoAhead, label: “Extract anyway” (access key E), is_default: false, is_cancel: false }, { answer: AnswerJob StopJob, label: “Cancel”, is_default: true, is_cancel: true }] }, left: PressesItsButton, so_far: { heading: “Make more than {folders} folders?”, body: “The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.” }, lacks_bytes: { heading: “Extract without enough space?”, body: “Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.” }, lacks_files: { heading: “Extract without enough space?”, body: “Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.” }  [windows.job.asks-before-too-much]
+  go_ahead: prompt: { heading: “Make {folders} folders?”, body: “Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.”, buttons: [{ answer: AnswerJob GoAhead, label: “Extract anyway” (access key E), is_default: false, is_cancel: false }, { answer: AnswerJob StopJob, label: “Cancel”, is_default: true, is_cancel: true }] }, body_of_one: “Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.”, left: PressesItsButton, so_far: { heading: “Make more than {folders} folders?”, body: “The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.”, body_of_one: “The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.” }, lacks_bytes: { heading: “Extract without enough space?”, body: “Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.”, body_of_one: none }, lacks_files: { heading: “Extract without enough space?”, body: “Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.”, body_of_one: “Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.” }  [windows.job.asks-before-too-much]
 
 quit_with_jobs: none
 
-refusals: one: “{activity} “{archive}” has failed”, same_operation: “{activity} has failed”, other: “This was not done”, line: ““{archive}”: {message}”, lines: 3, more: “And {count} more.”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”, close: “Close”  [windows.refusal.prompt-frame]
+refusals: one: “{activity} “{archive}” has failed”, same_operation: “{activity} has failed”, settings_not_saved: “Settings not saved”, other: “This was not done”, line: ““{archive}”: {message}”, lines: 3, more: “And {count} more.”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”, close: “Close”  [windows.refusal.prompt-frame]
 
 setting_defaults:
   - setting: group-folders-first, value: Flag false  [windows.setting.default-as-declared]
   - setting: order-of-names, value: Choice numbers-by-value  [windows.setting.default-as-declared]
   - setting: when-a-file-manager-opens, value: Choice show  [windows.setting.default-as-declared]
+
+settings: taken: AtOnce, caption: “Settings”, default_width: 720, default_height: 480, column_width: 1000, locked: “This setting is managed by your organization.”, no_storage: “Settings can't be changed now, because they can't be saved.”  [windows.settings.page-of-cards]
+  pages:
+    - page: general, title: none
+      groups:
+        - title: none
+          rows:
+            - setting: group-folders-first, control: ToggleSwitch, header: “Group folders first” (access key G), description: none  [windows.settings.control-by-type]
+            - setting: order-of-names, control: ComboBox { choices: [{ choice: numbers-by-value, label: “2 before 10” }, { choice: digit-by-digit, label: “10 before 2” }] }, header: “Order of names” (access key O), description: none  [windows.settings.control-by-type]
+            - setting: when-a-file-manager-opens, control: ComboBox { choices: [{ choice: show, label: “Show its files” }, { choice: extract-here, label: “Extract it to its folder” }] }, header: “Opening from a file manager” (access key F), description: “An archive that is already open is shown in any case.”  [windows.settings.control-by-type]
+
+row_in_doubt: glyph: U+E7BA, description: “This archive says two different things about this item.”  [windows.collection.overlay-if-in-doubt]
 
 automation: prog_id: "Diogenes.Application", methods: [{ operation: open, name: "Open", dispid: 1 }, { operation: extract, name: "Extract", dispid: 2 }]  [windows.automation.dispids-in-order]

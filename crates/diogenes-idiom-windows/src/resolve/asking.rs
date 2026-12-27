@@ -3,7 +3,7 @@
 
 use diogenes_plan::PlanLabel;
 use diogenes_plan::windows::{
-    WindowsActionPlan, WindowsBeforeConsequence, WindowsConsequencePlan, WindowsFileDialogMode, WindowsFileDialogPlan, WindowsFileTypes, WindowsFormPlan,
+    WindowsActionPlan, WindowsBeforeConsequence, WindowsCommandBarItem, WindowsConsequencePlan, WindowsFileDialogMode, WindowsFileDialogPlan, WindowsFileTypes, WindowsFormPlan,
     WindowsFormRow, WindowsGatheringPlan, WindowsGatheringStep, WindowsInitialFolder, WindowsPromptAnswer, WindowsPromptButton, WindowsPromptPlan,
     WindowsQuestionPlan,
 };
@@ -62,7 +62,7 @@ impl<'a> WindowsResolver<'a> {
         let done_to = role_of(action).and_then(|_| self.done_to(action)).map(|items| format!(" the selected {}", text(&self.label(items))));
         let heading = words(format!("{}{}?", text(&proceed), done_to.unwrap_or_default()));
 
-        wording::give_access_keys(&mut [&mut proceed], &[self.wished_access_key(action.id)], self.definition.phrases);
+        wording::give_access_keys(&mut [&mut proceed], &[self.wished_access_key(WindowsCommandBarItem::Action(action.id))], self.definition.phrases);
         WindowsPromptPlan {
             heading,
             body: Some(wording::platform_tells(cost)),

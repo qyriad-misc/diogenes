@@ -2,7 +2,7 @@
 
 use diogenes_plan::windows::{
     WindowsActionPlan, WindowsBandPlan, WindowsCaption, WindowsCollectionBandPlan, WindowsCollectionExtent, WindowsColumnPlan, WindowsCountWording,
-    WindowsFramePlan, WindowsGlyph, WindowsInfoBarPlan, WindowsPartPlan, WindowsPartRealisation, WindowsPlaceholderButton, WindowsPlaceholderPlan,
+    WindowsEmptyListPlan, WindowsFramePlan, WindowsGlyph, WindowsInDoubtPlan, WindowsInfoBarPlan, WindowsPartPlan, WindowsPartRealisation, WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsUnreadablePlan,
     WindowsWindowHousingPlan, WindowsScenePlan, WindowsStatusBandPlan,
 };
 use diogenes_plan::{Because, PlanLabel};
@@ -81,7 +81,10 @@ impl<'a> WindowsResolver<'a> {
         }
         let columns: Vec<_> =
             collection.columns.iter().filter(|column| is_offered(column.offered_on)).filter_map(|column| self.column(list, column)).collect();
+        let (says, empty_rule) = self.rules.empty_folder;
+        self.record(list, &empty_rule);
         WindowsCollectionBandPlan {
+            empty_folder: WindowsEmptyListPlan { text: wording::platform_tells(says), because: empty_rule.because() },
             part: part.id,
             collection: collection.id,
             shows: self.extent(collection),
@@ -152,14 +155,46 @@ impl<'a> WindowsResolver<'a> {
         if let Some(filter) = filter_of(scene) {
             let items = collection.map(|collection| diogenes_plan::render_label(&self.label(collection.item.many), self.definition.phrases));
             let placeholder = wording::words(format!("Search {}", items.unwrap_or_default()));
-            parts.push(self.part(filter, WindowsPartRealisation::SearchBox { placeholder }, self.rules.filter));
+            let rule = self.rules.filter;
+            let (says, nothing_rule) = rule.nothing_found;
+            self.record(DeclaredRef::Part(filter), &rule.case);
+            let search_box = WindowsPartRealisation::SearchBox {
+                placeholder,
+                ignoring_case: rule.ignoring_case,
+                nothing_found: WindowsEmptyListPlan { text: wording::platform_tells(says), because: nothing_rule.because() },
+            };
+            parts.push(self.part(filter, search_box, rule.rule));
         }
         if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.detail_in_browser;
-            parts.push(self.part(detail.id, WindowsPartRealisation::DetailsPane { shown_when: rule.shown_when }, rule.rule));
+            let pane = WindowsPartRealisation::DetailsPane {
+                shown_at_first: rule.shown_at_first,
+                several_selected: wording::words(rule.several_selected),
+                shown_when: rule.shown_when,
+            };
+            parts.push(self.part(detail.id, pane, rule.rule));
         }
         for placeholder in scene.placeholders.iter().filter(|part| is_offered(part.offered_on)) {
             parts.push(self.placeholder(placeholder));
+        }
+        if let Some(unreadable) = scene.unreadable.filter(|part| is_offered(part.offered_on)) {
+            let bar = WindowsUnreadablePlan {
+                heading: self.label(unreadable.heading),
+                button: unreadable.way_out,
+                way_past: unreadable.way_past.inspect(|action| {
+                    let rule = self.rules.way_past;
+                    self.record(DeclaredRef::Action(*action), &rule);
+                }),
+                incomplete: self.label(unreadable.incomplete),
+            };
+            parts.push(self.part(unreadable.id, WindowsPartRealisation::Unreadable(bar), self.rules.unreadable));
+        }
+        if let Some(in_doubt) = scene.in_doubt.filter(|part| is_offered(part.offered_on)) {
+            let bar = WindowsInDoubtPlan {
+                described_in_more_than_one_way: wording::told(in_doubt.described_in_more_than_one_way),
+                opened_though_damaged: wording::told(in_doubt.opened_though_damaged),
+            };
+            parts.push(self.part(in_doubt.id, WindowsPartRealisation::InDoubt(bar), self.rules.in_doubt));
         }
         for notice in scene.notices.iter().filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.notice;
@@ -222,12 +257,17 @@ impl<'a> WindowsResolver<'a> {
             }
         }
 
-        // A scene has no name of its own. It is called what the command is called
-        // that brings it up, or else after the document.
+        // A scene has no name of its own. If it is what the platform calls the properties of a thing, it is called as
+        // the platform calls that; else what the command is called that brings it up, or after the document.
         let presenter = self.offered_actions().find(|action| action.effect == ActionEffect::Presents(Presentable::Scene(scene.id)));
-        let title: PlanLabel = presenter
+        let is_properties = presenter.is_some_and(|action| role_of(action) == Some(StandardActionRole::Properties));
+        let (caption, caption_rule) = self.rules.properties_caption;
+        if is_properties {
+            self.record(DeclaredRef::Scene(scene.id), &caption_rule);
+        }
+        let title: PlanLabel = is_properties.then(|| wording::words(caption)).or_else(|| presenter
             .and_then(|declared| actions.iter().find(|planned| planned.placed.action == declared.id))
-            .map(|planned| wording::without_ellipsis(&planned.label))
+            .map(|planned| wording::without_ellipsis(&planned.label)))
             .or_else(|| self.definition.documents.iter().find(|kind| kind.id == scene.document).map(|kind| self.noun(kind.noun.one)))
             .unwrap_or_else(|| wording::words(self.definition.identity.display_name));
 

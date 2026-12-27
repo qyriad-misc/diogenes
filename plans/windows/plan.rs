@@ -10,27 +10,33 @@ use diogenes_plan::{
 };
 use diogenes_plan::windows::{
     WindowsAccelerator, WindowsAccessKey, WindowsActionEffect, WindowsActionPlan,
-    WindowsAutomationPlan, WindowsBandPlan, WindowsCaption, WindowsClassicMenu,
-    WindowsClassicMenuItem, WindowsCollectionBandPlan, WindowsCollectionExtent,
-    WindowsColumnPlan, WindowsCommandBandPlan, WindowsCommandBarItem,
-    WindowsCommandBarLabels, WindowsContextFlyoutPlan, WindowsCountWording,
-    WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsEntryFailedPlan,
+    WindowsAutomationPlan, WindowsBandPlan, WindowsCaption, WindowsCatalogCommand,
+    WindowsCatalogCommandPlan, WindowsClassicMenu, WindowsClassicMenuItem,
+    WindowsCollectionBandPlan, WindowsCollectionExtent, WindowsColumnPlan,
+    WindowsCommandBandPlan, WindowsCommandBarItem, WindowsCommandBarLabels,
+    WindowsContextFlyoutPlan, WindowsCountWording, WindowsDispatchMethod,
+    WindowsEmptyListPlan, WindowsEmptyStartPlan, WindowsEntryFailedPlan,
     WindowsFileDialogMode, WindowsFileDialogPlan, WindowsFileTypes, WindowsFramePlan,
     WindowsGatheringPlan, WindowsGatheringStep, WindowsGlyph, WindowsGoAheadPlan,
     WindowsGoAheadWords, WindowsHousing, WindowsInfoBarPlan, WindowsInfoBarSeverity,
     WindowsInitialFolder, WindowsJobAnswer, WindowsJobEndingWords,
     WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobPlan,
     WindowsJobPresentationPlan, WindowsJobQuestionLeft, WindowsJobQuestionsPlan,
-    WindowsJobQueuedWords, WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord,
-    WindowsLabelPosition, WindowsNameTakenPlan, WindowsPartPlan, WindowsPartRealisation,
-    WindowsPlacedAction, WindowsPlaceholderButton, WindowsPlaceholderPlan,
-    WindowsPlacement, WindowsPlan, WindowsPlanCondition, WindowsProgressFramePlan,
-    WindowsPromptAnswer, WindowsPromptButton, WindowsPromptPlan, WindowsRefusalsPlan,
-    WindowsScenePlan, WindowsStatusBandPlan, WindowsVirtualKey, WindowsWindowHousingPlan,
+    WindowsJobQueuedWords, WindowsJobReportPlan, WindowsJobRowPlan, WindowsJobSurface,
+    WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan,
+    WindowsPartPlan, WindowsPartRealisation, WindowsPlacedAction,
+    WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan,
+    WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
+    WindowsPromptButton, WindowsPromptPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
+    WindowsScenePlan, WindowsSettingChoicePlan, WindowsSettingControl,
+    WindowsSettingRowPlan, WindowsSettingsGroupPlan, WindowsSettingsPagePlan,
+    WindowsSettingsPlan, WindowsSettingsTaken, WindowsStatusBandPlan, WindowsVirtualKey,
+    WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
     OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
+    SettingsPageId,
 };
 
 /// What Diogenes is on Windows.
@@ -44,7 +50,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         &[
                             WindowsPlacement::CommandBarPrimary {
                                 label: WindowsLabelPosition::Default,
-                                dynamic_overflow_order: Some(4u16),
+                                dynamic_overflow_order: Some(5u16),
                             },
                         ],
                     ),
@@ -112,7 +118,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         &[
                             WindowsPlacement::CommandBarPrimary {
                                 label: WindowsLabelPosition::Default,
-                                dynamic_overflow_order: Some(3u16),
+                                dynamic_overflow_order: Some(4u16),
                             },
                         ],
                     ),
@@ -145,7 +151,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         &[
                             WindowsPlacement::CommandBarPrimary {
                                 label: WindowsLabelPosition::Default,
-                                dynamic_overflow_order: Some(2u16),
+                                dynamic_overflow_order: Some(3u16),
                             },
                             WindowsPlacement::ContextFlyoutSecondary,
                         ],
@@ -179,7 +185,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         &[
                             WindowsPlacement::CommandBarPrimary {
                                 label: WindowsLabelPosition::Default,
-                                dynamic_overflow_order: Some(1u16),
+                                dynamic_overflow_order: Some(2u16),
                             },
                             WindowsPlacement::ContextFlyoutSecondary,
                         ],
@@ -353,6 +359,69 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             },
         ],
     ),
+    catalog: Cow::Borrowed(
+        &[
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::NewWindow,
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("New window"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: WindowsGlyph('\u{e78b}'),
+                placements: Cow::Borrowed(&[WindowsPlacement::CommandBarSecondary]),
+                access_key: Some(WindowsAccessKey('W')),
+                accelerator: Some(WindowsAccelerator {
+                    chord: WindowsKeyChord {
+                        control: true,
+                        shift: false,
+                        alt: false,
+                        key: WindowsVirtualKey(78u16),
+                    },
+                    yields_to_text_input: false,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.catalog.new-window"),
+                    cites: "https://support.microsoft.com/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec",
+                },
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ToggleDetailsPane,
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Details"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: WindowsGlyph('\u{e90d}'),
+                placements: Cow::Borrowed(
+                    &[
+                        WindowsPlacement::CommandBarPrimary {
+                            label: WindowsLabelPosition::Default,
+                            dynamic_overflow_order: Some(1u16),
+                        },
+                    ],
+                ),
+                access_key: Some(WindowsAccessKey('D')),
+                accelerator: Some(WindowsAccelerator {
+                    chord: WindowsKeyChord {
+                        control: false,
+                        shift: true,
+                        alt: true,
+                        key: WindowsVirtualKey(80u16),
+                    },
+                    yields_to_text_input: false,
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.catalog.shows-the-details-pane"),
+                    cites: "https://support.microsoft.com/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec",
+                },
+            },
+        ],
+    ),
     scenes: Cow::Borrowed(
         &[
             WindowsScenePlan {
@@ -373,10 +442,18 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                         WindowsCommandBarItem::Separator,
                                         WindowsCommandBarItem::Action(ActionId("extract-here")),
                                         WindowsCommandBarItem::Action(ActionId("extract-to")),
+                                        WindowsCommandBarItem::Separator,
+                                        WindowsCommandBarItem::Catalog(
+                                            WindowsCatalogCommand::ToggleDetailsPane,
+                                        ),
                                     ],
                                 ),
                                 secondary: Cow::Borrowed(
                                     &[
+                                        WindowsCommandBarItem::Catalog(
+                                            WindowsCatalogCommand::NewWindow,
+                                        ),
+                                        WindowsCommandBarItem::Separator,
                                         WindowsCommandBarItem::Action(ActionId("properties")),
                                         WindowsCommandBarItem::Separator,
                                         WindowsCommandBarItem::Action(ActionId("preferences")),
@@ -586,6 +663,20 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                         cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/collection-commanding",
                                     },
                                 }),
+                                empty_folder: WindowsEmptyListPlan {
+                                    text: PlanMessage {
+                                        text: PlanMessageText::Platform {
+                                            text: Cow::Borrowed("This folder is empty."),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "windows.collection.says-that-a-folder-is-empty",
+                                        ),
+                                        cites: "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, by an account: https://learn.microsoft.com/answers/questions/5923541/this-folder-is-empty",
+                                    },
+                                },
                             }),
                             WindowsBandPlan::Status(WindowsStatusBandPlan {
                                 items: WindowsCountWording {
@@ -640,6 +731,10 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 },
                                 items: Cow::Borrowed(
                                     &[
+                                        WindowsClassicMenuItem::Catalog {
+                                            command: WindowsCatalogCommand::NewWindow,
+                                            access_key: Some(WindowsAccessKey('W')),
+                                        },
                                         WindowsClassicMenuItem::Action {
                                             action: ActionId("open"),
                                             access_key: Some(WindowsAccessKey('O')),
@@ -692,6 +787,27 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 ),
                                 because: Because::Rule {
                                     rule: IdiomRuleId("windows.classic-menu.edit"),
+                                    cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+                                },
+                            },
+                            WindowsClassicMenu {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("View"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: Some('V'),
+                                },
+                                items: Cow::Borrowed(
+                                    &[
+                                        WindowsClassicMenuItem::Catalog {
+                                            command: WindowsCatalogCommand::ToggleDetailsPane,
+                                            access_key: Some(WindowsAccessKey('D')),
+                                        },
+                                    ],
+                                ),
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("windows.classic-menu.view"),
                                     cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
                                 },
                             },
@@ -794,6 +910,21 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                     ellipsis: false,
                                     access_key: None,
                                 },
+                                ignoring_case: true,
+                                nothing_found: WindowsEmptyListPlan {
+                                    text: PlanMessage {
+                                        text: PlanMessageText::Platform {
+                                            text: Cow::Borrowed("No items match your search."),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "windows.filter.list-says-if-nothing-found",
+                                        ),
+                                        cites: "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, as remembered and by accounts, such as https://windowsreport.com/no-items-match-your-search-windows-10/",
+                                    },
+                                },
                             },
                             because: Because::Rule {
                                 rule: IdiomRuleId("windows.part.filter"),
@@ -803,6 +934,14 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         WindowsPartPlan {
                             part: PartId("details"),
                             realised_as: WindowsPartRealisation::DetailsPane {
+                                shown_at_first: false,
+                                several_selected: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("{count} items selected"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
                                 shown_when: WindowsPlanCondition::FrameAtLeast {
                                     epx: 800u32,
                                 },
@@ -882,7 +1021,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 scene: SceneId("properties"),
                 caption: WindowsCaption::Fixed(PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("Properties"),
+                        text: Cow::Borrowed("{document} Properties"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -1186,6 +1325,46 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 },
                 shows_final_full_stop: true,
             },
+            left_incomplete_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One unfinished file could not be removed."),
+                },
+                shows_final_full_stop: true,
+            },
+            left_incomplete_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} unfinished files could not be removed."),
+                },
+                shows_final_full_stop: true,
+            },
+            called_otherwise_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One item has another name here."),
+                },
+                shows_final_full_stop: true,
+            },
+            called_otherwise_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} items have another name here."),
+                },
+                shows_final_full_stop: true,
+            },
+            kept_as_chosen_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "One item that was there already was kept, as you chose.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            kept_as_chosen_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "{count} items that were there already were kept, as you chose.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             cancelled: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("{activity} “{archive}” was cancelled"),
@@ -1284,9 +1463,100 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 ellipsis: true,
                 access_key: None,
             },
+            details: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Details"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            close_glyph: WindowsGlyph('\u{e8bb}'),
+            close: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             because: Because::Rule {
                 rule: IdiomRuleId("windows.job.row"),
                 cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        report: WindowsJobReportPlan {
+            heading: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed(
+                        "Not everything in “{archive}” is as you asked",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 520u32,
+            height: 420u32,
+            now_called: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("It is now “{name}”."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One more is not named here."),
+                },
+                shows_final_full_stop: true,
+            },
+            not_named_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} more are not named here."),
+                },
+                shows_final_full_stop: true,
+            },
+            close: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("windows.job.report-in-a-dialog"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5",
+            },
+        },
+        leftover: WindowsLeftoverRowPlan {
+            heading: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Unfinished files left behind"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            will_try_again: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("The app will try again when it next starts."),
+                },
+                shows_final_full_stop: true,
+            },
+            given_up: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "If these folders come back, remove what is in them yourself.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            show_in_folder: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Show in folder"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("windows.job.leftovers-among-the-jobs"),
+                cites: "docs/decisions/0033-finished-with-remarks.md section 6",
             },
         },
         progress_frame: WindowsProgressFramePlan {
@@ -1611,6 +1881,14 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ],
                 ),
             },
+            body_of_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             left: WindowsJobQuestionLeft::PressesItsButton,
             so_far: WindowsGoAheadWords {
                 heading: PlanLabel {
@@ -1628,6 +1906,14 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     },
                     shows_final_full_stop: true,
                 },
+                body_of_one: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             lacks_bytes: WindowsGoAheadWords {
                 heading: PlanLabel {
@@ -1645,6 +1931,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     },
                     shows_final_full_stop: true,
                 },
+                body_of_one: None,
             },
             lacks_files: WindowsGoAheadWords {
                 heading: PlanLabel {
@@ -1662,6 +1949,14 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     },
                     shows_final_full_stop: true,
                 },
+                body_of_one: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
             },
             because: Because::Rule {
                 rule: IdiomRuleId("windows.job.asks-before-too-much"),
@@ -1681,6 +1976,13 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
         same_operation: PlanLabel {
             text: PlanLabelText::Platform {
                 text: Cow::Borrowed("{activity} has failed"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        settings_not_saved: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Settings not saved"),
             },
             ellipsis: false,
             access_key: None,
@@ -1754,6 +2056,181 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             },
         ],
     ),
+    settings: Some(WindowsSettingsPlan {
+        taken: WindowsSettingsTaken::AtOnce,
+        caption: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Settings"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        default_width: 720u32,
+        default_height: 480u32,
+        column_width: 1000u32,
+        pages: Cow::Borrowed(
+            &[
+                WindowsSettingsPagePlan {
+                    page: SettingsPageId("general"),
+                    title: None,
+                    groups: Cow::Borrowed(
+                        &[
+                            WindowsSettingsGroupPlan {
+                                title: None,
+                                rows: Cow::Borrowed(
+                                    &[
+                                        WindowsSettingRowPlan {
+                                            setting: SettingId("group-folders-first"),
+                                            control: WindowsSettingControl::ToggleSwitch,
+                                            header: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("group-folders-first"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('G'),
+                                            },
+                                            description: None,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("windows.settings.control-by-type"),
+                                                cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                                            },
+                                        },
+                                        WindowsSettingRowPlan {
+                                            setting: SettingId("order-of-names"),
+                                            control: WindowsSettingControl::ComboBox {
+                                                choices: Cow::Borrowed(
+                                                    &[
+                                                        WindowsSettingChoicePlan {
+                                                            choice: ChoiceId("numbers-by-value"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("numbers-by-value"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        WindowsSettingChoicePlan {
+                                                            choice: ChoiceId("digit-by-digit"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("digit-by-digit"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            header: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("order-of-names"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('O'),
+                                            },
+                                            description: None,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("windows.settings.control-by-type"),
+                                                cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                                            },
+                                        },
+                                        WindowsSettingRowPlan {
+                                            setting: SettingId("when-a-file-manager-opens"),
+                                            control: WindowsSettingControl::ComboBox {
+                                                choices: Cow::Borrowed(
+                                                    &[
+                                                        WindowsSettingChoicePlan {
+                                                            choice: ChoiceId("show"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("show-its-files"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        WindowsSettingChoicePlan {
+                                                            choice: ChoiceId("extract-here"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("extract-it-here"),
+                                                                    casing: PlanCasing::Sentence,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            header: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("when-a-file-manager-opens"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('F'),
+                                            },
+                                            description: Some(PlanMessage {
+                                                text: PlanMessageText::Declared(
+                                                    MessageKey("when-a-file-manager-opens"),
+                                                ),
+                                                shows_final_full_stop: true,
+                                            }),
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("windows.settings.control-by-type"),
+                                                cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            ],
+        ),
+        locked: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("This setting is managed by your organization."),
+            },
+            shows_final_full_stop: true,
+        },
+        no_storage: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "Settings can't be changed now, because they can't be saved.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("windows.settings.page-of-cards"),
+            cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+        },
+    }),
+    row_in_doubt: WindowsRowInDoubtPlan {
+        glyph: WindowsGlyph('\u{e7ba}'),
+        description: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "This archive says two different things about this item.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("windows.collection.overlay-if-in-doubt"),
+            cites: "docs/decisions/0024-contradictory-archives.md item 3; https://learn.microsoft.com/windows/win32/controls/image-lists#image-overlays",
+        },
+    },
     automation: WindowsAutomationPlan {
         prog_id: Cow::Borrowed("Diogenes.Application"),
         methods: Cow::Borrowed(

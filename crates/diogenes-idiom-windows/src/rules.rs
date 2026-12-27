@@ -3,13 +3,14 @@
 use std::borrow::Cow;
 
 use diogenes_plan::windows::{
-    WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsGoAheadPlan, WindowsFileDialogMode, WindowsFormControl, WindowsHousing,
-    WindowsInfoBarSeverity, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord,
-    WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan,
+    WindowsActionEffect, WindowsCatalogCommand, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsGoAheadPlan, WindowsFileDialogMode, WindowsFormControl, WindowsHousing,
+    WindowsInfoBarSeverity, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobReportPlan, WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord,
+    WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
+    WindowsSettingsTaken,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
-use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage};
+use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
 
 /// What every row has: a name, what it says, and what shows that Windows does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,6 +77,8 @@ pub struct WindowsIdiomRules {
     pub no_alt_shortcuts: WindowsRule,
     /// Keys a text field has a use for, and gets while somebody types in it.
     pub text_input: WindowsChordListRule,
+    /// The commands that Windows supplies.
+    pub catalog: WindowsRuleTable<WindowsCatalogRule>,
     /// How labels are written.
     pub wording: WindowsWordingRules,
 
@@ -113,6 +116,8 @@ pub struct WindowsIdiomRules {
     pub browser_frame: WindowsFrameRule,
     /// The frame of a fact sheet scene.
     pub fact_sheet_frame: WindowsFrameRule,
+    /// What such a frame is called that the action with the role Properties brings up. `{document}` is the document's name.
+    pub properties_caption: (&'static str, WindowsRule),
     /// How the window of a document houses it, by whether documents may share one.
     pub housing: WindowsRuleTable<WindowsHousingRule>,
     /// How a frame is divided into bands.
@@ -126,6 +131,8 @@ pub struct WindowsIdiomRules {
     pub collection: WindowsRule,
     /// How one that has folders shows them.
     pub hierarchy: WindowsHierarchyRule,
+    /// What a folder with nothing in it says.
+    pub empty_folder: (&'static str, WindowsRule),
     /// Where a column stands, by how much it matters.
     pub columns: WindowsRuleTable<WindowsColumnRule>,
     /// How wide a column is, by what it holds.
@@ -135,7 +142,7 @@ pub struct WindowsIdiomRules {
     /// Where in a hierarchy the list is.
     pub location: WindowsRule,
     /// Narrowing the list by typing.
-    pub filter: WindowsRule,
+    pub filter: WindowsFilterRule,
     /// Facts beside a list.
     pub detail_in_browser: WindowsPaneRule,
     /// Facts by themselves.
@@ -144,6 +151,14 @@ pub struct WindowsIdiomRules {
     pub placeholder: WindowsRule,
     /// The button in it.
     pub placeholder_way_out: WindowsRule,
+    /// What says that a document could not be read.
+    pub unreadable: WindowsRule,
+    /// The button that leads past that.
+    pub way_past: WindowsRule,
+    /// What is said over contents that other programs may show differently.
+    pub in_doubt: WindowsRule,
+    /// How a row says that it is in doubt.
+    pub row_in_doubt: WindowsNodeRule<WindowsRowInDoubtPlan>,
     /// A lasting condition.
     pub notice: WindowsNoticeRule,
 
@@ -169,6 +184,12 @@ pub struct WindowsIdiomRules {
     pub quit_with_jobs: WindowsNodeRule<WindowsQuitQuestionPlan>,
     /// How it is said that something was not done.
     pub refusals: WindowsNodeRule<WindowsRefusalsPlan>,
+    /// The frame for settings.
+    pub settings: WindowsSettingsRule,
+    /// Which control shows each type of setting.
+    pub setting_rows: WindowsRuleTable<WindowsSettingRowRule>,
+    /// What a setting is until somebody sets it that stands for a habit people here may have.
+    pub setting_roles: WindowsRuleTable<WindowsSettingRoleRule>,
     /// What a setting is until somebody sets it, where nothing says otherwise.
     pub setting_default_as_declared: WindowsRule,
     /// What scripts call things.
@@ -203,6 +224,36 @@ pub enum WindowsRoleWords {
     Words(&'static str),
     /// These, followed by what the app is called.
     BeforeAppName(&'static str),
+}
+
+/// A command that Windows supplies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsCatalogRule {
+    /// Which.
+    pub command: WindowsCatalogCommand,
+    /// When there is one.
+    pub supplied: WindowsCatalogOccasion,
+    /// What it is called.
+    pub words: &'static str,
+    /// The letter that invokes it, unless another command of the surface has it.
+    pub access_key: Option<char>,
+    /// Its glyph.
+    pub glyph: char,
+    /// Its keys, unless an action of the app's has them by its role.
+    pub accelerator: Option<WindowsKeyChord>,
+    /// How it is among the primary commands, behind the app's own; `None` if it heads the overflow.
+    pub primary: Option<WindowsLabelPosition>,
+    /// Why.
+    pub rule: WindowsRule,
+}
+
+/// When Windows supplies a command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowsCatalogOccasion {
+    /// If the app has a frame that can be without a document.
+    WhereThereIsABrowser,
+    /// In a frame that has a details pane.
+    WhereThereIsADetailsPane,
 }
 
 /// What an icon intent is on Windows.
@@ -329,6 +380,8 @@ pub enum WindowsStandardMenu {
 pub enum WindowsMenuEntry {
     /// The action with this role.
     Role(StandardActionRole),
+    /// The command that Windows supplies.
+    Supplied(WindowsCatalogCommand),
     /// Every action of the groups this menu is home to that has no place by its
     /// role, in the definition's order.
     Groups,
@@ -408,8 +461,98 @@ pub struct WindowsColumnWidthRule {
 /// Facts beside a list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WindowsPaneRule {
+    /// Whether they are there the first time.
+    pub shown_at_first: bool,
+    /// What heads them if several things are selected.
+    pub several_selected: &'static str,
     /// When there is room for both.
     pub shown_when: WindowsPlanCondition,
+    /// Why.
+    pub rule: WindowsRule,
+}
+
+/// Narrowing a list by typing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsFilterRule {
+    /// Whether a capital counts.
+    pub ignoring_case: bool,
+    /// Why it does or does not. It is no node's reason: the search box has that of [`rule`](Self::rule).
+    pub case: WindowsRule,
+    /// What the list says if nothing is found.
+    pub nothing_found: (&'static str, WindowsRule),
+    /// Why a search box.
+    pub rule: WindowsRule,
+}
+
+/// The frame for settings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowsSettingsRule {
+    /// When a change is taken.
+    pub taken: WindowsSettingsTaken,
+    /// Its size at first.
+    pub width: u32,
+    /// The same.
+    pub height: u32,
+    /// How wide its column can become.
+    pub column_width: u32,
+    /// What a setting says that a policy has set.
+    pub locked: PlanMessage,
+    /// What is said if none can be stored.
+    pub no_storage: PlanMessage,
+    /// The button that chooses a folder, which has an ellipsis, and what stands there without one.
+    pub folder: (&'static str, &'static str),
+    /// Why.
+    pub rule: WindowsRule,
+}
+
+/// What a setting can be, without what is particular to one: `SettingType`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowsSettingKind {
+    /// Yes or no.
+    Flag,
+    /// One of a few.
+    Choice,
+    /// A number.
+    Number,
+    /// A folder.
+    Directory,
+    /// Some text.
+    Text,
+}
+
+/// Which control shows one type of setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsSettingRowRule {
+    /// The type.
+    pub kind: WindowsSettingKind,
+    /// Its control.
+    pub row: WindowsSettingRow,
+    /// Why.
+    pub rule: WindowsRule,
+}
+
+/// The controls there are, without what they say: `WindowsSettingControl`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowsSettingRow {
+    /// `ToggleSwitch`.
+    ToggleSwitch,
+    /// `ComboBox`.
+    ComboBox,
+    /// `NumberBox`.
+    NumberBox,
+    /// `TextBox`.
+    TextBox,
+    /// A button that opens a dialog.
+    FolderButton,
+}
+
+/// What a setting is until somebody sets it that stands for a habit of the platform's (0048 section 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsSettingRoleRule {
+    /// The habit.
+    pub role: StandardSettingRole,
+    /// What people here are used to. `None`: nothing was found, and `rule` says where it was looked for. The declared default holds.
+    pub default: Option<ParamConstant>,
     /// Why.
     pub rule: WindowsRule,
 }
@@ -522,6 +665,10 @@ pub struct WindowsJobRule {
     pub ended: WindowsJobEndingWords,
     /// One of them in a list.
     pub row: WindowsNodeRule<WindowsJobRowPlan>,
+    /// Which things were not done as asked.
+    pub report: WindowsNodeRule<WindowsJobReportPlan>,
+    /// What an earlier run left behind.
+    pub leftover: WindowsNodeRule<WindowsLeftoverRowPlan>,
     /// The frame for those that have none.
     pub progress_frame: WindowsNodeRule<WindowsProgressFramePlan>,
     /// The notifications of their ends.
@@ -569,14 +716,14 @@ impl WindowsIdiomRules {
     pub fn every_rule(&self) -> Vec<WindowsRule> {
         // Without `..`, so that a new field cannot be left out.
         let Self {
-            roles, named_action, glyphs, taken_shortcuts, no_alt_shortcuts, text_input, wording,
+            roles, named_action, glyphs, taken_shortcuts, no_alt_shortcuts, text_input, catalog, wording,
             command_bar, command_bar_labels, command_bar_glyphs, command_bar_twins, overflow_tail, keys_only, selection_in_flyout_only,
             classic_menus, groups, menu_title_is_taken,
             flyout, flyout_icon_row, flyout_last,
-            browser_frame, fact_sheet_frame, housing, bands, status, empty_start,
-            collection, hierarchy, columns, column_widths: _, column_width,
-            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, setting_default_as_declared, automation,
+            browser_frame, fact_sheet_frame, properties_caption, housing, bands, status, empty_start,
+            collection, hierarchy, empty_folder, columns, column_widths: _, column_width,
+            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, row_in_doubt, notice,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, setting_roles, setting_default_as_declared, automation,
         } = self;
 
         let mut every = vec![
@@ -585,12 +732,12 @@ impl WindowsIdiomRules {
             command_bar_labels.1, *command_bar_glyphs, *command_bar_twins, overflow_tail.rule, keys_only.rule, *selection_in_flyout_only,
             *menu_title_is_taken,
             *flyout, flyout_icon_row.rule, flyout_last.rule,
-            browser_frame.rule, fact_sheet_frame.rule, *bands, status.rule, *empty_start,
-            *collection, hierarchy.rule, *column_width,
-            *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, notice.rule,
+            browser_frame.rule, fact_sheet_frame.rule, properties_caption.1, *bands, status.rule, *empty_start,
+            *collection, hierarchy.rule, empty_folder.1, *column_width,
+            *location, filter.rule, filter.case, filter.nothing_found.1, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, *unreadable, *way_past, *in_doubt, row_in_doubt.rule, notice.rule,
             *open_lists_documents, *question, *automation,
-            jobs.rule, jobs.words.rule, jobs.row.rule, jobs.progress_frame.rule, jobs.notification.rule,
-            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, *setting_default_as_declared, quit_with_jobs.rule,
+            jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_frame.rule, jobs.notification.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule,
         ];
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(glyphs.iter().map(|row| row.rule));
@@ -601,6 +748,9 @@ impl WindowsIdiomRules {
         every.extend(columns.iter().map(|row| row.rule));
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));
+        every.extend(catalog.iter().map(|row| row.rule));
+        every.extend(setting_rows.iter().map(|row| row.rule));
+        every.extend(setting_roles.iter().map(|row| row.rule));
 
         // Several rows of one table may be one rule: every glyph is.
         let mut distinct: Vec<WindowsRule> = Vec::new();

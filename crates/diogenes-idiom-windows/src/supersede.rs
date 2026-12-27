@@ -73,6 +73,12 @@ impl WindowsResolver<'_> {
                 set(&mut action.placed.because, because);
                 Ok(())
             }
+            (WindowsOverrideChange::SettingDefault(value), DeclaredRef::Setting(id)) => {
+                let default = plan.setting_defaults.to_mut().iter_mut().find(|default| default.setting == id).ok_or(Refused::NothingToChange)?;
+                default.value = *value;
+                set(&mut default.because, because);
+                Ok(())
+            }
             (WindowsOverrideChange::Relabel(label), subject) => self.relabel(plan, subject, label, because),
             (WindowsOverrideChange::Authored(fragment), subject) => author(plan, subject, fragment, because),
             _ => Err(Refused::NothingToChange),
@@ -90,7 +96,8 @@ impl WindowsResolver<'_> {
             return Err(Refused::Impossible("it has no glyph that a button without its words could show: place it in the overflow or the flyout's list"));
         }
 
-        let is_tail = |action: ActionId| {
+        let is_tail = |item: WindowsCommandBarItem| {
+            let WindowsCommandBarItem::Action(action) = item else { return false };
             let role = self.action(action).and_then(role_of);
             role.is_some_and(|role| self.rules.overflow_tail.sections.iter().any(|section| section.contains(&role)))
         };
@@ -98,7 +105,8 @@ impl WindowsResolver<'_> {
             for band in scene.frame.bands.to_mut() {
                 match band {
                     WindowsBandPlan::Commands(WindowsCommandBandPlan { primary, secondary, .. }) => {
-                        put(primary.to_mut(), id, is_primary, |_| false);
+                        // What Windows supplies stays behind it.
+                        put(primary.to_mut(), id, is_primary, |item| matches!(item, WindowsCommandBarItem::Catalog(_)));
                         put(secondary.to_mut(), id, on(|placement| *placement == WindowsPlacement::CommandBarSecondary), is_tail);
                     }
                     WindowsBandPlan::Collection(collection) => {
@@ -149,7 +157,8 @@ impl WindowsResolver<'_> {
                 let part = part_mut(plan, id)?;
                 match &mut part.realised_as {
                     WindowsPartRealisation::Placeholder(page) => page.heading = label.clone(),
-                    WindowsPartRealisation::SearchBox { placeholder } => *placeholder = label.clone(),
+                    WindowsPartRealisation::SearchBox { placeholder, .. } => *placeholder = label.clone(),
+                    WindowsPartRealisation::Unreadable(bar) => bar.heading = label.clone(),
                     _ => return Err(Refused::NothingToChange),
                 }
                 set(&mut part.because, because);
@@ -275,12 +284,12 @@ fn move_before<I: Item>(items: &mut Vec<I>, id: ActionId, other: ActionId) -> bo
 }
 
 /// Sees to it that the action is in the list, or is not.
-fn put(items: &mut Vec<WindowsCommandBarItem>, id: ActionId, is_wanted: bool, is_tail: impl Fn(ActionId) -> bool) {
+fn put(items: &mut Vec<WindowsCommandBarItem>, id: ActionId, is_wanted: bool, is_tail: impl Fn(WindowsCommandBarItem) -> bool) {
     if !is_wanted {
         take_out(items, id);
     } else if !actions_in(items).any(|action| action == id) {
         // Behind the last that is not a standard command.
-        let last = items.iter().rposition(|item| matches!(item, WindowsCommandBarItem::Action(action) if !is_tail(*action)));
+        let last = items.iter().rposition(|item| *item != WindowsCommandBarItem::Separator && !is_tail(*item));
         match last {
             Some(last) => items.insert(last + 1, WindowsCommandBarItem::Action(id)),
             None => {

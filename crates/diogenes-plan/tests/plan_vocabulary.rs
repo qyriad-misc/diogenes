@@ -189,7 +189,7 @@ fn the_classic_menu_bar_can_hold_every_action() {
         .flat_map(|menu| menu.items.iter())
         .filter_map(|item| match item {
             WindowsClassicMenuItem::Action { action, .. } => Some(*action),
-            WindowsClassicMenuItem::Separator => None,
+            WindowsClassicMenuItem::Catalog { .. } | WindowsClassicMenuItem::Separator => None,
         })
         .collect();
     found.sort();

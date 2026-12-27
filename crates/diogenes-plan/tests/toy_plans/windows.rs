@@ -7,6 +7,8 @@
     const IDIOMS: &str = "docs/research/windows.md §1.2";
     const FRONTEND: &str = "docs/decisions/0005-windows-frontend.md D5";
 
+    const REMARKS: &str = "docs/decisions/0033-finished-with-remarks.md section 5";
+    const SETTINGS: &str = "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings";
     const SECONDARY: WindowsPlacement = WindowsPlacement::CommandBarSecondary;
     const FLYOUT_LIST: WindowsPlacement = WindowsPlacement::ContextFlyoutSecondary;
 
@@ -66,6 +68,17 @@
                 shows_icon,
                 initially_visible,
                 because: rule("windows.column.by-value-type", IDIOMS),
+            }
+        }
+    }
+    helper! {
+        fn setting(setting: SettingId, key: &'static str, access_key: char, control: WindowsSettingControl) -> WindowsSettingRowPlan {
+            WindowsSettingRowPlan {
+                setting,
+                control,
+                header: sentence(key).with_access_key(access_key),
+                description: None,
+                because: rule("windows.settings.control-by-type", SETTINGS),
             }
         }
     }
@@ -205,6 +218,26 @@
             ),
             action(placed(HerbariumAction::ShowDetails, list![SECONDARY], None, None), sentence("show-details"), None, WindowsActionEffect::StoreOnly),
         ],
+        catalog: list![
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::NewWindow,
+                label: words("New window"),
+                glyph: WindowsGlyph('\u{E78B}'),
+                placements: list![SECONDARY],
+                access_key: Some(WindowsAccessKey('W')),
+                accelerator: with_control('n', false),
+                because: rule("windows.catalog.new-window", COMMAND_BAR),
+            },
+            WindowsCatalogCommandPlan {
+                command: WindowsCatalogCommand::ToggleDetailsPane,
+                label: words("Details"),
+                glyph: WindowsGlyph('\u{E90D}'),
+                placements: list![WindowsPlacement::CommandBarPrimary { label: WindowsLabelPosition::Default, dynamic_overflow_order: Some(1) }],
+                access_key: Some(WindowsAccessKey('D')),
+                accelerator: None,
+                because: rule("windows.catalog.shows-the-details-pane", COMMAND_BAR),
+            },
+        ],
         scenes: list![
             WindowsScenePlan {
                 scene: SCENE_BROWSER,
@@ -220,8 +253,12 @@
                                 WindowsCommandBarItem::Separator,
                                 WindowsCommandBarItem::Action(HerbariumAction::AddSpecimens.id()),
                                 WindowsCommandBarItem::Action(HerbariumAction::ExportTo.id()),
+                                WindowsCommandBarItem::Separator,
+                                WindowsCommandBarItem::Catalog(WindowsCatalogCommand::ToggleDetailsPane),
                             ],
                             secondary: list![
+                                WindowsCommandBarItem::Catalog(WindowsCatalogCommand::NewWindow),
+                                WindowsCommandBarItem::Separator,
                                 WindowsCommandBarItem::Action(HerbariumAction::OpenRecent.id()),
                                 WindowsCommandBarItem::Separator,
                                 WindowsCommandBarItem::Action(HerbariumAction::Unlock.id()),
@@ -253,6 +290,7 @@
                                 ],
                                 because: rule("windows.flyout.selection-actions", FLYOUT),
                             }),
+                            empty_folder: WindowsEmptyListPlan { text: platform_says("This folder is empty."), because: rule("windows.collection.says-that-a-folder-is-empty", IDIOMS) },
                         }),
                         WindowsBandPlan::Status(WindowsStatusBandPlan {
                             items: WindowsCountWording { one: words("{count} item"), other: words("{count} items") },
@@ -265,6 +303,7 @@
                         WindowsClassicMenu {
                             title: words("File").with_access_key('F'),
                             items: list![
+                                WindowsClassicMenuItem::Catalog { command: WindowsCatalogCommand::NewWindow, access_key: Some(WindowsAccessKey('W')) },
                                 item(HerbariumAction::Open, 'O'),
                                 item(HerbariumAction::OpenRecent, 'R'),
                                 WindowsClassicMenuItem::Separator,
@@ -324,12 +363,16 @@
                     },
                     WindowsPartPlan {
                         part: PART_FILTER,
-                        realised_as: WindowsPartRealisation::SearchBox { placeholder: words("Search") },
+                        realised_as: WindowsPartRealisation::SearchBox {
+                            placeholder: words("Search"),
+                            ignoring_case: true,
+                            nothing_found: WindowsEmptyListPlan { text: platform_says("No items match your search."), because: rule("windows.filter.list-says-if-nothing-found", IDIOMS) },
+                        },
                         because: rule("windows.part.filter", IDIOMS),
                     },
                     WindowsPartPlan {
                         part: PART_DETAILS,
-                        realised_as: WindowsPartRealisation::DetailsPane { shown_when: WindowsPlanCondition::FrameAtLeast { epx: 800 } },
+                        realised_as: WindowsPartRealisation::DetailsPane { shown_at_first: false, several_selected: words("{count} items selected"), shown_when: WindowsPlanCondition::FrameAtLeast { epx: 800 } },
                         because: rule("windows.part.detail-in-browser", IDIOMS),
                     },
                     WindowsPartPlan {
@@ -364,7 +407,7 @@
             },
             WindowsScenePlan {
                 scene: SCENE_PROPERTIES,
-                caption: WindowsCaption::Fixed(words("Properties")),
+                caption: WindowsCaption::Fixed(words("{document} Properties")),
                 default_width: 400,
                 default_height: 480,
                 frame: WindowsFramePlan {
@@ -502,6 +545,12 @@
                 completed: words("{activity} “{archive}” has finished"),
                 left_out_one: platform_says("One item was left out."),
                 left_out_many: platform_says("{count} items were left out."),
+                left_incomplete_one: platform_says("One unfinished file could not be removed."),
+                left_incomplete_many: platform_says("{count} unfinished files could not be removed."),
+                called_otherwise_one: platform_says("One item has another name here."),
+                called_otherwise_many: platform_says("{count} items have another name here."),
+                kept_as_chosen_one: platform_says("One item that was there already was kept."),
+                kept_as_chosen_many: platform_says("{count} items that were there already were kept."),
                 cancelled: words("{activity} “{archive}” was cancelled"),
                 failed: words("{activity} “{archive}” has failed"),
             },
@@ -520,7 +569,27 @@
                 cancel_glyph: WindowsGlyph('\u{E711}'),
                 cancel: words("Cancel"),
                 answer: words("Answer").with_ellipsis(),
+                details: words("Details"),
+                close_glyph: WindowsGlyph('\u{E8BB}'),
+                close: words("Close"),
                 because: rule("windows.job.row", PROGRESS),
+            },
+            report: WindowsJobReportPlan {
+                heading: words("Not everything in “{archive}” is as you asked"),
+                width: 520,
+                height: 420,
+                now_called: platform_says("It is now “{name}”."),
+                not_named_one: platform_says("One more is not named here."),
+                not_named_many: platform_says("{count} more are not named here."),
+                close: words("Close"),
+                because: rule("windows.job.report-in-a-dialog", REMARKS),
+            },
+            leftover: WindowsLeftoverRowPlan {
+                heading: words("Unfinished files left behind"),
+                will_try_again: platform_says("The app will try again when it next starts."),
+                given_up: platform_says("If these folders come back, remove what is in them yourself."),
+                show_in_folder: words("Show in folder"),
+                because: rule("windows.job.leftovers-among-the-jobs", REMARKS),
             },
             progress_frame: WindowsProgressFramePlan {
                 caption_of_a_known_total: words("{percent}% complete"),
@@ -587,10 +656,11 @@
                         answers(WindowsJobAnswer::StopJob, "Cancel", 'C', true, true),
                     ],
                 },
+                body_of_one: platform_says("Extracting one item from “{archive}” makes {folders} folders that it does not list."),
                 left: WindowsJobQuestionLeft::PressesItsButton,
-                so_far: WindowsGoAheadWords { heading: words("Make more than {folders} folders?"), body: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time.") },
-                lacks_bytes: WindowsGoAheadWords { heading: words("Extract without enough space?"), body: platform_says("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.") },
-                lacks_files: WindowsGoAheadWords { heading: words("Extract without enough space?"), body: platform_says("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.") },
+                so_far: WindowsGoAheadWords { heading: words("Make more than {folders} folders?"), body: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), body_of_one: Some(platform_says("The first item of “{archive}” alone makes more than {folders} folders that it does not list.")) },
+                lacks_bytes: WindowsGoAheadWords { heading: words("Extract without enough space?"), body: platform_says("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."), body_of_one: None },
+                lacks_files: WindowsGoAheadWords { heading: words("Extract without enough space?"), body: platform_says("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."), body_of_one: Some(platform_says("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")) },
                 because: rule("windows.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
             },
         },
@@ -598,6 +668,7 @@
         refusals: WindowsRefusalsPlan {
             one: words("{activity} “{archive}” has failed"),
             same_operation: words("{activity} has failed"),
+            settings_not_saved: words("Settings not saved"),
             other: words("This was not done"),
             line: words("“{archive}”: {message}"),
             lines: 3,
@@ -614,6 +685,47 @@
             SettingDefaultPlan { setting: SETTING_CAPTION, value: ParamConstant::Text(""), because: rule("windows.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
             SettingDefaultPlan { setting: SETTING_TRUSTED_SOURCES, value: ParamConstant::Text(""), because: rule("windows.setting.default-as-declared", "docs/decisions/0048-defaults-and-the-platform.md section 3") },
         ],
+        settings: Some(WindowsSettingsPlan {
+            taken: WindowsSettingsTaken::AtOnce,
+            caption: words("Settings"),
+            default_width: 720,
+            default_height: 480,
+            column_width: 1000,
+            pages: list![WindowsSettingsPagePlan {
+                page: PAGE_EXPORT,
+                title: None,
+                groups: list![
+                    WindowsSettingsGroupPlan {
+                        title: Some(title("scans")),
+                        rows: list![
+                            setting(SETTING_RESOLUTION.id(), "resolution", 'R', WindowsSettingControl::NumberBox),
+                            setting(SETTING_WITH_NOTES.id(), "with-notes", 'N', WindowsSettingControl::ToggleSwitch),
+                        ],
+                    },
+                    WindowsSettingsGroupPlan {
+                        title: None,
+                        rows: list![
+                            setting(SETTING_CONTENT, "content", 'C', WindowsSettingControl::ComboBox {
+                                choices: list![
+                                    WindowsSettingChoicePlan { choice: HerbariumChoice::Scans.id(), label: sentence("scans") },
+                                    WindowsSettingChoicePlan { choice: HerbariumChoice::LabelsOnly.id(), label: sentence("labels-only") },
+                                ],
+                            }),
+                            setting(SETTING_FOLDER, "destination", 'D', WindowsSettingControl::FolderButton { choose: words("Choose folder").with_ellipsis(), none: words("None") }),
+                            setting(SETTING_CAPTION, "label", 'L', WindowsSettingControl::TextBox),
+                        ],
+                    },
+                ],
+            }],
+            locked: platform_says("This setting is managed by your organization."),
+            no_storage: platform_says("Settings can't be changed now."),
+            because: rule("windows.settings.page-of-cards", SETTINGS),
+        }),
+        row_in_doubt: WindowsRowInDoubtPlan {
+            glyph: WindowsGlyph('\u{E7BA}'),
+            description: platform_says("This archive says two different things about this item."),
+            because: rule("windows.collection.overlay-if-in-doubt", IDIOMS),
+        },
         automation: WindowsAutomationPlan {
             prog_id: text!("Herbarium.Application"),
             methods: list![

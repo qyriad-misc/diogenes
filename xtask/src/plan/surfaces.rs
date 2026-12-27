@@ -72,6 +72,8 @@ const SURFACES: &[SurfaceKind] = &[
     surface(Platform::Windows, "WindowsCollectionBandPlan", "activation", "what opening an item of the list does", "collection"),
     surface(Platform::Windows, "WindowsPlaceholderPlan", "button", "the button of a placeholder", "placeholder"),
     surface(Platform::Windows, "WindowsInfoBarPlan", "button", "the button of an InfoBar", "part"),
+    surface(Platform::Windows, "WindowsUnreadablePlan", "button", "the button of the InfoBar about a document that could not be read", "part"),
+    surface(Platform::Windows, "WindowsUnreadablePlan", "way_past", "the button of the InfoBar about a document that could not be read, if there is a way past", "part"),
     surface(Platform::Windows, "WindowsFramePlan", "classic_menu_bar", "the classic menu bar (only with --windows-chrome=classic)", "classic-menu"),
 ];
 
@@ -121,6 +123,8 @@ fn command_named(node: &PlanNode, names: &KdeNames) -> Option<PlacedCommand> {
         }),
         "GnomeCommand" if node.variant.as_deref() == Some("Catalog") => catalog_word(&node.fields.first()?.1),
         "MacosCatalogItemPlan" => catalog_word(node.field("item")?),
+        "WindowsCommandBarItem" if node.variant.as_deref() == Some("Catalog") => catalog_word(&node.fields.first()?.1),
+        "WindowsClassicMenuItem" if node.variant.as_deref() == Some("Catalog") => catalog_word(node.field("command")?),
         _ => None,
     }
 }

@@ -1,13 +1,13 @@
 //! The command bar, and the context menu of an item.
 
 use diogenes_plan::windows::{
-    WindowsActionPlan, WindowsCommandBandPlan, WindowsCommandBarItem, WindowsContextFlyoutPlan, WindowsLabelPosition, WindowsPlacement,
+    WindowsActionPlan, WindowsCatalogCommand, WindowsCommandBandPlan, WindowsCommandBarItem, WindowsContextFlyoutPlan, WindowsLabelPosition, WindowsPlacement,
 };
 use diogenes_ui_hints::ActionProminence;
 use diogenes_ui_model::{ActionDeclaration, ActionId, ActionRelevance, BrowserSceneDeclaration, CollectionPart, DeclaredRef, OperationDeclaration};
 
 use super::{WindowsResolver, is_offered, lists, role_of};
-use crate::rules::WindowsRule;
+use crate::rules::{WindowsCatalogOccasion, WindowsRule};
 
 /// A command that is on the bar, before it is known how many there are.
 #[derive(Debug)]
@@ -24,7 +24,8 @@ impl<'a> WindowsResolver<'a> {
         // What a page or a notice in this frame offers can be had without it as well.
         let ways_out = scene.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out);
         let remedies = scene.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy);
-        let on_buttons = ways_out.chain(remedies).map(|action| ActionRelevance { action, prominence: ActionProminence::Reachable });
+        let out_of_a_refusal = scene.unreadable.filter(|part| is_offered(part.offered_on)).and_then(|part| part.way_out);
+        let on_buttons = ways_out.chain(remedies).chain(out_of_a_refusal).map(|action| ActionRelevance { action, prominence: ActionProminence::Reachable });
 
         let mut primary: Vec<Primary<'a>> = Vec::new();
         let mut overflow: Vec<(&'a ActionDeclaration, WindowsRule)> = Vec::new();
@@ -68,7 +69,13 @@ impl<'a> WindowsResolver<'a> {
 
         // Stable: among equals, as the definition has them.
         primary.sort_by_key(|command| command.prominence != ActionProminence::InView);
-        let count = u16::try_from(primary.len()).unwrap_or(u16::MAX);
+        let supplied = self.supplied_here(scene);
+        let (on_the_bar, in_the_overflow): (Vec<_>, Vec<_>) = supplied.into_iter().partition(|(_, primary)| primary.is_some());
+        let count = u16::try_from(primary.len() + on_the_bar.len()).unwrap_or(u16::MAX);
+        for ((command, label), dynamic_overflow_order) in on_the_bar.iter().rev().zip(1..=count) {
+            let on = WindowsPlacement::CommandBarPrimary { label: label.unwrap_or(WindowsLabelPosition::Default), dynamic_overflow_order: Some(dynamic_overflow_order) };
+            self.supply(*command, on);
+        }
         for (command, dynamic_overflow_order) in primary.iter().zip((1..=count).rev()) {
             // "Lower goes into the overflow sooner": the last command first.
             let on = WindowsPlacement::CommandBarPrimary { label: command.label, dynamic_overflow_order: Some(dynamic_overflow_order) };
@@ -83,10 +90,33 @@ impl<'a> WindowsResolver<'a> {
             last_group = Some(action.group);
             primary_items.push(WindowsCommandBarItem::Action(action.id));
         }
+        if !primary_items.is_empty() && !on_the_bar.is_empty() {
+            primary_items.push(WindowsCommandBarItem::Separator);
+        }
+        primary_items.extend(on_the_bar.iter().map(|(command, _)| WindowsCommandBarItem::Catalog(*command)));
+
+        let mut secondary: Vec<WindowsCommandBarItem> = in_the_overflow.iter().map(|(command, _)| WindowsCommandBarItem::Catalog(*command)).collect();
+        for (command, _) in in_the_overflow {
+            self.supply(command, WindowsPlacement::CommandBarSecondary);
+        }
+        let of_the_app = self.overflow(overflow);
+        if !secondary.is_empty() && !of_the_app.is_empty() {
+            secondary.push(WindowsCommandBarItem::Separator);
+        }
+        secondary.extend(of_the_app);
 
         let labels = self.rules.command_bar_labels;
         self.record(DeclaredRef::Scene(scene.id), &labels.1);
-        WindowsCommandBandPlan { labels: labels.0, primary: primary_items.into(), secondary: self.overflow(overflow).into() }
+        WindowsCommandBandPlan { labels: labels.0, primary: primary_items.into(), secondary: secondary.into() }
+    }
+
+    /// What Windows supplies in this frame, and how it is among the primary commands, if it is.
+    fn supplied_here(&self, scene: &BrowserSceneDeclaration) -> Vec<(WindowsCatalogCommand, Option<WindowsLabelPosition>)> {
+        let is_here = |occasion| match occasion {
+            WindowsCatalogOccasion::WhereThereIsABrowser => true,
+            WindowsCatalogOccasion::WhereThereIsADetailsPane => scene.detail.is_some_and(|detail| is_offered(detail.offered_on)),
+        };
+        self.rules.catalog.iter().filter(|row| is_here(row.supplied)).map(|row| (row.command, row.primary)).collect()
     }
 
     /// A section for each group, and the standard commands at the end.

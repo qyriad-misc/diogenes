@@ -5,11 +5,12 @@ mod asking;
 mod classic_menus;
 mod commands;
 mod frame;
+mod settings;
 
 use std::borrow::Cow;
 
 use diogenes_plan::windows::{
-    WindowsAccelerator, WindowsActionEffect, WindowsActionPlan, WindowsAutomationPlan, WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsGlyph,
+    WindowsAccelerator, WindowsActionEffect, WindowsActionPlan, WindowsAutomationPlan, WindowsCatalogCommand, WindowsCatalogCommandPlan, WindowsCommandBarItem, WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsGlyph,
     WindowsJobPlan, WindowsJobPresentationPlan, WindowsJobQuestionsPlan, WindowsKeyChord, WindowsPlacedAction, WindowsPlacement, WindowsPlan, WindowsVirtualKey,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel, SettingDefaultPlan};
@@ -42,13 +43,15 @@ pub(crate) struct WindowsResolver<'a> {
     pub(crate) diagnostics: Vec<IdiomDiagnostic>,
     /// Where each action is on WinUI surfaces, and by which rule.
     placed: Vec<(ActionId, WindowsPlacement, WindowsRule)>,
+    /// The commands that Windows supplies, as far as some frame has them, and where.
+    supplied: Vec<(WindowsCatalogCommand, WindowsPlacement)>,
     /// What the classic menu is titled that holds each group.
     pub(crate) group_menus: Vec<(ActionGroupId, PlanLabel)>,
 }
 
 pub(crate) fn resolve(definition: &AppDefinition, rules: &WindowsIdiomRules, overrides: &[WindowsOverride]) -> IdiomResolution<WindowsPlan> {
     let mut resolver =
-        WindowsResolver { definition, rules, decided: Vec::new(), diagnostics: Vec::new(), placed: Vec::new(), group_menus: Vec::new() };
+        WindowsResolver { definition, rules, decided: Vec::new(), diagnostics: Vec::new(), placed: Vec::new(), supplied: Vec::new(), group_menus: Vec::new() };
 
     let mut plan = resolver.plan();
     // Access keys are settled among what is there in the end, and only then can one of
@@ -57,7 +60,7 @@ pub(crate) fn resolve(definition: &AppDefinition, rules: &WindowsIdiomRules, ove
     for change in others {
         resolver.supersede(&mut plan, change);
     }
-    wording::settle_access_keys(&mut plan, definition.phrases, |action| resolver.wished_access_key(action));
+    wording::settle_access_keys(&mut plan, definition.phrases, |command| resolver.wished_access_key(command));
     for change in of_access_keys {
         resolver.supersede(&mut plan, change);
     }
@@ -84,7 +87,10 @@ impl<'a> WindowsResolver<'a> {
             quit_with_jobs: actions.iter().any(|action| action.effect == WindowsActionEffect::Quit).then(|| self.rules.quit_with_jobs.node.clone()),
             refusals: self.rules.refusals.node.clone(),
             setting_defaults: self.setting_defaults().into(),
+            settings: self.settings(),
+            row_in_doubt: self.rules.row_in_doubt.node.clone(),
             automation: self.automation(),
+            catalog: self.catalog().into(),
             actions: actions.into(),
             scenes: scenes.into(),
         }
@@ -94,11 +100,59 @@ impl<'a> WindowsResolver<'a> {
     fn setting_defaults(&mut self) -> Vec<SettingDefaultPlan> {
         let mut defaults = Vec::new();
         for declared in self.definition.settings.offered_on(HERE) {
-            let rule = self.rules.setting_default_as_declared;
-            self.record(DeclaredRef::Setting(declared.id), &rule);
-            defaults.push(SettingDefaultPlan { setting: declared.id, value: declared.default, because: rule.because() });
+            let subject = DeclaredRef::Setting(declared.id);
+            let habit = declared.role.and_then(|role| {
+                let row = self.rules.setting_roles.iter().find(|row| row.role == role).copied();
+                if row.is_none() {
+                    self.unanswered(subject, "the table of settings that people know has no row for its role: restore the row");
+                }
+                row
+            });
+            let rule = habit.map_or(self.rules.setting_default_as_declared, |row| row.rule);
+            let value = habit.and_then(|row| row.default).unwrap_or(declared.default);
+            self.record(subject, &rule);
+            defaults.push(SettingDefaultPlan { setting: declared.id, value, because: rule.because() });
         }
         defaults
+    }
+
+    /// The commands that Windows supplies and some frame has. Their letters are settled at the end.
+    fn catalog(&self) -> Vec<WindowsCatalogCommandPlan> {
+        let mut catalog = Vec::new();
+        for row in self.rules.catalog.iter() {
+            let placements: Vec<_> = self.supplied.iter().filter(|(command, _)| *command == row.command).map(|(_, on)| *on).collect();
+            if placements.is_empty() {
+                continue;
+            }
+            // 0021 item 5.1: New Window gives way to an action that makes something new.
+            let is_free = |chord: &WindowsKeyChord| {
+                let mut roles = self.rules.roles.iter().filter(|role| role.accelerator == Some(*chord));
+                !roles.any(|role| self.action_with_role(role.role).is_some())
+            };
+            catalog.push(WindowsCatalogCommandPlan {
+                command: row.command,
+                label: wording::words(row.words),
+                glyph: WindowsGlyph(row.glyph),
+                placements: placements.into(),
+                access_key: None,
+                accelerator: row.accelerator.filter(is_free).map(|chord| self.accelerator(chord)),
+                because: row.rule.because(),
+            });
+        }
+        catalog
+    }
+
+    /// Whether some frame, or this one, has a command that Windows supplies.
+    fn has_supplied(&self, command: WindowsCatalogCommand) -> bool {
+        self.supplied.iter().any(|(other, _)| *other == command)
+    }
+
+    /// One for each kind of surface, whatever the number of frames.
+    fn supply(&mut self, command: WindowsCatalogCommand, on: WindowsPlacement) {
+        let is_same_kind = |other: &WindowsPlacement| std::mem::discriminant(other) == std::mem::discriminant(&on);
+        if !self.supplied.iter().any(|(id, other)| *id == command && is_same_kind(other)) {
+            self.supplied.push((command, on));
+        }
     }
 
     // ---- what is offered here -------------------------------------------------
@@ -185,8 +239,13 @@ impl<'a> WindowsResolver<'a> {
         self.definition.phrases.iter().find(|phrase| phrase.key == key).and_then(|phrase| phrase.access_key)
     }
 
-    /// The letter an action would like: its role's, or the one its author had in mind.
-    pub(crate) fn wished_access_key(&self, action: ActionId) -> Option<char> {
+    /// The letter a command would like: its row's, or the one its author had in mind.
+    pub(crate) fn wished_access_key(&self, command: WindowsCommandBarItem) -> Option<char> {
+        let action = match command {
+            WindowsCommandBarItem::Action(action) => action,
+            WindowsCommandBarItem::Catalog(command) => return self.rules.catalog.iter().find(|row| row.command == command)?.access_key,
+            WindowsCommandBarItem::Separator => return None,
+        };
         match self.action(action)?.naming {
             ActionNaming::Standard(role) => self.rules.roles.iter().find(|row| row.role == role)?.access_key,
             ActionNaming::Named { phrase, .. } => self.phrase_access_key(phrase),
@@ -297,6 +356,7 @@ impl<'a> WindowsResolver<'a> {
         let taken_by = of_windows.filter(|taken| taken.chord == chord).map(|taken| taken.cites)
             .chain(of_text.filter(|(taken, _)| *taken == chord).map(|_| rules.text_input.rule.cites))
             .chain(of_roles.filter(|row| row.accelerator == Some(chord)).map(|row| row.rule.cites))
+            .chain(rules.catalog.iter().filter(|row| row.accelerator == Some(chord)).map(|row| row.rule.cites))
             .chain(given.contains(&chord).then_some(rules.taken_shortcuts.rule.cites))
             .next();
         match taken_by {
@@ -390,6 +450,8 @@ impl<'a> WindowsResolver<'a> {
             waiting: wording::words(rules.words.waiting),
             ended: rules.ended.clone(),
             row: rules.row.node.clone(),
+            report: rules.report.node.clone(),
+            leftover: rules.leftover.node.clone(),
             progress_frame: rules.progress_frame.node.clone(),
             notification: rules.notification.node.clone(),
             because: rules.words.rule.because(),

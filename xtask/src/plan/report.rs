@@ -159,7 +159,7 @@ fn parts_realised_as(platform: &ResolvedPlatform, realisation: &str) -> Vec<Stri
 fn catalog_items(platform: &ResolvedPlatform) -> usize {
     let mut items = 0;
     platform.tree.every_node(&mut |node| {
-        let is_one = matches!(node.type_name.as_str(), "GnomeCatalogActionPlan" | "KdeCatalogActionPlan" | "MacosCatalogItemPlan");
+        let is_one = matches!(node.type_name.as_str(), "GnomeCatalogActionPlan" | "KdeCatalogActionPlan" | "MacosCatalogItemPlan" | "WindowsCatalogCommandPlan");
         items += usize::from(is_one);
     });
     items

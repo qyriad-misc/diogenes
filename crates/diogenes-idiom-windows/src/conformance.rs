@@ -4,20 +4,20 @@
 use std::fmt;
 
 use diogenes_plan::windows::{
-    WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsJobAnswer, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobQuestionsPlan, WindowsJobRowPlan, WindowsJobSurface,
-    WindowsKeyChord, WindowsLabelPosition, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan,
+    WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsCatalogCommand, WindowsClassicMenuItem, WindowsCommandBarItem, WindowsGatheringStep, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsJobAnswer, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobQuestionsPlan, WindowsJobRowPlan, WindowsJobSurface,
+    WindowsKeyChord, WindowsLabelPosition, WindowsPartRealisation, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan, WindowsSettingControl,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
-    ParamDefault, ParamId, PartId, SceneDeclaration, Platform,
+    ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType,
 };
 
 use crate::resolve::is_offered;
 use crate::rules::WindowsIdiomRules;
-use crate::undeclared::prompts_of;
-use crate::wording::{actions_in, surfaces_of};
+use crate::undeclared::{everything_said, prompts_of, sentences_of};
+use crate::wording::{commands_in, surfaces_of};
 
 /// Something every plan has to satisfy and this one does not.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +66,10 @@ pub fn windows_conformance(plan: &WindowsPlan, definition: &AppDefinition) -> Ve
     check.windows_no_access_key_is_given_twice();
     check.windows_placements_are_where_the_frames_say();
     check.windows_no_glyph_without_words_is_there_twice();
+    check.windows_a_details_pane_can_be_shown_and_hidden();
+    check.windows_every_end_of_a_job_is_told();
+    check.windows_every_setting_on_a_page_has_a_row();
+    check.windows_nothing_is_without_words();
     check.failures
 }
 
@@ -106,7 +110,6 @@ impl<'a> Check<'a> {
                     parts.extend(browser.filter.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.detail.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.placeholders.iter().map(|part| (part.id, part.offered_on)));
-                    // No node for either yet (0020 item 1.1; 0024 item 3), so offering one here fails.
                     parts.extend(browser.unreadable.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.in_doubt.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.notices.iter().map(|part| (part.id, part.offered_on)));
@@ -122,7 +125,13 @@ impl<'a> Check<'a> {
     }
 
     fn on_surfaces(&self) -> Vec<ActionId> {
-        self.plan.scenes.iter().flat_map(surfaces_of).flatten().collect()
+        let commands = self.plan.scenes.iter().flat_map(surfaces_of).flatten();
+        commands
+            .filter_map(|command| match command {
+                WindowsCommandBarItem::Action(action) => Some(action),
+                WindowsCommandBarItem::Catalog(_) | WindowsCommandBarItem::Separator => None,
+            })
+            .collect()
     }
 
     fn activations(&self) -> Vec<ActionId> {
@@ -183,7 +192,8 @@ impl<'a> Check<'a> {
     /// seen by hardly anyone. So each action has to be in reach on the surfaces that
     /// are: in the command bar and its overflow, in the flyout (Shift+F10), by keys, or
     /// by Enter on an item. That a flyout is never the only way (C3) then holds of
-    /// classic chrome alone, as in File Explorer.
+    /// classic chrome alone, as in File Explorer. What is only the way past a refusal is on
+    /// the bar that refuses, and in no menu (0024 item 3).
     fn c2_and_c3_every_action_is_in_the_menu_bar_and_in_reach_without_it(&mut self) {
         let (on_surfaces, activations) = (self.on_surfaces(), self.activations());
         for declared in self.offered_actions() {
@@ -198,6 +208,7 @@ impl<'a> Check<'a> {
             // A frame without commands has no menu bar.
             for scene in self.plan.scenes.iter().filter(|scene| scene.frame.bands.iter().any(|band| matches!(band, WindowsBandPlan::Commands(_)))) {
                 match in_classic_menus(scene).iter().filter(|(action, _)| *action == id).count() {
+                    0 if self.definition.is_only_a_way_past(id) => {}
                     1 => {}
                     times => self.fail("C3", format!("the action `{}` is {times} times in the classic menu bar of `{}`, and not once", id.0, scene.scene.0)),
                 }
@@ -242,6 +253,8 @@ impl<'a> Check<'a> {
                     relevant.extend(ids(browser.collection.selection_actions));
                     relevant.push(browser.collection.activation);
                     relevant.extend(browser.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out));
+                    let unreadable = browser.unreadable.filter(|part| is_offered(part.offered_on));
+                    relevant.extend(unreadable.iter().flat_map(|part| part.way_out.into_iter().chain(part.way_past)));
                     relevant.extend(browser.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy));
                 }
             }
@@ -406,12 +419,13 @@ impl<'a> Check<'a> {
     /// 0030 item 4. Its type has one button, whose answer nobody hears. That it does not look like a question, that it says what was
     /// not done and why, and that one cause has one name, is for the words.
     fn c16_a_refusal_is_told_and_asks_nothing(&mut self) {
-        let WindowsRefusalsPlan { one, same_operation, other, line, lines, more, mistake, close, because: _ } = &self.plan.refusals;
+        let WindowsRefusalsPlan { one, same_operation, settings_not_saved, other, line, lines, more, mistake, close, because: _ } = &self.plan.refusals;
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
         let texts = [
             ("its heading for one thing", says(one), &["{activity}", "{archive}"][..]),
             ("its heading for one operation", says(same_operation), &["{activity}"]),
+            ("its heading for settings that were not saved", says(settings_not_saved), &[]),
             ("its heading for anything else", says(other), &[]),
             ("its line for each thing", says(line), &["{archive}", "{message}"]),
             ("its line for the rest", tells(more), &["{count}"]),
@@ -433,6 +447,10 @@ impl<'a> Check<'a> {
         }
         if *heading != failed {
             self.fail("C16", format!("a refusal is headed “{heading}” and a job that failed “{failed}”: one cause would have two names"));
+        }
+        // 0047 item 3: such a setting is in force, so that something was not done is false.
+        if says(settings_not_saved) == says(other) {
+            self.fail("C16", format!("of a setting that is in force and could not be saved it is said “{}”, as of what was not done", says(other)));
         }
         if *lines == 0 {
             self.fail("C16", "of several things that were not done none is named".to_owned());
@@ -491,7 +509,7 @@ impl<'a> Check<'a> {
     /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A row that says
     /// that folders are made says how many.
     fn c12_a_doubt_is_put_in_numbers(&mut self) {
-        let WindowsGoAheadPlan { prompt, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
+        let WindowsGoAheadPlan { prompt, body_of_one, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
         let words = |words: &WindowsGoAheadWords| (render_label(&words.heading, self.definition.phrases), render_message(&words.body, self.definition.messages));
         let of_all = (render_label(&prompt.heading, self.definition.phrases), prompt.body.as_ref().map(|body| render_message(body, self.definition.messages)).unwrap_or_default());
         let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{archive}", "{destination}", "{needed}", "{free}"]);
@@ -507,6 +525,18 @@ impl<'a> Check<'a> {
             }
             for argument in arguments.iter().filter(|argument| !text.contains(**argument)) {
                 self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
+            }
+        }
+        // A number that may be 1 has a text for that, in which it is a word.
+        let of_one = [
+            ("many folders", Some(body_of_one), &["{archive}", "{folders}"][..], "{entries}"),
+            ("many folders so far", so_far.body_of_one.as_ref(), &["{archive}", "{folders}"], "{entries}"),
+            ("too few files", lacks_files.body_of_one.as_ref(), &["{archive}", "{destination}", "{free}"], "{needed}"),
+        ];
+        for (of, body, arguments, counted) in of_one {
+            let text = body.map(|body| render_message(body, self.definition.messages)).unwrap_or_default();
+            if text.contains(counted) || !arguments.iter().all(|argument| text.contains(argument)) {
+                self.fail("C12", format!("the question whether to go ahead with {of} says “{text}” where it is one, which has to say {arguments:?} and not {counted}"));
             }
         }
         if *left == WindowsJobQuestionLeft::SetsAside {
@@ -525,10 +555,11 @@ impl<'a> Check<'a> {
     // ---- 0005 D5.5 ----------------------------------------------------------------------
 
     fn windows_no_key_is_given_twice(&mut self) {
-        let chords: Vec<WindowsKeyChord> = self.plan.actions.iter().filter_map(|action| action.placed.accelerator).map(|keys| keys.chord).collect();
+        let of_actions = self.plan.actions.iter().filter_map(|action| action.placed.accelerator);
+        let chords: Vec<WindowsKeyChord> = of_actions.chain(self.plan.catalog.iter().filter_map(|supplied| supplied.accelerator)).map(|keys| keys.chord).collect();
         for (index, chord) in chords.iter().enumerate() {
             if chords[..index].contains(chord) {
-                self.fail("WINDOWS", format!("two actions have the keys {chord:?}"));
+                self.fail("WINDOWS", format!("two commands have the keys {chord:?}"));
             }
         }
     }
@@ -547,7 +578,11 @@ impl<'a> Check<'a> {
 
     fn windows_no_access_key_is_given_twice(&mut self) {
         let plan = self.plan;
-        let key_of = |id: &ActionId| plan.actions.iter().find(|action| action.placed.action == *id).and_then(|action| action.placed.access_key);
+        let key_of = |command: &WindowsCommandBarItem| match command {
+            WindowsCommandBarItem::Action(id) => plan.actions.iter().find(|action| action.placed.action == *id).and_then(|action| action.placed.access_key),
+            WindowsCommandBarItem::Catalog(command) => plan.catalog.iter().find(|supplied| supplied.command == *command).and_then(|supplied| supplied.access_key),
+            WindowsCommandBarItem::Separator => None,
+        };
         let mut surfaces: Vec<(String, Vec<WindowsAccessKey>)> = Vec::new();
         for scene in plan.scenes.iter() {
             for surface in surfaces_of(scene) {
@@ -557,7 +592,7 @@ impl<'a> Check<'a> {
             surfaces.push((format!("the classic menu bar of `{}`", scene.scene.0), titles.collect()));
             for (index, menu) in scene.frame.classic_menu_bar.iter().enumerate() {
                 let keys = menu.items.iter().filter_map(|item| match item {
-                    WindowsClassicMenuItem::Action { access_key, .. } => *access_key,
+                    WindowsClassicMenuItem::Action { access_key, .. } | WindowsClassicMenuItem::Catalog { access_key, .. } => *access_key,
                     WindowsClassicMenuItem::Separator => None,
                 });
                 surfaces.push((format!("the classic menu {index} of `{}`", scene.scene.0), keys.collect()));
@@ -570,6 +605,10 @@ impl<'a> Check<'a> {
             let keys = prompt.buttons.iter().filter_map(|button| button.label.access_key).chain(others).map(WindowsAccessKey);
             surfaces.push((format!("the prompt for `{whose}`"), keys.collect()));
         }
+        if let Some(settings) = &plan.settings {
+            let rows = settings.pages.iter().flat_map(|page| page.groups.iter()).flat_map(|group| group.rows.iter());
+            surfaces.push(("the frame for settings".to_owned(), rows.filter_map(|row| row.header.access_key).map(WindowsAccessKey).collect()));
+        }
         for (surface, keys) in surfaces {
             for (index, key) in keys.iter().enumerate() {
                 if keys[..index].contains(key) {
@@ -579,34 +618,43 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// An action says on which kinds of surface it is, and the frames say which actions
+    /// A command says on which kinds of surface it is, and the frames say which commands
     /// they hold. The realiser reads both.
     fn windows_placements_are_where_the_frames_say(&mut self) {
-        let mut found: Vec<(ActionId, &'static str)> = Vec::new();
+        let mut found: Vec<(WindowsCommandBarItem, &'static str)> = Vec::new();
         for band in self.plan.scenes.iter().flat_map(|scene| scene.frame.bands.iter()) {
             match band {
                 WindowsBandPlan::Commands(commands) => {
-                    found.extend(actions_in(&commands.primary).map(|action| (action, "primary command")));
-                    found.extend(actions_in(&commands.secondary).map(|action| (action, "secondary command")));
+                    found.extend(commands_in(&commands.primary).map(|command| (command, "primary command")));
+                    found.extend(commands_in(&commands.secondary).map(|command| (command, "secondary command")));
                 }
                 WindowsBandPlan::Collection(collection) => {
                     if let Some(flyout) = &collection.context_flyout {
-                        found.extend(actions_in(&flyout.primary).map(|action| (action, "in the flyout's icon row")));
-                        found.extend(actions_in(&flyout.secondary).map(|action| (action, "in the flyout's list")));
+                        found.extend(commands_in(&flyout.primary).map(|command| (command, "in the flyout's icon row")));
+                        found.extend(commands_in(&flyout.secondary).map(|command| (command, "in the flyout's list")));
                     }
                 }
                 WindowsBandPlan::WholeClient | WindowsBandPlan::Status(_) => {}
             }
         }
-        for action in self.plan.actions.iter() {
-            let id = action.placed.action;
-            let says: Vec<&'static str> = action.placed.placements.iter().filter_map(kind_of).collect();
+        let of_actions = self.plan.actions.iter().map(|action| (WindowsCommandBarItem::Action(action.placed.action), format!("the action `{}`", action.placed.action.0), &action.placed.placements));
+        let of_catalog = self.plan.catalog.iter().map(|supplied| (WindowsCommandBarItem::Catalog(supplied.command), format!("{:?}", supplied.command), &supplied.placements));
+        for (command, name, placements) in of_actions.chain(of_catalog) {
+            let says: Vec<&'static str> = placements.iter().filter_map(kind_of).collect();
             for kind in ["primary command", "secondary command", "in the flyout's icon row", "in the flyout's list"] {
-                let is_there = found.contains(&(id, kind));
+                let is_there = found.contains(&(command, kind));
                 if is_there != says.contains(&kind) {
                     let denies = if is_there { "a frame has it there and its placements do not" } else { "its placements say so and no frame has it there" };
-                    self.fail("WINDOWS", format!("the action `{}`, {kind}: {denies}", id.0));
+                    self.fail("WINDOWS", format!("{name}, {kind}: {denies}"));
                 }
+            }
+        }
+        let planned: Vec<WindowsCatalogCommand> = self.plan.catalog.iter().map(|supplied| supplied.command).collect();
+        for (command, kind) in found {
+            if let WindowsCommandBarItem::Catalog(command) = command
+                && !planned.contains(&command)
+            {
+                self.fail("WINDOWS", format!("a frame has {command:?} as a {kind}, and the plan does not say what that is"));
             }
         }
     }
@@ -628,6 +676,99 @@ impl<'a> Check<'a> {
             }
         }
     }
+
+    /// 0025 item 4.4: whether it is shown is the frame's and no observable, so Windows' own command is the only way to it. In classic
+    /// chrome too, which shows no command bar (0005 D5.5).
+    fn windows_a_details_pane_can_be_shown_and_hidden(&mut self) {
+        for scene in self.plan.scenes.iter() {
+            let has_a_pane = scene.parts.iter().any(|part| matches!(part.realised_as, WindowsPartRealisation::DetailsPane { .. }));
+            let is_on_a_surface = surfaces_of(scene).iter().flatten().any(|command| *command == WindowsCommandBarItem::Catalog(WindowsCatalogCommand::ToggleDetailsPane));
+            if has_a_pane != is_on_a_surface {
+                let says = if has_a_pane { "has a details pane, and no command shows and hides it" } else { "has a command for a details pane, and no pane" };
+                self.fail("WINDOWS", format!("the frame of `{}` {says}", scene.scene.0));
+            }
+        }
+        for supplied in self.plan.catalog.iter() {
+            let is_it = |item: &WindowsClassicMenuItem| matches!(item, WindowsClassicMenuItem::Catalog { command, .. } if *command == supplied.command);
+            let mut items = self.plan.scenes.iter().flat_map(|scene| scene.frame.classic_menu_bar.iter()).flat_map(|menu| menu.items.iter());
+            if !items.any(is_it) {
+                self.fail("C3", format!("{:?} is in no classic menu", supplied.command));
+            }
+        }
+    }
+
+    /// 0033 sections 4 and 5.
+    fn windows_every_end_of_a_job_is_told(&mut self) {
+        let presentation = &self.plan.job_presentation;
+        let tells = |message: &PlanMessage| render_message(message, self.definition.messages);
+        let mut counted = sentences_of(&presentation.ended).map(|(what, one, many)| (what, tells(one), tells(many))).to_vec();
+        counted.push(("are not named in the report", tells(&presentation.report.not_named_one), tells(&presentation.report.not_named_many)));
+        for (what, one, many) in counted {
+            if one.contains("{count}") || !many.contains("{count}") {
+                self.fail("WINDOWS", format!("of things that {what} the plan says “{one}” of one and “{many}” of several, and only the second is to say how many"));
+            }
+        }
+        for (what, text, argument) in [
+            ("where a thing is now that has another name", tells(&presentation.report.now_called), "{name}"),
+            ("which archive a report is about", render_label(&presentation.report.heading, self.definition.phrases), "{archive}"),
+        ] {
+            if !text.contains(argument) {
+                self.fail("WINDOWS", format!("the plan does not say {what}: “{text}” has no {argument}"));
+            }
+        }
+    }
+
+    /// 0002 D6.2: a page shows every setting that is on it. One without a page is for scripts.
+    fn windows_every_setting_on_a_page_has_a_row(&mut self) {
+        let presents = self.plan.actions.iter().find(|action| action.effect == WindowsActionEffect::ShowSettings);
+        let Some(settings) = &self.plan.settings else {
+            if let Some(action) = presents {
+                self.fail("WINDOWS", format!("the action `{}` shows the settings, and the plan has no frame for them", action.placed.action.0));
+            }
+            return;
+        };
+        if presents.is_none() {
+            self.fail("WINDOWS", "the plan has a frame for settings, and no action shows it".to_owned());
+        }
+        let rows: Vec<_> = settings.pages.iter().flat_map(|page| page.groups.iter()).flat_map(|group| group.rows.iter()).collect();
+        let pages = self.definition.settings.pages.iter().filter(|page| is_offered(page.offered_on));
+        let groups = pages.flat_map(|page| page.groups).filter(|group| is_offered(group.offered_on));
+        let on_pages: Vec<_> = groups.flat_map(|group| group.settings).filter(|setting| is_offered(setting.offered_on)).collect();
+        for setting in &on_pages {
+            let its_rows: Vec<_> = rows.iter().filter(|row| row.setting == setting.id).collect();
+            let [row] = its_rows[..] else {
+                self.fail("WINDOWS", format!("the setting `{}` is on a page and has {} rows", setting.id.0, its_rows.len()));
+                continue;
+            };
+            let fits = match (&row.control, setting.value) {
+                (WindowsSettingControl::ToggleSwitch, SettingType::Flag)
+                | (WindowsSettingControl::NumberBox, SettingType::Number { .. })
+                | (WindowsSettingControl::TextBox, SettingType::Text)
+                | (WindowsSettingControl::FolderButton { .. }, SettingType::Directory) => true,
+                (WindowsSettingControl::ComboBox { choices }, SettingType::Choice(declared)) => {
+                    let offered = declared.iter().filter(|choice| is_offered(choice.offered_on)).map(|choice| choice.id);
+                    offered.eq(choices.iter().map(|choice| choice.choice))
+                }
+                _ => false,
+            };
+            if !fits {
+                self.fail("WINDOWS", format!("the setting `{}` cannot be set to all that it can be with {:?}", setting.id.0, row.control));
+            }
+        }
+        for row in rows.iter().filter(|row| !on_pages.iter().any(|setting| setting.id == row.setting)) {
+            self.fail("WINDOWS", format!("the frame for settings has a row for `{}`, which is on no page that is offered on Windows", row.setting.0));
+        }
+    }
+
+    /// A control without a name is one that a screen reader is silent about.
+    fn windows_nothing_is_without_words(&mut self) {
+        let (labels, messages) = everything_said(self.plan);
+        let wordless = labels.into_iter().filter(|label| render_label(label, self.definition.phrases).is_empty()).count()
+            + messages.into_iter().filter(|message| render_message(message, self.definition.messages).is_empty()).count();
+        if wordless > 0 {
+            self.fail("WINDOWS", format!("{wordless} labels or messages of the plan say nothing"));
+        }
+    }
 }
 
 const fn kind_of(placement: &WindowsPlacement) -> Option<&'static str> {
@@ -645,7 +786,7 @@ fn in_classic_menus(scene: &WindowsScenePlan) -> Vec<(ActionId, Option<WindowsAc
     items
         .filter_map(|item| match item {
             WindowsClassicMenuItem::Action { action, access_key } => Some((*action, *access_key)),
-            WindowsClassicMenuItem::Separator => None,
+            WindowsClassicMenuItem::Catalog { .. } | WindowsClassicMenuItem::Separator => None,
         })
         .collect()
 }

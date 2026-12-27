@@ -11,7 +11,9 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
+use diogenes_ui_model::{
+    ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId,
+};
 
 use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan};
 
@@ -21,6 +23,9 @@ use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlacehol
 pub struct WindowsPlan {
     /// Every action offered on Windows, in definition order.
     pub actions: Cow<'static, [WindowsActionPlan]>,
+    /// The commands that Windows' own apps have and no app declares (0001 D4.6; 0021 item 5). The realiser carries them out at once, and the store
+    /// hears nothing of the command itself.
+    pub catalog: Cow<'static, [WindowsCatalogCommandPlan]>,
     /// One per scene offered here.
     pub scenes: Cow<'static, [WindowsScenePlan]>,
     /// What shows when the app is started with nothing to open.
@@ -47,6 +52,11 @@ pub struct WindowsPlan {
     pub refusals: WindowsRefusalsPlan,
     /// What each setting offered here is until the person sets it (0048 section 3; C17).
     pub setting_defaults: Cow<'static, [SettingDefaultPlan]>,
+    /// The Settings frame. `None` where no action that is offered presents it
+    /// ([`ShowSettings`](WindowsActionEffect::ShowSettings)).
+    pub settings: Option<WindowsSettingsPlan>,
+    /// How a row says that other programs may see something else in its place, whichever list it is in.
+    pub row_in_doubt: WindowsRowInDoubtPlan,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: WindowsAutomationPlan,
 }
@@ -279,6 +289,38 @@ pub enum WindowsActionEffect {
     SelectAll(PartId),
 }
 
+/// A command with no declared action behind it, wherever it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsCatalogCommandPlan {
+    /// Which one. Its `AutomationId` is this name in kebab case: `new-window`.
+    pub command: WindowsCatalogCommand,
+    /// What it is called. Its `access_key` is `None`, as an action's is.
+    pub label: PlanLabel,
+    /// Its glyph.
+    pub glyph: WindowsGlyph,
+    /// Everywhere it is, as of an action. (It is in the classic menu bar as well.)
+    pub placements: Cow<'static, [WindowsPlacement]>,
+    /// Its key tip on a WinUI surface.
+    pub access_key: Option<WindowsAccessKey>,
+    /// Its keys, whatever has focus.
+    pub accelerator: Option<WindowsAccelerator>,
+    /// Why there is one, there and with those keys.
+    pub because: Because,
+}
+
+/// The commands that Windows supplies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsCatalogCommand {
+    /// Opens a frame that holds no document, as an [empty start](WindowsEmptyStartPlan) does, whatever else is open. It is always enabled.
+    NewWindow,
+    /// Shows and hides the frame's [`DetailsPane`](WindowsPartRealisation::DetailsPane). On a command bar it is an `AppBarToggleButton`, and in a classic menu an
+    /// item with a check mark (`MF_CHECKED`). It is disabled while the frame is too narrow for the pane
+    /// ([`shown_when`](WindowsPartRealisation::DetailsPane)). It is no action of the app's and no observable, since it is like how wide the pane is (0025 item 4.4).
+    ToggleDetailsPane,
+}
+
 // ---- frames and bands ---------------------------------------------------------
 
 /// The frame of one scene, and what each of the scene's parts became.
@@ -340,7 +382,7 @@ impl WindowsHousing {
 pub enum WindowsCaption {
     /// "`<document>` - `<app>`", and the app's name while no document is open.
     DocumentAndApplication,
-    /// Always this.
+    /// Always this. `{document}` in it is what the caption of the document's own frame begins with.
     Fixed(PlanLabel),
 }
 
@@ -425,6 +467,8 @@ pub enum WindowsCommandBarItem {
     /// An `AppBarButton`. One that cannot be invoked stays, disabled, on a command
     /// bar and in the icon row of a flyout. From a flyout's list it is left out.
     Action(ActionId),
+    /// One that no app declares.
+    Catalog(WindowsCatalogCommand),
     /// An `AppBarSeparator`.
     Separator,
 }
@@ -445,6 +489,21 @@ pub struct WindowsCollectionBandPlan {
     pub activation: ActionId,
     /// The menu of a right click, the Menu key and Shift+F10.
     pub context_flyout: Option<WindowsContextFlyoutPlan>,
+    /// What stands in the list where the folder that is open has nothing in it.
+    pub empty_folder: WindowsEmptyListPlan,
+}
+
+/// What a list without rows says: the text that the control asks for with `LVN_GETEMPTYMARKUP`, centred (`EMF_CENTERED`). It is markup there, so `<`, `>` and
+/// `&` are escaped.
+///
+/// The rows may still be coming. Whoever shows it asks `StoreView::has_every_row` first (0025 amendment 18).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsEmptyListPlan {
+    /// The text.
+    pub text: PlanMessage,
+    /// Why this.
+    pub because: Because,
 }
 
 /// How much of a collection a list shows at once. The control has no tree
@@ -517,6 +576,13 @@ pub enum WindowsClassicMenuItem {
         /// Its letter within this menu.
         access_key: Option<WindowsAccessKey>,
     },
+    /// The same of a command that no app declares.
+    Catalog {
+        /// The command.
+        command: WindowsCatalogCommand,
+        /// Its letter within this menu.
+        access_key: Option<WindowsAccessKey>,
+    },
     /// `MF_SEPARATOR`.
     Separator,
 }
@@ -550,10 +616,24 @@ pub enum WindowsPartRealisation {
     SearchBox {
         /// Its `PlaceholderText`.
         placeholder: PlanLabel,
+        /// Whether "readme" finds "README". The store does what it is told, and is told nothing by default: whoever makes a
+        /// `FilterSpec` takes this from here (0047 item 9).
+        ignoring_case: bool,
+        /// What stands in the list if it finds nothing in the folder that is open. The box keeps the keyboard. It says nothing of what is there without the
+        /// filter, which may be a lot (0003 amendment 65).
+        nothing_found: WindowsEmptyListPlan,
     },
     /// Rows of facts in an island at the right of the collection band, as File
-    /// Explorer's details pane.
+    /// Explorer's details pane. A fact without a value has no row.
+    ///
+    /// [`ToggleDetailsPane`](WindowsCatalogCommand::ToggleDetailsPane) shows and hides it, and whether it is there is remembered with the size of the frame. The realiser
+    /// tells the store when it comes into view and when it goes (`Intent::FactsWatched`).
     DetailsPane {
+        /// Whether it is there when the app is started for the first time. Later a new frame begins as the last one was left
+        /// (0025 item 4.4).
+        shown_at_first: bool,
+        /// What heads the rows while several things are selected: "{count}" of them.
+        several_selected: PlanLabel,
         /// When there is room for it.
         shown_when: WindowsPlanCondition,
     },
@@ -564,7 +644,13 @@ pub enum WindowsPartRealisation {
     /// the collection band.
     Placeholder(WindowsPlaceholderPlan),
     /// An `InfoBar` at the bottom of the command band.
+    ///
+    /// Of this and those that the next two may put there, each is one of its own, in the order of the plan's parts.
     InfoBar(WindowsInfoBarPlan),
+    /// What a document that could not be read shows: an `InfoBar` there, over the empty list or over what was read (0020 item 1).
+    Unreadable(WindowsUnreadablePlan),
+    /// What stands over contents that other programs may show differently: an `InfoBar` there, of the severity `Warning`, neither closable nor with a button.
+    InDoubt(WindowsInDoubtPlan),
     /// The surface the binary registered for this part, at the bottom of the
     /// details pane (0002 D5.5). Its `because` is [`Because::Authored`].
     HandWritten,
@@ -600,7 +686,70 @@ pub struct WindowsPlaceholderButton {
     pub because: Because,
 }
 
+/// How a row says that the archive says two things about it (0024 item 3): `CollectionSnapshot::is_in_doubt`.
+///
+/// The control's own overlay on the row's icon (`ImageList_SetOverlayImage`, `INDEXTOOVERLAYMASK`), at the lower left, where a shortcut has its arrow. The list keeps its data in
+/// the app, so the overlay is asked for too (`LVM_SETCALLBACKMASK` with `LVIS_OVERLAYMASK`). The image is made of this glyph, for each scale of the monitor and for a light and a dark app, and
+/// its colour is never all there is: [`description`](Self::description) is the row's tooltip (`LVN_GETINFOTIP`), and is told to UI Automation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsRowInDoubtPlan {
+    /// What the overlay shows.
+    pub glyph: WindowsGlyph,
+    /// What it means.
+    pub description: PlanMessage,
+    /// Why so.
+    pub because: Because,
+}
+
+/// How it is said that a document could not be read (0020 item 1; 0024 item 3).
+///
+/// When, is the store's to say, of each document by itself: `StoreView::listing` is `Failed`.
+///
+/// - **If nothing was read,** the bar has the severity `Error` and is not closable, over a list that is empty and says nothing itself. Its `Title` is [`heading`](Self::heading), its `Message` the
+///   failure's `what` and `remedy`. Its `ActionButton` is [`way_past`](Self::way_past) while the failure says that there is one (`JobFailure::way_past`), and else [`button`](Self::button):
+///   "Open…" is on the command bar right above, and two buttons that both say "Open" would be about different archives.
+/// - **If some was,** it has the severity `Warning`, the title [`incomplete`](Self::incomplete), and no button. The reason is in the job's row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsUnreadablePlan {
+    /// The title.
+    pub heading: PlanLabel,
+    /// What the button invokes, which leads out, and whose label it has.
+    pub button: Option<ActionId>,
+    /// What it invokes in place of that where there is a way past.
+    pub way_past: Option<ActionId>,
+    /// The title where some of the contents are there.
+    pub incomplete: PlanLabel,
+}
+
+/// What is said over contents that other programs may show differently (0024 item 3).
+///
+/// When, and which of the two it says, is the store's to say, of each document by itself:
+/// `StoreView::contents_doubt`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsInDoubtPlan {
+    /// If the document says two things about what is in it.
+    pub described_in_more_than_one_way: PlanMessage,
+    /// If it was opened though it had been called damaged.
+    pub opened_though_damaged: PlanMessage,
+}
+
+impl WindowsInDoubtPlan {
+    /// What it says for that reason.
+    pub fn message(&self, doubt: ContentsDoubt) -> &PlanMessage {
+        match doubt {
+            ContentsDoubt::DescribedInMoreThanOneWay => &self.described_in_more_than_one_way,
+            ContentsDoubt::OpenedThoughDamaged => &self.opened_though_damaged,
+        }
+    }
+}
+
 /// An `InfoBar`: a lasting condition.
+///
+/// It can come after the rows. If the pointer is over the list then, the row under it stays under it: the list is scrolled by as much as it loses at its top
+/// (0047 item 1). That holds for every bar that comes there by itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsInfoBarPlan {
@@ -898,6 +1047,10 @@ pub struct WindowsJobPresentationPlan {
     pub ended: WindowsJobEndingWords,
     /// A job among others in a list, or by itself in a status band.
     pub row: WindowsJobRowPlan,
+    /// Which things were not done as asked, and why.
+    pub report: WindowsJobReportPlan,
+    /// What is told of the files that an earlier run of the app left behind.
+    pub leftover: WindowsLeftoverRowPlan,
     /// The frame for the jobs that have none.
     pub progress_frame: WindowsProgressFramePlan,
     /// The notifications of their ends.
@@ -908,17 +1061,33 @@ pub struct WindowsJobPresentationPlan {
 
 /// How a job has ended: a line that says which job, and more about it if there is more.
 ///
-/// An end *has something to tell* if there is more: the job failed, left entries out, or left
-/// behind what it could not remove. It is never shown as a plain success (0013 C11).
+/// An end *has something to tell* if there is more: the job failed, left behind what it could not remove, or did not do
+/// everything as it was asked (`JobAccountCounts::standing`). It is never shown as a plain success (0013 C11).
+///
+/// Of a job that is done there is a sentence for each `JobAccountClass` of which there was something, in the order in which they
+/// are here, for one thing and for `{count}` of them (0033 section 4). Each is whole, so that they can stand one after the other. The realiser
+/// matches on the class without a wildcard.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsJobEndingWords {
     /// It is done.
     pub completed: PlanLabel,
-    /// The more, if it left out one entry.
+    /// `LeftOut`: something is not there.
     pub left_out_one: PlanMessage,
-    /// If it left out `{count}` of them.
+    /// The same of several.
     pub left_out_many: PlanMessage,
+    /// `LeftIncomplete`: something is there that should not be.
+    pub left_incomplete_one: PlanMessage,
+    /// The same of several.
+    pub left_incomplete_many: PlanMessage,
+    /// `CalledOtherwise`: something is there under another name than in the list.
+    pub called_otherwise_one: PlanMessage,
+    /// The same of several.
+    pub called_otherwise_many: PlanMessage,
+    /// `KeptAsChosen`: what was there before stayed, as somebody wanted.
+    pub kept_as_chosen_one: PlanMessage,
+    /// The same of several.
+    pub kept_as_chosen_many: PlanMessage,
     /// It was cancelled. The more is what it left behind.
     pub cancelled: PlanLabel,
     /// It failed. The more is the failure's `what` and, in a paragraph of its own, its `remedy`.
@@ -945,8 +1114,15 @@ pub struct WindowsJobQueuedWords {
 /// a button with the words [`answer`](Self::answer) while a question of the job is set aside.
 ///
 /// Once it has ended with something to tell, the line of [`WindowsJobEndingWords`] stands in place of
-/// the name and the rest in the line, and there is neither bar nor button. In a document's frame that
-/// stays until the frame closes or another job of the document takes its place.
+/// the name and the rest in the line, and there is no bar. In place of the other buttons there is one with the words
+/// [`details`](Self::details), if the names are there (`StoreView::job_account`), and at the right one that puts the row away:
+/// `Intent::EndedJobPutAway`. A job that failed or was cancelled has that one too (0033 section 5).
+///
+/// | `JobEndStanding` | The row | Goes |
+/// |---|---|---|
+/// | `Plain` | none. A [notification](WindowsJobNotificationPlan), if the job had no frame | by itself |
+/// | `AsChosen` | the sentence, and no "Details" | by its button, with its frame, or when another job of the document begins |
+/// | `NeedsAttention` | the sentences | by its button or with its frame, and never because of another job |
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsJobRowPlan {
@@ -976,7 +1152,63 @@ pub struct WindowsJobRowPlan {
     /// The words of the button that is there while `StoreView::has_questions_set_aside`. It
     /// dispatches `Intent::JobQuestionsBroughtBack`, and each such question is put again.
     pub answer: PlanLabel,
+    /// The words of the button that brings up [`WindowsJobReportPlan`].
+    pub details: PlanLabel,
+    /// The glyph of the button that puts the row of a job away that has ended.
+    pub close_glyph: WindowsGlyph,
+    /// Its tooltip and UI Automation name.
+    pub close: PlanLabel,
     /// Why such a row.
+    pub because: Because,
+}
+
+/// The report of a job that did not do everything as asked: a prompt frame with a `ListView` that can only be read, owned by the frame that has the job's
+/// row, which may be the [`ProgressFrame`](WindowsJobSurface::ProgressFrame) (0033 section 5). It is made of `StoreView::job_account`, and never comes by itself. It can be resized, and
+/// the list takes what there is.
+///
+/// Above the list stands [`heading`](Self::heading), and under it at the right the button [`close`](Self::close), which Enter, Escape and the caption's Close all press. The list has a
+/// group for each `JobAccountClass`, in their order, headed by the class' sentence of [`WindowsJobEndingWords`]; of `KeptAsChosen` the heading alone. An
+/// item is what the archive calls the thing, and under it, in the secondary text colour, why it is not there and what can be done (the failure's `what` and `remedy`)
+/// or [`now_called`](Self::now_called). Ctrl+C copies the text of the selected items. All of it goes through `legible_text`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsJobReportPlan {
+    /// What stands above the list: `{archive}` is what the job worked on, since the frame may have rows of several jobs.
+    pub heading: PlanLabel,
+    /// Its client width at first, in effective pixels.
+    pub width: u32,
+    /// Its client height.
+    pub height: u32,
+    /// Where a thing is that has another name: `{name}` is its place, from the destination on.
+    pub now_called: PlanMessage,
+    /// The last line of a group of which one thing is not named.
+    pub not_named_one: PlanMessage,
+    /// The same of `{count}`.
+    pub not_named_many: PlanMessage,
+    /// The one button.
+    pub close: PlanLabel,
+    /// Why so.
+    pub because: Because,
+}
+
+/// A row for each `StoreLeftover`: what an earlier run of the app made and could not remove (0033 section 6). It is in the status band of the first
+/// frame there is, or in the [`ProgressFrame`](WindowsJobSurface::ProgressFrame) if that is open. It never opens a frame, is never a prompt or a notification, and does not
+/// keep the process.
+///
+/// It is as the row of a job that has ended, with [`heading`](Self::heading) in place of the name. In its line are the places, one to a line, and then the
+/// message. Its close button has the glyph and the words of [`WindowsJobRowPlan`], and dispatches `Intent::LeftoverPutAway`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsLeftoverRowPlan {
+    /// What it is about.
+    pub heading: PlanLabel,
+    /// `WillTryAgain`.
+    pub will_try_again: PlanMessage,
+    /// `GivenUp`.
+    pub given_up: PlanMessage,
+    /// The button that shows the first of the places in File Explorer: `SHOpenFolderAndSelectItems`.
+    pub show_in_folder: PlanLabel,
+    /// Why so.
     pub because: Because,
 }
 
@@ -1128,6 +1360,9 @@ pub struct WindowsEntryFailedPlan {
 /// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{archive}`, `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
 ///
+/// Where the number that a text counts by is 1 it has another body: [`body_of_one`](Self::body_of_one), and that of
+/// [`WindowsGoAheadWords`]. That number is `{entries}` where folders are asked about, and `{needed}` of files.
+///
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
 /// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
 /// part of the archive: so no text says that the archive *is* so much.
@@ -1136,6 +1371,8 @@ pub struct WindowsEntryFailedPlan {
 pub struct WindowsGoAheadPlan {
     /// The prompt.
     pub prompt: WindowsPromptPlan,
+    /// In place of its body, if it is one item that would make so many.
+    pub body_of_one: PlanMessage,
     /// What Escape does.
     pub left: WindowsJobQuestionLeft,
     /// If there is no end of them in sight.
@@ -1156,6 +1393,8 @@ pub struct WindowsGoAheadWords {
     pub heading: PlanLabel,
     /// In place of its body.
     pub body: PlanMessage,
+    /// In place of that, if the text counts by 1. `None` for sizes, which count nothing.
+    pub body_of_one: Option<PlanMessage>,
 }
 
 /// What a button of a job's question tells the store.
@@ -1215,6 +1454,10 @@ pub struct WindowsRefusalsPlan {
     /// If there are several, or what it was to be done to has no name to show, and all are of one operation with an
     /// `activity`: `{activity}`, without its ellipsis too.
     pub same_operation: PlanLabel,
+    /// If all that is reported is about settings, and at least one of them is in force and could not be saved
+    /// (`SettingRefusalReason::NotKept`): that something was not done would be false. It goes by the *reason*, and not by there
+    /// being no operation (0047 item 3).
+    pub settings_not_saved: PlanLabel,
     /// Otherwise. It says no more than that something was not done.
     pub other: PlanLabel,
     /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of
@@ -1224,13 +1467,127 @@ pub struct WindowsRefusalsPlan {
     pub lines: u32,
     /// The line after them if there are more: `{count}` of them.
     pub more: PlanMessage,
-    /// In place of the message of a refusal for the reason `Undeclared` or `BadArgument`, which was written for whoever
+    /// In place of the message of a refusal for the reason `Undeclared`, `BadSubject` or `BadArgument`, which was written for whoever
     /// wrote the call.
     pub mistake: PlanMessage,
     /// The one button.
     pub close: PlanLabel,
     /// Why so, and why there.
     pub because: Because,
+}
+
+// ---- settings -----------------------------------------------------------------
+
+/// The Settings frame (0005 D6.3; 0045 section 7): a frame with one island over the whole of its client area, one for the app, which belongs to no document. It holds a `ScrollViewer`
+/// with one column, not wider than [`column_width`](Self::column_width) and in the middle of what is wider.
+///
+/// Each control dispatches a `SettingsChangeRequested` with one change as soon as somebody has changed it, by
+/// `SettingChanger::SettingsPage`, and follows `StoreTurn::settings_changed`; to set a control to what is in force is no change of a person's. It is bound to nothing
+/// (0045 section 5). What was stored is read again when the frame opens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsSettingsPlan {
+    /// When a change is asked for.
+    pub taken: WindowsSettingsTaken,
+    /// Its caption.
+    pub caption: PlanLabel,
+    /// Its client width when nothing is remembered, in effective pixels.
+    pub default_width: u32,
+    /// Its client height when nothing is remembered.
+    pub default_height: u32,
+    /// How wide the column can become.
+    pub column_width: u32,
+    /// Its pages, one under the other: there is no navigation.
+    pub pages: Cow<'static, [WindowsSettingsPagePlan]>,
+    /// The `Description` of a row whose setting a policy has set, in place of its own. The row's control is disabled.
+    pub locked: PlanMessage,
+    /// The `Message` of an `InfoBar` (`Warning`, not closable) above the rows while nothing can be stored (`SettingChangeable::NoStorage`). Their controls are all disabled then. The
+    /// store has the reason, which is for the log. No single row says it, and no organisation is blamed.
+    pub no_storage: PlanMessage,
+    /// Why so.
+    pub because: Because,
+}
+
+/// When a change is taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsSettingsTaken {
+    /// With each change: the frame has no "Apply", no "OK" and no "Cancel".
+    AtOnce,
+}
+
+/// The settings of one page of the definition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsSettingsPagePlan {
+    /// Which page.
+    pub page: SettingsPageId,
+    /// Its title, in the text style `Subtitle`. `None` where it is the only one, and the caption says enough.
+    pub title: Option<PlanLabel>,
+    /// Its groups, in order.
+    pub groups: Cow<'static, [WindowsSettingsGroupPlan]>,
+}
+
+/// Settings that belong together.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsSettingsGroupPlan {
+    /// Its title, if it has one: a section header in the text style `BodyStrong`.
+    pub title: Option<PlanLabel>,
+    /// Its rows, in order.
+    pub rows: Cow<'static, [WindowsSettingRowPlan]>,
+}
+
+/// One setting: a card, with its header and description at the left and its control at the right. `SettingsCard` is a control of the Windows Community Toolkit and is in C#, so the realiser
+/// makes it of a `Border` and a `Grid` with WinUI's own card brushes (`docs/research/windows.md` §1.2, "Settings page").
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsSettingRowPlan {
+    /// The setting. Its wire id is the control's `AutomationId`.
+    pub setting: SettingId,
+    /// The control.
+    pub control: WindowsSettingControl,
+    /// The header, which is also the control's UI Automation name. Its `access_key` is the control's `AccessKey`.
+    pub header: PlanLabel,
+    /// The description, if there is more to say.
+    pub description: Option<PlanMessage>,
+    /// Why this control.
+    pub because: Because,
+}
+
+/// WinUI's controls for something that is set, and not asked: what is set can be put back, so a control says what it
+/// is now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsSettingControl {
+    /// `ToggleSwitch`: yes or no.
+    ToggleSwitch,
+    /// `ComboBox`: one of these, in order.
+    ComboBox {
+        /// They.
+        choices: Cow<'static, [WindowsSettingChoicePlan]>,
+    },
+    /// `NumberBox` with its spin buttons: a number, by the bounds that the setting declares.
+    NumberBox,
+    /// `TextBox`: text, which is taken when somebody presses Enter or leaves the box.
+    TextBox,
+    /// A `Button` that opens the common item dialog for another folder. The folder's path stands under the header.
+    FolderButton {
+        /// The button's words.
+        choose: PlanLabel,
+        /// What stands there while no folder is chosen.
+        none: PlanLabel,
+    },
+}
+
+/// One of the choices of a `ComboBox`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsSettingChoicePlan {
+    /// The choice.
+    pub choice: ChoiceId,
+    /// What it says.
+    pub label: PlanLabel,
 }
 
 /// The COM automation server's names (0005 D9).
