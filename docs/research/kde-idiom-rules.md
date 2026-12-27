@@ -516,3 +516,14 @@ Ark and Dolphin 26.12.0, Qt 6.12.1. **Read;** Ark was seen by the review at the 
 - **`QTreeView::scrollTo` brings the beginning of the column into view** if the cell is wider than the viewport, and not the text of a deep row.
 
 *To falsify:* `kde-deep-names` in Dolphin (the folder unpacked, folders opened in the details view, window 616 wide); in Ark an archive of 40 levels, and the arrow keys down to the last.
+
+## 2026-12-27: what KDE titles a box about a job (motion 58)
+
+KJobWidgets and KWidgetsAddons 6.33.0, Ark 26.12.0. **Read, nothing run.**
+
+- **No title, and so "Error" or "Information".** `KDialogJobUiDelegate`, which is KIO's too, calls `KMessageBox::error(widget, message)`; so does Ark when an extraction fails (`Part::slotExtractionDone`), against `docs/milestones/m3/kde.md`, which has it in a `KMessageWidget`. That one is for an archive that could not be loaded.
+  An empty text given to `KMessageDialog::setCaption` stands for the kind's own title.
+- **Ark has a list of what was left out,** of archives and not of entries: `BatchExtract::showFailedFiles`, a `KMessageBox::informationList`.
+- **The guidelines on dialog titles:** "If the dialog was opened from a button or menu item, echo its label in the dialog title", with "Properties for [file name]" as an example ([text and labels](https://develop.kde.org/hig/text_and_labels/)).
+
+*To falsify:* extract with Ark into a folder that may not be written to, and look at the title.
