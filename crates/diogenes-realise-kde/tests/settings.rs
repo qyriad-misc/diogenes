@@ -21,7 +21,7 @@ mod linux {
     use std::process::ExitCode;
     use std::time::{Duration, Instant};
 
-    use diogenes_kde_toolkit::{KdeButtonMethods, KdeConfigDialogMethods, KdeSettingsButton, KdeUiThread, KdeWidgetMethods};
+    use diogenes_kde_toolkit::{KdeButtonMethods, KdeConfigDialogMethods, KdeSeen, KdeSettingsButton, KdeUiThread, KdeWidgetMethods, what_is_seen_in};
     use diogenes_plan::kde::{
         KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeIconName, KdeMessageType, KdePageDialogFace, KdePlan, KdeSettingChoicePlan, KdeSettingControl, KdeSettingRowPlan,
         KdeSettingsGroupPlan, KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken, KdeStandardAction,
@@ -29,12 +29,13 @@ mod linux {
     use diogenes_plan::{PlanLabel, PlanMessage, PlanMessageText};
     use diogenes_realise_kde::{KdeRealisedApp, KdeSettingControls, KdeSettingStorage};
     use diogenes_store::testing::{RecordingApplication, RecordingExecutor, SETTING_COPIES, SETTING_FOLDERS_FIRST, SETTING_OPENS_AS, SYNTHETIC_APP};
-    use diogenes_store::{Intent, SettingChange, SettingChanger, SettingKeeping, SettingTarget, SettingValue, StoreHandle};
+    use diogenes_store::{Intent, NoSettingStorage, SettingChange, SettingChanger, SettingKeeping, SettingStorage, SettingTarget, SettingValue, StoreHandle};
     use diogenes_ui_model::{ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, ChoiceId, SceneDeclaration, SettingsPageId};
 
     use crate::app::{BECAUSE, QUIT, SCENE, choose, plan, settings_file, settle, start_with_settings};
 
     const PREFERENCES: ActionId = ActionId("preferences");
+    const NOT_STORED: &str = "Nothing can be remembered, so nothing can be changed. Whoever looks after this system may know why that is so, and what there is to do about it.";
 
     static DEFINITION: AppDefinition = AppDefinition {
         component: "settings",
@@ -60,10 +61,12 @@ mod linux {
         own: &'static str,
         /// In the system's.
         of_the_system: &'static str,
+        /// There is something that remembers them.
+        remembers: bool,
         run: fn(App) -> ExitCode,
     }
 
-    const NOTHING: Case = Case { own: "", of_the_system: "", run: |_| ExitCode::FAILURE };
+    const NOTHING: Case = Case { own: "", of_the_system: "", remembers: true, run: |_| ExitCode::FAILURE };
 
     const CASES: &[(&str, Case)] = &[
         ("what is in the file is in force", Case { own: "[General]\nfolders-first=true\nopens-as=extract\ncopies=99\n", run: what_is_in_the_file_is_in_force, ..NOTHING }),
@@ -74,6 +77,7 @@ mod linux {
         ("the dialog changes what somebody applies, and all of it at once", Case { run: the_dialog_changes_what_is_applied, ..NOTHING }),
         ("the dialog follows what changes elsewhere, until somebody has edited it", Case { run: the_dialog_follows, ..NOTHING }),
         ("a setting that is locked while the dialog is open costs the others nothing", Case { run: a_lock_costs_the_others_nothing, ..NOTHING }),
+        ("if nothing can be stored, the dialog says so and has room for that", Case { remembers: false, run: the_dialog_says_that_nothing_is_stored, ..NOTHING }),
     ];
 
     pub fn run() -> ExitCode {
@@ -88,8 +92,9 @@ mod linux {
             }
             // SAFETY: this is the process's only thread, before anything is started.
             unsafe { std::env::set_var("XDG_CONFIG_DIRS", system.parent().unwrap()) };
+            let storage: Box<dyn SettingStorage> = if case.remembers { Box::new(KdeSettingStorage::default()) } else { Box::new(NoSettingStorage::new("this test wants none")) };
             let (ui, app, store) =
-                start_with_settings(&DEFINITION, plan_with_settings(), RecordingApplication::default(), |_| RecordingExecutor::default(), Box::new(KdeSettingStorage::default()));
+                start_with_settings(&DEFINITION, plan_with_settings(), RecordingApplication::default(), |_| RecordingExecutor::default(), storage);
             settle(ui);
             let status = (case.run)(App { ui, app, store: store.clone() });
             // As the app does when its loop has ended: a thread that still uses KConfig while the process takes that apart crashes.
@@ -186,6 +191,16 @@ mod linux {
 
     fn opens(choice: ChoiceId) -> SettingChange {
         SettingChange { setting: SETTING_OPENS_AS.id(), to: SettingTarget::Value(SettingValue::Choice(choice)) }
+    }
+
+    /// It takes a thread that cannot be started, so nobody sees it by chance.
+    fn the_dialog_says_that_nothing_is_stored(app: App) -> ExitCode {
+        app.open_the_dialog();
+        let seen = what_is_seen_in(app.ui, &app.app.settings().unwrap().dialog).unwrap();
+        let says = seen.iter().filter_map(|seen| if let KdeSeen::Label { text, .. } = seen { Some(text.as_str()) } else { None }).find(|text| *text == NOT_STORED);
+        assert!(says.is_some() && !app.press(KdeSettingsButton::Apply), "{seen:?}");
+        assert!(!seen.contains(&KdeSeen::ScrollBar), "all of the page is to be in sight: {seen:?}");
+        ExitCode::SUCCESS
     }
 
     /// 99 copies are more than there can be: what lies beneath is used, and the file is left as it is.
@@ -385,7 +400,7 @@ mod linux {
                 }]),
             }]),
             locked: says("Somebody else has set this."),
-            no_storage: says("Nothing can be remembered."),
+            no_storage: says(NOT_STORED),
             no_storage_type: KdeMessageType::Warning,
             because: BECAUSE,
         });

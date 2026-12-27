@@ -13,7 +13,7 @@ use crate::ownership::{KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::KdeReturnedString;
 use crate::thread::KdeUiThread;
 
-/// Something with words in it.
+/// Something that a person can tell of a widget.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KdeSeen {
     /// A `QLabel`. Both as they were set: `text` may be markup if the label reads it, and `tool_tip` is markup if it looks like that. `width` is
@@ -23,6 +23,8 @@ pub enum KdeSeen {
     Button { text: String },
     /// Any flat list: what each item says.
     List { items: Vec<String> },
+    /// The bar of something that does not fit into the room it has.
+    ScrollBar,
 }
 
 /// Everything of that kind in `widget`, in the order in which it was put there. What is hidden is left out with all that is in it;
@@ -48,6 +50,7 @@ where
                 }
             }
             KdeShownWidget::Button(button) => seen.push(KdeSeen::Button { text: text_of(ui, &button)? }),
+            KdeShownWidget::ScrollBar => seen.push(KdeSeen::ScrollBar),
             KdeShownWidget::List(list) => seen.push(KdeSeen::List { items: items_of(ui, &list)? }),
         }
     }
@@ -78,6 +81,7 @@ enum KdeShownWidget {
     Label(KdeQtParented<sys::QLabel>),
     Button(KdeQtParented<sys::QAbstractButton>),
     List(KdeQtParented<sys::QAbstractItemView>),
+    ScrollBar,
 }
 
 fn what_is_shown_in<W>(ui: KdeUiThread, widget: &KdeQtParented<W>) -> Result<Vec<KdeShownWidget>, KdeQtObjectGone>
@@ -105,6 +109,8 @@ fn look_into(ui: KdeUiThread, object: &KdeQtParented<sys::QObject>, found: &mut 
             found.push(KdeShownWidget::Label(label));
         } else if let Some(button) = child.downcast(ui)? {
             found.push(KdeShownWidget::Button(button));
+        } else if child.downcast::<sys::QScrollBar>(ui)?.is_some() {
+            found.push(KdeShownWidget::ScrollBar);
         } else if let Some(list) = child.downcast(ui)? {
             found.push(KdeShownWidget::List(list));
         } else {

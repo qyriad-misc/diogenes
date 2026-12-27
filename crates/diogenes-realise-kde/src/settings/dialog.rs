@@ -123,6 +123,8 @@ impl KdeSettingsDialog {
             let column = lay_out_as_column(ui, &widget)?;
             let message = column.add_row(ui, new_message_widget(ui, KdeMessagePosition::Inline), 0, KdeRowFill::FullWidth)?;
             message.set_message(ui, kind_of(plan.no_storage_type), None, &wording.message(&plan.no_storage))?;
+            // Now, for the dialog is as high as what it finds on a page that is added.
+            message.set_visible(ui, nothing_can_be_stored(view))?;
             no_storage.push(message);
             let area = column.add_row(ui, new_widget(ui), 0, KdeRowFill::FullWidth)?;
             column.add_empty(ui, 1)?;
@@ -163,8 +165,7 @@ impl KdeSettingsDialog {
             }
             row.note.set_visible(ui, says.is_some())?;
         }
-        let nothing_can_be_stored = view.setting_states().any(|state| matches!(state.seen().changeable, SettingChangeable::NoStorage { .. }));
-        self.no_storage.iter().try_for_each(|message| message.set_visible(ui, nothing_can_be_stored))
+        self.no_storage.iter().try_for_each(|message| message.set_visible(ui, nothing_can_be_stored(view)))
     }
 
     fn has_open_edits(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
@@ -187,6 +188,10 @@ impl KdeSettingsDialog {
         });
         controls.collect()
     }
+}
+
+fn nothing_can_be_stored(view: StoreView<'_>) -> bool {
+    view.setting_states().any(|state| matches!(state.seen().changeable, SettingChangeable::NoStorage { .. }))
 }
 
 /// What a setting is set with.
