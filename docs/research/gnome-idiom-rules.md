@@ -225,3 +225,23 @@ File Roller puts folders first in every order, without a choice: its comparisons
 - GTK gives what is left over to a column that expands, also where a person has set its `fixed-width`. So dragging the name narrower does nothing in a window with room to spare. Verified by experiment: GTK 4.24.1, the test `a_width_that_a_person_gave_a_column_is_kept_until_they_give_it_back`.
 - A label's `width-request` is a least width only. A longer text raises the column's natural width, and the column moves; `max-width-chars` keeps it still (`get_static_size` in
   [gtklabel.c](https://gitlab.gnome.org/GNOME/gtk/-/blob/4.24.1/gtk/gtklabel.c)). Verified by experiment, with and without.
+
+## 2026-12-27: Emblems, and where a row says that something is the matter with it
+
+For motion 38. **Run:** Files 51.1, list and grid, at 100 % and 200 %, and at 360 pixels; our staged app; and a sketch in Python with the mark over the icon, after the name and in a column. GTK 4.24.1, libadwaita 1.10.0, under `tools/headless-run`. The rest was read.
+
+- **Files, list:** after the name, 6 pixels from it, 16 pixels large, dimmed (a filled square with the sign left out). At 360 pixels the name is cut and the emblem stays whole. The icon is 16, 32 or 64 pixels large (`nautilus-enums.h`), and the place stays the same.
+- **Files, grid:** in a margin of 18 pixels beside the icon, from its top downwards, and not on it (`EMBLEMS_BOX_WIDTH` in [nautilus-grid-cell.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-grid-cell.c)).
+- **Which:** a link, a file that cannot be read, one that cannot be written, what a mount is, and those of extensions (`nautilus_file_get_emblem_icons`); a star in the grid. **They have no accessible name and no tooltip** (`gtk_image_new_from_gicon`, and nothing after it). By source; the tree could not be dumped, since Files does not run as root and another user does not
+  get onto the session's buses.
+- **File Roller** has an emblem for an encrypted item, at the far end of the name's column (`gtk_tree_view_column_pack_end`, [fr-window.c](https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c)).
+- **Builder** has "added" and "changed" after the name ([ide-tree.c](https://gitlab.gnome.org/GNOME/gnome-builder/-/blob/main/src/libide/tree/ide-tree.c), `flags_to_icon`). **Music** has `dialog-error-symbolic` in the place before the title where the song that plays has its sign, and dims the title
+  ([songwidget.py](https://gitlab.gnome.org/GNOME/gnome-music/-/blob/main/gnomemusic/widgets/songwidget.py)).
+- **The guidelines say nothing of emblems or badges on items** (commit `97028eac`). Of symbolic icons: "drawn as 16×16px SVGs and can be used at 32×32px, 64×64px and 128×128px. Avoid other sizes to prevent fuzzy rendering" ([UI icons](https://developer.gnome.org/hig/guidelines/ui-icons.html)).
+- **`dialog-warning-symbolic` at 10 pixels:** at 100 % the triangle can be told and the "!" in it hardly; at 200 % both. At 16 pixels both at 100 %.
+- **The room for a long name at 360 pixels,** in the sketch: 144 pixels with the mark over the icon, 122 with it after the name, 115 with a column of its own, which takes it from every row.
+- **An image with an accessible name, before the label in a cell, is said before the name:** our first cell is called "This archive says two different things about this item photo.jpg" on the accessibility bus. The row has its own name and the sentence as its description, wherever the mark is.
+
+Not known: what a screen reader says aloud; the dark and the high-contrast style; 125 % and 150 %.
+
+To falsify: a folder with a link, a file at mode 000 and one at 444, in Files; an archive in which an entry's own header has another name than the directory, in ours (`--a11y-dump`, `--scale 2`, `--size 360x600`).

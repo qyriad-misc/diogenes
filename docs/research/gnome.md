@@ -1494,3 +1494,22 @@ As of 2026-12-27, libadwaita 1.10.0, GTK 4.24.1. By experiment in `crates/diogen
 - **`GtkFileLauncher`** on a folder starts whatever is set for `inode/directory`. Seen with a stand-in, that wrote down the folder it was given; with none, or a folder that is not there, it gives an error and shows nothing.
 
 To falsify: `cargo xtask verify gnome --only job-`, `a_popover_has_the_keyboard_each_time_that_it_opens`, `the_first_row_has_the_keyboard_when_the_report_opens` and `a_question_that_makes_way_does_not_keep_its_window`.
+
+## 18. A window that is told to close while a dialog is over it
+
+As of 2026-12-27, libadwaita 1.10.0, GTK 4.24.1, GLib 2.90.1, Files 51.1, sway 1.12; for motion 37. By experiment in sessions of `tools/headless-run`: our staged app, Files (as an ordinary user, section 12), and a sketch of 60 lines in Python with GTK's own introspection. What is read is named.
+
+- **Under an `AdwDialog` a window cannot be closed from inside.** A click on its × does nothing, nor do Ctrl+W and Ctrl+Q. Seen in our app with a job's question open; without one the same click closes the window. What arrives is a request from the compositor (sway's `kill`; on GNOME, by source, Alt+F4 and the × in the overview), and `win.close` over the bus.
+- **libadwaita gives that request to the dialog**, and has since `AdwDialog` came: `close_request_cb` of [adw-dialog-host.c](https://gitlab.gnome.org/GNOME/libadwaita/-/blob/1.10.0/src/adw-dialog-host.c) is the same in 1.5.0, 1.7.0, 1.10.0 and `main` (read). There is no property against it. With `can-close` false the dialog stays, says `close-attempt`, and the request
+  is stopped all the same. The documentation of `AdwAlertDialog::response` names it: "by pressing Escape or with a system action".
+- **A window's close can be told from Escape without an emission hook.** The dialog answers while the window's `close-request` is still being emitted, and `g_signal_get_invocation_hint(window)` gives that signal; for a dialog that closes of itself it gives nothing. So for `response` and for `close-attempt`. No safe binding in `glib` 0.22.
+- **A modal window over another keeps that from closing.** GTK drops the compositor's request for a window of a group in which another has the grab ([gtkmain.c](https://gitlab.gnome.org/GNOME/gtk/-/blob/4.24.1/gtk/gtkmain.c), `GDK_DELETE`). `gtk_window_close` in the program goes through all the same. An `AdwAlertDialog` presented without a parent, whose root is then made
+  transient for the window, does likewise if it is modal; if it is not, the window goes and the dialog stays.
+- **Files has both.** Its question about a taken name is a modal `AdwWindow`: the request does nothing, window, question and copy stay. Its errors are an `AdwAlertDialog` in the window: the request closes the dialog, the copy is stopped, and the window stays; of three files, one of which could not be read, none was copied. Read: File Roller ignores the request while it is busy
+  (`fr_window_close`).
+- **GNOME Shell's overview closes a window's attached dialogs first, and then the window** ([windowPreview.js](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/ui/windowPreview.js), `_deleteAll`, `main`; read). An `AdwDialog` is no window, so there it gets the window's one request.
+- **On KDE a click on the × does nothing either** while a job's question is open: `QDialog::open()` blocks the window, and Qt refuses (`QGuiApplicationPrivate::processCloseEvent`; seen in our staged app under KWin). `file_close` over the bus closes the window, and the question stands by itself.
+
+Not known: what Mutter and GNOME Shell do in practice, none of it was run; Alt+F4 on KDE (the headless session has nobody who listens for it).
+
+To falsify: extract onto a name that is taken; then `tools/headless-run --attach … -- python3 tools/headless/pointer.py click:…` on the ×, `keyboard.py Ctrl+w`, and `swaymsg '[title="…"] kill'`. In Files: copy a folder's files over others of the same names; and with one of them at mode 000.
