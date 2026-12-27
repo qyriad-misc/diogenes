@@ -426,3 +426,19 @@ To falsify: start Ark and Dolphin with an empty configuration and see which has 
 - **Dolphin leaves its filter line with Return, and with an arrow or a page key** (`filterbar.cpp`, `keyPressEvent`), and its Escape empties the line first and closes it the second time. Ark's Escape does both at once, and there Return does nothing. Ours: Ark's Escape, Dolphin's Return.
 - **Ark opens a folder that is alone** at the top of an archive as it is listed, and again when a search ends (`expandIfSingleFolder`, `archiveview.cpp` 46). Ours does since then (`kde.collection.opens-a-lone-folder`), and leaves it closed if somebody has closed it.
 - **Dolphin offers its columns by keys too,** in View, "Show Additional Information". Ours are only in the menu of the header, which no key opens.
+
+## 2026-12-27: whose words an operation has (motion 39)
+
+Read in KDE Frameworks 6.33.0 and Ark 26.12.0, and in the guidelines as served that day. Nothing was run.
+
+- **`KMessageBox::warningContinueCancel` says "Continue"** unless it is told otherwise (`KStandardGuiItem::cont()`). Its documentation wants the caller's verb: "To be used for questions like "You are about to Print. Are you sure?" the continueButton
+  should then be labeled "Print"." The box adds the app's name to the title ([kmessagebox.h](https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagebox.h#L337)).
+- **A `KJob` describes itself by a title and labelled values, not by a sentence:** "Copying", with "Source" and "Destination"; also "Moving", "Renaming", "Deleting", "Examining", "Transferring", "Creating directory"
+  ([job.cpp](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/core/job.cpp#L99)). Each title is a string of its own, with the context `@title job`.
+- **A full disk has one sentence for every operation of KIO:** "There is not enough space on the disk to write %1." ([job_error.cpp](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/core/job_error.cpp#L220)). A copy that will not fit ends with that error before
+  it begins, and offers no way to go on (`copyjob.cpp` 1302). Ark refuses too: "No space available on device %1" (`kerfuffle/jobs.cpp` 409).
+- **The guidelines:** labels of buttons begin "with an action verb": "Bad: Yes. Good: Apply" ([text and labels](https://develop.kde.org/hig/text_and_labels/)). A dialog's title begins with a verb too, and echoes the label of the button that opened it.
+- **Translation:** "keep sentences together and clearly structured (or "no word puzzles"), even at the cost of some repetition". A single word given to a sentence as an argument ("This contact is now %1.") is among the bad examples
+  ([ki18n, programmer's guide](https://invent.kde.org/frameworks/ki18n/-/blob/master/docs/programmers-guide.md), `master`).
+
+To falsify: search `src/core` of KIO for a sentence into which the name of an operation is put.

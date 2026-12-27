@@ -250,3 +250,15 @@ To be looked at on a real machine:
 10. A setting that a profile manages: what System Settings says there, in which words.
 11. Columns: ours are "Modified" and "Type", Finder's "Date Modified" and "Kind". The definition has one title for four platforms.
 12. "Diogenes Help" leads nowhere.
+
+## 2026-12-27: whose words an operation has (motion 39)
+
+Read as served that day; no Mac app was looked at.
+
+- **Buttons of an alert:** "Aim for a one- or two-word title that describes the result of selecting the button. Prefer verbs and verb phrases that relate directly to the alert text". "A specific button title like “Erase,” “Convert,” “Clear,” or “Delete” helps people understand the action
+  they're taking"; "OK" only where the alert just informs ([alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)). "Extract Anyway" has two words. The page has no example with "anyway" and none with "Continue".
+- **Putting sentences together:** "Don't overload keys or compose phrases from multiple keys. Some languages have gender articles, adjective endings, and completely different word order. Instead, add a separate key-value pair … for all unique phrases." The bad example is `"Go to next %@"` with "page" or
+  "chapter" ([Internationalizing Your Code](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPInternational/InternationalizingYourCode/InternationalizingYourCode.html), archived and no longer maintained). No current page that says it was found.
+- **In our plan:** `quit_with_jobs` is "{app} is still {activity} “{archive}”.", and `activity` is planned in title case. Its documentation has the realiser make the first letter small. `0002` D8.1 lets nothing compute a casing. Not built, not decided.
+
+To be looked at on a real machine: what Finder says and offers when a copy does not fit, and what Archive Utility does.

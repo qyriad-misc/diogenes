@@ -245,3 +245,18 @@ For motion 38. **Run:** Files 51.1, list and grid, at 100 % and 200 %, and at 36
 Not known: what a screen reader says aloud; the dark and the high-contrast style; 125 % and 150 %.
 
 To falsify: a folder with a link, a file at mode 000 and one at 444, in Files; an archive in which an entry's own header has another name than the directory, in ours (`--a11y-dump`, `--scale 2`, `--size 360x600`).
+
+## 2026-12-27: whose words an operation has (motion 39)
+
+Read on the main branches of the guidelines, of Files and of File Roller (`master`). Nothing was run.
+
+- **Files writes a whole sentence for each operation**, and one for each form of a number: "Copying “%s” to “%s”", "Moving “%s” to “%s”", "Duplicating “%s”", `ngettext ("Copying %'d file to “%s”", "Copying %'d files to “%s”")`. No verb is put into a shared one
+  ([nautilus-file-operations.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c), 3040–3176; 7265 for "Extracting “%s”").
+- **Its dialog for a full disk** (2909–2920): "Failed to Copy Files to “%s”", "There is not enough space on the destination. Try to remove files to make space.", "%s more space is required to copy to the destination." It offers to go on all the same (`RESPONSE_COPY_FORCE`) and to
+  try again. What the button for going on says was not found.
+- **File Roller** too has a sentence for each: "An error occurred while extracting files.", "… while adding files to the archive.", "… while testing archive."; and "Extraction not performed" ([fr-window.c](https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c), 2746–2781, 5924).
+- **The verb on a button** is wanted of *action* dialogs: "Label the affirmative button with a specific imperative verb, for example: Save or Print." Of alert dialogs the page says nothing about words
+  ([dialogs](https://gitlab.gnome.org/Teams/Websites/developer.gnome.org-hig/-/blob/main/source/patterns/feedback/dialogs.rst)).
+- **A heading leaves out "have" and "is"**: "“Three Documents Updated”, as opposed to “Three Documents Have Been Updated”" ([writing style](https://gitlab.gnome.org/Teams/Websites/developer.gnome.org-hig/-/blob/main/source/guidelines/writing-style.rst), "Heading Style").
+  Ours say "Extracting “a.zip” Has Finished", "… Was Cancelled", "… Has Failed" (`gnome.job.says-what-and-of-what`). The page allows a regular sentence "in some cases", and wants it written as one then. Not changed.
+- **Translation:** "Avoid constructing sentences from text in several controls" (same page). It says nothing of a word put into a sentence.

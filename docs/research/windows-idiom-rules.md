@@ -237,3 +237,19 @@ To be looked at on a real machine:
 8. An `InfoBar` with one button, "Open anyway": is "Open…" missed there? It is on the bar above.
 9. What Settings says where an organization manages something, in which words.
 10. Columns: ours are "Modified" and "Type"; Explorer's first is "Date modified", as remembered.
+
+## 2026-12-27: whose words an operation has (motion 39)
+
+Read on Microsoft Learn that day; no Windows app was looked at.
+
+- **Buttons:** "Use specific responses to the main instruction or content as button text", and the title "relates directly to the button choices" ([dialogs](https://learn.microsoft.com/windows/apps/develop/ui/controls/dialogs-and-flyouts/dialogs), current).
+- **"Anyway" is Microsoft's own word for our case:** ""anyway" is added to the commit button label to indicate that the confirmation gives a reason not to continue", with "Uninstall anyway" as the picture has it. Otherwise Yes and No; "Never use OK and Cancel for confirmations"
+  ([confirmations](https://learn.microsoft.com/windows/win32/uxguide/mess-confirm), written for Windows 7, as the page says).
+- **Which job asks:** "if the confirmation is from a long-running task and may display well after the task started, always use the command or feature to clearly identify the context", in the title (same page).
+- **Progress:** "Start the label with a verb (for example, Copying) and end with an ellipsis" ([progress bars](https://learn.microsoft.com/windows/win32/uxguide/progress-bars), of the same age).
+- **Putting sentences together:** "Don't compose strings from substrings at run time. Instead, use complete sentences" ([user interface text](https://learn.microsoft.com/windows/win32/uxguide/text-ui), of the same age). The current page has "The {0} could not be synchronized.", which German cannot say, since
+  "der", "die" or "das" follows the noun ([make your app localizable](https://learn.microsoft.com/windows/apps/design/globalizing/prepare-your-app-for-localization)). A way out is a label and a value: "Items in the shopping cart: {0}"
+  ([string concatenation](https://learn.microsoft.com/globalization/internationalization/concatenation)).
+- **In our plan:** `quit_with_jobs` is "{app} is still {activity} “{archive}”", for which the realiser has to make a small letter, as on macOS. Not built, not decided.
+
+To be looked at on a real machine: what Explorer says and offers when a copy does not fit.
