@@ -1009,6 +1009,12 @@ impl<'a> StoreView<'a> {
         self.state.jobs_for_the_person.iter().filter_map(|job| Some((*job, &self.state.jobs.get(job)?.view)))
     }
 
+    /// Whether somebody is to hear how this job went, even if nobody looks at what it is about any more: by whom its operation serves, and if it
+    /// was about no document, always (0027 item 1.3). Of a job that has ended too, for as long as it is among [`jobs`](Self::jobs).
+    pub fn serves_the_person(&self, job: JobId) -> bool {
+        self.state.jobs.get(&job).is_some_and(|record| record.serves == diogenes_ui_model::OperationJobServes::ThePerson)
+    }
+
     /// The questions to put to a person, oldest first. Not those that were
     /// [set aside](crate::Intent::JobQuestionSetAside): a realiser takes the dialog down as it does
     /// for any that has gone, and puts it again when it is back, under the same `PromptId`. So

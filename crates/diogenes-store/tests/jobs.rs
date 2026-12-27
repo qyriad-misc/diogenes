@@ -544,8 +544,11 @@ fn closing_a_document_cancels_what_serves_it_and_nothing_else() {
     assert_eq!([listing, other_listing, extraction].map(pending), [Some(JobControl::Cancel), None, None]);
     assert_eq!(outliving(&bench), [extraction]);
 
+    let serves = |bench: &Bench| [listing, extraction].map(|job| bench.view().serves_the_person(job));
+    assert_eq!(serves(&bench), [false, true]);
     bench.message(completed(extraction));
     assert_eq!(outliving(&bench), []);
+    assert_eq!(serves(&bench), [false, true], "whom it served is still so when it has ended");
     // One that has ended is told nothing.
     bench.message(completed(other_listing));
     assert_eq!(commands(bench.intent(Intent::CloseRequested { documents: vec![other] })), []);
@@ -576,6 +579,7 @@ fn a_job_that_nobody_can_place_serves_the_person() {
     let undeclared = JobWork { operation: OPERATION_RENAME, ..extract_job(Some(document), JobPromptRoute::Interactive) };
     let undeclared = start(&mut bench, undeclared, RequestOrigin::FileManager);
     assert_eq!(outliving(&bench), [of_no_document, undeclared]);
+    assert!([of_no_document, undeclared].iter().all(|job| bench.view().serves_the_person(*job)));
     bench.intent(Intent::CloseRequested { documents: vec![document] });
     assert_eq!(outliving(&bench), [of_no_document, undeclared]);
     assert!([of_no_document, undeclared].iter().all(|job| bench.view().job(*job).unwrap().control_pending.is_none()));

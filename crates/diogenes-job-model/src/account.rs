@@ -94,6 +94,29 @@ pub enum JobAccountClass {
     KeptAsChosen,
 }
 
+impl JobAccountClass {
+    /// Every class, in the order in which a person is told of them: what they would miss first, and last what they chose.
+    pub const ALL: [Self; 4] = [Self::LeftOut, Self::LeftIncomplete, Self::CalledOtherwise, Self::KeptAsChosen];
+
+    /// Where it stands in [`ALL`](Self::ALL). A class more does not compile until it has a place, and then not until it stands there.
+    const fn place(self) -> usize {
+        match self {
+            Self::LeftOut => 0,
+            Self::LeftIncomplete => 1,
+            Self::CalledOtherwise => 2,
+            Self::KeptAsChosen => 3,
+        }
+    }
+}
+
+const _: () = {
+    let mut at = 0;
+    while at < JobAccountClass::ALL.len() {
+        assert!(JobAccountClass::ALL[at].place() == at, "`JobAccountClass::ALL` has a class twice, or in another place than it is told in");
+        at += 1;
+    }
+};
+
 /// How many of each class.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobAccountCounts {

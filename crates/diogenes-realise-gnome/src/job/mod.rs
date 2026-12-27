@@ -33,7 +33,7 @@ use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeInhibitFlag, GnomeJobSurface, GnomeJobsWindowShown, GnomePlan};
 use diogenes_store::job::JobId;
 use diogenes_store::{StoreHandle, StoreJobState, StoreView};
-use diogenes_ui_model::{AppDefinition, OperationJobServes, OperationRuns};
+use diogenes_ui_model::AppDefinition;
 use gtk::{gio, glib};
 
 use crate::window::GnomeSceneWindow;
@@ -57,7 +57,6 @@ type ShownJob<'a> = (JobId, &'a StoreJobState);
 pub(crate) struct GnomeJobPresence {
     app: adw::Application,
     plan: &'static GnomePlan,
-    definition: &'static AppDefinition,
     store: StoreHandle,
     words: GnomeJobWords,
     pub(crate) reports: GnomeJobReports,
@@ -83,7 +82,6 @@ impl GnomeJobPresence {
         Self {
             app: app.clone(),
             plan,
-            definition,
             store: store.clone(),
             words,
             reports: GnomeJobReports::new(words, store),
@@ -125,7 +123,7 @@ impl GnomeJobPresence {
         let new: Vec<_> = {
             let mut seen = self.ends_seen.borrow_mut();
             seen.retain(|job| view.job(*job).is_some());
-            view.jobs().filter(|(id, job)| job.ending.is_some() && seen.insert(*id)).filter(|(_, job)| self.serves_the_person(job)).collect()
+            view.jobs().filter(|(id, job)| job.ending.is_some() && seen.insert(*id)).filter(|(id, _)| view.serves_the_person(*id)).collect()
         };
         let mut untold = self.untold.borrow_mut();
         untold.retain(|job| view.job(*job).is_some_and(|job| !job.put_away));
@@ -256,13 +254,6 @@ impl GnomeJobPresence {
         if let Some(window) = &*self.window.borrow() {
             window.show(&rows, view);
         }
-    }
-
-    /// Whom the job is for, by the rule of the store (0027 item 1.3), which does not say it of a job that has
-    /// ended: whoever looks at a document, only if there was one and the operation says so.
-    fn serves_the_person(&self, job: &StoreJobState) -> bool {
-        let declared = self.definition.operations.iter().find(|declared| declared.id == job.operation).map(|declared| declared.runs);
-        job.document.is_none() || !matches!(declared, Some(OperationRuns::AsJob { serves: OperationJobServes::TheDocument, .. }))
     }
 }
 

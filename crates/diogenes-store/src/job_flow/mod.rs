@@ -51,7 +51,7 @@ pub(crate) struct JobRecord {
     /// The listing that says which entries it is about, if there was a complete one when it
     /// began. Not for a listing.
     entries_from: Option<JobId>,
-    serves: OperationJobServes,
+    pub(crate) serves: OperationJobServes,
     prompts: JobPromptRoute,
     /// Somebody has cancelled it, or it has said that it is stopping. For good, whatever it says after
     /// that: `CleaningUp` alone does not tell, since a job that ran to its end cleans up as well.

@@ -7,9 +7,6 @@ use diogenes_store::legible_text;
 use super::{GnomeJobWords, count};
 use crate::wording::{failure_in_words, fill};
 
-/// In the order in which they are told.
-const CLASSES: [JobAccountClass; 4] = [JobAccountClass::LeftOut, JobAccountClass::LeftIncomplete, JobAccountClass::CalledOtherwise, JobAccountClass::KeptAsChosen];
-
 /// A row of the report.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum GnomeReportLine {
@@ -38,7 +35,7 @@ impl GnomeJobWords {
 
     /// A sentence for each class. `None`: all is as it was asked for.
     pub(super) fn in_sentences(&self, account: JobAccountCounts) -> Option<String> {
-        let told: Vec<_> = CLASSES.into_iter().filter_map(|class| Some(self.of_class(account, class)?.1)).collect();
+        let told: Vec<_> = JobAccountClass::ALL.into_iter().filter_map(|class| Some(self.of_class(account, class)?.1)).collect();
         match &told[..] {
             [] => None,
             [only] => Some(only.said(self)),
@@ -49,7 +46,7 @@ impl GnomeJobWords {
     /// `named` is `None` if the names had to go. Then the sentences are left, which say how many.
     pub(super) fn in_the_report(&self, account: JobAccountCounts, named: Option<&JobAccount>) -> Vec<GnomeReportLine> {
         let mut lines = Vec::new();
-        for class in CLASSES {
+        for class in JobAccountClass::ALL {
             let Some((count, sentence)) = self.of_class(account, class) else { continue };
             lines.push(GnomeReportLine::Heading(sentence.said(self)));
             if class == JobAccountClass::KeptAsChosen {
@@ -168,7 +165,7 @@ mod tests {
         assert_eq!((&lines[7], &lines[9..]), (&heading(JobAccountClass::CalledOtherwise), &[heading(JobAccountClass::KeptAsChosen)][..]));
 
         // Their names had to go.
-        assert_eq!(WORDS.in_the_report(counts, None), CLASSES.map(heading));
+        assert_eq!(WORDS.in_the_report(counts, None), JobAccountClass::ALL.map(heading));
         assert_eq!(WORDS.in_the_report(NONE, None), []);
     }
 }

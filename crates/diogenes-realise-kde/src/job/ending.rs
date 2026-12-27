@@ -7,7 +7,6 @@ use diogenes_kde_toolkit::{KdeDialogMethods, KdeJobMethods, KdeLocaleFormat, Kde
 use diogenes_plan::kde::{KdeJobEndingsPlan, KdeJobReportPlan};
 use diogenes_store::job::{JobAccount, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobEndStanding, JobId};
 use diogenes_store::{DocumentListing, StoreJobEnding, StoreJobState, StoreView, legible_text};
-use diogenes_ui_model::{OperationJobServes, OperationRuns};
 
 use crate::page::KdePageTitle;
 use crate::shell::KdeShell;
@@ -15,7 +14,7 @@ use crate::wording::{KdeWording, failure_in_words, fill, report};
 
 /// Says it over the window of the job's document, or by itself, and waits for nobody.
 pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>, id: JobId, job: &StoreJobState, ending: &StoreJobEnding) {
-    if !is_wanted(shell, view, id, job) {
+    if !is_wanted(view, id, job) {
         return;
     }
     let (kind, title, text) = match ending {
@@ -91,9 +90,6 @@ pub(super) fn in_the_locale(ui: KdeUiThread) -> impl Fn(u64) -> String {
     move |count| locale.count(count)
 }
 
-/// In the order in which they are told.
-const CLASSES: [JobAccountClass; 4] = [JobAccountClass::LeftOut, JobAccountClass::LeftIncomplete, JobAccountClass::CalledOtherwise, JobAccountClass::KeptAsChosen];
-
 /// How many there were of a class, and what is said of so many. `None`: there was nothing of it.
 ///
 /// Without a wildcard, so that a class which nobody has words for does not compile (0033 section 4).
@@ -114,14 +110,14 @@ fn counted(wording: KdeWording, count: u64, one: &diogenes_plan::PlanMessage, ma
 
 /// A sentence for each class, one after the other.
 pub(super) fn in_sentences(endings: &KdeJobEndingsPlan, wording: KdeWording, account: JobAccountCounts, in_the_locale: impl Fn(u64) -> String) -> String {
-    let sentences = CLASSES.into_iter().filter_map(|class| Some(sentence(endings, wording, account, class, &in_the_locale)?.1));
+    let sentences = JobAccountClass::ALL.into_iter().filter_map(|class| Some(sentence(endings, wording, account, class, &in_the_locale)?.1));
     sentences.collect::<Vec<_>>().join(" ")
 }
 
 /// The items of the list that `KdeJobReportPlan` describes.
 fn lines_of_the_report(endings: &KdeJobEndingsPlan, wording: KdeWording, account: JobAccountCounts, named: Option<&JobAccount>, in_the_locale: impl Fn(u64) -> String) -> Vec<String> {
     let mut lines = Vec::new();
-    for class in CLASSES {
+    for class in JobAccountClass::ALL {
         let Some((count, sentence)) = sentence(endings, wording, account, class, &in_the_locale) else { continue };
         lines.push(sentence);
         if class == JobAccountClass::KeptAsChosen {
@@ -150,13 +146,10 @@ fn line_of(plan: &KdeJobReportPlan, wording: KdeWording, JobAccountItem { item, 
 
 /// Whether anybody has still to be told: not of a listing whose failure the window shows, or that
 /// another has overtaken, and not of what served a document that has closed.
-fn is_wanted(shell: &KdeShell, view: StoreView<'_>, id: JobId, job: &StoreJobState) -> bool {
+fn is_wanted(view: StoreView<'_>, id: JobId, job: &StoreJobState) -> bool {
     let is_shown_by_the_window = job.document.is_some_and(|document| matches!(view.listing(document), Some(DocumentListing::Failed { job, .. }) if job == id));
-    let served_only_its_document = shell.definition.operations.iter().any(|declared| {
-        declared.id == job.operation && matches!(declared.runs, OperationRuns::AsJob { serves: OperationJobServes::TheDocument, .. })
-    });
     let its_document_has_closed = job.document.is_some_and(|document| view.location(document).is_none());
-    !(is_shown_by_the_window || view.is_overtaken_listing(id) || (served_only_its_document && its_document_has_closed))
+    !(is_shown_by_the_window || view.is_overtaken_listing(id) || (!view.serves_the_person(id) && its_document_has_closed))
 }
 
 #[cfg(test)]
@@ -205,6 +198,6 @@ mod tests {
 
         // Their names had to go.
         let counted_alone = lines_of_the_report(endings, WORDING, account.counts(), None, |count| count.to_string());
-        assert_eq!(counted_alone, CLASSES.into_iter().filter_map(|class| Some(sentence(endings, WORDING, account.counts(), class, &|count: u64| count.to_string())?.1)).collect::<Vec<_>>());
+        assert_eq!(counted_alone, JobAccountClass::ALL.into_iter().filter_map(|class| Some(sentence(endings, WORDING, account.counts(), class, &|count: u64| count.to_string())?.1)).collect::<Vec<_>>());
     }
 }
