@@ -5,6 +5,8 @@ Usage:
 	jobs.py archive-of-folders FILE COUNT DEPTH
 	                                         writes one with so many empty files, each so many folders deep
 	                                         below one of its own, and lists none of the folders
+	jobs.py archive-of-folders-for-nothing FILE COUNT DEPTH
+	                                         writes the same with files of a few bytes, all of them damaged
 	jobs.py archive-that-claims FILE COUNT   writes one with so many files of nothing in `big/`, and says
 	                                         of each that it is of 4 GB
 	jobs.py archive-with FILE NAME...        writes one with these files, of a few bytes each, and folders
@@ -29,6 +31,7 @@ Usage:
 	jobs.py hold FOLDER                      in a session: waits until a job of the app has begun to
 	                                         write in FOLDER, and stops its process there; prints its id
 	jobs.py hold-with FOLDER COUNT           the same as soon as FOLDER has more than so many things in it
+	jobs.py hold-when-fewer FOLDER COUNT     the same once it had that many things in it and has fewer again
 	jobs.py go ID                            lets it go on
 	jobs.py starve ID                        lets it open no more files, so that each fails that it
 	                                         comes to; feed ID lets it again
@@ -71,6 +74,18 @@ def archive_of_folders(path, count, depth):
 	with zipfile.ZipFile(path, "w") as written:
 		for number in range(int(count)):
 			written.writestr(f"{number:03}/" + "d/" * (int(depth) - 1) + "f", b"")
+
+
+def archive_of_folders_for_nothing(path, count, depth):
+	text = b"What it says it is."
+	with zipfile.ZipFile(path, "w") as written:
+		for number in range(int(count)):
+			written.writestr(f"{number:03}/" + "d/" * (int(depth) - 1) + "f", text)
+	with open(path, "rb") as file:
+		data = file.read()
+	# As long as before, and with another checksum than the archive has.
+	with open(path, "wb") as file:
+		file.write(data.replace(text, text[::-1]))
 
 
 def archive_with(path, *names):
@@ -262,6 +277,18 @@ def hold_with(folder, count):
 	hold(folder, lambda folder: len(os.listdir(folder)) > int(count))
 
 
+def hold_when_fewer(folder, count):
+	most = 0
+
+	def is_going(folder):
+		nonlocal most
+		there = len(os.listdir(folder)) - 1  # The archive is among them.
+		most = max(most, there)
+		return most >= int(count) and there < int(count)
+
+	hold(folder, is_going)
+
+
 def hold(folder, is_far_enough=has_begun):
 	app, deadline = int(os.environ["DIOGENES_HEADLESS_COMMAND_PID"]), time.monotonic() + PATIENCE
 	while time.monotonic() < deadline:
@@ -305,8 +332,8 @@ def feed(*workers):
 
 
 DOES = {
-	"archive": archive, "archive-of-folders": archive_of_folders, "archive-that-claims": archive_that_claims,
+	"archive": archive, "archive-of-folders": archive_of_folders, "archive-of-folders-for-nothing": archive_of_folders_for_nothing, "archive-that-claims": archive_that_claims,
 	"archive-with": archive_with, "archive-in-doubt": archive_in_doubt, "archive-damaged": archive_damaged, "archive-packed-otherwise": archive_packed_otherwise, "press-showing": press_showing, "text-of": text_of, "hold-now": hold_now, "step": step,
-	"act": act, "select-all": select_all, "hold": hold, "hold-with": hold_with, "go": go, "starve": starve, "feed": feed, "press-and-escape": press_and_escape,
+	"act": act, "select-all": select_all, "hold": hold, "hold-with": hold_with, "hold-when-fewer": hold_when_fewer, "go": go, "starve": starve, "feed": feed, "press-and-escape": press_and_escape,
 }
 DOES[sys.argv[1]](*sys.argv[2:])

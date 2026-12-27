@@ -6,8 +6,10 @@ use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
 use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdePartRealisation, KdeStandardAction, KdeTreeViewPlan};
+use diogenes_ui_model::EmptyListCase;
 
 use super::accessibility::AccessibleNode;
+use super::against_plan::Situation;
 use super::job_runs::{PATIENCE, ask_helper, make_with_helper, wait_until, windows, with_session_on};
 use super::kde::{KdeChecks, label};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
@@ -42,6 +44,8 @@ pub(super) fn compare_lists(checks: &KdeChecks, staged: &StagedProduct, captures
     let scenario = "list-of-nothing";
     with_session_on(made(scenario, &[]), None, checks, staged, captures, settle_seconds, report, scenario, &scratch.join(scenario), |session, report| {
         report.compared(scenario, "what an archive with nothing in it says", planned_list(checks).and_then(|list| Ok(says(session, "empty", &label(&list.empty.document_is_empty.told().ok_or("the plan has no words for an empty archive")?.text)))));
+        let now = Situation { has_document: true, empty: Some(EmptyListCase::DocumentIsEmpty), ..Situation::default() };
+        checks.compare_the_window(session, scenario, "whole", &now, report);
         report.compared(scenario, "quitting", quit(session, checks));
     });
     compare_late_notice(checks, staged, &captures.join("notice-comes-late"), settle_seconds, &scratch, report);

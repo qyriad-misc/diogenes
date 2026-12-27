@@ -15,9 +15,11 @@ use archiver_definition::ARCHIVER;
 use archiver_definition::ids::ArchiverOperation;
 use diogenes_plan::gnome::{GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCatalogAction, GnomeGatheringStep, GnomeHeaderControl, GnomeJobAnswer, GnomeJobPresentationPlan, GnomeNameTakenPlan};
 use diogenes_plan::{PlanLabel, render_label, render_message};
+use diogenes_ui_model::JobCircumstance;
 use serde::Deserialize;
 
 use super::accessibility::{AccessibleNode, read_applications};
+use super::against_plan_gnome::compare_job_line;
 use super::gnome::GnomeChecks;
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::job_runs::{ARCHIVE, LARGE, PATIENCE, SMALL, ask_helper, left_over, listed, wait_until, windows, with_session};
@@ -538,7 +540,7 @@ fn compare_question_left(checks: &GnomeChecks, scenario: &'static str, folder: &
         Err(problem) => return report.compared(scenario, "everything", Err(problem)),
     };
 
-    let left = || -> Result<ComparisonOutcome, String> {
+    let left = |report: &mut VerifyReport| -> Result<ComparisonOutcome, String> {
         std::thread::sleep(Duration::from_secs(2));
         let Some(asked) = asks(&windows(session, "failed")?) else { return Ok(ComparisonOutcome::Differs(vec!["no file could be opened, and nothing is asked".to_owned()])) };
         session.press_keys(&["Escape"])?;
@@ -547,6 +549,9 @@ fn compare_question_left(checks: &GnomeChecks, scenario: &'static str, folder: &
         let mut differences = Vec::new();
         if let Some(still) = asks(&shown) {
             differences.push(format!("after Escape “{still}” is asked"));
+        }
+        if let ComparisonOutcome::Differs(line) = compare_job_line(checks, &shown, 0, &[JobCircumstance::AsksSomething, JobCircumstance::HasAmounts], report)? {
+            differences.extend(line);
         }
         differences.extend([&answer, &waiting].into_iter().filter(|text| !is_shown(&shown, text)).map(|text| format!("the job's row has no “{text}”")));
         session.press("button", &answer)?;
@@ -557,7 +562,8 @@ fn compare_question_left(checks: &GnomeChecks, scenario: &'static str, folder: &
         }
         Ok(ComparisonOutcome::of(differences, || format!("“{asked}” went and stayed away; the row says “{waiting}”, and “{answer}” brought it back")))
     };
-    report.compared(scenario, "a file cannot be opened, Escape and back", left());
+    let outcome = left(report);
+    report.compared(scenario, "a file cannot be opened, Escape and back", outcome);
 
     let tried_again = || -> Result<ComparisonOutcome, String> {
         ask_helper(session, &[&["feed"], &held.iter().map(String::as_str).collect::<Vec<_>>()[..]].concat())?;

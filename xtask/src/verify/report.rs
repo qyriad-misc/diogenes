@@ -1,5 +1,6 @@
 //! What was compared, and what came of it.
 
+use std::collections::BTreeSet;
 use std::fmt;
 
 /// Everything one `verify` found out.
@@ -15,6 +16,12 @@ pub struct VerifyReport {
     pub special_cases: Vec<String>,
     /// The words of the plan that were on no screen in any run, those of a kind in a line.
     pub never_seen: Vec<String>,
+    /// What the line of a job has told in some run, by the name of the circumstance, and why a list had no rows: what the scenarios have
+    /// brought about.
+    pub lines_told: BTreeSet<String>,
+    pub lists_without_rows: BTreeSet<String>,
+    /// What the plan has something for and no run has brought about. For whoever writes the next scenario, and no failure.
+    pub never_caused: Vec<String>,
 }
 
 /// One thing the plan or the corpus says, held against the running app.
@@ -92,6 +99,9 @@ impl fmt::Display for VerifyReport {
         if !self.never_seen.is_empty() {
             writeln!(f, "Words of the plan that no run had on a screen, so nothing is known of them:")?;
             self.never_seen.iter().try_for_each(|words| writeln!(f, "    {words}"))?;
+        }
+        if !self.never_caused.is_empty() {
+            writeln!(f, "Told by the plan, and brought about by no run: {}", self.never_caused.join(", "))?;
         }
         self.special_cases.iter().try_for_each(|line| writeln!(f, "{line}"))
     }

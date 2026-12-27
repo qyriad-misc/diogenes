@@ -12,6 +12,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use diogenes_ui_model::JobCircumstance;
+
 use super::accessibility::AccessibleNode;
 use super::job_runs::{ARCHIVE, ask_helper, listed, wait_until, windows, with_session_on};
 use super::report::{ComparisonOutcome, VerifyReport};
@@ -96,7 +98,8 @@ pub(super) fn compare_going_ahead(checks: &dyn DesktopChecks, staged: &StagedPro
             return report.compared(scenario, "everything", Err(problem));
         }
         for way_out in [WayOut::Escape, WayOut::Cancel, WayOut::ExtractAnyway] {
-            report.compared(scenario, format!("asked whether to make so many folders, {way_out:?}"), run.compare(session, way_out));
+            let outcome = run.compare(session, way_out, report);
+            report.compared(scenario, format!("asked whether to make so many folders, {way_out:?}"), outcome);
         }
         report.compared(scenario, "quitting", quit(session, checks));
     });
@@ -108,7 +111,8 @@ pub(super) fn compare_going_ahead(checks: &dyn DesktopChecks, staged: &StagedPro
         if let Err(problem) = checks.show_jobs_as_the_desktop_does(session) {
             return report.compared(scenario, "everything", Err(problem));
         }
-        report.compared(scenario, "asked whether to extract without room", run.compare(session, WayOut::Escape));
+        let outcome = run.compare(session, WayOut::Escape, report);
+        report.compared(scenario, "asked whether to extract without room", outcome);
         report.compared(scenario, "the same, and then quitting", run.compare_without_window(session));
     });
 }
@@ -157,7 +161,7 @@ impl GoingAhead<'_> {
         if there == [ARCHIVE] { Vec::new() } else { vec![format!("nothing should be made, and the folder has {} things, {:?} among them", there.len(), there.first())] }
     }
 
-    fn compare(&self, session: &AppSession, way_out: WayOut) -> Result<ComparisonOutcome, String> {
+    fn compare(&self, session: &AppSession, way_out: WayOut, report: &mut VerifyReport) -> Result<ComparisonOutcome, String> {
         let capture = format!("asked-{way_out:?}").to_lowercase();
         let mut differences = self.ask(session, &capture)?;
         differences.extend(self.is_untouched());
@@ -171,7 +175,7 @@ impl GoingAhead<'_> {
             }
             WayOut::ExtractAnyway => {
                 session.press("button", &shown.proceed)?;
-                return self.compare_folders_being_made(session, differences);
+                return self.compare_folders_being_made(session, differences, report);
             }
         }
         std::thread::sleep(Duration::from_secs(1));
@@ -183,14 +187,27 @@ impl GoingAhead<'_> {
     }
 
     /// The worker is stopped in the middle, to see what the row says of it.
-    fn compare_folders_being_made(&self, session: &AppSession, mut differences: Vec<String>) -> Result<ComparisonOutcome, String> {
+    fn compare_folders_being_made(&self, session: &AppSession, mut differences: Vec<String>, report: &mut VerifyReport) -> Result<ComparisonOutcome, String> {
         let held = ask_helper(session, &["hold-with", &self.folder.to_string_lossy(), &(ENTRIES / 4).to_string()])?;
         std::thread::sleep(Duration::from_millis(500));
         let [before, after] = self.checks.making_folders_shown();
         let shown = self.checks.windows_with_jobs(session, "making-folders")?;
         let row = shown.iter().find_map(|window| window.find(|node| node.is_showing() && node.name.starts_with(&before) && without_groups(&node.name).ends_with(&format!("{after}150000")))).map(|node| node.name.clone());
+        // There are bytes to do too, of which none is done.
+        if let ComparisonOutcome::Differs(line) = self.checks.compare_job_line(&shown, 0, &[JobCircumstance::MakesFolders], report)? {
+            differences.extend(line);
+        }
         if row.is_none() {
             differences.push(format!("no row says “{before}…{after}150000”"));
+        }
+        if let Some(paused) = self.checks.pause_the_last_job(session, true) {
+            paused?;
+            std::thread::sleep(Duration::from_millis(500));
+            let shown = self.checks.windows_with_jobs(session, "paused-with-folders")?;
+            if let ComparisonOutcome::Differs(line) = self.checks.compare_job_line(&shown, 0, &[JobCircumstance::StandsStill, JobCircumstance::MakesFolders], report)? {
+                differences.extend(line);
+            }
+            self.checks.pause_the_last_job(session, false).transpose()?;
         }
         ask_helper(session, &[&["go"], &held.split_whitespace().collect::<Vec<_>>()[..]].concat())?;
         let deepest = |number: u32| self.folder.join(format!("{number:03}")).join("d/".repeat(DEEP as usize - 1)).join("f");

@@ -16,13 +16,14 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::SystemTime;
 
 use archiver_definition::ARCHIVER;
-use diogenes_ui_model::EmptyListCase;
+use diogenes_ui_model::{EmptyListCase, JobCircumstance};
 
 use super::accessibility::{AccessibleNode, read_applications};
-use super::report::ComparisonOutcome;
+use super::report::{ComparisonOutcome, VerifyReport};
 use crate::plan::{PlanNode, PlanValue, in_a_word};
 use crate::stage::repository_root;
 
@@ -267,7 +268,13 @@ const WITHOUT_WIDGETS: &[&str] = &["crates/diogenes-archive", "crates/diogenes-b
 /// So many letters that a text is a sentence and not a name.
 const LETTERS_OF_A_SENTENCE: usize = 12;
 
+/// Read once: it is a second's work, and each run with a job asks.
 fn said_without_widgets() -> Vec<WordPattern> {
+    static SAID: OnceLock<Vec<WordPattern>> = OnceLock::new();
+    SAID.get_or_init(read_what_is_said_without_widgets).clone()
+}
+
+fn read_what_is_said_without_widgets() -> Vec<WordPattern> {
     fn literals(tokens: proc_macro2::TokenStream, found: &mut Vec<WordPattern>) {
         for token in tokens {
             match token {
@@ -388,6 +395,34 @@ impl PlannedTexts {
         }
     }
 
+    /// What a job's line tells of these, by the order that is printed in the plan: the first that is not passed over and holds. `None`: nothing.
+    ///
+    /// A few lines of its own, and not `PlanJobLineOrder::told`: what is wrong there is to be seen here.
+    pub(super) fn told_of_a_job(&self, order: &str, holds: &[JobCircumstance]) -> Result<Option<String>, String> {
+        let holds: Vec<String> = holds.iter().map(|circumstance| format!("{circumstance:?}")).collect();
+        for (circumstance, answer) in self.steps_of(order)? {
+            match answer.as_str() {
+                "PassedOver" => {}
+                _ if !holds.contains(&circumstance) => {}
+                "Told" => return Ok(Some(circumstance)),
+                "Silent" => return Ok(None),
+                other => return Err(format!("the plan's `{order}` answers `{circumstance}` with `{other}`, which this cannot read")),
+            }
+        }
+        Ok(None)
+    }
+
+    /// Each step of the order, and its answer.
+    fn steps_of(&self, order: &str) -> Result<Vec<(String, String)>, String> {
+        let at = order.split('.').try_fold(&self.plan, |value, field| value.as_node()?.field(field));
+        let Some(PlanValue::List(steps)) = at else { return Err(format!("the plan has no list `{order}`")) };
+        let word = |step: &PlanValue, field| match step.as_node().and_then(|step| step.field(field)) {
+            Some(PlanValue::Word(word)) => Ok(word.clone()),
+            other => Err(format!("a step of the plan's `{order}` has {other:?} for its `{field}`")),
+        };
+        steps.iter().map(|step| Ok((word(step, "circumstance")?, word(step, "answer")?))).collect()
+    }
+
     /// Which one of a list it is, if it can be said better than by counting.
     fn which(&self, node: &PlanNode) -> Option<String> {
         // `Item(GnomeMenuItem { … })`: what is inside says which it is.
@@ -483,6 +518,9 @@ pub(super) enum Presence {
     When(&'static str, fn(&Situation) -> bool),
     /// Only something that this does not know decides it. If it is there it is compared, and if not, nothing is said.
     Perhaps(&'static str),
+    /// It is what a job's line says of this, and there exactly if the plan's own order has the line tell that ([`PlannedTexts::told_of_a_job`]).
+    /// Where several texts are for one, as for three kinds of queue, one of them is there. Beside no job it is compared if it is there.
+    InAJobsLine(JobCircumstance),
     /// Another node of the plan has the words, or they are for something else than a screen.
     InOtherWords,
     /// It is on the screen, and the toolkit does not tell the tree of it. The reason is a special case.
@@ -509,6 +547,8 @@ pub(super) struct Situation {
     pub searches: bool,
     /// Why the list has no rows, if it has none: what the scenario has brought about, and never what the app says.
     pub empty: Option<EmptyListCase>,
+    /// What is true of the job whose row is looked at, likewise: "queued, then told to stop". Empty where there is no such row.
+    pub job: &'static [JobCircumstance],
     pub has_jobs: bool,
     /// Beside the list.
     pub has_pane: bool,
@@ -529,6 +569,12 @@ pub(super) struct DesktopTables {
     /// Whether one of the plan's own conditions holds.
     pub holds: fn(&PlanValue, &Situation) -> bool,
     pub unplanned: &'static [UnplannedWords],
+    /// Where in the plan is what a job's line tells first: a list of `PlanJobLineStep`.
+    pub job_line: &'static str,
+    /// Where in the plan is what a job's row can have.
+    pub job_row: &'static [&'static str],
+    /// Labels in a job's row that say nothing which the store knows of.
+    pub of_the_bar: &'static [&'static str],
     /// Lists that the plan counts from the other side: `end` of a header bar.
     pub from_the_end: &'static [&'static str],
     /// How a toolkit words what the plan has as `{0}`, if it does not say it as it is: KDE's "Destination:" for "Destination".
@@ -656,7 +702,7 @@ impl DesktopTables {
         let in_prose = self.shown_as.iter().filter_map(|shown| match shown.when {
             Presence::When(because, _) | Presence::Perhaps(because) => Some(SpecialCase { name: shown.kind, kind: SpecialCaseKind::OnlyInProse, because }),
             Presence::NotInTheTree(because) => Some(SpecialCase { name: shown.kind, kind: SpecialCaseKind::ToolkitChangesIt, because }),
-            Presence::Always | Presence::InOtherWords => None,
+            Presence::Always | Presence::InAJobsLine(_) | Presence::InOtherWords => None,
         });
         let places = self.places.iter().map(|place| SpecialCase { name: place.at, kind: SpecialCaseKind::OnlyInProse, because: place.because });
         let instead = self.instead.iter().map(|one| SpecialCase { name: one.kind, kind: SpecialCaseKind::OnlyInProse, because: one.because });
@@ -698,6 +744,18 @@ impl AgainstPlan<'_> {
         // For each list of the plan, where the last thing of it was.
         let mut last_in: BTreeMap<String, (usize, String)> = BTreeMap::new();
         let mut absent = Vec::new();
+        // What the line of the job has to say, and whether it does. By the plan alone: the app is not asked what is true of its job.
+        let told = match surface.situation.job {
+            [] => None,
+            job => match self.texts.told_of_a_job(self.tables.job_line, job) {
+                Ok(told) => told,
+                Err(problem) => {
+                    differences.push(problem);
+                    None
+                }
+            },
+        };
+        let (mut line, mut is_told) = (Vec::new(), false);
 
         for text in &surface.planned {
             let Some(shown) = self.tables.shown_as(text) else {
@@ -712,6 +770,16 @@ impl AgainstPlan<'_> {
                 }
                 _ => {}
             }
+            let is_of_the_line = match shown.when {
+                Presence::InAJobsLine(circumstance) if !surface.situation.job.is_empty() => {
+                    if told.as_deref() != Some(&*format!("{circumstance:?}")) {
+                        absent.push((text, shown));
+                        continue;
+                    }
+                    true
+                }
+                _ => false,
+            };
             if !self.should_be_there(text, shown, surface.situation, surface.enabled) {
                 absent.push((text, shown));
                 continue;
@@ -731,6 +799,10 @@ impl AgainstPlan<'_> {
                     self.met.count(because);
                     continue;
                 }
+                if matches!(shown.when, Presence::InAJobsLine(_)) {
+                    line.push(format!("“{}”", text.words));
+                    continue;
+                }
                 let otherwise: Vec<String> = there.iter().filter(|(node, _)| has_words(node)).map(|(node, _)| format!("a {}", node.role)).collect();
                 differences.push(match otherwise.is_empty() {
                     true => format!("the plan has `{}`: a {} “{}”; the tree has nothing that says so", text.at, shown.roles.join(" or "), text.words),
@@ -739,6 +811,7 @@ impl AgainstPlan<'_> {
                 continue;
             };
             claimed.insert(at);
+            is_told |= is_of_the_line;
             self.met.found.borrow_mut().insert(text.at.clone());
             agreed += 1;
             differences.extend(self.differences_in_state(text, node, there[at].1, surface.enabled));
@@ -768,6 +841,9 @@ impl AgainstPlan<'_> {
                 last_in.insert(list.to_owned(), (at, which.to_owned()));
             }
         }
+        if let Some(told) = told.filter(|_| !is_told) {
+            differences.push(format!("by the plan's order the line of a job of which {:?} are true tells `{told}`: {}; the row has nothing that says so", surface.situation.job, if line.is_empty() { "and the plan has no words for that".to_owned() } else { line.join(" or ") }));
+        }
         for (text, shown) in absent {
             let is_there = there.iter().enumerate().any(|(at, (node, _))| !claimed.contains(&at) && shown.roles.contains(&node.role.as_str()) && self.says(text, node));
             if is_there {
@@ -776,6 +852,20 @@ impl AgainstPlan<'_> {
         }
         differences.extend(self.controls_too_many(surface, &there, &claimed));
         ComparisonOutcome::of(differences, || format!("each of {agreed} things of the plan is there, as what the plan has it, in its order, and enabled as its action is; and no control is there that is not planned"))
+    }
+
+    /// The row of one job against what the plan has for a job of which this is true: what `job` says is what the scenario has done to it.
+    pub(super) fn compare_job_row(&self, row: &AccessibleNode, job: &'static [JobCircumstance]) -> ComparisonOutcome {
+        let planned = self.texts.all().into_iter().filter(|text| self.tables.job_row.iter().any(|at| text.at == *at || text.at.strip_prefix(at).is_some_and(|rest| rest.starts_with('.')))).collect();
+        let situation = Situation { job, ..Situation::default() };
+        match self.compare_surface(&Surface { planned, root: row, is_hidden: false, situation: &situation, enabled: &BTreeMap::new() }) {
+            ComparisonOutcome::Pass(_) => {
+                let told = self.texts.told_of_a_job(self.tables.job_line, job).ok().flatten();
+                let says: Vec<&str> = row.walk().filter(|node| node.role == "label" && node.is_showing() && !node.name.is_empty()).map(|node| node.name.as_str()).collect();
+                ComparisonOutcome::Pass(format!("of a job of which {job:?} are true it tells {}: {says:?}", told.as_deref().unwrap_or("nothing")))
+            }
+            other => other,
+        }
     }
 
     /// By what the plan says itself first, and then by what only its documentation does.
@@ -906,6 +996,18 @@ impl AgainstPlan<'_> {
         });
         differences
     }
+}
+
+/// The rows of jobs in a window, from the top: around each bar as much as has a button too, and a label that is not the bar's.
+pub(super) fn rows_of_jobs<'a>(window: &'a AccessibleNode, of_the_bar: &[&str]) -> Vec<&'a AccessibleNode> {
+    let has = |node: &AccessibleNode, role: &str| node.walk().any(|below| below.role == role && below.is_showing() && !below.name.is_empty() && !of_the_bar.contains(&below.name.trim()));
+    let mut rows = Vec::new();
+    visit(window, &mut Vec::new(), &mut |node, ancestors| {
+        if node.role == "progress bar" && node.is_showing() {
+            rows.extend(ancestors.iter().rev().find(|around| has(around, "button") && has(around, "label")).copied());
+        }
+    });
+    rows
 }
 
 /// `items` of `sections[0].items`.
@@ -1108,6 +1210,14 @@ impl<'a> Sweep<'a> {
         }
         never.into_iter().filter(|(_, words)| !words.is_empty()).map(|(kind, words)| format!("{kind}: “{}”", words.join("”, “"))).collect()
     }
+}
+
+/// What the plan tells of a job, or in place of rows, and what of that no run has brought about. `cases`: those for which it has something.
+pub(super) fn never_caused(against: &AgainstPlan<'_>, cases: &[EmptyListCase], report: &VerifyReport) -> Vec<String> {
+    let steps = against.texts.steps_of(against.tables.job_line).unwrap_or_default();
+    let of_a_job = steps.into_iter().filter(|(circumstance, answer)| answer == "Told" && !report.lines_told.contains(circumstance)).map(|(circumstance, _)| format!("a job's line for `{circumstance}`"));
+    let of_a_list = cases.iter().filter(|case| !report.lists_without_rows.contains(&format!("{case:?}"))).map(|case| format!("a list without rows for `{case:?}`"));
+    of_a_job.chain(of_a_list).collect()
 }
 
 /// The accessibility dumps below a directory that were written since. The files of an older run may lie beside them.

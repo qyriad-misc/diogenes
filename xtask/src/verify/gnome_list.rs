@@ -7,8 +7,10 @@ use std::time::Duration;
 use archiver_definition::ARCHIVER;
 use diogenes_plan::gnome::{GnomePartRealisation, GnomeColumnViewPlan, GnomeNothingFoundPlan};
 use diogenes_plan::render_message;
+use diogenes_ui_model::EmptyListCase;
 
 use super::accessibility::AccessibleNode;
+use super::against_plan::Situation;
 use super::gnome::GnomeChecks;
 use super::gnome_jobs::{is_shown, words};
 use super::job_runs::{PATIENCE, ask_helper, make_with_helper, wait_until, windows, with_session_on};
@@ -44,6 +46,8 @@ pub(super) fn compare_lists(checks: &GnomeChecks, staged: &StagedProduct, captur
     let scenario = "list-of-nothing";
     with_session_on(made(scenario, &[]), None, checks, staged, captures, settle_seconds, report, scenario, &scratch.join(scenario), |session, report| {
         report.compared(scenario, "the page of an archive with nothing in it", an_empty_archive(checks, session));
+        let now = Situation { has_document: true, empty: Some(EmptyListCase::DocumentIsEmpty), ..Situation::default() };
+        checks.compare_the_window(session, scenario, "whole", &now, report);
         report.compared(scenario, "quitting", quit(session, checks));
     });
 

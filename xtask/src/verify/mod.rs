@@ -29,6 +29,7 @@
 //! | `gnome_columns` | runs in which the list is sorted and its columns are chosen by keys alone, and found again |
 //! | `gnome_settings` | runs in which settings are changed, found again, not saved, and not there |
 //! | `gnome_waits`, `kde_waits` | runs with more jobs than may be at work, and an archive opened beside them |
+//! | `what_shows` | runs in which a job takes back what came to nothing, and somebody stops the reading of a list |
 //! | `doubt` | runs with archives that contradict themselves, or are called damaged |
 //! | `refusals` | runs in which something is refused to whoever asked for it |
 //! | `report` | what a comparison comes to |
@@ -38,7 +39,7 @@ use std::sync::OnceLock;
 use std::time::{Duration, SystemTime};
 
 use archiver_definition::ARCHIVER;
-use diogenes_ui_model::{ActionAvailability, ActionId, Platform};
+use diogenes_ui_model::{ActionAvailability, ActionId, JobCircumstance, Platform};
 
 use crate::failure::{CommandFailure, CommandResult, UnwrittenCommand, UnwrittenCommandArgs};
 use crate::stage::{StageArgs, StagedProduct, build_example, repository_root, stage};
@@ -73,6 +74,7 @@ mod refusals;
 mod report;
 mod screenshot;
 mod session;
+mod what_shows;
 
 use accessibility::AccessibleNode;
 use corpus::CorpusEntry;
@@ -174,6 +176,23 @@ trait DesktopChecks: std::fmt::Debug {
 
     /// Every window, with what shows its jobs open.
     fn windows_with_jobs(&self, session: &AppSession, capture: &str) -> Result<Vec<accessibility::AccessibleNode>, String>;
+
+    /// Holds the row of the `at`th job in these windows against the plan: `job` is what has been done to it, and the app is not asked.
+    fn compare_job_line(&self, windows: &[accessibility::AccessibleNode], at: usize, job: &'static [JobCircumstance], report: &mut VerifyReport) -> Result<ComparisonOutcome, String>;
+
+    /// The whole window against the plan, in this situation.
+    fn compare_the_window(&self, session: &AppSession, scenario: &'static str, capture: &str, now: &against_plan::Situation, report: &mut VerifyReport);
+
+    /// Presses what stops the one job that there is, in its row.
+    fn stop_the_only_job(&self, session: &AppSession, capture: &str) -> Result<(), String>;
+
+    /// Pauses the job that began last, or has it go on. `None`: there is no way to do that on this desktop.
+    fn pause_the_last_job(&self, _session: &AppSession, _is_to_pause: bool) -> Option<Result<(), String>> {
+        None
+    }
+
+    /// Who takes `Open` of `org.freedesktop.Application`: its name on the bus, and its path.
+    fn opens_files(&self, session: &AppSession) -> Result<(String, String), String>;
 
     /// Has the session show jobs as this desktop does. Without Plasma KDE has a window of its own for each, which takes
     /// the keyboard from whatever the job asks.
@@ -368,6 +387,7 @@ pub fn run(args: VerifyArgs) -> CommandResult {
     checks.compare_lists(&staged, &captures, args.settle_seconds, &mut report);
     checks.compare_jobs(&staged, &captures, args.settle_seconds, &mut report);
     going_ahead::compare_going_ahead(&*checks, &staged, &captures, args.settle_seconds, &mut report);
+    what_shows::compare_what_shows(&*checks, &staged, &captures, args.settle_seconds, &mut report);
     match seeking {
         Ok(program) => checks.compare_waits(&staged, &captures, args.settle_seconds, &program, &mut report),
         Err(failure) => report.compared("job-waits", "everything", Err(failure.to_string())),

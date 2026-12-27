@@ -10,8 +10,10 @@ use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
 use diogenes_plan::PlanLabel;
+use diogenes_ui_model::JobCircumstance;
 
 use super::BusObject;
+use super::against_plan_gnome::compare_job_line;
 use super::gnome::GnomeChecks;
 use super::gnome_jobs::{extract, extract_and_hold, is_shown, show_jobs, words};
 use super::job_runs::{LARGE, SMALL, ask_helper, compare_opens_beside, wait_until, windows, with_session_of};
@@ -63,6 +65,20 @@ fn compare(checks: &GnomeChecks, scenario: &'static str, folder: &Path, session:
         Ok(ComparisonOutcome::of(differences, || format!("behind {in_front}, its row says “{}”", words(says))))
     };
     report.compared(scenario, "the row of an extraction that waits", waits());
+    if in_front == 1 {
+        // Both rows are in sight. The first was stopped with its first byte, and may not have said yet how far it is.
+        let mut line = |at, job| windows(session, "both").and_then(|shown| compare_job_line(checks, &shown, at, job, report));
+        let mut first = line(0, &[JobCircumstance::HasAmounts]);
+        for _ in 0..10 {
+            if matches!(first, Ok(ComparisonOutcome::Pass(_))) {
+                break;
+            }
+            first = ask_helper(session, &[&["step", "30"], &held.split_whitespace().collect::<Vec<_>>()[..]].concat()).and_then(|_| line(0, &[JobCircumstance::HasAmounts]));
+        }
+        let second = line(1, &[JobCircumstance::Queued]);
+        report.compared(scenario, "the line of the extraction at work", first);
+        report.compared(scenario, "the line of the one that waits", second);
+    }
 
     let path = format!("/{}", ARCHIVER.identity.id.replace('.', "/"));
     let app = BusObject { bus_name: ARCHIVER.identity.id, path: &path, interface: "org.freedesktop.Application" };

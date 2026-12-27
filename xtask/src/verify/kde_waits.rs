@@ -10,9 +10,11 @@ use std::time::Duration;
 
 use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::KdeJobQueuedWords;
+use diogenes_ui_model::JobCircumstance;
 
 use super::BusObject;
 use super::job_runs::{LARGE, SMALL, ask_helper, compare_opens_beside, wait_until, windows, with_session_of};
+use super::against_plan_kde::compare_job_line;
 use super::kde::KdeChecks;
 use super::kde_jobs::{JobViewEvent, events, extract, label, path_of_the_app, press_in_the_list, start_job_view_server};
 use super::report::{ComparisonOutcome, VerifyReport};
@@ -116,6 +118,10 @@ fn compare_disk(run: &JobsRun<'_>, report: &mut VerifyReport) {
         many => Ok(ComparisonOutcome::Differs(vec![format!("one should be at work, and there are {many} workers")])),
     });
     report.compared(run.scenario, "an extraction that waits", waits);
+    for (at, job) in [(0, &[JobCircumstance::HasAmounts][..]), (1, &[JobCircumstance::Queued])] {
+        let line = windows(run.session, "both").and_then(|shown| compare_job_line(run.checks, &shown, at, job, report));
+        report.compared(run.scenario, format!("the line of extraction {}", at + 1), line);
+    }
 
     let cancelled = press_in_the_list(run.session, 2, "cancel").map(|()| {
         let is_gone = wait_until(|| run.events_of(2).iter().any(|event| event.did == "terminate"));
@@ -151,6 +157,10 @@ fn compare_paused(run: &JobsRun<'_>, report: &mut VerifyReport) {
     // Before there is another tab, which has a list of its own.
     let ninth = run.extract(UNFINISHED + 1).and_then(|()| run.compare_waiting(UNFINISHED + 1, &run.words().unfinished, "waiting"));
     report.compared(run.scenario, format!("an extraction beside {UNFINISHED} that are paused"), ninth);
+    for (at, job) in [(0, &[JobCircumstance::StandsStill, JobCircumstance::HasAmounts][..]), (UNFINISHED as usize, &[JobCircumstance::Queued])] {
+        let line = windows(run.session, "all").and_then(|shown| compare_job_line(run.checks, &shown, at, job, report));
+        report.compared(run.scenario, format!("the line of extraction {}", at + 1), line);
+    }
     let keeps_it = without_jobs.and_then(|before| Ok((before, height("waiting")?))).map(|(before, after)| match before == after {
         true => ComparisonOutcome::Pass(format!("with {} rows it is as high as with none: the list gives way", UNFINISHED + 1)),
         false => ComparisonOutcome::Differs(vec![format!("its height was {before:?} without a job, and is {after:?} with {} rows (waiting.png)", UNFINISHED + 1)]),

@@ -16,12 +16,13 @@ use diogenes_plan::gnome::{
     GnomeStatusPagePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
-use diogenes_ui_model::ContentsDoubt;
+use diogenes_ui_model::{ContentsDoubt, JobCircumstance};
 use serde::Deserialize;
 
 use crate::stage::StagedProduct;
 
 use super::accessibility::{AccessibleNode, read_applications};
+use super::against_plan::Situation;
 use super::doubt::DoubtWords;
 use super::going_ahead::{self, GoAheadAbout, GoAheadShown};
 use super::refusals::{RefusalShown, RefusedThings};
@@ -385,6 +386,23 @@ impl DesktopChecks for GnomeChecks {
 
     fn windows_with_jobs(&self, session: &AppSession, capture: &str) -> Result<Vec<AccessibleNode>, String> {
         super::gnome_jobs::show_jobs(self, session, capture)
+    }
+
+    fn compare_job_line(&self, windows: &[AccessibleNode], at: usize, job: &'static [JobCircumstance], report: &mut VerifyReport) -> Result<ComparisonOutcome, String> {
+        super::against_plan_gnome::compare_job_line(self, windows, at, job, report)
+    }
+
+    fn compare_the_window(&self, session: &AppSession, scenario: &'static str, capture: &str, now: &Situation, report: &mut VerifyReport) {
+        super::against_plan_gnome::compare_the_window(self, session, scenario, capture, now, report);
+    }
+
+    fn stop_the_only_job(&self, session: &AppSession, capture: &str) -> Result<(), String> {
+        super::gnome_jobs::show_jobs(self, session, capture)?;
+        session.press("button", &label(&self.plan().job_presentation.row.cancel))
+    }
+
+    fn opens_files(&self, _session: &AppSession) -> Result<(String, String), String> {
+        Ok((ARCHIVER.identity.id.to_owned(), format!("/{}", ARCHIVER.identity.id.replace('.', "/"))))
     }
 
     fn compare_lists(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {

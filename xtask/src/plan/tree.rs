@@ -123,6 +123,16 @@ impl PlanValue {
         }
     }
 
+    /// The list at `a.b.c`, for a test that wants another plan.
+    #[cfg(test)]
+    pub fn list_mut(&mut self, at: &str) -> Option<&mut Vec<Self>> {
+        let list = at.split('.').try_fold(self, |value, name| match value {
+            Self::Node(node) => node.fields.iter_mut().find(|(field, _)| field == name).map(|(_, value)| value),
+            _ => None,
+        })?;
+        if let Self::List(values) = list { Some(values) } else { None }
+    }
+
     /// Every node in here, this one first, those in a list in its order.
     pub fn every_node<'a>(&'a self, visit: &mut impl FnMut(&'a PlanNode)) {
         match self {

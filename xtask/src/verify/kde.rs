@@ -15,9 +15,10 @@ use diogenes_plan::kde::{
     KdeWindowFrame, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
-use diogenes_ui_model::ContentsDoubt;
+use diogenes_ui_model::{ContentsDoubt, JobCircumstance};
 
 use super::accessibility::{AccessibleNode, read_applications};
+use super::against_plan::Situation;
 use super::doubt::DoubtWords;
 use super::going_ahead::{self, GoAheadAbout, GoAheadShown};
 use super::refusals::{RefusalShown, RefusedThings};
@@ -519,6 +520,30 @@ impl DesktopChecks for KdeChecks {
 
     fn show_jobs_as_the_desktop_does(&self, session: &AppSession) -> Result<(), String> {
         super::kde_jobs::start_job_view_server(session, &session.capture("job-views.jsonl"))
+    }
+
+    fn compare_job_line(&self, windows: &[AccessibleNode], at: usize, job: &'static [JobCircumstance], report: &mut VerifyReport) -> Result<ComparisonOutcome, String> {
+        super::against_plan_kde::compare_job_line(self, windows, at, job, report)
+    }
+
+    fn compare_the_window(&self, session: &AppSession, scenario: &'static str, capture: &str, now: &Situation, report: &mut VerifyReport) {
+        super::against_plan_kde::compare_the_window(self, session, scenario, capture, now, report);
+    }
+
+    fn stop_the_only_job(&self, session: &AppSession, _capture: &str) -> Result<(), String> {
+        // KDE's own tracker has the button, in our row.
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        session.press("button", "Stop")
+    }
+
+    fn pause_the_last_job(&self, session: &AppSession, is_to_pause: bool) -> Option<Result<(), String>> {
+        // Plasma has the button. Its stand-in has a line for each job that was given to it.
+        let last = super::kde_jobs::events(&session.capture("job-views.jsonl")).and_then(|events| events.iter().filter(|event| event.did == "requestView").map(|event| event.job).max().ok_or_else(|| "Plasma has no job".to_owned()));
+        Some(last.and_then(|job| super::kde_jobs::press_in_the_list(session, job, if is_to_pause { "suspend" } else { "resume" })))
+    }
+
+    fn opens_files(&self, session: &AppSession) -> Result<(String, String), String> {
+        Ok((self.window_on_the_bus(session)?, super::kde_jobs::path_of_the_app()))
     }
 
     fn compare_lists(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {

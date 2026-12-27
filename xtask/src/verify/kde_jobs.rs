@@ -13,11 +13,13 @@ use archiver_definition::ARCHIVER;
 use archiver_definition::ids::ArchiverOperation;
 use diogenes_plan::kde::{KdeActionEffect, KdeActionName, KdeGatheringDialog, KdeJobPlan, KdeJobQuestionCancel};
 use diogenes_plan::{PlanLabel, render_label, render_message};
+use diogenes_ui_model::JobCircumstance;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::job_runs::{ARCHIVE, LARGE, PATIENCE, SMALL, ask_helper, left_over, listed, wait_until, windows, with_session};
+use super::against_plan_kde::compare_job_line;
 use super::kde::{KdeChecks, compare_file_dialog};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::session::{AppSession, SESSION_LOG};
@@ -503,6 +505,11 @@ fn compare_name_taken(checks: &KdeChecks, scenario: &'static str, folder: &Path,
             let source = format!("archive:{}/{name}", folder.join(ARCHIVE).display());
             if !texts.contains(&source.as_str()) || texts.iter().any(|text| text.contains(".diogenes-staging")) {
                 differences.push(format!("its source should be “{source}”, and never what is staged; it says {texts:?}"));
+            }
+            if at == 0
+                && let ComparisonOutcome::Differs(line) = compare_job_line(checks, &windows, 0, &[JobCircumstance::AsksSomething, JobCircumstance::HasAmounts], report)?
+            {
+                differences.extend(line);
             }
 
             match *button {

@@ -7,12 +7,12 @@ use std::time::SystemTime;
 
 use archiver_definition::ARCHIVER;
 use diogenes_plan::gnome::{GnomeActionEffect, GnomeActionGroup, GnomeCatalogAction, GnomeGatheringStep, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomePlan};
-use diogenes_ui_model::EmptyListCase;
+use diogenes_ui_model::{EmptyListCase, JobCircumstance};
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::against_plan::{
     ASKED_FOR, AgainstPlan, DesktopTables, InPlaceOf, Nameless, PlaceShown, PlannedCommandText, PlannedText, PlannedTexts, Presence, ReachedByTab, SeenText, ShownAs, Situation, SpecialCase, SpecialCaseKind, SpecialCasesMet, Surface, Sweep, TabStop, Together,
-    UnplannedWords, WordPattern, dumps_below, sweep_dumps,
+    UnplannedWords, WordPattern, dumps_below, never_caused, rows_of_jobs, sweep_dumps,
 };
 use super::gnome::{CLOSE_BUTTON, GnomeChecks, accelerator_as_gtk_says_it, label};
 use super::job_runs::{ask_helper, make_with_helper};
@@ -31,7 +31,7 @@ const fn shown(kind: &'static str, roles: &'static [&'static str], when: Presenc
 const LABEL: &[&str] = &["label"];
 const BUTTON: &[&str] = &["button"];
 
-const BY_THE_JOB: Presence = Presence::Perhaps("which line a job's row has is the job's state, field by field in the documentation of GnomeJobRowPlan");
+const BY_THE_JOB: Presence = Presence::Perhaps("which buttons a job's row has, and that it is called what it is, goes by whether it has ended and whether a question is set aside (GnomeJobRowPlan)");
 const BY_THE_END: Presence = Presence::Perhaps("an end is told by a sentence for each class of things that there was one of (GnomeJobEndingWords)");
 const BY_THE_REFUSAL: Presence = Presence::Perhaps("which heading and which lines an alert has follows from what was refused (GnomeRefusalsPlan)");
 const BY_THE_DOUBT: Presence = Presence::Perhaps("which of the texts for going ahead is put follows from the job's doubt and its numbers (GnomeGoAheadPlan)");
@@ -111,20 +111,20 @@ const SHOWN_AS: &[ShownAs] = &[
     // What a job says.
     shown("GnomeJobPresentationPlan.one", LABEL, BY_THE_JOB),
     shown("GnomeJobPresentationPlan.several", LABEL, Presence::InOtherWords),
-    shown("GnomeJobPresentationPlan.waiting", LABEL, BY_THE_JOB),
+    shown("GnomeJobPresentationPlan.waiting", LABEL, Presence::InAJobsLine(JobCircumstance::AsksSomething)),
     shown("GnomeJobPlan.activity", &[], Presence::InOtherWords),
     shown("GnomeJobPlan.act", &[], Presence::InOtherWords),
     // The button that goes on with a doubt: `{go_on}` there, which `going_ahead` compares.
     shown("GnomeJobPlan.go_on", &[], Presence::InOtherWords),
-    shown("GnomeJobQueuedWords.at_once", LABEL, BY_THE_JOB),
-    shown("GnomeJobQueuedWords.same_device", LABEL, BY_THE_JOB),
-    shown("GnomeJobQueuedWords.unfinished", LABEL, BY_THE_JOB),
-    shown("GnomeJobRowPlan.of_a_known_total", LABEL, BY_THE_JOB),
-    shown("GnomeJobRowPlan.of_an_unknown_total", LABEL, BY_THE_JOB),
-    shown("GnomeJobRowPlan.making_folders", LABEL, BY_THE_JOB),
-    shown("GnomeJobRowPlan.making_folders_of_an_unknown_total", LABEL, BY_THE_JOB),
-    shown("GnomeJobRowPlan.cancelling", LABEL, BY_THE_JOB),
-    shown("GnomeJobRowPlan.cleaning_up", LABEL, BY_THE_JOB),
+    shown("GnomeJobQueuedWords.at_once", LABEL, Presence::InAJobsLine(JobCircumstance::Queued)),
+    shown("GnomeJobQueuedWords.same_device", LABEL, Presence::InAJobsLine(JobCircumstance::Queued)),
+    shown("GnomeJobQueuedWords.unfinished", LABEL, Presence::InAJobsLine(JobCircumstance::Queued)),
+    shown("GnomeJobRowPlan.of_a_known_total", LABEL, Presence::InAJobsLine(JobCircumstance::HasAmounts)),
+    shown("GnomeJobRowPlan.of_an_unknown_total", LABEL, Presence::InAJobsLine(JobCircumstance::HasAmounts)),
+    shown("GnomeJobRowPlan.making_folders", LABEL, Presence::InAJobsLine(JobCircumstance::MakesFolders)),
+    shown("GnomeJobRowPlan.making_folders_of_an_unknown_total", LABEL, Presence::InAJobsLine(JobCircumstance::MakesFolders)),
+    shown("GnomeJobRowPlan.cancelling", LABEL, Presence::InAJobsLine(JobCircumstance::ToldToStop)),
+    shown("GnomeJobRowPlan.cleaning_up", LABEL, Presence::InAJobsLine(JobCircumstance::CleaningUp)),
     shown("GnomeJobRowPlan.cancel", BUTTON, BY_THE_JOB),
     shown("GnomeJobRowPlan.answer", BUTTON, BY_THE_JOB),
     shown("GnomeJobRowPlan.details", BUTTON, BY_THE_JOB),
@@ -246,6 +246,9 @@ pub(super) const TABLES: DesktopTables = DesktopTables {
     places: PLACES,
     holds,
     unplanned: UNPLANNED,
+    job_line: "job_presentation.row.line.steps",
+    job_row: &["job_presentation.one", "job_presentation.waiting", "job_presentation.row"],
+    of_the_bar: &[],
     from_the_end: &["end"],
     reworded: &[],
     instead: INSTEAD,
@@ -351,6 +354,28 @@ const OF_A_MENU_THAT_WAS_READ: &[SessionNoise] = &[SessionNoise {
 }];
 const SCENARIOS: [&str; 2] = ["whole-plan", "whole-plan-of-an-archive"];
 
+/// The line of the `at`th job in any of the windows, for one of which the scenario has made this true.
+pub(super) fn compare_job_line(checks: &GnomeChecks, windows: &[AccessibleNode], at: usize, job: &'static [JobCircumstance], report: &mut VerifyReport) -> Result<ComparisonOutcome, String> {
+    let (texts, met) = (planned_texts(checks.plan()), SpecialCasesMet::default());
+    let rows: Vec<&AccessibleNode> = windows.iter().flat_map(|window| rows_of_jobs(window, TABLES.of_the_bar)).collect();
+    let row = rows.get(at).ok_or_else(|| format!("there should be more than {at} rows of jobs, and there are {}", rows.len()))?;
+    report.lines_told.extend(texts.told_of_a_job(TABLES.job_line, job)?);
+    Ok(AgainstPlan { texts: &texts, tables: &TABLES, met: &met }.compare_job_row(row, job))
+}
+
+/// The whole window as it is now, in this situation.
+pub(super) fn compare_the_window(checks: &GnomeChecks, session: &AppSession, scenario: &'static str, capture: &str, now: &Situation, report: &mut VerifyReport) {
+    let (texts, met) = (planned_texts(checks.plan()), SpecialCasesMet::default());
+    let run = WholePlanRun { checks, session, against: &AgainstPlan { texts: &texts, tables: &TABLES, met: &met }, scenario };
+    let now = Situation { width: checks.window().default_width, ..now.clone() };
+    run.compare(report, capture, run.of_the_window(), the_window, &now);
+}
+
+/// Of why a list has no rows, that for which the plan has a page.
+fn told_without_rows(plan: &GnomePlan) -> Vec<EmptyListCase> {
+    EmptyListCase::ALL.iter().copied().filter(|case| plan.windows.iter().any(|window| window.page_without_rows(*case).is_some_and(|page| page.told().is_some()))).collect()
+}
+
 /// Goes through what the plan has, and then through what every run has shown since `since`.
 pub(super) fn compare_whole_plan(checks: &GnomeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, since: SystemTime, report: &mut VerifyReport) {
     let (texts, met) = (planned_texts(checks.plan()), SpecialCasesMet::default());
@@ -381,25 +406,26 @@ pub(super) fn compare_whole_plan(checks: &GnomeChecks, staged: &StagedProduct, c
         }
     }
     let _ = std::fs::remove_dir_all(&scratch);
-    sweep(&against, captures, since, report);
+    sweep(&against, &told_without_rows(checks.plan()), captures, since, report);
     report.special_cases = met.table(&TABLES);
 }
 
 /// The second half alone, on what an earlier run has left.
 pub(super) fn look_again(checks: &GnomeChecks, captures: &Path, report: &mut VerifyReport) {
     let (texts, met) = (planned_texts(checks.plan()), SpecialCasesMet::default());
-    sweep(&AgainstPlan { texts: &texts, tables: &TABLES, met: &met }, captures, SystemTime::UNIX_EPOCH, report);
+    sweep(&AgainstPlan { texts: &texts, tables: &TABLES, met: &met }, &told_without_rows(checks.plan()), captures, SystemTime::UNIX_EPOCH, report);
     report.special_cases = met.table(&TABLES);
 }
 
 /// Every capture: is what is there planned, and is each dialog that came the whole of the one planned?
-fn sweep(against: &AgainstPlan<'_>, captures: &Path, since: SystemTime, report: &mut VerifyReport) {
+fn sweep(against: &AgainstPlan<'_>, cases: &[EmptyListCase], captures: &Path, since: SystemTime, report: &mut VerifyReport) {
     let dumps = dumps_below(captures, Some(since), &[]);
     let mut sweep = Sweep::new(against);
     let looked = sweep_dumps(&mut sweep, captures, &dumps);
     report.compared("every run", "words that nobody planned", looked.map(|()| sweep.made_up()));
     report.compared("every run", "the dialogs that came", dialogs_that_came(against, captures, &dumps));
     report.never_seen = sweep.never_seen();
+    report.never_caused = never_caused(against, cases, report);
 }
 
 fn dialogs_that_came(against: &AgainstPlan<'_>, captures: &Path, dumps: &[(PathBuf, String)]) -> Result<ComparisonOutcome, String> {
@@ -472,6 +498,7 @@ impl WholePlanRun<'_> {
 
     fn compare(&self, report: &mut VerifyReport, capture: &str, planned: Vec<PlannedText>, root: RootOf, situation: &Situation) {
         let subject = format!("the whole of it ({capture})");
+        report.lists_without_rows.extend(situation.empty.map(|case| format!("{case:?}")));
         report.compared(self.scenario, subject, self.outcome(capture, planned, root, situation));
     }
 
@@ -761,6 +788,68 @@ mod tests {
         let mut plan = plan();
         plan.windows.to_mut()[0].header_bar.start.to_mut().reverse();
         assert!(said(&compared(&plan, ARCHIVE, true, &[])).contains("the other way round"));
+    }
+
+    /// The row of a job in the popover, from a capture of `job-makes-many-folders`, with this line.
+    fn row(line: Option<&str>) -> AccessibleNode {
+        let mut dump = vec![
+            "# application \"diogenes\" pid=1 toolkit=GTK 4.24.1".to_owned(),
+            "application \"diogenes\" {Application}".to_owned(),
+            "  frame \"backup.zip\" @0,0 890x550".to_owned(),
+            "    panel @615,83 284x56".to_owned(),
+            "      panel @615,83 238x56".to_owned(),
+            "        label \"Extracting “backup.zip”\" {Hypertext,Text} @615,83 238x18".to_owned(),
+            "        progress bar \"Extracting “backup.zip”\" {Value} @615,107 238x8".to_owned(),
+        ];
+        dump.extend(line.map(|line| format!("        label \"{line}\" {{Hypertext,Text}} @615,121 238x18")));
+        dump.push("      button \"Cancel\" desc='Extracting “backup.zip”' [focused,focusable] (click) @865,94 34x34".to_owned());
+        let tree = read_dump(&dump.join("\n")).unwrap();
+        rows_of_jobs(&tree, TABLES.of_the_bar)[0].clone()
+    }
+
+    fn line_of(texts: &PlannedTexts, row: &AccessibleNode, job: &'static [JobCircumstance]) -> ComparisonOutcome {
+        AgainstPlan { texts, tables: &TABLES, met: &SpecialCasesMet::default() }.compare_job_row(row, job)
+    }
+
+    /// 0054 section 9, 4. The plan in the application is another one than the plan that is compared, so it is seen.
+    #[test]
+    fn a_step_that_is_taken_out_of_a_copy_of_the_plan_is_said() {
+        for (says, job) in LINES {
+            let texts = planned_texts(&plan());
+            let row = row(Some(says));
+            assert!(matches!(line_of(&texts, &row, job), ComparisonOutcome::Pass(_)), "{says:?}: {:?}", line_of(&texts, &row, job));
+
+            let mut fewer = planned_texts(&plan());
+            let told_by = format!("{:?}", job[0]);
+            fewer.plan.list_mut(TABLES.job_line).unwrap().retain(|step| step.as_node().unwrap().field("circumstance") != Some(&PlanValue::Word(told_by.clone())));
+            assert!(matches!(line_of(&fewer, &row, job), ComparisonOutcome::Differs(_)), "without `{told_by}` in its order the plan does not tell “{says:?}”");
+        }
+    }
+
+    /// Each with what is true of its job besides, beginning with what the line tells.
+    const LINES: &[(&str, &[JobCircumstance])] = &[
+        ("Cleaning up…", &[JobCircumstance::CleaningUp, JobCircumstance::ToldToStop, JobCircumstance::HasAmounts]),
+        ("Cancelling…", &[JobCircumstance::ToldToStop, JobCircumstance::HasAmounts]),
+        ("Waiting for an answer", &[JobCircumstance::AsksSomething, JobCircumstance::StandsStill, JobCircumstance::HasAmounts]),
+        ("Waiting for another task on the same disk", &[JobCircumstance::Queued]),
+        ("Making folders: 29783 of 150000", &[JobCircumstance::MakesFolders, JobCircumstance::HasAmounts]),
+        ("17.8 MB of 201.0 MB", &[JobCircumstance::HasAmounts, JobCircumstance::Stalled]),
+    ];
+
+    #[test]
+    fn a_line_that_the_plan_tells_otherwise_or_not_at_all_is_said() {
+        let texts = planned_texts(&plan());
+        let differences = |line: Option<&str>, job| match line_of(&texts, &row(line), job) {
+            ComparisonOutcome::Differs(differences) => differences.join("; "),
+            other => panic!("{line:?} of {job:?}: {other:?}"),
+        };
+        // What stands there is another line of the plan's, which comes later.
+        let another = differences(Some("17.8 MB of 201.0 MB"), &[JobCircumstance::HasAmounts, JobCircumstance::AsksSomething]);
+        assert!(another.contains("tells `AsksSomething`: “Waiting for an answer”; the row has nothing that says so") && another.contains("of_an_unknown_total` (“{done}”) is there"), "{another}");
+        // None is there, and one is told.
+        assert!(differences(None, &[JobCircumstance::HasAmounts]).contains("tells `HasAmounts`: “{done} of {total}” or “{done}”; the row has nothing"));
+        // One is there, and none is told.
+        assert!(differences(Some("Cancelling…"), &[JobCircumstance::Stalled]).contains("“Cancelling…”) is there"));
     }
 
     /// A field that somebody adds to a plan type is not passed over, and a row for one that has gone is found.

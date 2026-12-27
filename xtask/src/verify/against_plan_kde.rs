@@ -7,12 +7,12 @@ use std::time::SystemTime;
 
 use archiver_definition::ARCHIVER;
 use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeCatalogActionMaker, KdeGatheringDialog, KdeKeySequence};
-use diogenes_ui_model::EmptyListCase;
+use diogenes_ui_model::{EmptyListCase, JobCircumstance};
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::against_plan::{
     ASKED_FOR, AgainstPlan, DesktopTables, InPlaceOf, PlaceShown, PlannedCommandText, PlannedText, PlannedTexts, Presence, ReachedByTab, Rewording, SeenText, ShownAs, Situation, SpecialCase, SpecialCaseKind, SpecialCasesMet, Surface,
-    Sweep, TabStop, Together, UnplannedWords, WordPattern, dumps_below, sweep_dumps,
+    Sweep, TabStop, Together, UnplannedWords, WordPattern, dumps_below, never_caused, rows_of_jobs, sweep_dumps,
 };
 use super::job_runs::make_with_helper;
 use super::kde::KdeChecks;
@@ -34,7 +34,7 @@ const BUTTON: &[&str] = &["button"];
 const TOOL_BUTTON: &[&str] = &["button", "push button menu"];
 const DIALOG: &[&str] = &["dialog"];
 
-const BY_THE_JOB: Presence = Presence::Perhaps("what KDE's window for a job says is the job's state (KdeJobPlan, KdeJobQueuedWords)");
+const BY_THE_JOB: Presence = Presence::Perhaps("what KDE's window for a job says of it besides its line, and a row its activity while it has no line (KdeJobPlan, KdePlan::job_line)");
 const BY_THE_END: Presence = Presence::Perhaps("an end is told by a sentence for each class of things that there was one of (KdeJobEndingsPlan)");
 const BY_THE_REFUSAL: Presence = Presence::Perhaps("which text a box has follows from what was refused (KdeRefusalsPlan)");
 const BY_THE_DOUBT: Presence = Presence::Perhaps("which of the texts for going ahead is put follows from the job's doubt and its numbers (KdeGoAheadPlan)");
@@ -110,13 +110,13 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeJobPlan.go_on", &[], Presence::InOtherWords),
     shown("KdeJobPlan.about_label", LABEL, BY_THE_JOB),
     shown("KdeJobPlan.destination_label", LABEL, BY_THE_JOB),
-    shown("KdeJobQuestionsPlan.while_unanswered", LABEL, BY_THE_JOB),
-    shown("KdePlan.cleaning_up", LABEL, BY_THE_JOB),
-    shown("KdeJobQueuedWords.at_once", LABEL, BY_THE_JOB),
-    shown("KdeJobQueuedWords.same_device", LABEL, BY_THE_JOB),
-    shown("KdeJobQueuedWords.unfinished", LABEL, BY_THE_JOB),
-    shown("KdeJobMakingFoldersWords.of_a_known_total", LABEL, BY_THE_JOB),
-    shown("KdeJobMakingFoldersWords.of_an_unknown_total", LABEL, BY_THE_JOB),
+    shown("KdeJobQuestionsPlan.while_unanswered", LABEL, Presence::InAJobsLine(JobCircumstance::AsksSomething)),
+    shown("KdePlan.cleaning_up", LABEL, Presence::InAJobsLine(JobCircumstance::CleaningUp)),
+    shown("KdeJobQueuedWords.at_once", LABEL, Presence::InAJobsLine(JobCircumstance::Queued)),
+    shown("KdeJobQueuedWords.same_device", LABEL, Presence::InAJobsLine(JobCircumstance::Queued)),
+    shown("KdeJobQueuedWords.unfinished", LABEL, Presence::InAJobsLine(JobCircumstance::Queued)),
+    shown("KdeJobMakingFoldersWords.of_a_known_total", LABEL, Presence::InAJobsLine(JobCircumstance::MakesFolders)),
+    shown("KdeJobMakingFoldersWords.of_an_unknown_total", LABEL, Presence::InAJobsLine(JobCircumstance::MakesFolders)),
     shown("KdeJobEndingsPlan.left_out_one", &["label", "list item"], BY_THE_END),
     shown("KdeJobEndingsPlan.left_out_many", &["label", "list item"], BY_THE_END),
     shown("KdeJobEndingsPlan.left_incomplete_one", &["label", "list item"], BY_THE_END),
@@ -285,6 +285,10 @@ pub(super) const TABLES: DesktopTables = DesktopTables {
     places: PLACES,
     holds,
     unplanned: UNPLANNED,
+    job_line: "job_line.steps",
+    job_row: &["jobs[extract].activity", "job_questions.while_unanswered", "queued", "making_folders", "cleaning_up"],
+    // Of KDE's own tracker, behind the bar.
+    of_the_bar: &["Stalled"],
     from_the_end: &[],
     reworded: REWORDED,
     instead: INSTEAD,
@@ -358,6 +362,28 @@ const SCENARIOS: [&str; 2] = ["whole-plan", "whole-plan-of-an-archive"];
 /// Another application, whose plan is not known here (`kde_gallery`).
 const OF_ANOTHER_PLAN: &[&str] = &["gallery"];
 
+/// The line of the `at`th job in any of the windows, for one of which the scenario has made this true.
+pub(super) fn compare_job_line(checks: &KdeChecks, windows: &[AccessibleNode], at: usize, job: &'static [JobCircumstance], report: &mut VerifyReport) -> Result<ComparisonOutcome, String> {
+    let (texts, met) = (planned_texts(checks), SpecialCasesMet::default());
+    let rows: Vec<&AccessibleNode> = windows.iter().filter(|window| window.role == "frame").flat_map(|window| rows_of_jobs(window, TABLES.of_the_bar)).collect();
+    let row = rows.get(at).ok_or_else(|| format!("there should be more than {at} rows of jobs, and there are {}", rows.len()))?;
+    report.lines_told.extend(texts.told_of_a_job(TABLES.job_line, job)?);
+    Ok(AgainstPlan { texts: &texts, tables: &TABLES, met: &met }.compare_job_row(row, job))
+}
+
+/// The whole window as it is now, in this situation.
+pub(super) fn compare_the_window(checks: &KdeChecks, session: &AppSession, scenario: &'static str, capture: &str, now: &Situation, report: &mut VerifyReport) {
+    let (texts, met) = (planned_texts(checks), SpecialCasesMet::default());
+    let run = WholePlanRun { checks, session, against: &AgainstPlan { texts: &texts, tables: &TABLES, met: &met }, scenario };
+    let now = Situation { has_pane: now.has_document, ..now.clone() };
+    run.compare(report, capture, run.of_the_window(), the_window, &now);
+}
+
+/// Of why a view has no rows, that for which the plan has words.
+fn told_without_rows(checks: &KdeChecks) -> Vec<EmptyListCase> {
+    EmptyListCase::ALL.iter().copied().filter(|case| checks.plan().windows.iter().any(|window| window.text_without_rows(*case).is_some_and(|says| says.told().is_some()))).collect()
+}
+
 /// Goes through what the plan has, and then through what every run has shown since `since`.
 pub(super) fn compare_whole_plan(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, since: SystemTime, report: &mut VerifyReport) {
     let (texts, met) = (planned_texts(checks), SpecialCasesMet::default());
@@ -388,25 +414,26 @@ pub(super) fn compare_whole_plan(checks: &KdeChecks, staged: &StagedProduct, cap
         }
     }
     let _ = std::fs::remove_dir_all(&scratch);
-    sweep(&against, captures, since, report);
+    sweep(&against, &told_without_rows(checks), captures, since, report);
     report.special_cases = met.table(&TABLES);
 }
 
 /// The second half alone, on what an earlier run has left.
 pub(super) fn look_again(checks: &KdeChecks, captures: &Path, report: &mut VerifyReport) {
     let (texts, met) = (planned_texts(checks), SpecialCasesMet::default());
-    sweep(&AgainstPlan { texts: &texts, tables: &TABLES, met: &met }, captures, SystemTime::UNIX_EPOCH, report);
+    sweep(&AgainstPlan { texts: &texts, tables: &TABLES, met: &met }, &told_without_rows(checks), captures, SystemTime::UNIX_EPOCH, report);
     report.special_cases = met.table(&TABLES);
 }
 
 /// Every capture: is what is there planned, and is each dialog that came the whole of the one planned?
-fn sweep(against: &AgainstPlan<'_>, captures: &Path, since: SystemTime, report: &mut VerifyReport) {
+fn sweep(against: &AgainstPlan<'_>, cases: &[EmptyListCase], captures: &Path, since: SystemTime, report: &mut VerifyReport) {
     let dumps = dumps_below(captures, Some(since), OF_ANOTHER_PLAN);
     let mut sweep = Sweep::new(against);
     let looked = sweep_dumps(&mut sweep, captures, &dumps);
     report.compared("every run", "words that nobody planned", looked.map(|()| sweep.made_up()));
     report.compared("every run", "the dialogs that came", dialogs_that_came(against, captures, &dumps));
     report.never_seen = sweep.never_seen();
+    report.never_caused = never_caused(against, cases, report);
 }
 
 /// Whose title the plan has. A box that tells of a refusal or an end is titled with what the job does, and has nothing else that is always there.
@@ -468,6 +495,7 @@ impl WholePlanRun<'_> {
     }
 
     fn compare(&self, report: &mut VerifyReport, capture: &str, planned: Vec<PlannedText>, root: RootOf, situation: &Situation) {
+        report.lists_without_rows.extend(situation.empty.map(|case| format!("{case:?}")));
         report.compared(self.scenario, format!("the whole of it ({capture})"), self.outcome(capture, planned, root, false, situation));
     }
 
@@ -617,7 +645,56 @@ impl WholePlanRun<'_> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::accessibility::read_dump;
     use super::*;
+
+    /// The row of a job at the bottom of the window, from a capture of `jobs-paused`, with this in the place of its activity.
+    fn row(says: &str) -> AccessibleNode {
+        let dump = format!(
+            "# application \"diogenes\" pid=1 toolkit=Qt\napplication \"diogenes\" {{Application}}\n  frame \"backup.zip — Diogenes\" @0,0 629x500\n    filler @0,512 629x46\n      label \"{says}\" @10,512 312x46\n      label \"backup.zip\" @328,512 66x46\n      filler @400,512 229x46\n        filler @406,518 217x34\n          layered pane @406,518 133x34\n            progress bar (Increase,Decrease) {{Value}} @406,518 133x34\n            label \" Stalled \" @0,0 0x0\n          button \"Stop\" [focusable] (Press,Set Focus) @539,518 84x34\n"
+        );
+        let tree = read_dump(&dump).unwrap();
+        rows_of_jobs(&tree, TABLES.of_the_bar)[0].clone()
+    }
+
+    fn line_of(texts: &PlannedTexts, row: &AccessibleNode, job: &'static [JobCircumstance]) -> ComparisonOutcome {
+        AgainstPlan { texts, tables: &TABLES, met: &SpecialCasesMet::default() }.compare_job_row(row, job)
+    }
+
+    /// 0054 section 9, 4. The plan in the application is another one than the plan that is compared, so it is seen.
+    #[test]
+    fn a_step_that_is_taken_out_of_a_copy_of_the_plan_is_said() {
+        for (says, job) in LINES {
+            let texts = planned_texts(&KdeChecks::new());
+            let row = row(says);
+            assert!(matches!(line_of(&texts, &row, job), ComparisonOutcome::Pass(_)), "{says:?}: {:?}", line_of(&texts, &row, job));
+
+            let mut fewer = planned_texts(&KdeChecks::new());
+            let told_by = format!("{:?}", job[0]);
+            fewer.plan.list_mut(TABLES.job_line).unwrap().retain(|step| step.as_node().unwrap().field("circumstance") != Some(&PlanValue::Word(told_by.clone())));
+            assert!(matches!(line_of(&fewer, &row, job), ComparisonOutcome::Differs(_)), "without `{told_by}` in its order the plan does not tell “{says:?}”");
+        }
+    }
+
+    /// Each with what is true of its job besides, beginning with what decides the line. Without one the row has the activity.
+    const LINES: &[(&str, &[JobCircumstance])] = &[
+        ("Cleaning up…", &[JobCircumstance::CleaningUp, JobCircumstance::HasAmounts]),
+        ("Waiting for an answer", &[JobCircumstance::AsksSomething, JobCircumstance::StandsStill]),
+        ("Waiting for tasks that are paused or need attention", &[JobCircumstance::Queued, JobCircumstance::StandsStill]),
+        ("Extracting", &[JobCircumstance::StandsStill, JobCircumstance::MakesFolders]),
+        ("Making folders: 33,299 of 150,000", &[JobCircumstance::MakesFolders, JobCircumstance::HasAmounts]),
+        // Its row goes, and has no line until then.
+        ("Extracting", &[JobCircumstance::ToldToStop, JobCircumstance::AsksSomething]),
+    ];
+
+    #[test]
+    fn a_paused_job_that_says_what_it_would_do_is_said() {
+        let texts = planned_texts(&KdeChecks::new());
+        let said = format!("{:?}", line_of(&texts, &row("Making folders: 12 of 38"), &[JobCircumstance::StandsStill, JobCircumstance::MakesFolders]));
+        assert!(said.contains("“Making folders: {done} of {total}”) is there"), "{said}");
+        // What is passed over is as if it were not true.
+        assert!(matches!(line_of(&texts, &row("Extracting"), &[JobCircumstance::HasAmounts, JobCircumstance::Stalled]), ComparisonOutcome::Pass(_)));
+    }
 
     /// A field that somebody adds to a plan type is not passed over, and a row for one that has gone is found.
     #[test]
