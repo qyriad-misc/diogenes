@@ -193,7 +193,7 @@ on all platforms.
 
 ## What M3 is to be run and looked at for
 
-The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked; and then once more for what was changed after it.
+The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked. After the last change, that of the list's height, it ran whole on the floor, `nix develop .#kde-floor` with Qt 6.11.3: 173 pass, none differs.
 
 | Clause | Where |
 |---|---|
