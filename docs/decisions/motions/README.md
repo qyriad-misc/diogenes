@@ -12,7 +12,11 @@ advocates something concrete to attack. They carry no authority.
 
 Nothing has to happen first. A motion leaves this list when its decision is written.
 
-None at present. What became of the nine that were decided last, on 2026-12-27; the review at the end of M3 had raised 55 to 59, and 61 to 64 were held:
+| Motion | Question | Due before |
+|---|---|---|
+| [65](65-where-measures-meet-columns.md) | Which record gives way where the ruling on measures ([0064](../0064-measures-that-no-guideline-gives.md)) meets those on columns ([0043](../0043-a-narrow-window-on-gnome.md), [0062](../0062-kdes-name-column-in-a-deep-tree.md)). Only its points 2 and 3 have a real alternative; the others are mends whose words a judge can confirm | M3.AI and M3.AM |
+
+What became of the nine that were decided last, on 2026-12-27; the review at the end of M3 had raised 55 to 59, and 61 to 64 were held:
 
 | Motion | Decided by |
 |---|---|
