@@ -156,7 +156,19 @@ pub(super) fn ask_helper(session: &AppSession, arguments: &[&str]) -> Result<Str
 pub(super) fn windows(session: &AppSession, capture: &str) -> Result<Vec<AccessibleNode>, String> {
     let dump = format!("{capture}.txt");
     session.capture_again(&format!("{capture}.png"), &dump)?;
-    let applications = read_applications(&session.read_capture(&dump)?)?;
+    windows_in(session, &dump)
+}
+
+/// The same for a comparison of the rows of a list that is longer than what a dump has otherwise.
+pub(super) fn windows_with_all_rows(session: &AppSession, capture: &str) -> Result<Vec<AccessibleNode>, String> {
+    let dump = format!("{capture}.txt");
+    session.capture_again(&format!("{capture}.png"), &dump)?;
+    session.dump_with_all_rows(&dump)?;
+    windows_in(session, &dump)
+}
+
+fn windows_in(session: &AppSession, dump: &str) -> Result<Vec<AccessibleNode>, String> {
+    let applications = read_applications(&session.read_capture(dump)?)?;
     Ok(applications.into_iter().flat_map(|application| application.children).filter(|child| WINDOW_ROLES.contains(&child.role.as_str())).collect())
 }
 

@@ -123,7 +123,7 @@ fn compare_opened_anyway(session: &AppSession, words: &DoubtWords, entry: &str) 
     session.press("button", &words.way_past)?;
     let began = Instant::now();
     loop {
-        let shown = AccessibleNode { children: windows(session, "opened-anyway")?, ..Default::default() };
+        let shown = AccessibleNode { children: windows(session, "opened-anyway")?.into(), ..Default::default() };
         let differences = differences_of_a_listing(&shown, words, &words.described_in_more_than_one_way, entry);
         // It is read in another process.
         if differences.is_empty() || began.elapsed() > PATIENCE {

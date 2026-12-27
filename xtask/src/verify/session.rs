@@ -273,6 +273,12 @@ impl AppSession {
         .map(drop)
     }
 
+    /// The accessibility tree once more, with every row of a list that has no more than some hundred cells.
+    pub fn dump_with_all_rows(&self, accessibility: &str) -> Result<(), String> {
+        let (accessibility, dump) = (self.capture(accessibility), repository_root().join("tools/headless/a11y-dump.py"));
+        self.ask(&["python3", &dump.to_string_lossy(), "--max-children", "400", &accessibility.to_string_lossy()]).map(drop)
+    }
+
     /// Presses the control of that role and name.
     pub fn press(&self, role: &str, name: &str) -> Result<(), String> {
         self.ask(&["python3", "-c", include_str!("press.py"), role, name]).map(drop)

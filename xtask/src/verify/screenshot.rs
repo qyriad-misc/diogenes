@@ -140,7 +140,7 @@ mod tests {
             extents: Some(AccessibleExtents { x: 0, y: 0, width: 10, height: 10 }),
             ..AccessibleNode::default()
         };
-        let window = AccessibleNode { extents: Some(AccessibleExtents { x: 0, y: 0, width: 40, height: 20 }), children: vec![button], ..AccessibleNode::default() };
+        let window = AccessibleNode { extents: Some(AccessibleExtents { x: 0, y: 0, width: 40, height: 20 }), children: vec![button].into(), ..AccessibleNode::default() };
         compare_screenshot(&Screenshot { width: 40, height, channels: 1, samples }, &window, frame).expect("there is a button to look for")
     }
 

@@ -6,6 +6,9 @@ a running AT-SPI registry (tools/headless-run starts one).
 
 One line per accessible, a line break in a name written as ⏎:
     role "name" desc='description' keys='what invokes it' [states] (actions) {interfaces} @x,y WxH
+
+Of a long list only the first children are there, forty unless told otherwise, and a line in "<" and ">" says how many are not. So what is not
+in a dump with such a line may still be on the screen: `cargo xtask verify` takes nothing for absent that it did not find in one.
 """
 
 import argparse

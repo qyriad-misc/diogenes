@@ -9,7 +9,7 @@ use diogenes_plan::kde::{KdeActionEffect, KdeCatalogActionMaker, KdeTreeViewPlan
 use diogenes_ui_model::{ColumnId, SortDirection};
 
 use super::accessibility::AccessibleNode;
-use super::job_runs::{make_with_helper, windows};
+use super::job_runs::{make_with_helper, windows, windows_with_all_rows};
 use super::kde::{KdeChecks, label};
 use super::kde_list::{expect, place_of_the_window, planned_list, rows};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
@@ -276,7 +276,7 @@ fn chosen_by_keys(run: &ColumnRun<'_>, session: &AppSession) -> Result<Compariso
 /// Two actions for each column, called the same: one sorts by it and one shows it. KDE's dialog says which by its headings alone.
 fn told_apart_in_the_dialog(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let plan = run.checks.plan();
-    // In the title of no other: the dump has the first forty cells of a table, and a row here has seven.
+    // In the title of no other, so that there are few.
     let looked_for = run.title(run.second).to_lowercase();
     // As KDE has them: by their words, and the headings too.
     let mut planned: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -305,7 +305,17 @@ fn told_apart_in_the_dialog(run: &ColumnRun<'_>, session: &AppSession) -> Result
         cells.step_by(columns).skip(1).map(|cell| cell.name.clone()).collect::<Vec<_>>()
     };
     let mut differences = Vec::new();
-    expect(&mut differences, session, "shortcuts", "what the dialog for shortcuts finds", &planned.iter().map(String::as_str).collect::<Vec<_>>(), read)?;
+    let mut found = Vec::new();
+    for _ in 0..5 {
+        // A row here has seven cells.
+        found = read(&windows_with_all_rows(session, "shortcuts")?);
+        if found == planned {
+            break;
+        }
+    }
+    if found != planned {
+        differences.push(format!("what the dialog for shortcuts finds should be {}, and is {} (shortcuts.png)", quoted_list(&planned), quoted_list(&found)));
+    }
     session.press_keys(&["Escape", "wait:600"])?;
     Ok(ComparisonOutcome::of(differences, || format!("for “{looked_for}” it has {}", quoted_list(&planned))))
 }

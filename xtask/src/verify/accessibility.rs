@@ -1,5 +1,11 @@
 //! The accessibility tree, read back from the text that `tools/headless-run --a11y-dump`
 //! writes, so that what is compared is what a person can open and read.
+//!
+//! The dump prints forty children of a list and says how many it left out. So whoever looks through all of such a tree and does not find something
+//! has not learnt that it is not there. That is noted here, and the comparison that it was for is then none
+//! ([`VerifyReport::compared`](super::report::VerifyReport::compared)): it does not pass, and does not differ either.
+
+use std::cell::RefCell;
 
 /// One accessible.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -13,9 +19,90 @@ pub struct AccessibleNode {
     pub states: Vec<String>,
     /// Within the window, where the toolkit says.
     pub extents: Option<AccessibleExtents>,
-    pub children: Vec<AccessibleNode>,
-    /// What the dump says it left out, or could not read, below this one.
-    pub not_dumped: Vec<String>,
+    pub children: DumpedChildren,
+}
+
+/// The children of an accessible that the dump has, and what it says of the others.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DumpedChildren {
+    there: Vec<AccessibleNode>,
+    /// What the dump says it left out, or could not read.
+    not_dumped: Vec<String>,
+}
+
+thread_local! {
+    /// The first thing that was left out of a list, or of a tree, that somebody has gone through to its end since this was taken last.
+    static PASSED_OVER: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// What was left out where somebody has looked for something up to the end, since the last call. `None`: every such search saw all there was.
+pub fn take_what_was_passed_over() -> Option<String> {
+    PASSED_OVER.take()
+}
+
+/// Whether there was something where the dump has only this. A child that is null is a place whose accessible has gone while the tree was read.
+fn may_be_something(left_out: &str) -> bool {
+    !(left_out.starts_with("<child ") && left_out.ends_with(" is null>"))
+}
+
+/// `things`, and a note at their end if there were more that the dump does not have.
+fn noting_the_end<'a, I: Iterator<Item = &'a AccessibleNode>>(mut things: I, not_dumped: impl Fn() -> Option<String>) -> impl Iterator<Item = &'a AccessibleNode> {
+    std::iter::from_fn(move || {
+        let next = things.next();
+        if next.is_none()
+            && let Some(left_out) = not_dumped()
+        {
+            PASSED_OVER.with_borrow_mut(|passed_over| {
+                passed_over.get_or_insert(left_out);
+            });
+        }
+        next
+    })
+}
+
+impl DumpedChildren {
+    /// In order. Whoever comes to the end of a list of which not all is there has passed something over.
+    pub fn iter(&self) -> impl Iterator<Item = &AccessibleNode> {
+        noting_the_end(self.there.iter(), || self.not_dumped.iter().find(|left_out| may_be_something(left_out)).cloned())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.there.is_empty() && self.not_dumped.is_empty()
+    }
+}
+
+/// All there are.
+impl From<Vec<AccessibleNode>> for DumpedChildren {
+    fn from(there: Vec<AccessibleNode>) -> Self {
+        Self { there, not_dumped: Vec::new() }
+    }
+}
+
+impl<'a> IntoIterator for &'a DumpedChildren {
+    type Item = &'a AccessibleNode;
+    type IntoIter = Box<dyn Iterator<Item = &'a AccessibleNode> + 'a>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        Box::new(self.iter())
+    }
+}
+
+/// Without a note: this is for what is directly below an application, which are windows.
+impl IntoIterator for DumpedChildren {
+    type Item = AccessibleNode;
+    type IntoIter = std::vec::IntoIter<AccessibleNode>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.there.into_iter()
+    }
+}
+
+impl std::ops::Index<usize> for DumpedChildren {
+    type Output = AccessibleNode;
+
+    fn index(&self, at: usize) -> &AccessibleNode {
+        &self.there[at]
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,12 +122,16 @@ impl AccessibleNode {
         self.states.iter().any(|own| own == state)
     }
 
-    /// This one and everything below it, in the order of the tree.
+    /// This one and everything below it, in the order of the tree. At the end as [`DumpedChildren::iter`].
     pub fn walk(&self) -> impl Iterator<Item = &AccessibleNode> {
+        noting_the_end(self.all_dumped(), || self.everything_not_dumped().into_iter().find(|left_out| may_be_something(left_out)).map(str::to_owned))
+    }
+
+    fn all_dumped(&self) -> impl Iterator<Item = &AccessibleNode> {
         let mut to_visit = vec![self];
         std::iter::from_fn(move || {
             let node = to_visit.pop()?;
-            to_visit.extend(node.children.iter().rev());
+            to_visit.extend(node.children.there.iter().rev());
             Some(node)
         })
     }
@@ -60,7 +151,7 @@ impl AccessibleNode {
     /// What the dump left out anywhere below. A comparison that rests on "there is no
     /// such thing" cannot be made while there is any.
     pub fn everything_not_dumped(&self) -> Vec<&str> {
-        self.walk().flat_map(|node| node.not_dumped.iter().map(String::as_str)).collect()
+        self.all_dumped().flat_map(|node| node.children.not_dumped.iter().map(String::as_str)).collect()
     }
 }
 
@@ -89,7 +180,7 @@ pub fn read_applications(text: &str) -> Result<Vec<AccessibleNode>, String> {
         while open.len() > depth {
             let done = open.pop().expect("there are more than `depth`");
             match open.last_mut() {
-                Some(parent) => parent.children.push(done),
+                Some(parent) => parent.children.there.push(done),
                 None => applications.push(done),
             }
         }
@@ -107,7 +198,7 @@ pub fn read_applications(text: &str) -> Result<Vec<AccessibleNode>, String> {
         close_to(&mut open, depth, &mut applications);
         if content.starts_with('<') {
             match open.last_mut() {
-                Some(parent) => parent.not_dumped.push(content.to_owned()),
+                Some(parent) => parent.children.not_dumped.push(content.to_owned()),
                 None => return Err(not_understood(index, line)),
             }
             continue;
@@ -200,7 +291,7 @@ mod tests {
             (include_str!("../../../docs/milestones/m1/kde-xmlgui-rc-close-a11y.txt"), 1, ["Configure Toolbars…", "Main Toolbar"]),
         ] {
             let tree = read_dump(text).unwrap();
-            assert_eq!(tree.children.len(), roots);
+            assert_eq!(tree.children.iter().count(), roots);
             assert_eq!(tree.walk().count(), text.lines().filter(|line| !line.is_empty() && !line.starts_with('#')).count());
             for name in names {
                 assert!(tree.find(|node| node.name == name).is_some(), "{name}");
@@ -216,6 +307,27 @@ mod tests {
         assert_eq!(node.keys.as_deref(), Some("Control+O Alt+o"));
         assert_eq!(node.states, ["focusable", "not-showing"]);
         assert_eq!(node.extents, Some(AccessibleExtents { x: -1, y: 2, width: 30, height: 4 }));
+    }
+
+    #[test]
+    fn whoever_does_not_find_a_thing_hears_that_not_all_was_there() {
+        let shows = |dump: &str, name: &str| {
+            let tree = read_dump(dump).unwrap();
+            (tree.find(|node| node.name == name).is_some(), take_what_was_passed_over())
+        };
+        let left_out = "<2 more children not shown; raise --max-children>";
+        let cut = format!("application \"a\"\n  tree\n    table cell \"one\"\n    {left_out}\n  button \"Close\"\n");
+        assert_eq!(shows(&cut, "one"), (true, None), "it is there, whatever else is");
+        assert_eq!(shows(&cut, "two"), (false, Some(left_out.to_owned())));
+        assert_eq!(shows(&cut.replace(&format!("    {left_out}\n"), ""), "two"), (false, None), "and it is not there");
+        assert_eq!(shows(&cut.replace(left_out, "<child 1 is null>"), "two"), (false, None), "it went as the tree was read");
+
+        // The same for whoever goes through the rows by themselves.
+        let tree = read_dump(&cut).unwrap();
+        let list = tree.find(|node| node.role == "tree").unwrap();
+        assert_eq!(list.children.iter().filter(|cell| cell.role == "table cell").count(), 1);
+        assert_eq!(take_what_was_passed_over().as_deref(), Some(left_out));
+        assert_eq!(take_what_was_passed_over(), None, "it is told once");
     }
 
     #[test]

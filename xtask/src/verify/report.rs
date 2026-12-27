@@ -3,6 +3,22 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
+use super::accessibility::take_what_was_passed_over;
+
+/// The comparisons in which a list is longer than what the dump prints of it, and nothing that is looked for is a row of it: by run and by what is compared,
+/// `""` for all of the run; with the reason.
+const ROWS_DO_NOT_MATTER: &[(&str, &str, &str)] = &[
+    ("job-has-no-room", "without room", QUESTION_OVER_A_LIST),
+    ("job-has-no-room", "then quitting", QUESTION_OVER_A_LIST),
+    ("job-makes-many-folders", "asked whether to make so many folders", QUESTION_OVER_A_LIST),
+    ("notice-comes-late", "the row under the pointer", "the notice is no row, and of the rows one near the top is looked for by its place: if that is not found the comparison is none by itself"),
+    ("whole-plan", "(asks-open)", FILES_OF_THE_DIALOG),
+    ("whole-plan-of-an-archive", "(asks-open)", FILES_OF_THE_DIALOG),
+    ("every run", "words that nobody planned", "it goes through what is there, and the rows of a list are the archive's names and no words of ours"),
+];
+const QUESTION_OVER_A_LIST: &str = "what asks, its words and its buttons are looked for, over the list of an archive with hundreds of files";
+const FILES_OF_THE_DIALOG: &str = "the plan has the dialog's title and buttons, and the rows are the files of whatever folder it begins in";
+
 /// Everything one `verify` found out.
 #[derive(Debug, Default)]
 pub struct VerifyReport {
@@ -50,10 +66,24 @@ impl ComparisonOutcome {
 }
 
 impl VerifyReport {
-    /// `Err` is a comparison that could not be made.
+    /// `Err` is a comparison that could not be made. Neither could one that has gone through a tree to its end where the dump had left something
+    /// out: what it did not find may be a row that was not printed.
     pub fn compared(&mut self, scenario: &'static str, subject: impl Into<String>, outcome: Result<ComparisonOutcome, String>) {
-        let outcome = outcome.unwrap_or_else(ComparisonOutcome::NotChecked);
-        self.comparisons.push(Comparison { scenario, subject: subject.into(), outcome });
+        let (subject, mut outcome) = (subject.into(), outcome.unwrap_or_else(ComparisonOutcome::NotChecked));
+        let is_about_no_row = ROWS_DO_NOT_MATTER.iter().any(|(run, part, _)| *run == scenario && subject.contains(part));
+        if let Some(left_out) = take_what_was_passed_over()
+            && !is_about_no_row
+        {
+            let without_that = match outcome {
+                ComparisonOutcome::Pass(agreed) => format!("it passes: {agreed}"),
+                ComparisonOutcome::Differs(differences) => format!("it differs: {}", differences.join("; ")),
+                ComparisonOutcome::NotChecked(reason) => reason,
+            };
+            outcome = ComparisonOutcome::NotChecked(format!(
+                "something was looked for in the whole of a dump that does not have everything ({left_out}), so what was not found may be there. By what the dump has, {without_that}"
+            ));
+        }
+        self.comparisons.push(Comparison { scenario, subject, outcome });
     }
 
     /// Whether anything of this run was otherwise than it should be, or could not be found out.
@@ -153,6 +183,7 @@ pub fn differences_as_sets(planned: &[String], exported: &[String]) -> Vec<Strin
 
 #[cfg(test)]
 mod tests {
+    use super::super::accessibility::read_dump;
     use super::*;
 
     fn planned(items: &[(&str, &str)]) -> Vec<PlannedItem> {
@@ -177,6 +208,23 @@ mod tests {
         assert_eq!(differences(&["About", "Open"]), ["the menu has “About”, “Open”; the plan orders them “Open”, “About”"]);
         // The same name twice is two things.
         assert_eq!(differences(&["Open", "About", "Open"]).len(), 1);
+    }
+
+    #[test]
+    fn a_row_that_was_only_not_printed_neither_passes_nor_differs() {
+        let tree = read_dump("application \"a\"\n  tree\n    table cell \"one\"\n    <2 more children not shown; raise --max-children>\n").unwrap();
+        let wants = |name: &str| ComparisonOutcome::of(tree.find(|node| node.name == name).is_none().then(|| format!("no “{name}”")).into_iter().collect(), String::new);
+        let wants_gone = |name: &str| ComparisonOutcome::of(tree.find(|node| node.name == name).is_some().then(|| format!("“{name}” is still there")).into_iter().collect(), String::new);
+
+        let mut report = VerifyReport::default();
+        report.compared("a run", "one", Ok(wants("one")));
+        assert!(report.is_success());
+        report.compared("a run", "two", Ok(wants("two")));
+        report.compared("a run", "two is gone", Ok(wants_gone("two")));
+        report.compared("a run", "one is gone", Ok(wants_gone("one")));
+        let said = report.to_string();
+        assert!(said.contains("1 pass, 1 differ, 2 not checked"), "{said}");
+        assert!(said.contains("NOT CHECKED  [a run] two: ") && said.contains("<2 more children not shown") && said.contains("it differs: no “two”"), "{said}");
     }
 
     #[test]
