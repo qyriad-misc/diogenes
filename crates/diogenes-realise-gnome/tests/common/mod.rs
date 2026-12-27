@@ -11,7 +11,7 @@ use std::sync::Arc;
 use diogenes_plan::gnome::{
     GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeIconName, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
 };
-use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer};
+use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlanTold};
 use diogenes_realise_gnome::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, GnomeRowObject};
 use diogenes_store::testing::{self, RecordingApplication, RecordingExecutor, SYNTHETIC_APP, SyntheticStep};
 use diogenes_store::{
@@ -49,7 +49,7 @@ pub fn plan() -> GnomeColumnViewPlan {
         sort_offer: PlannedSortOffer::ShownColumns,
         chooser: None,
         column_memory: None,
-        empty: GnomeEmptyListPlan { icon: GnomeIconName("folder-symbolic".into()), document: PlanLabel::platform("Nothing"), folder: PlanLabel::platform("Nothing in It"), because: BECAUSE },
+        empty: GnomeEmptyListPlan { icon: GnomeIconName("folder-symbolic".into()), document_is_empty: PlanTold::Told(PlanLabel::platform("Nothing")), folder_is_empty: PlanTold::Told(PlanLabel::platform("Nothing in It")), not_all_was_read: PlanTold::NotTold(BECAUSE), because: BECAUSE },
     }
 }
 

@@ -2,10 +2,14 @@
 
 mod common;
 
+use std::time::Duration;
+
+use common::window::*;
 use common::{Bench, extract_job, started};
 use diogenes_store::job::{JobControl, JobId, JobPromptId, JobPromptRoute, JobState, JobTotal};
-use diogenes_store::testing::{JobSituation, job_cancelled, job_completed, job_is, job_takes_back};
-use diogenes_store::RequestOrigin;
+use diogenes_store::testing::{JobSituation, job_cancelled, job_completed, job_has_listed, job_is, job_takes_back, job_worker_died};
+use diogenes_store::{DocumentListing, EntryId, RequestOrigin};
+use diogenes_ui_model::EmptyListCase;
 use diogenes_ui_model::JobCircumstance::{self, *};
 
 fn extracting(bench: &mut Bench) -> JobId {
@@ -90,4 +94,99 @@ fn a_question_that_is_withdrawn_is_asked_no_more() {
     assert!(bench.view().job_circumstances(job).unwrap().holds(AsksSomething));
     bench.message(job_takes_back(job, JobPromptId(1)));
     assert!(!bench.view().job_circumstances(job).unwrap().holds(AsksSomething));
+}
+
+// ---- why a list shows nothing -----------------------------------------------------------------
+
+/// How a listing has gone on after the entries that it has sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Listing {
+    Underway,
+    /// It says that there is one more than has come.
+    CompleteBeforeTheLastRow,
+    Complete,
+    Stopped,
+    Failed,
+}
+
+/// A window on an archive of these paths, of whose listing that much is known.
+fn listed(paths: &[&str], went: Listing) -> Window {
+    let mut window = Window::new(in_folders(), Duration::ZERO);
+    if !paths.is_empty() {
+        window.list(records(paths));
+    }
+    let (job, sent) = (window.job(), paths.len() as u64);
+    let says = match went {
+        Listing::Underway => None,
+        Listing::CompleteBeforeTheLastRow => Some(job_has_listed(job, sent + 1)),
+        Listing::Complete => Some(job_has_listed(job, sent)),
+        Listing::Stopped => Some(job_cancelled(job)),
+        Listing::Failed => Some(job_worker_died(job)),
+    };
+    if let Some(says) = says {
+        window.store.inbox().post(says);
+        let document = window.document;
+        window.until("what the listing says", |view, _| !matches!(view.listing(document), Some(DocumentListing::Underway { .. })));
+    }
+    window
+}
+
+fn case_of(window: &Window, folder: Option<EntryId>) -> Option<EmptyListCase> {
+    let shown = window.shown();
+    window.store.with(|store| store.view().empty_list_case(window.document, &shown, folder))
+}
+
+/// The table of section 3, of lists at the top.
+#[test]
+fn why_there_are_no_rows_is_what_the_table_says() {
+    for (went, searched, not_searched) in [
+        (Listing::Complete, Some(EmptyListCase::NothingFound), Some(EmptyListCase::DocumentIsEmpty)),
+        (Listing::CompleteBeforeTheLastRow, None, None),
+        (Listing::Underway, None, None),
+        (Listing::Stopped, Some(EmptyListCase::NothingFoundInWhatWasRead), Some(EmptyListCase::NotAllWasRead)),
+        (Listing::Failed, Some(EmptyListCase::NothingFoundInWhatWasRead), Some(EmptyListCase::NotAllWasRead)),
+    ] {
+        assert_eq!(case_of(&listed(&[], went), None), not_searched, "nothing in it, {went:?}");
+        let mut some = listed(&["readme.txt", "docs/"], went);
+        assert_eq!(case_of(&some, None), None, "there are rows, {went:?}");
+        some.filter("qqq");
+        assert_eq!(case_of(&some, None), searched, "searched, {went:?}");
+        some.filter("read");
+        assert_eq!(case_of(&some, None), None, "found, {went:?}");
+    }
+}
+
+/// And of a folder that is open.
+#[test]
+fn an_empty_folder_is_not_an_empty_document_and_not_a_search_that_found_nothing() {
+    for (went, searched, not_searched) in [
+        (Listing::Complete, Some(EmptyListCase::NothingFound), Some(EmptyListCase::FolderIsEmpty)),
+        (Listing::CompleteBeforeTheLastRow, None, None),
+        (Listing::Underway, None, None),
+        (Listing::Stopped, Some(EmptyListCase::NothingFoundInWhatWasRead), Some(EmptyListCase::NotAllWasRead)),
+        (Listing::Failed, Some(EmptyListCase::NothingFoundInWhatWasRead), Some(EmptyListCase::NotAllWasRead)),
+    ] {
+        let mut window = listed(&["readme.txt", "docs/"], went);
+        let shown = window.shown();
+        let docs = every_entry(&shown).into_iter().find(|entry| name(&shown, *entry) == "docs").unwrap();
+        assert_eq!(case_of(&window, Some(docs)), not_searched, "{went:?}");
+        // The filter hides the folder that is open, too: nothing is in it here.
+        window.filter("readme");
+        assert_eq!(case_of(&window, Some(docs)), searched, "{went:?}");
+    }
+}
+
+/// An app that has its rows from elsewhere: nobody has asked for a listing.
+#[test]
+fn without_a_listing_only_a_search_can_find_nothing() {
+    let mut bench = Bench::new(Default::default());
+    let document = bench.open("/a.zip");
+    assert_eq!(bench.view().listing(document), None);
+    let mut elsewhere = listed(&["readme.txt"], Listing::Complete);
+    let full = elsewhere.shown();
+    elsewhere.filter("qqq");
+    assert_eq!(bench.view().empty_list_case(document, &elsewhere.shown(), None), Some(EmptyListCase::NothingFound));
+    assert_eq!(bench.view().empty_list_case(document, &full, None), None, "there are rows");
+    let empty = listed(&[], Listing::Complete);
+    assert_eq!(bench.view().empty_list_case(document, &empty.shown(), None), None, "whether more will come only the app knows");
 }

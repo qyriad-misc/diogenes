@@ -6,7 +6,7 @@ use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
     KdeMergePoint, KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
-use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{JobCircumstance, CellValueType, DocumentWindowSharing, ParamConstant};
 
@@ -599,6 +599,10 @@ pub struct KdeEmptyViewRule {
     pub is_empty: &'static str,
     /// The noun, if the document has none.
     pub noun: &'static str,
+    /// Why nothing is said of a folder.
+    pub folder: KdeRule,
+    /// Why nothing is said if not all was read.
+    pub not_all_was_read: KdeRule,
     /// Why.
     pub rule: KdeRule,
 }
@@ -620,6 +624,8 @@ pub struct KdeFilterRule {
     pub folders: KdeRule,
     /// What is there if nothing is found.
     pub nothing_found: KdeNodeRule<KdeViewPlaceholderPlan>,
+    /// The same if not all was read.
+    pub nothing_found_in_what_was_read: KdeNodeRule<PlanTold<KdeViewPlaceholderPlan>>,
     /// Why.
     pub rule: KdeRule,
 }
@@ -1105,8 +1111,8 @@ impl KdeIdiomRules {
             *tool_bar_twins, *tool_bar_selection, *tool_bar_hamburger, hamburger_menu.rule,
             *context_menu, *context_activation_first, *context_by_relevance,
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *dialog_names_its_document, *empty_start,
-            *collection, hierarchy.rule, activation.rule, *column_width, sorting.rule, column_choice.rule, column_memory.rule, elides.rule, scrolls.rule, opens_a_lone_folder.1, empty.rule, row_in_doubt.rule,
-            *location, filter.rule, filter.case, filter.folders, filter.nothing_found.rule, detail_in_browser.rule, detail_in_browser.at_first, detail_in_fact_sheet.rule, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
+            *collection, hierarchy.rule, activation.rule, *column_width, sorting.rule, column_choice.rule, column_memory.rule, elides.rule, scrolls.rule, opens_a_lone_folder.1, empty.rule, empty.folder, empty.not_all_was_read, row_in_doubt.rule,
+            *location, filter.rule, filter.case, filter.folders, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, detail_in_browser.at_first, detail_in_fact_sheet.rule, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
             making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, *log, refusals.rule, refusals.setting_not_written.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];

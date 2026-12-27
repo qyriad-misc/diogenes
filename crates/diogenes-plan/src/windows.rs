@@ -12,10 +12,10 @@
 use std::borrow::Cow;
 
 use diogenes_ui_model::{
-    ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, JobCircumstance, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection
+    ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, EmptyListCase, JobCircumstance, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection
 };
 
-use crate::{Because, DocumentPlacementPlan, PlanJobLineOrder, PlanJobLineWords, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer};
+use crate::{Because, DocumentPlacementPlan, PlanJobLineOrder, PlanJobLineWords, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer, PlanTold};
 
 /// A whole application's interface on Windows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -363,6 +363,23 @@ pub struct WindowsScenePlan {
     pub because: Because,
 }
 
+impl WindowsScenePlan {
+    /// What stands in place of the rows of the frame's list, by why there are none. `None`: the frame has no such list, or nothing
+    /// to search it with.
+    pub fn text_without_rows(&self, case: EmptyListCase) -> Option<PlanTold<&WindowsEmptyListPlan>> {
+        let list = || self.frame.bands.iter().find_map(|band| if let WindowsBandPlan::Collection(band) = band { Some(&band.empty) } else { None });
+        match case {
+            EmptyListCase::DocumentIsEmpty => Some(list()?.document_is_empty.as_ref()),
+            EmptyListCase::FolderIsEmpty => Some(list()?.folder_is_empty.as_ref()),
+            EmptyListCase::NotAllWasRead => Some(list()?.not_all_was_read.as_ref()),
+            EmptyListCase::NothingFound => self.parts.iter().find_map(|part| if let WindowsPartRealisation::SearchBox { nothing_found, .. } = &part.realised_as { Some(PlanTold::Told(nothing_found)) } else { None }),
+            EmptyListCase::NothingFoundInWhatWasRead => {
+                self.parts.iter().find_map(|part| if let WindowsPartRealisation::SearchBox { nothing_found_in_what_was_read, .. } = &part.realised_as { Some(nothing_found_in_what_was_read.as_ref()) } else { None })
+            }
+        }
+    }
+}
+
 /// How a frame houses documents, and why.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
@@ -402,6 +419,7 @@ pub enum WindowsCaption {
 }
 
 /// One horizontal rectangle of a frame's client area (0005 D3).
+#[expect(clippy::large_enum_variant, reason = "a frame has some three of them, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub enum WindowsBandPlan {
@@ -534,8 +552,8 @@ pub struct WindowsCollectionBandPlan {
     pub activation: ActionId,
     /// The menu of a right click, the Menu key and Shift+F10.
     pub context_flyout: Option<WindowsContextFlyoutPlan>,
-    /// What stands in the list where the folder that is open has nothing in it.
-    pub empty_folder: WindowsEmptyListPlan,
+    /// What stands in the list if there is nothing in it and nothing is searched for.
+    pub empty: WindowsListWithoutRowsPlan,
     /// By which columns there is a command to sort.
     pub sort_offer: PlannedSortOffer,
     /// What a new frame takes over from the last change of columns, widths in effective pixels: a `REG_MULTI_SZ` of that name in
@@ -546,7 +564,7 @@ pub struct WindowsCollectionBandPlan {
 /// What a list without rows says: the text that the control asks for with `LVN_GETEMPTYMARKUP`, centred (`EMF_CENTERED`). It is markup there, so `<`, `>` and
 /// `&` are escaped.
 ///
-/// The rows may still be coming. Whoever shows it asks `StoreView::has_every_row` first (0025 amendment 18).
+/// Why there is nothing is the store's to say (`StoreView::empty_list_case`), and so is that rows may still come (0025 amendment 18).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsEmptyListPlan {
@@ -554,6 +572,19 @@ pub struct WindowsEmptyListPlan {
     pub text: PlanMessage,
     /// Why this.
     pub because: Because,
+}
+
+/// What a list without rows says while nothing is searched for: [`SearchBox`](WindowsPartRealisation::SearchBox) has words for the rest. Which of
+/// all of them is said is [`WindowsScenePlan::text_without_rows`]'s.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsListWithoutRowsPlan {
+    /// For [`DocumentIsEmpty`](EmptyListCase::DocumentIsEmpty).
+    pub document_is_empty: PlanTold<WindowsEmptyListPlan>,
+    /// For [`FolderIsEmpty`](EmptyListCase::FolderIsEmpty).
+    pub folder_is_empty: PlanTold<WindowsEmptyListPlan>,
+    /// For [`NotAllWasRead`](EmptyListCase::NotAllWasRead).
+    pub not_all_was_read: PlanTold<WindowsEmptyListPlan>,
 }
 
 /// How much of a collection a list shows at once. The control has no tree
@@ -681,6 +712,8 @@ pub enum WindowsPartRealisation {
         /// What stands in the list if it finds nothing in the folder that is open. The box keeps the keyboard. It says nothing of what is there without the
         /// filter, which may be a lot (0003 amendment 65).
         nothing_found: WindowsEmptyListPlan,
+        /// The same in a document that was not read to its end.
+        nothing_found_in_what_was_read: PlanTold<WindowsEmptyListPlan>,
     },
     /// Rows of facts in an island at the right of the collection band, as File
     /// Explorer's details pane. A fact without a value has no row.

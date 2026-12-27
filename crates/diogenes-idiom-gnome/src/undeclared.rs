@@ -4,7 +4,7 @@ use diogenes_plan::gnome::{
     GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeFileFilter, GnomeGatheringStep, GnomeJobPresentationPlan, GnomeJobQuestionsPlan,
     GnomeJobEndingWords, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeSettingControl, GnomeSettingsPlan, GnomeWindowTitle,
 };
-use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
+use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
 use diogenes_ui_model::AppDefinition;
 
 /// A diagnostic for each phrase and message that is named and not declared.
@@ -43,14 +43,17 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
             match &part.realised_as {
                 GnomePartRealisation::ColumnView(view) => {
                     labels.extend(view.columns.iter().map(|column| &column.title));
-                    labels.extend([&view.empty.document, &view.empty.folder]);
+                    labels.extend([&view.empty.document_is_empty, &view.empty.folder_is_empty, &view.empty.not_all_was_read].into_iter().filter_map(PlanTold::told));
                     labels.extend(view.chooser.iter().flat_map(|chooser| [&chooser.title, &chooser.move_up, &chooser.move_down]));
                     labels.extend(view.column_memory.iter().map(|memory| &memory.reset));
                 }
                 GnomePartRealisation::PathBar { name } => labels.push(name),
-                GnomePartRealisation::SearchBar { placeholder, ignoring_case: _, nothing_found } => {
-                    labels.extend([placeholder, &nothing_found.title]);
-                    messages.push(&nothing_found.description);
+                GnomePartRealisation::SearchBar { placeholder, ignoring_case: _, nothing_found, nothing_found_in_what_was_read } => {
+                    labels.push(placeholder);
+                    for page in [Some(nothing_found), nothing_found_in_what_was_read.told()].into_iter().flatten() {
+                        labels.push(&page.title);
+                        messages.push(&page.description);
+                    }
                 }
                 GnomePartRealisation::UtilityPane { several_selected, rows, .. } => {
                     labels.extend(several_selected);

@@ -8,7 +8,7 @@ use diogenes_plan::gnome::{
     GnomeMenuEntry, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation, GnomePlanCondition, GnomeStatusPageButton, GnomeStatusPagePlan,
     GnomeInDoubtPlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
-use diogenes_plan::{Because, PlanLabel};
+use diogenes_plan::{Because, PlanLabel, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef, DetailDescribes,
@@ -304,7 +304,7 @@ impl<'a> GnomeResolver<'a> {
             let items = collection.map(|collection| self.heading_text(collection.item.many)).unwrap_or_default();
             let placeholder = wording::words(format!("Search {items}"));
             let rules = &self.rules.filter;
-            let bar = GnomePartRealisation::SearchBar { placeholder, ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone() };
+            let bar = GnomePartRealisation::SearchBar { placeholder, ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone(), nothing_found_in_what_was_read: rules.nothing_found_in_what_was_read.node.clone() };
             self.record(DeclaredRef::Part(filter.id), &rules.case);
             parts.push(self.part(filter.id, bar, rules.rule));
         }
@@ -432,6 +432,7 @@ impl<'a> GnomeResolver<'a> {
         }
         let empty = self.rules.empty_list;
         self.record(subject, &empty.rule);
+        self.record(subject, &empty.not_all_was_read);
         let noun = self.definition.documents.iter().find(|kind| kind.id == scene.document).map(|kind| self.heading_text(kind.noun.one));
         let is_empty = |noun: &str| wording::words(format!("{noun} {}", empty.is_empty));
         let (chooser, column_memory) = self.chosen_columns(scene, collection);
@@ -449,8 +450,9 @@ impl<'a> GnomeResolver<'a> {
             entry_transfer,
             empty: GnomeEmptyListPlan {
                 icon: GnomeIconName(Cow::Borrowed(empty.icon)),
-                document: is_empty(noun.as_deref().unwrap_or(empty.folder)),
-                folder: is_empty(empty.folder),
+                document_is_empty: PlanTold::Told(is_empty(noun.as_deref().unwrap_or(empty.folder))),
+                folder_is_empty: PlanTold::Told(is_empty(empty.folder)),
+                not_all_was_read: PlanTold::NotTold(empty.not_all_was_read.because()),
                 because: empty.rule.because(),
             },
         };

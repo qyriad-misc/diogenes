@@ -17,7 +17,7 @@ use diogenes_kde_toolkit::{
 use diogenes_plan::PlanPlaceholderCondition;
 use diogenes_plan::kde::{KdeActionName, KdePartRealisation, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowPlan};
 use diogenes_store::{DocumentId, DocumentLocation, Store, StoreTurn, StoreView, legible_text};
-use diogenes_ui_model::{CollectionId, Observable, PartId};
+use diogenes_ui_model::{EmptyListCase, CollectionId, Observable, PartId};
 
 use crate::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 use crate::context_menu::offer_context_menu;
@@ -156,6 +156,7 @@ impl KdePage {
             plan,
             row_in_doubt: &shell.plan.row_in_doubt,
             search: planned_search(self.plan).map(|(_, search)| search),
+            without_rows: EmptyListCase::ALL.iter().filter_map(|case| Some((*case, *self.plan.text_without_rows(*case)?.told()?))).collect(),
             phrases: shell.wording.phrases,
             messages: shell.wording.messages,
         };
@@ -296,10 +297,10 @@ pub(crate) fn planned_list(plan: &'static KdeWindowPlan) -> Option<&'static KdeT
 }
 
 /// The line that narrows the list, and what becomes of the list meanwhile.
-fn planned_search(plan: &'static KdeWindowPlan) -> Option<(KdeSearchBarPlan, KdeCollectionSearch<'static>)> {
+fn planned_search(plan: &'static KdeWindowPlan) -> Option<(KdeSearchBarPlan, KdeCollectionSearch)> {
     plan.parts.iter().find_map(|part| match &part.realised_as {
-        KdePartRealisation::FilterBar { placeholder, close, ignoring_case, opens_folders_up_to, nothing_found } => {
-            Some((KdeSearchBarPlan { part: part.part, placeholder, close, ignoring_case: *ignoring_case }, KdeCollectionSearch { opens_folders_up_to: *opens_folders_up_to, nothing_found }))
+        KdePartRealisation::FilterBar { placeholder, close, ignoring_case, opens_folders_up_to, .. } => {
+            Some((KdeSearchBarPlan { part: part.part, placeholder, close, ignoring_case: *ignoring_case }, KdeCollectionSearch { opens_folders_up_to: *opens_folders_up_to }))
         }
         _ => None,
     })

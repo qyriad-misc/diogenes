@@ -2,10 +2,10 @@
 
 use diogenes_plan::windows::{
     WindowsActionPlan, WindowsBandPlan, WindowsCaption, WindowsCollectionBandPlan, WindowsCollectionExtent, WindowsColumnPlan, WindowsCountWording,
-    WindowsEmptyListPlan, WindowsFramePlan, WindowsGlyph, WindowsInDoubtPlan, WindowsInfoBarPlan, WindowsPartPlan, WindowsPartRealisation, WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsUnreadablePlan,
+    WindowsEmptyListPlan, WindowsListWithoutRowsPlan, WindowsFramePlan, WindowsGlyph, WindowsInDoubtPlan, WindowsInfoBarPlan, WindowsPartPlan, WindowsPartRealisation, WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsUnreadablePlan,
     WindowsWindowHousingPlan, WindowsScenePlan, WindowsStatusBandPlan,
 };
-use diogenes_plan::{Because, PlanLabel};
+use diogenes_plan::{Because, PlanLabel, PlanTold};
 use diogenes_ui_hints::{CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
     ActionEffect, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef, DetailDescribes, FactSheetSceneDeclaration, PartId,
@@ -82,9 +82,13 @@ impl<'a> WindowsResolver<'a> {
         let columns: Vec<_> =
             collection.columns.iter().filter(|column| is_offered(column.offered_on)).filter_map(|column| self.column(list, column)).collect();
         let (says, empty_rule) = self.rules.empty_folder;
-        self.record(list, &empty_rule);
+        let unread_rule = self.rules.not_all_was_read;
+        for rule in [empty_rule, unread_rule] {
+            self.record(list, &rule);
+        }
+        let empty = || PlanTold::Told(WindowsEmptyListPlan { text: wording::platform_tells(says), because: empty_rule.because() });
         WindowsCollectionBandPlan {
-            empty_folder: WindowsEmptyListPlan { text: wording::platform_tells(says), because: empty_rule.because() },
+            empty: WindowsListWithoutRowsPlan { document_is_empty: empty(), folder_is_empty: empty(), not_all_was_read: PlanTold::NotTold(unread_rule.because()) },
             part: part.id,
             collection: collection.id,
             shows: self.extent(collection),
@@ -158,12 +162,13 @@ impl<'a> WindowsResolver<'a> {
             let items = collection.map(|collection| diogenes_plan::render_label(&self.label(collection.item.many), self.definition.phrases));
             let placeholder = wording::words(format!("Search {}", items.unwrap_or_default()));
             let rule = self.rules.filter;
-            let (says, nothing_rule) = rule.nothing_found;
+            let nothing_found = |(says, rule): (&'static str, WindowsRule)| WindowsEmptyListPlan { text: wording::platform_tells(says), because: rule.because() };
             self.record(DeclaredRef::Part(filter), &rule.case);
             let search_box = WindowsPartRealisation::SearchBox {
                 placeholder,
                 ignoring_case: rule.ignoring_case,
-                nothing_found: WindowsEmptyListPlan { text: wording::platform_tells(says), because: nothing_rule.because() },
+                nothing_found: nothing_found(rule.nothing_found),
+                nothing_found_in_what_was_read: PlanTold::Told(nothing_found(rule.nothing_found_in_what_was_read)),
             };
             parts.push(self.part(filter, search_box, rule.rule));
         }

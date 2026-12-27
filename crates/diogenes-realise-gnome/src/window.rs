@@ -12,7 +12,7 @@ use diogenes_plan::gnome::{
 use diogenes_plan::PlanPlaceholderCondition;
 use diogenes_store::job::JobId;
 use diogenes_store::{DocumentId, DocumentListing, Intent, Store, StoreLeftover, StoreTurn, StoreView};
-use diogenes_ui_model::{CollectionId, ColumnId, ContentsDoubt, Observable};
+use diogenes_ui_model::{EmptyListCase, CollectionId, ColumnId, ContentsDoubt, Observable};
 use gtk::{gio, glib};
 
 use crate::actions::{GnomeExportedActions, export_catalog_actions, planned_action};
@@ -186,14 +186,13 @@ impl GnomeSceneWindow {
         let placeholders = placeholders.collect();
 
         let view_planned = planned_list(plan);
-        let (mut path, mut search, mut nothing_found) = (None, None, None);
+        let (mut path, mut search) = (None, None);
         if let Some(list) = view_planned {
             for part in &*plan.parts {
                 match &part.realised_as {
                     GnomePartRealisation::PathBar { name } => path = Some(GnomePathBar::new(&shell.wording.plain(name), shell.store.clone(), list.collection)),
-                    GnomePartRealisation::SearchBar { placeholder, ignoring_case, nothing_found: page } => {
+                    GnomePartRealisation::SearchBar { placeholder, ignoring_case, .. } => {
                         search = Some(GnomeSearch::new(&shell.wording.plain(placeholder), *ignoring_case, list.collection, shell.store.clone()));
-                        nothing_found = Some(compact_page(&page.icon.0, &shell.wording.plain(&page.title), Some(&shell.wording.message_as_markup(&page.description))));
                     }
                     _ => {}
                 }
@@ -205,7 +204,7 @@ impl GnomeSceneWindow {
                 follow_search(button, *action, &search.bar);
             }
         }
-        let empty = view_planned.map(|list| GnomeEmptyPages::new(shell, list, nothing_found));
+        let empty = view_planned.map(|list| GnomeEmptyPages::new(shell, plan, list.collection));
         let unreadable = plan.parts.iter().find_map(|part| match &part.realised_as {
             GnomePartRealisation::Unreadable(planned) => Some(GnomeUnreadable::new(shell, planned)),
             _ => None,
@@ -478,37 +477,33 @@ impl GnomeSceneWindow {
     }
 }
 
-/// What stands in place of the rows if there are none: a `GnomeEmptyListPlan`, and a `GnomeNothingFoundPlan`.
+/// What stands in place of the rows if there are none, for each case for which the plan has something.
 #[derive(Debug)]
 struct GnomeEmptyPages {
     collection: CollectionId,
-    document: adw::StatusPage,
-    folder: adw::StatusPage,
-    nothing_found: Option<adw::StatusPage>,
+    pages: Vec<(EmptyListCase, adw::StatusPage)>,
 }
 
 impl GnomeEmptyPages {
-    fn new(shell: &GnomeShell, list: &GnomeColumnViewPlan, nothing_found: Option<adw::StatusPage>) -> Self {
-        let page = |title| compact_page(&list.empty.icon.0, &shell.wording.plain(title), None);
-        Self { collection: list.collection, document: page(&list.empty.document), folder: page(&list.empty.folder), nothing_found }
+    fn new(shell: &GnomeShell, plan: &GnomeWindowPlan, collection: CollectionId) -> Self {
+        let page = |case: &EmptyListCase| {
+            let planned = plan.page_without_rows(*case)?;
+            let page = planned.told()?;
+            let description = page.description.map(|description| shell.wording.message_as_markup(description));
+            Some((*case, compact_page(&page.icon.0, &shell.wording.plain(page.title), description.as_deref())))
+        };
+        Self { collection, pages: EmptyListCase::ALL.iter().filter_map(page).collect() }
     }
 
-    /// `None`: there are rows, or some may still come, and nobody can say yet that there is nothing.
+    /// `None`: there are rows, or some may still come, or the plan tells nothing of why there are none.
     fn of(&self, view: StoreView<'_>, document: DocumentId) -> Option<&adw::StatusPage> {
         let snapshot = view.snapshot(document, self.collection)?;
-        let folder = view.current_folder(document, self.collection);
-        if snapshot.child_count(folder) > 0 || !view.has_every_row(document) || !matches!(view.listing(document), Some(DocumentListing::Complete)) {
-            return None;
-        }
-        // Until the rows for what was typed last have come, these say nothing about it.
+        // Until the rows for what was typed last have come, these say nothing about it (`GnomeNothingFoundPlan`).
         if view.filter_requested(document, self.collection) != Some(snapshot.filter()) {
             return None;
         }
-        match (snapshot.filter().text.is_empty(), folder) {
-            (false, _) => self.nothing_found.as_ref(),
-            (true, Some(_)) => Some(&self.folder),
-            (true, None) => Some(&self.document),
-        }
+        let why = view.empty_list_case(document, snapshot, view.current_folder(document, self.collection))?;
+        self.pages.iter().find(|(case, _)| *case == why).map(|(_, page)| page)
     }
 }
 

@@ -1160,20 +1160,26 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                     icon: diogenes_plan::gnome::GnomeIconName(
                                         alloc::borrow::Cow::Borrowed("folder-symbolic"),
                                     ),
-                                    document: diogenes_plan::PlanLabel {
+                                    document_is_empty: diogenes_plan::PlanTold::Told(diogenes_plan::PlanLabel {
                                         text: diogenes_plan::PlanLabelText::Platform {
                                             text: alloc::borrow::Cow::Borrowed("Herbarium is Empty"),
                                         },
                                         ellipsis: false,
                                         access_key: None,
-                                    },
-                                    folder: diogenes_plan::PlanLabel {
+                                    }),
+                                    folder_is_empty: diogenes_plan::PlanTold::Told(diogenes_plan::PlanLabel {
                                         text: diogenes_plan::PlanLabelText::Platform {
                                             text: alloc::borrow::Cow::Borrowed("Folder is Empty"),
                                         },
                                         ellipsis: false,
                                         access_key: None,
-                                    },
+                                    }),
+                                    not_all_was_read: diogenes_plan::PlanTold::NotTold(diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.collection.leaves-an-unread-rest-to-its-notice",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    }),
                                     because: diogenes_plan::Because::Rule {
                                         rule: diogenes_plan::IdiomRuleId(
                                             "gnome.collection.page-if-empty",
@@ -1289,6 +1295,32 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                         cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
                                     },
                                 },
+                                nothing_found_in_what_was_read: diogenes_plan::PlanTold::Told(diogenes_plan::gnome::GnomeNothingFoundPlan {
+                                    icon: diogenes_plan::gnome::GnomeIconName(
+                                        alloc::borrow::Cow::Borrowed("edit-find-symbolic"),
+                                    ),
+                                    title: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("No Results Found"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    description: diogenes_plan::PlanMessage {
+                                        text: diogenes_plan::PlanMessageText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed(
+                                                "Try a different search.",
+                                            ),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.filter.says-so-though-not-all-was-read",
+                                        ),
+                                        cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
+                                    },
+                                }),
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("gnome.part.filter"),

@@ -817,19 +817,41 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                         cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar-flyout",
                                     },
                                 }),
-                                empty_folder: diogenes_plan::windows::WindowsEmptyListPlan {
-                                    text: diogenes_plan::PlanMessage {
-                                        text: diogenes_plan::PlanMessageText::Platform {
-                                            text: alloc::borrow::Cow::Borrowed("This folder is empty."),
+                                empty: diogenes_plan::windows::WindowsListWithoutRowsPlan {
+                                    document_is_empty: diogenes_plan::PlanTold::Told(diogenes_plan::windows::WindowsEmptyListPlan {
+                                        text: diogenes_plan::PlanMessage {
+                                            text: diogenes_plan::PlanMessageText::Platform {
+                                                text: alloc::borrow::Cow::Borrowed("This folder is empty."),
+                                            },
+                                            shows_final_full_stop: true,
                                         },
-                                        shows_final_full_stop: true,
-                                    },
-                                    because: diogenes_plan::Because::Rule {
+                                        because: diogenes_plan::Because::Rule {
+                                            rule: diogenes_plan::IdiomRuleId(
+                                                "windows.collection.says-that-a-folder-is-empty",
+                                            ),
+                                            cites: "docs/research/windows.md §1.2",
+                                        },
+                                    }),
+                                    folder_is_empty: diogenes_plan::PlanTold::Told(diogenes_plan::windows::WindowsEmptyListPlan {
+                                        text: diogenes_plan::PlanMessage {
+                                            text: diogenes_plan::PlanMessageText::Platform {
+                                                text: alloc::borrow::Cow::Borrowed("This folder is empty."),
+                                            },
+                                            shows_final_full_stop: true,
+                                        },
+                                        because: diogenes_plan::Because::Rule {
+                                            rule: diogenes_plan::IdiomRuleId(
+                                                "windows.collection.says-that-a-folder-is-empty",
+                                            ),
+                                            cites: "docs/research/windows.md §1.2",
+                                        },
+                                    }),
+                                    not_all_was_read: diogenes_plan::PlanTold::NotTold(diogenes_plan::Because::Rule {
                                         rule: diogenes_plan::IdiomRuleId(
-                                            "windows.collection.says-that-a-folder-is-empty",
+                                            "windows.collection.leaves-an-unread-rest-to-its-notice",
                                         ),
-                                        cites: "docs/research/windows.md §1.2",
-                                    },
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    }),
                                 },
                                 sort_offer: diogenes_plan::PlannedSortOffer::ShownColumns,
                                 column_memory: Some(diogenes_plan::PlannedColumnMemory {
@@ -1188,6 +1210,22 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                         cites: "docs/research/windows.md §1.2",
                                     },
                                 },
+                                nothing_found_in_what_was_read: diogenes_plan::PlanTold::Told(diogenes_plan::windows::WindowsEmptyListPlan {
+                                    text: diogenes_plan::PlanMessage {
+                                        text: diogenes_plan::PlanMessageText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed(
+                                                "No items match your search.",
+                                            ),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "windows.filter.says-so-though-not-all-was-read",
+                                        ),
+                                        cites: "docs/research/windows.md §1.2",
+                                    },
+                                }),
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("windows.part.filter"),

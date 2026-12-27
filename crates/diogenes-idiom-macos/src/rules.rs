@@ -7,7 +7,7 @@ use diogenes_plan::macos::{
     MacosJobPasswordPlan, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosNothingFoundPlan,
     MacosOwnWindowPlan, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosToolbarStyle, MacosVisibilityPriority,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{JobCircumstance, AutomationSubject, CellValueType, DocumentWindowSharing, ParamConstant};
 
@@ -128,6 +128,8 @@ pub struct MacosIdiomRules {
 
     /// A collection is a table, or an outline if it has a hierarchy.
     pub collection: MacosRule,
+    /// What it says if there is nothing in it.
+    pub empty: MacosEmptyTableRule,
     /// Where a column stands, by how much it matters.
     pub columns: MacosRuleTable<MacosColumnRule>,
     /// How wide a column is that does not take what is left, by what it holds.
@@ -492,6 +494,15 @@ pub struct MacosColumnWidthRule {
     pub width: u32,
 }
 
+/// A table with nothing in it, which says nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosEmptyTableRule {
+    /// Why not, of a document and of a folder.
+    pub says_nothing: MacosRule,
+    /// Why not if not all was read.
+    pub not_all_was_read: MacosRule,
+}
+
 /// Narrowing a list by typing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MacosFilterRule {
@@ -501,6 +512,8 @@ pub struct MacosFilterRule {
     pub case: MacosRule,
     /// What is there if nothing is found.
     pub nothing_found: MacosNodeRule<MacosNothingFoundPlan>,
+    /// The same if not all was read.
+    pub nothing_found_in_what_was_read: MacosNodeRule<PlanTold<MacosNothingFoundPlan>>,
     /// Why a search field in the toolbar.
     pub rule: MacosRule,
 }
@@ -825,7 +838,7 @@ impl MacosIdiomRules {
             toolbar, toolbar_is_about_content, toolbar_symbols, toolbar_twins, toolbar_search, toolbar_inspector, toolbar_shape,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last,
             browser_window, fact_sheet_window, info_window_title, housing, start_with_open_panel, start_without_open,
-            collection, columns, column_widths: _, column_width, sorting, column_choice, column_memory,
+            collection, empty, columns, column_widths: _, column_width, sorting, column_choice, column_memory,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_without_window, unreadable, way_past, in_doubt, row_in_doubt, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, setting_roles, setting_default_as_declared, refusal_without_window,
             scripting_suite, scripting_command, scripting_standard_verbs, scripting_class, app_intents, document_types, runtime_classes: _,
@@ -838,8 +851,8 @@ impl MacosIdiomRules {
             *toolbar_is_about_content, *toolbar_symbols, *toolbar_twins, *toolbar_search, *toolbar_inspector, toolbar_shape.rule,
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last,
             browser_window.rule, fact_sheet_window.rule, info_window_title.1, *start_with_open_panel, *start_without_open,
-            *collection, *column_width, sorting.rule, column_choice.rule, column_memory.rule,
-            *location, filter.rule, filter.case, filter.nothing_found.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, unreadable.rule, *way_past, *in_doubt, row_in_doubt.rule, *notice,
+            *collection, empty.says_nothing, empty.not_all_was_read, *column_width, sorting.rule, column_choice.rule, column_memory.rule,
+            *location, filter.rule, filter.case, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, unreadable.rule, *way_past, *in_doubt, row_in_doubt.rule, *notice,
             *open_lists_documents, *question,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_window.rule, jobs.notification.rule,
             job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.without_window.rule, refusals.rule, settings.rule, *setting_default_as_declared, *refusal_without_window, quit_with_jobs.rule,

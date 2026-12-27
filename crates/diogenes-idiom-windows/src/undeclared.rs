@@ -2,9 +2,9 @@
 
 use diogenes_plan::windows::{
     WindowsBandPlan, WindowsBeforeConsequence, WindowsCaption, WindowsFileTypes, WindowsGatheringStep, WindowsJobEndingWords, WindowsJobPresentationPlan,
-    WindowsJobQuestionsPlan, WindowsLeftoverRowPlan, WindowsPartRealisation, WindowsPlan, WindowsRefusalsPlan, WindowsPromptPlan, WindowsSettingControl, WindowsSettingsPlan, WindowsClassicMenuItem
+    WindowsJobQuestionsPlan, WindowsLeftoverRowPlan, WindowsPartRealisation, WindowsPlan, WindowsRefusalsPlan, WindowsPromptPlan, WindowsSettingControl, WindowsSettingsPlan, WindowsClassicMenuItem, WindowsListWithoutRowsPlan,
 };
-use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
+use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
 use diogenes_ui_model::AppDefinition;
 
 /// A diagnostic for each phrase and message that is named and not declared.
@@ -41,7 +41,8 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
                 WindowsBandPlan::Collection(collection) => {
                     labels.extend(collection.columns.iter().map(|column| &column.title));
                     labels.extend(collection.column_memory.iter().map(|memory| &memory.reset));
-                    messages.push(&collection.empty_folder.text);
+                    let WindowsListWithoutRowsPlan { document_is_empty, folder_is_empty, not_all_was_read } = &collection.empty;
+                    messages.extend([document_is_empty, folder_is_empty, not_all_was_read].into_iter().filter_map(PlanTold::told).map(|says| &says.text));
                 }
                 WindowsBandPlan::Status(status) => {
                     labels.extend([&status.items.one, &status.items.other, &status.selected.one, &status.selected.other]);
@@ -56,9 +57,10 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
         }));
         for part in scene.parts.iter() {
             match &part.realised_as {
-                WindowsPartRealisation::SearchBox { placeholder, ignoring_case: _, nothing_found } => {
+                WindowsPartRealisation::SearchBox { placeholder, ignoring_case: _, nothing_found, nothing_found_in_what_was_read } => {
                     labels.push(placeholder);
                     messages.push(&nothing_found.text);
+                    messages.extend(nothing_found_in_what_was_read.told().map(|says| &says.text));
                 }
                 WindowsPartRealisation::DetailsPane { several_selected, .. } => labels.extend(several_selected),
                 WindowsPartRealisation::Unreadable(bar) => labels.extend([&bar.heading, &bar.incomplete]),

@@ -131,8 +131,10 @@ pub struct WindowsIdiomRules {
     pub collection: WindowsRule,
     /// How one that has folders shows them.
     pub hierarchy: WindowsHierarchyRule,
-    /// What a folder with nothing in it says.
+    /// What a folder with nothing in it says, and a document.
     pub empty_folder: (&'static str, WindowsRule),
+    /// Why nothing is said if not all was read.
+    pub not_all_was_read: WindowsRule,
     /// Where a column stands, by how much it matters.
     pub columns: WindowsRuleTable<WindowsColumnRule>,
     /// How wide a column is, by what it holds.
@@ -488,6 +490,8 @@ pub struct WindowsFilterRule {
     pub case: WindowsRule,
     /// What the list says if nothing is found.
     pub nothing_found: (&'static str, WindowsRule),
+    /// The same if not all was read.
+    pub nothing_found_in_what_was_read: (&'static str, WindowsRule),
     /// Why a search box.
     pub rule: WindowsRule,
 }
@@ -788,7 +792,7 @@ impl WindowsIdiomRules {
             classic_menus, groups, menu_title_is_taken,
             flyout, flyout_icon_row, flyout_last,
             browser_frame, fact_sheet_frame, properties_caption, housing, bands, status, empty_start,
-            collection, hierarchy, empty_folder, columns, column_widths: _, column_width, sorting, column_choice, column_memory,
+            collection, hierarchy, empty_folder, not_all_was_read, columns, column_widths: _, column_width, sorting, column_choice, column_memory,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, row_in_doubt, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, setting_roles, setting_default_as_declared, automation,
         } = self;
@@ -800,8 +804,8 @@ impl WindowsIdiomRules {
             *menu_title_is_taken,
             *flyout, flyout_icon_row.rule, flyout_last.rule,
             browser_frame.rule, fact_sheet_frame.rule, properties_caption.1, *bands, status.rule, *empty_start,
-            *collection, hierarchy.rule, empty_folder.1, *column_width, sorting.rule, column_choice.rule, column_memory.rule,
-            *location, filter.rule, filter.case, filter.nothing_found.1, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, *unreadable, *way_past, *in_doubt, row_in_doubt.rule, notice.rule,
+            *collection, hierarchy.rule, empty_folder.1, *not_all_was_read, *column_width, sorting.rule, column_choice.rule, column_memory.rule,
+            *location, filter.rule, filter.case, filter.nothing_found.1, filter.nothing_found_in_what_was_read.1, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, *unreadable, *way_past, *in_doubt, row_in_doubt.rule, notice.rule,
             *open_lists_documents, *question, *automation,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_frame.rule, jobs.notification.rule,
             job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule,

@@ -7,7 +7,7 @@ use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, DocumentPlacement, DocumentPlacementPlan, IdiomRuleId, PlanCasing,
     PlanDigest, PlanJobLineAnswer, PlanJobLineOrder, PlanJobLineStep, PlanLabel,
-    PlanLabelText, PlanMessage, PlanMessageText, PlanPlaceholderCondition,
+    PlanLabelText, PlanMessage, PlanMessageText, PlanPlaceholderCondition, PlanTold,
     PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, SettingDefaultPlan,
 };
 use diogenes_plan::kde::{
@@ -33,8 +33,8 @@ use diogenes_plan::kde::{
     KdeSortWords, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem,
     KdeTabsPlan, KdeTextElide, KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan,
     KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan,
-    KdeViewPlaceholderPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan,
-    KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
+    KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan, KdeWelcomePagePlan, KdeWindowFrame,
+    KdeWindowHousingPlan, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
@@ -2189,18 +2189,30 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                 }),
                                 elides: KdeTextElide::Middle,
                                 scrolls_by: KdeScrollStep::Pixels,
-                                empty: KdeViewPlaceholderPlan {
-                                    text: PlanLabel {
-                                        text: PlanLabelText::Platform {
-                                            text: Cow::Borrowed("Archive is empty"),
+                                empty: KdeViewWithoutRowsPlan {
+                                    document_is_empty: PlanTold::Told(KdeViewPlaceholderPlan {
+                                        text: PlanLabel {
+                                            text: PlanLabelText::Platform {
+                                                text: Cow::Borrowed("Archive is empty"),
+                                            },
+                                            ellipsis: false,
+                                            access_key: None,
                                         },
-                                        ellipsis: false,
-                                        access_key: None,
-                                    },
-                                    because: Because::Rule {
-                                        rule: IdiomRuleId("kde.collection.empty-view-says-so"),
-                                        cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinview.cpp#L3043",
-                                    },
+                                        because: Because::Rule {
+                                            rule: IdiomRuleId("kde.collection.empty-view-says-so"),
+                                            cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinview.cpp#L3043",
+                                        },
+                                    }),
+                                    folder_is_empty: PlanTold::NotTold(Because::Rule {
+                                        rule: IdiomRuleId("kde.collection.a-tree-is-in-no-folder"),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    }),
+                                    not_all_was_read: PlanTold::NotTold(Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.collection.leaves-an-unread-rest-to-its-notice",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
+                                    }),
                                 },
                                 sort_offer: PlannedSortOffer::EverySortable,
                                 column_memory: Some(PlannedColumnMemory {
@@ -2264,6 +2276,21 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                         cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinview.cpp#L3043",
                                     },
                                 },
+                                nothing_found_in_what_was_read: PlanTold::Told(KdeViewPlaceholderPlan {
+                                    text: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("No items matching the search"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.filter.says-so-though-not-all-was-read",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    },
+                                }),
                             },
                             because: Because::Rule {
                                 rule: IdiomRuleId("kde.part.filter"),

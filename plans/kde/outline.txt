@@ -144,12 +144,16 @@ windows:
             entries:
               - item: Action extract-here, placed_by: Ours  [kde.context-menu.by-relevance]
               - item: Action extract-to, placed_by: Ours  [kde.context-menu.by-relevance]
-          empty: text: “Archive is empty”  [kde.collection.empty-view-says-so]
+          empty:
+            document_is_empty: Told, text: “Archive is empty”  [kde.collection.empty-view-says-so]
+            folder_is_empty: NotTold  [kde.collection.a-tree-is-in-no-folder]
+            not_all_was_read: NotTold  [kde.collection.leaves-an-unread-rest-to-its-notice]
           column_memory: remembered_as: "entry-list-columns", widths: Kept, reset: “Reset Columns”  [kde.collection.columns-remembered]
       - part: location, realised_as: NotRealisedHere  [kde.part.location-only-by-folder]
       - part: filter  [kde.part.filter]
         realised_as: FilterBar, placeholder: “Search”, close: “Hide Search Bar”, ignoring_case: true, opens_folders_up_to: 50000
           nothing_found: text: “No items matching the search”  [kde.filter.says-if-nothing-found]
+          nothing_found_in_what_was_read: Told, text: “No items matching the search”  [kde.filter.says-so-though-not-all-was-read]
       - part: details, realised_as: InfoPanel { host: DockWidget, title: “Information”, shown_at_first: true, width_at_first: 230, icon_size: 48, several_selected: “{count} items selected”, icon_of_several: dialog-information, values: OneLineCutInItsMiddle, facts: [{ fact: name, label: “Name” }, { fact: kind, label: “Type” }, { fact: format, label: “Format” }, { fact: contents, label: “Contents” }, { fact: archive-size, label: “Archive size” }, { fact: files, label: “Files” }, { fact: folders, label: “Folders” }, { fact: size, label: “Unpacked size” }, { fact: packed-size, label: “Packed size” }, { fact: ratio, label: “Packed to” }, { fact: modified, label: “Modified” }, { fact: created, label: “Created” }, { fact: encrypted, label: “Encrypted” }, { fact: comment, label: “Comment” }] }  [kde.part.detail-in-browser]
       - part: nothing-open, realised_as: WelcomePage { shown_when: NoDocument, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
       - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open, way_past: open-anyway }  [kde.part.unreadable]

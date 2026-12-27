@@ -357,7 +357,11 @@
                             opens_a_lone_folder: true,
                             elides: KdeTextElide::Middle,
                             scrolls_by: KdeScrollStep::Pixels,
-                            empty: KdeViewPlaceholderPlan { text: words("Herbarium is empty"), because: rule("kde.collection.empty-view-says-so", IDIOMS) },
+                            empty: KdeViewWithoutRowsPlan {
+                                document_is_empty: PlanTold::Told(KdeViewPlaceholderPlan { text: words("Herbarium is empty"), because: rule("kde.collection.empty-view-says-so", IDIOMS) }),
+                                folder_is_empty: PlanTold::NotTold(rule("kde.collection.a-tree-is-in-no-folder", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3")),
+                                not_all_was_read: PlanTold::NotTold(rule("kde.collection.leaves-an-unread-rest-to-its-notice", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3")),
+                            },
                             sort_offer: PlannedSortOffer::EverySortable,
                             column_memory: Some(PlannedColumnMemory {
                                 remembered_as: text!("specimen-list-columns"),
@@ -381,6 +385,7 @@
                             ignoring_case: true,
                             opens_folders_up_to: Some(50_000),
                             nothing_found: KdeViewPlaceholderPlan { text: words("No items matching the search"), because: rule("kde.filter.says-if-nothing-found", IDIOMS) },
+                            nothing_found_in_what_was_read: PlanTold::Told(KdeViewPlaceholderPlan { text: words("No items matching the search"), because: rule("kde.filter.says-so-though-not-all-was-read", IDIOMS) }),
                         },
                         because: rule("kde.part.filter", ARK_PART),
                     },

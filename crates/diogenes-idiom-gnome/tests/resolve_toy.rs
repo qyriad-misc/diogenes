@@ -13,7 +13,7 @@ use diogenes_idiom_gnome::{
     GnomeAuthoredFragment, GnomeConformanceFailure, GnomeIdiomRules, GnomeOverride, GnomeOverrideChange, GnomeSurface, gnome_conformance, resolve_gnome,
 };
 use diogenes_plan::gnome::*;
-use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanJobLineAnswer, PlanJobLineStep, PlanLabel, PlanMessage, PlanMessageText, render_label, render_message};
+use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanJobLineAnswer, PlanJobLineStep, PlanTold, PlanLabel, PlanMessage, PlanMessageText, render_label, render_message};
 use diogenes_ui_hints::DetailSubject;
 use diogenes_ui_model::*;
 use platform_words::{platform_words, said_only_of_archives};
@@ -1404,4 +1404,31 @@ fn whatever_can_be_true_of_a_job_is_told_or_not_for_a_reason() {
     assert_fails("C20", "tells `StandsStill`, and the plan has no words for it", |plan| step(plan, JobCircumstance::StandsStill).answer = PlanJobLineAnswer::Told);
     let without_words = failures_with(|plan| plan.job_presentation.row.cleaning_up = PlanLabel::platform(" "));
     assert!(without_words.iter().any(|failure| failure.contains("C20: the line of a job tells `CleaningUp`, and one of its texts is empty")), "{without_words:#?}");
+}
+
+/// The table of 0054 section 3, for this platform.
+#[test]
+fn a_list_without_rows_says_why_or_the_plan_says_why_not() {
+    let plan = plan();
+    let window = plan.windows.iter().find(|window| window.scene == SCENE_BROWSER).unwrap();
+    let told = |case| window.page_without_rows(case).unwrap().told().map(|told| render_label(told.title, HERBARIUM_APP.phrases));
+    assert_eq!(told(EmptyListCase::DocumentIsEmpty).as_deref(), Some("Herbarium is Empty"));
+    assert_eq!(told(EmptyListCase::FolderIsEmpty).as_deref(), Some("Folder is Empty"));
+    assert_eq!(told(EmptyListCase::NothingFound).as_deref(), Some("No Results Found"));
+    // Nobody waits for rows that never come.
+    assert_eq!(told(EmptyListCase::NothingFoundInWhatWasRead), told(EmptyListCase::NothingFound));
+    assert_eq!(told(EmptyListCase::NotAllWasRead), None);
+
+    // A window without a list has nothing in place of its rows.
+    let facts = plan.windows.iter().find(|window| window.scene == SCENE_PROPERTIES).unwrap();
+    assert!(EmptyListCase::ALL.iter().all(|case| facts.page_without_rows(*case).is_none()));
+
+    assert_fails("C20", "by `NotAllWasRead`, and the plan does not say why", |plan| {
+        let nobody_knows = PlanTold::NotTold(Because::Authored { reason: "" });
+        for part in plan.windows.to_mut()[0].parts.to_mut() {
+            if let GnomePartRealisation::ColumnView(view) = &mut part.realised_as {
+                view.empty.not_all_was_read = nobody_knows.clone();
+            }
+        }
+    });
 }

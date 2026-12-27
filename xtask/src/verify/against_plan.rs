@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use archiver_definition::ARCHIVER;
+use diogenes_ui_model::EmptyListCase;
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::report::ComparisonOutcome;
@@ -380,8 +381,9 @@ impl PlannedTexts {
         let invokes = node.fields.iter().find_map(|(_, value)| self.names_a_command(value));
         let goes_when_disabled = node.field("when_disabled") == Some(&PlanValue::Word("Hidden".to_owned()));
         for (field, value) in node.fields.iter().filter(|(field, _)| field != "because") {
+            // `Told(PlanLabel { … })`: that it is told says nothing of what it is.
             // `StatusPage(GnomeStatusPagePlan { … })`: what is inside says what it is.
-            let (kind, at) = if field.is_empty() { (of.clone(), place.at.clone()) } else { (format!("{of}.{field}"), format!("{}.{field}", place.at)) };
+            let (kind, at) = if node.type_name == "PlanTold" { (place.kind.clone(), place.at.clone()) } else if field.is_empty() { (of.clone(), place.at.clone()) } else { (format!("{of}.{field}"), format!("{}.{field}", place.at)) };
             self.collect(value, PlaceInPlan { kind, at, invokes: invokes.clone(), conditions: conditions.clone(), goes_when_disabled }, found);
         }
     }
@@ -505,10 +507,8 @@ pub(super) struct Situation {
     /// How many rows are selected.
     pub selected: usize,
     pub searches: bool,
-    /// The filter, or the folder, leaves nothing to show.
-    pub nothing_found: bool,
-    pub empty_folder: bool,
-    pub empty_archive: bool,
+    /// Why the list has no rows, if it has none: what the scenario has brought about, and never what the app says.
+    pub empty: Option<EmptyListCase>,
     pub has_jobs: bool,
     /// Beside the list.
     pub has_pane: bool,

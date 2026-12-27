@@ -4,11 +4,11 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{KdeFactPlan, 
     KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionPlan, KdeCloseSeveralPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeTabsPlan,
-    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan,
+    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
-use diogenes_plan::{Because, PlanLabel, render_label};
+use diogenes_plan::{Because, PlanLabel, render_label, PlanTold};
 use diogenes_ui_hints::{CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
     FactSheetId,
@@ -429,6 +429,7 @@ impl<'a> KdeResolver<'a> {
                 ignoring_case: rule.ignoring_case,
                 opens_folders_up_to: rule.opens_folders_up_to.filter(|_| shows == KdeCollectionExtent::Tree),
                 nothing_found: rule.nothing_found.node.clone(),
+                nothing_found_in_what_was_read: rule.nothing_found_in_what_was_read.node.clone(),
             };
             for reason in [rule.case, rule.folders] {
                 self.record(DeclaredRef::Part(filter.id), &reason);
@@ -553,19 +554,23 @@ impl<'a> KdeResolver<'a> {
             sort_offer: self.rules.sorting.offer,
             column_memory: self.column_memory(scene, collection),
         };
-        for rule in [self.rules.elides.rule, self.rules.scrolls.rule, self.rules.opens_a_lone_folder.1, self.rules.empty.rule] {
+        for rule in [self.rules.elides.rule, self.rules.scrolls.rule, self.rules.opens_a_lone_folder.1, self.rules.empty.rule, self.rules.empty.folder, self.rules.empty.not_all_was_read] {
             self.record(subject, &rule);
         }
         self.part(part.id, KdePartRealisation::TreeView(view), self.rules.collection)
     }
 
-    /// What it says if the document has nothing in it.
-    fn empty_view(&self, scene: &BrowserSceneDeclaration) -> KdeViewPlaceholderPlan {
+    /// What it says if there is nothing in it.
+    fn empty_view(&self, scene: &BrowserSceneDeclaration) -> KdeViewWithoutRowsPlan {
         let rule = self.rules.empty;
         let kind = self.definition.documents.iter().find(|kind| kind.id == scene.document);
         // It begins the sentence, and a noun written as in the middle of one may be small.
         let noun = kind.map_or_else(|| rule.noun.to_owned(), |kind| self.text(kind.noun.one, self.rules.wording.titles.0));
-        KdeViewPlaceholderPlan { text: wording::words(format!("{noun} {}", rule.is_empty)), because: rule.rule.because() }
+        KdeViewWithoutRowsPlan {
+            document_is_empty: PlanTold::Told(KdeViewPlaceholderPlan { text: wording::words(format!("{noun} {}", rule.is_empty)), because: rule.rule.because() }),
+            folder_is_empty: PlanTold::NotTold(rule.folder.because()),
+            not_all_was_read: PlanTold::NotTold(rule.not_all_was_read.because()),
+        }
     }
 
     /// `list` is the part the column is in: a column is no subject of its own.

@@ -315,7 +315,11 @@
                                 reset: words("Reset columns"),
                                 because: rule("windows.collection.columns-remembered", COMMAND_BAR),
                             }),
-                            empty_folder: WindowsEmptyListPlan { text: platform_says("This folder is empty."), because: rule("windows.collection.says-that-a-folder-is-empty", IDIOMS) },
+                            empty: WindowsListWithoutRowsPlan {
+                                document_is_empty: PlanTold::Told(WindowsEmptyListPlan { text: platform_says("This folder is empty."), because: rule("windows.collection.says-that-a-folder-is-empty", IDIOMS) }),
+                                folder_is_empty: PlanTold::Told(WindowsEmptyListPlan { text: platform_says("This folder is empty."), because: rule("windows.collection.says-that-a-folder-is-empty", IDIOMS) }),
+                                not_all_was_read: PlanTold::NotTold(rule("windows.collection.leaves-an-unread-rest-to-its-notice", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3")),
+                            },
                         }),
                         WindowsBandPlan::Status(WindowsStatusBandPlan {
                             items: WindowsCountWording { one: words("{count} item"), other: words("{count} items") },
@@ -397,6 +401,7 @@
                             placeholder: words("Search"),
                             ignoring_case: true,
                             nothing_found: WindowsEmptyListPlan { text: platform_says("No items match your search."), because: rule("windows.filter.list-says-if-nothing-found", IDIOMS) },
+                            nothing_found_in_what_was_read: PlanTold::Told(WindowsEmptyListPlan { text: platform_says("No items match your search."), because: rule("windows.filter.says-so-though-not-all-was-read", IDIOMS) }),
                         },
                         because: rule("windows.part.filter", IDIOMS),
                     },

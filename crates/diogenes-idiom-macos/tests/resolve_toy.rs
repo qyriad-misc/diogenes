@@ -13,7 +13,7 @@ use diogenes_idiom_macos::{
     MacosAuthoredFragment, MacosIdiomRules, MacosOverride, MacosOverrideChange, MacosSurface, macos_conformance, resolve_macos,
 };
 use diogenes_plan::macos::*;
-use diogenes_plan::{Because, IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanJobLineStep, PlanLabel, render_label};
+use diogenes_plan::{Because, IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanJobLineStep, PlanTold, PlanLabel, render_label};
 use diogenes_ui_hints::DetailSubject;
 use diogenes_ui_model::*;
 use platform_words::{platform_words, said_only_of_archives};
@@ -951,7 +951,7 @@ fn a_window_that_leaves_out_a_setting_does_not_conform() {
 #[test]
 fn a_filter_ignores_case_and_says_so_if_it_finds_nothing() {
     let plan = plan();
-    let MacosPartRealisation::ToolbarSearchField { ignoring_case, nothing_found } = &part(&plan, PART_FILTER).realised_as else { panic!("{:?}", part(&plan, PART_FILTER)) };
+    let MacosPartRealisation::ToolbarSearchField { ignoring_case, nothing_found, .. } = &part(&plan, PART_FILTER).realised_as else { panic!("{:?}", part(&plan, PART_FILTER)) };
     assert!(ignoring_case);
     assert_eq!(said(&nothing_found.heading), "No Results");
 
@@ -1200,4 +1200,31 @@ fn whatever_can_be_true_of_a_job_is_told_or_not_for_a_reason() {
     assert_fails("C20", "tells `StandsStill`, and the plan has no words for it", |plan| step(plan, JobCircumstance::StandsStill).answer = PlanJobLineAnswer::Told);
     let without_words = failures_with(|plan| plan.job_presentation.row.cleaning_up = PlanLabel::platform(" "));
     assert!(without_words.iter().any(|failure| failure.contains("C20: the line of a job tells `CleaningUp`, and one of its texts is empty")), "{without_words:#?}");
+}
+
+/// The table of 0054 section 3, for this platform.
+#[test]
+fn a_list_without_rows_says_why_or_the_plan_says_why_not() {
+    let plan = plan();
+    let window = plan.windows.iter().find(|window| window.scene == SCENE_BROWSER).unwrap();
+    let told = |case| window.page_without_rows(case).unwrap().told().map(|told| render_label(told.heading, HERBARIUM_APP.phrases));
+    assert_eq!(told(EmptyListCase::DocumentIsEmpty), None);
+    assert_eq!(told(EmptyListCase::FolderIsEmpty), None);
+    assert_eq!(told(EmptyListCase::NothingFound).as_deref(), Some("No Results"));
+    // Nobody waits for rows that never come.
+    assert_eq!(told(EmptyListCase::NothingFoundInWhatWasRead), told(EmptyListCase::NothingFound));
+    assert_eq!(told(EmptyListCase::NotAllWasRead), None);
+
+    // A window without a list has nothing in place of its rows.
+    let facts = plan.windows.iter().find(|window| window.scene == SCENE_PROPERTIES).unwrap();
+    assert!(EmptyListCase::ALL.iter().all(|case| facts.page_without_rows(*case).is_none()));
+
+    assert_fails("C20", "by `NotAllWasRead`, and the plan does not say why", |plan| {
+        let nobody_knows = PlanTold::NotTold(Because::Authored { reason: "" });
+        for part in plan.windows.to_mut()[0].parts.to_mut() {
+            if let MacosPartRealisation::Table(view) = &mut part.realised_as {
+                view.empty.not_all_was_read = nobody_knows.clone();
+            }
+        }
+    });
 }

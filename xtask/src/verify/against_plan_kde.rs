@@ -7,6 +7,7 @@ use std::time::SystemTime;
 
 use archiver_definition::ARCHIVER;
 use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeCatalogActionMaker, KdeGatheringDialog, KdeKeySequence};
+use diogenes_ui_model::EmptyListCase;
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::against_plan::{
@@ -40,6 +41,9 @@ const BY_THE_DOUBT: Presence = Presence::Perhaps("which of the texts for going a
 const BY_THE_LISTING: Presence = Presence::When("what is said of an archive that could not be read is there if it could not, which the store says (KdeUnreadablePlan)", |now| now.notices.contains(&"unreadable"));
 const OF_THE_HAMBURGER: Presence = Presence::NotInTheTree("KHamburgerMenu fills its menu when it is shown, and Wayland shows no menu to an app that has had no click");
 
+/// The case is data. That each has its own field is not said in a plan, but by a `match` beside it.
+const BY_THE_ROWS: &str = "what stands in place of the rows goes by why there are none (KdeWindowPlan::text_without_rows; StoreView::empty_list_case)";
+
 /// What Qt 6.11 and 6.12 and KDE Frameworks 6.33 make of each kind of thing that the plan has.
 const SHOWN_AS: &[ShownAs] = &[
     // The window.
@@ -50,8 +54,9 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeToolBarMenuPlan.actions", &["menu item"], Presence::Perhaps("the menu of a tool button is in the tree of the button, and shown when that is opened")),
     shown("KdeHamburgerMenuItem::Action", &[], OF_THE_HAMBURGER),
     shown("KdeColumnPlan.title", &["table column header"], Presence::Always),
-    shown("realised_as.empty.text", &["tree"], Presence::When("what is said in an empty view is there if the archive has nothing in it (KdeTreeViewPlan::empty)", |now| now.empty_archive)),
-    shown("realised_as.nothing_found.text", &["tree"], Presence::When("what is said in an empty view is there if the filter finds nothing (KdePartRealisation::FilterBar)", |now| now.nothing_found)),
+    shown("realised_as.empty.document_is_empty", &["tree"], Presence::When(BY_THE_ROWS, |now| now.empty == Some(EmptyListCase::DocumentIsEmpty))),
+    shown("realised_as.nothing_found.", &["tree"], Presence::When(BY_THE_ROWS, |now| now.empty == Some(EmptyListCase::NothingFound))),
+    shown("realised_as.nothing_found_in_what_was_read.", &["tree"], Presence::When(BY_THE_ROWS, |now| now.empty == Some(EmptyListCase::NothingFoundInWhatWasRead))),
     shown("KdePartRealisation::FilterBar.placeholder", &["text"], Presence::Always),
     shown("KdePartRealisation::FilterBar.close", BUTTON, Presence::Always),
     shown("KdePartRealisation::InfoPanel.title", &["panel"], Presence::Always),
@@ -591,7 +596,7 @@ impl WholePlanRun<'_> {
             self.compare(report, "searching", self.of_the_window(), the_window, &Situation { searches: true, ..now.clone() });
         }
         if self.done(report, "searching for what is not there", self.keys(&["type:qqq", "wait:800"])) {
-            self.compare(report, "nothing-found", self.of_the_window(), the_window, &Situation { searches: true, nothing_found: true, ..now.clone() });
+            self.compare(report, "nothing-found", self.of_the_window(), the_window, &Situation { searches: true, empty: Some(EmptyListCase::NothingFound), ..now.clone() });
             self.done(report, "leaving the search", self.keys(&["Escape", "wait:500"]));
         }
         if self.done(report, "putting the panel away", self.keys(&["F11", "wait:500"])) {

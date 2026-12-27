@@ -133,6 +133,10 @@ windows:
             - column: created, title: “Created”, width: 180, takes_extra_width: false, shows_icon: false, initially_visible: false  [macos.column.on-request-in-the-header-menu]
             - column: encrypted, title: “Encrypted”, width: 70, takes_extra_width: false, shows_icon: false, initially_visible: false  [macos.column.on-request-in-the-header-menu]
             - column: comment, title: “Comment”, width: 150, takes_extra_width: false, shows_icon: false, initially_visible: false  [macos.column.on-request-in-the-header-menu]
+          empty:
+            document_is_empty: NotTold  [macos.collection.says-nothing-if-empty]
+            folder_is_empty: NotTold  [macos.collection.says-nothing-if-empty]
+            not_all_was_read: NotTold  [macos.collection.leaves-an-unread-rest-to-its-notice]
           context_menu:
             - item: Action open-entry, made_by: Realiser  [macos.context.opening-first]
             - item: Separator, made_by: Realiser  [macos.menu.separate-groups]
@@ -142,6 +146,7 @@ windows:
       - part: filter  [macos.part.filter]
         realised_as: ToolbarSearchField, ignoring_case: true
           nothing_found: symbol: magnifyingglass, heading: “No Results”, explanation: “Check the spelling or try a new search.”  [macos.filter.page-if-nothing-found]
+          nothing_found_in_what_was_read: Told, symbol: magnifyingglass, heading: “No Results”, explanation: “Check the spelling or try a new search.”  [macos.filter.says-so-though-not-all-was-read]
       - part: details, realised_as: Inspector { shown_at_first: false, several_selected: “{count} Items” }  [macos.part.detail-in-an-inspector]
       - part: nothing-open, realised_as: NotRealisedHere  [macos.part.no-window-without-a-document]
       - part: unreadable, realised_as: Unreadable { heading: “Could Not Open Archive”, close: “OK”, way_past: open-anyway, sheet_prevents_termination: false, incomplete: “Some Files Are Not Listed” }  [macos.part.unreadable]

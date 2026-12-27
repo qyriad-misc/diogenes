@@ -2,10 +2,10 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::Because;
+use diogenes_plan::{Because, PlanTold};
 use diogenes_plan::macos::{
     MacosActionPlan, MacosCollectionExtent, MacosColumnPlan, MacosEmptyStart, MacosEmptyStartPlan, MacosMenuItemPlan, MacosNoticePlan, MacosPartPlan,
-    MacosInDoubtPlan, MacosPartRealisation, MacosPlaceholderPlan, MacosUnreadablePlan, MacosPlanCondition, MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
+    MacosInDoubtPlan, MacosPartRealisation, MacosPlaceholderPlan, MacosUnreadablePlan, MacosPlanCondition, MacosSymbolName, MacosTablePlan, MacosTableWithoutRowsPlan, MacosToolbarControl, MacosToolbarItemIdentifier,
     MacosToolbarItemPlan, MacosToolbarPlan, MacosVisibilityPriority, MacosWindowKind, MacosWindowHousingPlan, MacosWindowPlan,
 };
 use diogenes_ui_hints::{CollectionShape, StandardActionRole};
@@ -179,7 +179,7 @@ impl<'a> MacosResolver<'a> {
         }
         if let Some(filter) = filter_of(scene) {
             let rules = &self.rules.filter;
-            let field = MacosPartRealisation::ToolbarSearchField { ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone() };
+            let field = MacosPartRealisation::ToolbarSearchField { ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone(), nothing_found_in_what_was_read: rules.nothing_found_in_what_was_read.node.clone() };
             self.record(DeclaredRef::Part(filter), &rules.case);
             parts.push(self.part(filter, field, rules.rule));
         }
@@ -255,6 +255,10 @@ impl<'a> MacosResolver<'a> {
         let list = DeclaredRef::Part(part.id);
         let columns: Vec<_> =
             collection.columns.iter().filter(|column| is_offered(column.offered_on)).filter_map(|column| self.column(list, column)).collect();
+        let empty = self.rules.empty;
+        for rule in [empty.says_nothing, empty.not_all_was_read] {
+            self.record(DeclaredRef::Part(part.id), &rule);
+        }
         let table = MacosTablePlan {
             collection: collection.id,
             shows: match collection.shape {
@@ -264,6 +268,11 @@ impl<'a> MacosResolver<'a> {
             sort_offer: self.rules.sorting.offer,
             column_memory: self.column_memory(part, collection),
             columns: columns.into(),
+            empty: MacosTableWithoutRowsPlan {
+                document_is_empty: PlanTold::NotTold(empty.says_nothing.because()),
+                folder_is_empty: PlanTold::NotTold(empty.says_nothing.because()),
+                not_all_was_read: PlanTold::NotTold(empty.not_all_was_read.because()),
+            },
             activation: part.activation,
             context_menu: self.context_menu(part, actions).into(),
         };

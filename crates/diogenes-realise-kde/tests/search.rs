@@ -25,9 +25,9 @@ mod linux {
     use std::time::{Duration, Instant};
 
     use diogenes_kde_toolkit::{KdeCellValue, KdeLineEditMethods, KdeRowId, KdeTreeViewMethods, KdeUiThread, qt};
-    use diogenes_plan::PlanLabel;
+    use diogenes_plan::{PlanLabel, PlanTold};
     use diogenes_plan::kde::{
-        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCollectionExtent, KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction, KdeViewPlaceholderPlan,
+        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCollectionExtent, KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction,
     };
     use diogenes_realise_kde::collection::KdeCollectionAdapter;
     use diogenes_realise_kde::{KdeRealisedApp, KdeWindowAndTabs};
@@ -360,7 +360,8 @@ mod linux {
                     close: PlanLabel::platform("Hide Search Bar"),
                     ignoring_case: true,
                     opens_folders_up_to: Some(MOST_ROWS_OPENED),
-                    nothing_found: KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing found"), because: BECAUSE },
+                    nothing_found: common::NOTHING_FOUND.clone(),
+                    nothing_found_in_what_was_read: PlanTold::Told(common::NOTHING_FOUND.clone()),
                 },
                 because: BECAUSE,
             },

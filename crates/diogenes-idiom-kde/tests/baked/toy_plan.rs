@@ -1409,20 +1409,34 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                 }),
                                 elides: diogenes_plan::kde::KdeTextElide::Middle,
                                 scrolls_by: diogenes_plan::kde::KdeScrollStep::Pixels,
-                                empty: diogenes_plan::kde::KdeViewPlaceholderPlan {
-                                    text: diogenes_plan::PlanLabel {
-                                        text: diogenes_plan::PlanLabelText::Platform {
-                                            text: alloc::borrow::Cow::Borrowed("Herbarium is empty"),
+                                empty: diogenes_plan::kde::KdeViewWithoutRowsPlan {
+                                    document_is_empty: diogenes_plan::PlanTold::Told(diogenes_plan::kde::KdeViewPlaceholderPlan {
+                                        text: diogenes_plan::PlanLabel {
+                                            text: diogenes_plan::PlanLabelText::Platform {
+                                                text: alloc::borrow::Cow::Borrowed("Herbarium is empty"),
+                                            },
+                                            ellipsis: false,
+                                            access_key: None,
                                         },
-                                        ellipsis: false,
-                                        access_key: None,
-                                    },
-                                    because: diogenes_plan::Because::Rule {
+                                        because: diogenes_plan::Because::Rule {
+                                            rule: diogenes_plan::IdiomRuleId(
+                                                "kde.collection.empty-view-says-so",
+                                            ),
+                                            cites: "docs/research/kde.md §1.1",
+                                        },
+                                    }),
+                                    folder_is_empty: diogenes_plan::PlanTold::NotTold(diogenes_plan::Because::Rule {
                                         rule: diogenes_plan::IdiomRuleId(
-                                            "kde.collection.empty-view-says-so",
+                                            "kde.collection.a-tree-is-in-no-folder",
                                         ),
-                                        cites: "docs/research/kde.md §1.1",
-                                    },
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    }),
+                                    not_all_was_read: diogenes_plan::PlanTold::NotTold(diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "kde.collection.leaves-an-unread-rest-to-its-notice",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    }),
                                 },
                                 sort_offer: diogenes_plan::PlannedSortOffer::EverySortable,
                                 column_memory: Some(diogenes_plan::PlannedColumnMemory {
@@ -1496,6 +1510,23 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                         cites: "docs/research/kde.md §1.1",
                                     },
                                 },
+                                nothing_found_in_what_was_read: diogenes_plan::PlanTold::Told(diogenes_plan::kde::KdeViewPlaceholderPlan {
+                                    text: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed(
+                                                "No items matching the search",
+                                            ),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "kde.filter.says-so-though-not-all-was-read",
+                                        ),
+                                        cites: "docs/research/kde.md §1.1",
+                                    },
+                                }),
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("kde.part.filter"),

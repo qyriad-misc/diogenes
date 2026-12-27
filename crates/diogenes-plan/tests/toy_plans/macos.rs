@@ -384,6 +384,11 @@
                         realised_as: MacosPartRealisation::Table(MacosTablePlan {
                             collection: SPECIMENS,
                             shows: MacosCollectionExtent::Outline,
+                            empty: MacosTableWithoutRowsPlan {
+                                document_is_empty: PlanTold::NotTold(rule("macos.collection.says-nothing-if-empty", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3")),
+                                folder_is_empty: PlanTold::NotTold(rule("macos.collection.says-nothing-if-empty", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3")),
+                                not_all_was_read: PlanTold::NotTold(rule("macos.collection.leaves-an-unread-rest-to-its-notice", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3")),
+                            },
                             sort_offer: PlannedSortOffer::ShownColumns,
                             column_memory: Some(PlannedColumnMemory {
                                 remembered_as: text!("specimens"),
@@ -423,6 +428,12 @@
                                 explanation: platform_says("Try a new search."),
                                 because: rule("macos.filter.page-if-nothing-found", CHECKLIST),
                             },
+                            nothing_found_in_what_was_read: PlanTold::Told(MacosNothingFoundPlan {
+                                symbol: MacosSymbolName(text!("magnifyingglass")),
+                                heading: words("No Results"),
+                                explanation: platform_says("Try a new search."),
+                                because: rule("macos.filter.says-so-though-not-all-was-read", CHECKLIST),
+                            }),
                         },
                         because: rule("macos.part.filter", TOOLBARS),
                     },

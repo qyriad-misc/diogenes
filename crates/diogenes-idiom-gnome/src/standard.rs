@@ -14,7 +14,7 @@ use diogenes_plan::gnome::{
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
     GnomeNameOrder, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
-use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
 
@@ -361,6 +361,11 @@ impl GnomeIdiomRules {
             icon: "folder-symbolic",
             folder: "Folder",
             is_empty: "is Empty",
+            not_all_was_read: GnomeRule::new(
+                "gnome.collection.leaves-an-unread-rest-to-its-notice",
+                "A list with nothing in it because its archive was not read to its end says nothing itself, for the banner over it says that.",
+                "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
+            ),
             rule: GnomeRule::new(
                 "gnome.collection.page-if-empty",
                 "A folder with nothing in it has a page in place of the list that says so, and so has a document.",
@@ -381,6 +386,12 @@ impl GnomeIdiomRules {
                 description: one_sentence("Try a different search."),
                 because: NOTHING_FOUND.because(),
             } },
+            nothing_found_in_what_was_read: GnomeNodeRule { rule: NOTHING_FOUND_IN_PART, node: PlanTold::Told(GnomeNothingFoundPlan {
+                icon: GnomeIconName(Cow::Borrowed("edit-find-symbolic")),
+                title: PlanLabel::platform("No Results Found"),
+                description: one_sentence("Try a different search."),
+                because: NOTHING_FOUND_IN_PART.because(),
+            }) },
             rule: GnomeRule::new(
                 "gnome.part.filter",
                 "A list is narrowed in a search bar that slides out from under the header bar.",
@@ -822,6 +833,12 @@ const NOTHING_FOUND: GnomeRule = GnomeRule::new(
     "A search that finds nothing has a page in place of the list that says so, and not that the folder is empty.",
     "https://developer.gnome.org/hig/patterns/feedback/placeholders.html; the heading is that of Files: \
      https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-files-view.c (`nautilus_files_view_update_status_overlay`), as read on 2026-12-27",
+);
+/// The words are those of any other search. That there may be more is for the notice over the list.
+const NOTHING_FOUND_IN_PART: GnomeRule = GnomeRule::new(
+    "gnome.filter.says-so-though-not-all-was-read",
+    "A search that finds nothing in what was read of an archive says so as any other does, so that nobody waits for rows that never come.",
+    "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
 );
 const ROW_IN_DOUBT: GnomeRule = GnomeRule::new(
     "gnome.collection.mark-if-in-doubt",

@@ -7,6 +7,7 @@ use std::time::SystemTime;
 
 use archiver_definition::ARCHIVER;
 use diogenes_plan::gnome::{GnomeActionEffect, GnomeActionGroup, GnomeCatalogAction, GnomeGatheringStep, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomePlan};
+use diogenes_ui_model::EmptyListCase;
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::against_plan::{
@@ -35,6 +36,9 @@ const BY_THE_END: Presence = Presence::Perhaps("an end is told by a sentence for
 const BY_THE_REFUSAL: Presence = Presence::Perhaps("which heading and which lines an alert has follows from what was refused (GnomeRefusalsPlan)");
 const BY_THE_DOUBT: Presence = Presence::Perhaps("which of the texts for going ahead is put follows from the job's doubt and its numbers (GnomeGoAheadPlan)");
 
+/// The case is data. That each has its own field is not said in a plan, but by a `match` beside it.
+const BY_THE_ROWS: &str = "what stands in place of the rows goes by why there are none (GnomeWindowPlan::page_without_rows; StoreView::empty_list_case)";
+
 /// What GTK 4.24 and libadwaita 1.10 make of each kind of thing that the plan has.
 const SHOWN_AS: &[ShownAs] = &[
     // The window.
@@ -57,8 +61,8 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomePartRealisation::UtilityPane.several_selected", LABEL, Presence::When("the heading of the pane is for several selected things", |now| now.selected > 1)),
     shown("GnomeFactRowPlan.title", &["list item"], Presence::Perhaps("a fact without a value has no row (GnomePartRealisation::PropertyRows). `facts` compares which they are")),
     shown("GnomeColumnPlan.title", &["filler"], Presence::Always),
-    shown("GnomeEmptyListPlan.document", LABEL, Presence::When("the page of a list with nothing in it has one title for the archive and one for a folder (GnomeEmptyListPlan)", |now| now.empty_archive)),
-    shown("GnomeEmptyListPlan.folder", LABEL, Presence::When("the page of a list with nothing in it has one title for the archive and one for a folder (GnomeEmptyListPlan)", |now| now.empty_folder)),
+    shown("GnomeEmptyListPlan.document_is_empty", LABEL, Presence::When(BY_THE_ROWS, |now| now.empty == Some(EmptyListCase::DocumentIsEmpty))),
+    shown("GnomeEmptyListPlan.folder_is_empty", LABEL, Presence::When(BY_THE_ROWS, |now| now.empty == Some(EmptyListCase::FolderIsEmpty))),
     shown("GnomeStatusPagePlan.title", LABEL, Presence::Always),
     shown("GnomeStatusPagePlan.description", LABEL, Presence::Always),
     shown("GnomeStatusPageButton.action", BUTTON, Presence::Always),
@@ -173,13 +177,14 @@ const SHOWN_AS: &[ShownAs] = &[
 
 const PLACES: &[PlaceShown] = &[
     PlaceShown { at: "parts[entry-list]", because: "a list is there while there is a document to list", holds: |now| now.has_document },
-    PlaceShown { at: "realised_as.columns[", because: "a page “in place of the rows” is in place of the titles of the columns too (GnomeNothingFoundPlan, GnomeEmptyListPlan): not said there", holds: |now| !now.nothing_found && !now.empty_folder && !now.empty_archive },
+    PlaceShown { at: "realised_as.columns[", because: "a page in place of the rows is in place of the titles of the columns too (GnomeNothingFoundPlan, GnomeEmptyListPlan), and there is none if not all was read", holds: |now| matches!(now.empty, None | Some(EmptyListCase::NotAllWasRead)) },
     PlaceShown { at: "].sections[", because: "what is in a submenu is there once that has been opened, in place of the menu it is in (GnomeSubmenuPlan)", holds: |now| now.has_submenu },
     PlaceShown { at: "realised_as.chooser", because: "the dialog for the columns is there when somebody has asked for it (GnomeColumnChooserPlan)", holds: |now| now.chooses_columns },
     PlaceShown { at: "realised_as.column_memory", because: "the dialog for the columns is there when somebody has asked for it (GnomeColumnChooserPlan)", holds: |now| now.chooses_columns },
     PlaceShown { at: "parts[location]", because: "the path stands in place of the title while a document is open (GnomePartRealisation::PathBar)", holds: |now| now.has_document },
     PlaceShown { at: "parts[filter]", because: "the search bar is there once its action or typing has revealed it (GnomePartRealisation::SearchBar)", holds: |now| now.searches },
-    PlaceShown { at: "realised_as.nothing_found", because: "its page is for a filter that finds nothing (GnomeNothingFoundPlan)", holds: |now| now.nothing_found },
+    PlaceShown { at: "realised_as.nothing_found.", because: BY_THE_ROWS, holds: |now| now.empty == Some(EmptyListCase::NothingFound) },
+    PlaceShown { at: "realised_as.nothing_found_in_what_was_read.", because: BY_THE_ROWS, holds: |now| now.empty == Some(EmptyListCase::NothingFoundInWhatWasRead) },
     PlaceShown { at: "parts[details]", because: "the pane is there once somebody has asked for it, and only its toggle's state has that", holds: |now| now.has_pane },
     PlaceShown { at: "parts[unreadable]", because: "its page is for an archive that could not be read, which the store says (GnomeUnreadablePlan)", holds: |now| now.notices.contains(&"unreadable") },
     PlaceShown { at: "parts[in-doubt]", because: "its banner is for an archive that contradicts itself, which the store says (GnomeInDoubtPlan)", holds: |now| now.notices.contains(&"in-doubt") },
@@ -619,7 +624,7 @@ impl WholePlanRun<'_> {
 
         // Into the first folder, which has nothing in it, and out again.
         if self.done(report, "going into an empty folder", self.keys(&["Home", "wait:200", "Return", "wait:500"])) {
-            self.compare(report, "empty-folder", self.of_the_window(), the_window, &Situation { empty_folder: true, ..now.clone() });
+            self.compare(report, "empty-folder", self.of_the_window(), the_window, &Situation { empty: Some(EmptyListCase::FolderIsEmpty), ..now.clone() });
             self.done(report, "leaving it", self.keys(&["Alt+Up", "wait:500"]));
         }
 
@@ -629,7 +634,7 @@ impl WholePlanRun<'_> {
             self.compare(report, "searching", self.of_the_window(), the_window, &Situation { searches: true, ..now.clone() });
         }
         if self.done(report, "searching for what is not there", self.keys(&["type:qqq", "wait:800"])) {
-            self.compare(report, "nothing-found", self.of_the_window(), the_window, &Situation { searches: true, nothing_found: true, ..now.clone() });
+            self.compare(report, "nothing-found", self.of_the_window(), the_window, &Situation { searches: true, empty: Some(EmptyListCase::NothingFound), ..now.clone() });
             self.done(report, "leaving the search", self.keys(&["Escape", "wait:300", "Escape", "wait:300"]));
         }
         if self.done(report, "asking for the dialog for columns", self.checks.activate_named(self.session, GnomeActionGroup::Win, &self.catalog_of(|action| matches!(action, GnomeCatalogAction::ChooseColumns(_))))) {

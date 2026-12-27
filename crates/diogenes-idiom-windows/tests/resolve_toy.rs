@@ -11,7 +11,7 @@ use std::borrow::Cow;
 
 use diogenes_idiom_windows::{WindowsAuthoredFragment, WindowsIdiomRules, WindowsOverride, WindowsOverrideChange, resolve_windows, windows_conformance};
 use diogenes_plan::windows::*;
-use diogenes_plan::{Because, IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanJobLineStep, PlanLabel, PlanMnemonicMarker, render_label, render_label_with_mnemonic};
+use diogenes_plan::{Because, IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanJobLineStep, PlanTold, PlanLabel, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
 use diogenes_ui_hints::DetailSubject;
 use diogenes_ui_model::*;
 use platform_words::{platform_words, said_only_of_archives};
@@ -946,7 +946,7 @@ fn a_filter_ignores_case_and_the_list_says_why_it_is_empty() {
     let plan = plan();
     let WindowsPartRealisation::SearchBox { ignoring_case, nothing_found, .. } = &part(&plan, PART_FILTER).realised_as else { panic!("{:?}", part(&plan, PART_FILTER)) };
     assert!(ignoring_case);
-    assert_ne!(nothing_found.text, collection(&plan).empty_folder.text, "that a filter finds nothing is not that there is nothing");
+    assert_ne!(nothing_found.text, collection(&plan).empty.folder_is_empty.told().unwrap().text, "that a filter finds nothing is not that there is nothing");
 
     let mut rules = WindowsIdiomRules::STANDARD;
     rules.filter.ignoring_case = false;
@@ -1245,4 +1245,31 @@ fn whatever_can_be_true_of_a_job_is_told_or_not_for_a_reason() {
     assert_fails("C20", "tells `StandsStill`, and the plan has no words for it", |plan| step(plan, JobCircumstance::StandsStill).answer = PlanJobLineAnswer::Told);
     let without_words = failures_with(|plan| plan.job_presentation.row.cleaning_up = PlanLabel::platform(" "));
     assert!(without_words.iter().any(|failure| failure.contains("C20: the line of a job tells `CleaningUp`, and one of its texts is empty")), "{without_words:#?}");
+}
+
+/// The table of 0054 section 3, for this platform.
+#[test]
+fn a_list_without_rows_says_why_or_the_plan_says_why_not() {
+    let plan = plan();
+    let window = plan.scenes.iter().find(|window| window.scene == SCENE_BROWSER).unwrap();
+    let told = |case| window.text_without_rows(case).unwrap().told().map(|told| render_message(&told.text, HERBARIUM_APP.messages));
+    assert_eq!(told(EmptyListCase::DocumentIsEmpty).as_deref(), Some("This folder is empty."));
+    assert_eq!(told(EmptyListCase::FolderIsEmpty).as_deref(), Some("This folder is empty."));
+    assert_eq!(told(EmptyListCase::NothingFound).as_deref(), Some("No items match your search."));
+    // Nobody waits for rows that never come.
+    assert_eq!(told(EmptyListCase::NothingFoundInWhatWasRead), told(EmptyListCase::NothingFound));
+    assert_eq!(told(EmptyListCase::NotAllWasRead), None);
+
+    // A window without a list has nothing in place of its rows.
+    let facts = plan.scenes.iter().find(|window| window.scene == SCENE_PROPERTIES).unwrap();
+    assert!(EmptyListCase::ALL.iter().all(|case| facts.text_without_rows(*case).is_none()));
+
+    assert_fails("C20", "by `NotAllWasRead`, and the plan does not say why", |plan| {
+        let nobody_knows = PlanTold::NotTold(Because::Authored { reason: "" });
+        for part in plan.scenes.to_mut()[0].frame.bands.to_mut() {
+            if let WindowsBandPlan::Collection(view) = part {
+                view.empty.not_all_was_read = nobody_knows.clone();
+            }
+        }
+    });
 }

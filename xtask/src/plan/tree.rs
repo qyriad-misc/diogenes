@@ -89,7 +89,9 @@ impl PlanValue {
                 if is_wrapper && arguments.len() == 1 {
                     return arguments.remove(0);
                 }
-                Self::Node(PlanNode { type_name, variant, fields: arguments.into_iter().map(|value| (String::new(), value)).collect() })
+                // `NotTold(Because::Rule { … })`: what has nothing but a reason in it has that as its own.
+                let name = |value: &Self| if matches!(value, Self::Node(node) if node.type_name == "Because") { "because".to_owned() } else { String::new() };
+                Self::Node(PlanNode { type_name, variant, fields: arguments.into_iter().map(|value| (name(&value), value)).collect() })
             }
             Expr::Struct(structure) => {
                 let (type_name, variant) = names(&structure.path);

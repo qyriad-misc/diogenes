@@ -12,15 +12,15 @@ use diogenes_kde_toolkit::{
     KdeApplication, KdeApplicationIdentity, KdeMainWindowMethods, KdeQtParented, KdeRowId, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods,
     new_xml_gui_window, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeIconName, KdeRowInDoubtPlan, KdeScrollStep, KdeSortWords, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
-use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeIconName, KdeRowInDoubtPlan, KdeScrollStep, KdeSortWords, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan};
+use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_realise_kde::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 use diogenes_store::testing::{self, RecordingApplication, RecordingExecutor, SYNTHETIC_APP, SyntheticStep};
 use diogenes_store::{
     AppState, CellValue, ChangeSink, CollectionSnapshot, DerivationRequest, DocumentId, DocumentLocation, Effect, EntryId, Intent, RequestOrigin,
     SnapshotRow, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning, StoreTurn, StoreView, UiThreadWaker,
 };
-use diogenes_ui_model::{CollectionDeclaration, ColumnId, Platform};
+use diogenes_ui_model::{EmptyListCase, CollectionDeclaration, ColumnId, Platform};
 
 pub static DECLARATION: &CollectionDeclaration = &SYNTHETIC_APP.collections[0];
 
@@ -52,6 +52,9 @@ pub fn row_in_doubt() -> KdeRowInDoubtPlan {
     KdeRowInDoubtPlan { emblem: KdeIconName("emblem-warning".into()), description, because: BECAUSE }
 }
 
+pub static NOTHING_IS_IN_IT: KdeViewPlaceholderPlan = KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing is in it"), because: BECAUSE };
+pub static NOTHING_FOUND: KdeViewPlaceholderPlan = KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing found"), because: BECAUSE };
+
 /// Written as `diogenes-idiom-kde`'s rules would have it, with its widths.
 pub fn plan(shows: KdeCollectionExtent) -> KdeTreeViewPlan {
     KdeTreeViewPlan {
@@ -73,7 +76,7 @@ pub fn plan(shows: KdeCollectionExtent) -> KdeTreeViewPlan {
         opens_a_lone_folder: true,
         elides: KdeTextElide::Middle,
         scrolls_by: KdeScrollStep::Pixels,
-        empty: KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing is in it"), because: BECAUSE },
+        empty: KdeViewWithoutRowsPlan { document_is_empty: PlanTold::Told(NOTHING_IS_IN_IT.clone()), folder_is_empty: PlanTold::NotTold(BECAUSE), not_all_was_read: PlanTold::NotTold(BECAUSE) },
         sort_offer: PlannedSortOffer::EverySortable,
         column_memory: Some(PlannedColumnMemory { remembered_as: "list-columns".into(), widths: PlannedWidthMemory::Kept, reset: PlanLabel::platform("Reset Columns"), because: BECAUSE }),
     }
@@ -117,7 +120,9 @@ impl Stage {
             declaration: DECLARATION,
             plan: &plan(shows),
             row_in_doubt: &row_in_doubt(),
-            search: Some(KdeCollectionSearch { opens_folders_up_to: Some(1_000), nothing_found: &KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing found"), because: BECAUSE } }),
+            search: Some(KdeCollectionSearch { opens_folders_up_to: Some(1_000) }),
+            // As the plan has it.
+            without_rows: vec![(EmptyListCase::DocumentIsEmpty, &NOTHING_IS_IN_IT), (EmptyListCase::NothingFound, &NOTHING_FOUND), (EmptyListCase::NothingFoundInWhatWasRead, &NOTHING_FOUND)],
             phrases: SYNTHETIC_APP.phrases,
             messages: SYNTHETIC_APP.messages,
         };

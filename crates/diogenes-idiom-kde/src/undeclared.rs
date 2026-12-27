@@ -2,9 +2,9 @@
 
 use diogenes_plan::kde::{
     KdeActionMaker, KdeBeforeClosingSeveral, KdeBeforeConsequence, KdeCatalogActionMaker, KdeHousing, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobEndingsPlan, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
-    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingsPlan, KdeWindowFrame,
+    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingsPlan, KdeWindowFrame, KdeViewWithoutRowsPlan,
 };
-use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
+use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
 use diogenes_ui_model::AppDefinition;
 
 /// A diagnostic for each phrase and message that is named and not declared.
@@ -176,9 +176,13 @@ impl<'a> Said<'a> {
                 self.labels.extend(view.columns.iter().filter_map(|column| column.sort_words.as_ref()).flat_map(|words| [&words.ascending, &words.descending]));
                 self.labels.extend(view.column_memory.iter().map(|memory| &memory.reset));
                 view.context_menu.iter().for_each(|menu| self.menu(menu));
-                self.labels.push(&view.empty.text);
+                let KdeViewWithoutRowsPlan { document_is_empty, folder_is_empty, not_all_was_read } = &view.empty;
+                self.labels.extend([document_is_empty, folder_is_empty, not_all_was_read].into_iter().filter_map(PlanTold::told).map(|says| &says.text));
             }
-            KdePartRealisation::FilterBar { placeholder, close, nothing_found, .. } => self.labels.extend([placeholder, close, &nothing_found.text]),
+            KdePartRealisation::FilterBar { placeholder, close, nothing_found, nothing_found_in_what_was_read, .. } => {
+                self.labels.extend([placeholder, close, &nothing_found.text]);
+                self.labels.extend(nothing_found_in_what_was_read.told().map(|says| &says.text));
+            }
             KdePartRealisation::InfoPanel { title, several_selected, facts, .. } => {
                 self.labels.push(title);
                 self.labels.extend(several_selected);

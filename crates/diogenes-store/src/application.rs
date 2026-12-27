@@ -13,7 +13,7 @@ use diogenes_archive_model::{
 use diogenes_job_model::JobEnd;
 use diogenes_job_proto::ArchiveJobEnding;
 use diogenes_ui_model::{
-    ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, FactId, JobCircumstance, JobCircumstances, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId, PartId, Platform,
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, EmptyListCase, FactId, JobCircumstance, JobCircumstances, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId, PartId, Platform,
     QuestionId, Setting, SettingId,
 };
 
@@ -836,7 +836,8 @@ impl<'a> StoreView<'a> {
 
     /// Whether every entry of the last complete listing is in the snapshot's table, whatever a filter leaves of
     /// them. A listing is [`Complete`](DocumentListing::Complete) when its job has *sent* everything, and the
-    /// last rows come a moment later: **ask this before you say that an archive is empty**, or how much is in it.
+    /// last rows come a moment later: ask this before you say how much is in an archive. Whether it is empty is
+    /// [`empty_list_case`](Self::empty_list_case)'s to say.
     pub fn has_every_row(&self, document: DocumentId) -> bool {
         let of_document = self.state.documents.get(&document).zip(self.state.definition.collections.first());
         of_document.is_some_and(|(state, declared)| {
@@ -847,6 +848,28 @@ impl<'a> StoreView<'a> {
                 (seal.entries == 0 && listed.entries == 0) || (listed.listing == state.archive.listing && listed.entries >= seal.entries)
             })
         })
+    }
+
+    /// Why there is nothing to see in a list of the document's entries (0054 section 3). `None`: there are rows, or nobody can say yet
+    /// that there will be none. Ask it in every turn, for that no more will come changes no row.
+    ///
+    /// `shown` is the snapshot that the view has installed, and `folder` the one that is open in it: `None` at the top, and in a tree.
+    pub fn empty_list_case(&self, document: DocumentId, shown: &CollectionSnapshot, folder: Option<EntryId>) -> Option<EmptyListCase> {
+        if shown.child_count(folder) > 0 {
+            return None;
+        }
+        let is_searched = !shown.filter().text.is_empty();
+        match self.listing(document) {
+            Some(DocumentListing::Complete) if self.has_every_row(document) => Some(match folder {
+                _ if is_searched => EmptyListCase::NothingFound,
+                Some(_) => EmptyListCase::FolderIsEmpty,
+                None => EmptyListCase::DocumentIsEmpty,
+            }),
+            Some(DocumentListing::Complete | DocumentListing::Underway { .. }) => None,
+            Some(DocumentListing::Stopped | DocumentListing::Failed { .. }) => Some(if is_searched { EmptyListCase::NothingFoundInWhatWasRead } else { EmptyListCase::NotAllWasRead }),
+            // The app has its rows from elsewhere, and only it knows whether they are all.
+            None => is_searched.then_some(EmptyListCase::NothingFound),
+        }
     }
 
     /// Whether this job read a document's contents and another has been started to read them

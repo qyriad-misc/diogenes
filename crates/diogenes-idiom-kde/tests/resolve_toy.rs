@@ -14,7 +14,7 @@ use diogenes_idiom_kde::{
 };
 use diogenes_idiom_kde::rules::{KdeCatalogOccasion, KdeQuitWithJobsRule};
 use diogenes_plan::kde::*;
-use diogenes_plan::{Because, DocumentPlacement, DocumentPlacementPlan, IdiomDiagnostic, IdiomRuleId, PlanJobLineAnswer, PlanJobLineStep, PlanLabel, PlanMessageText, render_label};
+use diogenes_plan::{Because, DocumentPlacement, DocumentPlacementPlan, IdiomDiagnostic, IdiomRuleId, PlanJobLineAnswer, PlanJobLineStep, PlanTold, PlanLabel, PlanMessageText, render_label};
 use diogenes_ui_hints::{DetailSubject, ActionProminence, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::*;
 use platform_words::{platform_words, said_only_of_archives};
@@ -1318,7 +1318,7 @@ fn a_search_finds_whatever_the_capitals_and_opens_what_it_found() {
     let KdePartRealisation::FilterBar { ignoring_case: true, opens_folders_up_to: Some(1..), nothing_found, .. } = realised(&plan(), PART_FILTER).clone() else {
         panic!("{:?}", realised(&plan(), PART_FILTER))
     };
-    assert_ne!(said(&nothing_found.text), said(&list(&plan()).empty.text), "that nothing was found is not that nothing is there");
+    assert_ne!(said(&nothing_found.text), said(&list(&plan()).empty.document_is_empty.told().unwrap().text), "that nothing was found is not that nothing is there");
 
     // In a list without folders there is none to open.
     let mut collections = HERBARIUM_APP.collections.to_vec();
@@ -1329,7 +1329,7 @@ fn a_search_finds_whatever_the_capitals_and_opens_what_it_found() {
 
 #[test]
 fn an_empty_document_is_called_what_it_is() {
-    assert_eq!(said(&list(&plan()).empty.text), "Herbarium is empty");
+    assert_eq!(said(&list(&plan()).empty.document_is_empty.told().unwrap().text), "Herbarium is empty");
 }
 
 #[test]
@@ -1641,4 +1641,31 @@ fn whatever_can_be_true_of_a_job_is_told_or_not_for_a_reason() {
     assert_fails("C20", "tells `StandsStill`, and the plan has no words for it", |plan| step(plan, JobCircumstance::StandsStill).answer = PlanJobLineAnswer::Told);
     let without_words = failures_with(|plan| plan.cleaning_up = PlanLabel::platform(" "));
     assert!(without_words.iter().any(|failure| failure.contains("C20: the line of a job tells `CleaningUp`, and one of its texts is empty")), "{without_words:#?}");
+}
+
+/// The table of 0054 section 3, for this platform.
+#[test]
+fn a_list_without_rows_says_why_or_the_plan_says_why_not() {
+    let plan = plan();
+    let window = plan.windows.iter().find(|window| window.scene == SCENE_BROWSER).unwrap();
+    let told = |case| window.text_without_rows(case).unwrap().told().map(|told| render_label(&told.text, HERBARIUM_APP.phrases));
+    assert_eq!(told(EmptyListCase::DocumentIsEmpty).as_deref(), Some("Herbarium is empty"));
+    assert_eq!(told(EmptyListCase::FolderIsEmpty), None);
+    assert_eq!(told(EmptyListCase::NothingFound).as_deref(), Some("No items matching the search"));
+    // Nobody waits for rows that never come.
+    assert_eq!(told(EmptyListCase::NothingFoundInWhatWasRead), told(EmptyListCase::NothingFound));
+    assert_eq!(told(EmptyListCase::NotAllWasRead), None);
+
+    // A window without a list has nothing in place of its rows.
+    let facts = plan.windows.iter().find(|window| window.scene == SCENE_PROPERTIES).unwrap();
+    assert!(EmptyListCase::ALL.iter().all(|case| facts.text_without_rows(*case).is_none()));
+
+    assert_fails("C20", "by `NotAllWasRead`, and the plan does not say why", |plan| {
+        let nobody_knows = PlanTold::NotTold(Because::Authored { reason: "" });
+        for part in plan.windows.to_mut()[0].parts.to_mut() {
+            if let KdePartRealisation::TreeView(view) = &mut part.realised_as {
+                view.empty.not_all_was_read = nobody_knows.clone();
+            }
+        }
+    });
 }

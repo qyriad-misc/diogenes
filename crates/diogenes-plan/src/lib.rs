@@ -15,9 +15,9 @@
 //! | [`macos`] | [`MacosPlan`](macos::MacosPlan) | the menu bar, `NSToolbar` identifiers and priorities, sheets, the scripting dictionary |
 //! | [`windows`] | [`WindowsPlan`](windows::WindowsPlan) | frames and their bands, command bar placements, accelerators, the classic menu bar |
 //!
-//! They share ids, provenance, the way wording is looked up and when a
-//! placeholder is shown ([`PlanPlaceholderCondition`]), all of it in
-//! this module, and two functions that evaluate a datum of theirs so that realisers go on
+//! They share ids, provenance, the way wording is looked up, when a
+//! placeholder is shown ([`PlanPlaceholderCondition`]) and how one says that it
+//! has nothing for a case ([`PlanTold`]), all of it in this module, and two functions that evaluate a datum of theirs so that realisers go on
 //! holding no rules: [`place_document`] (0001 D3.2, amended by 0021) and
 //! [`PlanJobLineOrder::told`], which finds what a job's line tells of several things that
 //! are true of it (0054). What each setting is until somebody sets it is said in one type too
@@ -87,6 +87,7 @@ pub mod kde;
 pub mod macos;
 mod resolution;
 mod setting;
+mod told;
 pub mod windows;
 mod wording;
 
@@ -100,6 +101,7 @@ pub use housing::{DocumentPlacement, DocumentPlacementPlan, DocumentToPlace, Hou
 pub use job_line::{PlanJobLineAnswer, PlanJobLineOrder, PlanJobLineStep, PlanJobLineWords, job_line_faults};
 pub use resolution::{IdiomDiagnostic, IdiomResolution};
 pub use setting::{SettingDefaultFault, SettingDefaultPlan, setting_default_faults};
+pub use told::PlanTold;
 pub use wording::{
     PlanCasing, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanMnemonicMarker, escape_mnemonic_markers, render_label,
     render_label_with_mnemonic, render_message,

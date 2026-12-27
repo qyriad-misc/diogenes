@@ -293,6 +293,11 @@ impl WindowsIdiomRules {
             "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, by an account: \
              https://learn.microsoft.com/answers/questions/5923541/this-folder-is-empty",
         )),
+        not_all_was_read: WindowsRule::new(
+            "windows.collection.leaves-an-unread-rest-to-its-notice",
+            "A list with nothing in it because its archive was not read to its end says nothing itself, for the info bar over it says that.",
+            "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
+        ),
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         sorting: WindowsSortingRule {
@@ -350,6 +355,12 @@ impl WindowsIdiomRules {
                 "A search that finds nothing says so in the middle of the list, and not that the folder is empty.",
                 "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, as remembered and by \
                  accounts, such as https://windowsreport.com/no-items-match-your-search-windows-10/",
+            )),
+            // The same words. That there may be more is for the info bar over the list.
+            nothing_found_in_what_was_read: ("No items match your search.", WindowsRule::new(
+                "windows.filter.says-so-though-not-all-was-read",
+                "A search that finds nothing in what was read of an archive says so as any other does, so that nobody waits for rows that never come.",
+                "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
             )),
             rule: WindowsRule::new(
                 "windows.part.filter",

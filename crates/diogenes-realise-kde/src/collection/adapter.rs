@@ -12,10 +12,10 @@ use diogenes_kde_toolkit::{
 use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
 use diogenes_plan::{ColumnThere, KeptColumns, render_label, render_message};
 use diogenes_store::{
-    ActionContext, CollectionChange, CollectionSnapshot, CollectionTransition, DocumentId, DocumentListing, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow,
+    ActionContext, CollectionChange, CollectionSnapshot, CollectionTransition, DocumentId, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow,
     Splice, Store, StoreHandle, StoreTurn, StoreView,
 };
-use diogenes_ui_model::{ActionId, CollectionDeclaration, ColumnId, MessageDeclaration, PhraseDeclaration};
+use diogenes_ui_model::{EmptyListCase, ActionId, CollectionDeclaration, ColumnId, MessageDeclaration, PhraseDeclaration};
 
 use super::KdeCellFormat;
 use super::columns::{KdeCollectionColumns, KdeColumnsThere};
@@ -39,7 +39,9 @@ pub struct KdeCollectionAdapterParts<'a> {
     /// How a row says that it is in doubt.
     pub row_in_doubt: &'a KdeRowInDoubtPlan,
     /// What becomes of the view while something is searched for in it. `None`: nobody can.
-    pub search: Option<KdeCollectionSearch<'a>>,
+    pub search: Option<KdeCollectionSearch>,
+    /// What stands in place of the rows, by why there are none, for each case of which the plan tells something: `KdeWindowPlan::text_without_rows`.
+    pub without_rows: Vec<(EmptyListCase, &'a KdeViewPlaceholderPlan)>,
     /// The words the plan's labels name: `AppDefinition::phrases`.
     pub phrases: &'a [PhraseDeclaration],
     /// The sentences: `AppDefinition::messages`.
@@ -48,11 +50,9 @@ pub struct KdeCollectionAdapterParts<'a> {
 
 /// What a `KdePartRealisation::FilterBar` says of the view.
 #[derive(Debug, Clone, Copy)]
-pub struct KdeCollectionSearch<'a> {
+pub struct KdeCollectionSearch {
     /// The folders in which something is found are open meanwhile, unless there are more rows than this. `None`: they never are.
     pub opens_folders_up_to: Option<u32>,
-    /// What stands in place of the rows if nothing is.
-    pub nothing_found: &'a KdeViewPlaceholderPlan,
 }
 
 /// Shows one collection of one document in a `QTreeView`, and is the only thing that
@@ -95,27 +95,15 @@ struct KdeAdapterState {
     /// What Qt says of the selection and of open folders now is not the user's doing (0003 D6.6).
     replaying: Cell<bool>,
     placeholder: KdeQtParented<qt::QLabel>,
-    says: KdePlaceholderWords,
+    /// What it can say, for each case for which the plan has something.
+    says: Vec<(EmptyListCase, String)>,
     /// What the placeholder says, if it is there.
-    said: Cell<Option<KdeEmptyBecause>>,
+    said: RefCell<Option<String>>,
     opens_folders_up_to: Option<u32>,
     /// Still to be done, once every row is there (`KdeTreeViewPlan::opens_a_lone_folder`).
     is_to_open_a_lone_folder: Cell<bool>,
     /// The folders are all open for a search, and not because somebody opened them.
     opened_for_a_search: Cell<bool>,
-}
-
-/// Why there is nothing in the view.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum KdeEmptyBecause {
-    NothingIsThere,
-    NothingWasFound,
-}
-
-#[derive(Debug)]
-struct KdePlaceholderWords {
-    nothing_there: String,
-    nothing_found: Option<String>,
 }
 
 /// What the user is looking at, in what outlives a snapshot (0003 D6.8).
@@ -146,7 +134,7 @@ impl KdeCollectionAdapter {
         parts: KdeCollectionAdapterParts<'_>,
         adopt: impl FnOnce(KdeQtOwned<qt::QTreeView>) -> Result<KdeQtParented<qt::QTreeView>, KdeQtObjectGone>,
     ) -> Result<Self, KdeQtObjectGone> {
-        let KdeCollectionAdapterParts { store, document, declaration, plan, row_in_doubt, search, phrases, messages } = parts;
+        let KdeCollectionAdapterParts { store, document, declaration, plan, row_in_doubt, search, without_rows, phrases, messages } = parts;
         let shown = store.with(|store| store.view().shared_snapshot(document, declaration.id));
         let shown = shown.unwrap_or_else(|| panic!("{document:?} is not open, so there is nothing to show of it"));
         if plan.shows == KdeCollectionExtent::OneFolder {
@@ -194,8 +182,8 @@ impl KdeCollectionAdapter {
             header_menu: RefCell::default(),
             replaying: Cell::new(false),
             placeholder,
-            says: KdePlaceholderWords { nothing_there: render_label(&plan.empty.text, phrases), nothing_found: search.map(|search| render_label(&search.nothing_found.text, phrases)) },
-            said: Cell::new(None),
+            says: without_rows.into_iter().map(|(case, says)| (case, render_label(&says.text, phrases))).collect(),
+            said: RefCell::default(),
             opens_folders_up_to: search.and_then(|search| search.opens_folders_up_to),
             is_to_open_a_lone_folder: Cell::new(plan.opens_a_lone_folder),
             opened_for_a_search: Cell::new(false),
@@ -269,7 +257,7 @@ impl KdeCollectionAdapter {
 
     /// Why there is nothing in it, if it says so.
     pub fn says_that_it_is_empty(&self, ui: KdeUiThread) -> Option<String> {
-        self.state.placeholder.label_text(ui).ok().filter(|_| self.state.said.get().is_some())
+        self.state.placeholder.label_text(ui).ok().filter(|_| self.state.said.borrow().is_some())
     }
 
     /// Whose collection it shows.
@@ -467,23 +455,13 @@ impl KdeAdapterState {
     /// Compared in every turn: that there is no more to come is no change of the rows.
     fn say_why_it_is_empty(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
         let shown = self.rows.shown();
-        let because = if shown.child_count(None) > 0 {
-            None
-        } else if is_searched(&shown) {
-            // Of a listing that ended early no more rows come either, nor of an app that has its rows from elsewhere.
-            let is_listed = matches!(view.listing(self.document), Some(DocumentListing::Underway { .. } | DocumentListing::Complete));
-            let may_come = is_listed && !view.has_every_row(self.document);
-            (!may_come).then_some(KdeEmptyBecause::NothingWasFound)
-        } else {
-            view.has_every_row(self.document).then_some(KdeEmptyBecause::NothingIsThere)
-        };
-        if self.said.replace(because) == because {
+        // Of a tree, whatever is open in it. The plan says that the last answer stays until the rows for what was typed last have come.
+        let why = view.empty_list_case(self.document, &shown, None);
+        let text = why.and_then(|why| self.says.iter().find(|(case, _)| *case == why)).map(|(_, text)| text);
+        if self.said.borrow().as_ref() == text {
             return Ok(());
         }
-        let text = because.and_then(|because| match because {
-            KdeEmptyBecause::NothingIsThere => Some(&self.says.nothing_there),
-            KdeEmptyBecause::NothingWasFound => self.says.nothing_found.as_ref(),
-        });
+        self.said.replace(text.cloned());
         // Qt tells a screen reader of a view's rows and of no widget that lies over them.
         self.view.set_accessible_description(ui, text.map_or("", String::as_str))?;
         if let Some(text) = text {

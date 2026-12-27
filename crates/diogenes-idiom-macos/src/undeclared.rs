@@ -2,9 +2,9 @@
 
 use diogenes_plan::macos::{
     MacosAlertPlan, MacosBeforeConsequence, MacosGatheringPanel, MacosJobEndingWords, MacosJobPresentationPlan, MacosJobQuestionsPlan, MacosMenuItem, MacosMenuPlan,
-    MacosLeftoverRowPlan, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosSettingsPlan, MacosWindowKind,
+    MacosLeftoverRowPlan, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosSettingsPlan, MacosWindowKind, MacosTableWithoutRowsPlan,
 };
-use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
+use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
 use diogenes_ui_model::AppDefinition;
 
 /// A diagnostic for each phrase and message that is named and not declared.
@@ -44,6 +44,8 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                 MacosPartRealisation::Table(table) => {
                     labels.extend(table.columns.iter().map(|column| &column.title));
                     labels.extend(table.column_memory.iter().map(|memory| &memory.reset));
+                    let MacosTableWithoutRowsPlan { document_is_empty, folder_is_empty, not_all_was_read } = &table.empty;
+                    labels.extend([document_is_empty, folder_is_empty, not_all_was_read].into_iter().filter_map(PlanTold::told));
                 }
                 MacosPartRealisation::Placeholder(page) => {
                     labels.push(&page.heading);
@@ -52,9 +54,11 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                 MacosPartRealisation::Notice(notice) => messages.push(&notice.message),
                 MacosPartRealisation::Unreadable(alert) => labels.extend([&alert.heading, &alert.close, &alert.incomplete]),
                 MacosPartRealisation::InDoubt(line) => messages.extend([&line.described_in_more_than_one_way, &line.opened_though_damaged]),
-                MacosPartRealisation::ToolbarSearchField { ignoring_case: _, nothing_found } => {
-                    labels.push(&nothing_found.heading);
-                    messages.push(&nothing_found.explanation);
+                MacosPartRealisation::ToolbarSearchField { ignoring_case: _, nothing_found, nothing_found_in_what_was_read } => {
+                    for page in [Some(nothing_found), nothing_found_in_what_was_read.told()].into_iter().flatten() {
+                        labels.push(&page.heading);
+                        messages.push(&page.explanation);
+                    }
                 }
                 MacosPartRealisation::Inspector { shown_at_first: _, several_selected } => labels.extend(several_selected),
                 MacosPartRealisation::PathBar

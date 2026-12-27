@@ -9,11 +9,11 @@
 use std::borrow::Cow;
 
 use diogenes_ui_model::{
-    ActionId, AppleEventCode, AutomationPropertySource, AutomationSubject, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FourCharCode,
+    ActionId, AppleEventCode, AutomationPropertySource, AutomationSubject, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, EmptyListCase, FourCharCode,
     JobCircumstance, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection
 };
 
-use crate::{Because, DocumentPlacementPlan, PlanJobLineOrder, PlanJobLineWords, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer};
+use crate::{Because, DocumentPlacementPlan, PlanJobLineOrder, PlanJobLineWords, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer, PlanTold};
 
 /// A whole application's interface on macOS.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -397,6 +397,41 @@ pub struct MacosWindowPlan {
     pub because: Because,
 }
 
+impl MacosWindowPlan {
+    /// What stands in place of the rows of the window's list, by why there are none. `None`: the window has no such list, or nothing
+    /// to search it with.
+    pub fn page_without_rows(&self, case: EmptyListCase) -> Option<PlanTold<MacosPageWithoutRows<'_>>> {
+        let of_the_table = |heading: fn(&MacosTableWithoutRowsPlan) -> &PlanTold<PlanLabel>| {
+            let table = self.parts.iter().find_map(|part| if let MacosPartRealisation::Table(table) = &part.realised_as { Some(&table.empty) } else { None })?;
+            Some(heading(table).as_ref().map(|heading| MacosPageWithoutRows { symbol: None, heading, explanation: None }))
+        };
+        let of_the_search = |page: fn(&MacosPartRealisation) -> Option<PlanTold<&MacosNothingFoundPlan>>| {
+            let page = self.parts.iter().find_map(|part| page(&part.realised_as))?;
+            Some(page.map(|page| MacosPageWithoutRows { symbol: Some(&page.symbol), heading: &page.heading, explanation: Some(&page.explanation) }))
+        };
+        match case {
+            EmptyListCase::DocumentIsEmpty => of_the_table(|table| &table.document_is_empty),
+            EmptyListCase::FolderIsEmpty => of_the_table(|table| &table.folder_is_empty),
+            EmptyListCase::NotAllWasRead => of_the_table(|table| &table.not_all_was_read),
+            EmptyListCase::NothingFound => of_the_search(|part| if let MacosPartRealisation::ToolbarSearchField { nothing_found, .. } = part { Some(PlanTold::Told(nothing_found)) } else { None }),
+            EmptyListCase::NothingFoundInWhatWasRead => {
+                of_the_search(|part| if let MacosPartRealisation::ToolbarSearchField { nothing_found_in_what_was_read, .. } = part { Some(nothing_found_in_what_was_read.as_ref()) } else { None })
+            }
+        }
+    }
+}
+
+/// What stands in place of the rows of a table, borrowed from a plan's fields. It is no part of a plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosPageWithoutRows<'a> {
+    /// Its symbol, if it has one.
+    pub symbol: Option<&'a MacosSymbolName>,
+    /// Its heading.
+    pub heading: &'a PlanLabel,
+    /// The text under it.
+    pub explanation: Option<&'a PlanMessage>,
+}
+
 /// How a window houses documents, and why.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
@@ -577,6 +612,8 @@ pub enum MacosPartRealisation {
         ignoring_case: bool,
         /// What stands in place of the rows if it finds nothing.
         nothing_found: MacosNothingFoundPlan,
+        /// The same in a document that was not read to its end.
+        nothing_found_in_what_was_read: PlanTold<MacosNothingFoundPlan>,
     },
     /// An `NSPathControl` along the bottom of the content, as Finder's path bar.
     PathBar,
@@ -636,12 +673,30 @@ pub struct MacosTablePlan {
     pub column_memory: Option<PlannedColumnMemory>,
     /// Its columns, in order.
     pub columns: Cow<'static, [MacosColumnPlan]>,
+    /// What stands in place of the rows if there are none and nothing is searched for.
+    pub empty: MacosTableWithoutRowsPlan,
     /// What `doubleAction` invokes, and ⌘↓. Not ⌘O as well, as in Finder: that
     /// belongs to the app's Open… .
     pub activation: ActionId,
     /// The menu of a secondary click. An item that cannot be chosen is left out:
     /// a context menu, unlike the menu bar, holds what applies.
     pub context_menu: Cow<'static, [MacosMenuItemPlan]>,
+}
+
+/// What a table without rows says while nothing is searched for: [`ToolbarSearchField`](MacosPartRealisation::ToolbarSearchField) has a page for the
+/// rest. Each is a heading by itself, in place of the rows.
+///
+/// Why there is nothing is the store's to say (`StoreView::empty_list_case`), and so is that nobody knows yet. What is shown in each case is
+/// [`MacosWindowPlan::page_without_rows`]'s.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosTableWithoutRowsPlan {
+    /// For [`DocumentIsEmpty`](EmptyListCase::DocumentIsEmpty).
+    pub document_is_empty: PlanTold<PlanLabel>,
+    /// For [`FolderIsEmpty`](EmptyListCase::FolderIsEmpty).
+    pub folder_is_empty: PlanTold<PlanLabel>,
+    /// For [`NotAllWasRead`](EmptyListCase::NotAllWasRead).
+    pub not_all_was_read: PlanTold<PlanLabel>,
 }
 
 /// How a table shows a collection's hierarchy.

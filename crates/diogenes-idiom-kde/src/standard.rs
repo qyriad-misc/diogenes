@@ -8,7 +8,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
     KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
@@ -348,6 +348,16 @@ impl KdeIdiomRules {
         empty: KdeEmptyViewRule {
             is_empty: "is empty",
             noun: "Document",
+            folder: KdeRule::new(
+                "kde.collection.a-tree-is-in-no-folder",
+                "Of a folder with nothing in it a tree says nothing, for it shows all of them and is in none.",
+                "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+            ),
+            not_all_was_read: KdeRule::new(
+                "kde.collection.leaves-an-unread-rest-to-its-notice",
+                "A list with nothing in it because its archive was not read to its end says nothing itself, for the message over it says that.",
+                "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
+            ),
             rule: KdeRule::new(
                 "kde.collection.empty-view-says-so",
                 "A view with nothing in it says in its middle that the document is empty, as Dolphin's says of a folder.",
@@ -391,6 +401,10 @@ impl KdeIdiomRules {
                 text: PlanLabel::platform("No items matching the search"),
                 because: NOTHING_FOUND.because(),
             } },
+            nothing_found_in_what_was_read: KdeNodeRule { rule: NOTHING_FOUND_IN_PART, node: PlanTold::Told(KdeViewPlaceholderPlan {
+                text: PlanLabel::platform("No items matching the search"),
+                because: NOTHING_FOUND_IN_PART.because(),
+            }) },
             rule: KdeRule::new(
                 "kde.part.filter",
                 "A list is narrowed in a line above it.",
@@ -807,6 +821,12 @@ const NOTHING_FOUND: KdeRule = KdeRule::new(
     "kde.filter.says-if-nothing-found",
     "A search that finds nothing says so in the middle of the empty view, and not that the document is empty.",
     DOLPHIN_EMPTY_VIEW,
+);
+/// The words are those of any other search. That there may be more is for the notice over the list.
+const NOTHING_FOUND_IN_PART: KdeRule = KdeRule::new(
+    "kde.filter.says-so-though-not-all-was-read",
+    "A search that finds nothing in what was read of an archive says so as any other does, so that nobody waits for rows that never come.",
+    "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
 );
 const ROW_IN_DOUBT: KdeRule = KdeRule::new(
     "kde.collection.emblem-if-in-doubt",

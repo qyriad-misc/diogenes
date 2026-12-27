@@ -14,7 +14,7 @@ use diogenes_plan::macos::{
     MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosNothingFoundPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
 };
-use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
 
@@ -252,6 +252,18 @@ impl MacosIdiomRules {
             "A list of things with facts about them is a table, and one with folders an outline.",
             LISTS,
         ),
+        empty: MacosEmptyTableRule {
+            says_nothing: MacosRule::new(
+                "macos.collection.says-nothing-if-empty",
+                "A list with nothing in it stays empty and says nothing, as Finder's does.",
+                "docs/research/macos-idiom-rules.md (\"To be looked at on a real machine\", 7: Finder, as remembered)",
+            ),
+            not_all_was_read: MacosRule::new(
+                "macos.collection.leaves-an-unread-rest-to-its-notice",
+                "A list with nothing in it because its archive was not read to its end says nothing itself, for the line over it says that.",
+                "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
+            ),
+        },
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         sorting: MacosSortingRule {
@@ -309,6 +321,12 @@ impl MacosIdiomRules {
                 explanation: tells("Check the spelling or try a new search."),
                 because: NOTHING_FOUND.because(),
             } },
+            nothing_found_in_what_was_read: MacosNodeRule { rule: NOTHING_FOUND_IN_PART, node: PlanTold::Told(MacosNothingFoundPlan {
+                symbol: MacosSymbolName(Cow::Borrowed("magnifyingglass")),
+                heading: PlanLabel::platform("No Results"),
+                explanation: tells("Check the spelling or try a new search."),
+                because: NOTHING_FOUND_IN_PART.because(),
+            }) },
             rule: MacosRule::new(
                 "macos.part.filter",
                 "A list is narrowed with the search field of the toolbar.",
@@ -1678,6 +1696,12 @@ const NOTHING_FOUND: MacosRule = MacosRule::new(
     "A search that finds nothing has a page in place of the list that says so, and not that there is nothing.",
     "https://developer.apple.com/documentation/swiftui/contentunavailableview/search; its words are from an account of it, \
      https://useyourloaf.com/blog/content-unavailable-views/",
+);
+/// The words are those of any other search. That there may be more is for the notice over the list.
+const NOTHING_FOUND_IN_PART: MacosRule = MacosRule::new(
+    "macos.filter.says-so-though-not-all-was-read",
+    "A search that finds nothing in what was read of an archive says so as any other does, so that nobody waits for rows that never come.",
+    "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
 );
 /// "Avoid relying solely on color to … communicate essential information" (`color`).
 const ROW_IN_DOUBT: MacosRule = MacosRule::new(

@@ -11,9 +11,9 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, JobCircumstance, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, EmptyListCase, FactId, JobCircumstance, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection};
 
-use crate::{Because, DocumentPlacementPlan, PlanJobLineOrder, PlanJobLineWords, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer};
+use crate::{Because, DocumentPlacementPlan, PlanJobLineOrder, PlanJobLineWords, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer, PlanTold};
 
 /// A whole application's interface on KDE Plasma.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -466,6 +466,23 @@ pub struct KdeWindowPlan {
     pub because: Because,
 }
 
+impl KdeWindowPlan {
+    /// What stands in place of the rows of the window's list, by why there are none. `None`: the window has no such list, or nothing
+    /// to search it with.
+    pub fn text_without_rows(&self, case: EmptyListCase) -> Option<PlanTold<&KdeViewPlaceholderPlan>> {
+        let list = || self.parts.iter().find_map(|part| if let KdePartRealisation::TreeView(view) = &part.realised_as { Some(&view.empty) } else { None });
+        match case {
+            EmptyListCase::DocumentIsEmpty => Some(list()?.document_is_empty.as_ref()),
+            EmptyListCase::FolderIsEmpty => Some(list()?.folder_is_empty.as_ref()),
+            EmptyListCase::NotAllWasRead => Some(list()?.not_all_was_read.as_ref()),
+            EmptyListCase::NothingFound => self.parts.iter().find_map(|part| if let KdePartRealisation::FilterBar { nothing_found, .. } = &part.realised_as { Some(PlanTold::Told(nothing_found)) } else { None }),
+            EmptyListCase::NothingFoundInWhatWasRead => {
+                self.parts.iter().find_map(|part| if let KdePartRealisation::FilterBar { nothing_found_in_what_was_read, .. } = &part.realised_as { Some(nothing_found_in_what_was_read.as_ref()) } else { None })
+            }
+        }
+    }
+}
+
 /// How a window houses documents, and why.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
@@ -851,7 +868,11 @@ pub enum KdePartRealisation {
         /// (`docs/research/kde-collections-at-scale.md`).
         opens_folders_up_to: Option<u32>,
         /// What stands in place of the rows if it finds nothing.
+        ///
+        /// From one letter to the rows for it the last answer stays, whatever `StoreView::filter_requested` says by then.
         nothing_found: KdeViewPlaceholderPlan,
+        /// The same in a document that was not read to its end.
+        nothing_found_in_what_was_read: PlanTold<KdeViewPlaceholderPlan>,
     },
     /// Rows of facts in a panel at the window's right. The rows are those of [`FormRows`](Self::FormRows); a fact without a
     /// value has none.
@@ -939,6 +960,21 @@ pub struct KdeViewPlaceholderPlan {
     pub because: Because,
 }
 
+/// What an empty view says while nothing is searched for: [`FilterBar`](KdePartRealisation::FilterBar) has words for the rest.
+///
+/// Why there is nothing is the store's to say (`StoreView::empty_list_case`), and so is that nobody knows yet. What is said in each case is
+/// [`KdeWindowPlan::text_without_rows`]'s.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeViewWithoutRowsPlan {
+    /// For [`DocumentIsEmpty`](EmptyListCase::DocumentIsEmpty).
+    pub document_is_empty: PlanTold<KdeViewPlaceholderPlan>,
+    /// For [`FolderIsEmpty`](EmptyListCase::FolderIsEmpty).
+    pub folder_is_empty: PlanTold<KdeViewPlaceholderPlan>,
+    /// For [`NotAllWasRead`](EmptyListCase::NotAllWasRead).
+    pub not_all_was_read: PlanTold<KdeViewPlaceholderPlan>,
+}
+
 /// How a row says that the archive says two things about it (0024 item 3): `CollectionSnapshot::is_in_doubt`.
 ///
 /// An emblem over the lower right corner of the row's icon, made with `KIconUtils::addOverlays`, which also decides its size, and
@@ -993,9 +1029,8 @@ pub struct KdeTreeViewPlan {
     pub elides: KdeTextElide,
     /// By how much it is scrolled: `setVerticalScrollMode`.
     pub scrolls_by: KdeScrollStep,
-    /// What is said if the document has nothing in it. Not before it has every row there is (`StoreView::has_every_row`), and not where a
-    /// filter finds nothing: [`FilterBar`](KdePartRealisation::FilterBar) has words for that.
-    pub empty: KdeViewPlaceholderPlan,
+    /// What is said if there is nothing in it and nothing is searched for.
+    pub empty: KdeViewWithoutRowsPlan,
     /// By which columns there is a command to sort.
     pub sort_offer: PlannedSortOffer,
     /// What a new tab takes over from the last change of columns. `None`: nothing is kept.

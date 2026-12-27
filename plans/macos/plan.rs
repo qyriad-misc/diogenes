@@ -6,7 +6,7 @@
 use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanJobLineOrder,
-    PlanJobLineStep, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText,
+    PlanJobLineStep, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanTold,
     PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, SettingDefaultPlan,
 };
 use diogenes_plan::macos::{
@@ -29,10 +29,10 @@ use diogenes_plan::macos::{
     MacosScriptClassPlan, MacosScriptCommandPlan, MacosScriptingDictionary,
     MacosSettingChoicePlan, MacosSettingControl, MacosSettingRowPlan,
     MacosSettingsGroupPlan, MacosSettingsPanePlan, MacosSettingsPlan, MacosSettingsTaken,
-    MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
-    MacosToolbarItemPlan, MacosToolbarPlan, MacosToolbarStyle, MacosUnreadablePlan,
-    MacosVisibilityPriority, MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan,
-    MacosWindowTabbing,
+    MacosSymbolName, MacosTablePlan, MacosTableWithoutRowsPlan, MacosToolbarControl,
+    MacosToolbarItemIdentifier, MacosToolbarItemPlan, MacosToolbarPlan,
+    MacosToolbarStyle, MacosUnreadablePlan, MacosVisibilityPriority,
+    MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
 };
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationSubject, ChoiceId, CollectionId, ColumnId,
@@ -1982,6 +1982,22 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                         },
                                     ],
                                 ),
+                                empty: MacosTableWithoutRowsPlan {
+                                    document_is_empty: PlanTold::NotTold(Because::Rule {
+                                        rule: IdiomRuleId("macos.collection.says-nothing-if-empty"),
+                                        cites: "docs/research/macos-idiom-rules.md (\"To be looked at on a real machine\", 7: Finder, as remembered)",
+                                    }),
+                                    folder_is_empty: PlanTold::NotTold(Because::Rule {
+                                        rule: IdiomRuleId("macos.collection.says-nothing-if-empty"),
+                                        cites: "docs/research/macos-idiom-rules.md (\"To be looked at on a real machine\", 7: Finder, as remembered)",
+                                    }),
+                                    not_all_was_read: PlanTold::NotTold(Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "macos.collection.leaves-an-unread-rest-to-its-notice",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
+                                    }),
+                                },
                                 activation: ActionId("open-entry"),
                                 context_menu: Cow::Borrowed(
                                     &[
@@ -2059,6 +2075,30 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                         cites: "https://developer.apple.com/documentation/swiftui/contentunavailableview/search; its words are from an account of it, https://useyourloaf.com/blog/content-unavailable-views/",
                                     },
                                 },
+                                nothing_found_in_what_was_read: PlanTold::Told(MacosNothingFoundPlan {
+                                    symbol: MacosSymbolName(Cow::Borrowed("magnifyingglass")),
+                                    heading: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("No Results"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    explanation: PlanMessage {
+                                        text: PlanMessageText::Platform {
+                                            text: Cow::Borrowed(
+                                                "Check the spelling or try a new search.",
+                                            ),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "macos.filter.says-so-though-not-all-was-read",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    },
+                                }),
                             },
                             because: Because::Rule {
                                 rule: IdiomRuleId("macos.part.filter"),

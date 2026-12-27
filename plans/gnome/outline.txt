@@ -108,13 +108,15 @@ windows:
                 items:
                   - Item, command: Action win.extract-here, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
                   - Item, command: Action win.extract-to, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
-          empty: icon: folder-symbolic, document: “Archive is Empty”, folder: “Folder is Empty”  [gnome.collection.page-if-empty]
+          empty: icon: folder-symbolic, document_is_empty: Told “Archive is Empty”, folder_is_empty: Told “Folder is Empty”  [gnome.collection.page-if-empty]
+            not_all_was_read: NotTold  [gnome.collection.leaves-an-unread-rest-to-its-notice]
           chooser: title: “Visible Columns”, move_up: “Move Up”, move_down: “Move Down”  [gnome.collection.column-chooser]
           column_memory: remembered_as: "entry-list-columns", widths: EndsWithTheWindow, reset: “Reset Columns”  [gnome.collection.columns-remembered]
       - part: location, realised_as: PathBar { name: “Location” }  [gnome.part.location]
       - part: filter  [gnome.part.filter]
         realised_as: SearchBar, placeholder: “Search Files”, ignoring_case: true
           nothing_found: icon: edit-find-symbolic, title: “No Results Found”, description: “Try a different search”  [gnome.filter.page-if-nothing-found]
+          nothing_found_in_what_was_read: Told, icon: edit-find-symbolic, title: “No Results Found”, description: “Try a different search”  [gnome.filter.says-so-though-not-all-was-read]
       - part: details, realised_as: UtilityPane { rows: [{ fact: name, title: “Name” }, { fact: kind, title: “Type” }, { fact: format, title: “Format” }, { fact: contents, title: “Contents” }, { fact: archive-size, title: “Archive Size” }, { fact: files, title: “Files” }, { fact: folders, title: “Folders” }, { fact: size, title: “Unpacked Size” }, { fact: packed-size, title: “Packed Size” }, { fact: ratio, title: “Packed To” }, { fact: modified, title: “Modified” }, { fact: created, title: “Created” }, { fact: encrypted, title: “Encrypted” }, { fact: comment, title: “Comment” }], shown_at_first: false, remembered_as: "side-pane-shown", several_selected: “{count} Items Selected”, beside_content_when: WindowAtLeast { sp: 682 } }  [gnome.part.detail-in-browser]
       - part: nothing-open  [gnome.part.placeholder]
         realised_as: StatusPage, shown_when: NoDocument, icon: package-x-generic-symbolic, title: “No Archive Open”, description: “Open an archive to see what is in it”

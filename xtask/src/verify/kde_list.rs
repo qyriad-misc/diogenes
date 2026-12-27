@@ -41,7 +41,7 @@ pub(super) fn compare_lists(checks: &KdeChecks, staged: &StagedProduct, captures
     });
     let scenario = "list-of-nothing";
     with_session_on(made(scenario, &[]), None, checks, staged, captures, settle_seconds, report, scenario, &scratch.join(scenario), |session, report| {
-        report.compared(scenario, "what an archive with nothing in it says", planned_list(checks).map(|list| says(session, "empty", &label(&list.empty.text))));
+        report.compared(scenario, "what an archive with nothing in it says", planned_list(checks).and_then(|list| Ok(says(session, "empty", &label(&list.empty.document_is_empty.told().ok_or("the plan has no words for an empty archive")?.text)))));
         report.compared(scenario, "quitting", quit(session, checks));
     });
     compare_late_notice(checks, staged, &captures.join("notice-comes-late"), settle_seconds, &scratch, report);

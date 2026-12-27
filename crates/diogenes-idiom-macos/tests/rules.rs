@@ -37,7 +37,7 @@ fn every_row_cites_something_that_can_be_looked_up() {
 
     // Not a budget: a number that is written down is one that somebody sees rise.
     let unsourced = rules.iter().filter(|rule| !rule.is_sourced()).count();
-    assert_eq!((rules.len(), unsourced), (146, 11), "rules, and rules without a source");
+    assert_eq!((rules.len(), unsourced), (149, 11), "rules, and rules without a source");
 }
 
 /// What is written out in a table goes into the plan as it is, so its reason has to be that of the rule beside it.

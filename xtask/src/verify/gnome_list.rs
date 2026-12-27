@@ -117,7 +117,7 @@ fn in_and_out(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOu
 
     // Nothing leads into the empty one but a key, and out of it neither.
     session.press_keys(&["Alt+Up", "wait:500", "Home", "wait:200", "Return"])?;
-    let empty = words(&list.empty.folder);
+    let empty = words(list.empty.folder_is_empty.told().ok_or("the plan has no page for an empty folder")?);
     if !wait_until(|| windows(session, "empty-folder").is_ok_and(|shown| is_shown(&shown, &empty) && rows(&shown).is_empty())) {
         differences.push(format!("a folder with nothing in it does not say “{empty}” (empty-folder.png)"));
     }
@@ -195,7 +195,7 @@ fn a_column_goes(checks: &GnomeChecks, session: &AppSession) -> Result<Compariso
 }
 
 fn an_empty_archive(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
-    let title = words(&planned_list(checks)?.empty.document);
+    let title = words(planned_list(checks)?.empty.document_is_empty.told().ok_or("the plan has no page for an empty archive")?);
     let differences = if wait_until(|| windows(session, "empty").is_ok_and(|shown| is_shown(&shown, &title))) { Vec::new() } else { vec![format!("it does not say “{title}” (empty.png)")] };
     Ok(ComparisonOutcome::of(differences, || format!("it says “{title}”")))
 }

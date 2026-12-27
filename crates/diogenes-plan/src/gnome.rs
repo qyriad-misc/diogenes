@@ -8,9 +8,9 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, JobCircumstance, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, EmptyListCase, FactId, JobCircumstance, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection};
 
-use crate::{Because, DocumentPlacementPlan, PlanJobLineOrder, PlanJobLineWords, PlanLabel, PlanMessage, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, SettingDefaultPlan};
+use crate::{Because, DocumentPlacementPlan, PlanJobLineOrder, PlanJobLineWords, PlanLabel, PlanMessage, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, SettingDefaultPlan, PlanTold};
 
 /// A whole application's interface on GNOME.
 ///
@@ -456,6 +456,41 @@ pub struct GnomeWindowPlan {
     pub because: Because,
 }
 
+impl GnomeWindowPlan {
+    /// What stands in place of the rows of the window's list, by why there are none. `None`: the window has no such list, or nothing
+    /// to search it with.
+    pub fn page_without_rows(&self, case: EmptyListCase) -> Option<PlanTold<GnomePageWithoutRows<'_>>> {
+        let of_the_list = |title: fn(&GnomeEmptyListPlan) -> &PlanTold<PlanLabel>| {
+            let list = self.parts.iter().find_map(|part| if let GnomePartRealisation::ColumnView(view) = &part.realised_as { Some(&view.empty) } else { None })?;
+            Some(title(list).as_ref().map(|title| GnomePageWithoutRows { icon: &list.icon, title, description: None }))
+        };
+        let of_the_search = |page: fn(&GnomePartRealisation) -> Option<PlanTold<&GnomeNothingFoundPlan>>| {
+            let page = self.parts.iter().find_map(|part| page(&part.realised_as))?;
+            Some(page.map(|page| GnomePageWithoutRows { icon: &page.icon, title: &page.title, description: Some(&page.description) }))
+        };
+        match case {
+            EmptyListCase::DocumentIsEmpty => of_the_list(|list| &list.document_is_empty),
+            EmptyListCase::FolderIsEmpty => of_the_list(|list| &list.folder_is_empty),
+            EmptyListCase::NotAllWasRead => of_the_list(|list| &list.not_all_was_read),
+            EmptyListCase::NothingFound => of_the_search(|part| if let GnomePartRealisation::SearchBar { nothing_found, .. } = part { Some(PlanTold::Told(nothing_found)) } else { None }),
+            EmptyListCase::NothingFoundInWhatWasRead => {
+                of_the_search(|part| if let GnomePartRealisation::SearchBar { nothing_found_in_what_was_read, .. } = part { Some(nothing_found_in_what_was_read.as_ref()) } else { None })
+            }
+        }
+    }
+}
+
+/// A page in place of the rows of a list, borrowed from a plan's fields. It is no part of a plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomePageWithoutRows<'a> {
+    /// Its icon.
+    pub icon: &'a GnomeIconName,
+    /// Its title.
+    pub title: &'a PlanLabel,
+    /// Its description.
+    pub description: Option<&'a PlanMessage>,
+}
+
 /// How a window houses documents, and why.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
@@ -631,6 +666,8 @@ pub enum GnomePartRealisation {
         ignoring_case: bool,
         /// What stands in place of the rows if it finds nothing.
         nothing_found: GnomeNothingFoundPlan,
+        /// The same in a document that was not read to its end.
+        nothing_found_in_what_was_read: PlanTold<GnomeNothingFoundPlan>,
     },
     /// A sidebar at the window's end holding rows of facts:
     /// `AdwOverlaySplitView` with `sidebar-position` `end`.
@@ -739,20 +776,22 @@ pub struct GnomeColumnChooserPlan {
     pub because: Because,
 }
 
-/// What is shown where a document, or the folder that is open in it, has nothing in it: an `AdwStatusPage` in the style class `compact`, in
-/// place of the rows.
+/// What is shown where a list has nothing in it and nothing is searched for: an `AdwStatusPage` in the style class `compact`, in place of the
+/// rows and of the titles of the columns.
 ///
-/// Only once every row there is has come (`StoreView::has_every_row`), and never while a filter is on: that has
-/// [`GnomeNothingFoundPlan`].
+/// Why there is nothing is the store's to say (`StoreView::empty_list_case`), and so is that nobody knows yet, and then the list is there.
+/// What is shown for each case is [`GnomeWindowPlan::page_without_rows`]'s.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeEmptyListPlan {
     /// Its icon.
     pub icon: GnomeIconName,
-    /// Its title, of the document as a whole.
-    pub document: PlanLabel,
-    /// Its title, of a folder.
-    pub folder: PlanLabel,
+    /// Its title for [`DocumentIsEmpty`](EmptyListCase::DocumentIsEmpty).
+    pub document_is_empty: PlanTold<PlanLabel>,
+    /// For [`FolderIsEmpty`](EmptyListCase::FolderIsEmpty).
+    pub folder_is_empty: PlanTold<PlanLabel>,
+    /// For [`NotAllWasRead`](EmptyListCase::NotAllWasRead).
+    pub not_all_was_read: PlanTold<PlanLabel>,
     /// Why like this.
     pub because: Because,
 }
@@ -891,8 +930,11 @@ pub struct GnomeStatusPagePlan {
 }
 
 /// What is shown where a filter finds nothing, in the folder that is open: an `AdwStatusPage` in the style class `compact`, in place
-/// of the rows. The search bar stays, and has the keyboard. It says nothing of what is in the folder without the filter, which may be
-/// a lot (0003 amendment 65).
+/// of the rows and of the titles of the columns. The search bar stays, and has the keyboard. It says nothing of what is in the folder without
+/// the filter, which may be a lot (0003 amendment 65).
+///
+/// From one letter to the rows for it there is no page: only while what the rows are narrowed by is what was asked for last
+/// (`StoreView::filter_requested`) does it say anything about that.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeNothingFoundPlan {

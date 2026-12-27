@@ -7,8 +7,8 @@ use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanDigest, PlanJobLineAnswer, PlanJobLineOrder,
     PlanJobLineStep, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText,
-    PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory,
-    SettingDefaultPlan,
+    PlanPlaceholderCondition, PlanTold, PlannedColumnMemory, PlannedSortOffer,
+    PlannedWidthMemory, SettingDefaultPlan,
 };
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName,
@@ -1342,20 +1342,26 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 entry_transfer: None,
                                 empty: GnomeEmptyListPlan {
                                     icon: GnomeIconName(Cow::Borrowed("folder-symbolic")),
-                                    document: PlanLabel {
+                                    document_is_empty: PlanTold::Told(PlanLabel {
                                         text: PlanLabelText::Platform {
                                             text: Cow::Borrowed("Archive is Empty"),
                                         },
                                         ellipsis: false,
                                         access_key: None,
-                                    },
-                                    folder: PlanLabel {
+                                    }),
+                                    folder_is_empty: PlanTold::Told(PlanLabel {
                                         text: PlanLabelText::Platform {
                                             text: Cow::Borrowed("Folder is Empty"),
                                         },
                                         ellipsis: false,
                                         access_key: None,
-                                    },
+                                    }),
+                                    not_all_was_read: PlanTold::NotTold(Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "gnome.collection.leaves-an-unread-rest-to-its-notice",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
+                                    }),
                                     because: Because::Rule {
                                         rule: IdiomRuleId("gnome.collection.page-if-empty"),
                                         cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html; the words, their capitals and the picture are Files': https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-files-view.c (\"Folder is Empty\"), as read on 2026-12-27",
@@ -1457,6 +1463,28 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                         cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html; the heading is that of Files: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-files-view.c (`nautilus_files_view_update_status_overlay`), as read on 2026-12-27",
                                     },
                                 },
+                                nothing_found_in_what_was_read: PlanTold::Told(GnomeNothingFoundPlan {
+                                    icon: GnomeIconName(Cow::Borrowed("edit-find-symbolic")),
+                                    title: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("No Results Found"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    description: PlanMessage {
+                                        text: PlanMessageText::Platform {
+                                            text: Cow::Borrowed("Try a different search."),
+                                        },
+                                        shows_final_full_stop: false,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "gnome.filter.says-so-though-not-all-was-read",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    },
+                                }),
                             },
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.filter"),

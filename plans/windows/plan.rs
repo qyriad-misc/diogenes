@@ -7,8 +7,8 @@ use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanJobLineOrder,
     PlanJobLineStep, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText,
-    PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory,
-    SettingDefaultPlan,
+    PlanPlaceholderCondition, PlanTold, PlannedColumnMemory, PlannedSortOffer,
+    PlannedWidthMemory, SettingDefaultPlan,
 };
 use diogenes_plan::windows::{
     WindowsAccelerator, WindowsAccessKey, WindowsActionEffect, WindowsActionPlan,
@@ -26,15 +26,16 @@ use diogenes_plan::windows::{
     WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobPlan,
     WindowsJobPresentationPlan, WindowsJobQuestionLeft, WindowsJobQuestionsPlan,
     WindowsJobQueuedWords, WindowsJobReportPlan, WindowsJobRowPlan, WindowsJobSurface,
-    WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan,
-    WindowsPartPlan, WindowsPartRealisation, WindowsPlacedAction,
-    WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan,
-    WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
-    WindowsPromptButton, WindowsPromptPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
-    WindowsScenePlan, WindowsSettingChoicePlan, WindowsSettingControl,
-    WindowsSettingRowPlan, WindowsSettingsGroupPlan, WindowsSettingsPagePlan,
-    WindowsSettingsPlan, WindowsSettingsTaken, WindowsStatusBandPlan,
-    WindowsUnreadablePlan, WindowsVirtualKey, WindowsWindowHousingPlan,
+    WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan,
+    WindowsListWithoutRowsPlan, WindowsNameTakenPlan, WindowsPartPlan,
+    WindowsPartRealisation, WindowsPlacedAction, WindowsPlaceholderButton,
+    WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan, WindowsPlanCondition,
+    WindowsProgressFramePlan, WindowsPromptAnswer, WindowsPromptButton,
+    WindowsPromptPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsScenePlan,
+    WindowsSettingChoicePlan, WindowsSettingControl, WindowsSettingRowPlan,
+    WindowsSettingsGroupPlan, WindowsSettingsPagePlan, WindowsSettingsPlan,
+    WindowsSettingsTaken, WindowsStatusBandPlan, WindowsUnreadablePlan,
+    WindowsVirtualKey, WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, JobCircumstance,
@@ -1285,19 +1286,41 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                         cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/collection-commanding",
                                     },
                                 }),
-                                empty_folder: WindowsEmptyListPlan {
-                                    text: PlanMessage {
-                                        text: PlanMessageText::Platform {
-                                            text: Cow::Borrowed("This folder is empty."),
+                                empty: WindowsListWithoutRowsPlan {
+                                    document_is_empty: PlanTold::Told(WindowsEmptyListPlan {
+                                        text: PlanMessage {
+                                            text: PlanMessageText::Platform {
+                                                text: Cow::Borrowed("This folder is empty."),
+                                            },
+                                            shows_final_full_stop: true,
                                         },
-                                        shows_final_full_stop: true,
-                                    },
-                                    because: Because::Rule {
+                                        because: Because::Rule {
+                                            rule: IdiomRuleId(
+                                                "windows.collection.says-that-a-folder-is-empty",
+                                            ),
+                                            cites: "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, by an account: https://learn.microsoft.com/answers/questions/5923541/this-folder-is-empty",
+                                        },
+                                    }),
+                                    folder_is_empty: PlanTold::Told(WindowsEmptyListPlan {
+                                        text: PlanMessage {
+                                            text: PlanMessageText::Platform {
+                                                text: Cow::Borrowed("This folder is empty."),
+                                            },
+                                            shows_final_full_stop: true,
+                                        },
+                                        because: Because::Rule {
+                                            rule: IdiomRuleId(
+                                                "windows.collection.says-that-a-folder-is-empty",
+                                            ),
+                                            cites: "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, by an account: https://learn.microsoft.com/answers/questions/5923541/this-folder-is-empty",
+                                        },
+                                    }),
+                                    not_all_was_read: PlanTold::NotTold(Because::Rule {
                                         rule: IdiomRuleId(
-                                            "windows.collection.says-that-a-folder-is-empty",
+                                            "windows.collection.leaves-an-unread-rest-to-its-notice",
                                         ),
-                                        cites: "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, by an account: https://learn.microsoft.com/answers/questions/5923541/this-folder-is-empty",
-                                    },
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
+                                    }),
                                 },
                                 sort_offer: PlannedSortOffer::ShownColumns,
                                 column_memory: Some(PlannedColumnMemory {
@@ -1733,6 +1756,20 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                         cites: "https://learn.microsoft.com/windows/win32/controls/lvn-getemptymarkup for the place; the words are File Explorer's, as remembered and by accounts, such as https://windowsreport.com/no-items-match-your-search-windows-10/",
                                     },
                                 },
+                                nothing_found_in_what_was_read: PlanTold::Told(WindowsEmptyListPlan {
+                                    text: PlanMessage {
+                                        text: PlanMessageText::Platform {
+                                            text: Cow::Borrowed("No items match your search."),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "windows.filter.says-so-though-not-all-was-read",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    },
+                                }),
                             },
                             because: Because::Rule {
                                 rule: IdiomRuleId("windows.part.filter"),

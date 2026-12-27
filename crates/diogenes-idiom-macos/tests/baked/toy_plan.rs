@@ -1522,6 +1522,26 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         },
                                     ],
                                 ),
+                                empty: diogenes_plan::macos::MacosTableWithoutRowsPlan {
+                                    document_is_empty: diogenes_plan::PlanTold::NotTold(diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "macos.collection.says-nothing-if-empty",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    }),
+                                    folder_is_empty: diogenes_plan::PlanTold::NotTold(diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "macos.collection.says-nothing-if-empty",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    }),
+                                    not_all_was_read: diogenes_plan::PlanTold::NotTold(diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "macos.collection.leaves-an-unread-rest-to-its-notice",
+                                        ),
+                                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+                                    }),
+                                },
                                 activation: diogenes_ui_model::ActionId("view-specimen"),
                                 context_menu: alloc::borrow::Cow::Borrowed(
                                     &[
@@ -1629,6 +1649,30 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         cites: "docs/research/macos.md §1.3",
                                     },
                                 },
+                                nothing_found_in_what_was_read: diogenes_plan::PlanTold::Told(diogenes_plan::macos::MacosNothingFoundPlan {
+                                    symbol: diogenes_plan::macos::MacosSymbolName(
+                                        alloc::borrow::Cow::Borrowed("magnifyingglass"),
+                                    ),
+                                    heading: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("No Results"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    explanation: diogenes_plan::PlanMessage {
+                                        text: diogenes_plan::PlanMessageText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Try a new search."),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "macos.filter.says-so-though-not-all-was-read",
+                                        ),
+                                        cites: "docs/research/macos.md §1.3",
+                                    },
+                                }),
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("macos.part.filter"),

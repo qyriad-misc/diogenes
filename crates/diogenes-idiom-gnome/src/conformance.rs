@@ -10,7 +10,7 @@ use diogenes_plan::gnome::{
 use diogenes_plan::{PlanLabel, PlanMessage, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::ColumnStanding;
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobDoubts, OperationRuns, OperationScripting, ParamBinding,
+    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, EmptyListCase, OperationDeclaration, OperationJobDoubts, OperationRuns, OperationScripting, ParamBinding,
     ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType, SortDirection, ColumnSort,
 };
 
@@ -62,6 +62,7 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.c18_columns_are_sorted_and_chosen_by_keys();
     check.c19_what_is_kept_of_columns_can_be_put_back();
     check.c20_every_circumstance_of_a_job_is_told_or_not_for_a_reason();
+    check.c20_a_list_without_rows_says_why_or_why_not();
     check.gnome_no_name_and_no_key_is_given_twice();
     check.gnome_the_primary_menu_is_no_longer_than_twelve();
     check.gnome_every_end_of_a_job_is_told();
@@ -545,6 +546,18 @@ impl<'a> Check<'a> {
     fn c20_every_circumstance_of_a_job_is_told_or_not_for_a_reason(&mut self) {
         for fault in job_line_faults(&self.plan.job_presentation.row.line, |circumstance| self.plan.job_presentation.words_for(circumstance), |label| render_label(label, self.definition.phrases)) {
             self.fail("C20", fault);
+        }
+    }
+
+    /// 0054 section 3. That each case has something is the compiler's to see.
+    fn c20_a_list_without_rows_says_why_or_why_not(&mut self) {
+        for window in self.plan.windows.iter() {
+            for case in EmptyListCase::ALL {
+                let Some(told) = window.page_without_rows(*case) else { continue };
+                if told.is_unexplained() {
+                    self.fail("C20", format!("the window `{}` says nothing if its list has no rows by `{case:?}`, and the plan does not say why", window.scene.0));
+                }
+            }
         }
     }
 
