@@ -74,7 +74,7 @@ impl WindowsIdiomRules {
         // keys may conflict with access keys." Nor Ctrl+Alt, which is AltGr.
         no_alt_shortcuts: WindowsRule::new(
             "windows.action.no-alt-shortcuts",
-            "No shortcut uses Alt, because Alt with a letter is for access keys, and with Ctrl it is AltGr.",
+            "No shortcut that an app names uses Alt, because Alt with a letter is for access keys, and with Ctrl it is AltGr; Windows' own do, such as Alt+Enter and Alt+Shift+P.",
             KEYBOARD,
         ),
         text_input: WindowsChordListRule {
@@ -263,7 +263,8 @@ impl WindowsIdiomRules {
             rule: WindowsRule::new(
                 "windows.status.items-and-selected",
                 "The status line counts the items and the selected ones, and adds up the size of the selection.",
-                "https://learn.microsoft.com/windows/win32/winauto/uiauto-howto-query-a-virtualized-item-in-itemsview#obtaining-a-count-of-all-items",
+                "https://learn.microsoft.com/windows/win32/properties/props-system-statusbarselecteditemcount: \"The count of selected items in the view and the estimated total size\"; \
+                 how File Explorer words the count of all is not written down there",
             ),
         },
         empty_start: WindowsRule::new(

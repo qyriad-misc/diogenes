@@ -90,7 +90,7 @@ impl GnomeIdiomRules {
         },
         no_alt_shortcuts: GnomeRule::new(
             "gnome.action.no-alt-shortcuts",
-            "No shortcut uses Alt, because Alt with a letter is for access keys.",
+            "No shortcut that an app names uses Alt, because Alt with a letter is for access keys; the desktop's own do, such as Alt+Return.",
             KEYBOARD,
         ),
         wording: GnomeWordingRules {
@@ -160,7 +160,8 @@ impl GnomeIdiomRules {
         menu_by_group: GnomeRule::new(
             "gnome.menu.by-group",
             "The main menu has a section for each of the app's groups, in the app's order.",
-            MENUS,
+            "https://developer.gnome.org/hig/patterns/controls/menus.html. It wants a group of one at the top or the bottom, and check boxes apart from commands: \
+             the side pane is a check box that no other group could take, and stands among the groups where the app's order has it",
         ),
         groups: Cow::Borrowed(GROUPS),
         menu_omits: GnomeRoleListRule {
@@ -395,7 +396,8 @@ impl GnomeIdiomRules {
             rule: GnomeRule::new(
                 "gnome.part.filter",
                 "A list is narrowed in a search bar that slides out from under the header bar.",
-                SEARCH,
+                "https://developer.gnome.org/hig/patterns/nav/search.html, for the bar alone. The page also says that a search should be global, and this one is of the \
+                 folder that is shown: what it should cover is open, docs/decisions/motions/55-what-a-search-shows-on-gnome.md",
             ),
         },
         detail_in_browser: GnomeUtilityPaneRule {
@@ -1581,7 +1583,7 @@ const COLUMNS: &[GnomeColumnRule] = &[
         rule: GnomeRule::new(
             "gnome.column.shown",
             "A column that most people need is there from the start.",
-            "no source found; it is what the standing says",
+            "no source found; the app's definition says of which columns that is so, by their `standing`, and is where to change it",
         ),
     },
     GnomeColumnRule {

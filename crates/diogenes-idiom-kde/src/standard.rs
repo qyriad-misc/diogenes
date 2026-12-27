@@ -1776,7 +1776,7 @@ const COLUMNS: &[KdeColumnRule] = &[
         rule: KdeRule::new(
             "kde.column.shown",
             "A column that most people need is there from the start.",
-            "no source found; it is what the standing says",
+            "no source found; the app's definition says of which columns that is so, by their `standing`, and is where to change it",
         ),
     },
     KdeColumnRule {

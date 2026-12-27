@@ -1375,7 +1375,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 selected_total: Some(ColumnId("size")),
                                 because: Because::Rule {
                                     rule: IdiomRuleId("windows.status.items-and-selected"),
-                                    cites: "https://learn.microsoft.com/windows/win32/winauto/uiauto-howto-query-a-virtualized-item-in-itemsview#obtaining-a-count-of-all-items",
+                                    cites: "https://learn.microsoft.com/windows/win32/properties/props-system-statusbarselecteditemcount: \"The count of selected items in the view and the estimated total size\"; how File Explorer words the count of all is not written down there",
                                 },
                             }),
                         ],

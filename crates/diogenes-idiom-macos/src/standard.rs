@@ -237,7 +237,8 @@ impl MacosIdiomRules {
         start_with_open_panel: MacosRule::new(
             "macos.start.open-panel",
             "Started with nothing to open, an app that opens documents shows the open panel and no window.",
-            "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
+            "https://developer.apple.com/library/archive/samplecode/AVGreenScreenPlayer/Listings/AVGreenScreenPlayer_GSApplicationDelegate_m.html, Apple's sample of a viewer, which makes \
+             no untitled document and opens the panel; for SwiftUI's documents the release notes of macOS 11.3 say the same",
         ),
         start_without_open: MacosRule::new(
             "macos.start.window-if-nothing-can-be-opened",
@@ -361,7 +362,8 @@ impl MacosIdiomRules {
         placeholder_without_window: MacosRule::new(
             "macos.part.no-window-without-a-document",
             "A page that says no document is open is never seen, because without a document there is no window.",
-            "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
+            "https://developer.apple.com/library/archive/samplecode/AVGreenScreenPlayer/Listings/AVGreenScreenPlayer_GSApplicationDelegate_m.html, Apple's sample of a viewer, which makes \
+             no untitled document and opens the panel; for SwiftUI's documents the release notes of macOS 11.3 say the same",
         ),
         // An open that fails hands its error to AppKit, which shows an alert. Ours is known only once the window is there.
         unreadable: MacosUnreadableRule {
@@ -399,7 +401,8 @@ impl MacosIdiomRules {
         open_lists_documents: MacosRule::new(
             "macos.gather.open-lists-documents",
             "The panel of \"Open\" lets one choose only the documents the app opens, and any other every file.",
-            KEYBOARDS,
+            "https://developer.apple.com/documentation/appkit/nsdocumentcontroller/runmodalopenpanel(_:fortypes:): it \"limits selection to specific file types\"; and of any other panel \
+             https://developer.apple.com/documentation/appkit/nssavepanel/allowedcontenttypes: \"an empty array that indicates that you can use any file type\"",
         ),
         consequences: Cow::Borrowed(CONSEQUENCES),
         choices: Cow::Borrowed(CHOICES),
@@ -1527,7 +1530,7 @@ const COLUMNS: &[MacosColumnRule] = &[
         rule: MacosRule::new(
             "macos.column.shown",
             "A column that most people need is there from the start.",
-            "no source found; it is what the standing says",
+            "no source found; the app's definition says of which columns that is so, by their `standing`, and is where to change it",
         ),
     },
     MacosColumnRule {

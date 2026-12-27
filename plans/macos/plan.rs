@@ -2130,7 +2130,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                 rule: IdiomRuleId(
                                     "macos.part.no-window-without-a-document",
                                 ),
-                                cites: "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
+                                cites: "https://developer.apple.com/library/archive/samplecode/AVGreenScreenPlayer/Listings/AVGreenScreenPlayer_GSApplicationDelegate_m.html, Apple's sample of a viewer, which makes no untitled document and opens the panel; for SwiftUI's documents the release notes of macOS 11.3 say the same",
                             },
                         },
                         MacosPartPlan {
@@ -2259,7 +2259,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
         shows: MacosEmptyStart::OpenPanel(ActionId("open")),
         because: Because::Rule {
             rule: IdiomRuleId("macos.start.open-panel"),
-            cites: "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
+            cites: "https://developer.apple.com/library/archive/samplecode/AVGreenScreenPlayer/Listings/AVGreenScreenPlayer_GSApplicationDelegate_m.html, Apple's sample of a viewer, which makes no untitled document and opens the panel; for SwiftUI's documents the release notes of macOS 11.3 say the same",
         },
     },
     gathering: Cow::Borrowed(

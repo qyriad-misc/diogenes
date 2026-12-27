@@ -807,7 +807,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             when_disabled: GnomeWhenDisabled::Insensitive,
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("gnome.menu.by-group"),
-                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html. It wants a group of one at the top or the bottom, and check boxes apart from commands: the side pane is a check box that no other group could take, and stands among the groups where the app's order has it",
                                             },
                                         }),
                                     ],
@@ -825,7 +825,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             when_disabled: GnomeWhenDisabled::Insensitive,
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("gnome.menu.by-group"),
-                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html. It wants a group of one at the top or the bottom, and check boxes apart from commands: the side pane is a check box that no other group could take, and stands among the groups where the app's order has it",
                                             },
                                         }),
                                         GnomeMenuEntry::Item(GnomeMenuItem {
@@ -836,7 +836,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             when_disabled: GnomeWhenDisabled::Insensitive,
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("gnome.menu.by-group"),
-                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html. It wants a group of one at the top or the bottom, and check boxes apart from commands: the side pane is a check box that no other group could take, and stands among the groups where the app's order has it",
                                             },
                                         }),
                                         GnomeMenuEntry::Item(GnomeMenuItem {
@@ -847,7 +847,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             when_disabled: GnomeWhenDisabled::Insensitive,
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("gnome.menu.by-group"),
-                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html. It wants a group of one at the top or the bottom, and check boxes apart from commands: the side pane is a check box that no other group could take, and stands among the groups where the app's order has it",
                                             },
                                         }),
                                     ],
@@ -1489,7 +1489,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                             },
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.filter"),
-                                cites: "https://developer.gnome.org/hig/patterns/nav/search.html",
+                                cites: "https://developer.gnome.org/hig/patterns/nav/search.html, for the bar alone. The page also says that a search should be global, and this one is of the folder that is shown: what it should cover is open, docs/decisions/motions/55-what-a-search-shows-on-gnome.md",
                             },
                         },
                         GnomePartPlan {
