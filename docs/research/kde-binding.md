@@ -272,6 +272,8 @@ QtWidgets.
 
 26. **Two actions with one shortcut stop `setupGUI` for good** where nobody can answer: `KXmlGuiWindow::checkAmbiguousShortcuts` shows a `KMessageBox` with a loop of its own (2026-12-27). F1 is KDE's. A test that hangs without using the processor may be this.
 
+27. **`KMessageWidget` has no signal that somebody pressed its close button** (KF 6.33.0). `hideAnimationFinished` comes when it is out of sight; `isHideAnimationRunning` says that it is on the way. Showing another message in between has that one closed.
+
 ## Faults of the generated ABI's conventions
 
 As of 2026-12-26, libqt6c `08f963ec`. 0004 reopens the choice of this binding when "more than two memory-safety defects are traced to the generated ABI's

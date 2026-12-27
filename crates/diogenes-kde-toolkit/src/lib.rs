@@ -58,6 +58,7 @@ mod job_questions;
 mod lifetime;
 mod line_edit;
 mod list;
+mod log;
 mod menu;
 mod message_dialog;
 mod ownership;
@@ -88,6 +89,7 @@ pub use item_model::{KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, K
 pub use job::{KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, new_job, new_job_row, new_window_job_tracker};
 pub use job_questions::{KdeIncomingFile, KdeRenameDialogResult, KdeSkipDialogResult, new_password_dialog, new_rename_dialog, new_skip_dialog, scheme_of_archives};
 pub use line_edit::{KdeLineEditMethods, new_line_edit};
+pub use log::KdeLogCategory;
 pub use list::{KdeReturnedList, KdeReturnedValues};
 pub use menu::{KdeHamburgerMenuMethods, KdeMenuMethods, KdeWindowMenuMethods, new_menu};
 pub use message_dialog::{

@@ -486,7 +486,13 @@ mod linux {
         window.show(ui).unwrap();
 
         job.describe(ui, "Extracting", ("Archive", "/shore.zip"), None).unwrap();
-        let progress = KdeJobProgress { bytes: KdeJobAmount { done: 25, total: Some(100) }, items: KdeJobAmount { done: 1, total: None }, bytes_per_second: Some(5) };
+        let progress = KdeJobProgress { bytes: KdeJobAmount { done: 25, total: Some(100) }, items: KdeJobAmount { done: 1, total: None }, folders: None, bytes_per_second: Some(5) };
+        job.set_progress(ui, progress).unwrap();
+        assert_eq!(job.percent(ui).unwrap(), 25);
+        // While folders are made they are what is measured, and then the bytes again.
+        let folders = KdeJobAmount { done: 3, total: Some(4) };
+        job.set_progress(ui, KdeJobProgress { bytes: KdeJobAmount { done: 0, total: Some(100) }, items: KdeJobAmount { done: 0, total: None }, folders: Some(folders), bytes_per_second: None }).unwrap();
+        assert_eq!(job.percent(ui).unwrap(), 75);
         job.set_progress(ui, progress).unwrap();
         assert_eq!(job.percent(ui).unwrap(), 25);
         for suspended in [true, false] {

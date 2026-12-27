@@ -251,6 +251,22 @@ impl KdeApplication {
         unsafe { sys::QCoreApplication_Quit() };
     }
 
+    /// Whether `QApplication::activeWindow()` is another window of this program than these. Not if another program's is, or none.
+    pub fn is_another_window_active(ui: KdeUiThread, than: &[KdeQtParented<sys::QWidget>]) -> bool {
+        // SAFETY: a static function that needs the application object; what it answers is only compared.
+        let active = unsafe { sys::QApplication_ActiveWindow() };
+        !active.is_null() && !than.iter().any(|window| window.as_ptr_now(ui) == Ok(active))
+    }
+
+    /// `QDesktopServices::openUrl` with this folder: the file manager shows what is in it. `false`: nobody would.
+    pub fn show_folder(_ui: KdeUiThread, folder: &str) -> bool {
+        // SAFETY: static functions that need the application object; the URL is a value for us to delete.
+        unsafe {
+            let url: KdeQtOwned<sys::QUrl> = KdeQtOwned::from_raw(sys::QUrl_FromLocalFile(lent(folder)));
+            sys::QDesktopServices_OpenUrl(url.as_ptr())
+        }
+    }
+
     /// Runs `then` once, after this long, from the event loop.
     pub fn run_after(ui: KdeUiThread, wait: Duration, then: impl FnOnce(KdeUiThread) + 'static) {
         // SAFETY: the application object exists, and owns the timer, which `timed_out` deletes.

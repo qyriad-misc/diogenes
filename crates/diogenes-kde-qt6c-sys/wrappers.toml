@@ -289,6 +289,7 @@ links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
 because = "a lasting condition, said in the window (0004 D1.5)"
 enums   = ["KMessageWidget__MessageType", "KMessageWidget__Position"]
+callbacks = ["KMessageWidget_Connect_HideAnimationFinished"]
 
 [[wrapper]]
 unit    = "libqmenubar"
@@ -635,3 +636,27 @@ unit    = "extras-kwidgetsaddons/libksqueezedtextlabel"
 links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
 because = "a value in a panel that is narrower than a name of a file may be long: cut in the middle, and whole when copied"
+
+[[wrapper]]
+unit    = "libqdesktopservices"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "a folder in the file manager, for whoever is to remove what is in it"
+
+[[wrapper]]
+unit    = "libqloggingcategory"
+links   = ["Qt6Core"]
+feature = "core"
+because = "the log of the jobs, behind the switch that KDE has for logs: `KdeLogPlan`"
+
+[[wrapper]]
+unit    = "libqlogging"
+links   = ["Qt6Core"]
+feature = "core"
+because = "a message of that log"
+
+[[wrapper]]
+unit    = "libqdebug"
+links   = ["Qt6Core"]
+feature = "core"
+because = "what a message of the log is written into; it is sent as this is deleted"

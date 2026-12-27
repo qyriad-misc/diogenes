@@ -73,7 +73,7 @@ mod linux {
 
     fn go_on(ui: KdeUiThread, job: KdeQtParented<qt::KJob>, done: u64, total: u64) {
         let amount = |scale| KdeJobAmount { done: done * scale, total: Some(total * scale) };
-        let progress = KdeJobProgress { bytes: amount(1_000_000), items: amount(1), bytes_per_second: Some(1_000_000 * TICKS_A_SECOND) };
+        let progress = KdeJobProgress { bytes: amount(1_000_000), items: amount(1), folders: None, bytes_per_second: Some(1_000_000 * TICKS_A_SECOND) };
         let told = if done == total { job.finish(ui, None) } else { job.set_progress(ui, progress) };
         match told {
             Ok(()) if done < total => KdeApplication::run_after(ui, TICK, move |ui| go_on(ui, job, done + 1, total)),

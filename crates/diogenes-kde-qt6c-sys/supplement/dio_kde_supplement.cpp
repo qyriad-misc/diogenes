@@ -15,6 +15,7 @@
 #include <QAction>
 #include <QItemSelection>
 #include <QList>
+#include <QLoggingCategory>
 #include <QMenu>
 #include <QString>
 #include <QStringList>
@@ -144,4 +145,8 @@ void dio_kde_watched_config_delete(DioKdeWatchedConfig* self) {
 
 KCoreConfigSkeleton* dio_kde_config_skeleton_in_memory(QObject* parent) {
 	return new KCoreConfigSkeleton(KSharedConfig::openConfig(QString(), KConfig::SimpleConfig), parent);
+}
+
+QLoggingCategory* dio_kde_log_category_new(const char* name) {
+	return new QLoggingCategory(name, QtInfoMsg);
 }

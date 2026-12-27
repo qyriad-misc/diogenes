@@ -4,9 +4,11 @@
 //! what is shown may quote a file's name.
 
 use std::ffi::c_int;
+use std::fmt;
 
 use diogenes_kde_qt6c_sys as sys;
 
+use crate::callback::{self, KdeCallbackState};
 use crate::class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::{KdeReturnedString, escaped, lent};
@@ -473,6 +475,47 @@ pub trait KdeMessageWidgetMethods: KdeQtHandle<Class = sys::KMessageWidget> {
         Ok(())
     }
 
+    /// Gives it KDE's close button, and runs `closed` each time somebody has closed it with that and it is out of sight
+    /// (`hideAnimationFinished`). Not if it is hidden otherwise. It is there still, and can be shown again.
+    fn let_it_be_closed(&self, ui: KdeUiThread, closed: impl Fn(KdeUiThread) + 'static) -> Result<(), KdeQtObjectGone> {
+        let raw = self.raw(ui)?.as_ptr();
+        let table = callback::table(&CLOSED);
+        let already_connected = table.get::<sys::KMessageWidget>(raw).is_some();
+        table.insert(ui, self, OnClosed(Box::new(closed)))?;
+        // SAFETY: alive, on its thread; the slot captures nothing.
+        unsafe {
+            sys::KMessageWidget_SetCloseButtonVisible(raw, true);
+            if !already_connected {
+                sys::KMessageWidget_Connect_HideAnimationFinished(raw, message_closed);
+            }
+        }
+        Ok(())
+    }
+
+    /// `isHideAnimationRunning()`: somebody has closed it, and it is going out of sight.
+    fn is_being_closed(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        Ok(unsafe { sys::KMessageWidget_IsHideAnimationRunning(self.raw(ui)?.as_ptr()) })
+    }
+
+    /// `text()`, as it was set.
+    ///
+    /// For tests: what somebody reads in it.
+    fn message_text(&self, ui: KdeUiThread) -> Result<String, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; returns a string for us to free.
+        let text = unsafe { KdeReturnedString::from_raw(sys::KMessageWidget_Text(self.raw(ui)?.as_ptr())) };
+        Ok(text.as_str().into_owned())
+    }
+
+    /// `animatedHide()`, as its close button does.
+    ///
+    /// For tests: nobody is there to press it.
+    fn close_message(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        unsafe { sys::KMessageWidget_AnimatedHide(self.raw(ui)?.as_ptr()) };
+        Ok(())
+    }
+
     /// `clearActions()`, then `addAction(action)` for each: these are its buttons, in this order.
     /// The actions stay whose they were.
     fn set_buttons<'a, A: KdeQtHandle<Class = sys::QAction> + 'a>(
@@ -493,3 +536,23 @@ pub trait KdeMessageWidgetMethods: KdeQtHandle<Class = sys::KMessageWidget> {
 }
 
 impl<H: KdeQtHandle<Class = sys::KMessageWidget>> KdeMessageWidgetMethods for H {}
+
+struct OnClosed(Box<dyn Fn(KdeUiThread)>);
+
+impl fmt::Debug for OnClosed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnClosed(…)")
+    }
+}
+
+thread_local! {
+    static CLOSED: KdeCallbackState<OnClosed> = const { KdeCallbackState::new() };
+}
+
+unsafe extern "C" fn message_closed(message: *mut sys::KMessageWidget) {
+    callback::enter("the slot of KMessageWidget::hideAnimationFinished", |ui| {
+        if let Some(closed) = callback::state_of::<sys::KMessageWidget, _>(&CLOSED, message) {
+            (closed.0)(ui);
+        }
+    });
+}

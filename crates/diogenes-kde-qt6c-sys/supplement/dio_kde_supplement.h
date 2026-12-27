@@ -23,6 +23,7 @@ class KJob;
 class QAbstractItemModel;
 class QAction;
 class QItemSelection;
+class QLoggingCategory;
 class QMenu;
 class QObject;
 extern "C" {
@@ -34,6 +35,7 @@ typedef struct KJob KJob;
 typedef struct QAbstractItemModel QAbstractItemModel;
 typedef struct QAction QAction;
 typedef struct QItemSelection QItemSelection;
+typedef struct QLoggingCategory QLoggingCategory;
 typedef struct QMenu QMenu;
 typedef struct QObject QObject;
 #endif
@@ -93,6 +95,10 @@ void dio_kde_watched_config_delete(DioKdeWatchedConfig* self);
 // S8: a form's items over a configuration that is in memory and in no file.
 
 KCoreConfigSkeleton* dio_kde_config_skeleton_in_memory(QObject* parent);
+
+// S9: a log whose debug messages are off until somebody asks for them. Qt keeps `name`.
+
+QLoggingCategory* dio_kde_log_category_new(const char* name);
 
 #ifdef __cplusplus
 }

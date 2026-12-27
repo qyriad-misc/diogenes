@@ -91,4 +91,7 @@ unsafe extern "C" {
     pub fn dio_kde_config_skeleton_in_memory(
         parent: *mut QObject,
     ) -> *mut KCoreConfigSkeleton;
+    pub fn dio_kde_log_category_new(
+        name: *const ::std::os::raw::c_char,
+    ) -> *mut QLoggingCategory;
 }

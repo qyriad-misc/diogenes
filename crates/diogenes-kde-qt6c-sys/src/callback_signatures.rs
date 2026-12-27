@@ -180,6 +180,15 @@ unsafe extern "C" {
     pub fn KHamburgerMenu_Connect_AboutToShowMenu(self_: *mut KHamburgerMenu, slot: KHamburgerMenu_Connect_AboutToShowMenu_Callback);
 }
 
+/// `void (*)(KMessageWidget*)`
+#[cfg(feature = "gui")]
+pub type KMessageWidget_Connect_HideAnimationFinished_Callback = unsafe extern "C" fn(*mut KMessageWidget);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(KMessageWidget*)`.
+    pub fn KMessageWidget_Connect_HideAnimationFinished(self_: *mut KMessageWidget, slot: KMessageWidget_Connect_HideAnimationFinished_Callback);
+}
+
 /// `void (*)(QDialog*, int)`
 #[cfg(feature = "gui")]
 pub type QDialog_Connect_Finished_Callback = unsafe extern "C" fn(*mut QDialog, c_int);

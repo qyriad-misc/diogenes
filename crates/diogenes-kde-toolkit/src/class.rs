@@ -158,6 +158,8 @@ qt_classes! {
     KConfig, delete_value KConfig_Delete;
     KConfigGroup, delete_value KConfigGroup_Delete;
     QUrl, delete_value QUrl_Delete;
+    QMessageLogger, delete_value QMessageLogger_Delete;
+    QDebug, delete_value QDebug_Delete;
     QTimer;
     // Not deletable: it deletes itself once it has finished (`KJob::setAutoDelete`).
     KJob;

@@ -23,3 +23,4 @@ holds a string literal, or the two files together pass 300 counted lines
 | `dio_kde_watched_config_config` | the `KConfig` in the first of them | S7, as above. |
 | `dio_kde_watched_config_delete` | the end of both | S7, as above. |
 | `dio_kde_config_skeleton_in_memory` | `KCoreConfigSkeleton::KCoreConfigSkeleton(KSharedConfig::Ptr, QObject*)` | S8, for the same reason. By a name it always opens a file, and `save()` would write what the form holds into the app's own (0045 section 5). |
+| `dio_kde_log_category_new` | `QLoggingCategory::QLoggingCategory(const char*, QtMsgType)` | S9: the generator projects only the constructor without a level, and such a category writes its debug messages unless a rule forbids them (`qloggingcategory.cpp`). A rule of ours would overrule KDebugSettings. |

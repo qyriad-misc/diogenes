@@ -43,6 +43,8 @@ pub struct KdeJobAmount {
 pub struct KdeJobProgress {
     pub bytes: KdeJobAmount,
     pub items: KdeJobAmount,
+    /// The folders, if there is nothing else to measure yet: then the bar is about them.
+    pub folders: Option<KdeJobAmount>,
     pub bytes_per_second: Option<u64>,
 }
 
@@ -123,15 +125,19 @@ pub trait KdeJobMethods: KdeQtHandle<Class = sys::KJob> {
     /// `setTotalAmount`, `setProcessedAmount`, of which KDE makes the percentage, and
     /// `emitSpeed`. Of a total that is not known nothing is said, and KDE shows that the job is
     /// busy.
-    fn set_progress(&self, ui: KdeUiThread, KdeJobProgress { bytes, items, bytes_per_second }: KdeJobProgress) -> Result<(), KdeQtObjectGone> {
+    fn set_progress(&self, ui: KdeUiThread, KdeJobProgress { bytes, items, folders, bytes_per_second }: KdeJobProgress) -> Result<(), KdeQtObjectGone> {
         const BYTES: c_int = sys::KJOB_UNIT_BYTES as c_int;
         const ITEMS: c_int = sys::KJOB_UNIT_ITEMS as c_int;
+        const FOLDERS: c_int = sys::KJOB_UNIT_DIRECTORIES as c_int;
         // A thousand empty files are nothing by their bytes.
-        let measure = if bytes.total.is_some_and(|total| total > 0) { BYTES } else { ITEMS };
+        let measure = if folders.is_some() { FOLDERS } else if bytes.total.is_some_and(|total| total > 0) { BYTES } else { ITEMS };
+        // The one that is measured last: KDE works the percentage out as that one's amount changes, and not as the unit does.
+        let mut amounts = [(BYTES, Some(bytes)), (ITEMS, Some(items)), (FOLDERS, folders)];
+        amounts.sort_by_key(|(unit, _)| *unit == measure);
         // SAFETY: alive, on its thread; asked anew because each runs what other code connected.
         unsafe {
             sys::KJob_SetProgressUnit(self.raw(ui)?.as_ptr(), measure);
-            for (unit, amount) in [(BYTES, bytes), (ITEMS, items)] {
+            for (unit, amount) in amounts.into_iter().filter_map(|(unit, amount)| Some((unit, amount?))) {
                 if let Some(total) = amount.total {
                     sys::KJob_SetTotalAmount(self.raw(ui)?.as_ptr(), unit, total);
                 }

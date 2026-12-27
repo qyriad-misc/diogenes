@@ -449,6 +449,16 @@ pub struct QDateTime {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QDebug {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDebugStateSaver {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QEasingCurve {
     _unused: [u8; 0],
 }
@@ -470,6 +480,11 @@ pub struct QFileInfo {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QIODevice {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QIODeviceBase {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -529,12 +544,27 @@ pub struct QLocale {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QLoggingCategory {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QMargins {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
 pub struct QMarginsF {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QMessageLogContext {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QMessageLogger {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -570,6 +600,11 @@ pub struct QModelRoleData {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QModelRoleDataSpan {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QNoDebug {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -9242,6 +9277,264 @@ unsafe extern "C" {
     pub fn KCoreConfigSkeleton__ItemIntList_Delete(
         self_: *mut KCoreConfigSkeleton__ItemIntList,
     );
+    pub fn QLoggingCategory_New(
+        category: *const ::std::os::raw::c_char,
+    ) -> *mut QLoggingCategory;
+    pub fn QLoggingCategory_IsDebugEnabled(self_: *const QLoggingCategory) -> bool;
+    pub fn QLoggingCategory_IsInfoEnabled(self_: *const QLoggingCategory) -> bool;
+    pub fn QLoggingCategory_IsWarningEnabled(self_: *const QLoggingCategory) -> bool;
+    pub fn QLoggingCategory_IsCriticalEnabled(self_: *const QLoggingCategory) -> bool;
+    pub fn QLoggingCategory_CategoryName(
+        self_: *const QLoggingCategory,
+    ) -> *const ::std::os::raw::c_char;
+    pub fn QLoggingCategory_OperatorCall(
+        self_: *mut QLoggingCategory,
+    ) -> *mut QLoggingCategory;
+    pub fn QLoggingCategory_OperatorCall2(
+        self_: *const QLoggingCategory,
+    ) -> *mut QLoggingCategory;
+    pub fn QLoggingCategory_DefaultCategory() -> *mut QLoggingCategory;
+    pub fn QLoggingCategory_InstallFilter(param1: isize) -> isize;
+    pub fn QLoggingCategory_SetFilterRules(rules: libqt_string);
+    pub fn QLoggingCategory_Delete(self_: *mut QLoggingCategory);
+    pub fn QMessageLogContext_New() -> *mut QMessageLogContext;
+    pub fn QMessageLogContext_New2(
+        fileName: *const ::std::os::raw::c_char,
+        lineNumber: ::std::os::raw::c_int,
+        functionName: *const ::std::os::raw::c_char,
+        categoryName: *const ::std::os::raw::c_char,
+    ) -> *mut QMessageLogContext;
+    pub fn QMessageLogContext_Version(
+        self_: *const QMessageLogContext,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMessageLogContext_SetVersion(
+        self_: *mut QMessageLogContext,
+        version: ::std::os::raw::c_int,
+    );
+    pub fn QMessageLogContext_Line(
+        self_: *const QMessageLogContext,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMessageLogContext_SetLine(
+        self_: *mut QMessageLogContext,
+        line: ::std::os::raw::c_int,
+    );
+    pub fn QMessageLogContext_File(
+        self_: *const QMessageLogContext,
+    ) -> *const ::std::os::raw::c_char;
+    pub fn QMessageLogContext_SetFile(
+        self_: *mut QMessageLogContext,
+        file: *const ::std::os::raw::c_char,
+    );
+    pub fn QMessageLogContext_Function(
+        self_: *const QMessageLogContext,
+    ) -> *const ::std::os::raw::c_char;
+    pub fn QMessageLogContext_SetFunction(
+        self_: *mut QMessageLogContext,
+        function: *const ::std::os::raw::c_char,
+    );
+    pub fn QMessageLogContext_Category(
+        self_: *const QMessageLogContext,
+    ) -> *const ::std::os::raw::c_char;
+    pub fn QMessageLogContext_SetCategory(
+        self_: *mut QMessageLogContext,
+        category: *const ::std::os::raw::c_char,
+    );
+    pub fn QMessageLogContext_Delete(self_: *mut QMessageLogContext);
+    pub fn QMessageLogger_New() -> *mut QMessageLogger;
+    pub fn QMessageLogger_New2(
+        file: *const ::std::os::raw::c_char,
+        line: ::std::os::raw::c_int,
+        function: *const ::std::os::raw::c_char,
+    ) -> *mut QMessageLogger;
+    pub fn QMessageLogger_New3(
+        file: *const ::std::os::raw::c_char,
+        line: ::std::os::raw::c_int,
+        function: *const ::std::os::raw::c_char,
+        category: *const ::std::os::raw::c_char,
+    ) -> *mut QMessageLogger;
+    pub fn QMessageLogger_Debug(self_: *const QMessageLogger) -> *mut QDebug;
+    pub fn QMessageLogger_Debug2(
+        self_: *const QMessageLogger,
+        cat: *const QLoggingCategory,
+    ) -> *mut QDebug;
+    pub fn QMessageLogger_Debug3(
+        self_: *const QMessageLogger,
+        catFunc: isize,
+    ) -> *mut QDebug;
+    pub fn QMessageLogger_Info(self_: *const QMessageLogger) -> *mut QDebug;
+    pub fn QMessageLogger_Info2(
+        self_: *const QMessageLogger,
+        cat: *const QLoggingCategory,
+    ) -> *mut QDebug;
+    pub fn QMessageLogger_Info3(
+        self_: *const QMessageLogger,
+        catFunc: isize,
+    ) -> *mut QDebug;
+    pub fn QMessageLogger_Warning(self_: *const QMessageLogger) -> *mut QDebug;
+    pub fn QMessageLogger_Warning2(
+        self_: *const QMessageLogger,
+        cat: *const QLoggingCategory,
+    ) -> *mut QDebug;
+    pub fn QMessageLogger_Warning3(
+        self_: *const QMessageLogger,
+        catFunc: isize,
+    ) -> *mut QDebug;
+    pub fn QMessageLogger_Critical(self_: *const QMessageLogger) -> *mut QDebug;
+    pub fn QMessageLogger_Critical2(
+        self_: *const QMessageLogger,
+        cat: *const QLoggingCategory,
+    ) -> *mut QDebug;
+    pub fn QMessageLogger_Critical3(
+        self_: *const QMessageLogger,
+        catFunc: isize,
+    ) -> *mut QDebug;
+    pub fn QMessageLogger_Fatal(self_: *const QMessageLogger) -> *mut QDebug;
+    pub fn QMessageLogger_Fatal2(
+        self_: *const QMessageLogger,
+        cat: *const QLoggingCategory,
+    ) -> *mut QDebug;
+    pub fn QMessageLogger_Fatal3(
+        self_: *const QMessageLogger,
+        catFunc: isize,
+    ) -> *mut QDebug;
+    pub fn QMessageLogger_NoDebug(self_: *const QMessageLogger) -> *mut QNoDebug;
+    pub fn QMessageLogger_Delete(self_: *mut QMessageLogger);
+    pub fn qlogging_QSetMessagePattern(messagePattern: libqt_string);
+    pub fn qlogging_ErrorString(errorCode: ::std::os::raw::c_int) -> libqt_string;
+    pub fn QDebug_New(device: *mut QIODevice) -> *mut QDebug;
+    pub fn QDebug_New2(o: *const QDebug) -> *mut QDebug;
+    pub fn QDebug_OperatorAssign(self_: *mut QDebug, other: *const QDebug);
+    pub fn QDebug_Swap(self_: *mut QDebug, other: *mut QDebug);
+    pub fn QDebug_ResetFormat(self_: *mut QDebug) -> *mut QDebug;
+    pub fn QDebug_Space(self_: *mut QDebug) -> *mut QDebug;
+    pub fn QDebug_Nospace(self_: *mut QDebug) -> *mut QDebug;
+    pub fn QDebug_MaybeSpace(self_: *mut QDebug) -> *mut QDebug;
+    pub fn QDebug_Verbosity(
+        self_: *mut QDebug,
+        verbosityLevel: ::std::os::raw::c_int,
+    ) -> *mut QDebug;
+    pub fn QDebug_Verbosity2(self_: *const QDebug) -> ::std::os::raw::c_int;
+    pub fn QDebug_SetVerbosity(
+        self_: *mut QDebug,
+        verbosityLevel: ::std::os::raw::c_int,
+    );
+    pub fn QDebug_AutoInsertSpaces(self_: *const QDebug) -> bool;
+    pub fn QDebug_SetAutoInsertSpaces(self_: *mut QDebug, b: bool);
+    pub fn QDebug_QuoteStrings(self_: *const QDebug) -> bool;
+    pub fn QDebug_SetQuoteStrings(self_: *mut QDebug, b: bool);
+    pub fn QDebug_Quote(self_: *mut QDebug) -> *mut QDebug;
+    pub fn QDebug_Noquote(self_: *mut QDebug) -> *mut QDebug;
+    pub fn QDebug_MaybeQuote(self_: *mut QDebug) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft(self_: *mut QDebug, t: *mut QChar) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft2(self_: *mut QDebug, t: bool) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft3(
+        self_: *mut QDebug,
+        t: ::std::os::raw::c_char,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft4(self_: *mut QDebug, t: i16) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft5(self_: *mut QDebug, t: u16) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft8(
+        self_: *mut QDebug,
+        t: ::std::os::raw::c_int,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft9(
+        self_: *mut QDebug,
+        t: ::std::os::raw::c_uint,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft10(
+        self_: *mut QDebug,
+        t: ::std::os::raw::c_long,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft11(
+        self_: *mut QDebug,
+        t: ::std::os::raw::c_ulong,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft12(
+        self_: *mut QDebug,
+        t: ::std::os::raw::c_longlong,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft13(
+        self_: *mut QDebug,
+        t: ::std::os::raw::c_ulonglong,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft15(self_: *mut QDebug, t: f32) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft16(self_: *mut QDebug, t: f64) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft17(
+        self_: *mut QDebug,
+        t: *const ::std::os::raw::c_char,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft19(
+        self_: *mut QDebug,
+        t: libqt_string,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft20(
+        self_: *mut QDebug,
+        s: libqt_string,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft22(
+        self_: *mut QDebug,
+        t: libqt_string,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft23(
+        self_: *mut QDebug,
+        t: libqt_string,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft24(
+        self_: *mut QDebug,
+        t: libqt_string,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft25(
+        self_: *mut QDebug,
+        t: *const ::std::os::raw::c_void,
+    ) -> *mut QDebug;
+    pub fn QDebug_OperatorShiftLeft28(self_: *mut QDebug, f: isize) -> *mut QDebug;
+    pub fn QDebug_MaybeQuote1(
+        self_: *mut QDebug,
+        c: ::std::os::raw::c_char,
+    ) -> *mut QDebug;
+    pub fn QDebug_Delete(self_: *mut QDebug);
+    pub fn QDebugStateSaver_New(dbg: *mut QDebug) -> *mut QDebugStateSaver;
+    pub fn QDebugStateSaver_Delete(self_: *mut QDebugStateSaver);
+    pub fn QNoDebug_New(other: *const QNoDebug) -> *mut QNoDebug;
+    pub fn QNoDebug_New2(other: *mut QNoDebug) -> *mut QNoDebug;
+    pub fn QNoDebug_CopyAssign(self_: *mut QNoDebug, other: *mut QNoDebug);
+    pub fn QNoDebug_MoveAssign(self_: *mut QNoDebug, other: *mut QNoDebug);
+    pub fn QNoDebug_OperatorShiftLeft(
+        self_: *mut QNoDebug,
+        param1: isize,
+    ) -> *mut QNoDebug;
+    pub fn QNoDebug_Space(self_: *mut QNoDebug) -> *mut QNoDebug;
+    pub fn QNoDebug_Nospace(self_: *mut QNoDebug) -> *mut QNoDebug;
+    pub fn QNoDebug_MaybeSpace(self_: *mut QNoDebug) -> *mut QNoDebug;
+    pub fn QNoDebug_Quote(self_: *mut QNoDebug) -> *mut QNoDebug;
+    pub fn QNoDebug_Noquote(self_: *mut QNoDebug) -> *mut QNoDebug;
+    pub fn QNoDebug_MaybeQuote(self_: *mut QNoDebug) -> *mut QNoDebug;
+    pub fn QNoDebug_Verbosity(
+        self_: *mut QNoDebug,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QNoDebug;
+    pub fn QNoDebug_MaybeQuote1(
+        self_: *mut QNoDebug,
+        param1: ::std::os::raw::c_char,
+    ) -> *mut QNoDebug;
+    pub fn QNoDebug_Delete(self_: *mut QNoDebug);
+    pub fn qdebug_QMetaEnumFlagDebugOperator(
+        debug: *mut QDebug,
+        sizeofT: usize,
+        value: ::std::os::raw::c_uint,
+    );
+    pub fn qdebug_QMetaEnumDebugOperator(
+        param1: *mut QDebug,
+        value: ::std::os::raw::c_longlong,
+        meta: *const QMetaObject,
+        name: *const ::std::os::raw::c_char,
+    ) -> *mut QDebug;
+    pub fn qdebug_QMetaEnumFlagDebugOperator2(
+        dbg: *mut QDebug,
+        value: ::std::os::raw::c_ulonglong,
+        meta: *const QMetaObject,
+        name: *const ::std::os::raw::c_char,
+    ) -> *mut QDebug;
 }
 
 /// The units that link a GUI library (0004 D2.8).
@@ -9711,6 +10004,11 @@ pub struct QContextMenuEvent {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QCursor {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDesktopServices {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -33129,5 +33427,23 @@ unsafe extern "C" {
         metricB: ::std::os::raw::c_int,
     ) -> f64;
     pub fn KSqueezedTextLabel_Delete(self_: *mut KSqueezedTextLabel);
+    pub fn QDesktopServices_New(other: *const QDesktopServices) -> *mut QDesktopServices;
+    pub fn QDesktopServices_New2(other: *mut QDesktopServices) -> *mut QDesktopServices;
+    pub fn QDesktopServices_CopyAssign(
+        self_: *mut QDesktopServices,
+        other: *mut QDesktopServices,
+    );
+    pub fn QDesktopServices_MoveAssign(
+        self_: *mut QDesktopServices,
+        other: *mut QDesktopServices,
+    );
+    pub fn QDesktopServices_OpenUrl(url: *const QUrl) -> bool;
+    pub fn QDesktopServices_SetUrlHandler(
+        scheme: libqt_string,
+        receiver: *mut QObject,
+        method: *const ::std::os::raw::c_char,
+    );
+    pub fn QDesktopServices_UnsetUrlHandler(scheme: libqt_string);
+    pub fn QDesktopServices_Delete(self_: *mut QDesktopServices);
 }
 }
