@@ -400,7 +400,9 @@ pub fn run_one_call_session<A: StoreApplication>(
     let clock = clock_of_this_system();
     let run = || {
         let store = store_that_is_measured(definition, application(), tuning.clone(), RecordingExecutor::default(), clock);
-        let given = (0..files).map(|file| format!("/home/somebody/Downloads/{file}.zip").into()).collect();
+        // Whole, or what is done to files is refused for each of them.
+        let downloads = if cfg!(windows) { "C:\\Users\\somebody\\Downloads\\" } else { "/home/somebody/Downloads/" };
+        let given = (0..files).map(|file| format!("{downloads}{file}.zip").into()).collect();
         let answer = store.inbox().request(call(given));
         store.run_turn(&mut RecordingSink::default());
         assert_eq!((answer.jobs().len(), answer.outcome()), (files, None), "each file has a job");
