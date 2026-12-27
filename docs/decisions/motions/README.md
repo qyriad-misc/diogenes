@@ -7,3 +7,20 @@ and a neutral judge decides on the written arguments and the research in
 
 The propositions are strawmen written by the orchestrator to give the
 advocates something concrete to attack. They carry no authority.
+
+## Held motions
+
+Written while the facts were fresh, and litigated before the package that needs the answer. Each says what stands until then. Before one is litigated, its facts about the platforms are looked at again: they are what goes stale (for 47 to 52, `docs/research/held-questions.md` says how).
+A motion leaves this list when its decision is written.
+
+| Motion | Question | Due before |
+|---|---|---|
+| [31](31-a-way-to-stop-in-macos-alert.md) | "Cancel" or "Stop" in macOS' alert for a taken name | M8.Mac-d |
+| [32](32-cancel-or-stop-on-windows.md) | "Cancel" or "Stop" for a running extraction on Windows | M8.Win-e |
+| [33](33-taken-names-and-dates.md) | May a taken name be answered by which file is older | M4.B. (It also names M3.E, for KDE; that package is done, without it) |
+| [47](47-what-a-stalled-job-says.md) | What a job says that makes no progress | M7.E |
+| [48](48-column-titles-by-platform.md) | Whether a well-known column has its platform's title | M8.Mac-b and M8.Win-c |
+| [49](49-accents-in-the-filter.md) | Whether accents count in the filter | M6 closes |
+| [50](50-folders-when-the-order-is-turned-round.md) | Where folders go when an order is turned round | not before the owner's answer to `0048` section 6; without one, M8.Win-c |
+| [51](51-where-about-goes-on-windows.md) | Where About is on Windows | M8.Win-e |
+| [52](52-copying-out-of-a-report.md) | Whether a job's report can be copied | M7 |
