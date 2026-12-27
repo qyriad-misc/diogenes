@@ -658,7 +658,8 @@ The deferred items that most threaten the design, with what settles each.
 4. **`databake` over the real plan vocabulary** (0001 Deferred 4) is settled: `xtask plan --write` writes all four plans
    with it.
 5. **Are parts the unit of reuse, and are three prominence levels enough?**
-   (0002 Deferred 1–2). Settled by building `FactSheet` and counting overrides.
+   (0002 Deferred 1–2) is settled for this app, on GNOME and KDE: yes, and yes (`docs/research/vocabulary-measured.md`).
+   To be counted again with M5.D's actions, and when macOS and Windows have been looked at (M8).
 6. **Collections at 10⁶ in real toolkits**: what a screen reader says when a
    GNOME sort empties and refills the list (0010 Deferred 3); where a list should be after a sort
    if nobody chose a row (`docs/research/gnome.md` §8.5); and a prefix search that is not O(n), which nobody has

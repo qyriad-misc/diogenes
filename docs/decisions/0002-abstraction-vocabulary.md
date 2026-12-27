@@ -1006,3 +1006,10 @@ What the archiver's definition made of D5 to D7. Each fills a gap; none changes 
 ### 2026-12-27: by 0048, as built by M3.D
 
 52. **D10.4** gains C17: the plan says of every setting that is offered on its platform, and of no other, what it is until somebody sets it, once, and a person could set it to that.
+
+### 2026-12-27: by M3.K, two entries under "Deferred" measured
+
+Both fill a gap: each entry says what settles it, and this is what was found (`docs/research/vocabulary-measured.md`, at commit `f61108c`). Nothing that was ruled changes.
+
+53. **Deferred 1 is settled: parts are the unit of reuse.** On GNOME and on KDE one function makes the rows of a fact sheet and one fills them, for the pane and for Properties (`GnomeFactRows`, `KdeFactRows`). They and what goes with them are 13 % and 25 % of the lines about facts; the rest is about the two places. macOS and Windows have not been asked.
+54. **Deferred 2 is settled for this app: three levels and order stay.** Of 11 actions on each platform, one has overrides: two, on KDE (18 %, where more than a quarter would reopen it), and both change words. None on any platform places, orders or withholds an action. The line under "Revisit if" stands, to be counted again when M5.D adds its actions and when macOS and Windows have been looked at.
