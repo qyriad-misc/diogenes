@@ -113,8 +113,8 @@ impl GnomeWindowMemory {
         self.remember_columns(&kept.remembered_as, Vec::new());
     }
 
-    /// What `KeptColumns` wrote. Nothing: as planned.
-    fn columns(&self, key: &str) -> Vec<String> {
+    /// What `KeptColumns` wrote under this key, or will once the columns are left alone. Nothing: as planned.
+    pub fn columns(&self, key: &str) -> Vec<String> {
         self.0.borrow().columns.get(key).cloned().unwrap_or_default()
     }
 

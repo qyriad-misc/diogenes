@@ -983,6 +983,7 @@ fn a_new_list_has_the_columns_that_were_chosen_last_until_they_are_reset() {
 
     memory.reset_columns(second.adapter.columns(), &KEPT);
     assert_eq!(arranged(&second), AS_PLANNED);
+    assert!(memory.columns("rows-columns").is_empty(), "the plan's columns are not written down, so that a later version's are seen");
     assert_eq!(arranged(&begun()), AS_PLANNED);
 }
 

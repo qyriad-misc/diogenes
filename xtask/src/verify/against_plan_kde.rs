@@ -255,6 +255,7 @@ const UNPLANNED: &[UnplannedWords] = &[
     }),
     case("the group in a message box with a list", SpecialCaseKind::WordsOfTheToolkit, "KMessageDialog titles its list", |seen| seen.node.role == "filler" && seen.text == "Details" && seen.is_in("dialog")),
     case("the title of a box about an error", SpecialCaseKind::WordsOfTheToolkit, "KMessageBox has one for a box without (KdeRefusalsPlan says so)", |seen| seen.node.role == "dialog" && seen.text == with_the_app("Error")),
+    case("the dialog for shortcuts", SpecialCaseKind::WordsOfTheToolkit, "KShortcutsDialog is KDE's. What it has of the commands for columns, `columns-by-keys` compares", |seen| is_in_dialog(seen, "Configure Keyboard Shortcuts")),
     case("the dialog of the settings", SpecialCaseKind::WordsOfTheToolkit, "KConfigDialog has its title, and a search among its pages", |seen| is_in_dialog(seen, "Configure") && matches!((seen.node.role.as_str(), seen.is_description), ("dialog", false) | ("text", true))),
     case("a message in a window", SpecialCaseKind::WordsOfTheToolkit, "KMessageWidget says of what type it is, and has a button that closes it", |seen| {
         (seen.node.role == "panel" && matches!(seen.text, "Note" | "Information" | "Warning" | "Error" | "Success")) || (seen.node.role == "button" && seen.node.description == "Close message")
