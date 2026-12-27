@@ -73,6 +73,8 @@ mod linux {
         ("two jobs end in one turn, and each is told", two_jobs_end_at_once),
         ("a job ends while the message about another is being closed", a_job_ends_as_another_is_put_away),
         ("a report outlives the archive that it is about, and the window it was over takes it along", a_report_and_its_archive),
+        ("a quit from outside closes a report with the window that it is over", a_quit_closes_a_report_over_its_window),
+        ("a report without a window is read before a quit from outside ends the app", a_quit_and_a_report_without_a_window),
         ("a job that failed says so, and of which archive", a_job_that_failed_says_so),
         ("what an earlier run left is above the tabs, and goes to another window with its own", leftovers_are_told_once),
         ("a leftover that somebody has put away stays away, and the others stay", a_leftover_is_put_away),
@@ -653,6 +655,39 @@ mod linux {
         settle(rig.ui);
         assert_eq!((rig.app.windows().len(), rig.app.told().len()), (0, 0));
         rig.quit()
+    }
+
+    /// It was asked for, and who quits has done with it.
+    fn a_quit_closes_a_report_over_its_window(rig: Rig) -> ExitCode {
+        let job = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_accounted_for(job, account_of_damaged(1, ["shell.txt".to_owned()])));
+        let message = rig.app.windows_and_tabs()[0].job_ended.clone().unwrap();
+        assert!(press_seen_button(rig.ui, &message, "Details").unwrap());
+        settle(rig.ui);
+        assert_eq!(rig.boxes().len(), 1);
+        let Rig { ui, app, .. } = rig;
+        KdeUiThreadWaker::new(ui, KdeApplication::ask_to_quit_as_from_outside).wake();
+        let never = later(ui, Duration::from_secs(20), |_ui| {});
+        let status = app.run();
+        assert!(never.get().is_none(), "the app stayed");
+        status
+    }
+
+    /// It came by itself, and is all that anybody is told of the job.
+    fn a_quit_and_a_report_without_a_window(rig: Rig) -> ExitCode {
+        let job = rig.extract(&["/shore/first.zip"]);
+        rig.app.windows()[0].close(rig.ui).unwrap();
+        settle(rig.ui);
+        rig.say(job_accounted_for(job, account_of_damaged(1, ["shell.txt".to_owned()])));
+        let report = rig.app.told()[0].clone();
+        let Rig { ui, app, .. } = rig;
+        KdeUiThreadWaker::new(ui, KdeApplication::ask_to_quit_as_from_outside).wake();
+        let read = later(ui, WHILE, move |ui| assert!(report.close(ui).is_ok(), "the quit has taken it away"));
+        let never = later(ui, Duration::from_secs(20), |_ui| {});
+        let status = app.run();
+        assert!(read.get().is_some(), "the app ended, and nobody has been told what is missing");
+        assert!(never.get().is_none(), "the app stayed");
+        status
     }
 
     fn a_job_that_failed_says_so(rig: Rig) -> ExitCode {
