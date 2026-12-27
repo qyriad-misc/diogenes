@@ -200,7 +200,9 @@ impl KdeShell {
 
     /// Something that is no person in front of the app has asked it to end: `quit` on the session
     /// bus. Every window closes, and what a job is still doing goes on without one
-    /// (`KdeQuitFromOutsidePlan`; 0027 item 5).
+    /// (`KdeQuitFromOutsidePlan`; 0027 item 5). So does what tells of a refusal, also where that is
+    /// by itself (`KdeRefusalsPlan`). How a job ended stays until it has been read, since it is
+    /// written down nowhere else yet (0053 section 8).
     pub(crate) fn quit_from_outside(&self, ui: KdeUiThread) {
         let asks = self.plan.quit_from_outside.asks_before_closing_several;
         if !asks {
@@ -213,6 +215,7 @@ impl KdeShell {
         for window in self.windows() {
             let _ = window.close(ui, asks); // Gone: then it has closed.
         }
+        self.refusals.close_all(ui);
     }
 
     // ---- a turn -----------------------------------------------------------

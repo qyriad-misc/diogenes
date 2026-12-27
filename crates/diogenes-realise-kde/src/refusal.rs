@@ -7,7 +7,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
-use diogenes_kde_toolkit::{KdeDialogMethods, KdeNoticeKind, KdeQtParented, KdeUiThread, new_notice_dialog, qt};
+use diogenes_kde_toolkit::{KdeDialogMethods, KdeNoticeKind, KdeQtParented, KdeUiThread, KdeWidgetMethods, new_notice_dialog, qt};
 use diogenes_plan::kde::KdePlan;
 use diogenes_store::{OperationRefusalReason, SettingRefusalReason, StoreRefusalReport, StoreRefusedThing, StoreTurn, legible_text};
 
@@ -46,6 +46,13 @@ impl KdeToldRefusals {
     /// The window closes, and Qt deletes what is over it.
     pub(crate) fn leave(&self, closing: &Rc<KdeSceneWindow>) {
         self.told.borrow_mut().retain(|told| !std::ptr::eq(told.window.as_ptr(), Rc::as_ptr(closing)));
+    }
+
+    /// Told to quit, which waits for none of them. Closing one runs its `read`, so the list is not borrowed meanwhile.
+    pub(crate) fn close_all(&self, ui: KdeUiThread) {
+        for told in self.told.take() {
+            let _ = told.dialog.close(ui); // Gone: with its window.
+        }
     }
 
     fn has_been_read(&self, number: u64) {

@@ -81,6 +81,9 @@ The texts named the archive by its whole path until 0040 item 14; the captures a
 
 On the real Qt, in `crates/diogenes-realise-kde/tests/refusals.rs`: a tab that is detached leaves the box where the gesture was made; "Merge All Windows" leaves a window with one alone; an app that is told to quit does not wait.
 
+**The last was not true when it was written,** and is since 2026-12-27 (0053). The test sent the store `Intent::QuitRequested`, which nothing on KDE does; `quit` over the bus goes another way, on which a refusal without a window stayed and kept the process. Asked as from
+outside, the same test had to be killed after 60 s. A quit from outside now closes the refusals too, and the test takes that way.
+
 ## The rest
 
 | | Capture |

@@ -31,7 +31,7 @@ mod linux {
     use diogenes_store::testing::{OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingExecutor, SYNTHETIC_APP};
     use diogenes_store::{
         ComputedParamRequest, DocumentId, DocumentLocation, Intent, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall, OperationItemOutcome, OperationItemStep, OperationOutcome,
-        OperationRefusal, OperationRefusalReason, OperationSubject, ParamValue, RequestAttendance, RequestOrigin, StoreApplication, StoreHandle, StoreNotice, StoreUpdateScope, StoreView,
+        OperationRefusal, OperationRefusalReason, OperationSubject, ParamValue, RequestOrigin, StoreApplication, StoreHandle, StoreNotice, StoreUpdateScope, StoreView,
     };
     use diogenes_ui_model::{ActionDeclaration, ActionEffect, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, OperationId, SceneDeclaration};
 
@@ -241,8 +241,9 @@ mod linux {
         rig.rename(documents(&rig.store)[0]);
         rig.open(RequestOrigin::FileManager);
         assert!(matches!(rig.app.refusals()[..], [(_, Some(_)), (_, None)]));
-        let Rig { ui, app, store } = rig;
-        KdeUiThreadWaker::new(ui, move |_ui| store.dispatch(Intent::QuitRequested { attendance: RequestAttendance::Attended })).wake();
+        // `quit` on the session bus: all of its windows are closed, and no `Intent::QuitRequested` comes of it.
+        let Rig { ui, app, store: _ } = rig;
+        KdeUiThreadWaker::new(ui, KdeApplication::ask_to_quit_as_from_outside).wake();
         // `run` in `common/app.rs` kills what does not end.
         app.run()
     }
