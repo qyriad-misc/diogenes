@@ -64,11 +64,13 @@ impl GnomeChecks {
         match command {
             GnomeCommand::Action(name) => {
                 let action = self.plan.actions.iter().find(|action| action.name == name).expect("plan --check: every command is an action of the plan");
-                PlannedCommand { id: name.detailed(), label: &action.label, accelerators: &action.accelerators }
+                PlannedCommand { id: name.detailed(), label: &action.label, accelerators: &action.accelerators, role: "menu item" }
             }
             GnomeCommand::Catalog(catalog) => {
                 let action = self.plan.catalog_actions.iter().find(|action| action.action == catalog).expect("plan --check: every command is an action of the plan");
-                PlannedCommand { id: action.detailed_name(), label: &action.label, accelerators: &action.accelerators }
+                // The one of them with a state, which GTK shows as a tick.
+                let role = if catalog == GnomeCatalogAction::ToggleUtilityPane { "check menu item" } else { "menu item" };
+                PlannedCommand { id: action.detailed_name(), label: &action.label, accelerators: &action.accelerators, role }
             }
         }
     }
@@ -78,6 +80,8 @@ impl GnomeChecks {
         let catalog = self.plan.catalog_actions.iter().filter(|action| action.group == group).map(|action| match action.action {
             // A document opens at its top, and there is no way up from there.
             GnomeCatalogAction::GoUp => PlannedAction { name: action.name.to_string(), is_enabled: Some(false) },
+            // Of no document there is nothing to tell.
+            GnomeCatalogAction::ToggleUtilityPane => PlannedAction { name: action.name.to_string(), is_enabled: Some(has_document) },
             _ => PlannedAction::of_the_catalog(action.name.to_string()),
         });
         own.chain(catalog).collect()
@@ -556,6 +560,8 @@ struct PlannedCommand<'a> {
     id: String,
     label: &'a PlanLabel,
     accelerators: &'a [GnomeAccelerator],
+    /// What GTK makes of it in a menu.
+    role: &'static str,
 }
 
 /// What `menu-items.py` prints for each row of an open menu.
@@ -597,7 +603,7 @@ fn compare_menu(planned: &[Option<PlannedCommand>], rows: &[GtkMenuRow]) -> Resu
             continue;
         };
         let name = label(command.label);
-        if row.role != "menu item" {
+        if row.role != command.role {
             differences.push(format!("the plan places `{}` (“{name}”) at place {position} of the menu; there is {}", command.id, shown(row)));
             continue;
         }
@@ -641,6 +647,7 @@ fn keys_as_gtk_says_them(command: &PlannedCommand) -> Option<String> {
     said += &match rest {
         "question" => "?".to_owned(),
         "comma" => ",".to_owned(),
+        "Return" => "Enter".to_owned(),
         letter if letter.len() == 1 => letter.to_uppercase(),
         function if function.strip_prefix('F').is_some_and(|number| number.parse::<u8>().is_ok()) => function.to_owned(),
         _ => return None,
@@ -694,7 +701,8 @@ mod tests {
 
     /// As `menu-items.py` printed it on 2026-12-27 with GTK 4.24.1.
     const MENU: &str = r#"[{"role": "menu item", "name": "", "keys": "Control+N Alt+n"}, {"role": "menu item", "name": "", "keys": "Control+O Alt+o"}, {"role": "separator", "name": "", "keys": ""},
-        {"role": "menu item", "name": "", "keys": "Control+E Alt+e"}, {"role": "menu item", "name": "", "keys": "Control+F Alt+s"}, {"role": "separator", "name": "", "keys": ""},
+        {"role": "menu item", "name": "", "keys": "Control+E Alt+e"}, {"role": "menu item", "name": "", "keys": "Control+F Alt+s"}, {"role": "menu item", "name": "", "keys": "Alt+Enter Alt+r"}, {"role": "separator", "name": "", "keys": ""},
+        {"role": "check menu item", "name": "", "keys": "F9 Alt+d"}, {"role": "separator", "name": "", "keys": ""},
         {"role": "menu item", "name": "", "keys": "Control+, Alt+p"}, {"role": "menu item", "name": "", "keys": "Control+? Alt+k"}, {"role": "menu item", "name": "", "keys": "Alt+a"}]"#;
 
     fn compare_with(rows: &[GtkMenuRow]) -> Result<ComparisonOutcome, String> {
@@ -714,15 +722,15 @@ mod tests {
     fn the_items_of_a_menu_are_known_by_their_keys_while_gtk_names_none() {
         let mut rows: Vec<GtkMenuRow> = serde_json::from_str(MENU).unwrap();
         let agreed = compare_with(&rows).unwrap();
-        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.new-window app.open | win.extract-all win.find | app.preferences app.shortcuts app.about (known by their keys")), "{agreed:?}");
+        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.new-window app.open | win.extract-all win.find win.properties | win.side-pane | app.preferences app.shortcuts app.about (known by their keys")), "{agreed:?}");
 
         // Should GTK name them one day, the name counts.
-        rows[8].name = "Credits".to_owned();
+        rows[11].name = "Credits".to_owned();
         assert!(format!("{:?}", compare_with(&rows)).contains("calls it “About Diogenes”; there is “Credits”"));
 
-        rows[8].name.clear();
-        rows.swap(7, 8);
-        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 8"));
+        rows[11].name.clear();
+        rows.swap(10, 11);
+        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 11"));
         rows.pop();
         assert!(format!("{:?}", compare_with(&rows)).contains("the open menu has"));
     }

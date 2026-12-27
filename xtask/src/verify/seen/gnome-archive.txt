@@ -1,50 +1,52 @@
-# application "diogenes" pid=29755 toolkit=GTK 4.24.1
+# application "diogenes" pid=926 toolkit=GTK 4.24.1
 application "diogenes" desc='Diogenes' [not-showing,insensitive] {Application}
-  frame "plain.zip" (win.close,win.find,window.close,win.extract-all,default.activate) @0,0 890x550
+  frame "plain.zip" (win.close,win.properties,win.find,window.close,win.extract-all,win.side-pane,default.activate) @0,0 890x550
     panel @0,0 890x550
       panel @0,0 890x550
         panel @0,0 890x550
           grouping @0,0 890x550
-            panel @0,46 890x504
+            grouping @0,46 890x504
               panel @0,46 890x504
-                scroll pane @0,46 890x504
-                  tree table (columns.size,columns.ratio,columns.comment,columns.kind,columns.packed-size,columns.created,columns.modified,columns.encrypted) @0,46 890x504
-                    table row "Name Size Modified" [focusable] (listitem.scroll-to) @0,46 890x30
-                      filler "Name" @0,46 671x30
-                        panel @0,46 659x24
-                          label "Name" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @0,46 35x24
-                          panel @41,46 16x24
-                      filler "Size" @671,46 92x30
-                        panel @671,46 79x24
-                          label "Size" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @671,46 25x24
-                          panel @702,46 16x24
-                      filler "Modified" @763,46 127x30
-                        panel @763,46 114x24
-                          label "Modified" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @763,46 53x24
-                          panel @822,46 16x24
-                    list [focusable] (list.unselect-all,list.select-all) {Selection} @0,76 890x474
-                      table row "deflated.txt" [focusable,selectable] (listitem.scroll-to) @0,76 890x34
-                        table cell "deflated.txt" [selectable] (listitem.scroll-to) @0,76 671x34
-                          panel @0,76 659x18
-                            panel @0,76 16x18
-                            label "deflated.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,76 637x18
-                        table cell "9 bytes" [selectable] (listitem.scroll-to) @671,76 92x34
-                          panel @671,76 79x18
-                            label "9 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @671,76 79x18
-                        table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @763,76 127x34
-                          panel @763,76 114x18
-                            label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @763,76 114x18
-                      table row "folder" [focusable,selectable] (listitem.scroll-to) @0,110 890x34
-                        table cell "folder" [selectable] (listitem.scroll-to) @0,110 671x34
-                          panel @0,110 659x18
-                            panel @0,110 16x18
-                            label "folder" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,110 637x18
-                        table cell [selectable] (listitem.scroll-to) @671,110 92x34
-                          panel @671,110 79x18
-                            label (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @671,110 79x18
-                        table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @763,110 127x34
-                          panel @763,110 114x18
-                            label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @763,110 114x18
+                panel @0,46 890x504
+                  panel @0,46 890x504
+                    scroll pane @0,46 890x504
+                      tree table (columns.size,columns.ratio,columns.comment,columns.kind,columns.packed-size,columns.created,columns.modified,columns.encrypted) @0,46 890x504
+                        table row "Name Size Modified" [focusable] (listitem.scroll-to) @0,46 890x30
+                          filler "Name" @0,46 671x30
+                            panel @0,46 659x24
+                              label "Name" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @0,46 35x24
+                              panel @41,46 16x24
+                          filler "Size" @671,46 92x30
+                            panel @671,46 79x24
+                              label "Size" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @671,46 25x24
+                              panel @702,46 16x24
+                          filler "Modified" @763,46 127x30
+                            panel @763,46 114x24
+                              label "Modified" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @763,46 53x24
+                              panel @822,46 16x24
+                        list [focusable] (list.unselect-all,list.select-all) {Selection} @0,76 890x474
+                          table row "deflated.txt" [focusable,selectable] (listitem.scroll-to) @0,76 890x34
+                            table cell "deflated.txt" [selectable] (listitem.scroll-to) @0,76 671x34
+                              panel @0,76 659x18
+                                panel @0,76 16x18
+                                label "deflated.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,76 637x18
+                            table cell "9 bytes" [selectable] (listitem.scroll-to) @671,76 92x34
+                              panel @671,76 79x18
+                                label "9 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @671,76 79x18
+                            table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @763,76 127x34
+                              panel @763,76 114x18
+                                label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @763,76 114x18
+                          table row "folder" [focusable,selectable] (listitem.scroll-to) @0,110 890x34
+                            table cell "folder" [selectable] (listitem.scroll-to) @0,110 671x34
+                              panel @0,110 659x18
+                                panel @0,110 16x18
+                                label "folder" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,110 637x18
+                            table cell [selectable] (listitem.scroll-to) @671,110 92x34
+                              panel @671,110 79x18
+                                label (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @671,110 79x18
+                            table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @763,110 127x34
+                              panel @763,110 114x18
+                                label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @763,110 114x18
             grouping @0,0 890x46
               panel @0,0 890x46
                 panel @0,0 890x46

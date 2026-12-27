@@ -20,6 +20,7 @@
 //! | `accessibility`, `corpus` | how to read a dump, and what an archive is known to hold |
 //! | `gnome`, `kde` | where a plan's nodes are in what that toolkit shows |
 //! | `gnome_jobs` | runs with a job in them, with windows and without |
+//! | `gnome_facts` | runs in which somebody looks at what is known of an archive |
 //! | `gnome_list` | runs in which somebody finds their way in a list |
 //! | `gnome_settings` | runs in which settings are changed, found again, not saved, and not there |
 //! | `gnome_waits`, `kde_waits` | runs with more jobs than may be at work, and an archive opened beside them |
@@ -41,6 +42,7 @@ mod accessibility;
 mod corpus;
 mod doubt;
 mod gnome;
+mod gnome_facts;
 mod gnome_jobs;
 mod gnome_list;
 mod gnome_settings;

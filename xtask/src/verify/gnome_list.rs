@@ -47,6 +47,7 @@ pub(super) fn compare_lists(checks: &GnomeChecks, staged: &StagedProduct, captur
         report.compared(scenario, "quitting", quit(session, checks));
     });
 
+    super::gnome_facts::compare_facts(checks, staged, captures, settle_seconds, report);
     super::gnome_settings::compare_settings(checks, staged, captures, settle_seconds, report);
     compare_late_notice(checks, staged, &captures.join("notice-comes-late"), settle_seconds, &scratch, report);
     let _ = std::fs::remove_dir_all(&scratch);
