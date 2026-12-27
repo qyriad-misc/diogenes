@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
-use archiver_definition::ids::{CHOICE_DIGIT_BY_DIGIT, GROUP_FOLDERS_FIRST, ORDER_OF_NAMES};
+use archiver_definition::ids::{CHOICE_DIGIT_BY_DIGIT, CHOICE_NUMBERS_BY_VALUE, GROUP_FOLDERS_FIRST, ORDER_OF_NAMES};
 use diogenes_plan::kde::{KdeActionEffect, KdeSettingControl, KdeSettingRowPlan};
 use diogenes_plan::render_message;
 use diogenes_ui_model::{ChoiceId, SettingId};
@@ -154,11 +154,23 @@ fn settings_file(session: &AppSession) -> PathBuf {
 }
 
 /// As `kwriteconfig6 --notify`, which System Settings and a script have, too.
+///
+/// That program ends without waiting until the bus has what it said, and on a machine with other work one in seven is lost
+/// (docs/research/kde-idiom-rules.md). So it says it again, with another value in between that it tells nobody of: what is the same as before is no change to it.
 fn from_outside(session: &AppSession) -> Result<ComparisonOutcome, String> {
     let (key, value) = (ORDER_OF_NAMES.id().0, CHOICE_DIGIT_BY_DIGIT.0);
-    session.ask(&["kwriteconfig6", "--file", &format!("{}rc", ARCHIVER.component), "--group", "General", "--key", key, "--notify", value])?;
+    let file = format!("{}rc", ARCHIVER.component);
+    let write = |arguments: &[&str]| session.ask(&[&["kwriteconfig6", "--file", &*file, "--group", "General", "--key", key], arguments].concat());
     let mut differences = Vec::new();
-    expect(&mut differences, session, "set-from-outside", "the list", DIGIT_BY_DIGIT, rows)?;
+    for _ in 0..3 {
+        write(&["--notify", value])?;
+        differences.clear();
+        expect(&mut differences, session, "set-from-outside", "the list", DIGIT_BY_DIGIT, rows)?;
+        if differences.is_empty() {
+            break;
+        }
+        write(&[CHOICE_NUMBERS_BY_VALUE.0])?;
+    }
     Ok(ComparisonOutcome::of(differences, || format!("`kwriteconfig6 --notify` sets `{key}` to `{value}`, and the list is in that order")))
 }
 
