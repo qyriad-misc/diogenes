@@ -7,6 +7,8 @@
 //! - Whether a value was written is known to be so only after `g_settings_sync`, which waits. Hence the thread.
 //! - `g_settings_reset` does not say that it could not write.
 //! - What could not be written may stay in GLib's memory, where a later reading finds it.
+//! - Where values are in a file, as inside a Flatpak, GLib has one object for the process that reads and writes it, and no lock in it. GTK and we
+//!   read the desktop's settings on the UI thread. So the thread here has an object of its own for the same file.
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -52,6 +54,17 @@ struct GnomeSettingsPlace {
     schemas: Option<PathBuf>,
     /// The file to keep values in. `None`: what the desktop has.
     keyfile: Option<PathBuf>,
+}
+
+impl GnomeSettingsPlace {
+    /// The same place, for a thread of its own. To be called on the UI thread, whose the default object is from then on: it hears of
+    /// changes where it was made.
+    fn for_another_thread(&self) -> Self {
+        let is_a_file = self.keyfile.is_none() && gio::SettingsBackend::default().type_().name() == "GKeyfileSettingsBackend";
+        // As that one finds its file (`g_keyfile_settings_backend_constructed`).
+        let keyfile = if is_a_file { Some(glib::user_config_dir().join("glib-2.0/settings/keyfile")) } else { self.keyfile.clone() };
+        Self { schemas: self.schemas.clone(), keyfile }
+    }
 }
 
 /// Its half on the UI thread, where nothing waits before the end.
@@ -116,7 +129,7 @@ impl SettingStorage for GnomeSettingStorage {
         let owed = Arc::<GnomeOwedSettings>::default();
 
         let work = {
-            let (context, inbox, owed, place, schema) = (context.clone(), inbox.clone(), Arc::clone(&owed), self.place.clone(), self.schema.clone());
+            let (context, inbox, owed, place, schema) = (context.clone(), inbox.clone(), Arc::clone(&owed), self.place.for_another_thread(), self.schema.clone());
             // A clause after "could not be saved: ".
             let not_written = GnomeWording::of(declared).message(&self.plan.refusals.setting_not_written);
             move || {
@@ -632,6 +645,14 @@ mod tests {
         assert_eq!(app.store.finish_settings(), []);
         let again = Running::start(scratch.place(), DIGEST);
         assert_eq!((again.state(SETTING_COPIES.id()).in_force(), again.state(SETTING_FOLDERS_FIRST.id()).in_force()), (&SettingValue::Number(5), &SettingValue::Flag(true)));
+    }
+
+    /// `tools/headless-run` has the desktop's settings in a file, as a Flatpak has. dconf is made for several threads.
+    #[gtk::test]
+    fn the_thread_shares_no_file_object_with_gtk() {
+        let place = GnomeSettingsPlace::default().for_another_thread();
+        let theirs = gio::SettingsBackend::default().type_().name();
+        assert_eq!(place.keyfile.is_some_and(|file| file.ends_with("glib-2.0/settings/keyfile")), theirs == "GKeyfileSettingsBackend", "{theirs}");
     }
 
     /// Without its folder GLib calls the whole of it "not writable", which is how it tells of an administrator's lock.

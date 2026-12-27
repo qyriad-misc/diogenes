@@ -1451,6 +1451,8 @@ As of 2026-12-27, GLib 2.90.1, dconf 51.0, GTK 4.24.1, libadwaita 1.10.0. By exp
   old value, or `g_settings_reset`, takes it out again, though that fails too. dconf forgets by itself.
 - **`g_settings_reset` returns nothing.** `g_settings_set_value` with the default says whether the storage can be written.
 - **The file backend says "not writable" of everything when its folder is gone or cannot be written.** `g_settings_is_writable` says no more, so an app calls a read-only home "set by the administrator". There is no way to tell.
+- **It has no lock** (no `GMutex` in `gkeyfilesettingsbackend.c`), and `g_settings_backend_get_default` gives one object to the whole process. An app that writes on a thread of its own, while GTK or the app reads any `GSettings` on another, races inside a `GKeyFile`. It is the one in use inside a Flatpak. Two objects for one
+  file see each other's writes through the file, as two processes do. dconf's has locks.
 - **It ignores that its file is deleted**, on purpose. A folder in the place of the file is a file with nothing in it.
 - **`g_application_run` calls `g_settings_sync` when the loop has ended.** With a `dconf-service` that does not answer (stopped with `SIGSTOP`), a process lives on without a window for D-Bus's 25 seconds, whatever its own patience is. Every GTK app does. Seen in a backtrace. While the app runs its window goes on; only our thread waits.
 - **dconf, by hand,** with a `file-db` for an administrator: a default of theirs is what `g_settings_get_default_value` gives; a lock makes `g_settings_is_writable` false; a number where a yes-or-no belongs is not told of, and their default holds. **Not seen:** a lock that comes while the app runs. dconf tells of it over the system bus, which
