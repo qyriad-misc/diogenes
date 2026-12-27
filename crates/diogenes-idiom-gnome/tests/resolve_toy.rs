@@ -1089,10 +1089,15 @@ fn what_there_is_to_say_of_a_choice_stands_over_it() {
     let groups: Vec<_> = settings.pages[0].groups.iter().map(|group| (group.title.is_some(), group.description.is_some(), group.rows.iter().map(|row| (row.setting, row.subtitle.is_some())).collect::<Vec<_>>())).collect();
     assert_eq!(groups[1..], [
         (false, false, vec![(SETTING_FOLDER, false)]),
-        (false, true, vec![(SETTING_CONTENT, false)]),
+        (true, true, vec![(SETTING_CONTENT, false)]),
         (false, false, vec![(SETTING_CAPTION, false)]),
     ], "the first has its title still: {:?}", groups[0]);
     assert!(groups[0].0);
+    // Or the sentence would be read before anything says of what it is. Its letter is the row's alone.
+    let [_, _, explained, ..] = &settings.pages[0].groups[..] else { panic!() };
+    let title = explained.title.as_ref().unwrap();
+    assert_eq!((&title.text, title.access_key), (&explained.rows[0].title.text, None));
+    assert!(explained.rows[0].title.access_key.is_some());
 }
 
 #[test]

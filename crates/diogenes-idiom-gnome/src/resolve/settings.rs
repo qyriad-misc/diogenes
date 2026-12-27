@@ -47,7 +47,9 @@ impl GnomeResolver<'_> {
                 let above = if matches!(row.control, GnomeSettingControl::ComboRow { .. }) { row.subtitle.take() } else { None };
                 if above.is_some() {
                     groups.extend(group_of(&mut title, None, std::mem::take(&mut together)));
-                    groups.extend(group_of(&mut title, above, vec![row]));
+                    // Under a title, or one reads the exception before one knows of what.
+                    let mut its_title = title.take().or_else(|| Some(PlanLabel { access_key: None, ..row.title.clone() }));
+                    groups.extend(group_of(&mut its_title, above, vec![row]));
                 } else {
                     together.push(row);
                 }
@@ -116,7 +118,7 @@ impl GnomeResolver<'_> {
     }
 }
 
-/// `None` without rows. The title is over the first of the groups that one group of the definition has become.
+/// `None` without rows. The title of a group of the definition is over the first of the groups that it has become.
 fn group_of(title: &mut Option<PlanLabel>, description: Option<PlanMessage>, rows: Vec<GnomeSettingRowPlan>) -> Option<GnomeSettingsGroupPlan> {
     (!rows.is_empty()).then(|| GnomeSettingsGroupPlan { title: title.take(), description, rows: rows.into() })
 }

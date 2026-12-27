@@ -195,7 +195,7 @@ settings: taken: AtOnce, searchable: false, locked: “The administrator of this
           rows:
             - setting: group-folders-first, control: SwitchRow, title: “Group Folders First” (access key f), subtitle: none  [gnome.settings.row-by-type]
             - setting: order-of-names, control: ComboRow { choices: [{ choice: numbers-by-value, label: “2 Before 10” }, { choice: digit-by-digit, label: “10 Before 2” }] }, title: “Order of Names” (access key o), subtitle: none  [gnome.settings.row-by-type]
-        - title: none, description: “An archive that is already open is shown in any case”
+        - title: “Opening From a File Manager”, description: “An archive that is already open is shown in any case”
           rows:
             - setting: when-a-file-manager-opens, control: ComboRow { choices: [{ choice: show, label: “Show Its Files” }, { choice: extract-here, label: “Extract It to Its Folder” }] }, title: “Opening From a File Manager” (access key a), subtitle: none  [gnome.settings.row-by-type]
 

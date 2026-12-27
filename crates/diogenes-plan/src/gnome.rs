@@ -1989,7 +1989,8 @@ pub struct GnomeSettingsPagePlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeSettingsGroupPlan {
-    /// Its title, if it has one.
+    /// Its title, if it has one. One with a [`description`](Self::description) always has, or that would be read before anything says of what it is: its
+    /// own, or that of its one row.
     pub title: Option<PlanLabel>,
     /// What there is to say of its one row, where that has no place for it: `description`, above the row. An `AdwComboRow` shows what it is
     /// set to where another row has its subtitle.
@@ -2021,7 +2022,7 @@ pub struct GnomeSettingRowPlan {
 pub enum GnomeSettingControl {
     /// `AdwSwitchRow`: yes or no.
     SwitchRow,
-    /// `AdwComboRow`: one of these, in order. The one that holds is its subtitle (`use-subtitle`), as in Files. At the end of the row it
+    /// `AdwComboRow`: one of these, in order. The one that holds is its subtitle (`use-subtitle`), as Files has it on `main` (its 51.1 has not). At the end of the row it
     /// has no room beside a long title: at 360 pixels three letters of it were left.
     ComboRow {
         /// They.

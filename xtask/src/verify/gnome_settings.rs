@@ -153,7 +153,13 @@ impl SettingsRuns<'_> {
                 differences.push(format!("“{title}” can{} be changed ({capture}.png)", if can_be_changed { "not" } else { "" }));
             }
             // Of the group that it is alone in, for a row that has another subtitle.
-            let above = self.plan.pages.iter().flat_map(|page| page.groups.iter()).find(|group| group.rows.contains(planned)).and_then(|group| group.description.as_ref());
+            let group = self.plan.pages.iter().flat_map(|page| page.groups.iter()).find(|group| group.rows.contains(planned));
+            if let Some(over) = group.and_then(|group| group.title.as_ref()).map(words)
+                && dialog.find(|node| node.role == "label" && node.name == over && node.is_showing() && !row.walk().any(|inside| std::ptr::eq(inside, node))).is_none()
+            {
+                differences.push(format!("no title over “{title}” says “{over}” ({capture}.png)"));
+            }
+            let above = group.and_then(|group| group.description.as_ref());
             if let Some(above) = above.map(|above| render_message(above, ARCHIVER.messages))
                 && dialog.find(|node| node.name == above && node.is_showing()).is_none()
             {

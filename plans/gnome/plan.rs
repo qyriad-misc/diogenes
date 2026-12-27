@@ -3461,7 +3461,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 ),
                             },
                             GnomeSettingsGroupPlan {
-                                title: None,
+                                title: Some(PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("when-a-file-manager-opens"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                }),
                                 description: Some(PlanMessage {
                                     text: PlanMessageText::Declared(
                                         MessageKey("when-a-file-manager-opens"),

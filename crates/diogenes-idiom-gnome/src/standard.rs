@@ -724,7 +724,7 @@ impl GnomeIdiomRules {
                 "gnome.settings.preferences-dialog",
                 "Settings are rows in a dialog of pages and groups, and each holds as soon as it is changed.",
                 "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.PreferencesDialog.html; that a change holds at once and how a \
-                 row is written, as in Files: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-preferences-dialog.blp, as read on 2026-12-27",
+                 row is written, as in Files on `main`: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-preferences-dialog.blp, as read on 2026-12-27",
             ),
         },
         setting_rows: Cow::Borrowed(SETTING_ROWS),
