@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2026-12-27; litigated (motion 38; briefs `38-for.md`, `38-against.md`). The brief for, as it sharpened the proposition, with the brief against's variant for the field.
-Amends `0024` item 3, `0043` section 1 and `0037` amendment 16, all three for the reasons below. Not built.
+Amends `0024` item 3, `0043` section 1 and `0037` amendment 16, all three for the reasons below. Built on 2026-12-27 with roadmap M3.V.
 
 | Question of the motion | Ruling |
 |---|---|
@@ -166,3 +166,13 @@ In the icon's place the price is paid at every width by every doubtful row. For 
 - GNOME's guidelines begin to speak of marks on list items, or Files moves its emblems.
 - The list gets larger icons (32 pixels or more), on which a sign of 16 would have room.
 - Doubtful rows turn out to be common, so that the cost to names is no longer rare.
+
+## Amendments
+
+### 2026-12-27: by M3.V, which built it
+
+1. **Section 2, the rule's source** has the same three, each with its address first and what it is for behind it: a test wants every source to begin with something that can be looked up.
+2. **"What was checked", the high-contrast style.** That the sign is black there, and white in a selected row, is so in GTK's own high-contrast theme, which the replica had. **In libadwaita's, which our app has, it keeps its colour** (light 6.1 to 1, dark 10.6; in a selected row, light, 4.2). Nothing follows from it: the shape
+   carries the sign in either.
+3. **"Deferred" 4, a dragged edge,** measured in a test window with more columns than fit, since GTK gives the name what is left over: down to a column of 84 pixels a cell gets the width that it needs, and the mark is whole. Below that the cell stays as wide and the column does not, so that the mark is cut from its right end, and at 60 lies outside. (By the widths; it was not looked at.) Nothing was built for it, as ruled.
+4. **The tooltip of the sign is wider than a screen of 360 pixels** and loses its first letters there. That is GTK's, which writes it in one line; in a window of 360 on a larger screen it is whole.

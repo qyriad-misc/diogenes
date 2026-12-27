@@ -106,7 +106,7 @@ It is what 0043 expected of its replica, to the character. `cargo xtask verify g
 | a click on "Name" while it is narrowed | in `verify` | what is left is turned round | – |
 | "Modified" put away through its action | in `verify` | it goes and comes back | – |
 | a notice that comes while the pointer rests on a row | in `verify` | the same row is under it, to the pixel; the worker was stopped until the rows had been looked at | `late-notice-before.png`, `late-notice-after.png` |
-| three files whose own headers have another name | by hand | the notice, and a warning sign on the icon of each | `row-in-doubt.png` |
+| three files whose own headers have another name | by hand | the notice, and a warning sign for each; since M3.V it stands after the name, below | – |
 | two files packed by a method that is not known | by hand | "This app cannot extract some of the files in this archive, …", in two lines at 890 | `notice-not-all.png` |
 | 360 wide, three folders down | by hand | the path shows its end, "ano… me"; the button for the search is gone, and Ctrl+F and typing open it; the date is cut as before | `path-360.png` |
 
@@ -216,6 +216,32 @@ a screen reader; 150 % text; a right-to-left language. The small window for jobs
 1. While a taken name is asked about: Alt+F4, and then the × in the overview. Wanted: the question stays, GNOME does not say that the app does not respond, and a bell is noticed. Under sway the bell was asked for and reaches nobody.
 2. With IBus, composing in the entry of "Keep Both", Escape. Wanted: the composition goes and the question stays. In the tests a key controller in the entry stands in for the input method.
 3. Whether the bell is enough in the overview, where the question is small.
+
+## The mark on a row in doubt (M3.V; 0050)
+
+2026-12-27, a debug build. "In `verify`" is `row-in-doubt` in `gnome_facts.rs`. "By hand" is the staged app with an archive in which three files and a folder have another name in their own headers. All pictures at 100 %, one pixel of the picture for one of the screen.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| one doubtful file of three | in `verify` | the sign 6 pixels after the name and 16 wide; on the accessibility bus the row is described by the sentence, and the name comes before it; the other rows have neither | – |
+| 890 wide | by hand | the sign stands right behind the last letter of each doubtful name; `scans` still looks like a folder and `LICENSE` like a file. **The "!" in the triangle can be read**, without looking closely | `row-in-doubt.png` |
+| 360 wide | by hand | "a photo…ning.jpg" and "IMG_20… 412.jpg", each with the sign whole; `LICENSE` and `scans` are not cut. The columns stand where they stand without a doubt. The "!" can be read | `row-in-doubt-360.png` |
+| 460 wide | by hand | "IMG_20260412.jpg" is whole with its sign, the long name is cut | `row-in-doubt-460.png` |
+| dark | by hand | light yellow, and easier to see than in the light style | `row-in-doubt-dark.png` |
+| high contrast, light and dark | by hand | the values beside it are darker, the sign has the colour that it always has | `row-in-doubt-high-contrast.png` |
+| a selected row | by hand | the sign keeps its colour on the blue, 4.2 to 1, and can be read | – |
+| the pointer on a name that is cut | by hand | the whole name | `row-in-doubt-tooltip-of-a-cut-name.png` |
+| the pointer on the sign | by hand | the sentence. On a screen of 360 its first letters are off the edge | – |
+| text at 150 % | by hand | the least room is measured again. The sign stays 16 pixels large, which is small beside such letters | – |
+
+That no column moves at 360, 460 and 890 pixels, when a doubt comes and when a doubtful row is scrolled to, is a test (`no_column_moves_when_a_doubt_comes_or_a_doubtful_row_is_scrolled_to`), as is each of the others in 0050 section 5.
+
+**For the owner's session on a real GNOME** (0050, "Deferred"):
+
+1. Whether one finds the marks while scrolling through a long list, whose left edge they do not follow. `InPlaceOfTypeIcon` in `row_in_doubt` is the other place, one word in the rule, and is built.
+2. With Orca: whether the sentence is said twice, for the row and for the sign. If so the sign gets the role `Presentation`.
+
+**Not checked:** 125 %; a right-to-left language in our app (0050 has it for the replica).
 
 ## What M3 is to be run and looked at for
 

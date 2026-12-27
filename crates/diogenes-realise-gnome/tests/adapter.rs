@@ -317,11 +317,11 @@ fn a_list_goes_back_to_its_own_order_if_the_column_it_is_sorted_by_is_put_away()
     assert!(WidgetExt::activate_action(view, "columns.name", None).is_err(), "the column with the icon cannot be put away");
 }
 
-/// The labels of a row that is shown, one for each column that is.
-fn labels_of_a_row(stage: &Stage) -> Vec<gtk::Label> {
-    fn cells(under: &gtk::Widget, found: &mut Vec<gtk::Label>) {
+/// What is in a row that is shown, one for each column that is: its label, and for the name the box with that in it.
+fn contents_of_a_row(stage: &Stage) -> Vec<gtk::Widget> {
+    fn cells(under: &gtk::Widget, found: &mut Vec<gtk::Widget>) {
         if under.type_().name() == "DiogenesGnomeCollectionCell" {
-            found.push(under.last_child().and_downcast().expect("a cell ends in its label"));
+            found.push(under.last_child().expect("a cell has something in it"));
         }
         let mut child = under.first_child();
         while let Some(next) = child {
@@ -337,8 +337,13 @@ fn labels_of_a_row(stage: &Stage) -> Vec<gtk::Label> {
     found
 }
 
+fn labels_of_a_row(stage: &Stage) -> Vec<gtk::Label> {
+    let label = |content: gtk::Widget| content.clone().downcast().ok().or_else(|| content.first_child().and_downcast()).expect("a label, or a box that begins with one");
+    contents_of_a_row(stage).into_iter().map(label).collect()
+}
+
 fn widths_of_a_row(stage: &Stage) -> Vec<i32> {
-    labels_of_a_row(stage).iter().map(WidgetExt::width).collect()
+    contents_of_a_row(stage).iter().map(WidgetExt::width).collect()
 }
 
 fn is_cut_off(label: &gtk::Label) -> bool {
@@ -415,7 +420,7 @@ fn columns_are_measured_again_for_larger_text() {
     settings.set_gtk_xft_dpi(dpi * 3 / 2);
     shown.settle();
     let larger = labels_of_a_row(&stage);
-    let widths: Vec<_> = larger.iter().map(WidgetExt::width).collect();
+    let widths = widths_of_a_row(&stage);
     settings.set_gtk_xft_dpi(dpi);
     assert!((1..4).all(|at| widths[at] * 10 >= before[at] * 13), "{before:?}, and {widths:?} for text half as large again");
     assert!(larger[1..].iter().all(|label| !is_cut_off(label)));

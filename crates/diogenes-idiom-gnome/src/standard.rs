@@ -12,7 +12,7 @@ use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
-    GnomeNameOrder, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
+    GnomeNameOrder, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -663,6 +663,7 @@ impl GnomeIdiomRules {
         setting_rows: Cow::Borrowed(SETTING_ROWS),
         row_in_doubt: GnomeNodeRule { rule: ROW_IN_DOUBT, node: GnomeRowInDoubtPlan {
             icon: GnomeIconName(Cow::Borrowed("dialog-warning-symbolic")),
+            place: GnomeRowMarkPlace::AfterName,
             description: one_sentence("This archive says two different things about this item."),
             because: ROW_IN_DOUBT.because(),
         } },
@@ -724,9 +725,11 @@ const NOTHING_FOUND: GnomeRule = GnomeRule::new(
      https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-files-view.c (`nautilus_files_view_update_status_overlay`), as read on 2026-12-27",
 );
 const ROW_IN_DOUBT: GnomeRule = GnomeRule::new(
-    "gnome.collection.emblem-if-in-doubt",
-    "An item about which the archive says two things has an emblem on its icon that says so in words as well.",
-    "docs/decisions/0024-contradictory-archives.md item 3",
+    "gnome.collection.mark-if-in-doubt",
+    "An item about which the archive says two things has a warning sign after its name, which says so in words as well.",
+    "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/nautilus-name-cell.blp (the place, as in Files); \
+     https://developer.gnome.org/hig/guidelines/ui-icons.html (the size); \
+     docs/decisions/0050-gnome-mark-on-a-doubtful-row.md (that there is a mark, and why it is not dimmed)",
 );
 const JOB_NOTIFICATION: GnomeRule = GnomeRule::new(
     "gnome.job.notification",

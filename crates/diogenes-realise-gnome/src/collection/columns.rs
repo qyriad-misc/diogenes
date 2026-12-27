@@ -11,7 +11,7 @@ use diogenes_ui_model::{CollectionDeclaration, ColumnDeclaration, ColumnSort, Ph
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use super::cell::{GnomeCollectionCell, GnomeColumnCells, GnomeColumnRoom, GnomeDoubtEmblem};
+use super::cell::{GnomeCollectionCell, GnomeColumnCells, GnomeColumnRoom, GnomeDoubtMark};
 use super::model::GnomeCollectionSource;
 use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings};
 use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel, GnomeRowObject};
@@ -28,7 +28,7 @@ pub(super) fn append_columns(
     declaration: &'static CollectionDeclaration,
     plan: &GnomeColumnViewPlan,
     phrases: &[PhraseDeclaration],
-    emblem: &GnomeDoubtEmblem,
+    mark: &GnomeDoubtMark,
     format: &Rc<Cell<GnomeCellFormat>>,
 ) {
     let mut rooms = Vec::new();
@@ -43,7 +43,7 @@ pub(super) fn append_columns(
             continue;
         };
         let room = Rc::new(GnomeColumnRoom::new(planned.width, declared.value));
-        let cells = GnomeColumnCells::new(model, declared, planned, Rc::clone(format), Rc::clone(&room), emblem.clone());
+        let cells = GnomeColumnCells::new(model, declared, planned, Rc::clone(format), Rc::clone(&room), mark.clone());
         let column = column(planned, declared, cells, phrases);
         let of_the_column = Rc::clone(&room);
         column.connect_fixed_width_notify(move |column| of_the_column.is_the_persons(column.fixed_width() != NOBODYS_WIDTH));
@@ -186,10 +186,10 @@ fn columns_of(view: &gtk::ColumnView) -> Vec<gtk::ColumnViewColumn> {
 ///
 /// A row is named by the column that has its icon. Which column identifies an entry is a
 /// hint, which a realiser cannot read; the icon is what the plan made of it.
-pub(super) fn row_factory(model: &GnomeCollectionModel, plan: &GnomeColumnViewPlan, emblem: &GnomeDoubtEmblem) -> gtk::SignalListItemFactory {
+pub(super) fn row_factory(model: &GnomeCollectionModel, plan: &GnomeColumnViewPlan, mark: &GnomeDoubtMark) -> gtk::SignalListItemFactory {
     let named_by = plan.columns.iter().find(|column| column.shows_icon).or(plan.columns.first()).map(|column| column.column);
     let model = model.downgrade();
-    let in_doubt: Rc<str> = emblem.meaning.as_str().into();
+    let in_doubt: Rc<str> = mark.meaning.as_str().into();
     let factory = gtk::SignalListItemFactory::new();
     let bound: Rc<RefCell<HashMap<gtk::ColumnViewRow, (GnomeRowObject, glib::SignalHandlerId)>>> = Rc::default();
 

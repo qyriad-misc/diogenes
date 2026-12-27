@@ -242,7 +242,12 @@ For motion 38. **Run:** Files 51.1, list and grid, at 100 % and 200 %, and at 36
 - **The room for a long name at 360 pixels,** in the sketch: 144 pixels with the mark over the icon, 122 with it after the name, 115 with a column of its own, which takes it from every row.
 - **An image with an accessible name, before the label in a cell, is said before the name:** our first cell is called "This archive says two different things about this item photo.jpg" on the accessibility bus. The row has its own name and the sentence as its description, wherever the mark is.
 
-Not known: what a screen reader says aloud; the dark and the high-contrast style; 125 % and 150 %.
+- **The style class `warning`** (libadwaita 1.10.0; sign against its row, measured in captures of our app on 2026-12-27, but the second selected one, which is 0050's): 6.1 to 1 in light and 10.6 in dark; in a selected row 4.2 and 7.6. In libadwaita's high-contrast style (`high-contrast` of
+  `org.gnome.desktop.a11y.interface`) it is the same colour. In GTK's own high-contrast theme, without libadwaita's style sheet, the class gives no colour: black, and white in a selected row.
+- **A name that is cut has the whole of it as a tooltip in Files** (`on_label_query_tooltip` in [nautilus-name-cell.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-name-cell.c), read).
+- **A label that is as wide as its text can be followed by something**, and the column holds still, if the *box* around both asks for the least width and the label asks for none. If the label asks, the column is 188 pixels wide in place of 166 as soon as a mark comes into view. By experiment: `crates/diogenes-realise-gnome/tests/row_in_doubt.rs`.
+
+Not known: what a screen reader says aloud; 125 %.
 
 To falsify: a folder with a link, a file at mode 000 and one at 444, in Files; an archive in which an entry's own header has another name than the directory, in ours (`--a11y-dump`, `--scale 2`, `--size 360x600`).
 

@@ -891,8 +891,9 @@
         }),
         row_in_doubt: GnomeRowInDoubtPlan {
             icon: GnomeIconName(text!("dialog-warning-symbolic")),
+            place: GnomeRowMarkPlace::AfterName,
             description: platform_says("This item is described in two ways."),
-            because: rule("gnome.collection.emblem-if-in-doubt", "docs/decisions/0024-contradictory-archives.md item 3"),
+            because: rule("gnome.collection.mark-if-in-doubt", "docs/decisions/0050-gnome-mark-on-a-doubtful-row.md"),
         },
         name_order: GnomeNameOrderPlan { order: GnomeNameOrder::AsInFiles, because: rule("gnome.collection.order-of-names", "docs/decisions/0048-defaults-and-the-platform.md section 5") },
         automation: GnomeAutomationPlan {

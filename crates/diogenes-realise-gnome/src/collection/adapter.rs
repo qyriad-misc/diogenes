@@ -12,7 +12,7 @@ use diogenes_ui_model::{ActionId, CollectionDeclaration, MessageDeclaration, Phr
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use super::cell::{GnomeCollectionCell, GnomeDoubtEmblem};
+use super::cell::{GnomeCollectionCell, GnomeDoubtMark};
 use super::columns::{append_columns, header_sort, row_factory, show_sort};
 use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings, knows_content_types};
 use super::model::{GnomeCollectionSource, GnomeShownFolder};
@@ -125,9 +125,9 @@ impl GnomeCollectionAdapter {
         if plan.selection == GnomeSelectionIdiom::SelectionMode {
             glib::g_warning!("diogenes", "the plan wants a selection mode for `{}`, which is not written; Ctrl and Shift select", declaration.id.0);
         }
-        let emblem = GnomeDoubtEmblem { icon: row_in_doubt.icon.0.clone().into_owned(), meaning: render_message(&row_in_doubt.description, messages) };
-        view.set_row_factory(Some(&row_factory(&model, plan, &emblem)));
-        append_columns(&view, &source(), &model, declaration, plan, phrases, &emblem, &format);
+        let mark = GnomeDoubtMark { icon: row_in_doubt.icon.0.clone().into_owned(), place: row_in_doubt.place, meaning: render_message(&row_in_doubt.description, messages) };
+        view.set_row_factory(Some(&row_factory(&model, plan, &mark)));
+        append_columns(&view, &source(), &model, declaration, plan, phrases, &mark, &format);
 
         let state = Rc::new(GnomeAdapterState {
             source: source(),

@@ -1,11 +1,12 @@
 //! Runs of the GNOME app in which somebody looks at what is known of an archive, and of what is in it: the window of properties, and the pane beside the
-//! list, which is there again after a restart (0025 items 4.4 and 5).
+//! list, which is there again after a restart (0025 items 4.4 and 5); and a row that is in doubt (0050).
 
 use std::path::Path;
 
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::{FACT_ARCHIVE_SIZE, FACT_CONTRADICTIONS, FACT_ENCRYPTION, FACT_FILES, FACT_FOLDERS, FACT_FORMAT, FACT_KIND, FACT_METHODS, FACT_MODIFIED, FACT_NAME, FACT_PACKED_SIZE, FACT_RATIO, FACT_SIZE};
 use diogenes_plan::gnome::{GnomeActionGroup, GnomeCatalogAction, GnomeFactRowPlan, GnomePartRealisation};
+use diogenes_plan::render_message;
 use diogenes_ui_model::FactId;
 
 use super::accessibility::AccessibleNode;
@@ -14,7 +15,7 @@ use super::gnome_jobs::{is_shown, words};
 use super::job_runs::{make_with_helper, wait_until, windows};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::session::{AppSession, SessionRequest};
-use super::{BusObject, DesktopChecks, call, compare_printed, quit, results_in};
+use super::{BusObject, DesktopChecks, SessionNoise, call, compare_printed, quit, results_in};
 use crate::stage::StagedProduct;
 
 /// Each file is as long as its own name.
@@ -74,7 +75,57 @@ pub(super) fn compare_facts(checks: &GnomeChecks, staged: &StagedProduct, captur
             other => ComparisonOutcome::Differs(vec![format!("its last window has closed, and the app ended with {other:?}")]),
         }));
     });
+    compare_a_row_in_doubt(checks, staged, captures, settle_seconds, &scratch, report);
     let _ = std::fs::remove_dir_all(&scratch);
+}
+
+const THE_DOUBT: SessionNoise = SessionNoise { holds: "compared entries' own headers with the archive's index", because: "which entries differ is for the log, in full" };
+
+/// Of its three files the last has another name in its own header.
+fn compare_a_row_in_doubt(checks: &GnomeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, scratch: &Path, report: &mut VerifyReport) {
+    let scenario = "row-in-doubt";
+    let archive = scratch.join("doubtful.zip");
+    if let Err(problem) = make_with_helper(&["archive-in-doubt", &archive.to_string_lossy(), "3"]) {
+        return report.compared(scenario, "everything", Err(problem));
+    }
+    println!("run: {} {}", staged.program().display(), archive.display());
+    let request = SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: vec![archive], captures: captures.join(scenario), settle_seconds, worker: None, instead: None };
+    match AppSession::start(&request) {
+        Ok(mut session) => {
+            report.compared(scenario, "the sign after its name", has_its_sign(checks, &session));
+            report.compared(scenario, "quitting", quit(&mut session, checks));
+            report.compared(scenario, "what the app printed", compare_printed(&session, &[checks.session_noise(), &[THE_DOUBT]].concat()));
+            session.stop();
+        }
+        Err(failure) => report.compared(scenario, "everything", Err(failure.to_string())),
+    }
+}
+
+/// As a screen reader has it: the name first, and then the sentence, of that row alone; and where it is.
+fn has_its_sign(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    const DOUBTFUL: &str = "file 0000002.txt";
+    let says = render_message(&checks.plan().row_in_doubt.description, ARCHIVER.messages);
+    let rows = |shown: &[AccessibleNode]| shown.iter().flat_map(AccessibleNode::walk).filter(|node| node.role == "table row" && node.name.starts_with("file ")).cloned().collect::<Vec<_>>();
+    if !wait_until(|| windows(session, "doubt").is_ok_and(|shown| rows(&shown).iter().any(|row| row.description == says))) {
+        return Ok(ComparisonOutcome::Differs(vec![format!("no row is described as “{says}” (doubt.png)")]));
+    }
+    let mut differences = Vec::new();
+    for row in rows(&windows(session, "doubt")?) {
+        let is_doubtful = row.name == DOUBTFUL;
+        if (row.description == says) != is_doubtful {
+            differences.push(format!("{} is described as “{}” (doubt.png)", row.name, row.description));
+        }
+        let parts: Vec<&AccessibleNode> = row.walk().filter(|node| node.is_showing() && ((node.role == "label" && node.name == row.name) || (node.name == says && node.children.is_empty()))).collect();
+        match *parts {
+            [name] if !is_doubtful && name.role == "label" => {}
+            [name, sign] if is_doubtful && name.role == "label" => match (name.extents, sign.extents) {
+                (Some(name), Some(sign)) if (sign.x - name.x - name.width, sign.width) == (6, 16) => {}
+                (name, sign) => differences.push(format!("the sign should stand 6 pixels after the name and be 16 wide; the name is at {name:?} and the sign at {sign:?} (doubt.png)")),
+            },
+            _ => differences.push(format!("{} should have its name{}; it has {} (doubt.png)", row.name, if is_doubtful { " and then the sentence" } else { " alone" }, quoted_list(&parts.iter().map(|node| node.name.clone()).collect::<Vec<_>>()))),
+        }
+    }
+    Ok(ComparisonOutcome::of(differences, || format!("{DOUBTFUL}, and after it, 16 pixels wide, the sign that says “{says}”; no other row has one (doubt.png)")))
 }
 
 impl Shown<'_> {

@@ -541,3 +541,10 @@ Appended after both were decided. Items 38 and 39 are not built: roadmap M3.N, a
 ### 2026-12-27: by M3.H, on item 45
 
 50. **Built as ruled, and looked at,** on a 16 pixel icon: KDE draws the triangle over the lower right quarter, as it does in Dolphin. A tool tip and the accessible description of the cell say it in words, and the dump of the accessibility tree has them.
+
+### 2026-12-27: by 0050
+
+Built with roadmap M3.V.
+
+51. **Item 3, "A row", now reads:** "**A row** is marked by `CollectionSnapshot::is_in_doubt(entry)`. It is shown as a mark on the row with an accessible description, never by colour alone. Where on the row, is each platform's rule." On GNOME it stands after the name, and no longer over the icon
+    as amendments 44 and 49 have it; the other three keep their places.

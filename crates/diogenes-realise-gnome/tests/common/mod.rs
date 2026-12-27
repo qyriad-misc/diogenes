@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use diogenes_plan::gnome::{
-    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeIconName, GnomeRowInDoubtPlan, GnomeSelectionIdiom,
+    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeIconName, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
 };
 use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_gnome::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, GnomeRowObject};
@@ -53,6 +53,7 @@ pub fn plan() -> GnomeColumnViewPlan {
 pub fn row_in_doubt() -> GnomeRowInDoubtPlan {
     GnomeRowInDoubtPlan {
         icon: GnomeIconName("dialog-warning-symbolic".into()),
+        place: GnomeRowMarkPlace::AfterName,
         description: PlanMessage { text: PlanMessageText::Platform { text: IN_DOUBT.into() }, shows_final_full_stop: true },
         because: BECAUSE,
     }

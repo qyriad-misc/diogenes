@@ -3030,6 +3030,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
         icon: diogenes_plan::gnome::GnomeIconName(
             alloc::borrow::Cow::Borrowed("dialog-warning-symbolic"),
         ),
+        place: diogenes_plan::gnome::GnomeRowMarkPlace::AfterName,
         description: diogenes_plan::PlanMessage {
             text: diogenes_plan::PlanMessageText::Platform {
                 text: alloc::borrow::Cow::Borrowed("This item is described in two ways."),
@@ -3037,8 +3038,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             shows_final_full_stop: true,
         },
         because: diogenes_plan::Because::Rule {
-            rule: diogenes_plan::IdiomRuleId("gnome.collection.emblem-if-in-doubt"),
-            cites: "docs/decisions/0024-contradictory-archives.md item 3",
+            rule: diogenes_plan::IdiomRuleId("gnome.collection.mark-if-in-doubt"),
+            cites: "docs/decisions/0050-gnome-mark-on-a-doubtful-row.md",
         },
     },
     name_order: diogenes_plan::gnome::GnomeNameOrderPlan {

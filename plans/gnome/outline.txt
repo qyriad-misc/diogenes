@@ -151,7 +151,7 @@ settings: taken: AtOnce, searchable: false, locked: “The administrator of this
             - setting: order-of-names, control: ComboRow { choices: [{ choice: numbers-by-value, label: “2 Before 10” }, { choice: digit-by-digit, label: “10 Before 2” }] }, title: “Order of Names” (access key o), subtitle: none  [gnome.settings.row-by-type]
             - setting: when-a-file-manager-opens, control: ComboRow { choices: [{ choice: show, label: “Show Its Files” }, { choice: extract-here, label: “Extract It to Its Folder” }] }, title: “Opening From a File Manager” (access key a), subtitle: “An archive that is already open is shown in any case”  [gnome.settings.row-by-type]
 
-row_in_doubt: icon: dialog-warning-symbolic, description: “This archive says two different things about this item”  [gnome.collection.emblem-if-in-doubt]
+row_in_doubt: icon: dialog-warning-symbolic, place: AfterName, description: “This archive says two different things about this item”  [gnome.collection.mark-if-in-doubt]
 
 name_order: order: Portable  [gnome.collection.order-of-names]
 

@@ -26,7 +26,7 @@ use diogenes_plan::gnome::{
     GnomeLeftoverRowPlan, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder,
     GnomeNameOrderPlan, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePartPlan,
     GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeRefusalsPlan,
-    GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom,
+    GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
     GnomeSettingChoicePlan, GnomeSettingControl, GnomeSettingRowPlan,
     GnomeSettingsGroupPlan, GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken,
     GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
@@ -2837,6 +2837,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
     }),
     row_in_doubt: GnomeRowInDoubtPlan {
         icon: GnomeIconName(Cow::Borrowed("dialog-warning-symbolic")),
+        place: GnomeRowMarkPlace::AfterName,
         description: PlanMessage {
             text: PlanMessageText::Platform {
                 text: Cow::Borrowed(
@@ -2846,8 +2847,8 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             shows_final_full_stop: false,
         },
         because: Because::Rule {
-            rule: IdiomRuleId("gnome.collection.emblem-if-in-doubt"),
-            cites: "docs/decisions/0024-contradictory-archives.md item 3",
+            rule: IdiomRuleId("gnome.collection.mark-if-in-doubt"),
+            cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/nautilus-name-cell.blp (the place, as in Files); https://developer.gnome.org/hig/guidelines/ui-icons.html (the size); docs/decisions/0050-gnome-mark-on-a-doubtful-row.md (that there is a mark, and why it is not dimmed)",
         },
     },
     name_order: GnomeNameOrderPlan {

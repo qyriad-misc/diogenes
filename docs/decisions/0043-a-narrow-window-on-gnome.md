@@ -194,3 +194,9 @@ What was seen is in `docs/milestones/m3/gnome.md`, "A narrow window". Items 3 to
 
 7. **Section 5 is built.** A column that is brought back does not take the sort back with it.
 8. **"Deferred" 3, looked at in the app at 360.** The date is cut after its hour and nothing else says that there is more: as ruled, and nothing was built. Files has the same three columns there and cuts none, because its name gives way to "Quar… rd.txt" (`docs/milestones/m2/files-360.png`), which this record has ruled out. The question stays open.
+
+### 2026-12-27: by 0050
+
+Built with roadmap M3.V.
+
+9. **Section 1 and the title, "the name keeps sixteen characters":** the least characters are for the name and, in a row that has one, its mark. In a doubtful row about thirteen are left to the name. So the column is as wide with a mark as without, and what asks for the room is no longer the label but the box with the name and the mark in it.

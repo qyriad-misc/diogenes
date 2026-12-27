@@ -792,18 +792,31 @@ pub struct GnomeNothingFoundPlan {
 
 /// How a row says that the archive says two things about it (0024 item 3): `CollectionSnapshot::is_in_doubt`.
 ///
-/// An emblem over the lower trailing corner of the row's icon, which has its colour from the style class `warning`, and never the colour alone:
-/// [`description`](Self::description) is the emblem's accessible name and its tooltip, and is among what a screen reader says of
-/// the row.
+/// A sign, always at the 16 pixels that a symbolic icon is drawn for, with its colour from the style class `warning` and never the
+/// colour alone: [`description`](Self::description) is its tooltip, and is among what a screen reader says of the row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeRowInDoubtPlan {
-    /// The emblem.
+    /// The sign.
     pub icon: GnomeIconName,
+    /// Where on the row it stands.
+    pub place: GnomeRowMarkPlace,
     /// What it means.
     pub description: PlanMessage,
     /// Why so.
     pub because: Because,
+}
+
+/// Where a mark about a whole row stands, in the column that has the row's icon (0050).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeRowMarkPlace {
+    /// Behind the last letter of the name. Where both do not fit, the middle of the name is cut and the mark stays whole.
+    /// Its room comes from the name and never from the column, so no column moves when a marked row comes into view.
+    AfterName,
+    /// Instead of the picture of the item's type. No letter gives way, and all marks stand in one line; but a marked
+    /// folder no longer looks like one. For an app whose rows are all of one type, or whose names must not be cut.
+    InPlaceOfTypeIcon,
 }
 
 /// How a document that could not be read is shown (0020 item 1).

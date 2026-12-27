@@ -633,6 +633,15 @@ fn a_running_job_asks_with_few_buttons_and_nothing_red_by_default() {
     assert_eq!(says, [(GnomeJobAnswer::StopJob, "Cancel"), (GnomeJobAnswer::GoAhead, "Extract Anyway")].map(|(answer, says)| (GnomeAlertAnswer::AnswerJob(answer), says.to_owned(), false)));
 }
 
+/// 0050: after the name, where Files says what it has to say of a file.
+#[test]
+fn a_row_in_doubt_has_a_sign_after_its_name() {
+    let GnomeRowInDoubtPlan { icon, place, description, because } = plan().row_in_doubt;
+    assert_eq!((&*icon.0, place), ("dialog-warning-symbolic", GnomeRowMarkPlace::AfterName));
+    assert!(matches!(&description.text, PlanMessageText::Platform { text } if !text.is_empty()), "never by its look alone");
+    assert!(matches!(because, Because::Rule { rule: IdiomRuleId("gnome.collection.mark-if-in-doubt"), .. }), "{because:?}");
+}
+
 /// 0028 item 9, each part broken once.
 #[test]
 fn a_question_of_a_job_that_cannot_be_answered_or_left_does_not_conform() {

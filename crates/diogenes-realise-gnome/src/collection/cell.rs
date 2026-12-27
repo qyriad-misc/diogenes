@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use diogenes_plan::gnome::{GnomeColumnPlan, GnomeColumnWidth};
+use diogenes_plan::gnome::{GnomeColumnPlan, GnomeColumnWidth, GnomeRowMarkPlace};
 use diogenes_store::EntryId;
 use diogenes_ui_model::{CellValueType, ColumnAlignment, ColumnDeclaration};
 use gtk::glib;
@@ -25,13 +25,14 @@ pub(super) struct GnomeColumnCells {
     pub names_the_row: bool,
     pub format: Rc<Cell<GnomeCellFormat>>,
     pub room: Rc<GnomeColumnRoom>,
-    pub emblem: GnomeDoubtEmblem,
+    pub mark: GnomeDoubtMark,
 }
 
-/// What stands on the icon of a row that is in doubt: `GnomeRowInDoubtPlan`, in words.
+/// How a row is marked that is in doubt: `GnomeRowInDoubtPlan`, in words.
 #[derive(Debug, Clone)]
-pub(super) struct GnomeDoubtEmblem {
+pub(super) struct GnomeDoubtMark {
     pub icon: String,
+    pub place: GnomeRowMarkPlace,
     pub meaning: String,
 }
 
@@ -42,9 +43,9 @@ impl GnomeColumnCells {
         plan: &GnomeColumnPlan,
         format: Rc<Cell<GnomeCellFormat>>,
         room: Rc<GnomeColumnRoom>,
-        emblem: GnomeDoubtEmblem,
+        mark: GnomeDoubtMark,
     ) -> Self {
-        Self { model: model.downgrade(), column, names_the_row: plan.shows_icon, format, room, emblem }
+        Self { model: model.downgrade(), column, names_the_row: plan.shows_icon, format, room, mark }
     }
 }
 
@@ -56,24 +57,27 @@ impl GnomeColumnCells {
 pub(super) struct GnomeColumnRoom {
     planned: GnomeColumnWidth,
     value: CellValueType,
-    /// In pixels, once it is measured. For [`GnomeColumnWidth::WidestOfFormat`] alone.
-    widest: Cell<i32>,
+    /// In pixels, once it is measured: of the widest text for [`GnomeColumnWidth::WidestOfFormat`], and of the least characters for
+    /// [`GnomeColumnWidth::Expand`].
+    measured: Cell<i32>,
     /// Somebody has dragged the column's edge. The cells ask for nothing then: one that did would not be made narrower,
     /// and would be cut off without "…".
     has_the_persons_width: Cell<bool>,
-    labels: RefCell<Vec<glib::WeakRef<gtk::Label>>>,
+    /// What asks, in each cell: its label, or, in the column that expands, all that is beside the icon. So a mark there has its room from the name, and
+    /// the column does not move when one comes (0050).
+    asks: RefCell<Vec<glib::WeakRef<gtk::Widget>>>,
 }
 
 impl GnomeColumnRoom {
     pub fn new(planned: GnomeColumnWidth, value: CellValueType) -> Self {
-        Self { planned, value, widest: Cell::new(NO_REQUEST), has_the_persons_width: Cell::new(false), labels: RefCell::default() }
+        Self { planned, value, measured: Cell::new(NO_REQUEST), has_the_persons_width: Cell::new(false), asks: RefCell::default() }
     }
 
-    fn join(&self, label: &gtk::Label) {
-        self.ask(label);
-        let mut labels = self.labels.borrow_mut();
-        labels.retain(|label| label.upgrade().is_some());
-        labels.push(label.downgrade());
+    fn join(&self, asks: &gtk::Widget) {
+        self.ask(asks);
+        let mut all = self.asks.borrow_mut();
+        all.retain(|one| one.upgrade().is_some());
+        all.push(asks.downgrade());
     }
 
     pub fn is_the_persons(&self, width_is_the_persons: bool) {
@@ -82,11 +86,23 @@ impl GnomeColumnRoom {
         }
     }
 
-    /// Finds the widest text that `format` writes, in the font that `view` has now.
+    /// Finds how wide the widest text is that `format` writes, or so many characters, in the font that `view` has now.
     pub fn measure(&self, view: &gtk::ColumnView, format: GnomeCellFormat) {
-        if self.planned != GnomeColumnWidth::WidestOfFormat {
-            return;
+        match self.planned {
+            GnomeColumnWidth::WidestOfFormat => self.measure_the_widest(view, format),
+            GnomeColumnWidth::Expand { least_characters } => {
+                // As a name is, which has no least width of its own but this.
+                let probe = gtk::Label::builder().single_line_mode(true).ellipsize(NAMES_ARE_CUT).width_chars(characters(least_characters)).build();
+                probe.set_parent(view);
+                self.measured.set(probe.measure(gtk::Orientation::Horizontal, -1).0);
+                probe.unparent();
+                self.ask_all();
+            }
+            GnomeColumnWidth::Characters(_) => {}
         }
+    }
+
+    fn measure_the_widest(&self, view: &gtk::ColumnView, format: GnomeCellFormat) {
         let Some(samples) = format.widest_samples(self.value) else {
             glib::g_critical!(
                 "diogenes",
@@ -102,32 +118,37 @@ impl GnomeColumnRoom {
             probe.set_text(sample);
             probe.measure(gtk::Orientation::Horizontal, -1).1
         });
-        self.widest.set(widths.max().unwrap_or(NO_REQUEST));
+        self.measured.set(widths.max().unwrap_or(NO_REQUEST));
         probe.unparent();
         self.ask_all();
     }
 
     fn ask_all(&self) {
         // Out of the borrow: GTK may make a cell at any time.
-        let labels: Vec<_> = self.labels.borrow().iter().filter_map(glib::WeakRef::upgrade).collect();
-        labels.iter().for_each(|label| self.ask(label));
+        let all: Vec<_> = self.asks.borrow().iter().filter_map(glib::WeakRef::upgrade).collect();
+        all.iter().for_each(|asks| self.ask(asks));
     }
 
-    fn ask(&self, label: &gtk::Label) {
-        let characters = |count: u32| i32::try_from(count).unwrap_or(i32::MAX);
+    fn ask(&self, asks: &gtk::Widget) {
         let (pixels, at_least, at_most) = match self.planned {
             _ if self.has_the_persons_width.get() => (NO_REQUEST, NO_REQUEST, NO_REQUEST),
-            GnomeColumnWidth::Expand { least_characters } => (NO_REQUEST, characters(least_characters), NO_REQUEST),
+            GnomeColumnWidth::Expand { .. } => (self.measured.get(), NO_REQUEST, NO_REQUEST),
             GnomeColumnWidth::Characters(count) => (NO_REQUEST, characters(count), characters(count)),
-            GnomeColumnWidth::WidestOfFormat if self.widest.get() == NO_REQUEST => (NO_REQUEST, WITHOUT_A_WIDEST, WITHOUT_A_WIDEST),
+            GnomeColumnWidth::WidestOfFormat if self.measured.get() == NO_REQUEST => (NO_REQUEST, WITHOUT_A_WIDEST, WITHOUT_A_WIDEST),
             // One character at most, which the request then overrules: or a text wider than every sample would want more, and
             // the column would move with its rows.
-            GnomeColumnWidth::WidestOfFormat => (self.widest.get(), NO_REQUEST, 1),
+            GnomeColumnWidth::WidestOfFormat => (self.measured.get(), NO_REQUEST, 1),
         };
-        label.set_size_request(pixels, -1);
-        label.set_width_chars(at_least);
-        label.set_max_width_chars(at_most);
+        asks.set_size_request(pixels, -1);
+        if let Some(label) = asks.downcast_ref::<gtk::Label>() {
+            label.set_width_chars(at_least);
+            label.set_max_width_chars(at_most);
+        }
     }
+}
+
+fn characters(count: u32) -> i32 {
+    i32::try_from(count).unwrap_or(i32::MAX)
 }
 
 /// What GTK takes for "as you like" in all three.
@@ -149,8 +170,8 @@ mod imp {
     pub struct GnomeCollectionCell {
         pub(super) column: OnceCell<GnomeColumnCells>,
         pub(super) icon: OnceCell<gtk::Image>,
-        /// Over it, while the row is in doubt.
-        pub(super) emblem: OnceCell<gtk::Image>,
+        /// Seen while the row is in doubt.
+        pub(super) mark: OnceCell<gtk::Image>,
         pub(super) label: OnceCell<gtk::Label>,
         /// What it shows, while GTK has it show something, and what is to be
         /// disconnected when it no longer does.
@@ -170,7 +191,7 @@ mod imp {
 }
 
 glib::wrapper! {
-    /// An icon, perhaps, and a label. A type of its own only so that it knows which
+    /// A label; or an icon and a box with the name, and the mark of a row in doubt in that box or before it. A type of its own only so that it knows which
     /// entry it shows: from that the adapter learns which one has the focus.
     pub struct GnomeCollectionCell(ObjectSubclass<imp::GnomeCollectionCell>)
         @extends gtk::Box, gtk::Widget,
@@ -179,41 +200,34 @@ glib::wrapper! {
 
 impl GnomeCollectionCell {
     pub(super) fn new(column: GnomeColumnCells) -> Self {
-        let cell: Self = glib::Object::builder().property("spacing", ICON_SPACING).build();
+        let cell: Self = glib::Object::builder().property("spacing", SPACING).build();
+        let trailing = column.column.alignment == ColumnAlignment::Trailing;
+        let label = gtk::Label::builder().xalign(if trailing { 1.0 } else { 0.0 }).single_line_mode(true).build();
         if column.names_the_row {
+            label.set_ellipsize(NAMES_ARE_CUT);
+            shows_all_of_itself_if_cut(&label);
             // The row is named after its entry already.
             let icon = gtk::Image::builder().accessible_role(gtk::AccessibleRole::Presentation).build();
-            let GnomeDoubtEmblem { icon: emblem, meaning } = &column.emblem;
-            let emblem = gtk::Image::builder()
-                .icon_name(emblem)
-                .pixel_size(EMBLEM_SIZE)
-                .halign(gtk::Align::End)
-                .valign(gtk::Align::End)
-                .css_classes(["warning"])
-                .tooltip_text(meaning)
-                .visible(false)
-                .build();
-            emblem.update_property(&[gtk::accessible::Property::Label(meaning)]);
-            let both = gtk::Overlay::builder().child(&icon).build();
-            both.add_overlay(&emblem);
-            cell.append(&both);
+            // The label in it is as wide as its text, so that what comes after it follows the last letter.
+            let named = gtk::Box::builder().spacing(SPACING).hexpand(true).halign(if trailing { gtk::Align::End } else { gtk::Align::Fill }).build();
+            let mark = mark_of(&column.mark);
+            cell.append(&icon);
+            named.append(&label);
+            match column.mark.place {
+                GnomeRowMarkPlace::AfterName => named.append(&mark),
+                GnomeRowMarkPlace::InPlaceOfTypeIcon => cell.append(&mark),
+            }
+            cell.append(&named);
+            column.room.join(named.upcast_ref());
             cell.imp().icon.set(icon).expect("the cell is new");
-            cell.imp().emblem.set(emblem).expect("the cell is new");
-        }
-
-        let trailing = column.column.alignment == ColumnAlignment::Trailing;
-        let label = gtk::Label::builder()
-            .xalign(if trailing { 1.0 } else { 0.0 })
-            .hexpand(true)
-            .single_line_mode(true)
-            // A name's end is worth as much as its beginning: Files cuts the middle.
-            .ellipsize(if column.names_the_row { gtk::pango::EllipsizeMode::Middle } else { gtk::pango::EllipsizeMode::End })
-            .build();
-        if !column.names_the_row {
+            cell.imp().mark.set(mark).expect("the cell is new");
+        } else {
+            label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+            label.set_hexpand(true);
             VALUE_CLASSES.iter().for_each(|class| label.add_css_class(class));
+            column.room.join(label.upcast_ref());
+            cell.append(&label);
         }
-        column.room.join(&label);
-        cell.append(&label);
         cell.imp().label.set(label).expect("the cell is new");
         cell.imp().column.set(column).expect("the cell is new");
         cell
@@ -256,13 +270,45 @@ impl GnomeCollectionCell {
                 icon.set_from_gicon(&format::icon(kind));
             }
         }
-        if let Some(emblem) = imp.emblem.get() {
-            emblem.set_visible(snapshot.is_in_doubt(entry));
+        if let Some(mark) = imp.mark.get() {
+            let is_in_doubt = snapshot.is_in_doubt(entry);
+            mark.set_visible(is_in_doubt);
+            if let Some(icon) = imp.icon.get().filter(|_| column.mark.place == GnomeRowMarkPlace::InPlaceOfTypeIcon) {
+                icon.set_visible(!is_in_doubt);
+            }
         }
     }
 }
 
-/// Of the 16 pixels that the icon has. The plan says that it is on the icon, and in which corner.
-const EMBLEM_SIZE: i32 = 10;
-/// Between icon and name in Files (`nautilus-name-cell.blp`).
-const ICON_SPACING: i32 = 6;
+fn mark_of(mark: &GnomeDoubtMark) -> gtk::Image {
+    let GnomeDoubtMark { icon, place, meaning } = mark;
+    let image = gtk::Image::builder().icon_name(icon).pixel_size(MARK_SIZE).css_classes(["warning"]).tooltip_text(meaning).visible(false);
+    match place {
+        GnomeRowMarkPlace::AfterName => {
+            let image = image.build();
+            image.update_property(&[gtk::accessible::Property::Label(meaning)]);
+            image
+        }
+        // Else the sentence would be said before the name. The row's description says it.
+        GnomeRowMarkPlace::InPlaceOfTypeIcon => image.accessible_role(gtk::AccessibleRole::Presentation).build(),
+    }
+}
+
+/// As in Files (`on_label_query_tooltip` in nautilus-name-cell.c). A mark can cut a name that would fit without.
+fn shows_all_of_itself_if_cut(label: &gtk::Label) {
+    label.set_has_tooltip(true);
+    label.connect_query_tooltip(|label, _, _, _, tooltip| {
+        let is_cut = label.layout().is_ellipsized();
+        if is_cut {
+            tooltip.set_text(Some(&label.text()));
+        }
+        is_cut
+    });
+}
+
+/// What symbolic icons are drawn for, and the least at which the sign can be read.
+const MARK_SIZE: i32 = 16;
+/// Between icon and name, and between name and what stands after it, in Files (`nautilus-name-cell.blp`).
+const SPACING: i32 = 6;
+/// A name's end is worth as much as its beginning, and Files cuts the middle too.
+const NAMES_ARE_CUT: gtk::pango::EllipsizeMode = gtk::pango::EllipsizeMode::Middle;

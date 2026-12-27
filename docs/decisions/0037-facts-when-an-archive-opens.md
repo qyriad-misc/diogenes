@@ -325,3 +325,9 @@ was shown. When the notice comes, what is selected and how far the list is scrol
 ### 2026-12-27: by M3.G
 
 19. **Item 4.5, an archive with a single item.** "Compared 0 of 1 items so far" stood in Properties for a moment, on every platform. While the one item is compared it says "Still being compared", as an archive that is read says "Still being read"; once something was found in it, that is all there is to find, and it says that.
+
+### 2026-12-27: by 0050
+
+Built with roadmap M3.V.
+
+20. **Amendment 16, "The marks on rows never move anything":** they move no row and no column. On GNOME a mark that arrives can cut the name *in its own row* shorter, if name and mark do not fit together.
