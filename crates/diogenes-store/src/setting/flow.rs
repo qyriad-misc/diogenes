@@ -13,7 +13,7 @@ use crate::state::Flow;
 use crate::{OperationCompletion, OperationRefusal, OperationRefusalReason, StoreDiagnostic, StoreState};
 
 impl StoreState {
-    /// What the storage held when the app started, in place of the declared defaults. For a test that
+    /// What the storage held when the app started, in place of the defaults. For a test that
     /// has no running store; [`Store::new`](crate::Store::new) asks its storage itself.
     #[must_use]
     pub fn with_settings(mut self, held: Vec<(SettingId, ObservedSetting)>) -> Self {

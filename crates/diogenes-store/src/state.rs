@@ -26,7 +26,7 @@ use crate::{
     ActionContext, ChangeSet, CollectionTransition, DocumentListing, DocumentOpening, OpenRequestNumber, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, FactRequest, Intent, JobWorkKind, Message, ObservableWriter,
     NoticeAnswer, OpenDispositionPolicy, OperationCompletion, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationRefusal,
-    OpenDispositionSetting, PromptAnswer, PromptId, PromptQuestion, PublishedListing, ReplySlot, RequestAttendance, SettingChange, SettingTarget, SettingValue, SettingsWrite,
+    OpenDispositionSetting, PromptAnswer, PromptId, PromptQuestion, PublishedListing, ReplySlot, RequestAttendance, SettingChange, SettingDefaults, SettingTarget, SettingValue, SettingsWrite,
     SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreJobEnding, StoreLeftover, StoreLeftoverId, StoreNotice, StorePlatformRequest, StoreRefusalReport, StoreRefusedThing, StoreTuning, StoreUpdateScope, StoreView,
     StoredCellValue,
 };
@@ -195,6 +195,18 @@ impl StoreState {
     pub fn with_open_disposition_setting(self, setting: OpenDispositionSetting) -> Self {
         setting.assert_covers(self.definition);
         Self { open_policy_setting: Some(setting), ..self }
+    }
+
+    /// The same, but with these as what each setting is until somebody sets it: what a program's plan says of its
+    /// platform (0048 section 4). Without this they are as declared.
+    ///
+    /// # Panics
+    ///
+    /// If they were made for another platform, on which some setting of this one does not exist.
+    #[must_use]
+    pub fn with_setting_defaults(mut self, defaults: SettingDefaults) -> Self {
+        self.settings.begin_from(&defaults);
+        self
     }
 
     /// What "open this" means now.

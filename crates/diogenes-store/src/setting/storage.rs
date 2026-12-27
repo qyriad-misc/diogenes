@@ -95,7 +95,7 @@ pub trait SettingStorage: fmt::Debug {
     fn finish(self: Box<Self>) -> Vec<SettingNotSaved>;
 }
 
-/// Remembers nothing, and says so: every setting stays at its declared default and cannot be
+/// Remembers nothing, and says so: every setting stays at its default and cannot be
 /// changed, for the reason given. For a platform whose storage is not written yet, a test that has
 /// nothing to do with settings, and an installation that lacks what its storage needs
 /// (0010 D6.1).

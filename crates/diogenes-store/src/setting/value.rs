@@ -37,14 +37,19 @@ impl SettingValue {
     ///
     /// For `Everything`, which no definition that is well-formed gives a setting.
     pub(crate) fn of_constant(constant: ParamConstant) -> Self {
-        match constant {
+        Self::from_constant(constant).unwrap_or_else(|| panic!("a setting is `Everything` by default, which is a value for items: `AppDefinition::problems` says which"))
+    }
+
+    /// `None`: no setting can be that.
+    pub(super) fn from_constant(constant: ParamConstant) -> Option<Self> {
+        Some(match constant {
             ParamConstant::Flag(flag) => Self::Flag(flag),
             ParamConstant::Choice(choice) => Self::Choice(choice),
             ParamConstant::Number(number) => Self::Number(number),
             ParamConstant::Text(text) => Self::Text(text.to_owned()),
             ParamConstant::NoDirectoryChosen => Self::Directory(None),
-            ParamConstant::Everything => panic!("a setting is `Everything` by default, which is a value for items: `AppDefinition::problems` says which"),
-        }
+            ParamConstant::Everything => return None,
+        })
     }
 
     /// As a storage that holds text writes it: `true`, `false`, a choice's wire id, a number in
@@ -178,7 +183,7 @@ pub struct ObservedSetting {
     /// The person's own value.
     pub stored: StoredSetting,
     /// What would be read without it: an administrator's value, forced or as a default.
-    /// `Nothing`: the declared default.
+    /// `Nothing`: its default holds ([`SettingDefaults`](super::SettingDefaults)).
     pub beneath: StoredSetting,
     /// Whether the person can change it.
     pub changeable: SettingChangeable,

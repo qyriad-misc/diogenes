@@ -107,7 +107,7 @@ pub use prompt::{ParamSecret, ParamValue, PromptAnswer, PromptId, PromptQuestion
 pub use refusal::{RefusalHearer, StoreRefusalReport, StoreRefusedThing};
 pub use remote::{AwaitedJob, DocumentPublication, PendingOutcome, PublishedListing, ReplySlot};
 pub use setting::{
-    NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingChanger, SettingFormRow, SettingHandleValue, SettingKeeping, SettingNotKept,
+    NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingChanger, SettingDefaults, SettingDefaultsProblem, SettingFormRow, SettingHandleValue, SettingKeeping, SettingNotKept,
     SettingNotSaved, SettingRefusalReason, SettingState, SettingStorage, SettingTarget, SettingValue, SettingsForm, SettingsWrite, SettingsWriteNumber, StoredSetting,
     judge_stored_setting,
 };

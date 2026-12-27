@@ -14,11 +14,11 @@ use diogenes_store::testing::{
 };
 use diogenes_store::{
     ActionContext, AppState, DerivationRequest, Effect, Intent, Message, NoSettingStorage, ObservedSetting, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting,
-    OperationCompletion, OperationRefusal, OperationRefusalReason, ParamValue, PendingOutcome, PromptAnswer, RefusalHearer, RequestAttendance, RequestOrigin, SettingChange, SettingChangeable, SettingChanger,
+    OperationCompletion, OperationRefusal, OperationRefusalReason, ParamValue, PendingOutcome, PromptAnswer, RefusalHearer, RequestAttendance, RequestOrigin, SettingChange, SettingChangeable, SettingChanger, SettingDefaults, SettingDefaultsProblem,
     SettingKeeping, SettingNotKept, SettingRefusalReason, SettingStorage, SettingTarget, SettingValue, SettingsForm, Store, StoreDiagnostic, StoreHandle, StoreInbox, StoreInput, StorePlatformRequest, StoreState,
     StoreTuning, StoredSetting,
 };
-use diogenes_ui_model::{ChoiceId, Setting, SettingId};
+use diogenes_ui_model::{ChoiceId, ParamConstant, Setting, SettingId};
 
 const FOLDERS: SettingId = SETTING_FOLDERS_FIRST.id();
 const COPIES: SettingId = SETTING_COPIES.id();
@@ -796,6 +796,73 @@ fn who_hears_of_a_setting() {
         assert_eq!(RefusalHearer::of(false, true, reason), RefusalHearer::Person);
         assert_eq!(RefusalHearer::of(false, false, reason), RefusalHearer::LogAlone);
     }
+}
+
+// ---- What holds until somebody sets it (0048 section 4) ----
+
+fn declared() -> Vec<(SettingId, ParamConstant)> {
+    SYNTHETIC_APP.settings.offered_on(common::PLATFORM).map(|declared| (declared.id, declared.default)).collect()
+}
+
+/// As declared, but with folders first.
+fn a_platforms_own() -> SettingDefaults {
+    let defaults = declared().into_iter().map(|(setting, default)| (setting, if setting == FOLDERS { ParamConstant::Flag(true) } else { default }));
+    SettingDefaults::new(&SYNTHETIC_APP, common::PLATFORM, defaults).unwrap()
+}
+
+#[test]
+fn defaults_are_one_for_each_setting_and_fit_it() {
+    let check = |change: fn(&mut Vec<(SettingId, ParamConstant)>)| {
+        let mut defaults = declared();
+        change(&mut defaults);
+        SettingDefaults::new(&SYNTHETIC_APP, common::PLATFORM, defaults)
+    };
+    assert_eq!(check(|_| {}), Ok(SettingDefaults::as_declared(&SYNTHETIC_APP, common::PLATFORM)));
+    assert_eq!(check(|defaults| defaults.retain(|(setting, _)| *setting != COPIES)), Err(SettingDefaultsProblem::Missing(COPIES)));
+    let nobodys = SettingId("nobodys");
+    assert_eq!(check(|defaults| defaults.push((SettingId("nobodys"), ParamConstant::Flag(true)))), Err(SettingDefaultsProblem::NotOffered(nobodys)));
+    let misfit = Err(SettingDefaultsProblem::DoesNotFit(COPIES));
+    assert_eq!(check(|defaults| defaults.push((COPIES, ParamConstant::Flag(true)))), misfit, "of another type");
+    assert_eq!(check(|defaults| defaults.push((COPIES, ParamConstant::Number(1_000_000)))), misfit, "more than it may be");
+    assert_eq!(check(|defaults| defaults.push((COPIES, ParamConstant::Everything))), misfit);
+    assert!(SettingDefaultsProblem::Missing(COPIES).to_string().contains(COPIES.0));
+}
+
+/// The order of 0045 section 2 stands: the person's value, what an administrator has put beneath it, and then this.
+#[test]
+fn a_platforms_own_default_holds_wherever_nothing_is_stored() {
+    let held = |held: Vec<(SettingId, ObservedSetting)>| {
+        let mut storage = RecordingSettingStorage::holding(held);
+        let state = StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE).with_setting_defaults(a_platforms_own()).with_settings(storage.start(&SYNTHETIC_APP, inbox()));
+        let application = RecordingApplication { folders_first: Some(SETTING_FOLDERS_FIRST), ..Default::default() };
+        Kept { bench: Bench::with_store(state, application), storage }
+    };
+    let mut kept = held(vec![]);
+    assert!(kept.folders_first());
+    let form = SettingsForm::filled_from(kept.bench.view());
+    let row = form.rows().iter().find(|row| row.setting == FOLDERS).unwrap();
+    assert_eq!((&row.value, &row.default), (&SettingValue::Flag(true), &SettingValue::Flag(true)));
+
+    // What they set wins, what is taken back gives the platform's own again, and that is stored as nothing.
+    kept.page(vec![folders(false)]);
+    kept.is_kept();
+    assert!(!kept.folders_first());
+    kept.page(vec![to_default(FOLDERS)]);
+    assert!(kept.folders_first());
+    kept.is_kept();
+    assert_eq!((kept.folders_first(), kept.storage.held(FOLDERS).stored), (true, StoredSetting::Nothing));
+
+    assert!(!held(vec![(FOLDERS, flag(false))]).folders_first());
+    let beneath = ObservedSetting { beneath: StoredSetting::Value(SettingValue::Flag(false)), ..ObservedSetting::NEVER_SET };
+    assert!(!held(vec![(FOLDERS, beneath)]).folders_first(), "an administrator's");
+    let misfit = ObservedSetting { stored: StoredSetting::DoesNotFit { stored: "many".to_owned() }, ..ObservedSetting::NEVER_SET };
+    assert!(held(vec![(FOLDERS, misfit)]).folders_first());
+
+    // Without a storage too (0010 D6.1), and before a storage has said anything.
+    let state = StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE).with_setting_defaults(a_platforms_own());
+    assert!(state.view().setting(SETTING_FOLDERS_FIRST));
+    let state = state.with_settings(NoSettingStorage::new("this is a test").start(&SYNTHETIC_APP, inbox()));
+    assert!(state.view().setting(SETTING_FOLDERS_FIRST));
 }
 
 // ---- A dialog that is a form (section 5) ----

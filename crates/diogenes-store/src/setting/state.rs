@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use diogenes_ui_model::{AppDefinition, Platform, SettingDeclaration, SettingId};
 
+use super::defaults::SettingDefaults;
 use super::judge::why_not;
 use super::storage::{SettingNotKept, SettingsWrite, SettingsWriteNumber};
 use super::value::{ObservedSetting, SettingChange, SettingChangeable, SettingTarget, SettingValue, StoredSetting};
@@ -15,6 +16,9 @@ use crate::{DocumentId, ReplySlot};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SettingState {
     declared: &'static SettingDeclaration,
+    /// What it is where neither the person nor an administrator has said anything: the plan's word, or the
+    /// declaration's (0048 section 4).
+    default: SettingValue,
     in_force: SettingValue,
     seen: ObservedSetting,
     keeping: SettingKeeping,
@@ -45,11 +49,12 @@ pub enum SettingKeeping {
 }
 
 impl SettingState {
-    fn new(declared: &'static SettingDeclaration) -> Self {
+    fn new(declared: &'static SettingDeclaration, default: SettingValue) -> Self {
         let changeable = SettingChangeable::NoStorage { because: "there is no place to remember it in".to_owned() };
         Self {
             declared,
-            in_force: SettingValue::of_constant(declared.default),
+            in_force: default.clone(),
+            default,
             seen: ObservedSetting { changeable, ..ObservedSetting::NEVER_SET },
             keeping: SettingKeeping::Kept,
             answered: SettingsWriteNumber(0),
@@ -86,7 +91,7 @@ impl SettingState {
     pub fn without_the_persons_own(&self) -> SettingValue {
         match &self.seen.beneath {
             StoredSetting::Value(value) => value.clone(),
-            StoredSetting::Nothing | StoredSetting::DoesNotFit { .. } => SettingValue::of_constant(self.declared.default),
+            StoredSetting::Nothing | StoredSetting::DoesNotFit { .. } => self.default.clone(),
         }
     }
 
@@ -170,8 +175,22 @@ pub(crate) struct SettingStates {
 
 impl SettingStates {
     pub fn new(definition: &'static AppDefinition, platform: Platform) -> Self {
-        let states = definition.settings.offered_on(platform).map(SettingState::new).collect();
+        let states = definition.settings.offered_on(platform).map(|declared| SettingState::new(declared, SettingValue::of_constant(declared.default))).collect();
         Self { states, last_write: 0, asked: BTreeMap::new(), changed: Default::default(), others_in_force: false }
+    }
+
+    /// Before anything was asked for or observed.
+    ///
+    /// # Panics
+    ///
+    /// If one is missing.
+    pub fn begin_from(&mut self, defaults: &SettingDefaults) {
+        for state in &mut self.states {
+            let id = state.declared.id;
+            let default = defaults.get(id).unwrap_or_else(|| panic!("the setting `{}` has no default among {defaults:?}, which are another platform's", id.0));
+            state.default = default.clone();
+            state.adopt_what_is_seen();
+        }
     }
 
     pub fn get(&self, id: SettingId) -> Option<&SettingState> {

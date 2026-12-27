@@ -10,6 +10,8 @@
 //! | the storage has done a write, or could not | [`Message::SettingsKept`](crate::Message::SettingsKept) |
 //! | somebody else changed one | [`Message::SettingsObserved`](crate::Message::SettingsObserved). It wins |
 //!
+//! Until somebody sets one it is what [`SettingDefaults`] says, which a program makes of its platform's plan (0048).
+//!
 //! # Writing a storage
 //!
 //! [`SettingStorage`] says what it promises. It decides nothing: it hands what it reads to
@@ -24,6 +26,7 @@
 //! [`StoreTurn::settings_changed`](crate::StoreTurn::settings_changed). Where a dialog is a form,
 //! with an Apply button, [`SettingsForm`] knows what has been edited.
 
+mod defaults;
 mod flow;
 mod form;
 mod judge;
@@ -31,6 +34,7 @@ mod state;
 mod storage;
 mod value;
 
+pub use defaults::{SettingDefaults, SettingDefaultsProblem};
 pub use form::{SettingFormRow, SettingsForm};
 pub use judge::{RawSetting, judge_stored_setting};
 pub use state::{SettingKeeping, SettingState};
