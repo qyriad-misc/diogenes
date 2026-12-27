@@ -13,3 +13,10 @@ Confidence: high for what a source says, medium for what follows from it on a sc
 - **Unknown:** Finder's and Explorer's words.
 
 *To falsify:* extract an archive to a FUSE mount whose writes never return, under each desktop, and look after ten seconds.
+
+## What lists call their columns (motion 48)
+- Dolphin and Files say "Modified" and "Type". Ark says "Date", and has no column for the type; its sizes are "Original Size" and "Compressed Size".
+- **Finder has two words for one thing:** "Date Modified" as an order and, by all accounts, over the column, and "Modified" in Get Info. "Kind" is in both.
+- Explorer: "Date modified" and "Type", by accounts alone. No page of Microsoft's was found that lists the titles.
+
+*To falsify:* one look at a list view and at an info panel on each hosted runner.
