@@ -26,7 +26,7 @@ impl SurfaceKind {
     /// Whether it holds as many commands as there are, so that one not being there is
     /// worth a word. A placeholder has the one button it was declared with.
     pub fn is_a_list(&self) -> bool {
-        !matches!(self.field, "activation" | "button" | "way_past" | "empty_start" | "tool_bar_menu")
+        !matches!(self.field, "activation" | "button" | "way_past" | "empty_start" | "tool_bar_menu" | "allowed_items")
     }
 }
 
@@ -58,7 +58,8 @@ const SURFACES: &[SurfaceKind] = &[
     surface(Platform::Kde, "KdeMessageWidgetPlan", "button", "the button of a message widget", "part"),
 
     surface(Platform::Macos, "MacosPlan", "menu_bar", "the menu bar", "menu"),
-    surface(Platform::Macos, "MacosWindowPlan", "toolbar", "the toolbar", "toolbar"),
+    surface(Platform::Macos, "MacosToolbarPlan", "default_items", "the toolbar", "toolbar"),
+    surface(Platform::Macos, "MacosToolbarPlan", "allowed_items", "what somebody can put on the toolbar", "toolbar"),
     surface(Platform::Macos, "MacosTablePlan", "context_menu", "the context menu", "context"),
     surface(Platform::Macos, "MacosTablePlan", "activation", "what opening an item of the list does", "collection"),
     surface(Platform::Macos, "MacosPlaceholderPlan", "button", "the button of a placeholder", "part"),
@@ -95,7 +96,7 @@ pub struct PlannedSurface {
 
 /// Every surface the plan has, those of a kind taken together, in the table's order.
 pub fn surfaces_of(resolved: &ResolvedPlatform) -> Vec<PlannedSurface> {
-    let names = KdeNames::of(&resolved.tree);
+    let names = PlacedNames { kde: KdeNames::of(&resolved.tree), macos_toolbar: macos_toolbar_items(&resolved.tree) };
     let of_platform = SURFACES.iter().filter(|kind| kind.platform == resolved.platform);
     of_platform
         .filter_map(|kind| {
@@ -104,7 +105,9 @@ pub fn surfaces_of(resolved: &ResolvedPlatform) -> Vec<PlannedSurface> {
             resolved.tree.every_node(&mut |node| {
                 if node.type_name == kind.of && let Some(surface) = node.field(kind.field) {
                     is_there = true;
-                    surface.every_node(&mut |node| commands.extend(command_named(node, &names)));
+                    // An item that is allowed has its name and its action, and is one.
+                    let is_named_twice = |node: &PlanNode| kind.field == "allowed_items" && node.type_name == "MacosToolbarItemIdentifier";
+                    surface.every_node(&mut |node| commands.extend(command_named(node, &names).filter(|_| !is_named_twice(node))));
                 }
             });
             is_there.then_some(PlannedSurface { kind, commands })
@@ -113,11 +116,16 @@ pub fn surfaces_of(resolved: &ResolvedPlatform) -> Vec<PlannedSurface> {
 }
 
 /// The command this node names, if naming one is what it does.
-fn command_named(node: &PlanNode, names: &KdeNames) -> Option<PlacedCommand> {
+fn command_named(node: &PlanNode, names: &PlacedNames) -> Option<PlacedCommand> {
     let name = || node.newtype().and_then(PlanValue::as_name).map(str::to_owned);
     match node.type_name.as_str() {
         "ActionId" => name().map(PlacedCommand::Declared),
-        "KdeActionName" => name().map(|name| match names.action_called(&name) {
+        // By default a toolbar has only what is named here, and what is allowed besides says what each name is.
+        "MacosToolbarItemIdentifier" if node.variant.as_deref() == Some("Own") => {
+            let identifier = node.fields.first()?.1.as_name()?;
+            names.macos_toolbar.iter().find(|(known, _)| known == identifier).map(|(_, action)| PlacedCommand::Declared(action.clone()))
+        }
+        "KdeActionName" => name().map(|name| match names.kde.action_called(&name) {
             Some(action) => PlacedCommand::Declared(action.to_owned()),
             None => PlacedCommand::Catalog(name),
         }),
@@ -134,6 +142,28 @@ fn catalog_word(value: &PlanValue) -> Option<PlacedCommand> {
         PlanValue::Word(word) => Some(PlacedCommand::Catalog(word.clone())),
         _ => None,
     }
+}
+
+/// What stands for an action where that is not its wire id.
+#[derive(Debug)]
+struct PlacedNames {
+    kde: KdeNames,
+    /// The identifier of an item, and its action. The search field has none.
+    macos_toolbar: Vec<(String, String)>,
+}
+
+fn macos_toolbar_items(plan: &PlanValue) -> Vec<(String, String)> {
+    let mut items = Vec::new();
+    plan.every_node(&mut |node| {
+        if node.type_name == "MacosToolbarItemPlan"
+            && let Some(identifier) = node.field("identifier").and_then(PlanValue::as_node).and_then(|identifier| identifier.fields.first()?.1.as_name())
+            && let Some(control) = node.field("control").and_then(PlanValue::as_node).filter(|control| control.variant.as_deref() == Some("Button"))
+            && let Some(action) = control.fields.first().and_then(|(_, action)| action.as_name())
+        {
+            items.push((identifier.to_owned(), action.to_owned()));
+        }
+    });
+    items
 }
 
 /// KDE's menus and toolbars name an action as its collection does, `file_open`; the
@@ -197,6 +227,22 @@ mod tests {
         let dropped = PlacedCommand::Declared("extract-to".to_owned());
         let places: Vec<_> = surfaces_of(&ResolvedPlatform::of(Platform::Kde)).into_iter().filter(|surface| surface.commands.contains(&dropped)).map(|surface| surface.kind.field).collect();
         assert_eq!(places, ["menu_bar", "tool_bar_menu", "context_menu"]);
+    }
+
+    /// What somebody could put there is not there.
+    #[test]
+    fn a_toolbar_of_macos_has_what_it_has_by_default() {
+        let on = |field| {
+            let surfaces = surfaces_of(&ResolvedPlatform::of(Platform::Macos));
+            surfaces.into_iter().find(|surface| surface.kind.field == field).expect("the plan has a toolbar").commands
+        };
+        let declared = |action: &str| PlacedCommand::Declared(action.to_owned());
+        let (shown, allowed) = (on("default_items"), on("allowed_items"));
+        assert_eq!(shown, [declared("extract-all")]);
+        assert!(allowed.contains(&declared("properties")) && allowed.contains(&declared("extract-all")), "{allowed:?}");
+        let mut each = allowed.clone();
+        each.dedup();
+        assert_eq!(each, allowed, "each is told once");
     }
 
     /// The question the whole project turns on, asked of the plans.
