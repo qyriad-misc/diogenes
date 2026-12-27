@@ -609,14 +609,22 @@ pub struct GnomeColumnPlan {
     pub because: Because,
 }
 
-/// The width of a column.
+/// How wide a column is until the user drags its edge (0043 section 1). No number of pixels: none is right in every font,
+/// text size and locale. A double click on the edge gives this width back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub enum GnomeColumnWidth {
-    /// What the others leave: `expand`.
-    Expand,
-    /// This many application pixels: `fixed-width`.
-    Fixed(u32),
+    /// What the others leave (`expand`), and never less than room for this many characters beside the icon.
+    /// Where there is not that much, the list scrolls sideways.
+    Expand {
+        /// How many.
+        least_characters: u32,
+    },
+    /// The widest text that the column's format ordinarily writes, in the user's font and locale, or the header if that is
+    /// wider. It does not depend on the rows, so it holds still. What is wider yet ends in "…".
+    WidestOfFormat,
+    /// About this many characters, for values without a widest one. Longer ones end in "…".
+    Characters(u32),
 }
 
 /// Which gesture activates a row.

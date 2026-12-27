@@ -287,6 +287,131 @@ fn a_column_that_is_not_there_from_the_start_is_in_the_headers_menu() {
     assert_eq!(visible(), 4);
 }
 
+/// The labels of a row that is shown, one for each column that is.
+fn labels_of_a_row(stage: &Stage) -> Vec<gtk::Label> {
+    fn cells(under: &gtk::Widget, found: &mut Vec<gtk::Label>) {
+        if under.type_().name() == "DiogenesGnomeCollectionCell" {
+            found.push(under.last_child().and_downcast().expect("a cell ends in its label"));
+        }
+        let mut child = under.first_child();
+        while let Some(next) = child {
+            cells(&next, found);
+            child = next.next_sibling();
+        }
+    }
+    let mut found = Vec::new();
+    cells(stage.adapter.column_view().upcast_ref(), &mut found);
+    let columns = stage.adapter.column_view().columns();
+    let visible = columns.iter::<gtk::ColumnViewColumn>().filter(|column| column.as_ref().unwrap().is_visible()).count();
+    found.truncate(visible);
+    found
+}
+
+fn widths_of_a_row(stage: &Stage) -> Vec<i32> {
+    labels_of_a_row(stage).iter().map(WidgetExt::width).collect()
+}
+
+fn is_cut_off(label: &gtk::Label) -> bool {
+    label.layout().is_ellipsized()
+}
+
+fn how_much_does_not_fit(stage: &Stage) -> f64 {
+    let sideways = stage.adapter.widget().hadjustment();
+    sideways.upper() - sideways.page_size()
+}
+
+/// 0043 sections 1 to 3. The plan has the name, two columns as wide as the widest text of their formats, and the ratio.
+#[gtk::test]
+fn a_narrow_window_takes_from_the_name_down_to_sixteen_characters_and_then_scrolls() {
+    let stage = stage_with(400, 4);
+    let shown = Shown::new(&stage);
+    let wide = widths_of_a_row(&stage);
+    assert!(labels_of_a_row(&stage)[1..].iter().all(|label| !is_cut_off(label)), "a value is shown whole");
+    assert_eq!(how_much_does_not_fit(&stage), 0.0);
+
+    shown.window.set_default_size(300, 400);
+    shown.settle();
+    let narrow = widths_of_a_row(&stage);
+    assert_eq!(narrow[1..], wide[1..], "a value keeps its room, however narrow the window is");
+    assert!(narrow[0] < wide[0]);
+    // As GTK counts characters: by the wider of a letter and a digit.
+    let metrics = labels_of_a_row(&stage)[0].pango_context().metrics(None, None);
+    let sixteen = metrics.approximate_char_width().max(metrics.approximate_digit_width()) * 16 / gtk::pango::SCALE;
+    assert!((sixteen..sixteen + 4).contains(&narrow[0]), "{} pixels for sixteen characters, which take {sixteen}", narrow[0]);
+    assert!(how_much_does_not_fit(&stage) > 0.0, "what does not fit is there to be scrolled to");
+}
+
+#[gtk::test]
+fn a_column_holds_still_whatever_its_rows_say() {
+    let stage = stage_with(400, 4);
+    let shown = Shown::new(&stage);
+    let before = widths_of_a_row(&stage);
+    let size = &labels_of_a_row(&stage)[1];
+    size.set_text("1844674407370955161500% of something that no format writes");
+    shown.settle();
+    assert_eq!(widths_of_a_row(&stage), before);
+    assert!(is_cut_off(size));
+}
+
+#[gtk::test]
+fn a_width_that_a_person_gave_a_column_is_kept_until_they_give_it_back() {
+    let stage = stage_with(400, 4);
+    let shown = Shown::new(&stage);
+    // Where nothing is left over. Else GTK gives it to the name, whatever its own width is.
+    shown.window.set_default_size(300, 400);
+    shown.settle();
+    let ours = widths_of_a_row(&stage);
+    let columns = stage.adapter.column_view().columns();
+    // What GTK does when an edge is dragged, and on a double click there (`header_drag_begin`, `header_pressed`).
+    for at in [0, 2] {
+        let column = columns.item(at).and_downcast::<gtk::ColumnViewColumn>().unwrap();
+        column.set_fixed_width(60);
+        shown.settle();
+        let label = &labels_of_a_row(&stage)[at as usize];
+        assert!(label.width() < 60 && is_cut_off(label), "column {at}: {} pixels, and it ends in \"…\"", label.width());
+        column.set_fixed_width(-1);
+        shown.settle();
+        assert_eq!(widths_of_a_row(&stage), ours, "column {at}");
+    }
+}
+
+#[gtk::test]
+fn columns_are_measured_again_for_larger_text() {
+    let stage = stage_with(400, 4);
+    let shown = Shown::new(&stage);
+    let before = widths_of_a_row(&stage);
+    let settings = gtk::Settings::default().unwrap();
+    let dpi = settings.gtk_xft_dpi();
+    settings.set_gtk_xft_dpi(dpi * 3 / 2);
+    shown.settle();
+    let larger = labels_of_a_row(&stage);
+    let widths: Vec<_> = larger.iter().map(WidgetExt::width).collect();
+    settings.set_gtk_xft_dpi(dpi);
+    assert!((1..4).all(|at| widths[at] * 10 >= before[at] * 13), "{before:?}, and {widths:?} for text half as large again");
+    assert!(larger[1..].iter().all(|label| !is_cut_off(label)));
+    shown.settle();
+    assert_eq!(widths_of_a_row(&stage), before);
+}
+
+#[gtk::test]
+fn times_have_room_in_whichever_format_the_clock_has() {
+    let desktop = gtk::gio::Settings::new("org.gnome.desktop.interface");
+    let stage = stage_with(400, 4);
+    let shown = Shown::new(&stage);
+    let before = widths_of_a_row(&stage);
+    // The session keeps its settings in a file, and GLib once said for a moment that it could not be written.
+    let until = Instant::now() + Duration::from_secs(5);
+    while !desktop.is_writable("clock-format") && Instant::now() < until {
+        shown.settle();
+    }
+    desktop.set_string("clock-format", "12h").unwrap();
+    shown.settle();
+    let modified = labels_of_a_row(&stage).swap_remove(2);
+    let (text, width, is_cut_off) = (modified.text(), modified.width(), is_cut_off(&modified));
+    desktop.reset("clock-format");
+    assert!(text.ends_with('M') && width > before[2] && !is_cut_off, "{text}: {width} pixels, and {} before", before[2]);
+}
+
 /// Sorting is asked for, and happens when the store says so (0003 D7.2).
 #[gtk::test]
 fn a_header_asks_the_store_to_sort() {

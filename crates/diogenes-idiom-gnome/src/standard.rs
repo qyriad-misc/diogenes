@@ -303,9 +303,8 @@ impl GnomeIdiomRules {
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         column_width: GnomeRule::new(
             "gnome.column.width-by-value",
-            "A column is as wide as the kind of value in it usually needs.",
-            "no source found; follows File Roller (`SIZE_COLUMN_WIDTH`, `TIME_COLUMN_WIDTH`, `OTHER_COLUMN_WIDTH`), as read on 2026-12-25: \
-             https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c",
+            "A column is as wide as the widest text its format writes.",
+            "docs/decisions/0043-a-narrow-window-on-gnome.md sections 1 and 2",
         ),
         entry_transfer: GnomeTransferRule {
             drag: GnomeDragOutPolicy::ExtractAfterDrop,
@@ -732,13 +731,25 @@ const fn place_of_prominence(prominence: ActionProminence) -> usize {
     }
 }
 
+/// The row for *any* value of a standing. The one before it is for one kind alone.
 const fn place_of_standing(standing: ColumnStanding) -> usize {
     match standing {
         ColumnStanding::Identifying => 0,
-        ColumnStanding::ShownByDefault => 1,
-        ColumnStanding::AvailableOnRequest => 2,
+        ColumnStanding::ShownByDefault => 2,
+        ColumnStanding::AvailableOnRequest => 3,
     }
 }
+
+const _: () = {
+    let general = [ColumnStanding::Identifying, ColumnStanding::ShownByDefault, ColumnStanding::AvailableOnRequest];
+    let mut index = 0;
+    while index < general.len() {
+        let row = &COLUMNS[place_of_standing(general[index])];
+        assert!(row.value.is_none() && place_of_standing(row.standing) == place_of_standing(general[index]), "a row of COLUMNS is out of place");
+        index += 1;
+    }
+    assert!(COLUMNS.len() == 4, "a row is missing from COLUMNS, or one too many is in it");
+};
 
 const fn place_of_value(value: CellValueType) -> usize {
     match value {
@@ -812,7 +823,6 @@ rows_are_in_place! {
     ROLES, role at place_of_role, 16 rows;
     ICON_INTENTS, intent at place_of_intent, 8 rows;
     GROUPS, about at place_of_subject, 7 rows;
-    COLUMNS, standing at place_of_standing, 3 rows;
     COLUMN_WIDTHS, value at place_of_value, 7 rows;
     CHOICES, role at place_of_choice, 5 rows;
     GATHERING, asked at place_of_asked, 10 rows;
@@ -1210,7 +1220,10 @@ const TAKEN: &[(&str, &str)] = &[
 const COLUMNS: &[GnomeColumnRule] = &[
     GnomeColumnRule {
         standing: ColumnStanding::Identifying,
+        value: None,
         expands: true,
+        // Eight of a beginning, the "…", and an ending as long as ".tar.gz". Our own number (0043 section 2).
+        least_characters: 16,
         shows_icon: true,
         initially_visible: true,
         rule: GnomeRule::new(
@@ -1220,9 +1233,26 @@ const COLUMNS: &[GnomeColumnRule] = &[
              https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-name-cell.blp",
         ),
     },
+    // In front of the general one for its standing, or it would never be found.
     GnomeColumnRule {
         standing: ColumnStanding::ShownByDefault,
+        value: Some(CellValueType::Kind),
         expands: false,
+        least_characters: 0,
+        shows_icon: false,
+        initially_visible: false,
+        rule: GnomeRule::new(
+            "gnome.column.kind-said-by-icon",
+            "What kind of file a row is, its icon and the ending of its name say already, so a column for that is hidden until it is asked for.",
+            "docs/decisions/0043-a-narrow-window-on-gnome.md section 2; Files' `default-visible-columns` is name, size and date, as read on 2026-12-27: \
+             https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/data/org.gnome.nautilus.gschema.xml",
+        ),
+    },
+    GnomeColumnRule {
+        standing: ColumnStanding::ShownByDefault,
+        value: None,
+        expands: false,
+        least_characters: 0,
         shows_icon: false,
         initially_visible: true,
         rule: GnomeRule::new(
@@ -1233,7 +1263,9 @@ const COLUMNS: &[GnomeColumnRule] = &[
     },
     GnomeColumnRule {
         standing: ColumnStanding::AvailableOnRequest,
+        value: None,
         expands: false,
+        least_characters: 0,
         shows_icon: false,
         initially_visible: false,
         rule: GnomeRule::new(
@@ -1245,14 +1277,15 @@ const COLUMNS: &[GnomeColumnRule] = &[
     },
 ];
 
+/// 9 and 16 are our own numbers (0043 section 2).
 const COLUMN_WIDTHS: &[GnomeColumnWidthRule] = &[
-    GnomeColumnWidthRule { value: CellValueType::Text, width: GnomeColumnWidth::Fixed(150) },
-    GnomeColumnWidthRule { value: CellValueType::ByteCount, width: GnomeColumnWidth::Fixed(150) },
-    GnomeColumnWidthRule { value: CellValueType::Timestamp, width: GnomeColumnWidth::Fixed(250) },
-    GnomeColumnWidthRule { value: CellValueType::Kind, width: GnomeColumnWidth::Fixed(150) },
-    GnomeColumnWidthRule { value: CellValueType::Count, width: GnomeColumnWidth::Fixed(150) },
-    GnomeColumnWidthRule { value: CellValueType::Ratio, width: GnomeColumnWidth::Fixed(150) },
-    GnomeColumnWidthRule { value: CellValueType::Flag, width: GnomeColumnWidth::Fixed(150) },
+    GnomeColumnWidthRule { value: CellValueType::Text, width: GnomeColumnWidth::Characters(16) },
+    GnomeColumnWidthRule { value: CellValueType::ByteCount, width: GnomeColumnWidth::WidestOfFormat },
+    GnomeColumnWidthRule { value: CellValueType::Timestamp, width: GnomeColumnWidth::WidestOfFormat },
+    GnomeColumnWidthRule { value: CellValueType::Kind, width: GnomeColumnWidth::Characters(16) },
+    GnomeColumnWidthRule { value: CellValueType::Count, width: GnomeColumnWidth::Characters(9) },
+    GnomeColumnWidthRule { value: CellValueType::Ratio, width: GnomeColumnWidth::WidestOfFormat },
+    GnomeColumnWidthRule { value: CellValueType::Flag, width: GnomeColumnWidth::WidestOfFormat },
 ];
 
 const FILE_DIALOG: GnomeRule = GnomeRule::new(

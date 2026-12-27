@@ -16,7 +16,7 @@ use diogenes_ui_model::{
 };
 
 use super::{GnomeResolver, is_offered, lists, role_of, takes_out};
-use crate::rules::{GnomeRule, GnomeTailItem};
+use crate::rules::{GnomeColumnRule, GnomeRule, GnomeTailItem};
 use crate::wording;
 
 impl<'a> GnomeResolver<'a> {
@@ -423,18 +423,19 @@ impl<'a> GnomeResolver<'a> {
 
     /// `list` is the part the column is in: a column is no subject of its own.
     fn column(&mut self, list: DeclaredRef, column: &ColumnDeclaration) -> Option<GnomeColumnPlan> {
-        let Some(row) = self.rules.columns.iter().find(|row| row.standing == column.standing).copied() else {
+        let fits = |row: &&GnomeColumnRule| row.standing == column.standing && row.value.is_none_or(|value| value == column.value);
+        let Some(row) = self.rules.columns.iter().find(fits).copied() else {
             self.unanswered(list, "the table of columns has no row for how much one of its columns matters: restore the row");
             return None;
         };
         let width = if row.expands {
-            GnomeColumnWidth::Expand
+            GnomeColumnWidth::Expand { least_characters: row.least_characters }
         } else {
             match self.rules.column_widths.iter().find(|width| width.value == column.value) {
                 Some(width) => width.width,
                 None => {
                     self.unanswered(list, "the table of column widths has no row for what one of its columns holds: restore the row");
-                    GnomeColumnWidth::Expand
+                    GnomeColumnWidth::Characters(0)
                 }
             }
         };

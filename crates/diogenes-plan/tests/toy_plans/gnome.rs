@@ -300,7 +300,7 @@
                                 GnomeColumnPlan {
                                     column: COLUMN_NAME,
                                     title: title("name"),
-                                    width: GnomeColumnWidth::Expand,
+                                    width: GnomeColumnWidth::Expand { least_characters: 16 },
                                     shows_icon: true,
                                     initially_visible: true,
                                     because: rule("gnome.column.identifying-expands", "docs/research/gnome.md §1.4"),
@@ -308,7 +308,7 @@
                                 GnomeColumnPlan {
                                     column: COLUMN_SCAN_SIZE,
                                     title: title("scan-size"),
-                                    width: GnomeColumnWidth::Fixed(110),
+                                    width: GnomeColumnWidth::WidestOfFormat,
                                     shows_icon: false,
                                     initially_visible: true,
                                     because: rule("gnome.column.by-value-type", "docs/research/gnome.md §1.4"),
@@ -316,7 +316,7 @@
                                 GnomeColumnPlan {
                                     column: COLUMN_COLLECTED,
                                     title: title("collected"),
-                                    width: GnomeColumnWidth::Fixed(160),
+                                    width: GnomeColumnWidth::WidestOfFormat,
                                     shows_icon: false,
                                     initially_visible: true,
                                     because: rule("gnome.column.by-value-type", "docs/research/gnome.md §1.4"),
@@ -324,7 +324,7 @@
                                 GnomeColumnPlan {
                                     column: COLUMN_KIND,
                                     title: title("kind"),
-                                    width: GnomeColumnWidth::Fixed(140),
+                                    width: GnomeColumnWidth::Characters(16),
                                     shows_icon: false,
                                     initially_visible: false,
                                     because: rule("gnome.column.on-request-hidden", "docs/research/gnome.md §1.4"),

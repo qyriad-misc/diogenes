@@ -839,3 +839,37 @@ fn names_stand_in_the_apps_own_order_until_the_owner_has_answered() {
     rules.name_order.order = GnomeNameOrder::AsInFiles;
     assert_eq!(resolve_gnome(&HERBARIUM_APP, &rules, &[]).plan.name_order.order, GnomeNameOrder::AsInFiles);
 }
+
+/// 0043 section 2.
+#[test]
+fn a_column_is_as_wide_as_its_format_and_the_name_keeps_sixteen_characters() {
+    const COLUMNS: &[ColumnDeclaration] = &[
+        ColumnDeclaration { title: PhraseKey("name"), standing: diogenes_ui_hints::ColumnStanding::Identifying, ..ColumnDeclaration::new(ColumnId("name")) },
+        ColumnDeclaration { title: PhraseKey("name"), value: CellValueType::Text, ..ColumnDeclaration::new(ColumnId("text")) },
+        ColumnDeclaration { title: PhraseKey("name"), value: CellValueType::ByteCount, ..ColumnDeclaration::new(ColumnId("byte-count")) },
+        ColumnDeclaration { title: PhraseKey("name"), value: CellValueType::Timestamp, ..ColumnDeclaration::new(ColumnId("timestamp")) },
+        ColumnDeclaration { title: PhraseKey("name"), value: CellValueType::Count, ..ColumnDeclaration::new(ColumnId("count")) },
+        ColumnDeclaration { title: PhraseKey("name"), value: CellValueType::Ratio, ..ColumnDeclaration::new(ColumnId("ratio")) },
+        ColumnDeclaration { title: PhraseKey("name"), value: CellValueType::Flag, ..ColumnDeclaration::new(ColumnId("flag")) },
+        ColumnDeclaration { title: PhraseKey("name"), value: CellValueType::Kind, ..ColumnDeclaration::new(ColumnId("kind")) },
+    ];
+    let collections: Vec<_> = HERBARIUM_APP.collections.iter().map(|collection| CollectionDeclaration { columns: COLUMNS, ..*collection }).collect();
+    let definition = AppDefinition { collections: collections.leak(), ..HERBARIUM_APP };
+    let plan = resolve_gnome(&definition, &GnomeIdiomRules::STANDARD, &[]).plan;
+    let view = plan.windows.iter().flat_map(|window| window.parts.iter()).find_map(|part| match &part.realised_as {
+        GnomePartRealisation::ColumnView(view) => Some(view),
+        _ => None,
+    });
+    let columns: Vec<_> = view.expect("the browser has its list").columns.iter().map(|column| (column.column.0, column.width, column.initially_visible)).collect();
+    assert_eq!(columns, [
+        ("name", GnomeColumnWidth::Expand { least_characters: 16 }, true),
+        ("text", GnomeColumnWidth::Characters(16), true),
+        ("byte-count", GnomeColumnWidth::WidestOfFormat, true),
+        ("timestamp", GnomeColumnWidth::WidestOfFormat, true),
+        ("count", GnomeColumnWidth::Characters(9), true),
+        ("ratio", GnomeColumnWidth::WidestOfFormat, true),
+        ("flag", GnomeColumnWidth::WidestOfFormat, true),
+        // Shown by default elsewhere: here its icon and its name say as much, at every width of the window.
+        ("kind", GnomeColumnWidth::Characters(16), false),
+    ]);
+}

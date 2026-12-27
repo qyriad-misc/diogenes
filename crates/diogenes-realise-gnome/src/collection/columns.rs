@@ -11,8 +11,9 @@ use diogenes_ui_model::{CollectionDeclaration, ColumnDeclaration, ColumnSort, Ph
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use super::cell::{GnomeCollectionCell, GnomeColumnCells};
-use super::{GnomeCellFormat, GnomeCollectionModel, GnomeRowObject};
+use super::cell::{GnomeCollectionCell, GnomeColumnCells, GnomeColumnRoom};
+use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings};
+use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel, GnomeRowObject};
 
 /// The header menu's actions are `columns.<wire id>`.
 const COLUMN_ACTIONS: &str = "columns";
@@ -26,6 +27,7 @@ pub(super) fn append_columns(
     phrases: &[PhraseDeclaration],
     format: &Rc<Cell<GnomeCellFormat>>,
 ) {
+    let mut rooms = Vec::new();
     for planned in &*plan.columns {
         let Some(declared) = declaration.columns.iter().find(|column| column.id == planned.column) else {
             glib::g_critical!(
@@ -36,9 +38,15 @@ pub(super) fn append_columns(
             );
             continue;
         };
-        let cells = GnomeColumnCells::new(model, declared, planned, Rc::clone(format));
-        view.append_column(&column(planned, declared, cells, phrases));
+        let room = Rc::new(GnomeColumnRoom::new(planned.width, declared.value));
+        let cells = GnomeColumnCells::new(model, declared, planned, Rc::clone(format), Rc::clone(&room));
+        let column = column(planned, declared, cells, phrases);
+        let of_the_column = Rc::clone(&room);
+        column.connect_fixed_width_notify(move |column| of_the_column.is_the_persons(column.fixed_width() != NOBODYS_WIDTH));
+        view.append_column(&column);
+        rooms.push(room);
     }
+    measure_rooms(view, rooms, format.get());
     offer_hidden_columns(view, plan, phrases);
 }
 
@@ -69,14 +77,51 @@ fn column(
         .resizable(true)
         .visible(planned.initially_visible)
         .build();
-    match planned.width {
-        GnomeColumnWidth::Expand => column.set_expand(true),
-        GnomeColumnWidth::Fixed(pixels) => column.set_fixed_width(i32::try_from(pixels).unwrap_or(i32::MAX)),
-    }
+    // Every other width is what the cells ask for (`GnomeColumnRoom`). `fixed-width` is the person's.
+    column.set_expand(matches!(planned.width, GnomeColumnWidth::Expand { .. }));
     if declared.sort != ColumnSort::NotSortable {
         column.set_sorter(Some(&token_sorter()));
     }
     column
+}
+
+/// GTK's word for a column whose edge nobody has dragged. A double click on the edge sets it again.
+const NOBODYS_WIDTH: i32 = -1;
+
+/// Measures what is to be measured now, and again when the font, the size of text or the clock's format is another
+/// (0043 section 3).
+fn measure_rooms(view: &gtk::ColumnView, rooms: Vec<Rc<GnomeColumnRoom>>, format: GnomeCellFormat) {
+    let rooms: Rc<[Rc<GnomeColumnRoom>]> = rooms.into();
+    let measure = |view: &gtk::ColumnView, rooms: &[Rc<GnomeColumnRoom>], format: GnomeCellFormat| {
+        rooms.iter().for_each(|room| room.measure(view, format));
+    };
+    measure(view, &rooms, format);
+
+    // GTK's settings and the desktop's outlive every window, so each closure goes when the view does.
+    let desktop = desktop_interface_settings();
+    let clock = Rc::new(Cell::new(format));
+    for setting in ["notify::gtk-xft-dpi", "notify::gtk-font-name"] {
+        let (rooms, clock) = (Rc::clone(&rooms), Rc::clone(&clock));
+        view.settings().connect_closure(setting, false, glib::closure_local!(
+            #[watch]
+            view,
+            move |_: gtk::Settings, _: glib::ParamSpec| measure(view, &rooms, clock.get())
+        ));
+    }
+    if let Some(desktop) = desktop {
+        desktop.connect_closure(&format!("changed::{CLOCK_FORMAT_KEY}"), false, glib::closure_local!(
+            #[watch]
+            view,
+            move |desktop: gio::Settings, _: &str| {
+                clock.set(GnomeCellFormat { clock: GnomeClockFormat::of(Some(&desktop)) });
+                measure(view, &rooms, clock.get());
+            }
+        ));
+        // It tells of a change only while somebody holds it.
+        view.connect_destroy(move |_| {
+            let _held_until_now = &desktop;
+        });
+    }
 }
 
 fn view_cell(item: &glib::Object) -> &gtk::ColumnViewCell {

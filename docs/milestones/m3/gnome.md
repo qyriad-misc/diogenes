@@ -75,3 +75,19 @@ once with `size=4m` and three files of 2 MB, once with `nr_inodes=200` and 300 s
 **Found:** the window's own close command, while the question lies over it, closes the question and so stops the job, as with a taken name (0028 amendments 17, 23). That is libadwaita's.
 
 **Not checked:** "Make More Than 10,000 Folders?" in the app, since no backend that is shipped reads an archive without an index: tested with a dialog of its own (`whether_to_go_ahead_is_asked_with_the_numbers`), and in the engine.
+
+## A narrow window (M3.D; 0043)
+
+2026-12-27, by hand with the staged app, before and after the change, in a session as wide as the window (`tools/headless-run --size 460x480`). The archive is 24 files called "Quarterly report 0000 for the board.txt" and one `.tar.gz`. Text at 100 %.
+
+| What | Seen | Capture `gnome-…` |
+|---|---|---|
+| 460 wide, before | names of one letter, "Q… t", beside 87 empty pixels in "Size" and as many after the date | `narrow-460-before.png` |
+| 460 wide, after | "Quarterly repo… the board.txt", with every size and date whole, and nothing to scroll sideways | `narrow-460-after.png` |
+| 360 wide, before | the same one letter | `narrow-360-before.png` |
+| 360 wide, after | "Quarterly… board.txt" and the size whole; the date is cut off by the window's edge after its hour. Nothing else says that there is more to the right | `narrow-360-after.png` |
+| 890 wide, after | the name has 660 pixels where it had 490 | – |
+
+It is what 0043 expected of its replica, to the character. `cargo xtask verify gnome` passes. Finding the widest size and date takes 16 ms for a window in a debug build, once, and again when the size of text changes.
+
+**Not checked:** 150 %, a pointer that drags an edge (tests set what GTK sets then), a locale with long dates, the pane beside the list, which is not there yet. 0043 leaves the first and the last to M3.G.

@@ -52,7 +52,7 @@ pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration
             sort: ColumnSort::ByValue,
             ..ColumnDeclaration::new(COLUMN_MODIFIED)
         },
-        ColumnDeclaration { title: PHRASE_KIND, value: CellValueType::Kind, offered_on: WHERE_THE_KIND_HAS_A_COLUMN, ..ColumnDeclaration::new(COLUMN_KIND) },
+        ColumnDeclaration { title: PHRASE_KIND, value: CellValueType::Kind, ..ColumnDeclaration::new(COLUMN_KIND) },
         ColumnDeclaration { value: CellValueType::ByteCount, summable: true, ..on_request(COLUMN_PACKED_SIZE, PHRASE_PACKED_SIZE) },
         ColumnDeclaration { value: CellValueType::Ratio, ..on_request(COLUMN_RATIO, PHRASE_RATIO) },
         ColumnDeclaration { value: CellValueType::Timestamp, alignment: ColumnAlignment::Leading, ..on_request(COLUMN_CREATED, PHRASE_CREATED) },
@@ -69,7 +69,7 @@ pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration
 /// absence from here, and the last one this constant.
 pub(crate) const WHERE_A_REFUSAL_HAS_A_PLACE: PlatformSet = PlatformSet::of(&[Platform::Kde, Platform::Gnome]);
 
-// The next six are no difference between platforms either. All four plans have a node for each of
+// The next five are no difference between platforms either. All four plans have a node for each of
 // these. The realisers of GNOME and KDE lack what they need for it, and there a command would be on the screen that does
 // nothing, so it is held back. The other two have no realiser, and nobody can press what is only planned. Whoever
 // writes one for a platform adds that platform here, and the last one takes the constant away. That the rules
@@ -83,9 +83,6 @@ pub(crate) const WHERE_FACTS_ARE_SHOWN: PlatformSet = NO_REALISER_YET;
 pub(crate) const WHERE_SETTINGS_HAVE_A_PAGE: PlatformSet = NO_REALISER_YET;
 /// What is said over a list for as long as something is so. M3.G and M3.H.
 const WHERE_A_CONDITION_IS_TOLD: PlatformSet = NO_REALISER_YET;
-/// GNOME's rule that its icon says enough of what a file is (0043 section 2) is M3.D's. Until then this column
-/// would take its place there from the names.
-const WHERE_THE_KIND_HAS_A_COLUMN: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows, Platform::Kde]);
 
 /// KDE's list has no menu yet to choose columns by, and Qt tells a screen reader of those that are hidden as if
 /// they were there (`docs/research/kde-first-window.md`). M3.H.

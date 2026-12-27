@@ -148,7 +148,7 @@ pub struct GnomeIdiomRules {
     pub columns: GnomeRuleTable<GnomeColumnRule>,
     /// How wide a column is that does not take what is left, by what it holds.
     pub column_widths: GnomeRuleTable<GnomeColumnWidthRule>,
-    /// The width of a column was not looked up anywhere.
+    /// Where the width of a column comes from that does not take what is left.
     pub column_width: GnomeRule,
     /// How items are taken out by drag and by clipboard.
     pub entry_transfer: GnomeTransferRule,
@@ -480,8 +480,12 @@ pub struct GnomeSelectionRule {
 pub struct GnomeColumnRule {
     /// The standing.
     pub standing: ColumnStanding,
+    /// The one kind of value that it is about; `None` for any. The first row that fits both is used.
+    pub value: Option<CellValueType>,
     /// Whether it takes the width the others leave.
     pub expands: bool,
+    /// How many characters it has room for beside the icon even where the others leave less. Read where it `expands`.
+    pub least_characters: u32,
     /// Whether it has the item's icon.
     pub shows_icon: bool,
     /// Whether it is there at first.

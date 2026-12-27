@@ -754,7 +754,9 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: diogenes_plan::gnome::GnomeColumnWidth::Expand,
+                                            width: diogenes_plan::gnome::GnomeColumnWidth::Expand {
+                                                least_characters: 16u32,
+                                            },
                                             shows_icon: true,
                                             initially_visible: true,
                                             because: diogenes_plan::Because::Rule {
@@ -774,9 +776,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: diogenes_plan::gnome::GnomeColumnWidth::Fixed(
-                                                110u32,
-                                            ),
+                                            width: diogenes_plan::gnome::GnomeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: true,
                                             because: diogenes_plan::Because::Rule {
@@ -796,9 +796,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: diogenes_plan::gnome::GnomeColumnWidth::Fixed(
-                                                160u32,
-                                            ),
+                                            width: diogenes_plan::gnome::GnomeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: true,
                                             because: diogenes_plan::Because::Rule {
@@ -818,8 +816,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: diogenes_plan::gnome::GnomeColumnWidth::Fixed(
-                                                140u32,
+                                            width: diogenes_plan::gnome::GnomeColumnWidth::Characters(
+                                                16u32,
                                             ),
                                             shows_icon: false,
                                             initially_visible: false,

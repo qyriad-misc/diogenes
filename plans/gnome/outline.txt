@@ -46,14 +46,15 @@ windows:
       - part: entry-list  [gnome.part.collection]
         realised_as: ColumnView, collection: entries, shows: OneFolder, activation: open-entry, activation_gesture: DoubleClick, selection: Extended, entry_transfer: none
           columns:
-            - column: name, title: “Name”, width: Expand, shows_icon: true, initially_visible: true  [gnome.column.identifying-expands]
-            - column: size, title: “Size”, width: Fixed 150, shows_icon: false, initially_visible: true  [gnome.column.width-by-value]
-            - column: modified, title: “Modified”, width: Fixed 250, shows_icon: false, initially_visible: true  [gnome.column.width-by-value]
-            - column: packed-size, title: “Packed Size”, width: Fixed 150, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
-            - column: ratio, title: “Packed To”, width: Fixed 150, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
-            - column: created, title: “Created”, width: Fixed 250, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
-            - column: encrypted, title: “Encrypted”, width: Fixed 150, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
-            - column: comment, title: “Comment”, width: Fixed 150, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
+            - column: name, title: “Name”, width: Expand { least_characters: 16 }, shows_icon: true, initially_visible: true  [gnome.column.identifying-expands]
+            - column: size, title: “Size”, width: WidestOfFormat, shows_icon: false, initially_visible: true  [gnome.column.width-by-value]
+            - column: modified, title: “Modified”, width: WidestOfFormat, shows_icon: false, initially_visible: true  [gnome.column.width-by-value]
+            - column: kind, title: “Type”, width: Characters 16, shows_icon: false, initially_visible: false  [gnome.column.kind-said-by-icon]
+            - column: packed-size, title: “Packed Size”, width: WidestOfFormat, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
+            - column: ratio, title: “Packed To”, width: WidestOfFormat, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
+            - column: created, title: “Created”, width: WidestOfFormat, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
+            - column: encrypted, title: “Encrypted”, width: WidestOfFormat, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
+            - column: comment, title: “Comment”, width: Characters 16, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
           context_menu:  [gnome.context-menu.selection-actions]
             sections:
               - label: none

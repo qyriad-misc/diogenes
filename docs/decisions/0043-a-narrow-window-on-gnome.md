@@ -179,3 +179,13 @@ On 2026-12-26 with GTK 4.24.1 and libadwaita 1.10.0, a throwaway program (`litig
 ### 2026-12-26: by M3.C
 
 1. **"Consequences", M3.C.** "Type", the column of `Kind`, is declared `ShownByDefault`. On GNOME it is not offered until `gnome.column.kind-said-by-icon` is there (M3.D): it would take 150 pixels from the names. Whoever builds that rule offers it there (`WHERE_THE_KIND_HAS_A_COLUMN`).
+
+### 2026-12-27: sections 1 to 3, as built by M3.D
+
+What was seen is in `docs/milestones/m3/gnome.md`, "A narrow window". Items 3 to 5 fill gaps; none changes what was ruled.
+
+2. **Amendment 1.** The rule is there, "Type" is offered on GNOME and hidden, and `WHERE_THE_KIND_HAS_A_COLUMN` is gone.
+3. **Section 3, a text wider than every sample.** A label's request is only its least width. A longer text (a ratio above 999 %) would have asked for more, and the column would have moved with its rows. So such a label also has `max-width-chars` 1, which the request overrules.
+4. **Section 3, a person's width, and the name.** While a window has room left over, GTK gives it to the column that expands, whatever `fixed-width` that has. So a name that somebody drags narrower gets narrower only where nothing is left. That is GTK's, and so in Files.
+5. **Section 3, what it costs**, "not checked": 16 ms for a window with four such columns in a debug build, once, and again for a change of font, size of text or clock.
+6. **Section 5** is M3.G's as before. Until then the header's menu lists the hidden columns alone, "Type" now among them.

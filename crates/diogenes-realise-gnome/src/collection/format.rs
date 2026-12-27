@@ -23,6 +23,7 @@
 
 use diogenes_store::job::JobTimestamp;
 use diogenes_store::{CellKind, CellValue, legible_text};
+use diogenes_ui_model::CellValueType;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
@@ -95,6 +96,30 @@ impl GnomeCellFormat {
             }
             CellValue::Flag(true) => "Yes".to_owned(),
         }
+    }
+
+    /// Texts one of which is as wide as any that this format ordinarily writes for such a value, in every font and locale:
+    /// all of them are written by [`text`](Self::text). `None`: there is no widest one (0043 section 3).
+    pub(super) fn widest_samples(&self, value: CellValueType) -> Option<Vec<String>> {
+        let values: Vec<CellValue<'static>> = match value {
+            // GLib rounds each to "1000.0 kB" and so on. And the largest there is.
+            CellValueType::ByteCount => {
+                let below_the_next_unit = (1..=6).map(|unit| CellValue::ByteCount(1000_u64.pow(unit) - 1));
+                below_the_next_unit.chain([CellValue::ByteCount(u64::MAX)]).collect()
+            }
+            // Seven days, because many locales write the weekday; the last of a month, because they have two digits; and both
+            // halves of the day.
+            CellValueType::Timestamp => {
+                let days = (1..=12).flat_map(|month| (22..=28).map(move |day| (month, day)));
+                let instants = days.flat_map(|(month, day)| [10, 22].map(|hour| glib::DateTime::from_local(2026, month, day, hour, 58, 0.0)));
+                instants.filter_map(Result::ok).map(|instant| CellValue::Timestamp(JobTimestamp { seconds: instant.to_unix(), nanos: 0 })).collect()
+            }
+            // An archive may claim any ratio. One above this ends in "…".
+            CellValueType::Ratio => vec![CellValue::Ratio { part: 999, whole: 100 }],
+            CellValueType::Flag => vec![CellValue::Flag(true)],
+            CellValueType::Text | CellValueType::Kind | CellValueType::Count => return None,
+        };
+        Some(values.into_iter().map(|value| self.text(value)).collect())
     }
 
     fn timestamp(&self, instant: JobTimestamp) -> String {
@@ -188,5 +213,28 @@ mod tests {
         }
         let beyond = CellValue::Timestamp(JobTimestamp { seconds: i64::MAX, nanos: 0 });
         assert_eq!(FORMAT.text(beyond), format!("@{}", i64::MAX));
+    }
+
+    /// 0043 section 3. That a plan never asks for one that is not there is held in `diogenes-idiom-gnome`.
+    #[test]
+    fn a_format_has_a_widest_text_where_there_is_one() {
+        let longest = |value| FORMAT.widest_samples(value).map(|samples| samples.into_iter().max_by_key(|sample| sample.chars().count()).unwrap());
+        for value in [CellValueType::Text, CellValueType::Kind, CellValueType::Count] {
+            assert_eq!(FORMAT.widest_samples(value), None, "{value:?}");
+        }
+        assert_eq!(longest(CellValueType::Ratio).as_deref(), Some("999%"));
+        assert_eq!(longest(CellValueType::Flag).as_deref(), Some("Yes"));
+        // Wider than "999.9 MB", which one would think of first.
+        let sizes = FORMAT.widest_samples(CellValueType::ByteCount).unwrap();
+        for size in ["999 bytes", "1000.0\u{a0}kB", "1000.0\u{a0}MB", "1000.0\u{a0}GB", "1000.0\u{a0}TB", "1000.0\u{a0}PB", "18.4\u{a0}EB"] {
+            assert!(sizes.iter().any(|sample| sample == size), "{size} is not in {sizes:?}");
+        }
+        // Every one is there, in both formats, and none was refused by a clock that is changed on such a day.
+        let twelve = GnomeCellFormat { clock: GnomeClockFormat::TwelveHours };
+        for format in [FORMAT, twelve] {
+            let times = format.widest_samples(CellValueType::Timestamp).unwrap();
+            assert_eq!(times.len(), 12 * 7 * 2);
+            assert!(times.iter().all(|time| time.contains(":58")), "{times:?}");
+        }
     }
 }

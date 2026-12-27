@@ -501,7 +501,9 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: GnomeColumnWidth::Expand,
+                                            width: GnomeColumnWidth::Expand {
+                                                least_characters: 16u32,
+                                            },
                                             shows_icon: true,
                                             initially_visible: true,
                                             because: Because::Rule {
@@ -519,12 +521,12 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: GnomeColumnWidth::Fixed(150u32),
+                                            width: GnomeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: true,
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("gnome.column.width-by-value"),
-                                                cites: "no source found; follows File Roller (`SIZE_COLUMN_WIDTH`, `TIME_COLUMN_WIDTH`, `OTHER_COLUMN_WIDTH`), as read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c",
+                                                cites: "docs/decisions/0043-a-narrow-window-on-gnome.md sections 1 and 2",
                                             },
                                         },
                                         GnomeColumnPlan {
@@ -537,12 +539,30 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: GnomeColumnWidth::Fixed(250u32),
+                                            width: GnomeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: true,
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("gnome.column.width-by-value"),
-                                                cites: "no source found; follows File Roller (`SIZE_COLUMN_WIDTH`, `TIME_COLUMN_WIDTH`, `OTHER_COLUMN_WIDTH`), as read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c",
+                                                cites: "docs/decisions/0043-a-narrow-window-on-gnome.md sections 1 and 2",
+                                            },
+                                        },
+                                        GnomeColumnPlan {
+                                            column: ColumnId("kind"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("kind"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: GnomeColumnWidth::Characters(16u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.column.kind-said-by-icon"),
+                                                cites: "docs/decisions/0043-a-narrow-window-on-gnome.md section 2; Files' `default-visible-columns` is name, size and date, as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/data/org.gnome.nautilus.gschema.xml",
                                             },
                                         },
                                         GnomeColumnPlan {
@@ -555,7 +575,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: GnomeColumnWidth::Fixed(150u32),
+                                            width: GnomeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: false,
                                             because: Because::Rule {
@@ -573,7 +593,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: GnomeColumnWidth::Fixed(150u32),
+                                            width: GnomeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: false,
                                             because: Because::Rule {
@@ -591,7 +611,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: GnomeColumnWidth::Fixed(250u32),
+                                            width: GnomeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: false,
                                             because: Because::Rule {
@@ -609,7 +629,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: GnomeColumnWidth::Fixed(150u32),
+                                            width: GnomeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: false,
                                             because: Because::Rule {
@@ -627,7 +647,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: GnomeColumnWidth::Fixed(150u32),
+                                            width: GnomeColumnWidth::Characters(16u32),
                                             shows_icon: false,
                                             initially_visible: false,
                                             because: Because::Rule {

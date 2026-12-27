@@ -1,8 +1,11 @@
 //! The widget in one cell of the view.
 
-use diogenes_plan::gnome::GnomeColumnPlan;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use diogenes_plan::gnome::{GnomeColumnPlan, GnomeColumnWidth};
 use diogenes_store::EntryId;
-use diogenes_ui_model::{ColumnAlignment, ColumnDeclaration};
+use diogenes_ui_model::{CellValueType, ColumnAlignment, ColumnDeclaration};
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
@@ -20,7 +23,8 @@ pub(super) struct GnomeColumnCells {
     pub column: &'static ColumnDeclaration,
     /// The column a row is known by: it has the row's icon, and its text is not dimmed.
     pub names_the_row: bool,
-    pub format: std::rc::Rc<std::cell::Cell<GnomeCellFormat>>,
+    pub format: Rc<Cell<GnomeCellFormat>>,
+    pub room: Rc<GnomeColumnRoom>,
 }
 
 impl GnomeColumnCells {
@@ -28,11 +32,101 @@ impl GnomeColumnCells {
         model: &GnomeCollectionModel,
         column: &'static ColumnDeclaration,
         plan: &GnomeColumnPlan,
-        format: std::rc::Rc<std::cell::Cell<GnomeCellFormat>>,
+        format: Rc<Cell<GnomeCellFormat>>,
+        room: Rc<GnomeColumnRoom>,
     ) -> Self {
-        Self { model: model.downgrade(), column, names_the_row: plan.shows_icon, format }
+        Self { model: model.downgrade(), column, names_the_row: plan.shows_icon, format, room }
     }
 }
+
+/// How much room the cells of one column ask for. From that GTK makes the column's width: it adds the padding, takes the
+/// header into account, and has the list scroll sideways where the sum does not fit (0043 section 3).
+///
+/// Nothing in it depends on what the rows say, so the column holds still while one scrolls.
+#[derive(Debug)]
+pub(super) struct GnomeColumnRoom {
+    planned: GnomeColumnWidth,
+    value: CellValueType,
+    /// In pixels, once it is measured. For [`GnomeColumnWidth::WidestOfFormat`] alone.
+    widest: Cell<i32>,
+    /// Somebody has dragged the column's edge. The cells ask for nothing then: one that did would not be made narrower,
+    /// and would be cut off without "…".
+    has_the_persons_width: Cell<bool>,
+    labels: RefCell<Vec<glib::WeakRef<gtk::Label>>>,
+}
+
+impl GnomeColumnRoom {
+    pub fn new(planned: GnomeColumnWidth, value: CellValueType) -> Self {
+        Self { planned, value, widest: Cell::new(NO_REQUEST), has_the_persons_width: Cell::new(false), labels: RefCell::default() }
+    }
+
+    fn join(&self, label: &gtk::Label) {
+        self.ask(label);
+        let mut labels = self.labels.borrow_mut();
+        labels.retain(|label| label.upgrade().is_some());
+        labels.push(label.downgrade());
+    }
+
+    pub fn is_the_persons(&self, width_is_the_persons: bool) {
+        if self.has_the_persons_width.replace(width_is_the_persons) != width_is_the_persons {
+            self.ask_all();
+        }
+    }
+
+    /// Finds the widest text that `format` writes, in the font that `view` has now.
+    pub fn measure(&self, view: &gtk::ColumnView, format: GnomeCellFormat) {
+        if self.planned != GnomeColumnWidth::WidestOfFormat {
+            return;
+        }
+        let Some(samples) = format.widest_samples(self.value) else {
+            glib::g_critical!(
+                "diogenes",
+                "the plan wants a column as wide as the widest {:?}, and there is no widest one; it has room for {WITHOUT_A_WIDEST} characters. Mend the rule and regenerate the plan.",
+                self.value
+            );
+            return;
+        };
+        // Drawn as a cell's label is, and in the view for as long as this takes, since what is around it has a say in the font.
+        let probe = gtk::Label::builder().single_line_mode(true).css_classes(VALUE_CLASSES).build();
+        probe.set_parent(view);
+        let widths = samples.iter().map(|sample| {
+            probe.set_text(sample);
+            probe.measure(gtk::Orientation::Horizontal, -1).1
+        });
+        self.widest.set(widths.max().unwrap_or(NO_REQUEST));
+        probe.unparent();
+        self.ask_all();
+    }
+
+    fn ask_all(&self) {
+        // Out of the borrow: GTK may make a cell at any time.
+        let labels: Vec<_> = self.labels.borrow().iter().filter_map(glib::WeakRef::upgrade).collect();
+        labels.iter().for_each(|label| self.ask(label));
+    }
+
+    fn ask(&self, label: &gtk::Label) {
+        let characters = |count: u32| i32::try_from(count).unwrap_or(i32::MAX);
+        let (pixels, at_least, at_most) = match self.planned {
+            _ if self.has_the_persons_width.get() => (NO_REQUEST, NO_REQUEST, NO_REQUEST),
+            GnomeColumnWidth::Expand { least_characters } => (NO_REQUEST, characters(least_characters), NO_REQUEST),
+            GnomeColumnWidth::Characters(count) => (NO_REQUEST, characters(count), characters(count)),
+            GnomeColumnWidth::WidestOfFormat if self.widest.get() == NO_REQUEST => (NO_REQUEST, WITHOUT_A_WIDEST, WITHOUT_A_WIDEST),
+            // One character at most, which the request then overrules: or a text wider than every sample would want more, and
+            // the column would move with its rows.
+            GnomeColumnWidth::WidestOfFormat => (self.widest.get(), NO_REQUEST, 1),
+        };
+        label.set_size_request(pixels, -1);
+        label.set_width_chars(at_least);
+        label.set_max_width_chars(at_most);
+    }
+}
+
+/// What GTK takes for "as you like" in all three.
+const NO_REQUEST: i32 = -1;
+/// For a plan that asks for something there is not (0043 section 3).
+const WITHOUT_A_WIDEST: i32 = 16;
+/// As Files' other columns (nautilus-label-cell.c).
+const VALUE_CLASSES: [&str; 2] = ["dim-label", "numeric"];
 
 mod imp {
     use std::cell::{OnceCell, RefCell};
@@ -91,10 +185,9 @@ impl GnomeCollectionCell {
             .ellipsize(if column.names_the_row { gtk::pango::EllipsizeMode::Middle } else { gtk::pango::EllipsizeMode::End })
             .build();
         if !column.names_the_row {
-            // As Files' other columns (nautilus-label-cell.c).
-            label.add_css_class("dim-label");
-            label.add_css_class("numeric");
+            VALUE_CLASSES.iter().for_each(|class| label.add_css_class(class));
         }
+        column.room.join(&label);
         cell.append(&label);
         cell.imp().label.set(label).expect("the cell is new");
         cell.imp().column.set(column).expect("the cell is new");
