@@ -1491,3 +1491,14 @@ An entry with `append="new_merge"` stands above Open in KDE's File menu (read: `
 **Not looked at:** the end of a session, a drag of a tab, more tabs than fit, Plasma's task bar, a right-to-left language.
 
 To falsify: check "Do not ask again" in Konsole, choose "Close Current Tab", and close the window again.
+
+## What a job is to KDE's libraries, and what the dialog about a taken name shows as its source
+
+As of 2026-12-27, KDE Frameworks 6.33.0 and Ark's `master`; for motion 40. **Read, and nothing run.**
+
+- **`KJob` knows of no file.** It is in KCoreAddons, and has amounts in four units (`Bytes`, `Files`, `Directories`, `Items`), a description of a title and two pairs of a label and a value, an `infoMessage`, a `warning`, an error number and an error text
+  ([kjob.h](https://invent.kde.org/frameworks/kcoreaddons/-/blob/v6.33.0/src/lib/jobs/kjob.h#L122)). What a copy or a listing has besides is in KIO's classes.
+- **`KIO::RenameDialog` takes any URL as its source** and shows `src.toDisplayString(QUrl::PreferLocalFile)` under "Source", as plain text ([renamedialog.cpp](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/renamedialog.cpp#L435)).
+- **Ark's scheme, if KIO has no worker for the archive's type, is its own name**, `ark` ([queries.cpp](https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/queries.cpp), `OverwriteQuery::execute`). Ours is `archive` (0041 item 1).
+
+To falsify: extract a type for which KIO has no worker twice into one folder with Ark, and read what stands under "Source".
