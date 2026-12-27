@@ -423,8 +423,9 @@ impl<'a> KdeResolver<'a> {
             let rule = &self.rules.filter;
             let bar = KdePartRealisation::FilterBar {
                 placeholder: wording::words(rule.placeholder),
+                close: wording::words(rule.close),
                 ignoring_case: rule.ignoring_case,
-                opens_folders: rule.opens_folders && shows == KdeCollectionExtent::Tree,
+                opens_folders_up_to: rule.opens_folders_up_to.filter(|_| shows == KdeCollectionExtent::Tree),
                 nothing_found: rule.nothing_found.node.clone(),
             };
             for reason in [rule.case, rule.folders] {
@@ -541,9 +542,11 @@ impl<'a> KdeResolver<'a> {
             activation_gesture: self.rules.activation.gesture,
             context_menu: self.context_menu(part, actions),
             elides: self.rules.elides.elides,
+            scrolls_by: self.rules.scrolls.by,
+            opens_a_lone_folder: self.rules.opens_a_lone_folder.0 && shows == KdeCollectionExtent::Tree,
             empty: self.empty_view(scene),
         };
-        for rule in [self.rules.elides.rule, self.rules.empty.rule] {
+        for rule in [self.rules.elides.rule, self.rules.scrolls.rule, self.rules.opens_a_lone_folder.1, self.rules.empty.rule] {
             self.record(subject, &rule);
         }
         self.part(part.id, KdePartRealisation::TreeView(view), self.rules.collection)

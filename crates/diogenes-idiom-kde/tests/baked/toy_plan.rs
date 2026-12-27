@@ -1071,6 +1071,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                             realised_as: diogenes_plan::kde::KdePartRealisation::TreeView(diogenes_plan::kde::KdeTreeViewPlan {
                                 collection: diogenes_ui_model::CollectionId("specimens"),
                                 shows: diogenes_plan::kde::KdeCollectionExtent::Tree,
+                                opens_a_lone_folder: true,
                                 columns: alloc::borrow::Cow::Borrowed(
                                     &[
                                         diogenes_plan::kde::KdeColumnPlan {
@@ -1228,6 +1229,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                     },
                                 }),
                                 elides: diogenes_plan::kde::KdeTextElide::Middle,
+                                scrolls_by: diogenes_plan::kde::KdeScrollStep::Pixels,
                                 empty: diogenes_plan::kde::KdeViewPlaceholderPlan {
                                     text: diogenes_plan::PlanLabel {
                                         text: diogenes_plan::PlanLabelText::Platform {
@@ -1269,8 +1271,15 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                     ellipsis: true,
                                     access_key: None,
                                 },
+                                close: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Hide Search Bar"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
                                 ignoring_case: true,
-                                opens_folders: true,
+                                opens_folders_up_to: Some(50000u32),
                                 nothing_found: diogenes_plan::kde::KdeViewPlaceholderPlan {
                                     text: diogenes_plan::PlanLabel {
                                         text: diogenes_plan::PlanLabelText::Platform {

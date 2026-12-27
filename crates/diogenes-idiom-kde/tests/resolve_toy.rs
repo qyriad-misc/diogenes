@@ -1283,7 +1283,7 @@ fn realised(plan: &KdePlan, id: PartId) -> &KdePartRealisation {
 
 #[test]
 fn a_search_finds_whatever_the_capitals_and_opens_what_it_found() {
-    let KdePartRealisation::FilterBar { ignoring_case: true, opens_folders: true, nothing_found, .. } = realised(&plan(), PART_FILTER).clone() else {
+    let KdePartRealisation::FilterBar { ignoring_case: true, opens_folders_up_to: Some(1..), nothing_found, .. } = realised(&plan(), PART_FILTER).clone() else {
         panic!("{:?}", realised(&plan(), PART_FILTER))
     };
     assert_ne!(said(&nothing_found.text), said(&list(&plan()).empty.text), "that nothing was found is not that nothing is there");
@@ -1292,7 +1292,7 @@ fn a_search_finds_whatever_the_capitals_and_opens_what_it_found() {
     let mut collections = HERBARIUM_APP.collections.to_vec();
     collections.iter_mut().for_each(|collection| collection.shape = diogenes_ui_hints::CollectionShape::Flat);
     let flat = standard(&AppDefinition { collections: collections.leak(), ..HERBARIUM_APP });
-    assert!(matches!(realised(&flat, PART_FILTER), KdePartRealisation::FilterBar { opens_folders: false, .. }));
+    assert!(matches!(realised(&flat, PART_FILTER), KdePartRealisation::FilterBar { opens_folders_up_to: None, .. }));
 }
 
 #[test]

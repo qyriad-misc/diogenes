@@ -24,7 +24,7 @@ use diogenes_plan::kde::{
     KdeMergePoint, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind,
     KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdeMessageType,
     KdeNameTakenPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition,
-    KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan, KdeRowInDoubtPlan,
+    KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeScrollStep,
     KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand,
     KdeTabMenuItem, KdeTabsPlan, KdeTextElide, KdeToolBarEntry, KdeToolBarItem,
     KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
@@ -920,6 +920,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                             realised_as: KdePartRealisation::TreeView(KdeTreeViewPlan {
                                 collection: CollectionId("entries"),
                                 shows: KdeCollectionExtent::Tree,
+                                opens_a_lone_folder: true,
                                 columns: Cow::Borrowed(
                                     &[
                                         KdeColumnPlan {
@@ -1031,6 +1032,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                     },
                                 }),
                                 elides: KdeTextElide::Middle,
+                                scrolls_by: KdeScrollStep::Pixels,
                                 empty: KdeViewPlaceholderPlan {
                                     text: PlanLabel {
                                         text: PlanLabelText::Platform {
@@ -1966,5 +1968,5 @@ pub static KDE_PLAN: KdePlan = KdePlan {
 
 /// The digest in `diogenesui.rc`: of the file, not of the plan.
 pub const KDE_XMLGUI_RC_DIGEST: PlanDigest = PlanDigest(
-    Cow::Borrowed("f8f5fa9c4963c583"),
+    Cow::Borrowed("e0f6516cf0667f0d"),
 );

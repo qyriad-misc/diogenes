@@ -777,17 +777,25 @@ pub enum KdePartRealisation {
     /// is not one: that navigates URLs, and a folder in a document has none.
     Breadcrumb,
     /// A line above the view with a `QLineEdit` and a button that closes it, as
-    /// Ark's search. Closing it, which Escape does too, empties it.
+    /// Ark's search. Closing it, which Escape does too while the keyboard is in the line or in the view, empties it and leads back
+    /// to the view. So does Return, and what was typed stays, as in Dolphin's.
     FilterBar {
         /// The line's placeholder text.
         placeholder: PlanLabel,
+        /// What the button that closes it is called: its tool tip, for it has an icon alone.
+        close: PlanLabel,
         /// Whether "readme" finds "README". The store does what it is told, and is told nothing by default: whoever makes a
         /// `FilterSpec` takes this from here (0047 item 9).
         ignoring_case: bool,
-        /// Whether the folders in which something is found are opened, in a view that shows a
-        /// [`Tree`](KdeCollectionExtent::Tree): else what was found is in a closed folder, and is not seen. When the line is emptied, those
-        /// that were opened for this close again.
-        opens_folders: bool,
+        /// The folders in which something is found are opened, in a view that shows a
+        /// [`Tree`](KdeCollectionExtent::Tree), if there are at most so many rows then, folders included: else what was found is in a closed folder, and is not seen. When the line is emptied, those
+        /// that were opened for this close again, but for the way to the row that the keyboard is on, if that is selected: whoever has found
+        /// something and closes the search wants to see where it is. `None`: they stay as they are.
+        ///
+        /// Of more rows the folders stay closed, until another letter leaves fewer. `QTreeView` lays every row out anew whatever has
+        /// changed, 1.6 µs each on the machine it was measured on, and holds the window up meanwhile
+        /// (`docs/research/kde-collections-at-scale.md`).
+        opens_folders_up_to: Option<u32>,
         /// What stands in place of the rows if it finds nothing.
         nothing_found: KdeViewPlaceholderPlan,
     },
@@ -878,6 +886,9 @@ pub struct KdeTreeViewPlan {
     pub collection: CollectionId,
     /// How it shows a hierarchy.
     pub shows: KdeCollectionExtent,
+    /// Whether a folder that is alone at the top is opened, once, when every row is there. In a [`Tree`](KdeCollectionExtent::Tree) only.
+    /// The person can close it, and then it stays so.
+    pub opens_a_lone_folder: bool,
     /// Its columns, in order.
     pub columns: Cow<'static, [KdeColumnPlan]>,
     /// What `QAbstractItemView::activated` invokes.
@@ -889,6 +900,8 @@ pub struct KdeTreeViewPlan {
     pub context_menu: Option<KdeMenuPlan>,
     /// Where a text is cut that its column has no room for: `setTextElideMode`.
     pub elides: KdeTextElide,
+    /// By how much it is scrolled: `setVerticalScrollMode`.
+    pub scrolls_by: KdeScrollStep,
     /// What is said if the document has nothing in it. Not before it has every row there is (`StoreView::has_every_row`), and not where a
     /// filter finds nothing: [`FilterBar`](KdePartRealisation::FilterBar) has words for that.
     pub empty: KdeViewPlaceholderPlan,
@@ -902,6 +915,16 @@ pub enum KdeTextElide {
     Middle,
     /// `ElideRight`: its beginning is.
     Right,
+}
+
+/// `QAbstractItemView::ScrollMode`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeScrollStep {
+    /// `ScrollPerPixel`. The first row can be half in sight.
+    Pixels,
+    /// `ScrollPerItem`. The first row is always whole.
+    Rows,
 }
 
 /// How a view shows a collection's hierarchy.
@@ -929,8 +952,10 @@ pub struct KdeColumnPlan {
     pub width: KdeColumnWidth,
     /// Whether its cells begin with the row's icon.
     pub shows_icon: bool,
-    /// Whether it is there until the user says otherwise. One that is not is
-    /// offered in the header's context menu.
+    /// Whether it is there until the user says otherwise. All are in the header's context menu, each with a check mark while it is
+    /// there, but the one that has the [icon](Self::shows_icon): without that nothing says which row is what, and Dolphin keeps its
+    /// own out of the menu, too
+    /// (`slotHeaderContextMenuRequested`, <https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinview.cpp#L1391>).
     pub initially_visible: bool,
     /// Why it stands here, like this.
     pub because: Because,

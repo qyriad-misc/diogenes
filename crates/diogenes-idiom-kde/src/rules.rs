@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
-    KdeMergePoint, KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
+    KdeMergePoint, KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
 use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing, PlanMessage};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -150,6 +150,10 @@ pub struct KdeIdiomRules {
     pub column_width: KdeRule,
     /// Where a text is cut that has no room.
     pub elides: KdeElideRule,
+    /// By how much a list is scrolled.
+    pub scrolls: KdeScrollRule,
+    /// Whether a folder that is alone at the top of a tree is opened, and why.
+    pub opens_a_lone_folder: (bool, KdeRule),
     /// A document with nothing in it.
     pub empty: KdeEmptyViewRule,
     /// How a row says that it is in doubt.
@@ -567,6 +571,15 @@ pub struct KdeElideRule {
     pub rule: KdeRule,
 }
 
+/// By how much a list is scrolled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeScrollRule {
+    /// By this.
+    pub by: KdeScrollStep,
+    /// Why.
+    pub rule: KdeRule,
+}
+
 /// What an empty view says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeEmptyViewRule {
@@ -583,12 +596,14 @@ pub struct KdeEmptyViewRule {
 pub struct KdeFilterRule {
     /// Its placeholder text.
     pub placeholder: &'static str,
+    /// What the button is called that closes it.
+    pub close: &'static str,
     /// Whether a capital counts.
     pub ignoring_case: bool,
     /// Why it does or does not. It is no node's reason: the line has that of [`rule`](Self::rule).
     pub case: KdeRule,
-    /// Whether the folders with something in them that was found are opened.
-    pub opens_folders: bool,
+    /// Up to how many rows the folders with something in them that was found are opened. `None`: never.
+    pub opens_folders_up_to: Option<u32>,
     /// Why, or why not. No node's reason either.
     pub folders: KdeRule,
     /// What is there if nothing is found.
@@ -977,7 +992,7 @@ impl KdeIdiomRules {
             tool_bar, tool_bar_twins, tool_bar_selection, tool_bar_hamburger, hamburger_menu,
             context_menu, context_activation_first, context_by_relevance,
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, dialog_names_its_document, empty_start,
-            collection, hierarchy, activation, columns, column_widths: _, column_width, elides, empty, row_in_doubt,
+            collection, hierarchy, activation, columns, column_widths: _, column_width, elides, scrolls, opens_a_lone_folder, empty, row_in_doubt,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
             gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, queued: _, making_folders, job_endings, log, refusals, settings, setting_controls, setting_roles, setting_default_as_declared, quit_with_jobs, quit_from_outside, automation,
         } = self;
@@ -989,7 +1004,7 @@ impl KdeIdiomRules {
             *tool_bar_twins, *tool_bar_selection, *tool_bar_hamburger, hamburger_menu.rule,
             *context_menu, *context_activation_first, *context_by_relevance,
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *dialog_names_its_document, *empty_start,
-            *collection, hierarchy.rule, activation.rule, *column_width, elides.rule, empty.rule, row_in_doubt.rule,
+            *collection, hierarchy.rule, activation.rule, *column_width, elides.rule, scrolls.rule, opens_a_lone_folder.1, empty.rule, row_in_doubt.rule,
             *location, filter.rule, filter.case, filter.folders, filter.nothing_found.rule, detail_in_browser.rule, detail_in_browser.at_first, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
             making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, *log, refusals.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,

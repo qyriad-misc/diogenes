@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
-    KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
+    KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
@@ -297,6 +297,20 @@ impl KdeIdiomRules {
                 "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/dolphin_contentdisplaysettings.kcfg#L41 (`ElidingMode`)",
             ),
         },
+        // Ark has Qt's own, by rows. A wheel moves either as far, for Qt makes a step of a row's height.
+        scrolls: KdeScrollRule {
+            by: KdeScrollStep::Pixels,
+            rule: KdeRule::new(
+                "kde.collection.scrolls-by-pixels",
+                "A list is scrolled by pixels and not by whole rows, so it follows a finger on a touchpad, and what comes over it moves no row from under the pointer.",
+                "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/kitemlistcontainer.cpp; docs/decisions/0047-mid-m3-gaps.md item 1",
+            ),
+        },
+        opens_a_lone_folder: (true, KdeRule::new(
+            "kde.collection.opens-a-lone-folder",
+            "If all there is at the top is one folder, it is open from the start.",
+            "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archiveview.cpp#L46 (`expandIfSingleFolder`)",
+        )),
         // Ark has a message for it: "The archive is empty or Ark could not open its content." We know which.
         empty: KdeEmptyViewRule {
             is_empty: "is empty",
@@ -322,6 +336,8 @@ impl KdeIdiomRules {
         filter: KdeFilterRule {
             // "'Search', 'Enter file name', etc. Don't end with an ellipsis character".
             placeholder: "Search",
+            // Dolphin's "Hide Filter Bar" (filterbar.cpp, v26.12.0). Ark's button has no word at all, and so says nothing to a screen reader.
+            close: "Hide Search Bar",
             ignoring_case: true,
             case: KdeRule::new(
                 "kde.filter.ignores-case",
@@ -329,7 +345,9 @@ impl KdeIdiomRules {
                 "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L332; Dolphin has a button for it, which is off: \
                  https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/private/kfileitemmodelfilter.cpp#L17",
             ),
-            opens_folders: true,
+            // Ark's `expandAll` asks nobody how many. For this many rows it holds the window up for about 80 ms, and a million for a second
+            // and a half with every letter (`docs/research/kde-collections-at-scale.md`). Nobody reads that many rows.
+            opens_folders_up_to: Some(50_000),
             folders: KdeRule::new(
                 "kde.filter.opens-folders",
                 "While something is searched for in a tree, the folders in which it is found are open.",

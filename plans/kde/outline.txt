@@ -92,7 +92,7 @@ windows:
             - item: Action { name: hamburger_menu, priority: Low }, placed_by: Ours, shown_when: MenuBarHidden  [kde.toolbar.hamburger-last]
     parts:
       - part: entry-list  [kde.part.collection]
-        realised_as: TreeView, collection: entries, shows: Tree, activation: open-entry, activation_gesture: SystemSetting, elides: Middle
+        realised_as: TreeView, collection: entries, shows: Tree, opens_a_lone_folder: true, activation: open-entry, activation_gesture: SystemSetting, elides: Middle, scrolls_by: Pixels
           columns:
             - column: name, title: “Name”, width: Remaining, shows_icon: true, initially_visible: true  [kde.column.identifying-takes-the-rest]
             - column: size, title: “Size”, width: Pixels 100, shows_icon: false, initially_visible: true  [kde.column.width-by-value]

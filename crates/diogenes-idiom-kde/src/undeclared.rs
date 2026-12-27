@@ -171,7 +171,7 @@ impl<'a> Said<'a> {
                 view.context_menu.iter().for_each(|menu| self.menu(menu));
                 self.labels.push(&view.empty.text);
             }
-            KdePartRealisation::FilterBar { placeholder, nothing_found, .. } => self.labels.extend([placeholder, &nothing_found.text]),
+            KdePartRealisation::FilterBar { placeholder, close, nothing_found, .. } => self.labels.extend([placeholder, close, &nothing_found.text]),
             KdePartRealisation::InfoPanel { title, several_selected, .. } => self.labels.extend([title, several_selected]),
             KdePartRealisation::WelcomePage(page) => {
                 self.labels.push(&page.heading);
