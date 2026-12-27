@@ -20,3 +20,12 @@ Confidence: high for what a source says, medium for what follows from it on a sc
 - Explorer: "Date modified" and "Type", by accounts alone. No page of Microsoft's was found that lists the titles.
 
 *To falsify:* one look at a list view and at an info panel on each hosted runner.
+
+## Whether accents count in a search (motion 49)
+- **They count** in Dolphin's filter bar and in Ark's search.
+- **In Files it depends on who answers.** Its own comparison (`nautilus-query.c`, `prepare_string_for_compare`) puts both sides into form D and looks with `strstr`. So an accent at the end of what was typed is overlooked ("cafe" finds "café"), and one in the middle is not ("resume" does not find "résumé"). The index of localsearch (`main`) is made with `FTS_ENABLE_UNACCENT`.
+  `g_str_tokenize_and_fold`, which would have been the obvious function, is not used in the files that were read.
+- **They do not count** for Apple's `localizedStandardContains`, "similar to how searches are done generally in the system", nor in Microsoft's index by default.
+- `icu_collator` 2.4.1 compares whole strings; nothing for searching inside one was found in its documentation.
+
+*To falsify:* four files, `cafe`, `café`, `resume`, `résumé`, and the two words without accents typed into each file manager, in a folder that is indexed and in one that is not.
