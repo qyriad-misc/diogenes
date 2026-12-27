@@ -265,6 +265,8 @@ A script calling the same verb over D-Bus enters at step 5 as
 `Intent::OperationRequested` with `RequestOrigin::Automation` through
 `StoreInbox::request`. Nothing is gathered or confirmed (0002 D7.5), and the
 job is `JobPromptRoute::Unattended` because that origin is (0012 C7.3; 0013 C9).
+It may name files in place of a document, if the operation is `OperationTarget::DocumentOrFiles`, as `extract` is: the store then has the app do it to one
+after the other, opens nothing, and answers for each (0044).
 
 A document may be read more than once: opened again after a failure, or when somebody stopped it, or opened
 anyway. Only the latest listing is heard, its rows replace the ones before it, and one that

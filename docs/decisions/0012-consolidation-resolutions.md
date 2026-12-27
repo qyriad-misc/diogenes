@@ -697,3 +697,7 @@ Appended after 0028 (answers to a job's question) was decided.
 ### 2026-12-26: by 0040
 
 17. **C8, "a pending `Cancel` absorbs every later control",** holds until the job's end, also when the job has confirmed the cancel and nothing is pending any more (0040 item 4).
+
+### 2026-12-27: by 0044, as built by M4.J
+
+18. **C7, `Intent::OperationRequested`** has `subject: OperationSubject` in place of `document`: the app, something open, or files. **C7.5, `ActionContext::locations`** are what an action is done to if its operation can be done to files.

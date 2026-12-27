@@ -509,3 +509,7 @@ Appended after 0033 (what a person is told when a job ends) was decided. Item 17
 ### 2026-12-26: by 0045, as built by M3.B
 
 19. **"`from_file_manager` becomes a declared setting".** It is one: `when-a-file-manager-opens`, by `OpenDispositionSetting`. A policy that a composition root states still wins (0045 amendment 8).
+
+### 2026-12-27: by 0044, as built by M4.J
+
+20. **C10.4 is withdrawn.** `open` has no parameter that says what opening means, and gets none. Whoever wants files of an archive asks for `extract`, which takes archives that are not open.

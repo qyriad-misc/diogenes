@@ -668,3 +668,9 @@ Written by the package that built both. All of it carries out what they rule. Nu
 
 26. **D2, the trait** has a fifth method, `arrangement`: how the rows of a collection compare. Pure, and called when a document has opened and for every open one after a setting has changed (0045 section 6).
 27. **D3, `OperationRefusalReason`** gains `Setting { setting, because }`. With `NotKept` it is the second exception to "nothing was done", after `AnswerLost`.
+
+### 2026-12-27: by 0044, as built by M4.J
+
+28. **D3, `OperationCall` and `ComputedParamRequest`** have `about: OperationThing` in place of `document`: the app, something open, or a file. It follows the operation's declared target.
+29. **D2, "at most one `perform`"** in one `update` holds no longer for an operation that is given files: there is one for each of them (0044 section 3).
+30. **D3, `OperationRefusalReason`** gains `BadSubject`, for whoever wrote the call.

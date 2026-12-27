@@ -237,3 +237,30 @@ Notes. (a) `an_archive_with_a_false_statement_opens_at_once_and_is_in_doubt` fai
 - Deferred 2 fails *and* another surface needs its own second name as well. Then the split is real, and it belongs in the definition.
 - Script authors are surprised that a file they named was extracted as an open window shows it, for instance by the reading that "Open Anyway" chose.
 - An app is found whose `perform` cannot be called several times in one `update`, or a call for thousands of files breaks the store's budget (`0040` "Deferred").
+
+## Amendments
+
+Nothing above this heading was changed. "Not built" in the status is no longer so for sections 1 to 4 and 6, but for one clause of section 8 (item 8).
+
+### 2026-12-27: as built (M4.J)
+
+**Item 1 changes what was ruled**, and somebody else should confirm it. The others fill gaps, alone and without advocates.
+
+1. **Section 4.2, "An observable of a document is false without one, so an action enabled by it is not offered on files".** Five hours after this was ruled `extract-all` became enabled by such an observable, `archive-can-be-extracted` (0040 item 8), so
+   that sentence and the one after it, "`extract-all` works on files", cannot both hold. What is built keeps the second. An action can be used on files unless it **binds a parameter to the selection**; an observable of the *app's* is asked as ever, and one of
+   a *document's* is not asked. It says something of a document that somebody has looked at. Of files nobody has, and what is wrong with one of them is that one's own answer (section 3.3), as it is for a script, whom no observable holds up. In a window nothing changes.
+   The other ways: `extract-all` back to `InADocument`, which undoes 0040 item 8; or a second action for files, which would stand in all four plans.
+2. **Section 4, who says so.** `StoreView::is_available_for_files(action)`, for whoever puts an action into a file manager. `is_available` stays what it was.
+3. **Section 4.1, a window that has closed** since the action was invoked in it: the question is asked over none. A question about a document that is gone would never be put, and never be answered.
+4. **Section 4.3, "the first file":** the first whose path is whole. From another only a folder that is nowhere could be made. If there is none, the field begins empty, and each file is refused afterwards.
+5. **Section 1, names.** The intent's field is `subject`; `OperationSubject::document()` answers as `OperationThing::document()` does. In the tests of an app a call is recorded with a `RecordedOperationThing`.
+6. **Section 3.3, a path that is whole and written another way** (`/two/../one/a.zip`, or through a link). It is not the location of what is open, and the store asks the disk nothing: it is a file that is not open, passed on as it was written. The same
+   files come of it, but for an archive that somebody opened by "Open Anyway", which is refused again.
+7. **Section 3.1, whom `BadSubject` reaches.** With nothing named it was `NotNow`, with words for a person. A person now reads the plan's `mistake`, which is what it is: no action of ours can be used without a document. For an operation on a `Document` it stays `NotNow`.
+8. **Section 8, "a pattern that is in one archive and not in the other fails one item".** Not shown, since there are no patterns before M4.I (0035). Nothing in the store is in their way: only `JobWorkEntries::Selected` is refused for files, and whatever else M4.I
+   adds goes to each archive's own job. M4.I has the test. What is shown is that the job of one file fails and that of the next does not.
+9. **Section 3.5, a file named twice, seen on a disk.** The two jobs may run at once, in one folder. Without anybody to ask, what the one has made the other leaves alone and counts as left out. Everything is there once.
+10. **"Revisit if", the budget.** A hundred files cost one `update` 0.14 ms of its 2 ms (in the profile of the tests, on the machine this was built on), and each costs the same however many there are, which a test holds. The budget is enough for some 1900. A call for more is one long turn, and still
+   answered: it holds up a frame, and nothing is lost.
+11. **Deferred, a fifth: a file that a sandbox grants by itself.** Whether the folder around a file may be used is said of what is open (`Message::DocumentReach`). Of a file that is not open nobody says it, so on such a file "beside" is not refused with "Choose where to extract to";
+   the job fails, in the disk's words. *Settled by* the first package that hands files to a sandboxed app, M4.C or the Flatpak's.

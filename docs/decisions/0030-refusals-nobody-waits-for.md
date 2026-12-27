@@ -342,3 +342,7 @@ Both correct section 3, from its own argument ("Why not `attendance()`") and fro
 
 20. **Section 4 and amendment 19.** The heading is false in the plans of GNOME, macOS and Windows, and on KDE so is "These were not done:", where one Apply changes several settings. Each plan gains `settings_not_saved`: "Settings Not Saved", "Settings not saved", and on KDE "These settings could not be saved:". It is used when all that is reported is about settings
     and at least one is `NotKept` (0047 item 3). M3.D, E and F.
+
+### 2026-12-27: by 0044, as built by M4.J
+
+21. **Section 3, the second table.** `BadSubject` is told as `BadArgument` is: by the plan's `mistake`.

@@ -340,3 +340,8 @@ Each fills a gap, alone and without advocates.
 
 7. **Item 3, `StoreJobEnding::Completed`** has a second field, the counts of the job's account. `all_done`, `shortfall` and `status_word` do not change, and a script is told the same as before until M4. **Deferred 3** starts from
    `StoreView::job_account` (0033 section 3 and "Consequences"). Not built: roadmap M3.M.
+
+### 2026-12-27: by 0044, as built by M4.J
+
+8. **Item 1.** A second way to a `ForEach` answer: an operation that is `AsOne` and is given files is answered for each of them. The store makes these items itself; `for_each` stays the only maker of `OperationItemOutcomes`.
+9. **Deferred 4** is settled for `extract`: a relative path is that item's refusal, `BadSubject`. For `open` it is still M4.A's.
