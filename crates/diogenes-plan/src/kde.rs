@@ -524,7 +524,7 @@ pub enum KdeHousing {
 /// How documents share a window: as pages of a `QTabWidget` in document mode, its central widget.
 ///
 /// Its bar is hidden while there is one tab (`tabBarAutoHide`). Tabs can be dragged into another
-/// order, and each has a button that closes it. A tab says the document's name, with its location
+/// order, and each has a button that closes it. A tab says the document's name ([`names`](Self::names)), with its location
 /// as tool tip. New tabs go to the end, so that several files keep their order, and the last one
 /// added is shown. The window's title, toolbar, status bar and actions are about the current
 /// tab's document. Each tab has its own page: the view, its adapter, its placeholder and its
@@ -545,9 +545,25 @@ pub struct KdeTabsPlan {
     /// The menu of a right click on a tab, in order. It is about that tab, whichever is shown;
     /// so its items are none of the window's actions, which are about the current one.
     pub tab_menu: Cow<'static, [KdeTabMenuItem]>,
+    /// How a document's name stands on its tab.
+    pub names: KdeTabNamesPlan,
     /// What comes before a window closes that has two tabs or more. Not at the end of the
     /// session, which it would hold up.
     pub before_closing_several: KdeBeforeClosingSeveral,
+}
+
+/// How a document's name stands on its tab. All of it is in the tab's tool tip, with where the document is, and in the window's title.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeTabNamesPlan {
+    /// No more characters than this are on a tab, the "…" for the others included, however much room there is.
+    pub longest: u32,
+    /// Where that is cut, and where the bar cuts further if it has no room for all tabs: `setElideMode`.
+    pub elides: KdeTextElide,
+    /// Whether `KAcceleratorManager` gives each tab a letter of its name for a key with Alt. `false`: `KAcceleratorManager::setNoAccel`.
+    pub have_access_keys: bool,
+    /// Why so.
+    pub because: Because,
 }
 
 /// An item of a tab's menu.

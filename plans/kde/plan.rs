@@ -31,10 +31,11 @@ use diogenes_plan::kde::{
     KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingRowPlan, KdeSettingsGroupPlan,
     KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken, KdeSetupGuiOptions,
     KdeSortWords, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem,
-    KdeTabsPlan, KdeTextElide, KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan,
-    KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan,
-    KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan, KdeWelcomePagePlan, KdeWindowFrame,
-    KdeWindowHousingPlan, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
+    KdeTabNamesPlan, KdeTabsPlan, KdeTextElide, KdeToolBarEntry, KdeToolBarItem,
+    KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
+    KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
+    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
+    KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
@@ -2618,6 +2619,17 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                 },
                             ],
                         ),
+                        names: KdeTabNamesPlan {
+                            longest: 40u32,
+                            elides: KdeTextElide::Right,
+                            have_access_keys: false,
+                            because: Because::Rule {
+                                rule: IdiomRuleId(
+                                    "kde.window.tab-names-cut-and-without-keys",
+                                ),
+                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphintabwidget.cpp#L31 (`setNoAccel`), #L47 (`ElideRight`), #L651 (`rsqueeze`, 40)",
+                            },
+                        },
                         before_closing_several: KdeBeforeClosingSeveral::Ask(KdeCloseSeveralPlan {
                             title: PlanLabel {
                                 text: PlanLabelText::Platform {

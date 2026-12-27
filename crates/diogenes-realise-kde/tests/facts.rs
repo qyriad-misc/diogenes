@@ -44,7 +44,7 @@ mod linux {
         FactId, FactSheetDeclaration, FactSheetId, FactSheetSceneDeclaration, PartId, PhraseKey, SceneDeclaration, SceneId,
     };
 
-    use crate::app::{BECAUSE, QUIT, SCENE, action, choose, documents, open_from_outside, plan, settle, start_over};
+    use crate::app::{BECAUSE, QUIT, SCENE, TAB_NAMES, action, choose, documents, open_from_outside, plan, settle, start_over};
     use crate::common;
 
     const PROPERTIES: ActionId = ActionId("properties");
@@ -524,6 +524,7 @@ mod linux {
                 detach: KdeActionName("detach_tab".into()),
                 merge_all: KdeActionName("merge_all_windows".into()),
                 tab_menu: Cow::Borrowed(&[]),
+                names: TAB_NAMES,
                 before_closing_several: KdeBeforeClosingSeveral::Proceed,
             }),
             because: BECAUSE,

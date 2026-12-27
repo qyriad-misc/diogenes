@@ -509,8 +509,23 @@ pub struct KdeTabsRule {
     pub merge_all: &'static str,
     /// The menu of a tab.
     pub tab_menu: Cow<'static, [KdeTabMenuItem]>,
+    /// How names stand on them.
+    pub names: KdeTabNamesRule,
     /// What is asked before several go at once, if anything is.
     pub before_closing_several: Option<KdeClosingSeveralRule>,
+}
+
+/// What is on a tab of a document's name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeTabNamesRule {
+    /// At most so many characters.
+    pub longest: u32,
+    /// Where it is cut.
+    pub elides: KdeTextElide,
+    /// Whether KDE makes an access key of it.
+    pub have_access_keys: bool,
+    /// Why.
+    pub rule: KdeRule,
 }
 
 /// The question before a window closes with several tabs.
@@ -1126,6 +1141,7 @@ impl KdeIdiomRules {
         every.extend(groups.iter().flat_map(|row| [row.rule, row.own_menu]));
         every.extend(tool_bar.iter().map(|row| row.rule));
         every.extend(housing.iter().map(|row| row.rule));
+        every.extend(housing.iter().filter_map(|row| row.tabs.as_ref()).map(|tabs| tabs.names.rule));
         every.extend(housing.iter().filter_map(|row| row.tabs.as_ref()?.before_closing_several.as_ref()).map(|asks| asks.rule));
         every.extend(columns.iter().map(|row| row.rule));
         every.extend(gathering.iter().map(|row| row.rule));

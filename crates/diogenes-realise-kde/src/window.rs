@@ -4,6 +4,7 @@
 //! What a window shows that is about none of its pages in particular, the jobs of them all, is
 //! below its tabs and not in a page.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -15,13 +16,13 @@ use diogenes_kde_toolkit::{
 };
 use diogenes_plan::PlacedIn;
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeBeforeClosingSeveral, KdeCloseSeveralPlan, KdeHousing, KdeSetupGuiOptions, KdeTabCommand, KdeTreeViewPlan, KdeWindowFrame, KdeWindowPlan,
+    KdeActionEffect, KdeBeforeClosingSeveral, KdeCloseSeveralPlan, KdeHousing, KdeSetupGuiOptions, KdeTabCommand, KdeTabNamesPlan, KdeTextElide, KdeTreeViewPlan, KdeWindowFrame, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
 use diogenes_store::{DocumentId, Intent, Store, StoreTurn, StoreView};
 
 use crate::actions::{KdeActionsOnTabs, KdeWindowActions, make_catalog_actions};
-use crate::collection::KdeCollectionAdapter;
+use crate::collection::{KdeCollectionAdapter, elide};
 use crate::column_commands::KdeColumnActions;
 use crate::facts::KdeInfoPanel;
 use crate::job::KdeJobRows;
@@ -128,6 +129,12 @@ impl KdeSceneWindow {
         tabs.let_tab_go_past_a_hidden_bar(ui)?;
         tabs.set_movable(ui, true)?;
         tabs.set_tabs_closable(ui, true)?;
+        if let Some(names) = tab_names(plan) {
+            tabs.set_tab_elide(ui, elide(names.elides))?;
+            if !names.have_access_keys {
+                tabs.give_tabs_no_access_keys(ui)?;
+            }
+        }
         let empty = KdePage::new(ui, shell, plan, &collection, |page| tabs.add_tab(ui, page))?;
         Self::listen_to_tabs(ui, shell, &tabs, number)?;
 
@@ -486,7 +493,7 @@ impl KdeSceneWindow {
             if *says.borrow() != title
                 && let Some(tab) = self.tabs.tab_of(ui, &page.widget)?
             {
-                self.tabs.set_tab_text(ui, tab, &title.name)?;
+                self.tabs.set_tab_text(ui, tab, &tab_names(self.plan).map_or(Cow::Borrowed(&*title.name), |names| cut_for_a_tab(&title.name, names)))?;
                 self.tabs.set_tab_tool_tip(ui, tab, &title.location)?;
                 *says.borrow_mut() = title;
             }
@@ -517,6 +524,29 @@ impl KdeSceneWindow {
     pub(crate) fn focus_content(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
         self.current_page(ui).map_or(Ok(()), |page| page.focus_content(ui))
     }
+}
+
+/// How names stand on the tabs of a window that has any.
+fn tab_names(plan: &'static KdeWindowPlan) -> Option<&'static KdeTabNamesPlan> {
+    match &plan.housing.as_ref()?.housing {
+        KdeHousing::Tabs(tabs) => Some(&tabs.names),
+        KdeHousing::OneDocument => None,
+    }
+}
+
+/// `name`, or if it is longer than the plan has room for, what is left of it and "…".
+fn cut_for_a_tab<'a>(name: &'a str, names: &KdeTabNamesPlan) -> Cow<'a, str> {
+    let (longest, characters) = (names.longest as usize, name.chars().count());
+    if characters <= longest {
+        return Cow::Borrowed(name);
+    }
+    let kept = longest.saturating_sub(1);
+    let at_the_end = match names.elides {
+        KdeTextElide::Right => 0,
+        KdeTextElide::Middle => kept / 2,
+    };
+    let beginning = name.chars().take(kept - at_the_end);
+    Cow::Owned(beginning.chain(['…']).chain(name.chars().skip(characters - at_the_end)).collect())
 }
 
 const fn options(planned: KdeSetupGuiOptions) -> KdeStandardWindowOptions {
@@ -656,5 +686,20 @@ impl KdeShell {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use diogenes_plan::Because;
+
+    use super::*;
+
+    #[test]
+    fn a_long_name_is_cut_by_its_characters() {
+        let names = |elides| KdeTabNamesPlan { longest: 8, elides, have_access_keys: false, because: Because::Authored { reason: "a test" } };
+        assert_eq!(cut_for_a_tab("eight.zi", &names(KdeTextElide::Right)), "eight.zi");
+        assert_eq!(cut_for_a_tab("naïve & long.zip", &names(KdeTextElide::Right)), "naïve &…");
+        assert_eq!(cut_for_a_tab("naïve & long.zip", &names(KdeTextElide::Middle)), "naïv…zip");
     }
 }

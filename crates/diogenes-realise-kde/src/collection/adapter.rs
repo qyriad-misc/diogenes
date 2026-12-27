@@ -173,10 +173,7 @@ impl KdeCollectionAdapter {
         view.set_all_columns_show_focus(ui, true)?;
         view.set_root_is_decorated(ui, plan.shows != KdeCollectionExtent::Flat)?;
         view.set_scrolls_by_pixels(ui, plan.scrolls_by == KdeScrollStep::Pixels)?;
-        view.set_text_elide(ui, match plan.elides {
-            KdeTextElide::Middle => KdeTextElideMode::Middle,
-            KdeTextElide::Right => KdeTextElideMode::Right,
-        })?;
+        view.set_text_elide(ui, elide(plan.elides))?;
         // Else a view measures every row there is (0004 D5.2).
         view.set_uniform_row_heights(ui, true)?;
         view.set_model(ui, &model)?;
@@ -722,6 +719,14 @@ impl KdeAdapterState {
     fn show_requested_sort(&self, ui: KdeUiThread, store: &Store) -> Result<(), KdeQtObjectGone> {
         let requested = store.view().sort_requested(self.document, self.declaration.id);
         requested.map_or(Ok(()), |sort| self.columns.show_sort(ui, *sort))
+    }
+}
+
+/// Where Qt is to cut a text, as the plan has it.
+pub(crate) const fn elide(planned: KdeTextElide) -> KdeTextElideMode {
+    match planned {
+        KdeTextElide::Middle => KdeTextElideMode::Middle,
+        KdeTextElide::Right => KdeTextElideMode::Right,
     }
 }
 

@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{KdeFactPlan, 
-    KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionPlan, KdeCloseSeveralPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeTabsPlan,
+    KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionPlan, KdeCloseSeveralPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeTabNamesPlan, KdeTabsPlan,
     KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     KdeXmlGuiPlan,
@@ -91,6 +91,9 @@ impl<'a> KdeResolver<'a> {
             return None;
         };
         self.record(subject, &row.rule);
+        if let Some(tabs) = &row.tabs {
+            self.record(subject, &tabs.names.rule);
+        }
         let housing = match &row.tabs {
             None => KdeHousing::OneDocument,
             Some(tabs) => KdeHousing::Tabs(KdeTabsPlan {
@@ -98,6 +101,12 @@ impl<'a> KdeResolver<'a> {
                 detach: KdeActionName(tabs.detach.into()),
                 merge_all: KdeActionName(tabs.merge_all.into()),
                 tab_menu: tabs.tab_menu.clone(),
+                names: KdeTabNamesPlan {
+                    longest: tabs.names.longest,
+                    elides: tabs.names.elides,
+                    have_access_keys: tabs.names.have_access_keys,
+                    because: tabs.names.rule.because(),
+                },
                 before_closing_several: self.before_closing_several(subject, tabs.before_closing_several.as_ref()),
             }),
         };

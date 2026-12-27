@@ -13,7 +13,7 @@ use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeAppl
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuPlan, KdeIconName, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan,
     KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText,
-    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenByAFolderPlan, KdeNameTakenPlan, KdeNameTakenSource, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenByAFolderPlan, KdeNameTakenPlan, KdeNameTakenSource, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan, KdeTabNamesPlan, KdeTextElide,
 };
 use diogenes_plan::{Because, PlanDigest, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
@@ -28,6 +28,9 @@ const CASE: &str = "DIOGENES_APP_TEST_CASE";
 pub const QUIT: ActionId = ActionId("quit");
 pub const SCENE: SceneId = SceneId("browser");
 pub const BECAUSE: Because = Because::Authored { reason: "a test has no definition a plan could be resolved from" };
+
+/// As KDE's rules have them.
+pub const TAB_NAMES: KdeTabNamesPlan = KdeTabNamesPlan { longest: 40, elides: KdeTextElide::Right, have_access_keys: false, because: BECAUSE };
 
 /// Runs every case in a process of its own, with settings of its own.
 pub fn run<Case: Copy>(cases: &[(&str, Case)], run_here: impl Fn(Case) -> ExitCode) -> ExitCode {

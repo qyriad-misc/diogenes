@@ -41,7 +41,7 @@ mod linux {
     };
     use diogenes_ui_model::{ActionDeclaration, ActionEffect, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, Platform, SceneDeclaration};
 
-    use crate::app::{BECAUSE, QUIT, SCENE, choose, documents, open_from_outside, plan, settle, start_with};
+    use crate::app::{BECAUSE, QUIT, SCENE, TAB_NAMES, choose, documents, open_from_outside, plan, settle, start_with};
 
     static DEFINITION: AppDefinition = AppDefinition {
         component: "jobs",
@@ -880,6 +880,7 @@ mod linux {
                 detach: KdeActionName(Cow::Borrowed("detach_tab")),
                 merge_all: KdeActionName(Cow::Borrowed("merge_all_windows")),
                 tab_menu: Cow::Borrowed(&[]),
+                names: TAB_NAMES,
                 before_closing_several: KdeBeforeClosingSeveral::Ask(KdeCloseSeveralPlan {
                     title: PlanLabel::platform("Confirm Close"),
                     message: PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("Close all of them?") }, shows_final_full_stop: true },

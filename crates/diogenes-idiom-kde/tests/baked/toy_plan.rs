@@ -1734,6 +1734,17 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                 },
                             ],
                         ),
+                        names: diogenes_plan::kde::KdeTabNamesPlan {
+                            longest: 40u32,
+                            elides: diogenes_plan::kde::KdeTextElide::Right,
+                            have_access_keys: false,
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId(
+                                    "kde.window.tab-names-cut-and-without-keys",
+                                ),
+                                cites: "docs/research/kde.md §1.1",
+                            },
+                        },
                         before_closing_several: diogenes_plan::kde::KdeBeforeClosingSeveral::Ask(diogenes_plan::kde::KdeCloseSeveralPlan {
                             title: diogenes_plan::PlanLabel {
                                 text: diogenes_plan::PlanLabelText::Platform {

@@ -11,6 +11,7 @@ use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::page::refuse_a_circle;
 use crate::string::{KdeReturnedString, lent, shown_as_it_is};
 use crate::thread::KdeUiThread;
+use crate::tree_view::KdeTextElideMode;
 
 /// `new QTabWidget()`, without a page.
 pub fn new_tab_widget(ui: KdeUiThread) -> KdeQtOwned<sys::QTabWidget> {
@@ -55,6 +56,23 @@ pub trait KdeTabWidgetMethods: KdeQtHandle<Class = sys::QTabWidget> {
     fn set_movable(&self, ui: KdeUiThread, is_movable: bool) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as above.
         unsafe { sys::QTabWidget_SetMovable(self.raw(ui)?.as_ptr(), is_movable) };
+        Ok(())
+    }
+
+    /// `setElideMode(mode)`: where a tab's text is cut if there is no room for all of them. Without it the style decides, and Breeze cuts none: a
+    /// tab is then as wide as its text, wider than the window too.
+    fn set_tab_elide(&self, ui: KdeUiThread, elide: KdeTextElideMode) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as above.
+        unsafe { sys::QTabWidget_SetElideMode(self.raw(ui)?.as_ptr(), elide.mode()) };
+        Ok(())
+    }
+
+    /// `KAcceleratorManager::setNoAccel(tabBar())`: KDE makes no letter of a tab's text a key with Alt. Dolphin says it of the tabs' widget, and so of
+    /// what is on its pages too; here the buttons on those keep their keys.
+    fn give_tabs_no_access_keys(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as above; the bar is a child of the widget's, and starts with its QWidget (upcasts.rs). KDE keeps its address to compare
+        // with others, also when it is gone, and never follows it.
+        unsafe { sys::KAcceleratorManager_SetNoAccel(sys::QTabWidget_TabBar(self.raw(ui)?.as_ptr()).cast()) };
         Ok(())
     }
 
@@ -181,6 +199,15 @@ pub trait KdeTabWidgetMethods: KdeQtHandle<Class = sys::QTabWidget> {
         // SAFETY: as for `set_tab_text`.
         unsafe { sys::QTabWidget_SetTabToolTip(self.raw(ui)?.as_ptr(), number(tab), lent(&shown_as_it_is(tip))) };
         Ok(())
+    }
+
+    /// `tabToolTip(tab)`, which is also what a screen reader is given as the tab's description.
+    ///
+    /// For tests: that all of a name is there of which the tab has a part.
+    fn tab_tool_tip(&self, ui: KdeUiThread, tab: usize) -> Result<String, KdeQtObjectGone> {
+        // SAFETY: as for `tab_text`.
+        let tip = unsafe { KdeReturnedString::from_raw(sys::QTabWidget_TabToolTip(self.raw(ui)?.as_ptr(), number(tab))) };
+        Ok(tip.as_str().into_owned())
     }
 
     /// Runs `changed` after another page is shown than before, whoever has brought that about,

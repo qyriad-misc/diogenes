@@ -138,13 +138,8 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
 
     /// `setTextElideMode`
     fn set_text_elide(&self, ui: KdeUiThread, elide: KdeTextElideMode) -> Result<(), KdeQtObjectGone> {
-        let mode = match elide {
-            KdeTextElideMode::Right => sys::QT_TEXTELIDEMODE_ELIDERIGHT,
-            KdeTextElideMode::Middle => sys::QT_TEXTELIDEMODE_ELIDEMIDDLE,
-        };
-        let mode = c_int::try_from(mode).expect("TextElideMode's values are small");
         // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractItemView (upcasts.rs).
-        unsafe { sys::QAbstractItemView_SetTextElideMode(self.raw(ui)?.as_ptr().cast(), mode) };
+        unsafe { sys::QAbstractItemView_SetTextElideMode(self.raw(ui)?.as_ptr().cast(), elide.mode()) };
         Ok(())
     }
 
@@ -440,6 +435,16 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
 pub enum KdeTextElideMode {
     Right,
     Middle,
+}
+
+impl KdeTextElideMode {
+    pub(crate) fn mode(self) -> c_int {
+        let mode = match self {
+            Self::Right => sys::QT_TEXTELIDEMODE_ELIDERIGHT,
+            Self::Middle => sys::QT_TEXTELIDEMODE_ELIDEMIDDLE,
+        };
+        c_int::try_from(mode).expect("TextElideMode's values are small")
+    }
 }
 
 /// Which click opens a row.

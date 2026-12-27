@@ -459,6 +459,7 @@
                         detach: KdeActionName(text!("detach_tab")),
                         merge_all: KdeActionName(text!("merge_all_windows")),
                         tab_menu: list![KdeTabMenuItem { does: KdeTabCommand::Close, label: words("Close Tab"), icon: Some(KdeIconName(text!("tab-close"))) }],
+                        names: KdeTabNamesPlan { longest: 40, elides: KdeTextElide::Right, have_access_keys: false, because: rule("kde.window.tab-names-cut-and-without-keys", IDIOMS) },
                         before_closing_several: KdeBeforeClosingSeveral::Ask(KdeCloseSeveralPlan {
                             title: words("Confirm Close"),
                             message: platform_says("You have multiple tabs open in this window. Are you sure you want to close it?"),

@@ -86,6 +86,7 @@ pub enum KdeSurface {
 
 /// A hand-written piece of a [`KdePlan`](diogenes_plan::kde::KdePlan).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[expect(clippy::large_enum_variant, reason = "as above")]
 pub enum KdeAuthoredFragment {
     /// For a scene: its whole window.
     Window(KdeWindowPlan),

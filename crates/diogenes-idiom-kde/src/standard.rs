@@ -1459,6 +1459,18 @@ const TABS: KdeTabsRule = KdeTabsRule {
         KdeTabMenuItem { does: KdeTabCommand::Detach, label: PlanLabel::platform("Detach Tab").with_access_key('d'), icon: Some(KdeIconName(Cow::Borrowed("tab-detach"))) },
         KdeTabMenuItem { does: KdeTabCommand::Close, label: PlanLabel::platform("Close Tab").with_access_key('c'), icon: Some(KdeIconName(Cow::Borrowed("tab-close"))) },
     ]),
+    // Dolphin cuts a name to 40 characters whatever room there is (`tabName`), and has the bar cut what then does not fit. A letter of the
+    // name of whatever is open would be another key each time, and the menus have the same ones while the menu bar is hidden.
+    names: KdeTabNamesRule {
+        longest: 40,
+        elides: KdeTextElide::Right,
+        have_access_keys: false,
+        rule: KdeRule::new(
+            "kde.window.tab-names-cut-and-without-keys",
+            "A tab has at most 40 characters of a name, less if there is no room, and no letter of it is a key.",
+            "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphintabwidget.cpp#L31 (`setNoAccel`), #L47 (`ElideRight`), #L651 (`rsqueeze`, 40)",
+        ),
+    },
     // The words are Konsole's, but for the message, which is Dolphin's with "quit" put right: what
     // goes is this window (0019 D15). Dolphin's button says "Quit Dolphin".
     before_closing_several: Some(KdeClosingSeveralRule {

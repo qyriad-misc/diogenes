@@ -33,3 +33,4 @@ mod rows;
 
 pub use adapter::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 pub use cells::KdeCellFormat;
+pub(crate) use adapter::elide;

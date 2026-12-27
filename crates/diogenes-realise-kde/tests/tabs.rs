@@ -37,7 +37,7 @@ mod linux {
     use diogenes_store::{DocumentId, SnapshotRow, Splice, StoreHandle};
     use diogenes_ui_model::{ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, ColumnId, PartId, SceneDeclaration, SortDirection};
 
-    use crate::app::{BECAUSE, QUIT, SCENE, action, choose, closed, documents, open_from_outside, plan, settings_file, settle, start};
+    use crate::app::{BECAUSE, QUIT, SCENE, TAB_NAMES, action, choose, closed, documents, open_from_outside, plan, settings_file, settle, start};
     use crate::common::{self, DECLARATION};
 
     /// One that wants a document.
@@ -82,6 +82,7 @@ mod linux {
 
     const CASES: &[(&str, Case)] = &[
         ("three files from outside are three tabs of one window", three_files_are_three_tabs),
+        ("a tab has as much of a long name as is planned, and no letter of it is a key", a_tab_has_as_much_of_a_name_as_is_planned),
         ("Close closes a tab, and with the last one the window and the app", close_closes_a_tab_and_then_the_window),
         ("the window is about the tab that is shown", the_window_is_about_the_tab_that_is_shown),
         ("an item is about the selection of the tab that is shown, or else about everything", an_item_follows_the_selection),
@@ -115,6 +116,20 @@ mod linux {
         open_from_outside(ui, &store, &["/shore/first.zip"]);
         let [first, second] = &app.windows_and_tabs()[..] else { panic!("no window was added") };
         assert_eq!((first.current, second.documents.len()), (Some(first.documents[0]), 1));
+        ExitCode::SUCCESS
+    }
+
+    fn a_tab_has_as_much_of_a_name_as_is_planned(ui: KdeUiThread, app: KdeRealisedApp, store: StoreHandle) -> ExitCode {
+        let long = format!("{}.zip", "n".repeat(200));
+        open_from_outside(ui, &store, &["/shore/first & last.zip", &format!("/shore/{long}")]);
+        let window = the_only_window(&app);
+        // What the platform theme does with a window that is shown on KDE.
+        window.widget.share_out_access_keys(ui).unwrap();
+        let says = |tab| window.tabs.tab_text(ui, tab).unwrap();
+        assert_eq!([says(0), says(1)], ["first & last.zip".to_owned(), format!("{}…", "n".repeat(39))]);
+        // All of it is where there is room for it.
+        assert_eq!(window.tabs.tab_tool_tip(ui, 1).unwrap(), format!("/shore/{long}"));
+        assert!(window.widget.window_title(ui).unwrap().starts_with(&long));
         ExitCode::SUCCESS
     }
 
@@ -552,6 +567,7 @@ mod linux {
                 detach: named("detach_tab"),
                 merge_all: named("merge_all_windows"),
                 tab_menu: Cow::Borrowed(&[]),
+                names: TAB_NAMES,
                 before_closing_several: KdeBeforeClosingSeveral::Ask(KdeCloseSeveralPlan {
                     title: PlanLabel::platform("Confirm Close"),
                     message: PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("Close all of them?") }, shows_final_full_stop: true },

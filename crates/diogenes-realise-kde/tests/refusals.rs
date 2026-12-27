@@ -35,7 +35,7 @@ mod linux {
     };
     use diogenes_ui_model::{ActionDeclaration, ActionEffect, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, OperationId, SceneDeclaration};
 
-    use crate::app::{BECAUSE, QUIT, SCENE, choose, documents, open_from_outside, plan, settle, start_with};
+    use crate::app::{BECAUSE, QUIT, SCENE, TAB_NAMES, choose, documents, open_from_outside, plan, settle, start_with};
 
     static DEFINITION: AppDefinition = AppDefinition {
         component: "refusals",
@@ -264,6 +264,7 @@ mod linux {
                 detach: KdeActionName(Cow::Borrowed("detach_tab")),
                 merge_all: KdeActionName(Cow::Borrowed("merge_all_windows")),
                 tab_menu: Cow::Borrowed(&[]),
+                names: TAB_NAMES,
                 before_closing_several: KdeBeforeClosingSeveral::Proceed,
             }),
             because: BECAUSE,
