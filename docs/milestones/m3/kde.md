@@ -270,7 +270,8 @@ So the limit does what it is for, and just below it a debug build is busy half o
 
 **Without Plasma** the window that KDE opens for a listing of more than half a second has the keyboard, so Ctrl+F goes there and does nothing (seen; it is KDE's way with every job).
 
-`cargo xtask verify kde`, whole, at commit `3d4ffb8`: 215 pass on Qt 6.12.1, none differs, none is unchecked.
+`cargo xtask verify kde`, whole, at commit `3d4ffb8`: 215 pass on Qt 6.12.1, none differs, none is unchecked. On the floor, Qt 6.11.3, CI's run of that commit passes whole. A run here, beside another agent's, had 210 pass and 5 differ, all in `job-cancelled-in-plasma-s-list`: KDE showed the job in its own window, though the stand-in for Plasma had its names by then. Three more runs of that scenario pass.
+Not found out for certain. KIO keeps the answer to whether there is such a list until it hears that the name has a new owner (`kdynamicjobtracker.cpp`, KIO 6.33.0), and may not have heard yet.
 
 **Not checked:** a Plasma session; "Open Folder"; a message whose job the store has forgotten meanwhile.
 
