@@ -831,6 +831,20 @@ fn a_job_that_is_cancelled_part_way_ends_alike() {
     assert_eq!(texts(&ran), [Some(TAKEN[0].1), None, Some(NEW[1]), None], "what has its name keeps it");
     assert!(ran.said.events.iter().any(|event| matches!(event, JobEvent::PromptWithdrawn(_))));
 
+    // A listed folder counts if it is there afterwards: not one that is empty and was taken back, and
+    // one that something is in (0036 amendments 32 and 35).
+    let listed = hosts.folder.join("listed-folders.zip");
+    let file = |name: &str| zip::Entry::file(name, "new");
+    for (name, before, expected) in [("nothing is there", vec![], (0, 0)), ("one of them is", vec![zip::Entry::file("filled/", ""), file("filled/in.txt")], (2, 1))] {
+        let entries = [before, vec![zip::Entry::file("empty/", ""), file("deflated.txt")]].concat();
+        fs::write(&listed, zip::Zip::of(entries).bytes()).unwrap();
+        let spec = by_one_thread(asking(hosts.extract(&listed)));
+        let ran = hosts.same(&Job { with: &TAKEN[..1], person: &withdraws, ..Job::new(format!("cancelled with listed folders: {name}"), spec) });
+        let JobOutcome::Cancelled { committed, abandoned, debris } = ran.outcome() else { panic!("{:?}", ran.said.end) };
+        assert_eq!(((committed.entries, committed.folders), abandoned.len(), debris.len()), (expected, 0, 0), "{name}");
+        assert_eq!((ran.looks.contains_key(Path::new("destination/empty")), ran.text("deflated.txt")), (false, Some(TAKEN[0].1)), "{name}");
+    }
+
     // In the middle of an entry.
     let large = one_large_entry(&hosts.folder);
     let in_the_middle = |heard: &Heard, job: &JobHandle| {
