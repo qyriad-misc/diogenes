@@ -97,7 +97,7 @@ mod worker;
 
 pub use derivation::{DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot};
 pub use listing::{ArchiveWallClock, EntryArrangement, EntryFact, EntryPresentation, WallClockInUtc};
-pub use order::{CollectionArrangement, NameOrder, PortableNaturalOrder, TextCollation};
+pub use order::{CollectionArrangement, NameCollations, NameOrder, PortableNaturalOrder, TextCollation};
 pub use ranges::RowRanges;
 pub use selected_rows::SelectedRows;
 pub use selection::{CollectionSelection, SelectionEdit, SelectionRef, SelectionRevision, SelectionSummary};

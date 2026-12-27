@@ -118,10 +118,10 @@ impl StoreApplication for ArchiverApplication {
         }
     }
 
-    /// As the person has set it, for every archive alike. The order of names is the portable one until a setting is
-    /// declared for the other, `NameOrder::DigitByDigit` (0045 Deferred 2).
+    /// As the person has set it, for every archive alike. Of the order of names nobody can set
+    /// anything yet.
     fn arrangement(&self, _document: DocumentId, _collection: CollectionId, view: StoreView<'_>) -> CollectionArrangement {
-        CollectionArrangement { folders_first: view.setting(GROUP_FOLDERS_FIRST), names: NameOrder::Portable }
+        CollectionArrangement { folders_first: view.setting(GROUP_FOLDERS_FIRST), names: NameOrder::NumbersByValue }
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {

@@ -13,7 +13,7 @@ use diogenes_job_proto::JobEntryBatch;
 use diogenes_ui_model::{CellValueType, CollectionDeclaration, ColumnId};
 
 use super::table::TableFull;
-use super::{EntryId, EntryRow, EntryRowKind, EntryTable, PortableNaturalOrder, TextCollation};
+use super::{EntryId, EntryRow, EntryRowKind, EntryTable, NameCollations};
 use crate::StoredCellValue;
 use crate::job::{JobId, JobTimestamp, JobUnlistedFolderLimit};
 
@@ -119,21 +119,22 @@ pub struct EntryPresentation {
     pub facts: Vec<(ColumnId, EntryFact)>,
     /// In folders, or side by side.
     pub arrangement: EntryArrangement,
-    /// The order of names.
-    pub collation: Arc<dyn TextCollation>,
+    /// The two orders of names that a person chooses between. A platform with an order of its own replaces both, and
+    /// never one.
+    pub collations: NameCollations,
     /// The machine's zone, for times without one.
     pub wall_clock: Arc<dyn ArchiveWallClock>,
 }
 
 impl EntryPresentation {
     /// These columns, arranged as declared, in the
-    /// [portable order](PortableNaturalOrder), with zone-less times
+    /// [portable orders](NameCollations::portable), with zone-less times
     /// [read as UTC](WallClockInUtc).
     pub fn new(facts: impl IntoIterator<Item = (ColumnId, EntryFact)>) -> Self {
         Self {
             facts: facts.into_iter().collect(),
             arrangement: EntryArrangement::AsDeclared,
-            collation: Arc::new(PortableNaturalOrder),
+            collations: NameCollations::portable(),
             wall_clock: Arc::new(WallClockInUtc),
         }
     }

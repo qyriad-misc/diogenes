@@ -11,7 +11,7 @@ use diogenes_job_proto::{JobEnd, JobOutcome};
 use diogenes_store::job::{JobTimestamp, JobUnlistedFolderLimit};
 use diogenes_store::testing::{ACTION_FOLDERS_FIRST, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, entry_record, entry_records, job_has_listed};
 use diogenes_store::{
-    ActionContext, ArchiveWallClock, CellValue, CollectionChange, CollectionSnapshot, EntryFact, EntryPresentation, Intent, Message, PublishedListing, SnapshotRow, SortSpec, StoreDiagnostic,
+    ActionContext, ArchiveWallClock, CellValue, CollectionChange, CollectionSnapshot, EntryFact, EntryPresentation, Intent, Message, NameCollations, PublishedListing, SnapshotRow, SortSpec, StoreDiagnostic,
     StoreTuning, StoreView, TextCollation,
 };
 use diogenes_ui_model::SortDirection;
@@ -420,6 +420,12 @@ fn what_waits_for_the_cadence_comes_without_being_asked_for() {
     window.until("the fourth", |_, shown| tree(shown, None) == "d c b a");
 }
 
+/// One for each choice.
+fn both(collation: impl TextCollation + 'static) -> NameCollations {
+    let collation = std::sync::Arc::new(collation);
+    NameCollations { numbers_by_value: collation.clone(), digit_by_digit: collation }
+}
+
 // ---- order ------------------------------------------------------------------------------
 
 #[test]
@@ -475,7 +481,7 @@ fn a_platforms_own_order_replaces_ours() {
             key.extend(text.bytes().last());
         }
     }
-    let mut window = Window::new(EntryPresentation { collation: std::sync::Arc::new(ByLastLetter), ..in_folders() }, Duration::ZERO);
+    let mut window = Window::new(EntryPresentation { collations: both(ByLastLetter), ..in_folders() }, Duration::ZERO);
     window.list(records(&["ab", "ca", "ba"]));
     assert_eq!(tree(&window.shown(), None), "ba ca ab");
 }
@@ -585,7 +591,7 @@ fn a_worker_that_panics_is_heard_of() {
             panic!("(expected by this test) no key for {text:?}")
         }
     }
-    let mut window = Window::new(EntryPresentation { collation: std::sync::Arc::new(Broken), ..in_folders() }, Duration::ZERO);
+    let mut window = Window::new(EntryPresentation { collations: both(Broken), ..in_folders() }, Duration::ZERO);
     window.send(records(&["a", "b"]));
     let began = Instant::now();
     while window.diagnostics().is_empty() && began.elapsed() < Duration::from_secs(60) {

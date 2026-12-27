@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 use diogenes_archive_model::EntryRef;
 use diogenes_ui_model::{AppDefinition, CollectionId};
 
-use super::{CollectionPresenter, CollectionSnapshot, DerivationBasis, DerivationEpoch, DerivationRequest, EntryId, EntryListing, EntryPresentation, EntryTable, SelectedRows, SelectionRef, TextCollation, UnlistedFolderLimitPassed, carried_over};
+use super::{CollectionPresenter, CollectionSnapshot, DerivationBasis, DerivationEpoch, DerivationRequest, EntryId, EntryListing, EntryPresentation, EntryTable, NameCollations, SelectedRows, SelectionRef, UnlistedFolderLimitPassed, carried_over};
 use crate::job::{JobId, JobUnlistedFolderLimit};
 use crate::fact::FactThreads;
 use crate::{DocumentId, FactRequest, Message, StoreFactSource, StoreInbox, StoreTuning};
@@ -118,7 +118,7 @@ impl DerivationWorkers {
                     return self.inbox.post(failed(because));
                 };
                 let listing = EntryListing::new(declaration, self.presentation.clone(), self.unlisted_folder_rows);
-                match start(listing, Arc::clone(&self.presentation.collation), self.cadence, self.inbox.clone(), key) {
+                match start(listing, self.presentation.collations.clone(), self.cadence, self.inbox.clone(), key) {
                     Ok(worker) => vacant.insert(worker),
                     Err(error) => {
                         let because = format!("no thread could be started to work on it ({error}); it stays as it is. Open the archive again");
@@ -303,7 +303,7 @@ impl Drop for Correspondent {
 
 fn start(
     listing: EntryListing,
-    collation: Arc<dyn TextCollation>,
+    collations: NameCollations,
     cadence: Duration,
     inbox: StoreInbox,
     (document, collection): (DocumentId, CollectionId),
@@ -313,7 +313,7 @@ fn start(
     let exchange = Arc::new(Exchange { wanted: Mutex::new(Wanted { latest: None, is_new: false, at_once: false, over: false }), changed: Condvar::new() });
     let (requests, received) = mpsc::channel();
 
-    let presenter = CollectionPresenter::new(collation);
+    let presenter = CollectionPresenter::new(collations);
     let (its_store, its_exchange) = (store.clone(), Arc::clone(&exchange));
     thread::Builder::new().name("diogenes-present".to_owned()).spawn(move || present(presenter, &its_store, &its_exchange, cadence))?;
 
@@ -485,7 +485,7 @@ mod tests {
             let basis = basis_of(&listing, 1);
             listing.take(JobId(1), batch).unwrap();
 
-            let everything = CollectionPresenter::new(Arc::new(crate::PortableNaturalOrder)).present(listing.table(), &basis, &|| false).unwrap().derived.snapshot;
+            let everything = CollectionPresenter::new(NameCollations::portable()).present(listing.table(), &basis, &|| false).unwrap().derived.snapshot;
             let table = everything.table();
             let ordinals = |entries: Vec<EntryId>| {
                 let mut ordinals: Vec<_> = entries.into_iter().filter_map(|entry| table.entry_ref(entry)).map(|entry| entry.ordinal).collect();

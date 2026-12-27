@@ -10,10 +10,9 @@ use std::sync::Arc;
 use diogenes_ui_model::SortDirection;
 
 use super::filter::FilterMatches;
-use super::order::PortableDigitByDigitOrder;
 use super::{
     CellSpan, ChildOrder, CollectionArrangement, CollectionChange, CollectionSnapshot, ColumnSet, DerivationBasis, DerivationEpoch, DerivedSnapshot, EntryId, EntryRowKind, EntryTable, FilterSpec,
-    NameOrder, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
+    NameCollations, NameOrder, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
 };
 use crate::CellValue;
 
@@ -27,8 +26,7 @@ pub(crate) type IsOvertaken<'a> = &'a dyn Fn() -> bool;
 /// Makes the snapshots of one collection, each from the one before.
 #[derive(Debug)]
 pub(crate) struct CollectionPresenter {
-    /// For `NameOrder::Portable`.
-    given: Arc<dyn TextCollation>,
+    collations: NameCollations,
     names: ChildrenByName,
     /// What `names` are in.
     names_are: NameOrder,
@@ -50,8 +48,9 @@ pub(crate) struct Presented {
 }
 
 impl CollectionPresenter {
-    pub fn new(collation: Arc<dyn TextCollation>) -> Self {
-        Self { names: ChildrenByName::new(Arc::clone(&collation)), given: collation, names_are: NameOrder::Portable, matches: None, last: None }
+    pub fn new(collations: NameCollations) -> Self {
+        let names_are = NameOrder::default();
+        Self { names: ChildrenByName::new(Arc::clone(collations.of(names_are))), collations, names_are, matches: None, last: None }
     }
 
     /// The table as `basis` wants it. O(n), on a worker.
@@ -84,10 +83,7 @@ impl CollectionPresenter {
 
         if self.names_are != basis.arrangement.names {
             self.names_are = basis.arrangement.names;
-            self.names = ChildrenByName::new(match self.names_are {
-                NameOrder::Portable => Arc::clone(&self.given),
-                NameOrder::DigitByDigit => Arc::new(PortableDigitByDigitOrder),
-            });
+            self.names = ChildrenByName::new(Arc::clone(self.collations.of(self.names_are)));
         }
         self.names.extend(table, is_overtaken)?;
         let shown_first = is_new_order && !is_new_filter && continues;
@@ -437,7 +433,7 @@ fn merge<T: Copy>(mut one: &[T], mut other: &[T], merged: &mut Vec<T>, compare: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::collection::{CollectionSelection, EntryArrangement, EntryFact, EntryListing, EntryPresentation, PortableNaturalOrder};
+    use crate::collection::{CollectionSelection, EntryArrangement, EntryFact, EntryListing, EntryPresentation};
     use crate::job::JobId;
     use crate::testing::{COLLECTION, COLUMN_NAME, SYNTHETIC_APP, entry_record};
     use crate::DocumentId;
@@ -483,7 +479,7 @@ mod tests {
         let presentation = EntryPresentation { arrangement: EntryArrangement::SideBySide, ..EntryPresentation::new([(COLUMN_NAME, EntryFact::Name)]) };
         let mut listing = EntryListing::new(declaration, presentation, Default::default());
         listing_of(1, &["ab", "b", "c", "a"], &mut listing);
-        let mut presenter = CollectionPresenter::new(Arc::new(PortableNaturalOrder));
+        let mut presenter = CollectionPresenter::new(NameCollations::portable());
         let mut ask = |epoch, direction, text: &str, from: &Arc<CollectionSnapshot>| {
             let basis = DerivationBasis {
                 document: DocumentId(1),
@@ -530,7 +526,7 @@ mod tests {
         let declaration = &SYNTHETIC_APP.collections[0];
         let presentation = EntryPresentation { arrangement: EntryArrangement::SideBySide, ..EntryPresentation::new([(COLUMN_NAME, EntryFact::Name)]) };
         let mut listing = EntryListing::new(declaration, presentation, Default::default());
-        let mut presenter = CollectionPresenter::new(Arc::new(PortableNaturalOrder));
+        let mut presenter = CollectionPresenter::new(NameCollations::portable());
         let mut epoch = 1;
         let mut ask = |direction, from: &Arc<CollectionSnapshot>| {
             epoch += 1;

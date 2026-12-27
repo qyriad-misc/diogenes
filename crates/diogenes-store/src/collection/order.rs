@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 use std::fmt;
+use std::sync::Arc;
 
 use diogenes_archive_model::case_folded;
 use unicode_normalization::char::{canonical_combining_class, decompose_canonical};
@@ -21,19 +22,47 @@ pub struct CollectionArrangement {
     pub names: NameOrder,
 }
 
-/// Which order of names. These two are what a person may choose between (0045 Deferred 2): whether `2` comes
+/// Which order of names: what a person chooses between (0045 Deferred 2; 0048 section 5). Whether `2` comes
 /// before `10` or after it is what people disagree about, and Dolphin asks them that too. Letters go one way in
-/// both.
+/// both, and which way is the program's to say: [`NameCollations`] has one order for each.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum NameOrder {
-    /// The one that the derivation workers were given
-    /// ([`EntryPresentation::collation`](super::EntryPresentation::collation)), which is
-    /// [`PortableNaturalOrder`] unless the program says otherwise.
+    /// A run of digits is the number it writes, so `2` comes before `10`.
     #[default]
-    Portable,
+    NumbersByValue,
     /// Digit by digit, so that `10` comes before `2`: for names that are no numbers but have digits in
-    /// them, such as checksums. Otherwise as [`PortableNaturalOrder`], whatever the workers were given.
+    /// them, such as checksums.
     DigitByDigit,
+}
+
+/// One way with letters and marks, and two ways with digits: what the derivation workers sort names by
+/// ([`EntryPresentation::collations`](super::EntryPresentation::collations)).
+///
+/// **Two names without a digit 0–9 stand the same way round in both.** The setting that chooses between them promises
+/// something about digits and nothing else, so with a platform's order as one half and ours as the other, "10
+/// before 2" would move `#notes#` too. Whoever brings a platform's own brings both, and holds them with
+/// [`assert_name_collations_are_a_pair`](crate::testing::assert_name_collations_are_a_pair) (0048 section 5).
+#[derive(Debug, Clone)]
+pub struct NameCollations {
+    /// For [`NameOrder::NumbersByValue`].
+    pub numbers_by_value: Arc<dyn TextCollation>,
+    /// For [`NameOrder::DigitByDigit`].
+    pub digit_by_digit: Arc<dyn TextCollation>,
+}
+
+impl NameCollations {
+    /// Ours: [`PortableNaturalOrder`], and the same with digits as characters like any other.
+    pub fn portable() -> Self {
+        Self { numbers_by_value: Arc::new(PortableNaturalOrder), digit_by_digit: Arc::new(PortableDigitByDigitOrder) }
+    }
+
+    /// The one that this choice stands for.
+    pub fn of(&self, order: NameOrder) -> &Arc<dyn TextCollation> {
+        match order {
+            NameOrder::NumbersByValue => &self.numbers_by_value,
+            NameOrder::DigitByDigit => &self.digit_by_digit,
+        }
+    }
 }
 
 /// A platform's own order of names, as a sort key (0003 Deferred 1).
@@ -41,7 +70,7 @@ pub enum NameOrder {
 /// `key` is appended to; two keys compared byte by byte order as the platform's
 /// file manager orders the two names. Called on derivation workers, once per
 /// text per sort: a comparator called through FFI some 2 × 10⁷ times would be
-/// too slow. Optional: without one there is [`PortableNaturalOrder`].
+/// too slow. One is half of a pair: [`NameCollations`].
 ///
 /// Names with equal keys are put in the order of their code points, and those
 /// that are the same in the order the archive lists them: a key need not tell
@@ -88,7 +117,7 @@ impl TextCollation for PortableNaturalOrder {
     }
 }
 
-/// [`NameOrder::DigitByDigit`].
+/// The other half of [`NameCollations::portable`].
 #[derive(Debug)]
 pub(super) struct PortableDigitByDigitOrder;
 

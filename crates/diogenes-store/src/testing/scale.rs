@@ -608,7 +608,7 @@ impl Session {
         let location = DocumentLocation::File("/scale.zip".into());
         store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
         let document = store.with(|store| store.view().document_at(&location)).expect("the application's policy shows what is opened");
-        let presenter = CollectionPresenter::new(Arc::clone(&presentation.collation));
+        let presenter = CollectionPresenter::new(presentation.collations.clone());
         let elsewhere = Elsewhere::new(Derivations { listing: EntryListing::new(collection, presentation, unlisted_folder_rows), presenter });
         Self { definition, collection, arrangement, store, effects, document, elsewhere }
     }

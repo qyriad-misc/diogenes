@@ -76,8 +76,8 @@ pub struct ArchiverComposition {
     /// What "open this" means when a file manager says it and does not say more: to show it, or to
     /// extract it. `None`: as the person has set it. Whoever puts a policy here knows better.
     pub open_policy: Option<OpenDispositionPolicy>,
-    /// How entries become rows. A platform with an order of names of its own sets
-    /// `collation`.
+    /// How entries become rows. A platform with an order of names of its own replaces
+    /// `collations`: both of the pair, or neither.
     pub presentation: EntryPresentation,
     /// The store's patience and pace.
     pub tuning: StoreTuning,
