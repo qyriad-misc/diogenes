@@ -60,6 +60,13 @@ impl GnomeChecks {
         &self.plan
     }
 
+    /// What the button for jobs is called.
+    pub(super) fn jobs_button(&self) -> Result<String, String> {
+        let bar = &self.window().header_bar;
+        let button = bar.start.iter().chain(&*bar.end).find(|item| item.control == GnomeHeaderControl::JobsButton);
+        Ok(label(&button.ok_or("the plan has no button for jobs in the header bar")?.tooltip))
+    }
+
     fn command(&self, command: GnomeCommand) -> PlannedCommand<'_> {
         match command {
             GnomeCommand::Action(name) => {
@@ -269,10 +276,6 @@ impl DesktopChecks for GnomeChecks {
 
     fn session_noise(&self) -> &'static [SessionNoise] {
         &[
-            SessionNoise {
-                holds: "no settings are remembered, because this version of the app cannot",
-                because: "GNOME has no storage for settings before roadmap package M3.G, and the app says so once (0045). Take this row out with it",
-            },
             SessionNoise {
                 holds: "unable to send notifications through org.freedesktop.Notifications",
                 because: "GLib says so where there is no notification server, as in this session unless a run brings one",

@@ -105,6 +105,7 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
         report.compared(scenario, "a question while another window is in front", compare_whose_window_asks(checks, taken[0].0, session));
         report.compared(scenario, "quitting", quit(session, checks));
     });
+    super::gnome_ends::compare_ends(checks, staged, captures, settle_seconds, &scratch, report);
     let _ = fs::remove_dir_all(&scratch);
 }
 
@@ -184,7 +185,7 @@ fn compare_listing_without_end(checks: &GnomeChecks, session: &mut AppSession) -
     })
 }
 
-fn close_window(checks: &GnomeChecks, session: &AppSession) -> Result<(), String> {
+pub(super) fn close_window(checks: &GnomeChecks, session: &AppSession) -> Result<(), String> {
     let close = checks.plan().catalog_actions.iter().find(|action| action.action == GnomeCatalogAction::CloseWindow).ok_or("the plan has no command that closes a window")?;
     checks.activate_named(session, close.group, &close.name)
 }
@@ -598,9 +599,7 @@ pub(super) fn words(label: &PlanLabel) -> String {
 
 /// Opens the popover with the jobs, and gives every window.
 pub(super) fn show_jobs(checks: &GnomeChecks, session: &AppSession, capture: &str) -> Result<Vec<AccessibleNode>, String> {
-    let bar = &checks.window().header_bar;
-    let button = bar.start.iter().chain(&*bar.end).find(|item| item.control == GnomeHeaderControl::JobsButton).ok_or("the plan has no button for jobs in the header bar")?;
-    session.press("toggle button", &words(&button.tooltip))?;
+    session.press("toggle button", &checks.jobs_button()?)?;
     windows(session, capture)
 }
 
@@ -610,6 +609,11 @@ fn called(checks: &GnomeChecks) -> String {
 }
 
 fn in_words(checks: &GnomeChecks, label: &PlanLabel) -> String {
+    in_words_of(checks, label, ARCHIVE)
+}
+
+/// The same of an extraction from another archive.
+pub(super) fn in_words_of(checks: &GnomeChecks, label: &PlanLabel, archive: &str) -> String {
     let planned = checks.plan().jobs.iter().find(|job| job.operation == ArchiverOperation::Extract.id()).expect("plan --check: every operation that runs as a job is planned");
-    words(label).replace("{activity}", &words(&planned.activity)).replace("{archive}", ARCHIVE)
+    words(label).replace("{activity}", &words(&planned.activity)).replace("{archive}", archive)
 }

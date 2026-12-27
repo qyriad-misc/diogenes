@@ -320,6 +320,11 @@ impl AppSession {
         self.directory.join("config")
     }
 
+    /// Where the app keeps what is about its own work (`XDG_STATE_HOME`).
+    pub fn state(&self) -> PathBuf {
+        self.directory.join("state")
+    }
+
     fn end(&mut self) {
         self.end_session();
         // The logs of compositor and bus are worth more than the directory's tidiness.

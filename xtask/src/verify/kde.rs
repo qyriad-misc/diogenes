@@ -165,11 +165,8 @@ impl KdeChecks {
 
     fn compare_actions(&self, session: &AppSession, scenario: &Scenario) -> Result<ComparisonOutcome, String> {
         let window = find_window(&session.read_capture(DBUS_DUMP)?)?;
-        let answer = call(session, window.main_window(), "actions", &[])?;
-        keep(session, "actions.json", &answer)?;
-        let (names,): (Vec<String>,) = results_in(&answer)?;
         let mut exported = Vec::new();
-        for name in names {
+        for name in actions_on_the_bus(session)? {
             let (is_enabled,): (bool,) = results_in(&call(session, window.main_window(), "actionIsEnabled", &["s", &name])?)?;
             exported.push(ExportedAction { name, is_enabled });
         }
@@ -505,6 +502,7 @@ impl DesktopChecks for KdeChecks {
         super::kde_list::compare_lists(self, staged, captures, settle_seconds, report);
         super::kde_settings::compare_settings(self, staged, captures, settle_seconds, report);
         super::kde_facts::compare_facts(self, staged, captures, settle_seconds, report);
+        super::kde_gallery::compare_gallery(self, staged, captures, settle_seconds, report);
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
@@ -623,6 +621,15 @@ fn texts_of_content(frame: &AccessibleNode) -> Vec<String> {
     collect(frame, &mut found);
     found.sort_by_key(|node| node.extents.map_or(i32::MAX, |extents| extents.y));
     found.into_iter().map(|node| node.name.clone()).collect()
+}
+
+/// What the window exports, whichever app it is of.
+pub(super) fn actions_on_the_bus(session: &AppSession) -> Result<Vec<String>, String> {
+    let window = find_window(&session.read_capture(DBUS_DUMP)?)?;
+    let answer = call(session, window.main_window(), "actions", &[])?;
+    keep(session, "actions.json", &answer)?;
+    let (names,): (Vec<String>,) = results_in(&answer)?;
+    Ok(names)
 }
 
 /// The main window in a dump of `tools/headless-run --dbus-dump`.

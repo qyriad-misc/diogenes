@@ -13,12 +13,18 @@ Usage:
 	                                         has another name in its own header
 	jobs.py archive-damaged FILE NAME:MEGABYTES...
 	                                         writes the same, in which all but the first are damaged
+	jobs.py archive-packed-otherwise FILE NAME...
+	                                         writes the same as archive-with, and says of each but the first that
+	                                         it is packed by a method that nobody here knows
 	jobs.py hold-now                         in a session: waits until the app has a job, and stops its
 	                                         process whatever that has done; prints its id
 	jobs.py step MILLISECONDS ID             lets it go on for so long, and stops it again
 	jobs.py act ROLE ACTION                  in a session: does this action of the first control of that role
-	jobs.py press-showing ROLE DESCRIPTION   in a session: does what a click does to the control that is
+	jobs.py press-showing ROLE DESCRIPTION [NAME]
+	                                         in a session: does what a click does to the control that is
 	                                         described so and can be seen
+	jobs.py text-of ROLE                     in a session: prints the text in the first control of that role that
+	                                         can be seen
 	jobs.py select-all                       in a session: selects every row of the app's list
 	jobs.py hold FOLDER                      in a session: waits until a job of the app has begun to
 	                                         write in FOLDER, and stops its process there; prints its id
@@ -96,6 +102,23 @@ def archive_damaged(path, *files):
 			file.write(b"\xff" * 16)
 
 
+def archive_packed_otherwise(path, *names):
+	archive_with(path, *names)
+	with zipfile.ZipFile(path) as read:
+		headers = [entry.header_offset for entry in read.infolist()[1:]]
+	with open(path, "rb") as file:
+		data = bytearray(file.read())
+	unknown = (97).to_bytes(2, "little")  # WavPack, APPNOTE.TXT 4.4.5.
+	for header in headers:
+		data[header + 8:header + 10] = unknown
+	at = data.find(b"PK\1\2") + 1
+	while (at := data.find(b"PK\1\2", at)) >= 0:
+		data[at + 10:at + 12] = unknown
+		at += 1
+	with open(path, "wb") as file:
+		file.write(data)
+
+
 def archive_that_claims(path, count):
 	with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as written:
 		for number in range(int(count)):
@@ -144,14 +167,24 @@ def select_all():
 	sys.exit("the app has no list that can be selected")
 
 
-def press_showing(role, description):
+def press_showing(role, description, name=None):
 	from gi.repository import Atspi
 
 	for node in walk(accessible_app()):
-		if (node.get_role_name(), node.get_description()) == (role, description) and node.get_state_set().contains(Atspi.StateType.SHOWING):
+		if (node.get_role_name(), node.get_description()) == (role, description) and name in (None, node.get_name()) and node.get_state_set().contains(Atspi.StateType.SHOWING):
 			if node.get_action_iface().do_action(0):
 				return
 	sys.exit(f"no {role} that can be seen is described {description!r}")
+
+
+def text_of(role):
+	from gi.repository import Atspi
+
+	for node in walk(accessible_app()):
+		if node.get_role_name() == role and node.get_state_set().contains(Atspi.StateType.SHOWING):
+			print(Atspi.Text.get_text(node, 0, -1))
+			return
+	sys.exit(f"no {role} can be seen")
 
 
 def act(role, action):
@@ -273,7 +306,7 @@ def feed(*workers):
 
 DOES = {
 	"archive": archive, "archive-of-folders": archive_of_folders, "archive-that-claims": archive_that_claims,
-	"archive-with": archive_with, "archive-in-doubt": archive_in_doubt, "archive-damaged": archive_damaged, "press-showing": press_showing, "hold-now": hold_now, "step": step,
+	"archive-with": archive_with, "archive-in-doubt": archive_in_doubt, "archive-damaged": archive_damaged, "archive-packed-otherwise": archive_packed_otherwise, "press-showing": press_showing, "text-of": text_of, "hold-now": hold_now, "step": step,
 	"act": act, "select-all": select_all, "hold": hold, "hold-with": hold_with, "go": go, "starve": starve, "feed": feed, "press-and-escape": press_and_escape,
 }
 DOES[sys.argv[1]](*sys.argv[2:])

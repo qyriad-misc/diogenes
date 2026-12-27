@@ -194,8 +194,7 @@ impl GoingAhead<'_> {
         Ok(ComparisonOutcome::of(differences, || format!("“{}” while it made them, and all {ENTRIES} files are there", row.unwrap_or_default())))
     }
 
-    /// Quitting closes the window, and the question stands by itself. To close the window alone would be to leave
-    /// the question on GNOME, where that closes what lies over it first.
+    /// Quitting closes the window, and the question stands by itself. On GNOME `gnome_ends` closes a window with another of a job's questions in it.
     fn compare_without_window(&self, session: &mut AppSession) -> Result<ComparisonOutcome, String> {
         let mut differences = self.ask(session, "asked-again")?;
         self.checks.ask_to_quit(session)?;
