@@ -6,8 +6,9 @@ use std::time::Duration;
 
 use diogenes_archive::testing::ToyArchive;
 use diogenes_job_model::JobPromptScope::{AllOfThisKind, ThisOne};
-use diogenes_job_model::{JobAmount, JobCommand, JobEntryFailedChoice, JobPassword, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptScope, JobTotal};
-use diogenes_job_proto::JobOutcome;
+use diogenes_job_model::{
+    JobAmount, JobCommand, JobEntryFailedChoice, JobOutcome, JobPassword, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptScope, JobTotal,
+};
 
 use super::super::*;
 use super::support::*;

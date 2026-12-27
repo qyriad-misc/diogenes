@@ -15,13 +15,11 @@ use std::time::{Duration, Instant};
 use archiver_definition::ArchiverAction;
 use archiver_definition::ids::ENTRIES;
 use diogenes_archive_model::{
-    ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveListing, ArchiveContainer, ArchiveFormat, ArchiveListingSeal, ArchiveModifiability, ArchiveReported, ArchiveSessionFacts, BackendBuildIdentity,
+    ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveListing, ArchiveContainer, ArchiveFormat, ArchiveListingSeal, ArchiveModifiability, ArchiveOwnHeaders, ArchiveReported, ArchiveSessionFacts, BackendBuildIdentity,
     BackendCandidate, BackendId, BackendResolution, EntryIndependence, EntrySelection, JobArchiveFingerprint,
 };
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost};
-use diogenes_job_proto::{
-    JobCommitReport, JobCommitUnit, JobDurability, JobEvent, JobExecutionPlan, JobKind, JobObserver, JobOutcome, JobPipelineShape, JobSpec,
-};
+use diogenes_job_proto::{ArchiveJobFindings, ArchiveJobOutcome, JobCommitUnit, JobDurability, JobEvent, JobExecutionPlan, JobKind, JobObserver, JobPipelineShape, JobSpec};
 use diogenes_store::testing::entry_records;
 use diogenes_store::{ActionContext, DocumentId, DocumentLocation, Intent, RequestOrigin, SelectionEdit, SnapshotRow, StoreTuning};
 use session::{HeadlessSession, is_listed};
@@ -101,7 +99,7 @@ fn a_million_selected_entries_cost_the_ui_thread_nothing_to_extract() {
             (0..u64::from(A_MILLION)).step_by(4096).for_each(|from| link.emit(JobEvent::Entries(entry_records(from..(from + 4096).min(u64::from(A_MILLION))))));
             link.emit(JobEvent::Listed(ArchiveListing { seal: seal(), findings: findings() }));
         }
-        JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default(), diagnostics: vec![] }
+        ArchiveJobOutcome::completed(Default::default(), Default::default(), vec![], ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared })
     });
     let host = Arc::new(MadeUpJobHost { host, extractions: Mutex::default() });
     let mut session = HeadlessSession::start(|composition| composition.jobs = host.clone());

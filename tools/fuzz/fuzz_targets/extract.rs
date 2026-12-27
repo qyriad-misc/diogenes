@@ -8,8 +8,8 @@ use std::sync::OnceLock;
 
 use diogenes_archive_model::{BackendCandidate, BackendChoice, BackendId, BackendRule, BackendRuleId, BackendRuleOrigin, BackendRuleScope, EntrySelection};
 use diogenes_job_engine::{JobLink, run_job};
-use diogenes_job_model::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWireOsString, JobWirePath};
-use diogenes_job_proto::{JobEvent, JobKind, JobMakes, JobOnSupervisorLoss, JobOutcome, JobSpec, JobStagingPlan};
+use diogenes_job_model::{JobCommand, JobConflictPolicy, JobId, JobOutcome, JobPromptRoute, JobWireOsString, JobWirePath};
+use diogenes_job_proto::{JobEvent, JobKind, JobMakes, JobOnSupervisorLoss, JobSpec, JobStagingPlan};
 use libfuzzer_sys::fuzz_target;
 
 /// Nobody to ask. Remembers what the job said that it would make.
@@ -106,8 +106,8 @@ fuzz_target!(|bytes: &[u8]| {
     let outcome = run_job(spec, &mut nobody);
     // What was asked for was counted before anything was made, and what was left out is read off the account.
     if let Some(makes) = nobody.makes {
-        match &outcome {
-            JobOutcome::Completed { committed, diagnostics: _, account: _ } => {
+        match &outcome.outcome {
+            JobOutcome::Completed { committed, account: _ } => {
                 assert_eq!(committed.entries + committed.entries_left_out, makes.entries, "nothing is left out without a word: {outcome:?}");
             }
             // The others it never came to, or took back (0036 amendment 37).

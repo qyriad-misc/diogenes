@@ -16,8 +16,8 @@ use std::time::{Duration, Instant};
 
 use diogenes_archive_model::{ArchiveOwnHeaders, OwnHeaderComparisonEnd};
 use diogenes_job_host::{InProcessJobHost, JobHost, WorkerProcessJobHost};
-use diogenes_job_model::JobProgressSnapshot;
-use diogenes_job_proto::{JobEnd, JobEvent, JobObserver, JobOutcome};
+use diogenes_job_model::{JobEnd, JobOutcome, JobProgressSnapshot};
+use diogenes_job_proto::{ArchiveJobEnding, JobEvent, JobObserver};
 
 use processes::{Folder, worker};
 use shared::{TemporaryFile, backend, chain, list_spec};
@@ -83,7 +83,7 @@ impl JobObserver for CountingObserver {
         }
     }
 
-    fn ended(&self, _: &JobEnd) {}
+    fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {}
 }
 
 fn go_through(host: &dyn JobHost, zip: &TemporaryFile, count: u32) {
@@ -105,11 +105,11 @@ fn go_through(host: &dyn JobHost, zip: &TemporaryFile, count: u32) {
     let took = started.elapsed();
     let peak = peak_memory_mib();
 
-    let JobEnd::Reported(JobOutcome::Completed { committed, .. }) = end else { panic!("{end:?}") };
+    let (JobEnd::Reported(JobOutcome::Completed { .. }), Some(ArchiveJobEnding::Reported(archive))) = (&end.end, &end.archive) else { panic!("{end:?}") };
     let [entries, batches, snapshots, first_batch, listed] =
         [&observer.entries, &observer.batches, &observer.snapshots, &observer.first_batch_after_micros, &observer.listed_after_micros].map(|count| count.load(Ordering::Relaxed));
     let compared = ArchiveOwnHeaders::Compared { entries: count.into(), disagree: Default::default(), end: OwnHeaderComparisonEnd::Finished };
-    assert_eq!((entries, committed.own_headers), (count.into(), compared));
+    assert_eq!((entries, &archive.own_headers), (count.into(), &compared));
     println!("{count} entries in {took:.1?}; `start` took {start_took:.1?}, the first batch came after {:.1?}, and `Listed` after {:.1?}", Duration::from_micros(first_batch), Duration::from_micros(listed));
     println!("  {batches} batches, {snapshots} snapshots; peak memory {peak:?} MiB, {before:?} before");
     if let (Some(peak), Some(before)) = (peak, before) {

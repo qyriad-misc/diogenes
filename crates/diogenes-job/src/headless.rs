@@ -8,8 +8,8 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use diogenes_job_engine::{JobLink, run_job};
-use diogenes_job_model::{JobCommand, JobIsolation, JobIsolationReason, JobPromptRoute};
-use diogenes_job_proto::{JobEvent, JobOutcome, JobSpec, JobStagingPlan};
+use diogenes_job_model::{JobCommand, JobIsolation, JobIsolationReason, JobOutcome, JobPromptRoute};
+use diogenes_job_proto::{ArchiveJobReport, JobEvent, JobSpec, JobStagingPlan};
 
 use crate::shared::staging::{is_told_to_be_kept, name_staging, remove_staged, staged_places};
 use crate::{EXIT_NOT_UNDERSTOOD, complain};
@@ -37,13 +37,13 @@ pub(crate) fn run(spec: &Path) -> ExitCode {
     };
     link.emit(JobEvent::Hosted { isolation: JobIsolation::WorkerProcess, reason });
     let outcome = run_job(JobSpec { isolation: Some(JobIsolation::WorkerProcess), ..spec }, &mut link);
-    let code = match &outcome {
+    let code = match &outcome.outcome {
         JobOutcome::Completed { committed, .. } if committed.entries_left_out() > 0 => ExitCode::from(EXIT_ENTRIES_LEFT_OUT),
         JobOutcome::Completed { .. } => ExitCode::SUCCESS,
         JobOutcome::Cancelled { .. } => ExitCode::from(EXIT_STOPPED),
         JobOutcome::Failed { .. } => ExitCode::from(EXIT_FAILED),
     };
-    look_after(&staging, &outcome);
+    look_after(&staging, &outcome.archive);
     code
 }
 
@@ -66,8 +66,8 @@ fn read_spec(path: &Path) -> Result<JobSpec, String> {
 
 /// There is no journal, since there is no app that would sweep it. So what is left is said,
 /// and removed where nobody has to keep it.
-fn look_after(staging: &JobStagingPlan, outcome: &JobOutcome) {
-    if is_told_to_be_kept(outcome) {
+fn look_after(staging: &JobStagingPlan, archive: &ArchiveJobReport) {
+    if is_told_to_be_kept(archive) {
         return;
     }
     for left in remove_staged(staged_places(staging)).left {

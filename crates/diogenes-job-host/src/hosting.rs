@@ -15,11 +15,10 @@ use std::time::{Duration, Instant};
 use diogenes_archive_model::{BackendCandidate, EntryPath};
 use diogenes_job_engine::JobLink;
 use diogenes_job_model::{
-    JobCommand, JobId, JobIsolation, JobIsolationReason, JobQueueReason, JobStartError, JobState, JobWireOsString, JobWirePath,
+    JobCommand, JobCommitReport, JobEnd, JobId, JobIsolation, JobIsolationReason, JobOutcome, JobQueueReason, JobStagingDebt, JobStartError,
+    JobState, JobWireOsString, JobWirePath, JobWorkerExit,
 };
-use diogenes_job_proto::{
-    JobCommitReport, JobDiagnostic, JobEnd, JobEvent, JobObserver, JobOnSupervisorLoss, JobOutcome, JobSpec, JobStagingDebt, JobWorkerExit,
-};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, ArchiveJobOutcome, JobDiagnostic, JobEvent, JobObserver, JobOnSupervisorLoss, JobSpec};
 
 use crate::device::DeviceQuestions;
 use crate::handle::JobLine;
@@ -31,7 +30,7 @@ use crate::worker_process::run_in_worker;
 use crate::{JobHostConfig, JobWorkerUnavailablePolicy};
 
 /// The engine's entry, or what a test or a caller who knows better has put in its place.
-pub(crate) type JobRunner = dyn Fn(JobSpec, &mut dyn JobLink) -> JobOutcome + Send + Sync;
+pub(crate) type JobRunner = dyn Fn(JobSpec, &mut dyn JobLink) -> ArchiveJobOutcome + Send + Sync;
 
 /// What a host is made of.
 pub(crate) struct JobHosting {
@@ -135,14 +134,10 @@ impl JobTelling {
     }
 
     /// A job that went away without an outcome, as both hosts say it.
-    pub(crate) fn died(&self, exit: JobWorkerExit, stderr_tail: String) -> JobEnd {
-        JobEnd::WorkerDied {
-            exit,
-            // An observer's panic is nobody's strike (0014 "Why", 2).
-            candidate: if self.in_observer { None } else { self.attempting.clone() },
-            last_entry: self.last_entry.clone(),
-            stderr_tail,
-        }
+    pub(crate) fn died(&self, exit: JobWorkerExit, stderr_tail: String) -> ArchiveJobEnd {
+        // An observer's panic is nobody's strike (0014 "Why", 2).
+        let candidate = if self.in_observer { None } else { self.attempting.clone() };
+        ArchiveJobEnd::worker_died(exit, candidate, self.last_entry.clone(), stderr_tail)
     }
 }
 
@@ -179,9 +174,9 @@ impl HostedJob {
     }
 
     /// Tells the end, and lets everyone go who waits for it, even if the observer panics.
-    pub(crate) fn end(self, end: JobEnd) {
+    pub(crate) fn end(self, end: ArchiveJobEnd) {
         // The panic has been reported by the hook, and there is nobody else to tell.
-        let _ = catch_unwind(AssertUnwindSafe(|| self.told.observer.ended(&end)));
+        let _ = catch_unwind(AssertUnwindSafe(|| self.told.observer.ended(&end.end, end.archive.as_ref())));
         self.told.line.end(end);
     }
 
@@ -199,14 +194,14 @@ impl HostedJob {
 /// same.
 pub(crate) const EXIT_AFTER_A_PANIC: JobWorkerExit = JobWorkerExit::Code(101);
 
-fn host_to_its_end(spec: &mut JobSpec, hosting: &JobHosting, told: &mut JobTelling) -> JobEnd {
+fn host_to_its_end(spec: &mut JobSpec, hosting: &JobHosting, told: &mut JobTelling) -> ArchiveJobEnd {
     let (isolation, reason) = hosting.decide(spec);
 
     let journal = match write_journal(spec, hosting.config()) {
         Ok(journal) => journal,
         Err(error) => {
             told.tell_hosted(isolation, reason);
-            return JobEnd::NotStarted { error };
+            return ArchiveJobEnd::not_started(error);
         }
     };
 
@@ -219,7 +214,7 @@ fn host_to_its_end(spec: &mut JobSpec, hosting: &JobHosting, told: &mut JobTelli
 /// How it went, in either place.
 #[derive(Debug)]
 pub(crate) struct JobRan {
-    pub(crate) end: JobEnd,
+    pub(crate) end: ArchiveJobEnd,
     /// Something of the job is still there and may make files: a worker that cannot be
     /// ended, or a thread of ours that is stuck.
     pub(crate) may_still_write: bool,
@@ -232,7 +227,7 @@ fn run_somewhere(
     (isolation, reason): (JobIsolation, JobIsolationReason),
     told: &mut JobTelling,
 ) -> JobRan {
-    let not_started = |error| JobRan { end: JobEnd::NotStarted { error }, may_still_write: false };
+    let not_started = |error| JobRan { end: ArchiveJobEnd::not_started(error), may_still_write: false };
 
     if isolation == JobIsolation::InProcess {
         told.tell_hosted(isolation, reason);
@@ -290,11 +285,11 @@ fn write_journal(spec: &mut JobSpec, config: &JobHostConfig) -> Result<Option<Jo
 
 /// 0008 §3, rung 5; §5 G2: "Worker dies ⇒ host cleans now". For every end, since an engine
 /// that failed may have failed to clean up, too.
-fn clean_up_after(ran: JobRan, spec: &JobSpec, journal: Option<JobJournal>, within: Duration, told: &mut JobTelling) -> JobEnd {
+fn clean_up_after(ran: JobRan, spec: &JobSpec, journal: Option<JobJournal>, within: Duration, told: &mut JobTelling) -> ArchiveJobEnd {
     let JobRan { mut end, may_still_write } = ran;
     let Some(journal) = journal else { return end };
-    if let JobEnd::Reported(outcome) = &end
-        && is_told_to_be_kept(outcome)
+    if let Some(ArchiveJobEnding::Reported(archive)) = &end.archive
+        && is_told_to_be_kept(archive)
     {
         // The journal lets go of it, or the next launch would remove it.
         let path = journal.path().display().to_string();
@@ -309,7 +304,7 @@ fn clean_up_after(ran: JobRan, spec: &JobSpec, journal: Option<JobJournal>, with
     }
 
     // The outcome has been told already, and this is no news to a person. What cannot be removed is.
-    if !matches!(end, JobEnd::Reported(_) | JobEnd::NotStarted { .. }) {
+    if !matches!(end.end, JobEnd::Reported(_) | JobEnd::NotStarted { .. }) {
         let _ = catch_unwind(AssertUnwindSafe(|| told.tell(&JobEvent::StateChanged(JobState::CleaningUp))));
     }
 
@@ -345,7 +340,7 @@ fn clean_up_after(ran: JobRan, spec: &JobSpec, journal: Option<JobJournal>, with
         let places: Vec<String> = left.iter().map(in_quotes).collect();
         told.tell_in_the_log(format!("unfinished files may be left in {}, and will be looked for when the app next starts. {}", places.join(", "), why.join("; ")));
     }
-    match &mut end {
+    match &mut end.end {
         JobEnd::Killed { staging_left, .. } => *staging_left = (!left.is_empty()).then_some(JobStagingDebt { directories: left }),
         JobEnd::Reported(JobOutcome::Cancelled { debris, .. } | JobOutcome::Failed { debris, .. }) => *debris = left,
         // It has no field for them: the log has them.
@@ -360,8 +355,9 @@ fn in_quotes(place: &JobWirePath) -> String {
 
 /// Nothing was done, because nobody wanted it any more. The engine says the same of a job
 /// that it was told to stop at once.
-pub(crate) fn cancelled_before_it_began() -> JobEnd {
-    JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: Vec::new(), debris: Vec::new() })
+pub(crate) fn cancelled_before_it_began() -> ArchiveJobEnd {
+    let end = JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: Vec::new(), debris: Vec::new() });
+    ArchiveJobEnd { end, archive: None }
 }
 
 /// What was said to `panic!`, which is a string of one of two types.

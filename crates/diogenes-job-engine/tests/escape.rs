@@ -363,8 +363,8 @@ fn nor_on_a_kernel_without_openat2() {
 #[test]
 fn no_job_changes_anything_outside_its_destination() {
     use diogenes_archive_model::{BackendChoice, BackendRule, BackendRuleId, BackendRuleOrigin, BackendRuleScope, EntrySelection};
-    use diogenes_job_model::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute};
-    use diogenes_job_proto::{JobEvent, JobKind, JobOnSupervisorLoss, JobOutcome, JobSpec};
+    use diogenes_job_model::{JobCommand, JobConflictPolicy, JobId, JobOutcome, JobPromptRoute};
+    use diogenes_job_proto::{JobEvent, JobKind, JobOnSupervisorLoss, JobSpec};
 
     #[derive(Debug)]
     struct Nobody;
@@ -426,7 +426,7 @@ fn no_job_changes_anything_outside_its_destination() {
                 tuning: Default::default(),
             };
             let outcome = diogenes_job_engine::run_job_among(spec, &mut Nobody, candidates);
-            assert!(matches!(outcome, JobOutcome::Completed { .. }), "{}: {outcome:?}", fixture.file);
+            assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{}: {outcome:?}", fixture.file);
             assert!(!world.destination.join(STAGING).exists(), "{}", fixture.file);
             let mut after = world.theirs();
             if conflicts == JobConflictPolicy::Overwrite {

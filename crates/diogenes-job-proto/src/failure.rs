@@ -1,91 +1,56 @@
-//! The one place a typed end becomes words (0012 C5.2).
+//! The one place where an archive's job's typed error becomes words (0012 C5.2). Those of every
+//! other end are made in `diogenes_job_model::words`.
 //!
 //! Four platforms, the command line and automation all show what this says, so
 //! it says what happened, to what, and what can be done, and it never offers
 //! advice that would not help. Text from the operating system is passed on as it
 //! came, without its number. English until the translation design (0012 Deferred 2).
 //!
-//! No sentence of [`JobEnd::failure`] names a backend or an offset (0024 item 3).
+//! No sentence of [`JobError::failure`] names a backend or an offset (0024 item 3).
 //! Neither is anything a person can act on, and a backend's own text may hold
 //! both, so none of it is passed on: the sentences are made of what is typed. All
-//! of it is in [`JobEnd::diagnosis`], which is for the log, and in the typed
+//! of it is in [`diagnosis_of_end`], which is for the log, and in the typed
 //! error, which is for a script.
 
 use diogenes_archive_model::{
     ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveVerb, BackendCandidate, BackendExclusionOrigin, BackendRefusal, EntryCompressionMethod, EntryPath,
 };
-use diogenes_job_model::{JobFailure, JobFailureWayPast, JobItemLabel, JobRoomLacking, JobStartError, JobSyscall, JobSyscallSite, JobWirePath};
+use diogenes_job_model::words::{closed, label_of_path, without_its_number};
+use diogenes_job_model::{JobEnd, JobFailure, JobFailureWayPast, JobItemLabel, JobRoomLacking, JobSyscall, JobWorkerExit};
 
-use crate::{JobEnd, JobError, JobKillReason, JobMakes, JobOutcome, JobWorkerExit};
+use crate::{ArchiveJobEnding, ArchiveJobReport, JobError, JobMakes};
 
-impl JobEnd {
-    /// What to tell a person. `None` for an end that is not a failure: the job
-    /// completed, or stopped because it was asked to.
-    ///
-    /// A completed job that left entries out is not a failure either; that is
-    /// [`JobCommitReport::entries_left_out`](crate::JobCommitReport::entries_left_out)'s
-    /// to say. A *killed* one is, although someone did ask it to stop: it died
-    /// before it could say what it had finished, and its debris must be shown
-    /// (0008 "Consequences"), which a plain "cancelled" has no room for.
-    pub fn failure(&self) -> Option<JobFailure> {
-        match self {
-            Self::Reported(JobOutcome::Completed { .. } | JobOutcome::Cancelled { .. }) => None,
-            Self::Reported(JobOutcome::Failed { error, debris, .. }) => {
-                let mut failure = of_error(error);
-                if !debris.is_empty() {
-                    let left_behind = of_left_behind(debris);
-                    failure.remedy = Some(match failure.remedy {
-                        Some(remedy) => format!("{remedy} {left_behind}"),
-                        None => left_behind,
-                    });
-                }
-                Some(failure)
-            }
-            Self::NotStarted { error } => Some(of_start_error(error)),
-            Self::WorkerDied { exit, candidate, last_entry, stderr_tail: _ } => {
-                let (while_doing, remedy) = match candidate {
-                    Some(_) => ("It was working on the archive.", "Try again. If it stops again with this archive, another app may be able to open it."),
-                    None => ("It had not begun to read an archive.", "Try again. If it keeps happening, reinstall the app."),
-                };
-                Some(JobFailure {
-                    what: format!("The part of the app that does this stopped unexpectedly ({}). {while_doing}", exit_in_words(*exit)),
-                    to: last_entry.as_ref().map(label_of_entry),
-                    remedy: Some(remedy.to_owned()),
-                    way_past: None,
-                })
-            }
-            Self::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left } => Some(JobFailure {
-                what: format!(
-                    "The job did not stop when it was cancelled, and was ended after {} seconds. It could not report what it had finished.",
-                    waited.as_secs()
-                ),
-                to: None,
-                remedy: staging_left.as_ref().map(|debt| of_left_behind(&debt.directories)),
-                way_past: None,
-            }),
-        }
+impl JobError {
+    /// What to tell a person: about the cause alone, without what the job left behind, which
+    /// [`JobEnd::failure`] adds.
+    pub fn failure(&self) -> JobFailure {
+        of_error(self)
     }
+}
 
-    /// What to tell a person of a job that stopped because it was asked to, and could not remove
-    /// all it had begun (0014 Deferred 3). `None` for one that left nothing, and for every other
-    /// end: a failure says it in its own words.
-    pub fn left_behind(&self) -> Option<String> {
-        match self {
-            Self::Reported(JobOutcome::Cancelled { debris, .. }) if !debris.is_empty() => Some(of_left_behind(debris)),
-            _ => None,
-        }
-    }
+/// An end for whoever looks into it: who said what, in their own words,
+/// with names and offsets. For the log and never for a page (0024 item 3). `None` where
+/// [`JobEnd::failure`] is.
+pub fn diagnosis_of_end(end: &JobEnd, archive: Option<&ArchiveJobEnding>) -> Option<String> {
+    let failure = end.failure()?;
+    Some(match archive {
+        Some(ArchiveJobEnding::Reported(ArchiveJobReport { error: Some(error), .. })) => diagnosis_of_error(error).unwrap_or(failure.what),
+        Some(ArchiveJobEnding::WorkerDied { candidate: Some(candidate), .. }) => format!("{} It was using “{}”.", failure.what, name_of(candidate)),
+        _ => failure.what,
+    })
+}
 
-    /// The same end for whoever looks into it: who said what, in their own words,
-    /// with names and offsets. For the log and never for a page. `None` where
-    /// [`failure`](Self::failure) is.
-    pub fn diagnosis(&self) -> Option<String> {
-        let failure = self.failure()?;
-        Some(match self {
-            Self::Reported(JobOutcome::Failed { error, .. }) => diagnosis_of_error(error).unwrap_or(failure.what),
-            Self::WorkerDied { candidate: Some(candidate), .. } => format!("{} It was using “{}”.", failure.what, name_of(candidate)),
-            _ => failure.what,
-        })
+/// What a person is told of a worker that went away without a word.
+pub(crate) fn of_worker_death(exit: JobWorkerExit, candidate: Option<&BackendCandidate>, last_entry: Option<&EntryPath>) -> JobFailure {
+    let (while_doing, remedy) = match candidate {
+        Some(_) => ("It was working on the archive.", "Try again. If it stops again with this archive, another app may be able to open it."),
+        None => ("It had not begun to read an archive.", "Try again. If it keeps happening, reinstall the app."),
+    };
+    JobFailure {
+        what: format!("The part of the app that does this stopped unexpectedly ({}). {while_doing}", exit_in_words(exit)),
+        to: last_entry.map(label_of_entry),
+        remedy: Some(remedy.to_owned()),
+        way_past: None,
     }
 }
 
@@ -133,47 +98,6 @@ fn diagnosis_of_error(error: &JobError) -> Option<String> {
         | JobError::ReplaceLeftOriginal { .. }
         | JobError::ReplaceLeftNameVacant { .. } => return None,
     })
-}
-
-fn of_start_error(error: &JobStartError) -> JobFailure {
-    match error {
-        JobStartError::BuildMismatch { host, worker } => JobFailure {
-            what: format!("The app and its helper program are from different builds ({host} and {worker}), so the job was not started."),
-            to: None,
-            remedy: Some("Quit the app and open it again. If that does not help, reinstall it.".to_owned()),
-            way_past: None,
-        },
-        JobStartError::WorkerNotSpawned { program, error } => JobFailure {
-            what: closed(format!("The app's helper program could not be started: {}", without_its_number(error))),
-            to: Some(label_of_path(program)),
-            remedy: Some("If the file is missing, reinstall the app.".to_owned()),
-            way_past: None,
-        },
-        JobStartError::WorkerSaidNoHello { program, error } => JobFailure {
-            what: closed(format!("The app's helper program started but did not answer: {}", without_its_number(error))),
-            to: Some(label_of_path(program)),
-            remedy: Some("Try again. If it keeps happening, reinstall the app.".to_owned()),
-            way_past: None,
-        },
-        JobStartError::JournalNotWritten { journal, error } => JobFailure {
-            what: closed(format!("The job was not started, because the record needed to clean up after it could not be written: {}", without_its_number(error))),
-            to: Some(label_of_path(journal)),
-            remedy: Some("Check that this location can be written to and is not full.".to_owned()),
-            way_past: None,
-        },
-        JobStartError::DestinationDeviceStuck { stuck: _, site } => JobFailure {
-            what: format!("The job was not started, because another job is still waiting for the same device ({}).", site_in_words(site)),
-            to: Some(JobItemLabel(site.shown())),
-            remedy: Some("Reconnect the device, or choose a destination on another one.".to_owned()),
-            way_past: None,
-        },
-        JobStartError::NotPrepared { error } => JobFailure {
-            what: closed(format!("The job could not be prepared: {}", without_its_number(error))),
-            to: None,
-            remedy: Some("Try again. If it keeps happening, quit the app and open it again.".to_owned()),
-            way_past: None,
-        },
-    }
 }
 
 fn of_error(error: &JobError) -> JobFailure {
@@ -290,7 +214,7 @@ fn of_error(error: &JobError) -> JobFailure {
 /// What to say when no candidate did it, and what to do: what the refusals come
 /// to. Whoever opened the wrong file, a damaged one and one of a kind that is not
 /// supported has three different things to do next. The refusals themselves are
-/// told by [`JobEnd::diagnosis`] and by `JobDiagnostic::BackendPassedOver`.
+/// told by [`diagnosis_of_end`] and by `JobDiagnostic::BackendPassedOver`.
 fn of_refusals(passed_over: &[(BackendCandidate, BackendRefusal)]) -> (String, Option<&'static str>) {
     const ANOTHER_APP: &str = "Another app may be able to open it.";
     let all = |fits: fn(&BackendRefusal) -> bool| passed_over.iter().all(|(_, refusal)| fits(refusal));
@@ -391,15 +315,6 @@ fn trait_in_words(feature: &ArchiveFeature) -> Option<String> {
     }
 }
 
-fn of_left_behind(places: &[JobWirePath]) -> String {
-    let places: Vec<String> = places.iter().map(|place| format!("“{}”", place.os.to_string_lossy())).collect();
-    format!("Unfinished files were left in {}. The app will try to remove them when it next starts.", places.join(", "))
-}
-
-fn label_of_path(path: &JobWirePath) -> JobItemLabel {
-    JobItemLabel(path.os.to_string_lossy())
-}
-
 fn label_of_entry(entry: &EntryPath) -> JobItemLabel {
     JobItemLabel(entry.decoded.clone())
 }
@@ -433,41 +348,6 @@ fn what_failed(call: JobSyscall) -> &'static str {
         JobSyscall::Remove => "A file could not be removed",
         JobSyscall::CreateDirectory => "A folder could not be created",
         JobSyscall::ReadMetadata => "A file could not be looked at",
-    }
-}
-
-/// The system's words without the "(os error 2)" that the standard library puts after them:
-/// the number says nothing to a person that the words do not, and whoever looks it up has it in
-/// [`JobEnd::diagnosis`] and in the typed error.
-fn without_its_number(error: &str) -> &str {
-    let numbered = error.strip_suffix(')').and_then(|error| error.rsplit_once(" (os error "));
-    match numbered {
-        // Unless the number is all there is.
-        Some((words, number)) if !words.is_empty() && number.trim_start_matches('-').bytes().all(|digit| digit.is_ascii_digit()) => words,
-        _ => error,
-    }
-}
-
-/// A sentence that ends in words of somebody else's, with the full stop they may lack: another
-/// sentence follows it on a page.
-fn closed(mut sentence: String) -> String {
-    if !sentence.ends_with(['.', '!', '?']) {
-        sentence.push('.');
-    }
-    sentence
-}
-
-fn site_in_words(site: &JobSyscallSite) -> &'static str {
-    match site.call {
-        JobSyscall::Open => "opening a file",
-        JobSyscall::Read => "reading",
-        JobSyscall::Write => "writing",
-        JobSyscall::Close => "closing a file",
-        JobSyscall::Sync => "waiting for data to reach the disk",
-        JobSyscall::Rename => "renaming a file",
-        JobSyscall::Remove => "removing a file",
-        JobSyscall::CreateDirectory => "creating a folder",
-        JobSyscall::ReadMetadata => "looking at a file",
     }
 }
 

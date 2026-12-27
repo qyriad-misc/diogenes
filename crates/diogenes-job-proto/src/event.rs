@@ -4,7 +4,7 @@ use diogenes_archive_model::{ArchiveListing, BackendProbe, BackendResolution, En
 use diogenes_job_model::{JobIsolation, JobIsolationReason, JobProgressSnapshot, JobPrompt, JobPromptId, JobState};
 use serde::{Deserialize, Serialize};
 
-use crate::{JobDiagnostic, JobExecutionPlan, JobOutcome};
+use crate::{ArchiveJobOutcome, JobDiagnostic, JobExecutionPlan};
 
 /// The one typed stream a job emits, in order (0008 §3; kept whole by 0012
 /// C5).
@@ -46,15 +46,15 @@ pub enum JobEvent {
     /// with the index. `compared` is the total so far, and `differ` those that were found since
     /// the last of these, in the listing's order. At least every 500 ms while there is progress;
     /// at most 4096 remarks in one. How it ended is in
-    /// [`JobCommitReport::own_headers`](crate::JobCommitReport::own_headers).
+    /// [`ArchiveJobReport::own_headers`](crate::ArchiveJobReport::own_headers).
     OwnHeaders { compared: u64, differ: Vec<EntryOwnHeaderRemark> },
     /// From a `ProbeBackends` job: one for each candidate, sent as soon as it
     /// has been probed. The next one may crash the process, and what is known by
     /// then must have left it (0014 item 1).
     BackendProbed(BackendProbe),
     /// Always last from the engine. A job can end without it: see
-    /// [`JobEnd`](crate::JobEnd).
-    Finished(JobOutcome),
+    /// [`ArchiveJobEnd`](crate::ArchiveJobEnd).
+    Finished(ArchiveJobOutcome),
 }
 
 /// What a job makes if nothing of it is there yet (0036 section 1). Without what is staged on the

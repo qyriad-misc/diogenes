@@ -5,10 +5,11 @@ mod common;
 
 use common::{Bench, extract_job, file, list_job, open, rename, started};
 use diogenes_archive_model::{BackendCandidate, BackendId};
-use diogenes_job_proto::{JobEnd, JobOutcome, JobWorkerExit};
+use diogenes_job_model::{JobEnd, JobOutcome, JobWorkerExit};
+use diogenes_job_proto::ArchiveJobEnd;
 use diogenes_store::job::{JobId, JobPromptRoute};
 use diogenes_store::testing::{
-    ACTION_RESET_NAME, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, QUESTION_KEEP, RecordingApplication, RecordingSink, SYNTHETIC_APP, SyntheticCollection, answer_callers, document_id, refusals, remote,
+    ACTION_RESET_NAME, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, QUESTION_KEEP, RecordingApplication, RecordingSink, SYNTHETIC_APP, SyntheticCollection, answer_callers, document_id, refusals, remote, job_ended,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Intent, Message, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall,
@@ -48,7 +49,7 @@ fn refuses_to_perform() -> Bench {
 }
 
 fn completed() -> JobEnd {
-    JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), account: Default::default() })
 }
 
 fn told(bench: &Bench) -> &[StoreRefusalReport] {
@@ -224,7 +225,7 @@ fn what_is_refused_when_a_job_ends_is_told_if_it_was_attended_and_nobody_waits()
         let pending = if with_caller { Some(ask(&mut bench, rename(origin))) } else { bench.intent(rename(origin)); None };
         let job = bench.view().jobs().next().unwrap().0;
         bench.state.application.answers_on_notice = [refused_item()].into();
-        bench.message(Message::JobEnded { job, end: completed() });
+        bench.message(Message::JobEnded { job, end: completed(), archive: None });
         answer_callers(&mut bench.state.store);
         if let Some(pending) = pending {
             assert!(pending.outcome().unwrap().unwrap().all_done(), "the caller hears the job's end, as before");
@@ -249,7 +250,7 @@ fn a_jobs_refusal_is_told_over_the_window_in_which_it_was_begun() {
         bench.intent(intent);
         let job = bench.view().jobs().last().unwrap().0;
         bench.state.application.answers_on_notice = [refused_item()].into();
-        bench.message(Message::JobEnded { job, end: completed() });
+        bench.message(Message::JobEnded { job, end: completed(), archive: None });
         told(bench).last().unwrap().beside
     };
     let dropped = Intent::OpenRequested { locations: vec![file("/b.zip")], origin: RequestOrigin::DragAndDrop, beside: Some(document) };
@@ -293,7 +294,7 @@ fn a_quit_that_is_refused_is_told_to_whoever_waits_and_to_nobody_else() {
 fn told_after(bench: &mut Bench, job: JobId) -> usize {
     let before = told(bench).len();
     bench.state.application.answers_on_notice = [refused_item()].into();
-    bench.message(Message::JobEnded { job, end: completed() });
+    bench.message(Message::JobEnded { job, end: completed(), archive: None });
     told(bench).len() - before
 }
 
@@ -303,7 +304,7 @@ fn begin(bench: &mut Bench, origin: RequestOrigin) -> JobId {
 }
 
 fn died(job: JobId, candidate: Option<BackendCandidate>) -> Message {
-    Message::JobEnded { job, end: JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() } }
+    job_ended(job, ArchiveJobEnd::worker_died(JobWorkerExit::Signal(11), candidate, None, String::new()))
 }
 
 /// Somebody opens an archive, and a script happens to ask for the same one meanwhile. The script is told
@@ -348,12 +349,12 @@ fn what_is_refused_after_a_job_that_no_gesture_began_is_told_to_nobody() {
     bench.state.application.jobs_on_notice = [extract_job(None, JobPromptRoute::Interactive), extract_job(None, JobPromptRoute::Interactive)].into();
     let after_a_change = started(&bench.message(Message::DocumentFile { document, event: DocumentFileEvent::ContentsMayHaveChanged }))[0].0;
     // What follows from a job is as little a gesture as that was, and as much.
-    let next = started(&bench.message(Message::JobEnded { job: after_a_change, end: completed() }))[0].0;
+    let next = started(&bench.message(Message::JobEnded { job: after_a_change, end: completed(), archive: None }))[0].0;
     assert_eq!(told_after(&mut bench, next), 0);
 
     let gesture = begin(&mut bench, RequestOrigin::FileManager);
     bench.state.application.jobs_on_notice = [extract_job(None, JobPromptRoute::Interactive)].into();
-    let next = started(&bench.message(Message::JobEnded { job: gesture, end: completed() }))[0].0;
+    let next = started(&bench.message(Message::JobEnded { job: gesture, end: completed(), archive: None }))[0].0;
     assert_eq!(told_after(&mut bench, next), 1);
 }
 
@@ -431,7 +432,7 @@ fn what_is_not_refused_when_a_job_ends_changes_nothing() {
     let job = bench.view().jobs().next().unwrap().0;
     let before = bench.diagnostics().len();
     bench.state.application.answers_on_notice = [item(OperationItemStep::AwaitsJob(JobId(1)))].into();
-    bench.message(Message::JobEnded { job, end: completed() });
+    bench.message(Message::JobEnded { job, end: completed(), archive: None });
     assert_eq!((told(&bench), bench.diagnostics().len()), (&[][..], before));
 }
 

@@ -1,4 +1,4 @@
-//! `JobEnd::failure`: what is said about each kind of end (0012 C5.2; roadmap
+//! What a person is told: what is said about each kind of end (0012 C5.2; roadmap
 //! M0.2b, "a test per kind of end"). The words are asserted where they carry a
 //! fact the person needs, not everywhere.
 
@@ -8,11 +8,14 @@ mod samples;
 use std::time::Duration;
 
 use diogenes_archive_model::{
-    ArchiveDelegateId, ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveReading, ArchiveReadingChoice, ArchiveVerb,
+    ArchiveDelegateId, ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveOwnHeaders, ArchiveReading, ArchiveReadingChoice, ArchiveVerb,
     BackendExclusion, BackendExclusionOrigin, BackendRefusal, EntryCompressionMethod, JobArchiveCentralDirectory,
 };
-use diogenes_job_model::{JobFailure, JobFailureWayPast, JobId, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobKillReason, JobMakes, JobOutcome, JobStagingDebt, JobWorkerExit};
+use diogenes_job_model::{
+    JobCommitReport, JobEnd, JobFailure, JobFailureWayPast, JobId, JobItemLabel, JobKillReason, JobOutcome, JobStagingDebt, JobStartError,
+    JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath, JobWorkerExit,
+};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome, JobError, JobMakes, diagnosis_of_end};
 
 fn path(name: &str) -> JobWirePath {
     JobWirePath { os: JobWireOsString::Unix(name.as_bytes().to_vec()), access_grant: None }
@@ -24,7 +27,8 @@ fn label(name: &str) -> Option<JobItemLabel> {
 
 /// The failure of `end`, checked for what every one of them must have.
 #[track_caller]
-fn failure_of(end: &JobEnd) -> JobFailure {
+fn failure_of(whole: &ArchiveJobEnd) -> JobFailure {
+    let end = &whole.end;
     let failure = end.failure().unwrap_or_else(|| panic!("{end:?} is a failure"));
     for sentence in [Some(&failure.what), failure.remedy.as_ref()].into_iter().flatten() {
         assert!(sentence.starts_with(|c: char| c.is_uppercase() || c == '“'), "a sentence: {sentence}");
@@ -39,19 +43,32 @@ fn failure_of(end: &JobEnd) -> JobFailure {
             assert!(!sentence.contains(detail), "{detail:?} is for the log: {sentence}");
         }
     }
-    assert!(end.diagnosis().is_some(), "and there is something to log");
+    assert!(diagnosis(whole).is_some(), "and there is something to log");
     failure
 }
 
-fn failed(error: JobError) -> JobEnd {
-    JobEnd::Reported(JobOutcome::Failed { error, committed: JobCommitReport::default(), abandoned: Vec::new(), debris: Vec::new() })
+fn failed(error: JobError) -> ArchiveJobEnd {
+    failed_leaving(error, Vec::new())
+}
+
+fn failed_leaving(error: JobError, debris: Vec<JobWirePath>) -> ArchiveJobEnd {
+    let found = ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared };
+    ArchiveJobEnd::reported(ArchiveJobOutcome::failed(error, JobCommitReport::default(), Vec::new(), debris, found))
+}
+
+fn killed(staging_left: Option<JobStagingDebt>) -> ArchiveJobEnd {
+    ArchiveJobEnd { end: JobEnd::Killed { waited: Duration::from_secs(5), why: JobKillReason::CancelNotHonoured, staging_left }, archive: None }
+}
+
+fn diagnosis(whole: &ArchiveJobEnd) -> Option<String> {
+    diagnosis_of_end(&whole.end, whole.archive.as_ref())
 }
 
 #[test]
 fn completing_is_not_a_failure_even_with_entries_left_out() {
     let committed = JobCommitReport { entries: 2, entries_left_out: 3, ..JobCommitReport::default() };
     assert_eq!(committed.entries_left_out(), 3);
-    assert_eq!(JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: Vec::new() }).failure(), None);
+    assert_eq!(JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default() }).failure(), None);
 }
 
 #[test]
@@ -66,7 +83,7 @@ fn stopping_when_asked_is_not_a_failure() {
 
 #[test]
 fn not_starting_says_why() {
-    let not_started = |error| failure_of(&JobEnd::NotStarted { error });
+    let not_started = |error| failure_of(&ArchiveJobEnd::not_started(error));
 
     let failure = not_started(JobStartError::BuildMismatch { host: "h1".to_owned(), worker: "w2".to_owned() });
     assert!(failure.what.contains("h1") && failure.what.contains("w2"), "{failure:?}");
@@ -91,7 +108,7 @@ fn not_starting_says_why() {
 
 #[test]
 fn a_dead_worker_names_the_last_entry_and_in_the_log_its_backend() {
-    let end = |candidate, exit| JobEnd::WorkerDied { exit, candidate, last_entry: Some(samples::path()), stderr_tail: "SECRET INTERNALS".to_owned() };
+    let end = |candidate, exit| ArchiveJobEnd::worker_died(exit, candidate, Some(samples::path()), "SECRET INTERNALS".to_owned());
     let died_using = |candidate, exit| failure_of(&end(candidate, exit));
     let died = |exit| died_using(Some(samples::backend()), exit);
     let failure = died(JobWorkerExit::Signal(11));
@@ -105,7 +122,7 @@ fn a_dead_worker_names_the_last_entry_and_in_the_log_its_backend() {
 
     // A delegate kills a worker as well as a backend can, and a worker can die of neither.
     for (candidate, name) in [(samples::backend(), "libarchive"), (samples::delegate(), "macos-ditto")] {
-        let diagnosis = end(Some(candidate), JobWorkerExit::Signal(11)).diagnosis().unwrap();
+        let diagnosis = diagnosis(&end(Some(candidate), JobWorkerExit::Signal(11))).unwrap();
         assert!(diagnosis.contains(name) && diagnosis.contains("signal 11"), "{diagnosis}");
     }
     let failure = died_using(None, JobWorkerExit::Signal(9));
@@ -114,8 +131,6 @@ fn a_dead_worker_names_the_last_entry_and_in_the_log_its_backend() {
 
 #[test]
 fn a_killed_job_says_where_it_left_its_files() {
-    let killed = |staging_left| JobEnd::Killed { waited: Duration::from_secs(5), why: JobKillReason::CancelNotHonoured, staging_left };
-
     let failure = failure_of(&killed(Some(JobStagingDebt { directories: vec![path("/mnt/nas/.diogenes-staging-1")] })));
     assert!(failure.remedy.expect("something is left").contains("/mnt/nas/.diogenes-staging-1"));
     assert_eq!(failure_of(&killed(None)).remedy, None, "nothing is left, so there is nothing to do");
@@ -130,12 +145,7 @@ fn a_failed_job_says_what_it_left_behind() {
     let advice = JobError::ArchiveDamaged { archive: path("a.zip"), what: "unexpected end of data".to_owned() };
     for error in [no_advice, advice] {
         let alone = failure_of(&failed(error.clone()));
-        let with_debris = failure_of(&JobEnd::Reported(JobOutcome::Failed {
-            error,
-            committed: JobCommitReport::default(),
-            abandoned: Vec::new(),
-            debris: vec![path("/mnt/nas/.diogenes-staging-1")],
-        }));
+        let with_debris = failure_of(&failed_leaving(error, vec![path("/mnt/nas/.diogenes-staging-1")]));
         assert_eq!(with_debris.what, alone.what);
         let remedy = with_debris.remedy.expect("something is left");
         assert!(remedy.starts_with(alone.remedy.as_deref().unwrap_or("")), "{remedy}");
@@ -162,7 +172,7 @@ fn when_nothing_opens_it_every_refusal_is_logged() {
     let passed_over = refusals.into_iter().map(|refusal| (samples::backend(), refusal)).collect();
     let end = failed(JobError::NoBackendAccepted { archive: path("a.rar"), passed_over });
     failure_of(&end);
-    let diagnosis = end.diagnosis().unwrap();
+    let diagnosis = diagnosis(&end).unwrap();
     assert_eq!(diagnosis.matches("libarchive: ").count(), count, "{diagnosis}");
     for own_text in [
         "cannot open shared object file",
@@ -250,7 +260,7 @@ fn a_disputed_archive_can_be_opened_anyway_if_there_is_something_to_open() {
     let none = failure_of(&disputed(&[]));
     assert_eq!((none.what, none.remedy, none.way_past), (TWO_WAYS.to_owned(), Some(GET_IT.to_owned()), None));
 
-    let diagnosis = disputed(&[2, 1]).diagnosis().unwrap();
+    let diagnosis = diagnosis(&disputed(&[2, 1])).unwrap();
     for detail in ["libarchive", "Undisputed", "offset 7 and offset 9", "the directory at offset 0 (46 bytes; entries: 2)"] {
         assert!(diagnosis.contains(detail), "{detail:?} is missing from: {diagnosis}");
     }
@@ -276,8 +286,8 @@ fn no_person_reads_what_an_unfinished_file_is_called() {
     let site = || JobSyscallSite { call: JobSyscall::Write, path: path(staged) };
     let full = failed(JobError::Io { site: site(), error: "No space left on device (os error 28)".to_owned() });
     assert_eq!(failure_of(&full).to, label("/mnt/nas"));
-    assert!(full.diagnosis().unwrap().contains(staged));
-    let stuck = JobEnd::NotStarted { error: JobStartError::DestinationDeviceStuck { stuck: JobId(1), site: site() } };
+    assert!(diagnosis(&full).unwrap().contains(staged));
+    let stuck = ArchiveJobEnd::not_started(JobStartError::DestinationDeviceStuck { stuck: JobId(1), site: site() });
     assert_eq!(failure_of(&stuck).to, label("/mnt/nas"));
 }
 
@@ -289,14 +299,14 @@ fn an_errors_number_is_for_the_log_and_not_for_a_person() {
     };
     let missing = failure("No such file or directory (os error 2)");
     assert_eq!(failure_of(&missing).what, "A file could not be opened: No such file or directory.");
-    let diagnosis = missing.diagnosis().unwrap();
+    let diagnosis = diagnosis(&missing).unwrap();
     assert!(diagnosis.contains("(os error 2)") && diagnosis.contains("/mnt/nas/a.zip"), "{diagnosis}");
     // Windows ends a sentence before the number, and some errors have only one.
     assert_eq!(failure_of(&failure("Access is denied. (os error 5)")).what, "A file could not be opened: Access is denied.");
     for whole in ["it is a folder (and no archive)", " (os error 5)"] {
         assert!(failure_of(&failure(whole)).what.contains(whole), "{whole}");
     }
-    let not_written = failure_of(&JobEnd::NotStarted { error: JobStartError::JournalNotWritten { journal: path("/state/1.journal"), error: "Read-only file system (os error 30)".to_owned() } });
+    let not_written = failure_of(&ArchiveJobEnd::not_started(JobStartError::JournalNotWritten { journal: path("/state/1.journal"), error: "Read-only file system (os error 30)".to_owned() }));
     assert!(!not_written.what.contains("os error"), "{not_written:?}");
 }
 
@@ -310,7 +320,7 @@ fn a_hand_off_that_failed_shows_both_views_in_the_log() {
         matches: 2,
     });
     assert!(failure_of(&end).what.contains("do not show the same entries"));
-    let diagnosis = end.diagnosis().unwrap();
+    let diagnosis = diagnosis(&end).unwrap();
     for part in ["libarchive", "Ppmd", "macos-ditto", "2 of its entries"] {
         assert!(diagnosis.contains(part), "{part:?} is missing from: {diagnosis}");
     }
@@ -321,12 +331,12 @@ fn other_errors_carry_the_text_they_were_given() {
     let delegate = ArchiveDelegateId("gnome-autoar".to_owned());
     let end = failed(JobError::DelegateResultDiffers { delegate, difference: "3 files are missing".to_owned() });
     assert!(failure_of(&end).what.contains("3 files are missing"));
-    assert!(end.diagnosis().unwrap().contains("gnome-autoar"));
+    assert!(diagnosis(&end).unwrap().contains("gnome-autoar"));
 
     // A backend's, which may hold anything.
     let end = failed(JobError::ArchiveDamaged { archive: path("a.zip"), what: "unexpected end at offset 7".to_owned() });
     assert!(failure_of(&end).what.contains("damaged"));
-    assert!(end.diagnosis().unwrap().contains("unexpected end at offset 7"));
+    assert!(diagnosis(&end).unwrap().contains("unexpected end at offset 7"));
 
     let site = JobSyscallSite { call: JobSyscall::Write, path: path("/x/b") };
     let failure = failure_of(&failed(JobError::Io { site, error: "No space left on device".to_owned() }));
@@ -356,7 +366,7 @@ fn a_job_that_would_make_too_much_says_the_numbers_and_what_to_do() {
     let one = JobMakes { entries: 1, files: 1, folders: 0, unlisted_folders: 0, bytes: Some(5) };
     let one = failure_of(&failed(JobError::NotEnoughRoom { destination: path("/mnt/Backup"), makes: one, free_files: Some(0), free_bytes: Some(5) }));
     assert_eq!(one.what, "Extracting this makes a file or folder, and “Backup” has room for no more. Nothing was extracted.");
-    let diagnosis = end.diagnosis().unwrap();
+    let diagnosis = diagnosis(&end).unwrap();
     assert!(diagnosis.contains("380000 folders") && diagnosis.contains("262000 files"), "{diagnosis}");
 
     let sizes = [(1, "1 byte"), (999, "999 bytes"), (1000, "1.0 kB"), (999_949, "999.9 kB"), (999_950, "1.0 MB"), (u64::MAX, "18.4 EB")];

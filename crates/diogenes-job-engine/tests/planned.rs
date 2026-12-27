@@ -6,7 +6,8 @@ mod shared;
 
 use diogenes_archive_model::{ArchiveOwnHeaders, EntryDisagreementCounts, OwnHeaderComparisonEnd};
 use diogenes_job_engine::run_job;
-use diogenes_job_proto::{JobEvent, JobOutcome};
+use diogenes_job_model::JobOutcome;
+use diogenes_job_proto::JobEvent;
 
 use shared::{RecordingLink, TemporaryFile, backend, chain, list_spec};
 
@@ -54,10 +55,10 @@ fn no_event_grows_with_what_is_wrong_with_the_entries() {
     });
     let outcome = run_job(list_spec(&archive.0, chain([backend("rust-zip")], vec![])), &mut link);
 
-    let JobOutcome::Completed { committed, .. } = outcome else { panic!("{outcome:?}") };
+    assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
     let all = u64::from(ENTRIES);
     let disagree = EntryDisagreementCounts { name: all, size: all, method: all, checksum: all, absent: 0 };
-    assert_eq!(committed.own_headers, ArchiveOwnHeaders::Compared { entries: all, disagree, end: OwnHeaderComparisonEnd::Finished });
+    assert_eq!(outcome.archive.own_headers, ArchiveOwnHeaders::Compared { entries: all, disagree, end: OwnHeaderComparisonEnd::Finished });
     drop(link);
     println!("{largest} bytes");
     assert_eq!(remarks as u64, all);

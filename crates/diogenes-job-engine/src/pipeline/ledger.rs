@@ -4,8 +4,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use diogenes_archive_model::{ArchiveOwnHeaders, EntryDisagreementCounts, OwnHeaderComparisonEnd};
-use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountClass, JobAccountItem, JobAmount, JobItemLabel, JobTotal, JobWirePath};
-use diogenes_job_proto::JobCommitReport;
+use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountClass, JobAccountItem, JobAmount, JobCommitReport, JobItemLabel, JobTotal, JobWirePath};
+use diogenes_job_proto::ArchiveJobFindings;
 
 use super::accounting::JobAccounting;
 
@@ -122,19 +122,22 @@ impl JobLedger {
             bytes: self.committed_bytes.load(Ordering::Relaxed),
             folders: self.folders_there.load(Ordering::Relaxed),
             entries_left_out: self.entries_left_out(),
-            own_headers: self.rest().own_headers.clone(),
-            ..JobCommitReport::default()
         }
+    }
+
+    /// What it has learnt of the archive so far.
+    pub(crate) fn findings(&self) -> ArchiveJobFindings {
+        ArchiveJobFindings { changed: None, own_headers: self.rest().own_headers.clone() }
     }
 
     /// The same of a job whose threads will never answer again: nothing of it is under way any
     /// more.
-    pub(crate) fn report_of_what_was_given_up(&self) -> JobCommitReport {
-        let mut report = self.report();
-        if let ArchiveOwnHeaders::Compared { end: end @ OwnHeaderComparisonEnd::Underway, .. } = &mut report.own_headers {
+    pub(crate) fn findings_of_what_was_given_up(&self) -> ArchiveJobFindings {
+        let mut found = self.findings();
+        if let ArchiveOwnHeaders::Compared { end: end @ OwnHeaderComparisonEnd::Underway, .. } = &mut found.own_headers {
             *end = OwnHeaderComparisonEnd::Stopped { because: "the system did not come back from reading the archive".to_owned() };
         }
-        report
+        found
     }
 
     /// How far a listing has come with comparing the entries' own headers.

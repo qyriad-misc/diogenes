@@ -7,7 +7,8 @@ mod common;
 use std::time::{Duration, Instant};
 
 use common::{Bench, extract_job, list_job, progress, rename, started};
-use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
+use diogenes_job_model::{JobEnd, JobOutcome};
+use diogenes_job_proto::JobEvent;
 use diogenes_store::job::{JobControl, JobId, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobState};
 use diogenes_store::testing::RecordingApplication;
 use diogenes_store::{Intent, JobWork, Message, PromptAnswer, RequestAttendance, RequestOrigin};
@@ -30,7 +31,7 @@ fn asks(job: JobId, id: u64) -> Message {
 }
 
 fn ended(job: JobId) -> Message {
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }) }
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }), archive: None }
 }
 
 /// Everything that one job can go through, for one of `many`, each of which waits for an answer

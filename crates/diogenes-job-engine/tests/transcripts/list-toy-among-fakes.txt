@@ -426,138 +426,143 @@ Listed(
     },
 )
 Finished(
-    Completed {
-        committed: JobCommitReport {
-            entries: 0,
-            bytes: 0,
-            folders: 0,
-            entries_left_out: 0,
-            archive: None,
+    ArchiveJobOutcome {
+        outcome: Completed {
+            committed: JobCommitReport {
+                entries: 0,
+                bytes: 0,
+                folders: 0,
+                entries_left_out: 0,
+            },
+            account: JobAccount {
+                parts: [],
+            },
+        },
+        archive: ArchiveJobReport {
+            changed: None,
             own_headers: NotCompared,
-        },
-        account: JobAccount {
-            parts: [],
-        },
-        diagnostics: [
-            BackendPassedOver {
-                candidate: Delegate(
-                    ArchiveDelegateId(
-                        "whole-verbs-only",
-                    ),
-                ),
-                refusal: NotOffered {
-                    verb: List,
-                    format: ArchiveFormat {
-                        container: Other(
-                            "not recognised",
+            error: None,
+            diagnostics: [
+                BackendPassedOver {
+                    candidate: Delegate(
+                        ArchiveDelegateId(
+                            "whole-verbs-only",
                         ),
-                        filters: [],
-                    },
-                },
-            },
-            BackendPassedOver {
-                candidate: Backend(
-                    BackendId(
-                        "forbidden",
                     ),
-                ),
-                refusal: Excluded(
-                    BackendExclusion {
-                        candidate: Backend(
-                            BackendId(
-                                "forbidden",
+                    refusal: NotOffered {
+                        verb: List,
+                        format: ArchiveFormat {
+                            container: Other(
+                                "not recognised",
                             ),
-                        ),
-                        scope: BackendRuleScope {
-                            platform: None,
-                            format: None,
-                            verb: None,
-                            facts: None,
+                            filters: [],
                         },
-                        because: "it crashed on this archive",
-                        origin: HealthLedger,
                     },
-                ),
-            },
-            BackendPassedOver {
-                candidate: Backend(
-                    BackendId(
-                        "feature-off",
-                    ),
-                ),
-                refusal: NotInThisBuild {
-                    because: "feature toy is off",
                 },
-            },
-            BackendPassedOver {
-                candidate: Backend(
-                    BackendId(
-                        "unheard-of",
+                BackendPassedOver {
+                    candidate: Backend(
+                        BackendId(
+                            "forbidden",
+                        ),
                     ),
-                ),
-                refusal: NotInThisBuild {
-                    because: "this build has no candidate of that name",
-                },
-            },
-            BackendAttempting {
-                candidate: Backend(
-                    BackendId(
-                        "foreign",
-                    ),
-                ),
-            },
-            BackendPassedOver {
-                candidate: Backend(
-                    BackendId(
-                        "foreign",
-                    ),
-                ),
-                refusal: NeedsWorkerIsolation,
-            },
-            BackendAttempting {
-                candidate: Backend(
-                    BackendId(
-                        "limited",
-                    ),
-                ),
-            },
-            BackendPassedOver {
-                candidate: Backend(
-                    BackendId(
-                        "limited",
-                    ),
-                ),
-                refusal: Unsupported(
-                    MultiVolume,
-                ),
-            },
-            BackendAttempting {
-                candidate: Backend(
-                    BackendId(
-                        "strict",
-                    ),
-                ),
-            },
-            BackendPassedOver {
-                candidate: Backend(
-                    BackendId(
-                        "strict",
-                    ),
-                ),
-                refusal: Malformed {
-                    what: "it starts at an odd place",
-                    at: Some(
-                        3,
+                    refusal: Excluded(
+                        BackendExclusion {
+                            candidate: Backend(
+                                BackendId(
+                                    "forbidden",
+                                ),
+                            ),
+                            scope: BackendRuleScope {
+                                platform: None,
+                                format: None,
+                                verb: None,
+                                facts: None,
+                            },
+                            because: "it crashed on this archive",
+                            origin: HealthLedger,
+                        },
                     ),
                 },
-            },
-            BackendAttempting {
-                candidate: Backend(
-                    BackendId(
-                        "toy",
+                BackendPassedOver {
+                    candidate: Backend(
+                        BackendId(
+                            "feature-off",
+                        ),
                     ),
-                ),
-            },
-        ],
+                    refusal: NotInThisBuild {
+                        because: "feature toy is off",
+                    },
+                },
+                BackendPassedOver {
+                    candidate: Backend(
+                        BackendId(
+                            "unheard-of",
+                        ),
+                    ),
+                    refusal: NotInThisBuild {
+                        because: "this build has no candidate of that name",
+                    },
+                },
+                BackendAttempting {
+                    candidate: Backend(
+                        BackendId(
+                            "foreign",
+                        ),
+                    ),
+                },
+                BackendPassedOver {
+                    candidate: Backend(
+                        BackendId(
+                            "foreign",
+                        ),
+                    ),
+                    refusal: NeedsWorkerIsolation,
+                },
+                BackendAttempting {
+                    candidate: Backend(
+                        BackendId(
+                            "limited",
+                        ),
+                    ),
+                },
+                BackendPassedOver {
+                    candidate: Backend(
+                        BackendId(
+                            "limited",
+                        ),
+                    ),
+                    refusal: Unsupported(
+                        MultiVolume,
+                    ),
+                },
+                BackendAttempting {
+                    candidate: Backend(
+                        BackendId(
+                            "strict",
+                        ),
+                    ),
+                },
+                BackendPassedOver {
+                    candidate: Backend(
+                        BackendId(
+                            "strict",
+                        ),
+                    ),
+                    refusal: Malformed {
+                        what: "it starts at an odd place",
+                        at: Some(
+                            3,
+                        ),
+                    },
+                },
+                BackendAttempting {
+                    candidate: Backend(
+                        BackendId(
+                            "toy",
+                        ),
+                    ),
+                },
+            ],
+        },
     },
 )

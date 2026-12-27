@@ -26,7 +26,7 @@ use crate::JobCancelled;
 /// `reader.read_exact(&mut header).map_err(ArchiveError::from_read_error)?`.
 ///
 /// It has no `Display`: a refusal is put in words in one place, by
-/// `JobEnd::failure`, and the rest becomes a `JobError` that is too.
+/// `JobError::failure`, and the rest becomes a `JobError` that is too.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BackendAttemptError {
     /// This candidate will not do. The next is tried, and this is recorded.

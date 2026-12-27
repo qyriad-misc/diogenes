@@ -1,5 +1,5 @@
 //! The job boundary as data: the specification of a job, its one typed
-//! event stream and its outcome, whether the job runs in a worker process
+//! event stream and what its end says of the archive, whether the job runs in a worker process
 //! or in-process; and the `JobObserver` trait. All of the data is `Debug +
 //! Clone + Serialize + Deserialize`, with no closure, `Arc` or `Instant`;
 //! no I/O and no threads happen here (0008 §2–§3; 0012 C4).
@@ -14,10 +14,14 @@
 //! JobHello  <->  JobHello        each way, before anything else
 //! JobSpec    ->                  once
 //! JobCommand ->                  any number (diogenes-job-model)
-//!            <-  JobEvent        any number; the last is Finished(JobOutcome)
-//!                JobEnd          what the host concludes, which may be that
+//!            <-  JobEvent        any number; the last is Finished(ArchiveJobOutcome)
+//!                ArchiveJobEnd   what the host concludes, which may be that
 //!                                no outcome ever came
 //! ```
+//!
+//! **An end has two sides.** How a job ended is a `JobEnd` of `diogenes-job-model`, which names no
+//! archive, and what an archive's job learnt stands beside it, in the same message: an
+//! [`ArchiveJobReport`]. A new fact about an archive goes there (0052).
 //!
 //! **Two builds.** The first frame each way is a [`JobHello`], and a different
 //! build id ends the conversation (0008 §2). There is no protocol versioning,
@@ -42,8 +46,9 @@ mod spec;
 pub use diagnostic::{DestinationApplied, DestinationApplierId, DestinationNameChange, JobDiagnostic};
 pub use error::JobError;
 pub use event::{EntryOwnHeaderRemark, JobEntryBatch, JobEvent, JobMakes};
+pub use failure::diagnosis_of_end;
 pub use hello::JobHello;
 pub use observer::JobObserver;
-pub use outcome::{JobAbandonedWorker, JobCommitReport, JobEnd, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
+pub use outcome::{ArchiveJobEnd, ArchiveJobEnding, ArchiveJobFindings, ArchiveJobOutcome, ArchiveJobReport};
 pub use plan::{JobCommitUnit, JobDurability, JobExecutionPlan, JobPipelineShape, JobPlanOverrides, JobPlanReason};
 pub use spec::{JobKind, JobOnSupervisorLoss, JobRoomPolicy, JobSpec, JobStagedLimit, JobStagingPlan, JobTuning};

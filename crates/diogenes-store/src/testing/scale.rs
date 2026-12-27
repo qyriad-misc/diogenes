@@ -9,12 +9,13 @@ use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use diogenes_archive_model::EntryRecord;
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome};
+use diogenes_job_proto::{ArchiveJobEnd, JobEvent};
 use diogenes_ui_model::{
     ActionEffect, AppDefinition, CellValueType, CollectionDeclaration, CollectionId, ColumnSort, ParamType, Platform, Setting, SortDirection,
 };
 
-use super::{CountingWaker, RecordingExecutor, RecordingSettingStorage, RecordingSink, entry_record, entry_records, job_has_compared, job_has_listed};
+use super::{CountingWaker, RecordingExecutor, RecordingSettingStorage, RecordingSink, entry_record, entry_records, job_ended, job_has_compared, job_has_listed};
 use crate::collection::{CollectionPresenter, EntryArrangement, EntryFact, EntryListing, EntryPresentation, carried_over};
 use crate::job::JobId;
 use crate::store::{MeasuredUpdate, MeasuredUpdates, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
@@ -320,7 +321,7 @@ pub fn run_job_ends_session<A: StoreApplication>(
     application: impl Fn() -> A,
     tuning: StoreTuning,
     begins: &Intent,
-    ends: &(impl Fn() -> Vec<JobEnd> + Sync),
+    ends: &(impl Fn() -> Vec<ArchiveJobEnd> + Sync),
 ) -> ManyDocumentsReport {
     let clock = clock_of_this_system();
     let run = || {
@@ -329,7 +330,7 @@ pub fn run_job_ends_session<A: StoreApplication>(
         for end in ends {
             store.dispatch(begins.clone());
             let job = store.with(|store| store.view().jobs().map(|(job, _)| job).last()).expect("the application starts a job");
-            store.inbox().post(Message::JobEnded { job, end });
+            store.inbox().post(job_ended(job, end));
             store.run_turn(&mut RecordingSink::default());
             assert!(store.with(|store| store.view().job(job).is_some_and(|job| job.ending.is_some())), "each begins a job of its own");
         }
@@ -686,7 +687,7 @@ impl Session {
         // As many remarks as one message has.
         self.post(job_has_compared(job, u64::from(BATCH), 0..u64::from(BATCH)));
         self.turn();
-        self.post(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default(), diagnostics: vec![] }) });
+        self.post(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default() }), archive: None });
         self.settle();
     }
 

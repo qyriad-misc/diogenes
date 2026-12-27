@@ -8,12 +8,12 @@ use diogenes_job_engine::{
     DestinationError, DestinationName, DestinationNameClaims, DestinationNameCollision, DestinationNameRefusal, DestinationNamingRules,
     DestinationRoot, DestinationSlot, JobExecutionPlanner, JobLink, destination_link_target, destination_name, run_job, run_job_among,
 };
-use diogenes_job_proto::{JobOutcome, JobSpec};
+use diogenes_job_proto::{ArchiveJobOutcome, JobSpec};
 
 #[test]
 fn the_signatures_are_as_ruled() {
-    let _: fn(JobSpec, &mut dyn JobLink) -> JobOutcome = run_job;
-    let _: fn(JobSpec, &mut dyn JobLink, &ArchiveCandidateSet) -> JobOutcome = run_job_among;
+    let _: fn(JobSpec, &mut dyn JobLink) -> ArchiveJobOutcome = run_job;
+    let _: fn(JobSpec, &mut dyn JobLink, &ArchiveCandidateSet) -> ArchiveJobOutcome = run_job_among;
     let _: fn(&EntryPath, &DestinationNamingRules) -> Result<DestinationName, DestinationNameRefusal> = destination_name;
     let _: fn(&DestinationName, &EntryPath, &DestinationNamingRules) -> Result<PathBuf, DestinationNameRefusal> = destination_link_target;
     let _: fn(&mut DestinationNameClaims, &DestinationName, bool, u64) -> Result<(), DestinationNameCollision> = DestinationNameClaims::claim;

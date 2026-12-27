@@ -8,12 +8,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::JobMakes;
 
-/// What ended a job that ends in [`JobOutcome::Failed`](crate::JobOutcome::Failed).
+/// What ended a job that ends in [`JobOutcome::Failed`](diogenes_job_model::JobOutcome::Failed).
 /// A failure of one entry is not one of these: the job goes on, and says so in
 /// a diagnostic.
 ///
 /// Typed, because an app, a test or a second attempt may act on which it was;
-/// [`JobEnd::failure`](crate::JobEnd::failure) puts it in words. The rulings
+/// [`JobError::failure`] puts it in words. The rulings
 /// name `ArchiveChangedSinceListed`, `PasswordRequired` and
 /// `ListingNoLongerMatches`, and describe the others. No ruling fixes the
 /// fields, or this list.

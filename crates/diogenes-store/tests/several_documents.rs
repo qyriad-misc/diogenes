@@ -7,7 +7,8 @@ use common::{Bench, facts, file, list_job, plan, progress, started};
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveDispute, ArchiveEndStatement, ArchiveSessionFacts, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution,
 };
-use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
+use diogenes_job_model::{JobEnd, JobOutcome};
+use diogenes_job_proto::JobEvent;
 use diogenes_store::job::{JobId, JobPromptRoute, JobStartError, JobState};
 use diogenes_store::testing::{
     COLLECTION, OPERATION_OPEN, RecordedApplicationCall, RecordedOperationThing, RecordingApplication, SYNTHETIC_APP, SyntheticCollection, entry_records, job_cancelled, job_completed, job_has_compared,
@@ -64,7 +65,7 @@ fn entries(job: JobId, how_many: u64) -> Message {
 
 fn failed(job: JobId) -> Message {
     let error = JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() };
-    Message::JobEnded { job, end: JobEnd::NotStarted { error } }
+    Message::JobEnded { job, end: JobEnd::NotStarted { error }, archive: None }
 }
 
 /// The document that each batch among the effects is for, and how many are in it.
@@ -222,7 +223,7 @@ fn a_doubt_does_not_outlive_the_entries_it_is_about() {
 
     // Stopped before the first entry, as well.
     bench.message(planned(job, "x"));
-    bench.message(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }) });
+    bench.message(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }), archive: None });
     assert_eq!(bench.view().listing(document), Some(DocumentListing::Stopped));
     assert!(bench.view().contents_doubt(document).is_none(), "nothing is shown");
     let job = list_again(&mut bench, document);

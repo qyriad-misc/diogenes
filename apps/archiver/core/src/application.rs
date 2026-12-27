@@ -110,7 +110,7 @@ impl StoreApplication for ArchiverApplication {
             // Neither a listing nor an extraction needs anything done after it.
             // How it ended is in the store's `StoreJobState`, words and all, beside
             // the document, which stays open for them to be shown in.
-            StoreNotice::JobEnded { job: _, end: _ } => NoticeAnswer::Nothing,
+            StoreNotice::JobEnded { .. } => NoticeAnswer::Nothing,
 
             // The definition declares no question.
             StoreNotice::QuestionChosen { prompt: _, question: _, choice: _ } => NoticeAnswer::Nothing,

@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
 use common::{Bench, extract_job, open};
-use diogenes_job_proto::{JobEnd, JobOutcome};
+use diogenes_job_model::{JobEnd, JobOutcome};
 use diogenes_store::job::JobId;
 use diogenes_store::testing::{
     ACTION_EXTRACT_SELECTED, ACTION_OPEN, COLLECTION, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_NAME,
@@ -198,8 +198,8 @@ impl App {
     }
 
     fn end(&mut self, job: JobId) {
-        let end = JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] });
-        self.feed(StoreInput::Message(Message::JobEnded { job, end }));
+        let end = JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), account: Default::default() });
+        self.feed(StoreInput::Message(Message::JobEnded { job, end, archive: None }));
     }
 
     fn view(&self) -> StoreView<'_> {

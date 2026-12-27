@@ -5,8 +5,8 @@ use std::sync::mpsc::RecvTimeoutError;
 use std::time::{Duration, Instant};
 
 use diogenes_job_engine::run_job;
-use diogenes_job_model::{JobIsolation, JobStartError, JobWireOsString, JobWirePath};
-use diogenes_job_proto::{JobEnd, JobEvent, JobHello, JobKillReason, JobObserver, JobSpec, JobWorkerExit};
+use diogenes_job_model::{JobEnd, JobIsolation, JobKillReason, JobStartError, JobWireOsString, JobWirePath, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, JobEvent, JobHello, JobObserver, JobSpec};
 
 use crate::hosting::{CancelClock, JobHosting, JobRan, JobTelling, cancelled_before_it_began};
 use crate::journal::JobJournal;
@@ -190,9 +190,9 @@ fn supervise(mut worker: RunningWorker, cancel_grace: Duration, mut cancelled: C
     let exit = if is_gone { worker.bury() } else { None };
 
     let end = if let Some(outcome) = outcome {
-        JobEnd::Reported(outcome)
+        ArchiveJobEnd::reported(outcome)
     } else if let Some((_, waited)) = killed {
-        JobEnd::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left: None }
+        ArchiveJobEnd { end: JobEnd::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left: None }, archive: None }
     } else {
         let words = [Some(worker.last_words()).filter(|words| !words.is_empty()), trouble.map(|trouble| format!("the app stopped it: {trouble}"))];
         // Without an exit it was ended and has not gone yet.

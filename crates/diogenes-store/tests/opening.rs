@@ -4,7 +4,8 @@
 mod common;
 
 use common::{Bench, file, started};
-use diogenes_job_proto::{JobEnd, JobEvent};
+use diogenes_job_model::JobEnd;
+use diogenes_job_proto::JobEvent;
 use diogenes_store::job::{JobId, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_store::testing::{OPERATION_OPEN, RecordedApplicationCall, RecordingApplication, entry_records};
 use diogenes_store::{
@@ -36,7 +37,7 @@ fn open_documents(bench: &Bench) -> Vec<DocumentId> {
 fn fails(job: JobId) -> Message {
     let path = JobWirePath { os: JobWireOsString::Unix(b"/mnt/nas".to_vec()), access_grant: None };
     let error = JobStartError::DestinationDeviceStuck { stuck: JobId(1), site: JobSyscallSite { call: JobSyscall::Write, path } };
-    Message::JobEnded { job, end: JobEnd::NotStarted { error } }
+    Message::JobEnded { job, end: JobEnd::NotStarted { error }, archive: None }
 }
 
 /// Opens a file whose listing fails, after so many entries.

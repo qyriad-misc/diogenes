@@ -14,8 +14,8 @@ use std::io::{Read as _, Write as _};
 use std::path::Path;
 use std::process::{Child, Command, Output, Stdio};
 
-use diogenes_job_model::{JobCommand, JobIsolation, JobIsolationReason, JobPromptRoute};
-use diogenes_job_proto::{JobEvent, JobHello, JobOutcome, JobSpec};
+use diogenes_job_model::{JobCommand, JobIsolation, JobIsolationReason, JobOutcome, JobPromptRoute};
+use diogenes_job_proto::{ArchiveJobOutcome, JobEvent, JobHello, JobSpec};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -115,12 +115,34 @@ fn a_person_can_have_a_job_done_and_reads_the_same_events() {
     check_transcript("list-zip.txt", &wire(&archive), &events(&output.stdout));
 }
 
+/// A script reads one line, and does it by name, without our types. It learns from it how the job
+/// ended, what the comparison of headers came to, with its end, and why it failed (0052; 0037).
+#[test]
+fn the_last_line_alone_says_how_it_ended_and_what_became_of_the_archive() {
+    let last_line = |archive: &std::path::Path| {
+        let output = headless(&serde_json::to_vec(&zip_spec(archive)).unwrap(), |_| ());
+        let last = output.stdout.trim_ascii_end().rsplit(|byte| *byte == b'\n').next().unwrap();
+        serde_json::from_slice::<serde_json::Value>(last).unwrap()
+    };
+
+    let listed = last_line(&corpus().join("zip/dup.zip"));
+    let compared = &listed["Finished"]["archive"]["own_headers"]["Compared"];
+    assert_eq!((&compared["entries"], &compared["end"]), (&2.into(), &"Finished".into()), "{listed}");
+    assert!(listed["Finished"]["outcome"]["Completed"]["committed"]["entries_left_out"].is_u64(), "{listed}");
+    assert!(listed["Finished"]["archive"]["error"].is_null(), "{listed}");
+
+    let failed = last_line(&std::env::temp_dir().join("no such archive.zip"));
+    assert_eq!(failed["Finished"]["archive"]["own_headers"], "NotCompared", "and no zero that stands for it: {failed}");
+    assert!(failed["Finished"]["archive"]["error"]["Io"].is_object(), "{failed}");
+    assert!(failed["Finished"]["outcome"]["Failed"]["failure"]["what"].is_string(), "{failed}");
+}
+
 #[test]
 fn a_job_that_fails_or_makes_no_sense_is_seen_by_its_exit_code() {
     let missing = std::env::temp_dir().join("no such archive.zip");
     let output = headless(&serde_json::to_vec(&zip_spec(&missing)).unwrap(), |_| ());
     assert_eq!(output.status.code(), Some(1));
-    assert!(matches!(events(&output.stdout).last(), Some(JobEvent::Finished(JobOutcome::Failed { .. }))));
+    assert!(matches!(events(&output.stdout).last(), Some(JobEvent::Finished(ArchiveJobOutcome { outcome: JobOutcome::Failed { .. }, .. }))));
 
     let misspelt = serde_json::to_string(&zip_spec(&missing)).unwrap().replace("\"conflicts\"", "\"conflict\"");
     let output = headless(misspelt.as_bytes(), |_| ());
@@ -155,7 +177,7 @@ fn a_command_line_that_is_not_understood_is_said_so() {
 fn a_small_archive_makes_many_folders_only_if_it_may_and_not_from_memory() {
     use diogenes_archive_model::{EntryPredicate, EntrySelection};
     use diogenes_job_model::JobUnlistedFolderLimit;
-    use diogenes_job_proto::{JobError, JobKind, JobMakes, JobTuning};
+    use diogenes_job_proto::{ArchiveJobOutcome, ArchiveJobReport, JobError, JobKind, JobMakes, JobTuning};
 
     let entries: Vec<_> = (0..200).map(|number| zip::Entry::file(format!("{number:03}{}/f", "/d".repeat(1899)), "")).collect();
     let archive = TemporaryFile::holding(&zip::Zip::of(entries).bytes());
@@ -174,7 +196,7 @@ fn a_small_archive_makes_many_folders_only_if_it_may_and_not_from_memory() {
     let output = headless(&spec(EntrySelection::All, JobTuning::default()), |_| ());
     let said = events(&output.stdout);
     let refused = JobError::MakesTooManyFolders { archive: wire(&archive.0), entries: 200, folders: 380_000, is_all: true };
-    assert!(matches!(said.last(), Some(JobEvent::Finished(JobOutcome::Failed { error, .. })) if *error == refused), "{:?}", said.last());
+    assert!(matches!(said.last(), Some(JobEvent::Finished(ArchiveJobOutcome { archive: ArchiveJobReport { error: Some(error), .. }, .. })) if *error == refused), "{:?}", said.last());
     assert_eq!((says_that_it_makes(&said), output.status.code(), is_empty()), (Some(makes(200)), Some(1), true));
 
     let one = EntrySelection::Predicate(EntryPredicate { globs: vec!["007/**".to_owned()] });
@@ -204,7 +226,7 @@ fn a_small_archive_makes_many_folders_only_if_it_may_and_not_from_memory() {
     }
     let end = events(&reading.join().unwrap()).pop();
     let _ = std::process::Command::new("rm").arg("-rf").arg(&destination).status();
-    assert!(matches!(&end, Some(JobEvent::Finished(JobOutcome::Completed { committed, .. })) if (committed.entries, committed.folders) == (200, 380_000)), "{end:?}");
+    assert!(matches!(&end, Some(JobEvent::Finished(ArchiveJobOutcome { outcome: JobOutcome::Completed { committed, .. }, .. })) if (committed.entries, committed.folders) == (200, 380_000)), "{end:?}");
     println!("at most {} MB", peak / 1024);
     assert!((1..150 * 1024).contains(&peak), "{peak} kB");
 }
@@ -236,7 +258,7 @@ mod interrupted {
         assert!(lines.any(|event| event == JobEvent::StateChanged(JobState::Planning)));
 
         assert!(Command::new("kill").args(["-INT", &worker.id().to_string()]).status().unwrap().success());
-        assert!(matches!(lines.last(), Some(JobEvent::Finished(JobOutcome::Cancelled { .. }))));
+        assert!(matches!(lines.last(), Some(JobEvent::Finished(ArchiveJobOutcome { outcome: JobOutcome::Cancelled { .. }, .. }))));
         assert_eq!(worker.wait().unwrap().code(), Some(4));
         assert!(!staging.0.exists());
     }

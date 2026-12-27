@@ -9,7 +9,8 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, channel, s
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use diogenes_job_proto::{JobEvent, JobHello, JobWorkerExit};
+use diogenes_job_model::JobWorkerExit;
+use diogenes_job_proto::{JobEvent, JobHello};
 use serde::Serialize;
 
 use crate::shared::frame::{LONGEST_HELLO, LONGEST_MESSAGE, encoded, read_message};

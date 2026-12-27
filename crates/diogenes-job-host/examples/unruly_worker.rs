@@ -16,9 +16,9 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use diogenes_archive_model::{BackendCandidate, BackendId};
+use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, BackendId};
 use diogenes_job_model::{JobAmount, JobCommand, JobProgressSnapshot, JobState, JobTotal};
-use diogenes_job_proto::{JobDiagnostic, JobEvent, JobHello, JobKind, JobOutcome, JobSpec};
+use diogenes_job_proto::{ArchiveJobFindings, ArchiveJobOutcome, JobDiagnostic, JobEvent, JobHello, JobKind, JobSpec};
 use serde::Serialize;
 use shared::frame::{LONGEST_MESSAGE, encoded, read_message};
 
@@ -57,7 +57,7 @@ fn main() {
             let _job = begin(arguments.nth(1).map(PathBuf::from));
             hear_the_cancel();
             clean_up_for(Duration::from_millis(2500));
-            let nothing = JobOutcome::Cancelled { committed: Default::default(), abandoned: Vec::new(), debris: Vec::new() };
+            let nothing = ArchiveJobOutcome::cancelled(Default::default(), Vec::new(), Vec::new(), ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared });
             say(&JobEvent::Finished(nothing))
         }
         "falls-silent-while-it-cleans-up" => {

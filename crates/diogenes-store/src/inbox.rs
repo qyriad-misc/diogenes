@@ -8,7 +8,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::ThreadId;
 
-use diogenes_job_proto::{JobEnd, JobEvent, JobObserver};
+use diogenes_job_model::JobEnd;
+use diogenes_job_proto::{ArchiveJobEnding, JobEvent, JobObserver};
 use diogenes_ui_model::OperationId;
 
 use crate::job::{JobId, JobProgressSnapshot};
@@ -267,7 +268,7 @@ impl JobObserver for StoreJobObserver {
         }
     }
 
-    fn ended(&self, end: &JobEnd) {
-        self.inbox.post(Message::JobEnded { job: self.job, end: end.clone() });
+    fn ended(&self, end: &JobEnd, archive: Option<&ArchiveJobEnding>) {
+        self.inbox.post(Message::JobEnded { job: self.job, end: end.clone(), archive: archive.cloned().map(Box::new) });
     }
 }

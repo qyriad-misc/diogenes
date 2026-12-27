@@ -229,9 +229,20 @@ fn its_ends(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
         close_the_message(session)?;
     }
 
-    choose(checks, session, "lend-to-nobody")?;
-    if wait_for(session, &mut differences, "ends-before-it-began", "nobody wants to borrow a shell") {
-        session.press("button", "OK")?;
+    // One that says that it has failed, and one of which only the host can say anything (0052).
+    for (action, capture, what, remedy) in [
+        ("lend-to-nobody", "ends-as-failed", "Nobody wants to borrow a shell.", "Ask somebody who collects them."),
+        ("lend-at-high-tide", "ends-as-its-worker-died", "The borrower was carried off by the tide, with the photographs.", "Lend again when the water is low."),
+    ] {
+        choose(checks, session, action)?;
+        if wait_for(session, &mut differences, capture, what) {
+            let shown = windows(session, capture)?;
+            if !says(&shown, remedy) {
+                differences.push(format!("nothing says “{remedy}” beside “{what}” ({capture}.png)"));
+            }
+            session.press("button", "OK")?;
+            std::thread::sleep(Duration::from_millis(500));
+        }
     }
-    Ok(ComparisonOutcome::of(differences, || "as chosen, with losses and their report, and before it had begun (ends-….png)".to_owned()))
+    Ok(ComparisonOutcome::of(differences, || "as chosen, with losses and their report, as failed, and as its worker died (ends-….png)".to_owned()))
 }

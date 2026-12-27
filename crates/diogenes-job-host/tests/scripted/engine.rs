@@ -20,9 +20,12 @@ use std::fmt;
 use std::path::Path;
 use std::time::Duration;
 
-use diogenes_archive_model::{ArchiveAnomaly, BackendCandidate, BackendId};
-use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobCommand, JobFailure, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobState, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
-use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobEvent, JobKind, JobOutcome, JobSpec};
+use diogenes_archive_model::{ArchiveAnomaly, ArchiveOwnHeaders, BackendCandidate, BackendId};
+use diogenes_job_model::{
+    JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobCommand, JobCommitReport, JobFailure, JobItemLabel, JobPassword,
+    JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobState, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath,
+};
+use diogenes_job_proto::{ArchiveJobFindings, ArchiveJobOutcome, JobDiagnostic, JobEvent, JobKind, JobSpec};
 
 use super::{JobLink, the_real_engine};
 
@@ -37,7 +40,7 @@ pub const OPENS_LENIENTLY: &str = "opened-leniently.zip";
 /// to stop, as on a share that is slow.
 pub const COMPARES_SLOWLY: &str = "compares-slowly.zip";
 
-pub fn run(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
+pub fn run(spec: JobSpec, link: &mut dyn JobLink) -> ArchiveJobOutcome {
     let JobKind::List { archive, .. } = &spec.kind else { panic!("{spec:?}") };
     let archive = archive.os.to_string_lossy();
     let script = Path::new(&archive).file_name().unwrap().to_str().unwrap();
@@ -59,7 +62,11 @@ pub fn run(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
     outcome
 }
 
-fn ask(link: &mut dyn JobLink) -> JobOutcome {
+fn found_nothing() -> ArchiveJobFindings {
+    ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared }
+}
+
+fn ask(link: &mut dyn JobLink) -> ArchiveJobOutcome {
     for attempt in 1.. {
         let prompt = JobPromptId(attempt.into());
         let question = JobPromptQuestion::Password { for_entry: Some(JobItemLabel("folder/låst".to_owned())), attempt };
@@ -71,7 +78,7 @@ fn ask(link: &mut dyn JobLink) -> JobOutcome {
                 Some(JobCommand::Answer { prompt: answered, answer }) if answered == prompt => break answer,
                 Some(JobCommand::Cancel) => {
                     link.emit(JobEvent::PromptWithdrawn(prompt));
-                    return JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris: vec![] };
+                    return ArchiveJobOutcome::cancelled(JobCommitReport::default(), vec![], vec![], found_nothing());
                 }
                 _ => std::thread::sleep(Duration::from_millis(1)),
             }
@@ -79,13 +86,13 @@ fn ask(link: &mut dyn JobLink) -> JobOutcome {
         link.emit(JobEvent::StateChanged(JobState::Running));
         match answer {
             JobPromptAnswer::Password { password: JobPassword(password), .. } if password == PASSWORD => {
-                return JobOutcome::Completed { committed: JobCommitReport { entries: 1, ..Default::default() }, account: Default::default(), diagnostics: vec![] };
+                return ArchiveJobOutcome::completed(JobCommitReport { entries: 1, ..Default::default() }, Default::default(), vec![], found_nothing());
             }
             JobPromptAnswer::Password { .. } => {}
             _ => {
                 let failed = JobDiagnostic::MoreEntriesNotNamed { count: 1 };
                 link.emit(JobEvent::Diagnostic(failed.clone()));
-                return JobOutcome::Completed { committed: JobCommitReport { entries_left_out: 1, ..Default::default() }, account: of_every_kind(), diagnostics: vec![failed] };
+                return ArchiveJobOutcome::completed(JobCommitReport { entries_left_out: 1, ..Default::default() }, of_every_kind(), vec![failed], found_nothing());
             }
         }
     }

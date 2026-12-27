@@ -19,8 +19,8 @@ use std::time::{Duration, Instant};
 
 use diogenes_archive_model::{ArchiveOwnHeaders, EntrySelection, OwnHeaderComparisonEnd};
 use diogenes_job_host::{InProcessJobHost, JobHost, WorkerProcessJobHost};
-use diogenes_job_model::{JobState, JobUnlistedFolderLimit};
-use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobEnd, JobEvent, JobKind, JobOutcome, JobSpec, JobTuning};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome, JobState, JobUnlistedFolderLimit};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome, JobDiagnostic, JobEvent, JobKind, JobSpec, JobTuning};
 
 use processes::{Folder, Heard, Listener, names_in, worker, zip};
 use shared::{backend, chain, list_spec, wire};
@@ -80,7 +80,7 @@ fn extraction(folder: &Folder, destination: &Path) -> JobSpec {
 struct Ended {
     states: Vec<JobState>,
     degraded: Vec<String>,
-    end: JobEnd,
+    end: ArchiveJobEnd,
 }
 
 /// Cancelled when the folder `at` is there. How many things were removed, and in what time, by
@@ -133,8 +133,8 @@ fn a_job_that_is_cancelled_takes_back_every_folder_it_made_under_both_hosts() {
     assert_eq!(here.states, [JobState::Planning, JobState::Running, JobState::Cancelling, JobState::CleaningUp], "never `Stalled`");
     // It read no entry, whose own header it would have compared.
     let own_headers = ArchiveOwnHeaders::Compared { entries: 0, disagree: Default::default(), end: OwnHeaderComparisonEnd::Finished };
-    let nothing = JobOutcome::Cancelled { committed: JobCommitReport { own_headers, ..Default::default() }, abandoned: vec![], debris: vec![] };
-    assert_eq!((here.end, here.degraded), (JobEnd::Reported(nothing), vec![]));
+    let nothing = ArchiveJobOutcome::cancelled(JobCommitReport::default(), vec![], vec![], ArchiveJobFindings { changed: None, own_headers });
+    assert_eq!((here.end, here.degraded), (ArchiveJobEnd::reported(nothing), vec![]));
 }
 
 /// 0036 "Deferred", 4: what removing many folders takes where this runs.
@@ -145,5 +145,5 @@ fn how_long_it_takes_to_take_back_many_folders() {
     let begun = Instant::now();
     let (ended, removed, took) = cancelled_at(TOPMOST - 1, &WorkerProcessJobHost::with(folder.config(worker())), &spec, &destination.0);
     observed(&format!("{}: {removed} things were taken back in {took:.1?}, {:.1?} after the job began", std::env::consts::OS, begun.elapsed()));
-    assert!(matches!(ended.end, JobEnd::Reported(JobOutcome::Cancelled { .. })), "{ended:?}");
+    assert!(matches!(ended.end.end, JobEnd::Reported(JobOutcome::Cancelled { .. })), "{ended:?}");
 }

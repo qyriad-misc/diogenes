@@ -15,7 +15,8 @@ use archiver_definition::ids::ENTRIES;
 use archiver_definition::{ArchiverAction, ArchiverOperation};
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, BackendChoice, BackendId, OwnHeaderComparisonEnd};
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost};
-use diogenes_job_proto::{JobEnd, JobEvent, JobKind, JobObserver, JobSpec, JobWorkerExit};
+use diogenes_job_model::{JobEnd, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, JobEvent, JobKind, JobObserver, JobSpec};
 use diogenes_store::job::{JobAccountCounts, JobProgressSnapshot};
 use diogenes_store::{ActionContext, DocumentListing, DocumentLocation, Intent, RequestOrigin, SelectionEdit, SnapshotRow, StoreJobEnding};
 use session::{HeadlessSession, is_listed, listing_of};
@@ -36,7 +37,7 @@ struct Unheard;
 impl JobObserver for Unheard {
     fn progress(&self, _: &JobProgressSnapshot) {}
     fn event(&self, _: &JobEvent) {}
-    fn ended(&self, _: &JobEnd) {}
+    fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {}
 }
 
 impl JobHost for DeadlyJobHost {
@@ -47,7 +48,8 @@ impl JobHost for DeadlyJobHost {
             return self.survives.start(spec, observer);
         }
         let candidate = Some(BackendCandidate::Backend(BackendId("rust-zip".to_owned())));
-        observer.ended(&JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() });
+        let ArchiveJobEnd { end, archive } = ArchiveJobEnd::worker_died(JobWorkerExit::Signal(11), candidate, None, String::new());
+        observer.ended(&end, archive.as_ref());
         self.survives.start(spec, Arc::new(Unheard))
     }
 }
@@ -78,9 +80,10 @@ impl JobObserver for HearsNoMore {
         }
     }
 
-    fn ended(&self, _: &JobEnd) {
+    fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {
         let candidate = Some(BackendCandidate::Backend(BackendId("rust-zip".to_owned())));
-        self.observer.ended(&JobEnd::WorkerDied { exit: JobWorkerExit::Signal(9), candidate, last_entry: None, stderr_tail: String::new() });
+        let ArchiveJobEnd { end, archive } = ArchiveJobEnd::worker_died(JobWorkerExit::Signal(9), candidate, None, String::new());
+        self.observer.ended(&end, archive.as_ref());
     }
 }
 

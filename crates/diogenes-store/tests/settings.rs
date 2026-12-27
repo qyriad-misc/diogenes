@@ -6,7 +6,7 @@ mod common;
 use std::path::PathBuf;
 
 use common::{Bench, extract_job, open, rename, started};
-use diogenes_job_proto::{JobEnd, JobOutcome};
+use diogenes_job_model::{JobEnd, JobOutcome};
 use diogenes_store::job::JobPromptRoute;
 use diogenes_store::testing::{
     ACTION_FILE_AWAY, ACTION_FOLDERS_FIRST, OPERATION_FILE_AWAY, PARAM_COPIES, PARAM_FOLDER, RecordedApplicationCall, RecordingApplication, RecordingSettingStorage, RecordingSink,
@@ -996,6 +996,6 @@ fn an_answer_that_comes_while_the_app_stops_is_taken() {
     kept.feed(StoreInput::Intent(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed }));
     kept.is_kept();
     assert_eq!((kept.keeping(FOLDERS), platform_requests(&kept.bench.state.store).len()), (SettingKeeping::Kept, 0));
-    kept.hears(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }) });
+    kept.hears(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }), archive: None });
     assert_eq!(platform_requests(&kept.bench.state.store), [StorePlatformRequest::QuitDecided { ends: true }]);
 }

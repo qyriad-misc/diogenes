@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use diogenes_job_proto::{JobEnd, JobOutcome};
+use diogenes_job_model::{JobEnd, JobOutcome};
+use diogenes_job_proto::ArchiveJobEnding;
 
 use crate::collection::free_accounts;
 use crate::job::{JobAccount, JobAccountCounts, JobId};
@@ -69,8 +70,12 @@ impl StoreState {
 
     /// Takes the names out of the end of a job that everybody has heard of, and lets go of the rest of
     /// that: thousands of texts, which the UI thread does not free.
-    pub(crate) fn keep_account(&mut self, job: JobId, end: JobEnd) {
-        let JobEnd::Reported(JobOutcome::Completed { account, diagnostics, .. }) = end else { return };
+    pub(crate) fn keep_account(&mut self, job: JobId, end: JobEnd, archive: Option<Box<ArchiveJobEnding>>) {
+        let JobEnd::Reported(JobOutcome::Completed { account, .. }) = end else { return };
+        let diagnostics = match archive.map(|archive| *archive) {
+            Some(ArchiveJobEnding::Reported(report)) => report.diagnostics,
+            Some(ArchiveJobEnding::WorkerDied { .. }) | None => Vec::new(),
+        };
         let mut gone = Vec::new();
         match self.jobs.get_mut(&job) {
             Some(record) if account.names_something() => {

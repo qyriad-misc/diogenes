@@ -6,8 +6,7 @@
 use std::time::Instant;
 
 use diogenes_archive::testing::ToyArchive;
-use diogenes_job_model::{JobCommand, JobUnlistedFolderLimit};
-use diogenes_job_proto::JobOutcome;
+use diogenes_job_model::{JobCommand, JobOutcome, JobUnlistedFolderLimit};
 
 use super::super::*;
 use super::support::*;

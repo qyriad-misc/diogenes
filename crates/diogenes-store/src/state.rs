@@ -671,11 +671,11 @@ impl Flow<'_> {
                 self.effects.extend(effect);
             }
             Message::JobProgressed { job, progress } => self.store.job_progressed(job, progress)?,
-            Message::JobEnded { job, end } => {
+            Message::JobEnded { job, end, archive: of_its_archive } => {
                 self.store.publish_what_it_lists(job);
-                let JobHasEnded { attendance, ending, listing_died_of } = self.store.job_ended(job, &end, self.effects)?;
+                let JobHasEnded { attendance, ending, listing_died_of } = self.store.job_ended(job, &end, of_its_archive.as_deref(), self.effects)?;
                 let has_caller = self.store.jobs.get(&job).is_some_and(|record| record.begun.for_a_caller);
-                let said = self.notice(attendance, StoreNotice::JobEnded { job, end: &end });
+                let said = self.notice(attendance, StoreNotice::JobEnded { job, end: &end, archive: of_its_archive.as_deref() });
                 let archive = self.store.view().job(job).map(|job| job.archive.clone());
                 if let Some((refusal, about)) = self.refusal_in(said, archive) {
                     self.hear(&refusal, about, has_caller, self.asked.follows_from_a_gesture);
@@ -692,15 +692,15 @@ impl Flow<'_> {
                     }
                 }
                 match ending {
-                    StoreJobEnding::Failed(_) => self.store.diagnostics.write(StoreDiagnostic::JobFailed { job, end: Box::new(end) }),
+                    StoreJobEnding::Failed(_) => self.store.diagnostics.write(StoreDiagnostic::JobFailed { job, end: Box::new(end), archive: of_its_archive }),
                     // Moved, and not before the app has heard of the end, which has it until then.
                     StoreJobEnding::Completed { entries_left_out: _, account: counts } => {
                         if counts.standing() == JobEndStanding::NeedsAttention {
                             self.store.diagnostics.write(StoreDiagnostic::JobNotAllAsAsked { job, counts });
                         }
-                        self.store.keep_account(job, end);
+                        self.store.keep_account(job, end, of_its_archive);
                     }
-                    StoreJobEnding::Cancelled { .. } => self.store.keep_account(job, end),
+                    StoreJobEnding::Cancelled { .. } => self.store.keep_account(job, end, of_its_archive),
                 }
             }
             Message::SnapshotDerived { document, collection, epoch, derived } => {

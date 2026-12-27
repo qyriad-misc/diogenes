@@ -55,7 +55,8 @@ impl GalleryApplication {
             operation: call.operation,
             document,
             archive: cabinet,
-            // Of the two kinds that there are. The other says how an archive is to be read, by a type of an archive's.
+            // It stands in for work of the app's own, which the store has no word for: nothing is extracted here. Of the two
+            // kinds that there are, the other says how an archive is to be read, by a type of an archive's (0052 "Deferred", 2).
             kind: JobWorkKind::Extract {
                 entries: JobWorkEntries::All,
                 destination: JobWirePath { os: JobWireOsString::from_os_str(folder.as_os_str()), access_grant: None },

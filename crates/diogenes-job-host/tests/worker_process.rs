@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 
 use diogenes_archive_model::{ArchiveReported, EntryCheck, EntryRef, EntrySelection};
 use diogenes_job_host::{InProcessJobHost, JobHost, JobHostConfig, JobWorkerLocation, WorkerProcessJobHost};
-use diogenes_job_model::{JobIsolation, JobIsolationReason, JobStartError, JobState};
-use diogenes_job_proto::{JobDiagnostic, JobEnd, JobEvent, JobKillReason, JobKind, JobOnSupervisorLoss, JobOutcome, JobSpec, JobStagingPlan, JobWorkerExit};
+use diogenes_job_model::{JobEnd, JobIsolation, JobIsolationReason, JobKillReason, JobOutcome, JobStartError, JobState, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, JobDiagnostic, JobEvent, JobKind, JobOnSupervisorLoss, JobSpec, JobStagingPlan};
 
 use processes::{Folder, Heard, Listener, events, example, names_in, until, worker};
 use shared::{backend, chain, check_transcript, comparable, corpus, list_spec, wire};
@@ -39,8 +39,9 @@ fn a_real_zip_is_listed_by_a_worker_as_the_transcript_says() {
     let end = handle.wait();
     let told = events(&heard);
     assert_eq!(told[0], hosted_by_default());
-    assert!(matches!(&end, JobEnd::Reported(JobOutcome::Completed { .. })), "{end:?}");
-    assert_eq!(told.last(), Some(&JobEvent::Finished(if let JobEnd::Reported(outcome) = end { outcome } else { unreachable!() })));
+    assert!(matches!(&end.end, JobEnd::Reported(JobOutcome::Completed { .. })), "{end:?}");
+    let Some(JobEvent::Finished(outcome)) = told.last() else { panic!("{told:?}") };
+    assert_eq!(end, ArchiveJobEnd::reported(outcome.clone()), "both sides of it");
     assert_eq!(handle.progress().entries.done, 2);
     check_transcript("list-zip.txt", &wire(&archive), &told);
 
@@ -62,7 +63,7 @@ fn a_worker_does_as_it_is_told() {
     let is_paused = |heard: &Heard| matches!(heard, Heard::Event(JobEvent::StateChanged(JobState::Paused { .. })));
     assert!(heard.iter().any(|heard| is_paused(&heard)));
     handle.resume();
-    assert!(matches!(handle.wait(), JobEnd::Reported(JobOutcome::Completed { .. })));
+    assert!(matches!(handle.wait().end, JobEnd::Reported(JobOutcome::Completed { .. })));
 
     let (observer, heard) = Listener::new();
     let handle = host.start(zip_spec(&corpus().join("zip/dup.zip")), observer);
@@ -70,7 +71,7 @@ fn a_worker_does_as_it_is_told() {
     assert!(heard.iter().any(|heard| is_paused(&heard)));
     handle.cancel();
     assert!(heard.iter().any(|heard| is(JobState::Cancelling)(&heard)));
-    assert!(matches!(handle.wait(), JobEnd::Reported(JobOutcome::Cancelled { .. })));
+    assert!(matches!(handle.wait().end, JobEnd::Reported(JobOutcome::Cancelled { .. })));
 }
 
 /// 0014 Deferred 1. What becomes of it is the engine's to say; that it hears of it is this
@@ -95,7 +96,7 @@ fn a_selection_that_fills_more_than_a_frame_arrives() {
 
     let (observer, heard) = Listener::new();
     let end = WorkerProcessJobHost::with(folder.config(worker())).start(spec, observer).wait();
-    assert!(matches!(&end, JobEnd::Reported(JobOutcome::Failed { .. })), "{end:?}");
+    assert!(matches!(&end.end, JobEnd::Reported(JobOutcome::Failed { .. })), "{end:?}");
     assert_eq!(events(&heard)[0], hosted_by_default());
     assert_eq!(folder.journals(), [""; 0]);
 }
@@ -107,10 +108,10 @@ fn a_worker_of_another_build_is_refused_and_it_is_said_what_to_do() {
     let config = JobHostConfig { build_id: "0.0.0+of-tomorrow".to_owned(), ..folder.config(worker()) };
     let (observer, heard) = Listener::new();
     let end = WorkerProcessJobHost::with(config.clone()).start(zip_spec(&corpus().join("zip/dup.zip")), observer).wait();
-    let JobEnd::NotStarted { error: JobStartError::BuildMismatch { host, worker } } = &end else { panic!("{end:?}") };
+    let JobEnd::NotStarted { error: JobStartError::BuildMismatch { host, worker } } = &end.end else { panic!("{end:?}") };
     assert_eq!(host, "0.0.0+of-tomorrow");
     assert_eq!(*worker, JobHostConfig::default().build_id, "this test and the worker are of one build");
-    let failure = end.failure().unwrap();
+    let failure = end.end.failure().unwrap();
     assert!(failure.remedy.unwrap().contains("Quit the app and open it again"));
     assert_eq!(events(&heard), [hosted_by_default()]);
 
@@ -118,7 +119,7 @@ fn a_worker_of_another_build_is_refused_and_it_is_said_what_to_do() {
     let config = JobHostConfig { on_worker_unavailable: Default::default(), ..config };
     let (observer, heard) = Listener::new();
     let end = WorkerProcessJobHost::with(config).start(zip_spec(&corpus().join("zip/dup.zip")), observer).wait();
-    assert!(matches!(end, JobEnd::Reported(JobOutcome::Completed { .. })), "{end:?}");
+    assert!(matches!(end.end, JobEnd::Reported(JobOutcome::Completed { .. })), "{end:?}");
     let told = events(&heard);
     let JobEvent::Hosted { isolation: JobIsolation::InProcess, reason: JobIsolationReason::WorkerUnavailable { error } } = &told[0] else { panic!("{told:?}") };
     assert!(matches!(error, JobStartError::BuildMismatch { .. }));
@@ -131,7 +132,7 @@ fn whatever_is_no_worker_of_ours_is_refused_with_what_it_did() {
     let unruly = example("unruly_worker");
     let start_error = |config: JobHostConfig| {
         let (observer, _heard) = Listener::new();
-        match WorkerProcessJobHost::with(config).start(zip_spec(Path::new("nowhere")), observer).wait() {
+        match WorkerProcessJobHost::with(config).start(zip_spec(Path::new("nowhere")), observer).wait().end {
             JobEnd::NotStarted { error } => error,
             end => panic!("{end:?}"),
         }
@@ -180,7 +181,7 @@ fn a_worker_that_dies_is_told_with_its_culprit_and_leaves_nothing() {
     let (observer, heard) = Listener::new();
     let end = WorkerProcessJobHost::with(folder.config(&folder.link(&unruly, "crashes"))).start(unruly_job(&folder), observer).wait();
 
-    let JobEnd::WorkerDied { exit, candidate, stderr_tail, .. } = &end else { panic!("{end:?}") };
+    let (JobEnd::WorkerDied { exit, stderr_tail, .. }, Some(ArchiveJobEnding::WorkerDied { candidate, .. })) = (&end.end, &end.archive) else { panic!("{end:?}") };
     assert_eq!(*candidate, Some(backend("faulty")));
     #[cfg(unix)]
     assert_eq!(*exit, JobWorkerExit::Signal(6));
@@ -211,7 +212,7 @@ fn a_worker_that_does_not_stop_is_ended_with_all_it_started() {
     let before = Instant::now();
     handle.cancel();
     let end = handle.wait();
-    let JobEnd::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left: None } = end else { panic!("{end:?}") };
+    let JobEnd::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left: None } = end.end else { panic!("{end:?}") };
     // 200 ms are the job's own patience with its threads.
     assert!(waited >= Duration::from_millis(500), "{waited:?}");
     assert!(before.elapsed() < Duration::from_secs(10), "{:?}", before.elapsed());
@@ -221,7 +222,7 @@ fn a_worker_that_does_not_stop_is_ended_with_all_it_started() {
 }
 
 /// Cancelled as soon as it has begun, by a host that waits for a second in all.
-fn cancelled_unruly(how: &str) -> (JobEnd, Duration, Vec<JobEvent>) {
+fn cancelled_unruly(how: &str) -> (ArchiveJobEnd, Duration, Vec<JobEvent>) {
     let folder = Folder::new();
     let unruly = example("unruly_worker");
     folder.link(&unruly, "child");
@@ -243,11 +244,11 @@ fn cancelled_unruly(how: &str) -> (JobEnd, Duration, Vec<JobEvent>) {
 #[test]
 fn a_worker_that_is_busy_cleaning_up_is_let_finish_and_a_silent_one_is_ended() {
     let (end, took, _) = cancelled_unruly("takes-long-to-clean-up");
-    assert!(matches!(end, JobEnd::Reported(JobOutcome::Cancelled { .. })), "{end:?}");
+    assert!(matches!(end.end, JobEnd::Reported(JobOutcome::Cancelled { .. })), "{end:?}");
     assert!(took >= Duration::from_millis(2500), "{took:?}");
 
     let (end, took, told) = cancelled_unruly("falls-silent-while-it-cleans-up");
-    let JobEnd::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left: None } = end else { panic!("{end:?}") };
+    let JobEnd::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left: None } = end.end else { panic!("{end:?}") };
     assert!(told.contains(&JobEvent::StateChanged(JobState::CleaningUp)));
     // A second and a half of removing, and one of silence. All of it is what somebody waited.
     assert!(waited >= Duration::from_millis(2450) && took >= waited, "{waited:?} of {took:?}");
@@ -255,7 +256,7 @@ fn a_worker_that_is_busy_cleaning_up_is_let_finish_and_a_silent_one_is_ended() {
 
     // What it says while it does anything else buys it no time.
     let (end, ..) = cancelled_unruly("has-cleaned-up-before");
-    let JobEnd::Killed { waited, .. } = end else { panic!("{end:?}") };
+    let JobEnd::Killed { waited, .. } = end.end else { panic!("{end:?}") };
     assert!((Duration::from_secs(1)..Duration::from_secs(10)).contains(&waited), "{waited:?}");
 }
 
@@ -266,7 +267,7 @@ fn a_worker_that_talks_nonsense_is_ended_and_it_is_said_why() {
     folder.link(&unruly, "child");
     let (observer, _heard) = Listener::new();
     let end = WorkerProcessJobHost::with(folder.config(&folder.link(&unruly, "talks-nonsense"))).start(unruly_job(&folder), observer).wait();
-    let JobEnd::WorkerDied { stderr_tail, .. } = &end else { panic!("{end:?}") };
+    let JobEnd::WorkerDied { stderr_tail, .. } = &end.end else { panic!("{end:?}") };
     assert!(stderr_tail.contains("the app stopped it: what it said is not in this app's format"), "{stderr_tail}");
 }
 

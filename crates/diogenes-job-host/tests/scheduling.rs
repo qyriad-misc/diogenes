@@ -15,10 +15,10 @@ use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use diogenes_archive_model::EntrySelection;
+use diogenes_archive_model::{ArchiveOwnHeaders, EntrySelection};
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
-use diogenes_job_model::{JobId, JobProgressSnapshot, JobQueueReason, JobState};
-use diogenes_job_proto::{JobEnd, JobEvent, JobKind, JobObserver, JobOutcome, JobSpec};
+use diogenes_job_model::{JobEnd, JobId, JobOutcome, JobProgressSnapshot, JobQueueReason, JobState};
+use diogenes_job_proto::{ArchiveJobEnding, ArchiveJobFindings, ArchiveJobOutcome, JobEvent, JobKind, JobObserver, JobSpec};
 
 use processes::{Folder, Heard, LONG, Listener, events, until, worker};
 use shared::{backend, chain, corpus, list_spec, wire};
@@ -74,7 +74,7 @@ fn gated(folder: &Folder, change: impl FnOnce(&mut JobHostConfig)) -> (InProcess
             let gate = gate.clone();
             move |spec, _| {
                 gate.pass(spec.id);
-                JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] }
+                ArchiveJobOutcome::completed(Default::default(), Default::default(), vec![], ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared })
             }
         },
         config,
@@ -122,7 +122,7 @@ fn four_run_at_once_and_the_others_say_what_they_wait_for_and_come_in_order() {
     assert_eq!(gate.begun()[4], 4);
 
     gate.open();
-    jobs.iter().for_each(|(job, _)| assert!(matches!(job.wait(), JobEnd::Reported(JobOutcome::Completed { .. }))));
+    jobs.iter().for_each(|(job, _)| assert!(matches!(job.wait().end, JobEnd::Reported(JobOutcome::Completed { .. }))));
     assert_eq!(gate.jobs.lock().unwrap().most_at_once, 4);
     assert!(events(&jobs[19].1).is_empty(), "each reason is told once, and where it runs");
     let queued_first = jobs[..4].iter().flat_map(|(_, heard)| events(heard)).filter(|event| matches!(event, JobEvent::StateChanged(_))).count();
@@ -168,7 +168,7 @@ fn a_job_that_is_cancelled_in_the_line_never_begins() {
     let waiting = host.start(listing(2), Listener::new().0);
     let last = host.start(listing(3), Listener::new().0);
     waiting.cancel();
-    assert!(matches!(waiting.wait(), JobEnd::Reported(JobOutcome::Cancelled { .. })), "while the first still runs");
+    assert!(matches!(waiting.wait().end, JobEnd::Reported(JobOutcome::Cancelled { .. })), "while the first still runs");
     gate.open();
     last.wait();
     assert_eq!(gate.begun(), [1, 3]);
@@ -183,7 +183,7 @@ impl JobObserver for PanickingObserver {
     fn event(&self, _: &JobEvent) {
         panic!("the observer has a bug")
     }
-    fn ended(&self, _: &JobEnd) {}
+    fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {}
 }
 
 #[test]
@@ -207,7 +207,7 @@ impl JobObserver for ThreadNotingObserver {
     fn event(&self, _: &JobEvent) {
         self.0.lock().unwrap().send(std::thread::current().name().map(str::to_owned)).unwrap();
     }
-    fn ended(&self, _: &JobEnd) {}
+    fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {}
 }
 
 /// One gesture of a thousand files, on what stands for the UI thread. Nothing that can take
@@ -270,7 +270,7 @@ fn a_gesture_of_many_files_starts_a_few_processes_at_a_time() {
         let mut most = 0;
         let (ended, has_ended) = channel();
         let waiting = std::thread::spawn(move || {
-            jobs.iter().for_each(|job| assert!(matches!(job.wait(), JobEnd::Reported(JobOutcome::Completed { .. }))));
+            jobs.iter().for_each(|job| assert!(matches!(job.wait().end, JobEnd::Reported(JobOutcome::Completed { .. }))));
             ended.send(()).unwrap();
         });
         while has_ended.try_recv().is_err() && !waiting.is_finished() {
@@ -282,5 +282,5 @@ fn a_gesture_of_many_files_starts_a_few_processes_at_a_time() {
     #[cfg(target_os = "linux")]
     assert!((1..=4).contains(&most), "{most} at once");
     #[cfg(not(target_os = "linux"))]
-    jobs.iter().for_each(|job| assert!(matches!(job.wait(), JobEnd::Reported(JobOutcome::Completed { .. }))));
+    jobs.iter().for_each(|job| assert!(matches!(job.wait().end, JobEnd::Reported(JobOutcome::Completed { .. }))));
 }

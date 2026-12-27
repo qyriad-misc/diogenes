@@ -10,15 +10,27 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use diogenes_archive_model::ArchiveOwnHeaders;
 use diogenes_job_host::{InProcessJobHost, JobHost};
-use diogenes_job_model::{JobCommand, JobIsolation, JobIsolationReason, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobTotal};
+use diogenes_job_model::{
+    JobCommand, JobEnd, JobIsolation, JobIsolationReason, JobOutcome, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobTotal, JobWorkerExit,
+};
 #[cfg(unix)]
 use diogenes_job_model::{JobState, JobSyscall};
-use diogenes_job_proto::{JobDiagnostic, JobEnd, JobEvent, JobObserver, JobOutcome, JobSpec, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, ArchiveJobFindings, ArchiveJobOutcome, JobDiagnostic, JobEvent, JobObserver, JobSpec, diagnosis_of_end};
 
 #[cfg(unix)]
 use shared::TemporaryFile;
 use shared::{backend, chain, check_transcript, corpus, list_spec, wire};
+
+fn found_nothing() -> ArchiveJobFindings {
+    ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared }
+}
+
+/// What an engine says that was told to stop at once.
+fn cancelled() -> ArchiveJobOutcome {
+    ArchiveJobOutcome::cancelled(Default::default(), vec![], vec![], found_nothing())
+}
 
 /// What an observer hears, in order, and on which thread.
 #[derive(Debug)]
@@ -26,7 +38,7 @@ use shared::{backend, chain, check_transcript, corpus, list_spec, wire};
 enum Heard {
     Progress(JobProgressSnapshot),
     Event(JobEvent),
-    Ended(JobEnd),
+    Ended(ArchiveJobEnd),
 }
 
 #[derive(Debug)]
@@ -53,8 +65,8 @@ impl JobObserver for ForwardingObserver {
         self.forward(Heard::Event(event.clone()));
     }
 
-    fn ended(&self, end: &JobEnd) {
-        self.forward(Heard::Ended(end.clone()));
+    fn ended(&self, end: &JobEnd, archive: Option<&ArchiveJobEnding>) {
+        self.forward(Heard::Ended(ArchiveJobEnd { end: end.clone(), archive: archive.cloned() }));
     }
 }
 
@@ -91,7 +103,8 @@ fn a_real_zip_is_listed_as_the_transcript_says_and_the_end_comes_last_and_once()
         }
     }
     assert_eq!(told[0], JobEvent::Hosted { isolation: JobIsolation::InProcess, reason: JobIsolationReason::DefaultPolicy });
-    assert_eq!(told.last(), Some(&JobEvent::Finished(if let JobEnd::Reported(outcome) = &end { outcome.clone() } else { panic!("{end:?}") })));
+    let Some(JobEvent::Finished(outcome)) = told.last() else { panic!("{told:?}") };
+    assert_eq!(end, ArchiveJobEnd::reported(outcome.clone()), "both sides of it");
     assert_eq!(handle.progress(), last_progress.unwrap());
     assert_eq!(handle.progress().entries.total, JobTotal::Known(2));
     assert_eq!(handle.wait(), end, "as often as it is asked");
@@ -123,7 +136,7 @@ fn an_engine_that_is_stuck_holds_up_nobody() {
     let stuck = Mutex::new(stuck);
     let host = InProcessJobHost::running(move |_, _| {
         let _ = stuck.lock().unwrap().recv();
-        JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }
+        cancelled()
     });
 
     let (observer, heard) = ForwardingObserver::new();
@@ -135,7 +148,7 @@ fn an_engine_that_is_stuck_holds_up_nobody() {
     assert!(before.elapsed() < Duration::from_millis(500), "{:?}", before.elapsed());
 
     drop(let_go);
-    assert!(matches!(handle.wait(), JobEnd::Reported(JobOutcome::Cancelled { .. })));
+    assert!(matches!(handle.wait().end, JobEnd::Reported(JobOutcome::Cancelled { .. })));
     assert_eq!(heard.iter().count(), 2, "that it is hosted, and its end");
 }
 
@@ -161,7 +174,7 @@ fn an_open_that_never_returns_is_abandoned_where_it_is() {
     assert!(matches!(acknowledged, Heard::Event(JobEvent::StateChanged(JobState::Cancelling))), "{acknowledged:?}");
     let acknowledged_after = before.elapsed();
 
-    let JobEnd::Reported(JobOutcome::Cancelled { abandoned, .. }) = handle.wait() else { panic!() };
+    let JobEnd::Reported(JobOutcome::Cancelled { abandoned, .. }) = handle.wait().end else { panic!() };
     println!("cancel acknowledged after {acknowledged_after:?}, ended after {:?}", before.elapsed());
     let site = &abandoned[0].site;
     assert_eq!((site.call, &site.path), (JobSyscall::Open, &wire(&fifo.0)));
@@ -183,10 +196,10 @@ fn a_backend_that_panics_ends_its_job_and_not_the_app() {
     let (observer, heard) = ForwardingObserver::new();
     let end = host.start(zip_spec(Path::new("nowhere")), observer).wait();
 
-    let JobEnd::WorkerDied { exit, candidate, last_entry, stderr_tail } = &end else { panic!("{end:?}") };
+    let (JobEnd::WorkerDied { exit, stderr_tail, .. }, Some(ArchiveJobEnding::WorkerDied { candidate, last_entry })) = (&end.end, &end.archive) else { panic!("{end:?}") };
     assert_eq!((exit, candidate, last_entry), (&JobWorkerExit::Code(101), &Some(backend("faulty")), &None));
     assert!(stderr_tail.contains("index is 7"), "{stderr_tail}");
-    assert!(end.diagnosis().unwrap().contains("faulty"));
+    assert!(diagnosis_of_end(&end.end, end.archive.as_ref()).unwrap().contains("faulty"));
     assert_eq!(heard.try_iter().filter(|(_, heard)| matches!(heard, Heard::Ended(_))).count(), 1);
 }
 
@@ -199,7 +212,7 @@ fn a_backend_that_dies_half_way_is_told_with_its_last_entry() {
     });
     let (observer, _heard) = ForwardingObserver::new();
     let end = host.start(zip_spec(&corpus().join("zip/rev.zip")), observer).wait();
-    let JobEnd::WorkerDied { last_entry: Some(last), .. } = &end else { panic!("{end:?}") };
+    let Some(ArchiveJobEnding::WorkerDied { last_entry: Some(last), .. }) = &end.archive else { panic!("{end:?}") };
     assert_eq!(last.decoded, "a.txt", "the last of its directory");
 }
 
@@ -215,7 +228,7 @@ fn what_a_handle_is_told_arrives_at_the_job() {
                     let is_last = command == JobCommand::Cancel;
                     arrived.lock().unwrap().send(command).unwrap();
                     if is_last {
-                        return JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] };
+                        return cancelled();
                     }
                 }
                 None => std::thread::sleep(Duration::from_millis(1)),
@@ -245,7 +258,7 @@ impl JobObserver for PanickingObserver {
         assert!(!matches!(event, JobEvent::Planned { .. }), "the observer has a bug");
     }
 
-    fn ended(&self, _: &JobEnd) {
+    fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {
         panic!("and another");
     }
 }
@@ -253,7 +266,7 @@ impl JobObserver for PanickingObserver {
 #[test]
 fn a_panic_in_the_observer_is_no_candidates_fault_and_nobody_waits_for_ever() {
     let end = InProcessJobHost::new().start(zip_spec(&corpus().join("zip/dup.zip")), Arc::new(PanickingObserver)).wait();
-    assert!(matches!(&end, JobEnd::WorkerDied { candidate: None, .. }), "{end:?}");
+    assert!(matches!(&end.archive, Some(ArchiveJobEnding::WorkerDied { candidate: None, .. })), "{end:?}");
 }
 
 /// Dropping a handle is not a way to stop a job.
@@ -262,7 +275,7 @@ fn a_job_goes_on_without_its_handle() {
     let (observer, heard) = ForwardingObserver::new();
     drop(InProcessJobHost::new().start(zip_spec(&corpus().join("zip/dup.zip")), observer));
     let end = heard.iter().find_map(|(_, heard)| if let Heard::Ended(end) = heard { Some(end) } else { None });
-    assert!(matches!(end, Some(JobEnd::Reported(JobOutcome::Completed { .. }))));
+    assert!(matches!(end, Some(ArchiveJobEnd { end: JobEnd::Reported(JobOutcome::Completed { .. }), archive: Some(ArchiveJobEnding::Reported(_)) })));
 }
 
 /// What the host does after a job, it says in the log if it cannot: which file, and the system's reason. A person is told no more of it than that
@@ -275,7 +288,7 @@ mod cleaning_up {
     use super::*;
 
     /// How a job ends, and what the log has of the cleaning up after it. `spoil` is given the state directory while the job runs.
-    fn after(name: &str, destination: impl FnOnce(&Path) -> std::path::PathBuf, spoil: impl Fn(&Path) + Send + Sync + 'static, outcome: JobOutcome) -> (JobEnd, Vec<String>) {
+    fn after(name: &str, destination: impl FnOnce(&Path) -> std::path::PathBuf, spoil: impl Fn(&Path) + Send + Sync + 'static, outcome: ArchiveJobOutcome) -> (ArchiveJobEnd, Vec<String>) {
         let folder = std::env::temp_dir().join(format!("diogenes-cleaning-up-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
@@ -289,10 +302,6 @@ mod cleaning_up {
         let said = events(heard).into_iter().filter_map(|event| if let JobEvent::Diagnostic(JobDiagnostic::GuaranteeDegraded { because }) = event { Some(because) } else { None }).collect();
         std::fs::remove_dir_all(&folder).unwrap();
         (end, said)
-    }
-
-    fn cancelled() -> JobOutcome {
-        JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }
     }
 
     /// A folder in place of the journal cannot be removed as a file is, by anybody.
@@ -312,7 +321,7 @@ mod cleaning_up {
             link
         };
         let (end, said) = after("stays", a_link_to_itself, |_| {}, cancelled());
-        assert!(matches!(&end, JobEnd::Reported(JobOutcome::Cancelled { debris, .. }) if !debris.is_empty()), "{end:?}");
+        assert!(matches!(&end.end, JobEnd::Reported(JobOutcome::Cancelled { debris, .. }) if !debris.is_empty()), "{end:?}");
         let reason = std::io::Error::from_raw_os_error(number_of_a_loop()).to_string();
         assert!(matches!(&said[..], [said] if said.contains("round and round") && said.contains(&reason)), "{said:?}");
     }
@@ -339,7 +348,7 @@ mod cleaning_up {
     fn a_journal_that_still_names_what_is_to_be_kept_is_in_the_log() {
         let path = wire(Path::new("a.zip"));
         let error = JobError::ReplaceLeftOriginal { archive: path.clone(), staged: path, error: "it is in use".to_owned() };
-        let (_, said) = after("kept", |folder| folder.join("out"), in_place_of_the_journal, JobOutcome::Failed { error, committed: Default::default(), abandoned: vec![], debris: vec![] });
+        let (_, said) = after("kept", |folder| folder.join("out"), in_place_of_the_journal, ArchiveJobOutcome::failed(error, Default::default(), vec![], vec![], found_nothing()));
         assert!(matches!(&said[..], [said] if said.contains("could not be deleted") && said.contains("before the app starts again")), "{said:?}");
     }
 }

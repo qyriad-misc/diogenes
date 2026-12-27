@@ -278,7 +278,7 @@ fn a_job_can_be_cancelled_when_a_name_was_refused() {
                     Some(_) => vec![JobCommand::Cancel],
                 }
             });
-            assert!(matches!(ran.outcome, diogenes_job_proto::JobOutcome::Cancelled { .. }), "{route}: {:?}", ran.outcome);
+            assert!(matches!(ran.outcome, diogenes_job_model::JobOutcome::Cancelled { .. }), "{route}: {:?}", ran.outcome);
             assert_eq!(ran.tree(), files([("a", "old")]), "{route}");
         },
     );

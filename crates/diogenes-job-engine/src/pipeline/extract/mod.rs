@@ -49,10 +49,8 @@ use diogenes_archive_model::{
     ArchiveOpenOptions, ArchiveOwnHeaders, ArchiveVerb, BackendChoice, BackendResolution, EntryDisagreementCounts, EntryPath, EntryRecord, EntryRef, EntrySelection,
     JobArchiveFingerprint, OwnHeaderComparisonEnd,
 };
-use diogenes_job_model::{JobConflictChoice, JobConflictPolicy, JobIsolation, JobPromptRoute, JobState, JobSyscall, JobSyscallSite, JobWirePath};
-use diogenes_job_proto::{
-    JobCommitReport, JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides, JobStagedLimit,
-};
+use diogenes_job_model::{JobCommitReport, JobConflictChoice, JobConflictPolicy, JobIsolation, JobPromptRoute, JobState, JobSyscall, JobSyscallSite, JobWirePath};
+use diogenes_job_proto::{JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides, JobStagedLimit};
 
 use self::entry::{Closers, EntryToWrite, Extraction, ExtractionOutput, ExtractionTicket, StagedEntry, aside, is_left_out, wire};
 use self::intake::{EntryTask, ExtractionIntake, GatheredEntries, GatheredFolder, LinkToMake, RepeatedName, TopFolder};

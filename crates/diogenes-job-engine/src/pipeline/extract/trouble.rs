@@ -3,7 +3,8 @@
 use diogenes_archive::{ArchiveError, JobCancelled};
 use diogenes_archive_model::{ArchiveFeature, EntryPath};
 use diogenes_job_model::{JobAccountCause, JobAccountFate, JobAccountItem, JobFailure, JobItemLabel, JobSyscall, JobSyscallSite, JobWirePath};
-use diogenes_job_proto::{JobEnd, JobError, JobOutcome};
+
+use diogenes_job_proto::JobError;
 
 use crate::pipeline::stage::JobStop;
 use crate::{DestinationError, DestinationNameRefusal};
@@ -96,8 +97,7 @@ impl EntryFailure {
     /// As the error is worded for a whole job (0012 C5.2: composed once), about the
     /// entry.
     fn worded(entry: &EntryPath, cause: JobAccountCause, error: JobError) -> Self {
-        let outcome = JobOutcome::Failed { error, committed: Default::default(), abandoned: Vec::new(), debris: Vec::new() };
-        let failure = JobEnd::Reported(outcome).failure().expect("a failed job has a failure");
+        let failure = error.failure();
         Self { cause, failure: JobFailure { to: Some(label(entry)), ..failure }, worth_retrying: false, diagnosis: None }
     }
 

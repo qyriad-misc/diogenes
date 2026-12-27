@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 use diogenes_job_engine::JobDeviceAnswer;
 use diogenes_job_model::{JobId, JobQueueReason, JobStartError, JobState, JobWireOsString, JobWirePath};
-use diogenes_job_proto::{JobEnd, JobEvent, JobKind, JobObserver, JobSpec};
+use diogenes_job_proto::{ArchiveJobEnd, JobEvent, JobKind, JobObserver, JobSpec};
 
 use crate::{JobClassLimits, JobHandle, JobHostConfig};
 use crate::device::{ANSWERS_WITHIN, DestinationDevice, KnownDevice, destination_of};
@@ -68,7 +68,7 @@ fn without_a_thread(job: HostedJob, error: &str) {
     // The nearest there is: it was made for a process.
     let program = JobWirePath { os: JobWireOsString::from_os_str(thread_name(job.id()).as_ref()), access_grant: None };
     let error = JobStartError::WorkerNotSpawned { program, error: format!("no thread for it in the app: {error}") };
-    job.end(JobEnd::NotStarted { error });
+    job.end(ArchiveJobEnd::not_started(error));
 }
 
 /// The thread that hosts a job, from which its observer is called.
@@ -412,8 +412,8 @@ mod tests {
     use std::path::Path;
 
     use diogenes_archive_model::{BackendChoice, EntrySelection};
-    use diogenes_job_model::{JobConflictPolicy, JobProgressSnapshot, JobPromptRoute};
-    use diogenes_job_proto::{JobEvent, JobKind, JobOnSupervisorLoss, JobOutcome, JobPlanOverrides, JobStagingPlan, JobTuning};
+    use diogenes_job_model::{JobConflictPolicy, JobEnd, JobProgressSnapshot, JobPromptRoute};
+    use diogenes_job_proto::{ArchiveJobEnding, ArchiveJobOutcome, JobEvent, JobKind, JobOnSupervisorLoss, JobPlanOverrides, JobStagingPlan, JobTuning};
 
     use super::*;
 
@@ -423,7 +423,7 @@ mod tests {
     impl JobObserver for Nobody {
         fn progress(&self, _: &JobProgressSnapshot) {}
         fn event(&self, _: &JobEvent) {}
-        fn ended(&self, _: &JobEnd) {}
+        fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {}
     }
 
     /// How many of three extractions to one device are let go at once, by what it says of
@@ -433,7 +433,7 @@ mod tests {
         // message, which nobody here takes.
         let mut config = JobHostConfig { state_directory: None, ..JobHostConfig::default() };
         change(&mut config);
-        let run = |_: JobSpec, _: &mut dyn diogenes_job_engine::JobLink| -> JobOutcome { unreachable!("it has no journal") };
+        let run = |_: JobSpec, _: &mut dyn diogenes_job_engine::JobLink| -> ArchiveJobOutcome { unreachable!("it has no journal") };
         let (own, _messages) = channel();
         let hosting = Arc::new(JobHosting::new(config, Arc::new(run), false));
         let mut scheduler = JobScheduler { hosting, own, waiting: Vec::new(), arrivals: 0, begun: BTreeMap::new() };

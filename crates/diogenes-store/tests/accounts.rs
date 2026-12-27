@@ -6,11 +6,13 @@ mod common;
 use std::time::Duration;
 
 use common::{Bench, extract_job, rename, started};
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobKillReason, JobObserver as _, JobOutcome, JobWorkerExit};
+use diogenes_archive_model::ArchiveOwnHeaders;
+use diogenes_job_model::{JobCommitReport, JobEnd, JobKillReason, JobOutcome, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome, JobEvent, JobObserver as _};
 use diogenes_store::job::{
     JobAccount, JobAccountCause, JobAccountCounts, JobAccountPart, JobEndStanding, JobId, JobLeftBecause, JobLeftPlace, JobPromptRoute, JobSweepFinding, JobWireOsString, JobWirePath,
 };
-use diogenes_store::testing::{RecordingApplication, RecordingSink, account_of_damaged, job_accounted_for, job_completed};
+use diogenes_store::testing::{RecordingApplication, RecordingSink, account_of_damaged, job_accounted_for, job_completed, job_ended, job_worker_died};
 use diogenes_store::{Intent, Message, RequestOrigin, StoreDiagnostic, StoreJobEnding, StoreLeftoverId, StoreLeftoverStanding, StoreTuning};
 
 fn start(bench: &mut Bench) -> JobId {
@@ -81,7 +83,7 @@ fn numbers_that_do_not_add_up_are_put_right_by_the_larger_one() {
         let mut bench = bench();
         let job = start(&mut bench);
         let committed = JobCommitReport { entries_left_out, ..Default::default() };
-        bench.message(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, account, diagnostics: vec![] }) });
+        bench.message(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, account }), archive: None });
         let StoreJobEnding::Completed { entries_left_out, account } = ending(&bench, job) else { panic!() };
         assert_eq!(entries_left_out, account.left_out + account.kept_as_chosen);
         let said_so = bench.diagnostics().iter().filter(|said| matches!(said, StoreDiagnostic::AccountDoesNotAddUp { .. })).count();
@@ -144,13 +146,14 @@ fn names_go_with_the_job_they_are_of() {
 /// No account crosses from a job that did not run to its end, and none is made up.
 #[test]
 fn a_worker_that_died_has_failed_and_accounts_for_nothing() {
-    let died = JobEnd::WorkerDied { exit: JobWorkerExit::Signal(9), candidate: None, last_entry: None, stderr_tail: String::new() };
-    let killed = JobEnd::Killed { waited: Duration::ZERO, why: JobKillReason::CancelNotHonoured, staging_left: None };
-    let cancelled = JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport { entries_left_out: 4, ..Default::default() }, abandoned: vec![], debris: vec![] });
+    let died = ArchiveJobEnd::worker_died(JobWorkerExit::Signal(9), None, None, String::new());
+    let without_an_archive = |end| ArchiveJobEnd { end, archive: None };
+    let killed = without_an_archive(JobEnd::Killed { waited: Duration::ZERO, why: JobKillReason::CancelNotHonoured, staging_left: None });
+    let cancelled = without_an_archive(JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport { entries_left_out: 4, ..Default::default() }, abandoned: vec![], debris: vec![] }));
     for (end, is_failure) in [(died, true), (killed, true), (cancelled, false)] {
         let mut bench = bench();
         let job = start(&mut bench);
-        bench.message(Message::JobEnded { job, end });
+        bench.message(job_ended(job, end));
         assert_eq!(bench.view().job_account(job), None);
         assert!(match ending(&bench, job) {
             StoreJobEnding::Failed(_) => is_failure,
@@ -166,11 +169,13 @@ fn an_end_is_posted_once() {
     let rig = common::Rig::new(RecordingApplication { jobs_on_perform: vec![extract_job(None, JobPromptRoute::Interactive)].into(), ..Default::default() }, StoreTuning::default());
     rig.store.run_turn(&mut RecordingSink::default());
     let observer = rig.store.inbox().observer(JobId(7));
-    let outcome = JobOutcome::Completed { committed: Default::default(), account: account_of_damaged(1, []), diagnostics: vec![] };
+    let found = ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared };
+    let outcome = ArchiveJobOutcome::completed(Default::default(), account_of_damaged(1, []), vec![], found);
     let before = rig.waker.wakes();
-    observer.event(&diogenes_job_proto::JobEvent::Finished(outcome.clone()));
+    observer.event(&JobEvent::Finished(outcome.clone()));
     assert_eq!(rig.waker.wakes(), before, "nothing is posted");
-    observer.ended(&JobEnd::Reported(outcome));
+    let ArchiveJobEnd { end, archive } = ArchiveJobEnd::reported(outcome);
+    observer.ended(&end, archive.as_ref());
     assert_eq!(rig.waker.wakes(), before + 1);
 }
 
@@ -181,7 +186,7 @@ fn an_end_can_be_put_away_and_a_job_that_runs_cannot() {
     let mut bench = bench();
     let (ended, failed, running) = (start(&mut bench), start(&mut bench), start(&mut bench));
     bench.message(job_accounted_for(ended, account_of_damaged(1, ["a".to_owned()])));
-    bench.message(Message::JobEnded { job: failed, end: JobEnd::WorkerDied { exit: JobWorkerExit::Signal(9), candidate: None, last_entry: None, stderr_tail: String::new() } });
+    bench.message(job_worker_died(failed));
     let before = bench.diagnostics().len();
     for job in [ended, failed, running] {
         assert!(!bench.view().job(job).unwrap().put_away);

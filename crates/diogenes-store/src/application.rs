@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveOwnHeaders, ArchiveDocumentBackendState, ArchiveReadingChoice, ArchiveSessionFacts, BackendExclusion, BackendExclusionOrigin, BackendRuleScope,
 };
-use diogenes_job_proto::JobEnd;
+use diogenes_job_model::JobEnd;
+use diogenes_job_proto::ArchiveJobEnding;
 use diogenes_ui_model::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, FactId, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId, PartId, Platform,
     QuestionId, Setting, SettingId,
@@ -511,6 +512,8 @@ pub enum StoreNotice<'a> {
         job: JobId,
         /// How, in full.
         end: &'a JobEnd,
+        /// What was heard of its archive, typed. `None`: nothing, or it had none.
+        archive: Option<&'a ArchiveJobEnding>,
     },
     /// A declared question was answered. Dismissing it arrives as its
     /// `if_dismissed`.

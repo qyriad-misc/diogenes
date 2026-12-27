@@ -191,23 +191,12 @@ fn errors() -> Vec<JobError> {
     ]
 }
 
-fn report() -> JobCommitReport {
-    JobCommitReport {
-        entries: 9,
-        bytes: u64::MAX,
-        folders: 3,
-        entries_left_out: 1,
-        archive: Some(samples::fingerprint()),
-        own_headers: samples::own_headers(),
-    }
+fn found() -> ArchiveJobFindings {
+    ArchiveJobFindings { changed: Some(samples::fingerprint()), own_headers: samples::own_headers() }
 }
 
 fn own_header_remark() -> EntryOwnHeaderRemark {
     EntryOwnHeaderRemark { ordinal: u64::MAX, disagrees: EntryOwnHeaderDisagreement { name: true, size: true, ..Default::default() } }
-}
-
-fn abandoned() -> JobAbandonedWorker {
-    JobAbandonedWorker { thread: "job-2a/write-1".to_owned(), site: site(), for_: Duration::from_secs(3) }
 }
 
 fn account() -> JobAccount {
@@ -216,18 +205,27 @@ fn account() -> JobAccount {
     JobAccount::of(vec![JobAccountPart { cause: JobAccountCause::Damaged, count: 1, named }])
 }
 
-fn outcomes() -> Vec<JobOutcome> {
+fn outcomes() -> Vec<ArchiveJobOutcome> {
+    let committed = || JobCommitReport { entries: 9, bytes: u64::MAX, folders: 3, entries_left_out: 1 };
     let mut outcomes = vec![
-        JobOutcome::Completed { committed: report(), account: account(), diagnostics: diagnostics() },
-        JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![abandoned()], debris: vec![staging()] },
+        ArchiveJobOutcome::completed(committed(), account(), diagnostics(), found()),
+        ArchiveJobOutcome::cancelled(JobCommitReport::default(), Vec::new(), vec![staging()], found()),
     ];
-    outcomes.extend(errors().into_iter().map(|error| JobOutcome::Failed {
-        error,
-        committed: report(),
-        abandoned: Vec::new(),
-        debris: Vec::new(),
-    }));
+    outcomes.extend(errors().into_iter().map(|error| ArchiveJobOutcome::failed(error, committed(), Vec::new(), Vec::new(), found())));
     outcomes
+}
+
+/// However a job of an archive can end, for a host that says it.
+fn ends() -> Vec<ArchiveJobEnd> {
+    let mut ends: Vec<ArchiveJobEnd> = outcomes().into_iter().map(ArchiveJobEnd::reported).collect();
+    let killed = JobEnd::Killed { waited: Duration::from_secs(5), why: JobKillReason::CancelNotHonoured, staging_left: None };
+    ends.extend([
+        ArchiveJobEnd::not_started(JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() }),
+        ArchiveJobEnd::worker_died(JobWorkerExit::Signal(11), Some(samples::delegate()), Some(samples::path()), "a\nb".to_owned()),
+        ArchiveJobEnd::worker_died(JobWorkerExit::Code(1), None, None, String::new()),
+        ArchiveJobEnd { end: killed, archive: None },
+    ]);
+    ends
 }
 
 #[test]
@@ -287,27 +285,12 @@ fn every_type_round_trips() {
 
     // outcome.rs
     wire.samples(&outcomes());
-    let mut ends: Vec<JobEnd> = outcomes().into_iter().map(JobEnd::Reported).collect();
-    ends.extend([
-        JobEnd::NotStarted { error: JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() } },
-        JobEnd::WorkerDied {
-            exit: JobWorkerExit::Signal(11),
-            candidate: Some(samples::delegate()),
-            last_entry: Some(samples::path()),
-            stderr_tail: "a\nb".to_owned(),
-        },
-        JobEnd::Killed {
-            waited: Duration::from_secs(5),
-            why: JobKillReason::CancelNotHonoured,
-            staging_left: Some(JobStagingDebt { directories: vec![staging()] }),
-        },
-    ]);
-    wire.samples(&ends);
-    wire.samples(&[report(), JobCommitReport::default()]);
-    wire.samples(&[abandoned()]);
-    wire.samples(&[JobWorkerExit::Code(i32::MIN), JobWorkerExit::Signal(9)]);
-    wire.samples(&[JobKillReason::CancelNotHonoured]);
-    wire.samples(&[JobStagingDebt { directories: vec![staging()] }]);
+    wire.samples(&[found()]);
+    let reports: Vec<ArchiveJobReport> = outcomes().into_iter().map(|outcome| outcome.archive).collect();
+    wire.samples(&reports);
+    let sides: Vec<ArchiveJobEnding> = ends().into_iter().filter_map(|end| end.archive).collect();
+    wire.samples(&sides);
+    wire.samples(&ends());
 
     wire.assert_complete(env!("CARGO_MANIFEST_DIR"));
 }
@@ -420,7 +403,7 @@ fn an_observer_can_be_used_through_a_shared_trait_object() {
         fn event(&self, _: &JobEvent) {
             self.0.lock().expect("not poisoned").push("event");
         }
-        fn ended(&self, _: &JobEnd) {
+        fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {
             self.0.lock().expect("not poisoned").push("ended");
         }
     }
@@ -428,6 +411,7 @@ fn an_observer_can_be_used_through_a_shared_trait_object() {
     let recording = RecordingObserver::default();
     let observer: &(dyn JobObserver + Send + Sync) = &recording;
     observer.event(&JobEvent::StateChanged(JobState::Planning));
-    observer.ended(&JobEnd::Reported(outcomes().remove(0)));
+    let ArchiveJobEnd { end, archive } = ends().remove(0);
+    observer.ended(&end, archive.as_ref());
     assert_eq!(*recording.0.lock().expect("not poisoned"), ["event", "ended"]);
 }

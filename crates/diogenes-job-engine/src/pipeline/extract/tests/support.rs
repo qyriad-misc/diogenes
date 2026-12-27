@@ -21,8 +21,11 @@ use diogenes_archive_model::{
     ArchiveListing, ArchiveSessionFacts, BackendCandidate, BackendId, BackendPresence, BackendRefusal, BackendRule, BackendRuleId, BackendRuleOrigin,
     BackendRuleScope, BackendSelfTestReport, EntryIndependence, EntryRef,
 };
-use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountPart, JobCommand, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId};
-use diogenes_job_proto::{JobMakes, JobOutcome, JobStagingPlan, JobTuning};
+use diogenes_job_model::{
+    JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountPart, JobCommand, JobId, JobOutcome, JobProgressSnapshot, JobPrompt,
+    JobPromptAnswer, JobPromptId,
+};
+use diogenes_job_proto::{ArchiveJobOutcome, ArchiveJobReport, JobMakes, JobStagingPlan, JobTuning};
 
 use super::super::*;
 use crate::pipeline::control::{JobSupervision, supervise};
@@ -619,9 +622,9 @@ impl Setting {
         let job = JobSupervision { id: JobId(7), archive: request.archive.clone(), prompts: request.prompts, tuning };
         let started = Instant::now();
         let mut link = ReplyingLink { started, events: Vec::new(), commands: VecDeque::new(), reply };
-        let outcome = supervise(job, &mut link, move |stage| extract_archive(request, stage));
+        let ArchiveJobOutcome { outcome, archive } = supervise(job, &mut link, move |stage| extract_archive(request, stage));
         let took = started.elapsed();
-        let ran = Ran { outcome, took, events: link.events, places, scratch };
+        let ran = Ran { outcome, archive, took, events: link.events, places, scratch };
         ran.assert_the_account_is_true();
         ran
     }
@@ -634,6 +637,7 @@ pub type Told = (JobAccountCause, u64, Vec<(String, String)>);
 #[derive(Debug)]
 pub struct Ran {
     pub outcome: JobOutcome,
+    pub archive: ArchiveJobReport,
     pub took: Duration,
     pub events: Vec<(Instant, JobEvent)>,
     pub places: Arc<PlacesDouble>,

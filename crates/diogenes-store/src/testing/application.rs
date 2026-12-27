@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-use diogenes_job_proto::JobEnd;
+use diogenes_job_model::JobEnd;
+use diogenes_job_proto::ArchiveJobEnding;
 use diogenes_ui_model::{ChoiceId, CollectionId, Observable, OperationAnswers, OperationId, ParamId, QuestionId, Setting};
 
 use crate::job::JobId;
@@ -28,7 +29,7 @@ pub enum RecordedApplicationCall {
     OpenResolved { location: DocumentLocation, origin: RequestOrigin, resolution: OpenResolution },
     DocumentClosing { document: DocumentId },
     DocumentFile { document: DocumentId, event: DocumentFileEvent },
-    JobEnded { job: JobId, end: JobEnd },
+    JobEnded { job: JobId, end: JobEnd, archive: Option<ArchiveJobEnding> },
     QuestionChosen { prompt: PromptId, question: QuestionId, choice: ChoiceId },
 }
 
@@ -163,7 +164,7 @@ impl StoreApplication for RecordingApplication {
             }
             StoreNotice::DocumentClosing { document } => RecordedApplicationCall::DocumentClosing { document },
             StoreNotice::DocumentFile { document, event } => RecordedApplicationCall::DocumentFile { document, event: event.clone() },
-            StoreNotice::JobEnded { job, end } => RecordedApplicationCall::JobEnded { job, end: end.clone() },
+            StoreNotice::JobEnded { job, end, archive } => RecordedApplicationCall::JobEnded { job, end: end.clone(), archive: archive.cloned() },
             StoreNotice::QuestionChosen { prompt, question, choice } => {
                 RecordedApplicationCall::QuestionChosen { prompt, question, choice }
             }

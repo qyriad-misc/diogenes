@@ -13,9 +13,8 @@ use diogenes_archive_model::{
     ArchiveDocumentBackendState, ArchiveOpenOptions, ArchiveVerb, BackendChoiceRequest, BackendExclusion, BackendRulePlatform, EntryRef, EntrySelection, choose_backend,
 };
 use diogenes_job_host::{JobHandle, JobHost};
-use diogenes_job_proto::{
-    JobCommitReport, JobEnd, JobKind, JobObserver, JobOnSupervisorLoss, JobOutcome, JobPlanOverrides, JobSpec, JobStagingPlan, JobTuning,
-};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome};
+use diogenes_job_proto::{JobKind, JobObserver, JobOnSupervisorLoss, JobPlanOverrides, JobSpec, JobStagingPlan, JobTuning};
 use diogenes_store::job::{JobCommand, JobConflictPolicy, JobStartError, JobWirePath, JobWireOsString};
 use diogenes_store::{DocumentLocation, JobRequest, JobWorkEntries, JobWorkKind, StoreJobObserver};
 
@@ -51,7 +50,7 @@ impl JobPreparation {
             // Nothing was begun, so there is nothing for a host to stop and clean up.
             self.is_handed_on = true;
             let end = JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: Vec::new(), debris: Vec::new() };
-            return self.observer.ended(&JobEnd::Reported(end));
+            return self.observer.ended(&JobEnd::Reported(end), None);
         }
         // One observer for each job: it is what says whose events they are.
         let handle = self.jobs.start(self.specification(selected), self.observer.clone());
@@ -125,7 +124,7 @@ impl Drop for JobPreparation {
         if !self.is_handed_on {
             // The hook has reported the panic itself.
             let error = if std::thread::panicking() { "something went wrong in the app while it did so" } else { "the system started no thread for it" };
-            self.observer.ended(&JobEnd::NotStarted { error: JobStartError::NotPrepared { error: error.to_owned() } });
+            self.observer.ended(&JobEnd::NotStarted { error: JobStartError::NotPrepared { error: error.to_owned() } }, None);
         }
     }
 }

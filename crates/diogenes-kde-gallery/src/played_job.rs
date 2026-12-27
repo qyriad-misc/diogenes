@@ -1,23 +1,24 @@
 //! The gallery plays the job host itself (0012 C5.5): a score of what a job says, one beat after the other, and
 //! what it does when it is told something.
 //!
-//! **Every type here is of `diogenes-job-model` or `diogenes-job-proto`**, and none is an archive's. A job that ends
-//! as it should carries a `JobCommitReport`, two of whose fields are; they are left as its `Default` has them, and
-//! what they are is named nowhere here.
+//! **Every type here is of `diogenes-job-model`**, but for the stream a job speaks in and whoever hears it: `JobEvent`
+//! and `JobObserver`, of `diogenes-job-proto`. `cargo xtask layout --check` fails on a third name of that crate (0052).
+//! So a job is shown, and ends in every way there is, without a word about archives.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use diogenes_job_model::{
-    JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobAmount, JobCommand, JobDoubt, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPauseOrigin,
-    JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobQueueReason, JobStartError, JobState, JobSyscall, JobSyscallSite, JobTimestamp, JobTotal, JobWireOsString,
-    JobWirePath,
+    JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobAmount, JobCommand, JobCommitReport, JobDoubt, JobEnd,
+    JobFailure, JobFileFacts, JobId, JobItemLabel, JobOutcome, JobPauseOrigin, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId,
+    JobPromptQuestion, JobQueueReason, JobState, JobSyscall, JobSyscallSite, JobTimestamp, JobTotal, JobWireOsString, JobWirePath,
+    JobWorkerExit,
 };
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobObserver, JobOutcome};
+use diogenes_job_proto::{JobEvent, JobObserver};
 use diogenes_ui_model::ChoiceId;
 
-use crate::definition::{GOES_AS_CHOSEN, GOES_NOWHERE, GOES_WITH_LOSSES};
+use crate::definition::{GOES_AS_CHOSEN, GOES_NOWHERE, GOES_UNDER, GOES_WITH_LOSSES};
 
 /// One thing that a job says.
 #[derive(Debug, Clone)]
@@ -80,7 +81,8 @@ impl PlayedJob {
             }
             Some(JobBeat::Ends(end)) => {
                 self.has_ended = true;
-                self.observer.ended(&end);
+                // There is no archive to say anything about.
+                self.observer.ended(&end, None);
             }
             None => return false,
         }
@@ -143,7 +145,8 @@ impl HowJobsGo {
         match self.locked().remove(&job) {
             Some(GOES_AS_CHOSEN) => through_little(completed(as_chosen())),
             Some(GOES_WITH_LOSSES) => through_little(completed(with_losses())),
-            Some(GOES_NOWHERE) => vec![JobBeat::Ends(never_started())],
+            Some(GOES_NOWHERE) => through_little(failed()),
+            Some(GOES_UNDER) => through_little(worker_died()),
             _ => through_everything(),
         }
     }
@@ -228,11 +231,18 @@ pub fn with_losses() -> JobAccount {
 
 pub fn completed(account: JobAccount) -> JobEnd {
     let committed = JobCommitReport { entries_left_out: account.counts().entries_left_out(), ..JobCommitReport::default() };
-    JobEnd::Reported(JobOutcome::Completed { committed, account, diagnostics: Vec::new() })
+    JobEnd::Reported(JobOutcome::Completed { committed, account })
 }
 
-pub fn never_started() -> JobEnd {
-    JobEnd::NotStarted { error: JobStartError::WorkerNotSpawned { program: path("/shore/borrower"), error: "nobody wants to borrow a shell".to_owned() } }
+pub fn failed() -> JobEnd {
+    let failure = failure("Nobody wants to borrow a shell.", Some("Ask somebody who collects them."));
+    JobEnd::Reported(JobOutcome::Failed { failure, committed: JobCommitReport::default(), abandoned: Vec::new(), debris: Vec::new() })
+}
+
+/// The app says what its worker was doing: nobody else knows.
+pub fn worker_died() -> JobEnd {
+    let failure = failure("The borrower was carried off by the tide, with the photographs.", Some("Lend again when the water is low."));
+    JobEnd::WorkerDied { failure, exit: JobWorkerExit::Signal(9), stderr_tail: "the water is rising".to_owned() }
 }
 
 fn failure(what: &str, remedy: Option<&str>) -> JobFailure {

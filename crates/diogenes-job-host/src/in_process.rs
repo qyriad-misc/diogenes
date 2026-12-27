@@ -8,8 +8,8 @@ use std::sync::mpsc::sync_channel;
 use std::sync::{Arc, PoisonError};
 
 use diogenes_job_engine::{JobLink, run_job};
-use diogenes_job_model::{JobCommand, JobId, JobIsolation, JobStartError, JobSyscallSite};
-use diogenes_job_proto::{JobEnd, JobEvent, JobObserver, JobOutcome, JobSpec};
+use diogenes_job_model::{JobCommand, JobId, JobIsolation, JobOutcome, JobStartError, JobSyscallSite};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobOutcome, JobEvent, JobObserver, JobSpec};
 
 use crate::device::{ANSWERS_WITHIN, DeviceQuestions, paths_of};
 use crate::hosting::{EXIT_AFTER_A_PANIC, JobHosting, JobRan, JobTelling, panic_message};
@@ -53,11 +53,11 @@ impl InProcessJobHost {
 
     /// Runs them with `run` instead: `run_job_among` with a caller's own
     /// candidates, which is the real choice that function is (0012 C3).
-    pub fn running(run: impl Fn(JobSpec, &mut dyn JobLink) -> JobOutcome + Send + Sync + 'static) -> Self {
+    pub fn running(run: impl Fn(JobSpec, &mut dyn JobLink) -> ArchiveJobOutcome + Send + Sync + 'static) -> Self {
         Self::running_with(run, JobHostConfig::default())
     }
 
-    pub fn running_with(run: impl Fn(JobSpec, &mut dyn JobLink) -> JobOutcome + Send + Sync + 'static, config: JobHostConfig) -> Self {
+    pub fn running_with(run: impl Fn(JobSpec, &mut dyn JobLink) -> ArchiveJobOutcome + Send + Sync + 'static, config: JobHostConfig) -> Self {
         Self { queue: JobQueue::new(JobHosting::new(config, Arc::new(run), false)) }
     }
 }
@@ -83,7 +83,7 @@ impl JobHost for InProcessJobHost {
 /// The transport of a job in this process, which is none: the engine is called.
 pub(crate) fn run_in_process(spec: &JobSpec, hosting: &JobHosting, told: &mut JobTelling) -> JobRan {
     if let Err(error) = refuse_where_threads_are_stuck(spec, hosting) {
-        return JobRan { end: JobEnd::NotStarted { error }, may_still_write: false };
+        return JobRan { end: ArchiveJobEnd::not_started(error), may_still_write: false };
     }
 
     let id = spec.id;
@@ -93,14 +93,14 @@ pub(crate) fn run_in_process(spec: &JobSpec, hosting: &JobHosting, told: &mut Jo
     let ran = catch_unwind(AssertUnwindSafe(|| (hosting.run)(spec, &mut InProcessJobLink { told })));
     match ran {
         Ok(outcome) => {
-            let abandoned = match &outcome {
+            let abandoned = match &outcome.outcome {
                 JobOutcome::Completed { .. } => &[][..],
                 JobOutcome::Cancelled { abandoned, .. } | JobOutcome::Failed { abandoned, .. } => abandoned,
             };
             let sites = abandoned.iter().map(|worker| (id, worker.site.clone()));
             hosting.stuck.lock().unwrap_or_else(PoisonError::into_inner).0.extend(sites);
             let may_still_write = !abandoned.is_empty();
-            JobRan { end: JobEnd::Reported(outcome), may_still_write }
+            JobRan { end: ArchiveJobEnd::reported(outcome), may_still_write }
         }
         Err(panic) => JobRan { end: told.died(EXIT_AFTER_A_PANIC, panic_message(&*panic)), may_still_write: false },
     }

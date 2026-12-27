@@ -17,8 +17,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use diogenes_job_host::{JobHostConfig, JobWorkerLocation, JobWorkerUnavailablePolicy};
-use diogenes_job_model::JobProgressSnapshot;
-use diogenes_job_proto::{JobEnd, JobEvent, JobObserver};
+use diogenes_job_model::{JobEnd, JobProgressSnapshot};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, JobEvent, JobObserver};
 
 /// Longer than anything here takes on a slow machine.
 pub const LONG: Duration = Duration::from_secs(60);
@@ -158,7 +158,7 @@ pub fn until(what: &str, is_so: impl Fn() -> bool) {
 pub enum Heard {
     Progress(JobProgressSnapshot),
     Event(JobEvent),
-    Ended(JobEnd),
+    Ended(ArchiveJobEnd),
 }
 
 #[derive(Debug)]
@@ -184,8 +184,8 @@ impl JobObserver for Listener {
         self.hear(Heard::Event(event.clone()));
     }
 
-    fn ended(&self, end: &JobEnd) {
-        self.hear(Heard::Ended(end.clone()));
+    fn ended(&self, end: &JobEnd, archive: Option<&ArchiveJobEnding>) {
+        self.hear(Heard::Ended(ArchiveJobEnd { end: end.clone(), archive: archive.cloned() }));
     }
 }
 

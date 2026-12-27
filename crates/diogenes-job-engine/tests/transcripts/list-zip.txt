@@ -170,13 +170,20 @@ OwnHeaders {
     differ: [],
 }
 Finished(
-    Completed {
-        committed: JobCommitReport {
-            entries: 0,
-            bytes: 0,
-            folders: 0,
-            entries_left_out: 0,
-            archive: None,
+    ArchiveJobOutcome {
+        outcome: Completed {
+            committed: JobCommitReport {
+                entries: 0,
+                bytes: 0,
+                folders: 0,
+                entries_left_out: 0,
+            },
+            account: JobAccount {
+                parts: [],
+            },
+        },
+        archive: ArchiveJobReport {
+            changed: None,
             own_headers: Compared {
                 entries: 2,
                 disagree: EntryDisagreementCounts {
@@ -188,18 +195,16 @@ Finished(
                 },
                 end: Finished,
             },
-        },
-        account: JobAccount {
-            parts: [],
-        },
-        diagnostics: [
-            BackendAttempting {
-                candidate: Backend(
-                    BackendId(
-                        "rust-zip",
+            error: None,
+            diagnostics: [
+                BackendAttempting {
+                    candidate: Backend(
+                        BackendId(
+                            "rust-zip",
+                        ),
                     ),
-                ),
-            },
-        ],
+                },
+            ],
+        },
     },
 )

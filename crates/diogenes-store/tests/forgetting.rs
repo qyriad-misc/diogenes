@@ -4,9 +4,10 @@ mod common;
 
 use common::{Rig, extract_job, progress};
 use diogenes_archive_model::{BackendCandidate, BackendId};
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome, JobWorkerExit};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobKillReason, JobOutcome, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, JobEvent};
 use diogenes_store::job::{JobId, JobPromptRoute, JobState, JobWireOsString, JobWirePath};
-use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, account_of_damaged};
+use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, account_of_damaged, job_ended};
 use diogenes_store::{
     ChangeSink, DocumentId, DocumentListing, Intent, JobWork, Message, RequestOrigin, Store, StoreDiagnostic, StoreJobEnding, StoreTuning, StoreTurn,
 };
@@ -47,16 +48,16 @@ fn known(rig: &Rig) -> Vec<JobId> {
 
 fn completed(entries_left_out: u64) -> JobEnd {
     let committed = JobCommitReport { entries_left_out, ..Default::default() };
-    JobEnd::Reported(JobOutcome::Completed { committed, account: account_of_damaged(entries_left_out, []), diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed, account: account_of_damaged(entries_left_out, []) })
 }
 
 fn cancelled(debris: Vec<JobWirePath>) -> JobEnd {
     JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris })
 }
 
-fn died() -> JobEnd {
+fn died() -> ArchiveJobEnd {
     let candidate = Some(BackendCandidate::Backend(BackendId("x".to_owned())));
-    JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() }
+    ArchiveJobEnd::worker_died(JobWorkerExit::Signal(11), candidate, None, String::new())
 }
 
 fn extractions(count: usize) -> Vec<JobWork> {
@@ -73,13 +74,13 @@ fn of_hundreds_of_jobs_the_last_are_kept_and_each_end_was_seen() {
 
     // More at once than are kept.
     let (at_once, one_by_one) = jobs.split_at(HUNDREDS / 2);
-    at_once.iter().for_each(|job| rig.store.inbox().post(Message::JobEnded { job: *job, end: completed(0) }));
+    at_once.iter().for_each(|job| rig.store.inbox().post(Message::JobEnded { job: *job, end: completed(0), archive: None }));
     rig.store.run_turn(&mut sink);
     assert_eq!(sink.ended.len(), at_once.len(), "each is shown once, however many end together");
 
     sink.most = 0;
     for job in one_by_one {
-        rig.store.inbox().post(Message::JobEnded { job: *job, end: completed(0) });
+        rig.store.inbox().post(Message::JobEnded { job: *job, end: completed(0), archive: None });
         rig.store.run_turn(&mut sink);
         assert!(rig.store.with(|store| store.view().job(*job).is_some()));
     }
@@ -97,16 +98,16 @@ fn of_hundreds_of_jobs_the_last_are_kept_and_each_end_was_seen() {
 #[test]
 fn what_there_is_to_tell_is_not_pushed_out_by_what_went_well() {
     let debris = JobWirePath { os: JobWireOsString::Unix(b"/out/.staging-1".to_vec()), access_grant: None };
-    let ends = [JobEnd::Killed { waited: std::time::Duration::ZERO, why: diogenes_job_proto::JobKillReason::CancelNotHonoured, staging_left: None }, completed(3), cancelled(vec![debris])];
+    let ends = [JobEnd::Killed { waited: std::time::Duration::ZERO, why: JobKillReason::CancelNotHonoured, staging_left: None }, completed(3), cancelled(vec![debris])];
     let rig = rig(RecordingApplication { jobs_on_perform: extractions(HUNDREDS).into(), ..Default::default() });
     let jobs = start(&rig, HUNDREDS);
     let (telling, plain) = jobs.split_at(ends.len());
     for (job, end) in telling.iter().zip(ends) {
-        rig.store.inbox().post(Message::JobEnded { job: *job, end });
+        rig.store.inbox().post(Message::JobEnded { job: *job, end, archive: None });
     }
     for (nth, job) in plain.iter().enumerate() {
         let end = if nth % 2 == 0 { completed(0) } else { cancelled(vec![]) };
-        rig.store.inbox().post(Message::JobEnded { job: *job, end });
+        rig.store.inbox().post(Message::JobEnded { job: *job, end, archive: None });
         rig.store.run_turn(&mut Watching::default());
     }
     rig.store.run_turn(&mut Watching::default());
@@ -118,7 +119,7 @@ fn what_there_is_to_tell_is_not_pushed_out_by_what_went_well() {
 fn a_listing_is_kept_as_long_as_its_document_shows_what_came_of_it() {
     let rig = rig(RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: extractions(1).into(), ..Default::default() });
     let extraction = start(&rig, 1)[0];
-    rig.store.inbox().post(Message::JobEnded { job: extraction, end: completed(0) });
+    rig.store.inbox().post(Message::JobEnded { job: extraction, end: completed(0), archive: None });
 
     let turn = || rig.store.run_turn(&mut Watching::default());
     let listing = |document| rig.store.with(|store| match store.view().listing(document) {
@@ -130,7 +131,7 @@ fn a_listing_is_kept_as_long_as_its_document_shows_what_came_of_it() {
         (document, listing(document).unwrap())
     };
     let end = |job, end| {
-        rig.store.inbox().post(Message::JobEnded { job, end });
+        rig.store.inbox().post(Message::JobEnded { job, end, archive: None });
         turn();
     };
 
@@ -162,7 +163,7 @@ fn an_attempt_that_died_is_forgotten_once_it_was_seen() {
     let document = rig.open("/a.zip");
     let first = known(&rig)[0];
     let mut sink = Watching::default();
-    rig.store.inbox().post(Message::JobEnded { job: first, end: died() });
+    rig.store.inbox().post(job_ended(first, died()));
     rig.store.run_turn(&mut sink);
     assert!(matches!(sink.ended.get(&first), Some(StoreJobEnding::Failed(_))));
     rig.store.inbox().post(Message::JobProgressed { job: first, progress: progress(1) });
@@ -178,7 +179,7 @@ fn a_forgotten_job_is_known_to_have_ended() {
     let document = rig.open("/a.zip");
     let job = known(&rig)[0];
     rig.store.dispatch(Intent::CloseRequested { documents: vec![document] });
-    rig.store.inbox().post(Message::JobEnded { job, end: cancelled(vec![]) });
+    rig.store.inbox().post(Message::JobEnded { job, end: cancelled(vec![]), archive: None });
     rig.store.run_turn(&mut Watching::default());
     rig.store.inbox().post_latest_progress(job, progress(7));
     rig.store.run_turn(&mut Watching::default());

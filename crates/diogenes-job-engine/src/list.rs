@@ -11,10 +11,10 @@ use diogenes_archive_model::{
     EntryChecksum, EntryDisagreementCounts, EntryIndependence, EntryKind, EntryMetadata, EntryOwnHeaderDisagreement, EntryPath, EntryRecord, EntryStoredName,
     EntryUnixAttributes, OwnHeaderComparisonEnd,
 };
-use diogenes_job_model::{JobIsolation, JobWirePath};
+use diogenes_job_model::{JobCommitReport, JobIsolation, JobWirePath};
 use diogenes_job_proto::{
-    EntryOwnHeaderRemark, JobCommitReport, JobCommitUnit, JobDurability, JobEntryBatch, JobError, JobEvent, JobExecutionPlan, JobPipelineShape,
-    JobPlanOverrides, JobPlanReason,
+    EntryOwnHeaderRemark, JobCommitUnit, JobDurability, JobEntryBatch, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides,
+    JobPlanReason,
 };
 
 use crate::local_archive::LocalArchive;

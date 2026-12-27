@@ -2,7 +2,8 @@
 //!
 //! **Rows.** The store makes them of `EntryRecord`s, which are an archive's, and there is no other way to give it
 //! any. The gallery may not name that type, so it has `diogenes_store::testing` make them: the names are ours, and
-//! the sizes and dates come from the number of each. And it has no job that lists, for the store's kind of one says
+//! the sizes and dates come from the number of each. That stands in for rows of an app's own, which the store does not
+//! take until some app is to ship that has them (0052 "Deferred", 2). And it has no job that lists, for the store's kind of one says
 //! how an archive is to be read. It hands the workers the rows when they are first asked to put them in an order.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -135,6 +136,7 @@ impl EffectExecutor for GalleryExecutor {
             Effect::CommandJob { job, command } => self.command(job, command),
             Effect::DeriveFacts(request) => self.derivations.derive_facts(request),
             Effect::Derive(DerivationRequest::Present(basis)) if self.filled.insert(basis.document) => {
+                // In place of the rows that these shells would be: see above.
                 let batch = EVERY_CABINET.iter().zip(0..).map(|(path, number)| entry_record(number, path)).collect();
                 self.derivations.submit(DerivationRequest::Ingest { basis, listing: NO_LISTING, batch });
             }

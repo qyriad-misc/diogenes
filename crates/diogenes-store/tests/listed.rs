@@ -8,9 +8,10 @@ use diogenes_archive_model::{
     ArchiveContentsFacts, ArchiveOwnHeaders, ArchiveSessionFacts, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution,
     EntryDisagreementCounts, EntryOwnHeaderDisagreement, OwnHeaderComparisonEnd,
 };
-use diogenes_job_proto::{EntryOwnHeaderRemark, JobCommitReport, JobEnd, JobEvent, JobKillReason, JobOutcome, JobWorkerExit};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobKillReason, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome, EntryOwnHeaderRemark, JobEvent};
 use diogenes_store::job::{JobAccountCounts, JobCommand, JobControl, JobId, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobState};
-use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, entry_records, job_cancelled, job_has_compared, job_has_listed, platform_requests};
+use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, entry_records, job_cancelled, job_ended, job_has_compared, job_has_listed, platform_requests};
 use diogenes_store::{
     DerivationRequest, DocumentFileEvent, DocumentId, DocumentListing, Effect, Intent, Message, RequestAttendance, RequestOrigin, StoreDiagnostic, StoreJobEnding,
     StorePlatformRequest,
@@ -32,8 +33,8 @@ fn planned(job: JobId, facts: ArchiveSessionFacts) -> Message {
 }
 
 fn ended(job: JobId, own_headers: ArchiveOwnHeaders) -> Message {
-    let committed = JobCommitReport { own_headers, ..Default::default() };
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: vec![] }) }
+    let found = ArchiveJobFindings { changed: None, own_headers };
+    job_ended(job, ArchiveJobEnd::reported(ArchiveJobOutcome::completed(JobCommitReport::default(), Default::default(), vec![], found)))
 }
 
 fn compared(entries: u64, name: u64, end: OwnHeaderComparisonEnd) -> ArchiveOwnHeaders {
@@ -42,7 +43,7 @@ fn compared(entries: u64, name: u64, end: OwnHeaderComparisonEnd) -> ArchiveOwnH
 
 fn worker_died(job: JobId) -> Message {
     let candidate = Some(BackendCandidate::Backend(BackendId("rust-zip".to_owned())));
-    Message::JobEnded { job, end: JobEnd::WorkerDied { exit: JobWorkerExit::Signal(9), candidate, last_entry: None, stderr_tail: String::new() } }
+    job_ended(job, ArchiveJobEnd::worker_died(JobWorkerExit::Signal(9), candidate, None, String::new()))
 }
 
 /// An archive of three entries, all of which have been sent.
@@ -174,7 +175,7 @@ fn a_later_job_on_the_same_listing_can_bring_the_doubt() {
 /// Item 4.3, and test 4 of item 8 as far as the store.
 #[test]
 fn whatever_becomes_of_the_comparison_the_listing_stands() {
-    let killed = |job| Message::JobEnded { job, end: JobEnd::Killed { waited: Default::default(), why: JobKillReason::CancelNotHonoured, staging_left: None } };
+    let killed = |job| Message::JobEnded { job, end: JobEnd::Killed { waited: Default::default(), why: JobKillReason::CancelNotHonoured, staging_left: None }, archive: None };
     for end in [worker_died, killed, job_cancelled] {
         let (mut bench, document, job) = listed();
         bench.message(job_has_compared(job, 2, []));

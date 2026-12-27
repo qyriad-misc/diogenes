@@ -18,8 +18,11 @@ use std::time::Duration;
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend};
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendChoice, EntryPredicate, EntryRef, EntrySelection, OwnHeaderComparisonEnd};
 use diogenes_job_engine::{run_job, run_job_among};
-use diogenes_job_model::{JobCommand, JobConflictChoice, JobPrompt, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState};
-use diogenes_job_proto::{JobCommitReport, JobCommitUnit, JobDiagnostic, JobEvent, JobExecutionPlan, JobKind, JobOutcome, JobPipelineShape, JobSpec, JobStagingPlan};
+use diogenes_job_model::{
+    JobCommand, JobCommitReport, JobConflictChoice, JobOutcome, JobPrompt, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope,
+    JobState,
+};
+use diogenes_job_proto::{ArchiveJobOutcome, JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobKind, JobPipelineShape, JobSpec, JobStagingPlan};
 
 use disk::Scratch;
 use shared::{RecordingLink, backend, chain, corpus, list_spec, listed, wire};
@@ -29,7 +32,7 @@ const STAGING: &str = ".diogenes-staging-00000000000000000123456789abcdef";
 
 /// An entry that fails is skipped, and shows in the outcome: a question that no test
 /// expects would otherwise wait for its answer for ever.
-fn extract(archive: &ToyArchive, scratch: &Path, mut reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> (JobOutcome, Vec<JobEvent>) {
+fn extract(archive: &ToyArchive, scratch: &Path, mut reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> (ArchiveJobOutcome, Vec<JobEvent>) {
     let (path, out) = (scratch.join("archive.toy"), scratch.join("out"));
     std::fs::write(&path, archive.to_bytes()).unwrap();
     std::fs::create_dir_all(&out).unwrap();
@@ -52,9 +55,9 @@ fn extract(archive: &ToyArchive, scratch: &Path, mut reply: impl FnMut(&JobEvent
 }
 
 /// How many, of a job that left none out.
-fn committed(outcome: &JobOutcome) -> u64 {
-    let JobOutcome::Completed { committed: JobCommitReport { entries, entries_left_out, .. }, diagnostics, .. } = outcome else { panic!("{outcome:?}") };
-    assert_eq!(*entries_left_out, 0, "{diagnostics:?}");
+fn committed(outcome: &ArchiveJobOutcome) -> u64 {
+    let JobOutcome::Completed { committed: JobCommitReport { entries, entries_left_out, .. }, .. } = &outcome.outcome else { panic!("{outcome:?}") };
+    assert_eq!(*entries_left_out, 0, "{:?}", outcome.archive.diagnostics);
     *entries
 }
 
@@ -122,7 +125,7 @@ fn a_cancelled_extraction_leaves_what_it_said_it_committed() {
         JobEvent::StateChanged(JobState::AwaitingDecision { .. }) => vec![JobCommand::Cancel],
         _ => vec![],
     });
-    let JobOutcome::Cancelled { committed, abandoned, debris } = &outcome else { panic!("{outcome:?}") };
+    let JobOutcome::Cancelled { committed, abandoned, debris } = &outcome.outcome else { panic!("{outcome:?}") };
     assert_eq!((committed.entries, abandoned.len(), debris.len()), (50, 0, 0));
     let there = files_in(&scratch.0.join("out"));
     assert_eq!((there.len(), there["taken"].as_str()), (51, "old"));
@@ -145,7 +148,7 @@ fn a_file_and_a_folder_are_not_replaced_by_each_other() {
         }
         _ => vec![],
     });
-    let JobOutcome::Completed { committed, .. } = &outcome else { panic!("{outcome:?}") };
+    let JobOutcome::Completed { committed, .. } = &outcome.outcome else { panic!("{outcome:?}") };
     assert_eq!((committed.entries, committed.entries_left_out), (1, 2));
     let failures = events.iter().filter(|event| matches!(event, JobEvent::PromptRaised(JobPrompt { question: JobPromptQuestion::EntryFailed { .. }, .. })));
     assert_eq!(failures.count(), 0, "trying again would not help: {events:?}");
@@ -184,9 +187,9 @@ fn what_is_wrong_with_a_damaged_entry_is_in_the_log() {
         ..list_spec(&archive, chain([backend("rust-zip")], vec![]))
     };
     let outcome = run_job(spec, &mut RecordingLink::replying(|_: &JobEvent| vec![]));
-    let JobOutcome::Completed { committed, diagnostics, .. } = &outcome else { panic!("{outcome:?}") };
+    let JobOutcome::Completed { committed, .. } = &outcome.outcome else { panic!("{outcome:?}") };
     assert_eq!((committed.entries, committed.entries_left_out), (0, 1));
-    let failed = diagnostics.iter().find_map(|note| if let JobDiagnostic::EntryFailed { error, diagnosis, .. } = note { Some((error, diagnosis)) } else { None });
+    let failed = outcome.archive.diagnostics.iter().find_map(|note| if let JobDiagnostic::EntryFailed { error, diagnosis, .. } = note { Some((error, diagnosis)) } else { None });
     let (error, diagnosis) = failed.unwrap();
     let (listed, own) = ("01234567".to_owned(), format!("{:08x}", truth.crc32));
     assert!([&listed, &own].iter().all(|claim| diagnosis.as_ref().unwrap().contains(*claim)), "{diagnosis:?}");
@@ -201,10 +204,10 @@ fn an_entry_whose_name_no_disk_takes_is_left_out_without_a_question() {
     let too_long = "n".repeat(300);
     let archive = ToyArchive::independent().file(&too_long, "x").file(format!("{too_long}/in-it"), "x").file("fine", "1");
     let (outcome, events) = extract(&archive, &scratch.0, |_| vec![]);
-    let JobOutcome::Completed { committed, diagnostics, .. } = &outcome else { panic!("{outcome:?}") };
+    let JobOutcome::Completed { committed, .. } = &outcome.outcome else { panic!("{outcome:?}") };
     assert_eq!((committed.entries, committed.entries_left_out), (1, 2));
     assert!(!events.iter().any(|event| matches!(event, JobEvent::PromptRaised(_))), "{events:?}");
-    let said: Vec<&str> = diagnostics.iter().filter_map(|note| if let JobDiagnostic::EntryFailed { error, .. } = note { Some(&*error.what) } else { None }).collect();
+    let said: Vec<&str> = outcome.archive.diagnostics.iter().filter_map(|note| if let JobDiagnostic::EntryFailed { error, .. } = note { Some(&*error.what) } else { None }).collect();
     assert!(said.len() == 2 && said.iter().all(|what| what.contains("no file of this name")), "{said:?}");
 }
 
@@ -224,7 +227,7 @@ fn an_archive_that_only_looks_like_the_one_that_was_listed_is_not_extracted() {
     let len = put(20, 0);
     let mut link = RecordingLink::replying(|_: &JobEvent| vec![]);
     let outcome = run_job(list_spec(&archive, chain([backend("rust-zip")], vec![])), &mut link);
-    assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+    assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
     let seal = listed(&link.events).unwrap().seal.clone();
 
     let extract_it = || {
@@ -237,7 +240,7 @@ fn an_archive_that_only_looks_like_the_one_that_was_listed_is_not_extracted() {
     };
     assert_eq!(put(10, 10), len);
     let outcome = extract_it();
-    assert!(matches!(&outcome, JobOutcome::Failed { error: diogenes_job_proto::JobError::ArchiveChangedSinceListed { .. }, .. }), "{outcome:?}");
+    assert!(matches!(outcome.archive.error, Some(JobError::ArchiveChangedSinceListed { .. })), "{outcome:?}");
     assert!(!out.exists());
     put(20, 0);
     assert_eq!(committed(&extract_it()), 1);
@@ -301,7 +304,7 @@ fn an_archive_that_was_changed_behind_its_size_and_time_gives_nothing_that_was_n
         ("another order", three(["b.txt", "a.txt", "c.txt"]).bytes()),
     ] {
         let (outcome, files) = extract_them(&bytes);
-        assert!(matches!(&outcome, JobOutcome::Failed { error: diogenes_job_proto::JobError::ListingNoLongerMatches { .. }, .. }), "{what}: {outcome:?}");
+        assert!(matches!(outcome.archive.error, Some(JobError::ListingNoLongerMatches { .. })), "{what}: {outcome:?}");
         assert_eq!(files, BTreeMap::new(), "{what}");
     }
 
@@ -322,7 +325,7 @@ fn an_archive_that_was_changed_behind_its_size_and_time_gives_nothing_that_was_n
         ("other data", &|bytes| bytes[second_header + 30 + 5] ^= 1),
     ] {
         let (outcome, files) = extract_them(&changed(change));
-        let JobOutcome::Completed { committed, .. } = &outcome else { panic!("{what}: {outcome:?}") };
+        let JobOutcome::Completed { committed, .. } = &outcome.outcome else { panic!("{what}: {outcome:?}") };
         assert_eq!((committed.entries, committed.entries_left_out), (1, 1), "{what}");
         assert_eq!(files, [text("a.txt")].into(), "{what}");
     }
@@ -355,8 +358,8 @@ fn a_job_compares_the_own_headers_of_what_it_reads() {
             };
             spec.plan_overrides.shape = Some(shape);
             let outcome = run_job(spec, &mut RecordingLink::replying(|_: &JobEvent| vec![]));
-            let JobOutcome::Completed { committed, .. } = &outcome else { panic!("{outcome:?}") };
-            let ArchiveOwnHeaders::Compared { entries, disagree, end: OwnHeaderComparisonEnd::Finished } = &committed.own_headers else { panic!("{committed:?}") };
+            let JobOutcome::Completed { committed, .. } = &outcome.outcome else { panic!("{outcome:?}") };
+            let ArchiveOwnHeaders::Compared { entries, disagree, end: OwnHeaderComparisonEnd::Finished } = &outcome.archive.own_headers else { panic!("{outcome:?}") };
             // In one pass every entry comes by, wanted or not, up to the last that is.
             let read = if selection == EntrySelection::All { 60 } else { 10 };
             assert_eq!((*entries, disagree.name), (read, name), "{shape:?}, {selection:?}");

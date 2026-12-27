@@ -27,9 +27,10 @@ use diogenes_job_engine as the_real_engine;
 use diogenes_job_engine::JobLink;
 use diogenes_job_host::{InProcessJobHost, JobClassLimits, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
 use diogenes_job_model::{
-    JobConflictChoice, JobConflictPolicy, JobId, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobPromptRoute, JobPromptScope, JobQueueReason, JobState,
+    JobConflictChoice, JobConflictPolicy, JobEnd, JobId, JobOutcome, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobPromptRoute,
+    JobPromptScope, JobQueueReason, JobState,
 };
-use diogenes_job_proto::{JobEnd, JobEvent, JobKind, JobObserver, JobOutcome, JobSpec, JobTuning};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, ArchiveJobOutcome, JobEvent, JobKind, JobObserver, JobSpec, JobTuning};
 
 use processes::{Folder, Heard, LONG, Listener, example, one_large_entry, until, worker, zip};
 use shared::{backend, chain, corpus, list_spec, wire};
@@ -43,7 +44,7 @@ fn under_both(change: impl Fn(&mut JobHostConfig), scenario: impl Fn(&dyn JobHos
 
 fn under_both_with(
     worker: &Path,
-    run: fn(JobSpec, &mut dyn JobLink) -> JobOutcome,
+    run: fn(JobSpec, &mut dyn JobLink) -> ArchiveJobOutcome,
     change: impl Fn(&mut JobHostConfig),
     scenario: impl Fn(&dyn JobHost, &Folder),
 ) {
@@ -155,7 +156,7 @@ impl Started {
     }
 
     /// As `JobHandle::wait`, which waits for ever.
-    fn end(&self) -> JobEnd {
+    fn end(&self) -> ArchiveJobEnd {
         loop {
             if let Some(Heard::Ended(end)) = self.said.borrow().last() {
                 // Its place is free a moment after its end was told.
@@ -167,13 +168,13 @@ impl Started {
 
     fn completes(&self) {
         let end = self.end();
-        assert!(matches!(end, JobEnd::Reported(JobOutcome::Completed { .. })), "{end:?}");
+        assert!(matches!(end.end, JobEnd::Reported(JobOutcome::Completed { .. })), "{end:?}");
     }
 
     fn cancel(&self) {
         self.handle.cancel();
         let end = self.end();
-        assert!(matches!(end, JobEnd::Reported(JobOutcome::Cancelled { .. })), "{end:?}");
+        assert!(matches!(end.end, JobEnd::Reported(JobOutcome::Cancelled { .. })), "{end:?}");
     }
 }
 
@@ -198,7 +199,7 @@ impl AtWork {
                     let _ = held.1.recv();
                 }
             }
-            fn ended(&self, _: &JobEnd) {}
+            fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {}
         }
         let ((is_here, begun), (let_go, held)) = (channel(), channel());
         Self { handle: host.start(spec, Arc::new(HoldsUp(Mutex::new((is_here, held))))), begun, let_go }
@@ -491,7 +492,7 @@ fn a_job_that_dies_gives_its_place_back() {
     under_both_with(&example("scripted_worker"), scripted::run, |config| config.listings = limits(1, 1), |host, _| {
         let jobs: Vec<Started> = (0..3).map(|_| Started::on(host, listing(Path::new(scripted::DIES)))).collect();
         for job in &jobs {
-            assert!(matches!(job.end(), JobEnd::WorkerDied { .. }));
+            assert!(matches!(job.end().end, JobEnd::WorkerDied { .. }));
         }
     });
 }

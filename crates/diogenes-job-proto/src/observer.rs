@@ -2,9 +2,9 @@
 
 use std::fmt::Debug;
 
-use diogenes_job_model::JobProgressSnapshot;
+use diogenes_job_model::{JobEnd, JobProgressSnapshot};
 
-use crate::{JobEnd, JobEvent};
+use crate::{ArchiveJobEnding, JobEvent};
 
 /// What a host calls as a job goes on (0008 §3). The app has one, provided by
 /// the store, which only forwards to the store's inbox (0008 A5).
@@ -21,6 +21,7 @@ pub trait JobObserver: Debug + Send + Sync {
     fn progress(&self, snap: &JobProgressSnapshot);
     /// First in, first out; never coalesced, never dropped.
     fn event(&self, event: &JobEvent);
-    /// Exactly once, last.
-    fn ended(&self, end: &JobEnd);
+    /// Exactly once, last. `archive` is `None` if nothing was heard of an archive, which an
+    /// archive's own job says too if no worker spoke (0052).
+    fn ended(&self, end: &JobEnd, archive: Option<&ArchiveJobEnding>);
 }

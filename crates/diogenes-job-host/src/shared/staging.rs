@@ -4,7 +4,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use diogenes_job_model::{JobId, JobWireOsString, JobWirePath, STAGING_NAME_BEGINS};
-use diogenes_job_proto::{JobError, JobKind, JobOutcome, JobSpec, JobStagingPlan};
+use diogenes_job_proto::{ArchiveJobReport, JobError, JobKind, JobSpec, JobStagingPlan};
 
 /// `.diogenes-staging-<job-id-hex>` (0008 §5).
 pub(crate) fn staging_name(job: JobId) -> String {
@@ -52,8 +52,8 @@ pub(crate) fn staged_places(staging: &JobStagingPlan) -> Vec<JobWirePath> {
 /// Whether what is staged is a finished archive that could not be put in its place, and the
 /// person is told to do that by hand (0014 Deferred 4). Then neither this nor a later launch
 /// may remove it.
-pub(crate) fn is_told_to_be_kept(outcome: &JobOutcome) -> bool {
-    matches!(outcome, JobOutcome::Failed { error: JobError::ReplaceLeftOriginal { .. } | JobError::ReplaceLeftNameVacant { .. }, .. })
+pub(crate) fn is_told_to_be_kept(archive: &ArchiveJobReport) -> bool {
+    matches!(archive.error, Some(JobError::ReplaceLeftOriginal { .. } | JobError::ReplaceLeftNameVacant { .. }))
 }
 
 /// Something that is still there, and why.

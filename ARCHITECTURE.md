@@ -42,17 +42,17 @@ Library crates are `crates/diogenes-*`; this app's crates are
 | `diogenes-ui-model` | ui-pure | The vocabulary: `AppDefinition`, declarations, wire ids, `Platform`, `closed_keys!` (0001 D1–D2; 0002 D1–D8) |
 | `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanDigest`, `SettingDefaultPlan`; `place_document`, the one rule that runs (0001 D3.2, D7; 0018 item 5; 0021 item 4; 0048) |
 | `diogenes-idiom-{macos,windows,kde,gnome}` | ui-pure | Rule tables, `resolve_<p>`, override types, artifact emitters (0001 D3, D5, D6) |
-| `diogenes-store` | store | The UI-thread store, `update`, `StoreApplication`, intents, messages, effects, snapshots, selection, settings; `store::job`, the job names realisers use (0003; 0011; 0012 E4; 0045) |
+| `diogenes-store` | store | The UI-thread store, `update`, `StoreApplication`, intents, messages, effects, snapshots, selection, settings; `store::job`, the job names realisers use (0003; 0011; 0012 E4; 0045). The library's, for an app whose collection is the listing of an archive (0052) |
 | `diogenes-realise-{macos,windows,kde,gnome}` | ui-toolkit | Executes a plan against the toolkit; holds the waker, change sink and collection adapter (0001 D4; 0003 D9) |
 | `diogenes-kde-qt6c-sys` | ui-toolkit† | Vendored generated C ABI for Qt/KF6, the supplement, raw bindings (0004 D2) |
 | `diogenes-kde-toolkit` | ui-toolkit | Ownership, strings, callbacks and UI-thread proof over the raw ABI (0004 D3) |
-| `diogenes-kde-gallery` | product-binary† | A second, non-archiver client: the test that the KDE closure is generic, and that a job view needs no archive type (0004 D7; 0012 C5.5) |
+| `diogenes-kde-gallery` | product-binary† | A second, non-archiver client: the test that the KDE closure is generic, and that a job can be shown, and end in every way, without one of an archive's types (0004 D7; 0012 C5.5; 0052) |
 | `diogenes-winui-sys` | ui-toolkit† | Committed `windows-bindgen` output for the Windows App SDK (0005 D7) |
 | `diogenes-automation-com` | ui-toolkit† | The `IDispatch` local server (0005 D9) |
 | `diogenes-shellext-windows` | product-binary† | `IExplorerCommand` cdylib; no UI toolkit (0005 D8–D9) |
-| `diogenes-job-model` | engine | The job vocabulary a supervisor, a view and a commander read: ids, wire paths, state, progress, prompts, `JobControl`. Names no archive type (0012 "The crates") |
+| `diogenes-job-model` | engine | The job vocabulary a supervisor, a view and a commander read: ids, wire paths, state, progress, prompts, `JobControl`, and how a job ended (0052). Names no archive type (0012 "The crates") |
 | `diogenes-archive-model` | engine† | Archive data types and pure functions (0007 D2, D4–D6; 0007 A1) |
-| `diogenes-job-proto` | engine | The rest of what crosses the job boundary: specification, event stream, outcome; the trait `JobObserver` (0008 §2–3; 0012 C4) |
+| `diogenes-job-proto` | engine | The rest of what crosses the job boundary: specification, event stream, what the end of an archive's job says of the archive (`ArchiveJobReport`, beside the end); the trait `JobObserver` (0008 §2–3; 0012 C4; 0052) |
 | `diogenes-archive` | engine† | Backend, delegate and applier traits; chain resolution; `JobStageContext`; `ArchiveCandidateSet` (0007 D3–D4; 0012 C2–C3) |
 | `diogenes-backend-<id>` | engine† | One crate per backend or delegate, named by its id (0009 D4.3) |
 | `diogenes-archive-candidates` | engine | `linked_archive_candidates()`: the only list of what this build carries (0012 C3) |
@@ -317,11 +317,11 @@ A zip says most things twice. What is done when the two differ (0024) is in six 
   each other, and for links (`src/session.rs`, `src/sharing.rs`; 0037 item 2). When everything is listed the same job compares
   them all and says which differ (`JobEvent::OwnHeaders`), for which nobody waits, and nothing that goes wrong there is a failure
   of the listing. Whoever reads an entry compares its header again: no job believes what an earlier one found
-  (`JobCommitReport::own_headers`).
+  (`ArchiveJobReport::own_headers`).
 - **What comes out of an entry** is what the directory listed, to the size and the checksum, or an error (`src/contents.rs`; 0024 item 4). Entries that
   share data are bounded together, and `EntriesShareData` counts them (`src/sharing.rs`; 0024 amendment 32).
 - **What a person reads** is `JobEnd::failure`, of which no sentence names a backend or an offset. Those are in
-  `JobEnd::diagnosis`, which the store writes to its log, and in the typed error (0024 item 3).
+  `diagnosis_of_end`, which the store writes to its log, and in the typed error (0024 item 3).
   `JobFailure::way_past` says that opening it anyway would help. On GNOME and KDE the page then has a second
   button, for the action that the scene's `UnreadablePart::way_past` names; it is placed there and nowhere else.
   Over a listing for which there is a `StoreView::contents_doubt` stands the scene's `in_doubt` part, with a
@@ -688,7 +688,8 @@ The deferred items that most threaten the design, with what settles each.
     Deferred 3). Settled by the first operation that needs it. (How a refused
     operation tells a person is ruled: 0030.)
 14. **Whether the job vocabulary was cut in the right place** (0012 Deferred 1,
-    6). Settled by the gallery's job view, which may gain no archive edge.
+    6). Settled by the gallery: right for state, progress and questions, and wrong for the end, which has
+    moved (0052). The stream of events is still one, until an app without archives is to ship.
 15. **What a job boundary frame cannot hold.** Settled: a message goes on in the next frame
     (0008 amendment 40).
 16. **Whether a pid is enough to kill a child on Windows** (0012 Deferred 4). Settled by the first subprocess

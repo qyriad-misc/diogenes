@@ -4,7 +4,8 @@
 use diogenes_archive_model::{
     ArchiveAppleDoublePresence, ArchiveContentsFindings, ArchiveListing, ArchiveListingSeal, BackendBuildIdentity, BackendId, EntryOwnHeaderDisagreement, JobArchiveFingerprint,
 };
-use diogenes_job_proto::{EntryOwnHeaderRemark, JobCommitReport, JobDiagnostic, JobEnd, JobEntryBatch, JobEvent, JobOutcome, JobWorkerExit};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, EntryOwnHeaderRemark, JobDiagnostic, JobEntryBatch, JobEvent};
 
 use crate::Message;
 use crate::job::{JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobFailure, JobId, JobItemLabel, JobPrompt, JobPromptId, JobPromptQuestion, JobState, JobWirePath};
@@ -70,7 +71,7 @@ pub fn job_accounted_for(job: JobId, account: JobAccount) -> Message {
 }
 
 fn job_accounts_for(job: JobId, committed: JobCommitReport, account: JobAccount) -> Message {
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, account, diagnostics: vec![] }) }
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, account }), archive: None }
 }
 
 /// So many entries were damaged, and these are the first of them.
@@ -82,15 +83,20 @@ pub fn account_of_damaged(entries: u64, named: impl IntoIterator<Item = String>)
 
 /// It has stopped, as it was told to, and has left nothing behind.
 pub fn job_cancelled(job: JobId) -> Message {
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris: vec![] }) }
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris: vec![] }), archive: None }
 }
 
 /// The same, but for what it could not remove at these places.
 pub fn job_cancelled_leaving(job: JobId, debris: Vec<JobWirePath>) -> Message {
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris }) }
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris }), archive: None }
 }
 
 /// Its process was gone in the middle of it.
 pub fn job_worker_died(job: JobId) -> Message {
-    Message::JobEnded { job, end: JobEnd::WorkerDied { exit: JobWorkerExit::Signal(9), candidate: None, last_entry: None, stderr_tail: String::new() } }
+    job_ended(job, ArchiveJobEnd::worker_died(JobWorkerExit::Signal(9), None, None, String::new()))
+}
+
+/// It has ended like this: both sides, as a host tells them.
+pub fn job_ended(job: JobId, ArchiveJobEnd { end, archive }: ArchiveJobEnd) -> Message {
+    Message::JobEnded { job, end, archive: archive.map(Box::new) }
 }

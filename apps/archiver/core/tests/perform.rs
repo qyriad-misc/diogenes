@@ -4,12 +4,13 @@
 use archiver_core::ArchiverApplication;
 use archiver_definition::ids::{ENTRIES, ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE, PARAM_ENTRIES};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
-use diogenes_archive_model::{BackendCandidate, BackendId};
-use diogenes_job_proto::{JobEnd, JobOutcome, JobWorkerExit};
+use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, BackendId};
+use diogenes_job_model::JobWorkerExit;
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome};
 use diogenes_store::job::{JobCommand, JobControl, JobId, JobPromptRoute, JobStartError};
-use diogenes_store::testing::{SyntheticCollection, answer_callers, rebuilt, refusals, remote};
+use diogenes_store::testing::{SyntheticCollection, answer_callers, job_ended, rebuilt, refusals, remote};
 use diogenes_store::{
-    ActionContext, AppState, AwaitedJob, ChangeSet, DocumentId, DocumentListing, DocumentLocation, Effect, Intent, JobRequest, JobWork, JobWorkEntries, JobWorkKind, Message,
+    ActionContext, AppState, AwaitedJob, ChangeSet, DocumentId, DocumentListing, DocumentLocation, Effect, Intent, JobRequest, JobWork, JobWorkEntries, JobWorkKind,
     OpenDisposition, OpenDispositionPolicy, OpenedDocument, OperationCompletion, OperationRefusal, OperationRefusalReason, OperationSubject, ParamValue, PendingOutcome, PromptAnswer, PromptQuestion, RequestOrigin, SnapshotRow,
     StoreDiagnostic, StoreInput, StoreInstanceNonce, StoreRefusalReport, StoreState, StoreView, update,
 };
@@ -79,8 +80,8 @@ impl Bench {
         (effects, pending)
     }
 
-    fn end(&mut self, job: JobId, end: JobEnd) -> Vec<Effect> {
-        let effects = self.give(StoreInput::Message(Message::JobEnded { job, end }));
+    fn end(&mut self, job: JobId, end: ArchiveJobEnd) -> Vec<Effect> {
+        let effects = self.give(StoreInput::Message(job_ended(job, end)));
         answer_callers(&mut self.0.store);
         effects
     }
@@ -109,8 +110,12 @@ fn assert_is_for_a_person(refusal: &OperationRefusal) {
     }
 }
 
-fn completed() -> JobEnd {
-    JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] })
+fn found_nothing() -> ArchiveJobFindings {
+    ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared }
+}
+
+fn completed() -> ArchiveJobEnd {
+    ArchiveJobEnd::reported(ArchiveJobOutcome::completed(Default::default(), Default::default(), vec![], found_nothing()))
 }
 
 /// What became of each, or `None` while something still runs.
@@ -218,8 +223,8 @@ fn opening_from_the_window_of_a_file_that_is_no_archive_gives_that_up() {
     let mut bench = Bench::new();
     let effects = bench.intent(Intent::OpenRequested { locations: vec![file("/not-a-zip")], origin: RequestOrigin::FileManager, beside: None });
     let (failed, listing) = (bench.view().documents().next().unwrap(), started(&effects).id);
-    let end = JobEnd::NotStarted { error: JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() } };
-    bench.give(StoreInput::Message(Message::JobEnded { job: listing, end }));
+    let end = ArchiveJobEnd::not_started(JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() });
+    bench.give(StoreInput::Message(job_ended(listing, end)));
 
     let ask = |bench: &mut Bench, answer: PromptAnswer| {
         bench.intent(Intent::ActionInvoked { action: ArchiverAction::Open.id(), context: ActionContext::of_document(failed) });
@@ -275,15 +280,15 @@ fn an_archive_whose_reading_was_stopped_is_read_when_it_is_opened_again() {
     let job = started(&bench.intent(open.clone())).id;
     assert!(bench.intent(open.clone()).is_empty(), "it is being read");
     bench.intent(Intent::JobControlRequested { job, control: JobControl::Cancel });
-    let stopped = JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] });
-    bench.give(StoreInput::Message(Message::JobEnded { job, end: stopped }));
+    let stopped = ArchiveJobEnd::reported(ArchiveJobOutcome::cancelled(Default::default(), vec![], vec![], found_nothing()));
+    bench.give(StoreInput::Message(job_ended(job, stopped)));
     let document = bench.view().documents().next().unwrap();
     assert_eq!(bench.view().listing(document), Some(DocumentListing::Stopped));
 
     let again = started(&bench.intent(open.clone())).id;
     assert_eq!(bench.view().listing(document), Some(DocumentListing::Underway { job: again }));
-    let done = JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] });
-    bench.give(StoreInput::Message(Message::JobEnded { job: again, end: done }));
+    let done = completed();
+    bench.give(StoreInput::Message(job_ended(again, done)));
     assert!(bench.intent(open).is_empty(), "it was read");
     assert_eq!(bench.view().documents().collect::<Vec<_>>(), [document]);
 }
@@ -499,7 +504,7 @@ fn two_callers_for_one_bad_file_both_hear_that_it_failed() {
         assert_eq!((words(&first), words(&second)), (None, None), "it is not done while it is being read");
         assert_eq!(second.jobs(), [AwaitedJob { job, begun_by_this_request: false }]);
 
-        bench.end(job, JobEnd::NotStarted { error: JobStartError::BuildMismatch { host: "a".into(), worker: "b".into() } });
+        bench.end(job, ArchiveJobEnd::not_started(JobStartError::BuildMismatch { host: "a".into(), worker: "b".into() }));
         assert_eq!((words(&first), words(&second)), (Some(vec!["failed"]), Some(vec!["failed"])));
     }
 }
@@ -525,7 +530,7 @@ fn an_item_whose_listing_is_done_again_by_another_backend_waits_for_that() {
     let (_, pending) = bench.call(requested(&["/a.zip", "/b.zip"], RequestOrigin::Automation));
     let [a, b] = pending.jobs()[..] else { panic!("{:?}", pending.jobs()) };
     let candidate = Some(BackendCandidate::Backend(BackendId("deadly".to_owned())));
-    let died = JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() };
+    let died = ArchiveJobEnd::worker_died(JobWorkerExit::Signal(11), candidate, None, String::new());
     let again = started(&bench.end(a.job, died)).id;
     assert_eq!(pending.jobs(), [AwaitedJob { job: again, begun_by_this_request: true }, b]);
     bench.end(b.job, completed());
@@ -542,7 +547,7 @@ fn an_item_whose_window_is_closed_meanwhile_was_cancelled() {
     let [a, b] = pending.jobs()[..] else { panic!("{:?}", pending.jobs()) };
     let closed = bench.view().document_at(&file("/a.zip")).unwrap();
     bench.intent(Intent::CloseRequested { documents: vec![closed] });
-    bench.end(a.job, JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }));
+    bench.end(a.job, ArchiveJobEnd::reported(ArchiveJobOutcome::cancelled(Default::default(), vec![], vec![], found_nothing())));
     bench.end(b.job, completed());
     assert_eq!(words(&pending), Some(vec!["cancelled", "done"]));
 }

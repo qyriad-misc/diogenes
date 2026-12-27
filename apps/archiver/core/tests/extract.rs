@@ -16,9 +16,10 @@ use std::time::Duration;
 
 use archiver_definition::ids::{ENTRIES, ENTRIES_ARE_SELECTED, PARAM_DESTINATION, PARAM_ENTRIES};
 use archiver_definition::{ArchiverAction, ArchiverOperation};
-use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReadingChoice, BackendChoice, EntryRef, EntrySelection};
+use diogenes_archive_model::{ArchiveOpenOptions, ArchiveOwnHeaders, ArchiveReadingChoice, BackendChoice, EntryRef, EntrySelection};
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost};
-use diogenes_job_proto::{JobEnd, JobError, JobEvent, JobKind, JobObserver, JobOutcome, JobSpec};
+use diogenes_job_model::{JobEnd, JobOutcome};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, ArchiveJobFindings, ArchiveJobOutcome, JobError, JobEvent, JobKind, JobObserver, JobSpec};
 use diogenes_store::job::{
     JobAccountCounts, JobCommand, JobConflictPolicy, JobControl, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute,
 };
@@ -43,9 +44,13 @@ struct NotingJobHost {
     panics: bool,
 }
 
+fn found_nothing() -> ArchiveJobFindings {
+    ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared }
+}
+
 impl NotingJobHost {
     fn new() -> Self {
-        let extracts = InProcessJobHost::running(|_, _| JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] });
+        let extracts = InProcessJobHost::running(|_, _| ArchiveJobOutcome::completed(Default::default(), Default::default(), vec![], found_nothing()));
         Self { lists: InProcessJobHost::new(), extracts, noted: Mutex::default(), gate: Mutex::default(), panics: false }
     }
 }
@@ -66,7 +71,7 @@ impl JobHost for NotingJobHost {
 
 /// What the real engine finds in the archive of this extraction, opened with the options that it
 /// would be opened with.
-fn read_for_real(spec: &JobSpec) -> (JobEnd, Vec<EntryRef>) {
+fn read_for_real(spec: &JobSpec) -> (ArchiveJobEnd, Vec<EntryRef>) {
     let JobKind::Extract { archive, .. } = &spec.kind else { panic!("{spec:?}") };
     let options = match &spec.backend {
         BackendChoice::Pinned { seal, .. } => seal.options.clone(),
@@ -90,7 +95,15 @@ impl JobObserver for EntriesFound {
             self.0.lock().unwrap().extend(batch.iter().map(|record| EntryRef { ordinal: record.ordinal, check: record.check.clone() }));
         }
     }
-    fn ended(&self, _: &JobEnd) {}
+    fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {}
+}
+
+/// Why a job failed.
+fn error(end: &ArchiveJobEnd) -> Option<&JobError> {
+    match (&end.end, &end.archive) {
+        (JobEnd::Reported(JobOutcome::Failed { .. }), Some(ArchiveJobEnding::Reported(archive))) => archive.error.as_ref(),
+        _ => None,
+    }
 }
 
 // ---- the session --------------------------------------------------------------
@@ -322,8 +335,8 @@ fn an_archive_that_nobody_listed_and_that_has_two_contents_is_refused_and_not_gu
     let mut bench = extracting_opens();
     bench.intent(from_the_file_manager(&fixture("two-ends.zip")));
     let (end, _) = read_for_real(&bench.extracted());
-    assert!(matches!(&end, JobEnd::Reported(JobOutcome::Failed { error: JobError::ArchiveDisputed { asked: ArchiveReadingChoice::Undisputed, .. }, .. })), "{end:?}");
-    assert!(end.failure().unwrap().what.contains("in more than one way"));
+    assert!(matches!(error(&end), Some(JobError::ArchiveDisputed { asked: ArchiveReadingChoice::Undisputed, .. })), "{end:?}");
+    assert!(end.end.failure().unwrap().what.contains("in more than one way"));
 }
 
 /// The job is about the archive as it was listed, and not about what is there by now.
@@ -343,7 +356,7 @@ fn an_archive_that_has_changed_since_is_not_extracted() {
     // Opens and checks as an extraction does, and writes nothing.
     let end = InProcessJobHost::new().start(JobSpec { kind: JobKind::Test { archive, fingerprint, selection }, ..spec }, Arc::new(EntriesFound::default())).wait();
     std::fs::remove_dir_all(&directory).unwrap();
-    assert!(matches!(end, JobEnd::Reported(JobOutcome::Failed { error: JobError::ArchiveChangedSinceListed { .. }, .. })), "{end:?}");
+    assert!(matches!(error(&end), Some(JobError::ArchiveChangedSinceListed { .. })), "{end:?}");
 }
 
 // ---- who asks ------------------------------------------------------------------------
@@ -485,7 +498,7 @@ fn a_job_hears_what_it_is_told_before_it_begins_and_after() {
                 break;
             }
         }
-        JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }
+        ArchiveJobOutcome::cancelled(Default::default(), vec![], vec![], found_nothing())
     });
     let (open_gate, gate) = channel();
     let mut bench = Bench::with(NotingJobHost { extracts, gate: Mutex::new(Some(gate)), ..NotingJobHost::new() }, OpenDispositionPolicy::STANDARD);

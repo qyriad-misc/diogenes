@@ -7,7 +7,7 @@ use diogenes_archive::ArchiveCandidateSet;
 use diogenes_archive_candidates::linked_archive_candidates;
 use diogenes_archive_model::{BackendCandidate, BackendChoice, BackendRefusal};
 use diogenes_job_model::{JobCommand, JobWirePath};
-use diogenes_job_proto::{JobError, JobEvent, JobKind, JobOutcome, JobSpec};
+use diogenes_job_proto::{ArchiveJobOutcome, JobError, JobEvent, JobKind, JobSpec};
 
 use crate::pipeline::control::{JobSupervision, failed, finish, nothing_done, supervise};
 use crate::JobDestination;
@@ -42,7 +42,7 @@ pub trait JobLink: Debug {
 /// Runs a job to its end among the candidates this build carries,
 /// [`linked_archive_candidates`] (0008 §3's signature; 0012 C3). Both hosts
 /// call this one. See [`run_job_among`].
-pub fn run_job(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
+pub fn run_job(spec: JobSpec, link: &mut dyn JobLink) -> ArchiveJobOutcome {
     run_job_among(spec, link, linked_archive_candidates())
 }
 
@@ -81,7 +81,7 @@ pub fn run_job(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
 /// For `ProbeBackends`, until roadmap package M6.C. It has no archive that a
 /// `JobError` could be about, and reporting candidates it did not look at would
 /// be believed.
-pub fn run_job_among(spec: JobSpec, link: &mut dyn JobLink, candidates: &ArchiveCandidateSet) -> JobOutcome {
+pub fn run_job_among(spec: JobSpec, link: &mut dyn JobLink, candidates: &ArchiveCandidateSet) -> ArchiveJobOutcome {
     let JobSpec { id, kind, backend, plan_overrides, staging, conflicts, prompts, isolation, on_supervisor_loss: _, tuning } = spec;
     match kind {
         JobKind::List { archive, options } => {
@@ -144,7 +144,7 @@ fn not_written_yet(
     candidates: &ArchiveCandidateSet,
     what: &str,
     package: &str,
-) -> JobOutcome {
+) -> ArchiveJobOutcome {
     let mut asked = candidates_named(choice);
     if asked.is_empty() {
         asked = candidates.rows().iter().map(|row| row.candidate.clone()).collect();

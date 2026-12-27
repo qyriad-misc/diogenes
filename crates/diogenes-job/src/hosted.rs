@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use diogenes_job_engine::{JobLink, run_job};
 use diogenes_job_model::{JobCommand, JobIsolation};
-use diogenes_job_proto::{JobEvent, JobHello, JobOnSupervisorLoss, JobOutcome, JobSpec, JobStagingPlan};
+use diogenes_job_proto::{ArchiveJobReport, JobEvent, JobHello, JobOnSupervisorLoss, JobSpec, JobStagingPlan};
 
 use crate::children::Children;
 use crate::complain;
@@ -84,7 +84,7 @@ pub(crate) fn serve_a_host(journal: Option<PathBuf>) -> ExitCode {
     let outcome = run_job(JobSpec { isolation: Some(JobIsolation::WorkerProcess), ..spec }, &mut link);
 
     if link.has_lost_its_host() {
-        clean_up_for_the_host(&staging, &outcome, journal);
+        clean_up_for_the_host(&staging, &outcome.archive, journal);
         children.end_with_this_process();
     }
     // Without waiting for a thread that was given up on (0008 §3, rung 3).
@@ -203,8 +203,8 @@ impl HeldJournal {
 
 /// What the host does when a worker dies, done by the worker when the host has (0008 §5 G2).
 /// The engine has removed what it knew of; this is for whatever it did not.
-fn clean_up_for_the_host(staging: &JobStagingPlan, outcome: &JobOutcome, journal: Option<HeldJournal>) {
-    let places = if is_told_to_be_kept(outcome) { Vec::new() } else { staged_places(staging) };
+fn clean_up_for_the_host(staging: &JobStagingPlan, archive: &ArchiveJobReport, journal: Option<HeldJournal>) {
+    let places = if is_told_to_be_kept(archive) { Vec::new() } else { staged_places(staging) };
     let (done, is_done) = sync_channel(1);
     let cleaning = std::thread::Builder::new().name("job-clean".to_owned()).spawn(move || {
         if remove_staged(places).left.is_empty()

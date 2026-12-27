@@ -4,14 +4,15 @@
 mod common;
 
 use common::{Bench, extract_job, file, list_job, started};
-use diogenes_archive_model::{ArchiveDispute, ArchiveReading, ArchiveReadingChoice, BackendCandidate, BackendExclusionOrigin, BackendId, BackendProbe, BackendRefusal, JobArchiveCentralDirectory};
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobEvent, JobOutcome, JobWorkerExit};
+use diogenes_archive_model::{ArchiveDispute, ArchiveOwnHeaders, ArchiveReading, ArchiveReadingChoice, BackendCandidate, BackendExclusionOrigin, BackendId, BackendProbe, BackendRefusal, JobArchiveCentralDirectory};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome, JobError, JobEvent};
 use diogenes_store::job::{
     JobAccountCounts, JobCommand, JobConflictChoice, JobControl, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobStartError, JobState, JobTypedName, JobWireOsString, JobWirePath,
 };
 use diogenes_store::testing::{
-    ACTION_OPEN, OPERATION_OPEN, OPERATION_RENAME, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication, SYNTHETIC_APP, platform_requests,
+    ACTION_OPEN, OPERATION_OPEN, OPERATION_RENAME, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication, SYNTHETIC_APP, platform_requests, job_ended,
 };
 use diogenes_store::{
     ActionContext, DocumentFileEvent, DocumentId, DocumentListing, Effect, Intent, JobWork, JobWorkKind, Message, OperationRefusalReason, ParamValue, PromptAnswer, PromptId,
@@ -57,7 +58,7 @@ fn extracting(bench: &mut Bench, document: Option<DocumentId>) -> JobId {
 }
 
 fn completed(job: JobId) -> Message {
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default(), diagnostics: vec![] }) }
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default() }), archive: None }
 }
 
 fn asks(job: JobId, id: u64, question: JobPromptQuestion) -> Message {
@@ -557,7 +558,7 @@ fn a_failed_document_that_is_given_up_takes_its_jobs_with_it() {
     let mut bench = lister();
     let (failed, listing) = open_and_list(&mut bench, "/a.zip");
     let error = JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() };
-    bench.message(Message::JobEnded { job: listing, end: JobEnd::NotStarted { error } });
+    bench.message(Message::JobEnded { job: listing, end: JobEnd::NotStarted { error }, archive: None });
     let serving = JobWork { kind: extract_job(None, JobPromptRoute::Interactive).kind, ..list_job(Some(failed), JobPromptRoute::Interactive) };
     let (serving, extraction) = (start(&mut bench, serving, RequestOrigin::FileManager), extracting(&mut bench, Some(failed)));
 
@@ -616,9 +617,9 @@ fn an_end_and_what_follows_from_it_cope_with_a_closed_document() {
     let relisting = list_job(Some(document), JobPromptRoute::Interactive);
     bench.state.application.jobs_on_notice = [extract_job(Some(document), JobPromptRoute::Interactive), relisting].into();
     let cancelled = JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] });
-    let next = started(&bench.message(Message::JobEnded { job: listing, end: cancelled.clone() }))[0].0;
+    let next = started(&bench.message(Message::JobEnded { job: listing, end: cancelled.clone(), archive: None }))[0].0;
     assert_eq!(outliving(&bench), [extraction, next], "one for the person goes on");
-    let ended = RecordedApplicationCall::JobEnded { job: listing, end: cancelled };
+    let ended = RecordedApplicationCall::JobEnded { job: listing, end: cancelled, archive: None };
     assert_eq!(bench.state.application.calls.to_vec().last(), Some(&ended), "the app is told, closed or not");
 
     let effects = bench.message(completed(extraction));
@@ -635,7 +636,7 @@ fn an_end_and_what_follows_from_it_cope_with_a_closed_document() {
 
 fn died(job: JobId, of: &str) -> Message {
     let candidate = Some(BackendCandidate::Backend(BackendId(of.to_owned())));
-    Message::JobEnded { job, end: JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() } }
+    job_ended(job, ArchiveJobEnd::worker_died(JobWorkerExit::Signal(11), candidate, None, String::new()))
 }
 
 fn deadly(bench: &Bench, document: DocumentId) -> Vec<String> {
@@ -690,7 +691,8 @@ fn a_listing_of_a_chosen_reading_that_killed_its_worker_is_not_done_by_another_b
         let dispute = Box::new(ArchiveDispute { what: String::new(), readings: vec![ArchiveReading { directory: place, entries: 3 }] });
         let by = BackendCandidate::Backend(BackendId("careful".to_owned()));
         let error = JobError::ArchiveDisputed { archive: JobWirePath { os: JobWireOsString::Unix(b"/a.zip".to_vec()), access_grant: None }, by, asked: ArchiveReadingChoice::Undisputed, dispute };
-        bench.message(Message::JobEnded { job: disputed, end: JobEnd::Reported(JobOutcome::Failed { error, committed: JobCommitReport::default(), abandoned: vec![], debris: vec![] }) });
+        let found = ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared };
+        bench.message(job_ended(disputed, ArchiveJobEnd::reported(ArchiveJobOutcome::failed(error, JobCommitReport::default(), vec![], vec![], found))));
         let anyway = JobWork { kind: JobWorkKind::List { reading }, ..list_job(Some(document), JobPromptRoute::Interactive) };
         let job = start(&mut bench, anyway, RequestOrigin::FileManager);
 
@@ -723,8 +725,8 @@ fn nothing_is_listed_again_that_nobody_wants_or_that_wrote_something() {
     assert_eq!(bench.view().listing(document), Some(DocumentListing::Underway { job }));
 
     // Before it tried any backend there is nothing to do without.
-    let end = JobEnd::WorkerDied { exit: JobWorkerExit::Code(1), candidate: None, last_entry: None, stderr_tail: String::new() };
-    assert!(bench.message(Message::JobEnded { job, end }).is_empty());
+    let end = ArchiveJobEnd::worker_died(JobWorkerExit::Code(1), None, None, String::new());
+    assert!(bench.message(job_ended(job, end)).is_empty());
 
     let extraction = extracting(&mut bench, Some(document));
     assert!(bench.message(died(extraction, "x")).is_empty(), "what it has written is there");

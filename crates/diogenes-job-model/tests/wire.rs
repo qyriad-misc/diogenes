@@ -197,7 +197,30 @@ fn every_type_round_trips() {
     let account = JobAccount::of(parts.to_vec());
     wire.samples(&[account.counts(), JobAccountCounts::default()]);
     wire.samples(&[JobEndStanding::Plain, JobEndStanding::AsChosen, account.counts().standing()]);
-    wire.samples(&[account, JobAccount::default()]);
+    wire.samples(&[account.clone(), JobAccount::default()]);
+
+    // ending.rs
+    let committed = JobCommitReport { entries: 9, bytes: u64::MAX, folders: 3, entries_left_out: 1 };
+    let abandoned = JobAbandonedWorker { thread: "job-2a/write-1".to_owned(), site: site(), for_: Duration::from_secs(3) };
+    let debt = JobStagingDebt { directories: vec![path()] };
+    let outcomes = [
+        JobOutcome::Completed { committed: committed.clone(), account },
+        JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![abandoned.clone()], debris: vec![path()] },
+        JobOutcome::Failed { failure: failure(), committed: committed.clone(), abandoned: vec![abandoned.clone()], debris: vec![path()] },
+    ];
+    wire.samples(&outcomes);
+    let mut ends = outcomes.map(JobEnd::Reported).to_vec();
+    ends.extend(start_errors().into_iter().map(|error| JobEnd::NotStarted { error }));
+    ends.extend([
+        JobEnd::WorkerDied { failure: failure(), exit: JobWorkerExit::Signal(11), stderr_tail: "a\nb".to_owned() },
+        JobEnd::Killed { waited: Duration::from_secs(5), why: JobKillReason::CancelNotHonoured, staging_left: Some(debt.clone()) },
+    ]);
+    wire.samples(&ends);
+    wire.samples(&[committed, JobCommitReport::default()]);
+    wire.samples(&[abandoned]);
+    wire.samples(&[JobWorkerExit::Code(i32::MIN), JobWorkerExit::Signal(9)]);
+    wire.samples(&[JobKillReason::CancelNotHonoured]);
+    wire.samples(&[debt]);
 
     wire.assert_complete(env!("CARGO_MANIFEST_DIR"));
 }

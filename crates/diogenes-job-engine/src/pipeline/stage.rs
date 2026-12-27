@@ -19,8 +19,8 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use diogenes_archive::{JobCancelled, JobChildToken, JobStageContext, JobStageControl, JobStageCounters, JobSyscallToken};
-use diogenes_job_model::{JobId, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobState, JobSyscallSite};
-use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobError, JobEvent};
+use diogenes_job_model::{JobCommitReport, JobId, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobState, JobSyscallSite};
+use diogenes_job_proto::{JobDiagnostic, JobError, JobEvent};
 
 use super::ledger::JobLedger;
 use super::threads::{JobThreadWaiting, JobThreads};

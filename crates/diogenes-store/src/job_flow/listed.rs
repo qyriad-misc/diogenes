@@ -9,7 +9,8 @@
 use std::sync::Arc;
 
 use diogenes_archive_model::{ArchiveContentsFacts, ArchiveListing, ArchiveOwnHeaders, EntryDisagreementCounts, OwnHeaderComparisonEnd};
-use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
+use diogenes_job_model::{JobEnd, JobOutcome};
+use diogenes_job_proto::{ArchiveJobEnding, JobEvent, diagnosis_of_end};
 
 use super::{JobHasEnded, being_read_by};
 use crate::collection::free_records;
@@ -103,8 +104,8 @@ impl StoreState {
     /// The job of a listing that was complete has ended. Whatever became of it is no failure of the
     /// listing: nothing is listed again, no candidate is left out for it, and the job's ending stays
     /// as it is. What there is to tell goes to the log.
-    pub(super) fn comparison_ended(&mut self, job: JobId, end: &JobEnd) -> JobHasEnded {
-        self.hear_of_own_headers(job, end);
+    pub(super) fn comparison_ended(&mut self, job: JobId, end: &JobEnd, archive: Option<&ArchiveJobEnding>) -> JobHasEnded {
+        self.hear_of_own_headers(job, end, archive);
         let record = self.jobs.get_mut(&job).expect("the caller has seen it");
         record.compares = false;
         let attendance = record.begun.attendance;
@@ -117,16 +118,14 @@ impl StoreState {
 
     /// What the end of any job says about entries' own headers: of a listing, how the comparison
     /// came out; of another, what it met in the entries that it read.
-    pub(super) fn hear_of_own_headers(&mut self, job: JobId, end: &JobEnd) {
+    pub(super) fn hear_of_own_headers(&mut self, job: JobId, end: &JobEnd, of_its_archive: Option<&ArchiveJobEnding>) {
         let Some(record) = self.jobs.get(&job) else { return };
         // A listing that ended before it was complete compared nothing, and what became of it is told.
         let is_about_own_headers = record.lists.is_none() || record.compares;
         let was_told_to_stop = record.is_stopping;
-        let reported = match end {
-            JobEnd::Reported(JobOutcome::Completed { committed, .. } | JobOutcome::Cancelled { committed, .. } | JobOutcome::Failed { committed, .. }) => {
-                Some(&committed.own_headers)
-            }
-            JobEnd::NotStarted { .. } | JobEnd::WorkerDied { .. } | JobEnd::Killed { .. } => None,
+        let reported = match of_its_archive {
+            Some(ArchiveJobEnding::Reported(report)) => Some(&report.own_headers),
+            Some(ArchiveJobEnding::WorkerDied { .. }) | None => None,
         };
         let mut found = reported.cloned().filter(|own_headers| *own_headers != ArchiveOwnHeaders::NotCompared);
 
@@ -141,7 +140,7 @@ impl StoreState {
                 // Also if a worker ends and says that it is at it.
                 archive.comparing_stopped(match end {
                     JobEnd::Reported(JobOutcome::Cancelled { .. }) => "it was cancelled".to_owned(),
-                    end => end.diagnosis().unwrap_or_else(|| "its worker is gone".to_owned()),
+                    end => diagnosis_of_end(end, of_its_archive).unwrap_or_else(|| "its worker is gone".to_owned()),
                 });
                 found.clone_from(&archive.own_headers);
             }

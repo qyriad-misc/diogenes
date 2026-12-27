@@ -17,10 +17,10 @@ use diogenes_archive_model::{
 };
 use diogenes_job_engine::{run_job, run_job_among};
 use diogenes_job_model::{
-    JobCommand, JobIsolation, JobPassword, JobPauseOrigin, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState, JobSyscall, JobSyscallSite,
-    JobTotal,
+    JobCommand, JobIsolation, JobOutcome, JobPassword, JobPauseOrigin, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState,
+    JobSyscall, JobSyscallSite, JobTotal,
 };
-use diogenes_job_proto::{EntryOwnHeaderRemark, JobDiagnostic, JobError, JobEvent, JobKind, JobOutcome, JobSpec};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobOutcome, EntryOwnHeaderRemark, JobDiagnostic, JobError, JobEvent, JobKind, JobSpec, diagnosis_of_end};
 
 use shared::{RecordingLink, TemporaryFile, attempted, backend, chain, check_transcript, comparable, corpus, list_spec, listed, wire};
 use support::{CarelessZipBackend, ComparingBackend, ComparisonEnding, EndlessBackend, Gate, MisbehavingBackend, Misbehaviour, linked, set};
@@ -29,11 +29,11 @@ fn toy_archive() -> TemporaryFile {
     TemporaryFile::holding(&ToyArchive::independent().folder("photos").file("photos/one.jpg", "1").file("notes.txt", "old").file("notes.txt", "new").to_bytes())
 }
 
-fn run(spec: JobSpec, candidates: &ArchiveCandidateSet) -> (JobOutcome, Vec<JobEvent>) {
+fn run(spec: JobSpec, candidates: &ArchiveCandidateSet) -> (ArchiveJobOutcome, Vec<JobEvent>) {
     run_replying(spec, candidates, |_| vec![])
 }
 
-fn run_replying(spec: JobSpec, candidates: &ArchiveCandidateSet, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> (JobOutcome, Vec<JobEvent>) {
+fn run_replying(spec: JobSpec, candidates: &ArchiveCandidateSet, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> (ArchiveJobOutcome, Vec<JobEvent>) {
     let mut link = RecordingLink::replying(reply);
     let outcome = run_job_among(spec, &mut link, candidates);
     assert_eq!(link.events.last(), Some(&JobEvent::Finished(outcome.clone())), "the last word is what was returned");
@@ -52,9 +52,9 @@ fn records(events: &[JobEvent]) -> Vec<&EntryRecord> {
     events.iter().filter_map(|event| if let JobEvent::Entries(batch) = event { Some(batch) } else { None }).flatten().collect()
 }
 
-fn error(outcome: JobOutcome) -> JobError {
-    match outcome {
-        JobOutcome::Failed { error, .. } => error,
+fn error(outcome: ArchiveJobOutcome) -> JobError {
+    match (outcome.outcome, outcome.archive.error) {
+        (JobOutcome::Failed { .. }, Some(error)) => error,
         other => panic!("{other:?}"),
     }
 }
@@ -112,7 +112,7 @@ fn a_toy_archive_is_listed_among_fakes_and_the_event_says_why_by_whom() {
     assert_eq!(resolution.facts.as_ref().unwrap().anomalies.last(), Some(&lenient));
     assert_eq!(attempted(&events), ["foreign", "limited", "strict", "toy"].map(backend), "nobody else's code was called");
 
-    assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+    assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
     assert_eq!(listed(&events).unwrap().seal.entries, 4);
     let names: Vec<&str> = records(&events).iter().map(|record| record.metadata.path.decoded.as_str()).collect();
     assert_eq!(names, ["photos", "photos/one.jpg", "notes.txt", "notes.txt"]);
@@ -128,12 +128,12 @@ fn foreign_code_runs_in_a_worker_or_where_the_job_was_told_to_use_it() {
     let choice = chain([backend("foreign")], vec![]);
 
     let in_a_worker = JobSpec { isolation: Some(JobIsolation::WorkerProcess), ..list_spec(&archive.0, choice.clone()) };
-    assert!(matches!(run(in_a_worker, &candidates).0, JobOutcome::Completed { .. }));
+    assert!(matches!(run(in_a_worker, &candidates).0.outcome, JobOutcome::Completed { .. }));
 
     let BackendChoice::Chain { mut rules, exclusions } = choice else { unreachable!() };
     rules[0].origin = BackendRuleOrigin::JobOverride;
     let named = JobSpec { isolation: Some(JobIsolation::InProcess), ..list_spec(&archive.0, BackendChoice::Chain { rules, exclusions }) };
-    assert!(matches!(run(named, &candidates).0, JobOutcome::Completed { .. }));
+    assert!(matches!(run(named, &candidates).0.outcome, JobOutcome::Completed { .. }));
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn a_backend_that_does_not_compare_declines_a_certain_reading_and_no_other() {
     };
     for reading in [ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred] {
         let (outcome, events) = with(reading);
-        assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+        assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
         assert_eq!(listed(&events).unwrap().seal.options.reading, reading, "it is in the seal");
         assert!(!resolution(&events).unwrap().facts.as_ref().unwrap().compares_descriptions);
     }
@@ -225,7 +225,7 @@ fn careful_then_careless() -> ArchiveCandidateSet {
     set([careful, linked(CarelessZipBackend)])
 }
 
-fn list_fixture(name: &str, reading: ArchiveReadingChoice, order: [&str; 2], origin: BackendRuleOrigin) -> (JobOutcome, Vec<JobEvent>) {
+fn list_fixture(name: &str, reading: ArchiveReadingChoice, order: [&str; 2], origin: BackendRuleOrigin) -> (ArchiveJobOutcome, Vec<JobEvent>) {
     let mut choice = chain(order.map(backend), vec![]);
     let BackendChoice::Chain { rules, .. } = &mut choice else { unreachable!() };
     rules[0].origin = origin;
@@ -271,7 +271,7 @@ fn after_a_dispute_nobody_else_is_asked_whatever_the_reading() {
         let first = dispute.readings.first().map(|reading| (ArchiveReadingChoice::Preferred, reading));
         for (choice, reading) in first.into_iter().chain(dispute.readings.iter().map(|reading| (ArchiveReadingChoice::At(reading.directory), reading))) {
             let (outcome, events) = list(choice);
-            assert!(matches!(outcome, JobOutcome::Completed { .. }), "{name}, {choice:?}: {outcome:?}");
+            assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{name}, {choice:?}: {outcome:?}");
             assert_eq!(records(&events).len() as u64, reading.entries, "{name}, {choice:?}");
             let resolution = resolution(&events).unwrap();
             let anomalies = &resolution.facts.as_ref().unwrap().anomalies;
@@ -287,7 +287,7 @@ fn after_a_dispute_nobody_else_is_asked_whatever_the_reading() {
 fn a_malformed_zip_that_nobody_disputes_goes_on_to_the_next() {
     for reading in [ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred] {
         let (outcome, events) = list_fixture("cut-directory.zip", reading, CAREFUL_FIRST, BackendRuleOrigin::ShippedDefault);
-        assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+        assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
         assert_eq!(attempted(&events), CAREFUL_FIRST.map(backend));
         let anomalies = &resolution(&events).unwrap().facts.as_ref().unwrap().anomalies;
         assert!(matches!(&anomalies[..], [ArchiveAnomaly::OpenedLeniently { refused_by, .. }] if *refused_by == backend("rust-zip")), "{anomalies:?}");
@@ -300,7 +300,7 @@ fn a_malformed_zip_that_nobody_disputes_goes_on_to_the_next() {
 fn who_wants_another_program_s_view_of_a_disputed_archive_names_it_first() {
     for name in ["two-ends-last-piled-up.zip", "two-ends-both-piled-up.zip"] {
         let (outcome, events) = list_fixture(name, ArchiveReadingChoice::Undisputed, [CarelessZipBackend::NAME, "rust-zip"], BackendRuleOrigin::JobOverride);
-        assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+        assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
         assert_eq!(attempted(&events), [backend(CarelessZipBackend::NAME)]);
         let names: Vec<&str> = records(&events).iter().map(|record| record.metadata.path.decoded.as_str()).collect();
         assert_eq!(names, [CarelessZipBackend::ENTRY]);
@@ -366,7 +366,7 @@ fn a_question_waits_for_its_answer_and_can_be_put_again() {
         vec![JobCommand::Answer { prompt: prompt.id, answer }]
     });
 
-    assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+    assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
     assert_eq!(records(&events)[0].metadata.path.decoded, "secret.txt");
     assert_eq!(events.iter().filter(|event| matches!(event, JobEvent::PromptRaised(_))).count(), 2);
 }
@@ -386,7 +386,7 @@ fn a_cancel_withdraws_the_question() {
         _ => vec![],
     });
 
-    assert!(matches!(&outcome, JobOutcome::Cancelled { abandoned, .. } if abandoned.is_empty()), "{outcome:?}");
+    assert!(matches!(&outcome.outcome, JobOutcome::Cancelled { abandoned, .. } if abandoned.is_empty()), "{outcome:?}");
     assert!(events.contains(&JobEvent::PromptWithdrawn(raised.unwrap())));
 }
 
@@ -401,7 +401,7 @@ fn no_batch_has_more_than_4096_entries_and_all_arrive_in_order() {
     let batches: Vec<usize> = events.iter().filter_map(|event| if let JobEvent::Entries(batch) = event { Some(batch.len()) } else { None }).collect();
     assert!(batches.len() >= 3 && batches.iter().all(|len| (1..=4096).contains(len)), "{batches:?}");
     assert!(records(&events).iter().map(|record| record.ordinal).eq(0..10_000));
-    assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+    assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
     assert_eq!(listed(&events).unwrap().seal.entries, 10_000);
     let JobEvent::Progress(last) = &events[events.len() - 2] else { unreachable!() };
     assert_eq!((last.entries.done, last.entries.total), (10_000, JobTotal::Known(10_000)));
@@ -442,7 +442,7 @@ fn a_cancelled_listing_stops_and_has_no_seal() {
         _ => vec![],
     });
 
-    let JobOutcome::Cancelled { abandoned, .. } = outcome else { panic!("{outcome:?}") };
+    let JobOutcome::Cancelled { abandoned, .. } = outcome.outcome else { panic!("{outcome:?}") };
     assert_eq!((listed(&events), abandoned), (None, vec![]));
     assert_eq!(events.iter().filter(|event| **event == JobEvent::StateChanged(JobState::Cancelling)).count(), 1);
 }
@@ -466,7 +466,7 @@ fn a_paused_listing_stands_still_until_it_is_resumed() {
         _ => vec![],
     });
 
-    assert!(matches!(outcome, JobOutcome::Completed { .. }));
+    assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }));
     let states: Vec<&JobState> = events.iter().filter_map(|event| if let JobEvent::StateChanged(state) = event { Some(state) } else { None }).collect();
     let by = JobPauseOrigin::Command;
     assert_eq!(states, [&JobState::Planning, &JobState::Running, &JobState::Paused { by }, &JobState::Running]);
@@ -497,7 +497,7 @@ fn a_thread_that_does_not_come_back_is_given_up_on_by_name() {
             _ => vec![],
         });
 
-        let JobOutcome::Cancelled { abandoned, .. } = outcome else { panic!("{outcome:?}") };
+        let JobOutcome::Cancelled { abandoned, .. } = outcome.outcome else { panic!("{outcome:?}") };
         let [worker] = &abandoned[..] else { panic!("{abandoned:?}") };
         assert_eq!(worker.thread, "job-00000000000000000123456789abcdef/read");
         assert_eq!((worker.site.call, &worker.site.path), (JobSyscall::Read, &wire(&archive.0)));
@@ -519,7 +519,7 @@ fn a_disk_that_is_slow_and_answers_is_not_stalled() {
     let mut spec = list_spec(&archive.0, chain([backend("slow")], vec![]));
     spec.tuning.stall_after = Duration::from_millis(500);
     let (outcome, events) = run(spec, &candidates);
-    assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+    assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
     assert!(!events.iter().any(|event| matches!(event, JobEvent::StateChanged(JobState::Stalled { .. }))), "{events:?}");
 }
 
@@ -573,7 +573,7 @@ fn a_folder_is_called_one_whatever_the_system_says() {
 
 // ---- the real one ------------------------------------------------------------
 
-fn run_linked(archive: &Path) -> (JobOutcome, Vec<JobEvent>) {
+fn run_linked(archive: &Path) -> (ArchiveJobOutcome, Vec<JobEvent>) {
     let mut link = RecordingLink::replying(|_: &JobEvent| vec![]);
     let outcome = run_job(list_spec(archive, chain([backend("rust-zip")], vec![])), &mut link);
     (outcome, link.events)
@@ -636,7 +636,7 @@ fn the_corpus_is_listed_as_written_down() {
             }
         }
         assert_eq!(wanted.next(), None, "{name}: fewer entries than expected");
-        assert!(matches!(outcome, JobOutcome::Completed { .. }), "{name}: {outcome:?}");
+        assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{name}: {outcome:?}");
     }
     let zips = std::fs::read_dir(corpus().join("zip")).unwrap().count();
     assert_eq!(fixtures, zips);
@@ -647,7 +647,7 @@ fn the_corpus_is_listed_as_written_down() {
 const OTHER_NAME: EntryOwnHeaderDisagreement = EntryOwnHeaderDisagreement { name: true, size: false, method: false, checksum: false, absent: false };
 const NOTHING: EntryOwnHeaderDisagreement = EntryOwnHeaderDisagreement { name: false, ..OTHER_NAME };
 
-fn compare(by: ComparingBackend) -> (JobOutcome, Vec<JobEvent>) {
+fn compare(by: ComparingBackend) -> (ArchiveJobOutcome, Vec<JobEvent>) {
     run(list_spec(&toy_archive().0, chain([backend("comparing")], vec![])), &set([linked(by)]))
 }
 
@@ -678,9 +678,9 @@ fn a_listing_is_complete_before_own_headers_are_compared() {
     let (total, remarks) = own_headers(&events);
     assert_eq!((total, remarks.len()), (10_000, 5000));
     assert!(remarks.iter().map(|remark| remark.ordinal).eq([7].into_iter().chain(5001..10_000)));
-    let JobOutcome::Completed { committed, .. } = outcome else { panic!("{outcome:?}") };
+    assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
     let disagree = EntryDisagreementCounts { name: 5000, ..Default::default() };
-    assert_eq!(committed.own_headers, ArchiveOwnHeaders::Compared { entries: 10_000, disagree, end: OwnHeaderComparisonEnd::Finished });
+    assert_eq!(outcome.archive.own_headers, ArchiveOwnHeaders::Compared { entries: 10_000, disagree, end: OwnHeaderComparisonEnd::Finished });
 }
 
 /// 0037 item 3.3. The job is `Completed`, and says how far it came.
@@ -698,9 +698,9 @@ fn nothing_that_goes_wrong_after_a_listing_makes_it_fail() {
     for (expected, ended) in ends.into_iter().chain([(OwnHeaderComparisonEnd::LongerThanTheFile, Ok(OwnHeaderComparison::LongerThanTheFile))]) {
         let (outcome, events) = compare(ComparingBackend { finds: vec![NOTHING, OTHER_NAME], pause: Duration::ZERO, ending: ComparisonEnding::Ends(ended) });
         assert_eq!(own_headers(&events), (2, vec![EntryOwnHeaderRemark { ordinal: 1, disagrees: OTHER_NAME }]), "what was found so far is said: {expected:?}");
-        let JobOutcome::Completed { committed, .. } = outcome else { panic!("{expected:?}: {outcome:?}") };
+        assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{expected:?}: {outcome:?}");
         let disagree = EntryDisagreementCounts { name: 1, ..Default::default() };
-        assert_eq!(committed.own_headers, ArchiveOwnHeaders::Compared { entries: 2, disagree, end: expected });
+        assert_eq!(outcome.archive.own_headers, ArchiveOwnHeaders::Compared { entries: 2, disagree, end: expected });
         assert!(listed(&events).is_some());
     }
 }
@@ -710,8 +710,8 @@ fn a_backend_that_compares_nothing_says_so_and_nothing_else() {
     let not_compared = ComparingBackend { finds: vec![], pause: Duration::ZERO, ending: ComparisonEnding::Ends(Ok(OwnHeaderComparison::NotCompared)) };
     for (outcome, events) in [compare(not_compared), run(list_spec(&toy_archive().0, chain([backend("toy")], vec![])), &set([linked(ToyArchiveBackend::new("toy"))]))] {
         assert!(!events.iter().any(|event| matches!(event, JobEvent::OwnHeaders { .. })));
-        let JobOutcome::Completed { committed, .. } = outcome else { panic!("{outcome:?}") };
-        assert_eq!(committed.own_headers, ArchiveOwnHeaders::NotCompared);
+        assert!(matches!(outcome.outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+        assert_eq!(outcome.archive.own_headers, ArchiveOwnHeaders::NotCompared);
     }
 }
 
@@ -752,8 +752,8 @@ fn a_cancel_after_the_listing_ends_the_comparison() {
         let mut spec = list_spec(&archive.0, chain([backend("comparing")], vec![]));
         spec.tuning.cancel_grace = Duration::from_millis(200);
         let (outcome, events) = run_replying(spec, &set([linked(by)]), |event| if let JobEvent::Listed(_) = event { vec![JobCommand::Cancel] } else { vec![] });
-        let JobOutcome::Cancelled { committed, .. } = outcome else { panic!("{outcome:?}") };
-        let ArchiveOwnHeaders::Compared { end: OwnHeaderComparisonEnd::Stopped { because: found }, .. } = &committed.own_headers else { panic!("{committed:?}") };
+        assert!(matches!(outcome.outcome, JobOutcome::Cancelled { .. }), "{outcome:?}");
+        let ArchiveOwnHeaders::Compared { end: OwnHeaderComparisonEnd::Stopped { because: found }, .. } = &outcome.archive.own_headers else { panic!("{outcome:?}") };
         assert!(found.contains(because), "{found}");
         assert_eq!(listed(&events).unwrap().seal.entries, 4);
     }
@@ -787,8 +787,9 @@ fn a_test_reads_every_entry_and_says_which_is_damaged() {
     };
     let (outcome, _) = run(spec, &set([linked(ToyArchiveBackend::new("toy"))]));
 
-    let JobOutcome::Completed { committed, diagnostics, .. } = outcome else { panic!("{outcome:?}") };
+    let JobOutcome::Completed { committed, .. } = outcome.outcome else { panic!("{outcome:?}") };
     assert_eq!((committed.entries, committed.entries_left_out()), (0, 1));
+    let diagnostics = outcome.archive.diagnostics;
     assert!(diagnostics.iter().any(|note| matches!(note, JobDiagnostic::EntryFailed { entry, .. } if entry.decoded == "damaged")), "{diagnostics:?}");
 }
 
@@ -807,9 +808,12 @@ fn other_jobs_fail_and_name_the_package_that_will_do_them() {
     };
     let (outcome, _) = run(spec, &candidates);
 
-    let JobOutcome::Failed { error: JobError::NoBackendAccepted { passed_over, .. }, .. } = &outcome else { panic!("{outcome:?}") };
+    let Some(JobError::NoBackendAccepted { passed_over, .. }) = &outcome.archive.error else { panic!("{outcome:?}") };
     assert!(matches!(&passed_over[..], [(candidate, BackendRefusal::NotInThisBuild { .. })] if *candidate == backend("toy")), "{passed_over:?}");
-    let diagnosis = diogenes_job_proto::JobEnd::Reported(outcome).diagnosis().unwrap();
+    let diagnosis = {
+        let end = ArchiveJobEnd::reported(outcome);
+        diagnosis_of_end(&end.end, end.archive.as_ref()).unwrap()
+    };
     assert!(diagnosis.contains("deleting from an archive is not written yet; it is roadmap package M5.A"), "{diagnosis}");
     assert_eq!(std::fs::read(&archive.0).unwrap(), before);
 }

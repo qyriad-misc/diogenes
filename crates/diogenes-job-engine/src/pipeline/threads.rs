@@ -11,8 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use diogenes_archive::JobSyscallToken;
-use diogenes_job_model::JobSyscallSite;
-use diogenes_job_proto::JobAbandonedWorker;
+use diogenes_job_model::{JobAbandonedWorker, JobSyscallSite};
 
 use crate::cancel::SyscallInterrupter;
 

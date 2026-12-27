@@ -74,6 +74,7 @@ dependencies = [
  "archiver-definition",
  "diogenes-archive-model",
  "diogenes-job-host",
+ "diogenes-job-model",
  "diogenes-job-proto",
  "diogenes-store",
  "diogenes-ui-model",

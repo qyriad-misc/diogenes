@@ -11,7 +11,8 @@ use common::{Bench, facts, file, list_job, open, plan, started, rename};
 use diogenes_archive_model::{
     ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveListing, ArchiveListingSeal, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution, JobArchiveFingerprint,
 };
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome};
+use diogenes_job_proto::JobEvent;
 use diogenes_store::job::{
     JobCommand, JobControl, JobId, JobPauseOrigin, JobPromptRoute, JobStartError, JobState, JobSyscall, JobSyscallSite, JobWireOsString,
     JobWirePath,
@@ -45,7 +46,7 @@ fn rows(range: std::ops::Range<u32>) -> std::ops::Range<SnapshotRow> {
 }
 
 fn completed(committed: JobCommitReport) -> JobEnd {
-    JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default() })
 }
 
 fn route_of(origin: RequestOrigin) -> JobPromptRoute {
@@ -144,7 +145,7 @@ fn a_job_may_ask_only_if_the_request_it_serves_is_attended() {
         let mut bench = Bench::new(RecordingApplication { jobs_on_notice: [ask.clone(), ask.clone()].into(), ..Default::default() });
         let first = started(&bench.intent(open("/a.zip", origin)));
         assert_eq!(first[0].1, route_of(origin), "{origin:?}");
-        let second = started(&bench.message(Message::JobEnded { job: first[0].0, end: completed(JobCommitReport::default()) }));
+        let second = started(&bench.message(Message::JobEnded { job: first[0].0, end: completed(JobCommitReport::default()), archive: None }));
         assert_eq!(second[0].1, route_of(origin), "{origin:?}, inherited at the end of the first");
         let corrected = bench.diagnostics();
         assert_eq!(corrected.len(), if origin == RequestOrigin::Automation { 2 } else { 0 }, "{corrected:?}");
@@ -195,7 +196,7 @@ fn control(bench: &mut Bench, job: JobId, control: JobControl) -> Vec<JobCommand
 fn a_control_for_a_job_that_is_not_running_is_no_effect_and_no_error() {
     let (mut bench, job) = bench_with_job();
     assert_eq!(control(&mut bench, JobId(7), JobControl::Pause), []);
-    bench.message(Message::JobEnded { job, end: completed(JobCommitReport::default()) });
+    bench.message(Message::JobEnded { job, end: completed(JobCommitReport::default()), archive: None });
     assert_eq!(control(&mut bench, job, JobControl::Cancel), []);
     assert_eq!(bench.view().job(job).unwrap().control_pending, None);
     assert_eq!(bench.diagnostics(), []);
@@ -231,7 +232,7 @@ fn a_control_equal_to_the_pending_one_does_nothing_until_the_job_confirms() {
 
     let (mut bench, job) = bench_with_job();
     assert_eq!(control(&mut bench, job, JobControl::Pause), [JobCommand::Pause]);
-    bench.message(Message::JobEnded { job, end: JobEnd::NotStarted { error: start_error() } });
+    bench.message(Message::JobEnded { job, end: JobEnd::NotStarted { error: start_error() }, archive: None });
     let view = bench.view().job(job).unwrap();
     assert_eq!(view.control_pending, None, "or on the end");
     assert!(matches!(&view.ending, Some(StoreJobEnding::Failed(_))));
@@ -356,13 +357,13 @@ fn a_seal_is_kept_from_a_listing_that_has_sent_everything_only() {
     let known = bench.view().archive_state(document).unwrap();
     assert_eq!((known.seal, known.resolution), (seal.clone(), resolution.clone()));
     assert_eq!(known.facts.contents, ArchiveContentsFacts::Known(findings.clone()), "what the listing found, whatever was known before");
-    bench.message(Message::JobEnded { job, end: completed(JobCommitReport::default()) });
+    bench.message(Message::JobEnded { job, end: completed(JobCommitReport::default()), archive: None });
     assert!(bench.view().archive_state(document).is_some());
 
     let job = list_again(&mut bench);
     assert!(bench.view().archive_state(document).is_none(), "it is being listed again: the old numbers mean nothing");
     let cancelled = JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris: vec![] });
-    bench.message(Message::JobEnded { job, end: cancelled });
+    bench.message(Message::JobEnded { job, end: cancelled, archive: None });
     assert!(bench.view().archive_state(document).is_none());
     assert_eq!(bench.view().job(job).unwrap().ending, Some(StoreJobEnding::Cancelled { left_behind: None }));
 }
@@ -373,7 +374,7 @@ fn what_a_cancelled_job_left_behind_is_said_with_its_end() {
     for left in [vec![], vec![JobWirePath { os: JobWireOsString::Unix(b"/out/.staging-1".to_vec()), access_grant: None }]] {
         let (mut bench, job) = bench_with_job();
         let cancelled = JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: left.clone() };
-        bench.message(Message::JobEnded { job, end: JobEnd::Reported(cancelled) });
+        bench.message(Message::JobEnded { job, end: JobEnd::Reported(cancelled), archive: None });
         let Some(StoreJobEnding::Cancelled { left_behind }) = &bench.view().job(job).unwrap().ending else { panic!() };
         assert_eq!(left_behind.as_ref().is_some_and(|words| words.contains("“/out/.staging-1”")), !left.is_empty(), "{left_behind:?}");
         assert!(left_behind.is_some() || left.is_empty());
@@ -395,7 +396,7 @@ fn a_document_says_whether_it_could_be_read() {
         started(&bench.message(Message::DocumentFile { document, event: DocumentFileEvent::ContentsMayHaveChanged }))[0].0
     };
     let entries = |job, batch| Message::JobEvent { job, event: JobEvent::Entries(batch) };
-    let fails = |job| Message::JobEnded { job, end: JobEnd::NotStarted { error: start_error() } };
+    let fails = |job| Message::JobEnded { job, end: JobEnd::NotStarted { error: start_error() }, archive: None };
     let nothing_listed = |bench: &Bench| match bench.view().listing(document) {
         Some(DocumentListing::Failed { failure, nothing_listed, .. }) => {
             assert!(!failure.what.is_empty());
@@ -421,7 +422,7 @@ fn a_document_says_whether_it_could_be_read() {
     assert!(!nothing_listed(&bench));
 
     let job = list(&mut bench);
-    bench.message(Message::JobEnded { job, end: completed(JobCommitReport::default()) });
+    bench.message(Message::JobEnded { job, end: completed(JobCommitReport::default()), archive: None });
     assert_eq!(bench.view().listing(document), Some(DocumentListing::Complete));
     bench.intent(Intent::CloseRequested { documents: vec![document] });
     assert_eq!(bench.view().listing(document), None);

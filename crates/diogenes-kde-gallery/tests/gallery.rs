@@ -37,8 +37,10 @@ mod linux {
     use std::rc::Rc;
     use std::time::{Duration, Instant};
 
-    use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountPart, JobCommand, JobConflictChoice, JobControl, JobId, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobQueueReason, JobState};
-    use diogenes_job_proto::JobEnd;
+    use diogenes_job_model::{
+        JobAccount, JobAccountCause, JobAccountPart, JobCommand, JobConflictChoice, JobControl, JobEnd, JobId, JobKillReason, JobPromptAnswer, JobPromptId,
+        JobPromptQuestion, JobQueueReason, JobStartError, JobState,
+    };
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeButtonMethods, KdeDialogMethods, KdeMessageWidgetMethods, KdeRenameDialogResult, KdeSettingsButton, KdeConfigDialogMethods, KdeSkipDialogResult, KdeUiThread,
         KdeWidgetMethods, KdeXmlGuiWindowMethods,
@@ -53,7 +55,7 @@ mod linux {
     use crate::cabinet::JobPace;
     use crate::definition::{CHOICE_GIVE, COLUMN_NAME, DRAWERS_FIRST, GALLERY, GalleryAction, SHELLS};
     use crate::gallery::{Gallery, planned::GALLERY_PLAN};
-    use crate::played_job::{as_chosen, completed, never_started, through_everything, with_losses, JobBeat};
+    use crate::played_job::{as_chosen, completed, failed, through_everything, with_losses, worker_died, JobBeat};
 
     type Case = fn(Rig) -> ExitCode;
 
@@ -441,13 +443,16 @@ mod linux {
         rig.open("/shore/north.csv");
         let one = |cause| completed(JobAccount::of(vec![JobAccountPart { cause, count: 1, named: Vec::new() }]));
         let one_left_out = "One item was left out.";
-        let ends: [(&str, JobEnd, Option<&str>); 7] = [
+        let ends: [(&str, JobEnd, Option<&str>); 10] = [
             ("plain", completed(JobAccount::default()), None),
             ("as chosen", completed(as_chosen()), Some("3 items that were there already were kept, as you chose.")),
             ("left out", one(JobAccountCause::Damaged), Some(one_left_out)),
             ("left incomplete", one(JobAccountCause::IncompleteFileLeft), Some("One unfinished file could not be removed.")),
             ("called otherwise", one(JobAccountCause::FoldersMerged), Some("One item has another name here.")),
-            ("failed", never_started(), None),
+            ("failed", failed(), None),
+            ("failed, as its worker died", worker_died(), None),
+            ("failed, as it never started", JobEnd::NotStarted { error: JobStartError::NotPrepared { error: "nobody holds the ladder".to_owned() } }, None),
+            ("failed, as it had to be killed", JobEnd::Killed { waited: Duration::from_secs(5), why: JobKillReason::CancelNotHonoured, staging_left: None }, None),
             (
                 "of every class",
                 completed(with_losses()),
@@ -463,7 +468,7 @@ mod linux {
                 rig.play_to_the_end();
                 assert_eq!(rig.says().as_deref(), says, "{what}, in round {round}");
                 let told = rig.gallery.app.told();
-                if what == "failed" {
+                if what.starts_with("failed") {
                     let [box_of_kde] = &told[..] else { panic!("a failure is told in one box: {told:?}") };
                     box_of_kde.close(rig.ui).unwrap();
                     rig.settle();

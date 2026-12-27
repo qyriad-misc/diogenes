@@ -4,7 +4,7 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 use diogenes_job_model::{JobAmount, JobCommand, JobId, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobTotal};
-use diogenes_job_proto::JobEnd;
+use diogenes_job_proto::ArchiveJobEnd;
 
 /// A job that was started (0008 §3). Dropping it does not stop the job (no
 /// ruling says so; a job is stopped by asking, and its observer goes on).
@@ -66,7 +66,7 @@ impl JobHandle {
     /// (0008 §3), nor from the job's own observer, which would wait for itself.
     ///
     /// The observer has been told of the end by the time this returns.
-    pub fn wait(&self) -> JobEnd {
+    pub fn wait(&self) -> ArchiveJobEnd {
         let mut state = self.line.state();
         loop {
             if let Some(end) = &state.end {
@@ -90,7 +90,7 @@ pub(crate) struct JobLine {
 struct JobLineState {
     commands: VecDeque<JobCommand>,
     progress: JobProgressSnapshot,
-    end: Option<JobEnd>,
+    end: Option<ArchiveJobEnd>,
 }
 
 impl JobLine {
@@ -115,7 +115,7 @@ impl JobLine {
     }
 
     /// Lets everyone go who waits, now or later. After the observer was told.
-    pub(crate) fn end(&self, end: JobEnd) {
+    pub(crate) fn end(&self, end: ArchiveJobEnd) {
         let mut state = self.state();
         state.commands.clear();
         state.end = Some(end);

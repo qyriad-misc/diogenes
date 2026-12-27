@@ -48,11 +48,13 @@ use diogenes_job_engine as the_real_engine;
 use diogenes_job_engine::JobLink;
 use diogenes_job_host::{InProcessJobHost, JobClassLimits, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
 use diogenes_job_model::{
-    JobAccount, JobAccountCause, JobAmount, JobConflictChoice, JobConflictPolicy, JobDoubt, JobIsolation, JobIsolationReason, JobPassword, JobPrompt, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobPromptQuestion,
-    JobPromptRoute, JobPromptScope, JobQueueReason, JobState, JobTypedName, JobUnlistedFolderLimit, JobWireOsString,
+    JobAccount, JobAccountCause, JobAmount, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEnd, JobIsolation, JobIsolationReason, JobOutcome,
+    JobPassword, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobQueueReason,
+    JobState, JobTypedName, JobUnlistedFolderLimit, JobWireOsString, JobWorkerExit,
 };
 use diogenes_job_proto::{
-    JobDiagnostic, JobEnd, JobError, JobEvent, JobKind, JobObserver, JobOutcome, JobPipelineShape, JobSpec, JobTuning, JobWorkerExit,
+    ArchiveJobEnd, ArchiveJobEnding, ArchiveJobOutcome, ArchiveJobReport, JobDiagnostic, JobError, JobEvent, JobKind, JobObserver, JobPipelineShape,
+    JobSpec, JobTuning,
 };
 
 use processes::{Folder, Heard, LONG, Listener, example, names_in, one_large_entry, until, worker, zip};
@@ -83,7 +85,7 @@ impl BothHosts {
         Self::with(&example("scripted_worker"), scripted::run, NonZeroU32::new(4).unwrap())
     }
 
-    fn with(worker: &Path, run: fn(JobSpec, &mut dyn JobLink) -> JobOutcome, at_once: NonZeroU32) -> Self {
+    fn with(worker: &Path, run: fn(JobSpec, &mut dyn JobLink) -> ArchiveJobOutcome, at_once: NonZeroU32) -> Self {
         let folder = Folder::new();
         let other_jobs = JobClassLimits { at_work: at_once, unfinished: at_once };
         let config = JobHostConfig { other_jobs, jobs_on_a_slow_device: at_once, ..folder.config(worker) };
@@ -127,8 +129,16 @@ struct Ran {
 
 impl Ran {
     fn outcome(&self) -> &JobOutcome {
-        let JobEnd::Reported(outcome) = &self.said.end else { panic!("{:?}", self.said.end) };
+        let JobEnd::Reported(outcome) = &self.said.end.end else { panic!("{:?}", self.said.end) };
         outcome
+    }
+
+    /// Why it failed, if it did.
+    fn error(&self) -> Option<&JobError> {
+        match &self.said.end.archive {
+            Some(ArchiveJobEnding::Reported(archive)) => archive.error.as_ref(),
+            Some(ArchiveJobEnding::WorkerDied { .. }) | None => None,
+        }
     }
 
     /// Committed, and left out, of a job that went to its end.
@@ -242,7 +252,7 @@ impl<'j> Job<'j> {
 struct WhatWasHeard {
     events: Vec<JobEvent>,
     last_progress: Option<JobProgressSnapshot>,
-    end: JobEnd,
+    end: ArchiveJobEnd,
 }
 
 /// A job that is at work until this is dropped.
@@ -264,7 +274,7 @@ impl InFront {
                 let _ = held.0.send(());
                 let _ = held.1.recv();
             }
-            fn ended(&self, _: &JobEnd) {}
+            fn ended(&self, _: &JobEnd, _: Option<&ArchiveJobEnding>) {}
         }
         let ((is_here, here), (let_go, held)) = (channel(), channel());
         let nowhere = list_spec(Path::new("nowhere"), chain([], vec![]));
@@ -288,7 +298,7 @@ impl Drop for InFront {
 #[derive(Debug, PartialEq, Eq)]
 struct WhatWasSaid {
     events: Vec<JobEvent>,
-    end: JobEnd,
+    end: ArchiveJobEnd,
     /// Entries and bytes, of the last progress. `None` if there was none, or if nobody can know.
     amounts: Option<(JobAmount, JobAmount)>,
 }
@@ -321,13 +331,13 @@ impl WhatWasSaid {
                 some.sort_by_cached_key(|event| format!("{event:?}"));
             }
             for outcome in kept.iter_mut().filter_map(|event| if let JobEvent::Finished(outcome) = event { Some(outcome) } else { None }) {
-                sort_what_is_about_entries(outcome);
+                sort_what_is_about_entries(&mut outcome.outcome, &mut outcome.archive);
             }
-            if let JobEnd::Reported(outcome) = &mut end {
-                sort_what_is_about_entries(outcome);
+            if let ArchiveJobEnd { end: JobEnd::Reported(outcome), archive: Some(ArchiveJobEnding::Reported(archive)) } = &mut end {
+                sort_what_is_about_entries(outcome, archive);
             }
         }
-        if let JobEnd::Reported(JobOutcome::Failed { error, .. }) = &mut end {
+        if let Some(ArchiveJobEnding::Reported(ArchiveJobReport { error: Some(error), .. })) = &mut end.archive {
             forget_what_is_free_in(error);
         }
         Self { events: kept, end, amounts: last_progress.filter(|_| job.is_as_far).map(|last| (last.entries, last.bytes)) }
@@ -340,7 +350,7 @@ fn forget_what_is_free(event: &mut JobEvent) {
         JobEvent::PromptRaised(JobPrompt { question: JobPromptQuestion::GoAhead { doubt: JobDoubt::NotEnoughRoom { free_files, free_bytes, .. } }, .. }) => {
             [free_files, free_bytes].into_iter().flatten().for_each(|free| *free = 0);
         }
-        JobEvent::Finished(JobOutcome::Failed { error, .. }) => forget_what_is_free_in(error),
+        JobEvent::Finished(ArchiveJobOutcome { archive: ArchiveJobReport { error: Some(error), .. }, .. }) => forget_what_is_free_in(error),
         _ => {}
     }
 }
@@ -351,12 +361,12 @@ fn forget_what_is_free_in(error: &mut JobError) {
     }
 }
 
-fn sort_what_is_about_entries(outcome: &mut JobOutcome) {
-    if let JobOutcome::Completed { diagnostics, account, .. } = outcome {
+fn sort_what_is_about_entries(outcome: &mut JobOutcome, archive: &mut ArchiveJobReport) {
+    if let JobOutcome::Completed { account, .. } = outcome {
         let mut parts = account.parts().to_vec();
         parts.iter_mut().for_each(|part| part.named.sort_by_cached_key(|item| format!("{item:?}")));
         *account = JobAccount::of(parts);
-        for some in diagnostics.chunk_by_mut(|one, next| is_about_an_entry(one) && is_about_an_entry(next)) {
+        for some in archive.diagnostics.chunk_by_mut(|one, next| is_about_an_entry(one) && is_about_an_entry(next)) {
             some.sort_by_cached_key(|what| format!("{what:?}"));
         }
     }
@@ -563,11 +573,11 @@ fn a_listing_is_complete_before_anything_is_said_of_own_headers() {
     ] {
         let ran = hosts.same(&Job::new(name, list(&corpus().join("zip").join(name))));
         let events = &ran.said.events;
-        let [.., JobEvent::Entries(_), JobEvent::Listed(_), JobEvent::OwnHeaders { compared, differ: found }, JobEvent::Finished(JobOutcome::Completed { committed, .. })] = &events[..] else {
+        let [.., JobEvent::Entries(_), JobEvent::Listed(_), JobEvent::OwnHeaders { compared, differ: found }, JobEvent::Finished(ArchiveJobOutcome { outcome: JobOutcome::Completed { .. }, archive })] = &events[..] else {
             panic!("{name}: {events:#?}")
         };
         assert_eq!(found.iter().map(|remark| remark.ordinal).collect::<Vec<_>>(), differ, "{name}");
-        assert!(matches!(&committed.own_headers, ArchiveOwnHeaders::Compared { entries, end: found, .. } if entries == compared && *found == end), "{name}: {committed:?}");
+        assert!(matches!(&archive.own_headers, ArchiveOwnHeaders::Compared { entries, end: found, .. } if entries == compared && *found == end), "{name}: {archive:?}");
     }
 }
 
@@ -712,7 +722,7 @@ fn whether_to_go_ahead_is_asked_and_refused_alike() {
         };
 
         let ran = hosts.same(&few(Job::new(format!("{name}, unattended"), hosts.extract(&archive))));
-        assert!(matches!(ran.outcome(), JobOutcome::Failed { error, .. } if is_the_error(error)), "{name}: {:?}", ran.said.end);
+        assert!(matches!((ran.outcome(), ran.error()), (JobOutcome::Failed { .. }, Some(error)) if is_the_error(error)), "{name}: {:?}", ran.said.end);
         assert_eq!((ran.questions().len(), ran.looks.len()), (0, 5), "{name}: the destination is as it was");
 
         for answer in [None, Some(JobPromptAnswer::Dismissed), Some(JobPromptAnswer::GoAhead)] {
@@ -733,7 +743,7 @@ fn whether_to_go_ahead_is_asked_and_refused_alike() {
             assert!(ran.questions().len() == 1 && is_the_doubt(ran.questions()[0]), "{name}: {:?}", ran.questions());
             match (&answer, ran.outcome()) {
                 (None, JobOutcome::Cancelled { .. }) => assert_eq!(ran.looks.len(), 5),
-                (Some(JobPromptAnswer::Dismissed), JobOutcome::Failed { error, .. }) => assert!(is_the_error(error) && ran.looks.len() == 5, "{error:?}"),
+                (Some(JobPromptAnswer::Dismissed), JobOutcome::Failed { .. }) => assert!(ran.error().is_some_and(&is_the_error) && ran.looks.len() == 5, "{:?}", ran.error()),
                 (Some(JobPromptAnswer::GoAhead), JobOutcome::Completed { committed, .. }) => assert_eq!((committed.entries, committed.folders, ran.text("g")), (2, 5, Some("flat"))),
                 other => panic!("{name}: {other:?}"),
             }
@@ -793,9 +803,9 @@ fn a_backend_that_dies_is_told_alike() {
     let hosts = BothHosts::scripted();
     let ends = [&hosts.in_process as &dyn JobHost, &hosts.worker].map(|host| {
         let WhatWasHeard { events, end, .. } = Job::new("dies", list(Path::new(scripted::DIES))).run(host);
-        let JobEnd::WorkerDied { exit, candidate, last_entry, stderr_tail } = end else { panic!("{end:?}") };
+        let ArchiveJobEnd { end: JobEnd::WorkerDied { exit, stderr_tail, failure }, archive: Some(ArchiveJobEnding::WorkerDied { candidate, last_entry }) } = end else { panic!("{end:?}") };
         assert!(stderr_tail.contains("one entry too many"), "{stderr_tail}");
-        (events[1..].to_vec(), exit, candidate, last_entry)
+        (events[1..].to_vec(), exit, candidate, last_entry, failure)
     });
     assert_eq!(ends[0], ends[1]);
     assert_eq!((ends[0].1, &ends[0].2), (JobWorkerExit::Code(101), &Some(backend(scripted::DIES))));
@@ -916,7 +926,7 @@ fn an_archive_that_has_changed_since_it_was_listed_is_refused_alike() {
     // Longer, and then only later.
     fs::write(&archive, [fs::read(&archive).unwrap(), vec![0]].concat()).unwrap();
     let refused = |ran: Ran| {
-        let JobOutcome::Failed { error: JobError::ArchiveChangedSinceListed { archive: named, .. }, .. } = ran.outcome() else { panic!("{ran:?}") };
+        let Some(JobError::ArchiveChangedSinceListed { archive: named, .. }) = ran.error() else { panic!("{ran:?}") };
         assert_eq!(named.os, JobWireOsString::from_os_str(archive.as_os_str()));
         assert_eq!(ran.looks.len(), 5, "nothing is made: {:?}", ran.looks.keys());
     };

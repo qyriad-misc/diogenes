@@ -4,14 +4,15 @@
 mod common;
 
 use common::{Bench, file, rename};
-use diogenes_archive_model::{BackendCandidate, BackendId};
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobOutcome, JobWorkerExit};
+use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, BackendId};
+use diogenes_job_model::{JobCommitReport, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome};
 use diogenes_store::job::{JobAccountCounts, JobCommand, JobFailure, JobId, JobStartError};
 use diogenes_store::testing::{
-    OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, job_has_listed, refusals, remote,
+    OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, job_has_listed, refusals, remote, job_ended,
 };
 use diogenes_store::{
-    AppState, AwaitedJob, ChangeSet, ComputedParamRequest, Effect, Intent, Message, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall, OperationCompletion,
+    AppState, AwaitedJob, ChangeSet, ComputedParamRequest, Effect, Intent, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall, OperationCompletion,
     OperationItemCompletion, OperationItemEnd, OperationItemOutcome, OperationItemStep, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationSubject, OperationThing, ParamValue,
     PendingOutcome, RequestOrigin, StoreApplication, StoreDiagnostic, StoreJobEnding, StoreNotice, StoreState, StoreUpdateScope, StoreView, update,
 };
@@ -31,23 +32,27 @@ fn call(bench: &mut Bench, paths: &[&str]) -> PendingOutcome {
     pending
 }
 
-fn end(bench: &mut Bench, job: JobId, end: JobEnd) -> Vec<Effect> {
-    let effects = bench.message(Message::JobEnded { job, end });
+fn end(bench: &mut Bench, job: JobId, end: ArchiveJobEnd) -> Vec<Effect> {
+    let effects = bench.message(job_ended(job, end));
     answer_callers(&mut bench.state.store);
     effects
 }
 
-fn done() -> JobEnd {
-    JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default(), diagnostics: vec![] })
+fn found_nothing() -> ArchiveJobFindings {
+    ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared }
 }
 
-fn never_started() -> JobEnd {
-    JobEnd::NotStarted { error: JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() } }
+fn done() -> ArchiveJobEnd {
+    ArchiveJobEnd::reported(ArchiveJobOutcome::completed(JobCommitReport::default(), Default::default(), vec![], found_nothing()))
 }
 
-fn is_dead_of(backend: &str) -> JobEnd {
+fn never_started() -> ArchiveJobEnd {
+    ArchiveJobEnd::not_started(JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() })
+}
+
+fn is_dead_of(backend: &str) -> ArchiveJobEnd {
     let candidate = Some(BackendCandidate::Backend(BackendId(backend.to_owned())));
-    JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() }
+    ArchiveJobEnd::worker_died(JobWorkerExit::Signal(11), candidate, None, String::new())
 }
 
 #[track_caller]
@@ -179,7 +184,7 @@ fn an_item_whose_document_is_closed_meanwhile_was_cancelled() {
 
     end(&mut bench, b, done());
     assert_eq!(pending.outcome(), None);
-    end(&mut bench, a, JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }));
+    end(&mut bench, a, ArchiveJobEnd::reported(ArchiveJobOutcome::cancelled(Default::default(), vec![], vec![], found_nothing())));
     assert_eq!(words(&pending), ["cancelled", "done"]);
     assert_eq!(items(&pending)[0].document, OpenedDocument::Created(closed), "it has been closed since");
 }

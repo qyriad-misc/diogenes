@@ -6,8 +6,7 @@ use std::time::Duration;
 
 use diogenes_archive::JobStageContext;
 use diogenes_archive::testing::ToyArchive;
-use diogenes_job_model::{JobCommand, JobPauseOrigin};
-use diogenes_job_proto::JobOutcome;
+use diogenes_job_model::{JobCommand, JobOutcome, JobPauseOrigin};
 
 use super::super::*;
 use super::support::*;
@@ -109,7 +108,7 @@ fn a_job_that_fails_ends_when_its_threads_have() {
     setting.tuning.cancel_grace = Duration::from_secs(20);
     let ran = setting.run();
     let made_then = made.load(Ordering::Relaxed);
-    let JobOutcome::Failed { error: JobError::ArchiveDamaged { .. }, committed, abandoned, debris } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+    let (JobOutcome::Failed { committed, abandoned, debris, .. }, Some(JobError::ArchiveDamaged { .. })) = (&ran.outcome, &ran.archive.error) else { panic!("{:?}", ran.outcome) };
     assert_eq!((abandoned.len(), debris.len()), (0, 0), "{:?}", ran.diagnostics());
     let tree = ran.tree();
     assert!(!tree.keys().any(|name| name.starts_with(STAGING)), "{tree:?}");
@@ -316,7 +315,7 @@ mod stuck {
     use std::path::{Path, PathBuf};
     use std::time::Instant;
 
-    use diogenes_job_proto::JobAbandonedWorker;
+    use diogenes_job_model::JobAbandonedWorker;
 
     use super::*;
 
@@ -473,7 +472,7 @@ mod stuck {
         setting = with_a_pipe(setting.through(backend), "stuck", pipe.clone());
         let started = Instant::now();
         let ran = setting.run();
-        let JobOutcome::Failed { error: JobError::ListingNoLongerMatches { .. }, abandoned, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+        let (JobOutcome::Failed { abandoned, .. }, Some(JobError::ListingNoLongerMatches { .. })) = (&ran.outcome, &ran.archive.error) else { panic!("{:?}", ran.outcome) };
         assert_eq!((abandoned.len(), abandoned[0].site.call), (1, JobSyscall::Open));
         assert!(started.elapsed() < Duration::from_secs(10));
         drop(File::open(&pipe));

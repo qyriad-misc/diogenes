@@ -20,8 +20,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use diogenes_archive_model::EntrySelection;
 use diogenes_job_engine::run_job;
-use diogenes_job_model::JobConflictPolicy;
-use diogenes_job_proto::{JobCommitUnit, JobEvent, JobKind, JobOutcome, JobPipelineShape, JobPlanOverrides, JobSpec, JobStagingPlan};
+use diogenes_job_model::{JobConflictPolicy, JobOutcome};
+use diogenes_job_proto::{JobCommitUnit, JobEvent, JobKind, JobPipelineShape, JobPlanOverrides, JobSpec, JobStagingPlan};
 
 use disk::Scratch;
 use shared::{RecordingLink, backend, chain, list_spec, wire};
@@ -142,7 +142,7 @@ fn nothing_is_open_to_more_people_than_the_archive_says_not_even_for_a_moment() 
             is_over.store(true, Ordering::Relaxed);
             (outcome, looking.join().unwrap())
         });
-        assert!(matches!(&outcome, JobOutcome::Completed { committed, .. } if committed.entries_left_out == 0), "{outcome:?}");
+        assert!(matches!(&outcome.outcome, JobOutcome::Completed { committed, .. } if committed.entries_left_out == 0), "{outcome:?}");
         assert_eq!(modes_below(&out), expected, "{commit:?}, {shape:?}");
         assert_eq!(seen_open, BTreeSet::new(), "{commit:?}, {shape:?}");
     }

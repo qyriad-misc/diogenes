@@ -21,6 +21,7 @@ workspace = true
 archiver-definition = { workspace = true }
 diogenes-store = { workspace = true }
 diogenes-job-host = { workspace = true }
+diogenes-job-model = { workspace = true }
 diogenes-job-proto = { workspace = true }
 diogenes-archive-model = { workspace = true }
 diogenes-ui-model = { workspace = true }

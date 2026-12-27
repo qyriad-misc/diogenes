@@ -4,7 +4,8 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use diogenes_job_proto::{JobEnd, JobEvent};
+use diogenes_job_model::JobEnd;
+use diogenes_job_proto::{ArchiveJobEnding, JobEvent};
 use diogenes_ui_model::{ActionId, CollectionId, FactId, OperationId, ParamId, PartId, SettingId};
 
 use crate::job::{JobControl, JobId, JobProgressSnapshot, JobSweepFinding};
@@ -336,6 +337,8 @@ pub enum Message {
         job: JobId,
         /// How.
         end: JobEnd,
+        /// What was heard of its archive. `None`: nothing, or it had none.
+        archive: Option<Box<ArchiveJobEnding>>,
     },
     /// A derivation worker is done.
     SnapshotDerived {
@@ -449,7 +452,7 @@ impl fmt::Debug for Message {
             Self::JobProgressed { job, progress } => {
                 f.debug_struct("JobProgressed").field("job", job).field("progress", progress).finish()
             }
-            Self::JobEnded { job, end } => f.debug_struct("JobEnded").field("job", job).field("end", end).finish(),
+            Self::JobEnded { job, end, archive } => f.debug_struct("JobEnded").field("job", job).field("end", end).field("archive", archive).finish(),
             Self::SnapshotDerived { document, collection, epoch, derived } => f
                 .debug_struct("SnapshotDerived")
                 .field("document", document)

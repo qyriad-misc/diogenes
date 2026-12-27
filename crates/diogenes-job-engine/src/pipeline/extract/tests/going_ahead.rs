@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 
 use diogenes_archive::testing::ToyArchive;
 use diogenes_archive_model::{ArchiveReported, EntryKind};
-use diogenes_job_model::{JobAmount, JobCommand, JobDoubt, JobPromptAnswer, JobPromptQuestion, JobTotal, JobUnlistedFolderLimit};
-use diogenes_job_proto::{JobMakes, JobOutcome, JobRoomPolicy};
+use diogenes_job_model::{JobAmount, JobCommand, JobDoubt, JobOutcome, JobPromptAnswer, JobPromptQuestion, JobTotal, JobUnlistedFolderLimit};
+use diogenes_job_proto::{JobMakes, JobRoomPolicy};
 
 use super::super::*;
 use super::support::*;
@@ -33,9 +33,9 @@ fn doubts(ran: &Ran) -> Vec<JobDoubt> {
 
 #[track_caller]
 fn error(ran: &Ran) -> &JobError {
-    match &ran.outcome {
+    match (&ran.outcome, &ran.archive.error) {
         // No finished work is thrown away, since there is none.
-        JobOutcome::Failed { error, committed, debris, .. } => {
+        (JobOutcome::Failed { committed, debris, .. }, Some(error)) => {
             assert_eq!((committed, &debris[..]), (&JobCommitReport::default(), &[][..]), "{:?}", ran.diagnostics());
             error
         }
@@ -279,7 +279,7 @@ fn folders_that_come_by_are_counted_as_they_come() {
     let setting = limited_to(FEW, &last(archive())).unattended();
     let path = setting.request.archive.clone();
     let ran = setting.run_for_real();
-    let JobOutcome::Failed { error, committed, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+    let (JobOutcome::Failed { committed, .. }, Some(error)) = (&ran.outcome, &ran.archive.error) else { panic!("{:?}", ran.outcome) };
     assert_eq!(*error, JobError::MakesTooManyFolders { archive: path, entries: 5, folders: 5, is_all: false });
     assert!(ran.tree().keys().all(|name| name.starts_with("a/")), "no folder of the last is left: {:?}", ran.tree());
     assert_eq!(committed.entries as usize, ran.tree().len() + usize::from(ran.tree().contains_key("a/b/c/1")), "what it had done is there, and the folder that is listed");
@@ -300,7 +300,7 @@ fn folders_that_are_one_for_the_disk_count_once_as_they_come() {
     let ran = limited_to(none, &archive).with_names_as_on_windows().unattended().run();
     assert_eq!(ran.counts(), (6, 0));
     let ran = limited_to(none, &archive).unattended().run();
-    assert!(matches!(ran.outcome, JobOutcome::Failed { error: JobError::MakesTooManyFolders { entries: 2, folders: 1, is_all: false, .. }, .. }), "{:?}", ran.outcome);
+    assert!(matches!(ran.archive.error, Some(JobError::MakesTooManyFolders { entries: 2, folders: 1, is_all: false, .. })), "{:?}", ran.outcome);
 }
 
 // ---- room --------------------------------------------------------------------------------------

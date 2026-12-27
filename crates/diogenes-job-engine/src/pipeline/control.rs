@@ -18,11 +18,12 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use diogenes_archive::JobStageCounters;
+use diogenes_archive_model::ArchiveOwnHeaders;
 use diogenes_job_model::{
-    JobAmount, JobCommand, JobId, JobItemLabel, JobPauseOrigin, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion,
-    JobPromptRoute, JobState, JobSyscall, JobSyscallSite, JobTotal, JobWirePath,
+    JobAmount, JobCommand, JobCommitReport, JobId, JobItemLabel, JobPauseOrigin, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId,
+    JobPromptQuestion, JobPromptRoute, JobState, JobSyscall, JobSyscallSite, JobTotal, JobWirePath,
 };
-use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobError, JobEvent, JobOutcome, JobTuning};
+use diogenes_job_proto::{ArchiveJobFindings, ArchiveJobOutcome, JobDiagnostic, JobError, JobEvent, JobTuning};
 
 use super::ledger::JobDone;
 use super::rate::JobRate;
@@ -63,7 +64,7 @@ pub(crate) fn supervise(
     job: JobSupervision,
     link: &mut dyn JobLink,
     work: impl FnOnce(&JobStage) -> Result<JobCommitReport, JobStop> + Send + 'static,
-) -> JobOutcome {
+) -> ArchiveJobOutcome {
     let (sender, messages) = sync_channel(MESSAGES_IN_FLIGHT);
     let counters = Arc::<JobStageCounters>::default();
     let stage_control = Arc::new(EngineStageControl::new(job.id, sender, job.prompts));
@@ -119,12 +120,13 @@ pub(crate) fn nothing_done() -> JobProgressSnapshot {
 }
 
 /// Before anything was committed or staged.
-pub(crate) fn failed(error: JobError) -> JobOutcome {
-    JobOutcome::Failed { error, committed: JobCommitReport::default(), abandoned: Vec::new(), debris: Vec::new() }
+pub(crate) fn failed(error: JobError) -> ArchiveJobOutcome {
+    let found = ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared };
+    ArchiveJobOutcome::failed(error, JobCommitReport::default(), Vec::new(), Vec::new(), found)
 }
 
 /// The last two things any job says (0008 §3).
-pub(crate) fn finish(link: &mut dyn JobLink, progress: JobProgressSnapshot, outcome: JobOutcome) -> JobOutcome {
+pub(crate) fn finish(link: &mut dyn JobLink, progress: JobProgressSnapshot, outcome: ArchiveJobOutcome) -> ArchiveJobOutcome {
     link.emit(JobEvent::Progress(progress));
     link.emit(JobEvent::Finished(outcome.clone()));
     outcome
@@ -164,7 +166,7 @@ struct JobControlLoop<'l> {
 }
 
 impl JobControlLoop<'_> {
-    fn run(mut self, messages: Receiver<JobStageMessage>, thread: JoinHandle<()>) -> JobOutcome {
+    fn run(mut self, messages: Receiver<JobStageMessage>, thread: JoinHandle<()>) -> ArchiveJobOutcome {
         loop {
             while let Some(command) = self.link.poll() {
                 self.obey(command);
@@ -381,12 +383,12 @@ impl JobControlLoop<'_> {
     /// # Panics
     ///
     /// If a stage did, with its payload.
-    fn conclude(mut self, end: JobStageEnd) -> JobOutcome {
+    fn conclude(mut self, end: JobStageEnd) -> ArchiveJobOutcome {
         let end = match end {
             JobStageEnd::Done(end) => *end,
             JobStageEnd::Panicked(panic) => resume_unwind(panic),
         };
-        let (committed, debris) = (self.stage.ledger.report(), self.stage.ledger.debris());
+        let (committed, debris, found) = (self.stage.ledger.report(), self.stage.ledger.debris(), self.stage.ledger.findings());
         let mut progress = self.progress();
         let outcome = match end {
             Ok(committed) => {
@@ -394,22 +396,22 @@ impl JobControlLoop<'_> {
                 for amount in [&mut progress.entries, &mut progress.bytes, &mut progress.folders] {
                     amount.total = JobTotal::Known(amount.done);
                 }
-                JobOutcome::Completed { committed, account: self.stage.ledger.take_account(), diagnostics: std::mem::take(&mut self.diagnostics) }
+                ArchiveJobOutcome::completed(committed, self.stage.ledger.take_account(), std::mem::take(&mut self.diagnostics), found)
             }
-            Err(JobStop::Cancelled) => JobOutcome::Cancelled { committed, abandoned: Vec::new(), debris },
-            Err(JobStop::Failed(error)) => JobOutcome::Failed { error: *error, committed, abandoned: Vec::new(), debris },
+            Err(JobStop::Cancelled) => ArchiveJobOutcome::cancelled(committed, Vec::new(), debris, found),
+            Err(JobStop::Failed(error)) => ArchiveJobOutcome::failed(*error, committed, Vec::new(), debris, found),
         };
         finish(self.link, progress, outcome)
     }
 
     /// Rung 3 of the ladder: the threads stay where they are, and the outcome says
     /// which and where. What they staged is theirs still, so it is debris.
-    fn give_up(self, waited: Duration) -> JobOutcome {
+    fn give_up(self, waited: Duration) -> ArchiveJobOutcome {
         // For one that never looked at its context and marked no call, all that is
         // known is what it was given to read.
         let elsewhere = JobSyscallSite { call: JobSyscall::Read, path: self.archive.clone() };
         let abandoned = self.stage.threads.abandoned(&elsewhere, waited);
-        let (committed, debris) = (self.stage.ledger.report_of_what_was_given_up(), self.stage.ledger.debris());
+        let (committed, debris, found) = (self.stage.ledger.report(), self.stage.ledger.debris(), self.stage.ledger.findings_of_what_was_given_up());
         let progress = self.progress();
         let failed = match self.stage.take_failure() {
             Some(JobStageEnd::Panicked(panic)) => resume_unwind(panic),
@@ -417,8 +419,8 @@ impl JobControlLoop<'_> {
             None => None,
         };
         let outcome = match failed {
-            Some(JobStop::Failed(error)) => JobOutcome::Failed { error: *error, committed, abandoned, debris },
-            Some(JobStop::Cancelled) | None => JobOutcome::Cancelled { committed, abandoned, debris },
+            Some(JobStop::Failed(error)) => ArchiveJobOutcome::failed(*error, committed, abandoned, debris, found),
+            Some(JobStop::Cancelled) | None => ArchiveJobOutcome::cancelled(committed, abandoned, debris, found),
         };
         finish(self.link, progress, outcome)
     }
@@ -436,7 +438,7 @@ fn answers(answer: &JobPromptAnswer, question: &JobPromptQuestion) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use diogenes_job_model::{JobConflictChoice, JobEntryFailedChoice, JobFileFacts, JobPassword, JobPromptScope, JobTypedName};
+    use diogenes_job_model::{JobConflictChoice, JobEntryFailedChoice, JobFileFacts, JobOutcome, JobPassword, JobPromptScope, JobTypedName};
 
     use super::*;
 
@@ -460,7 +462,7 @@ mod tests {
     #[derive(Debug)]
     struct SlowLink {
         commands: std::collections::VecDeque<JobCommand>,
-        outcome: Option<JobOutcome>,
+        outcome: Option<ArchiveJobOutcome>,
     }
 
     impl JobLink for SlowLink {
@@ -494,7 +496,7 @@ mod tests {
             }
         });
         assert!(!went_on.load(Ordering::Relaxed));
-        assert!(matches!(outcome, JobOutcome::Cancelled { .. }), "{outcome:?}");
+        assert!(matches!(outcome.outcome, JobOutcome::Cancelled { .. }), "{outcome:?}");
         assert_eq!(link.outcome, Some(outcome));
     }
 }

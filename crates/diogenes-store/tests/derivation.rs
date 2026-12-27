@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use common::window::*;
 use diogenes_archive_model::{ArchiveReported, EntryChecksum, EntryKind, EntryRecord, EntryRef, EntryTimestamp, EntryTimestampPrecision, EntryTimestampZone};
-use diogenes_job_proto::{JobEnd, JobOutcome};
+use diogenes_job_model::{JobEnd, JobOutcome};
 use diogenes_store::job::{JobTimestamp, JobUnlistedFolderLimit};
 use diogenes_store::testing::{ACTION_FOLDERS_FIRST, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, entry_record, entry_records, job_has_listed};
 use diogenes_store::{
@@ -564,7 +564,7 @@ fn a_selection_is_resolved_to_what_the_archive_was_listed_with() {
 /// It was read in part, and then again when nothing was in it any more.
 #[test]
 fn an_archive_that_is_empty_by_now_shows_nothing_of_what_was_in_it() {
-    let ended = |job, outcome| Message::JobEnded { job, end: JobEnd::Reported(outcome) };
+    let ended = |job, outcome| Message::JobEnded { job, end: JobEnd::Reported(outcome), archive: None };
     let mut window = Window::new(in_folders(), Duration::ZERO);
     window.list(records(&["f/a", "b"]));
     window.select(None, 0..2);

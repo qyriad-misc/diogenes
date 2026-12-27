@@ -4,7 +4,7 @@
 mod common;
 
 use common::{Bench, extract_job, open, rename, started};
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobOutcome};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome};
 use diogenes_store::job::{JobCommand, JobId, JobPromptRoute};
 use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, platform_requests, remote};
 use diogenes_store::{
@@ -16,7 +16,7 @@ use diogenes_store::{
 const ROUTE: JobPromptRoute = JobPromptRoute::Interactive;
 
 fn completed(job: JobId) -> Message {
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default(), diagnostics: vec![] }) }
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default() }), archive: None }
 }
 
 fn ask(bench: &mut Bench, intent: Intent) -> PendingOutcome {

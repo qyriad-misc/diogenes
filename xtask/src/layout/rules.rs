@@ -22,7 +22,8 @@
 //!   seen only by the closure check, which reads what a built artefact links
 //!   (0009 D7.4; roadmap M2.F).
 //! - Most of what source says. It reads crate-level lint attributes, and
-//!   scans named crates for re-exports (`pub use` of another crate's item):
+//!   scans named crates for re-exports (`pub use` of another crate's item),
+//!   and the gallery for what it takes from `diogenes-job-proto`:
 //!   textual scans, a floor and not a proof. A private `use` followed by a
 //!   `pub use` of the imported name, or a lint turned off on one item, is
 //!   not seen.
@@ -276,6 +277,21 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
         find: find_store_handing_on_more_than_job_model,
     },
     LayoutRule {
+        id: "gallery-names-two-of-job-proto",
+        statement: "The sources of `diogenes-kde-gallery` name `JobEvent` and `JobObserver` of `diogenes-job-proto`, \
+                    and nothing else of it.",
+        decision: "0052 section 4; 0012 C5.5",
+        because: "The gallery is the application without archives, and is there to show that a job can be shown, and \
+                  can end in every way, without a word about them. `diogenes-job-proto` names archive types in most \
+                  of what it has, and the first fact of an archive's to get into every application's jobs came in \
+                  through it, by a `Default` that named no archive.",
+        instead: "What any application must be able to say of a job belongs in `diogenes-job-model`, where a field of \
+                  an archive's type does not compile; what only an archive's job learns belongs in \
+                  `ArchiveJobReport`, which the gallery never sees. If neither will do, the remedy is what is left \
+                  of \"Deferred\" 1 in 0012: the stream of events in two parts.",
+        find: find_gallery_naming_more_of_job_proto,
+    },
+    LayoutRule {
         id: "application-held-to-the-store-s-lists",
         statement: "`apps/archiver/core/clippy.toml` is a copy of `crates/diogenes-store/clippy.toml`, and \
                     `apps/archiver/core/src/application.rs` turns that list's lints on for itself.",
@@ -374,7 +390,7 @@ pub static ALLOWED_UI_TO_ENGINE_EDGES: &[AllowedUiToEngineEdge] = &[
         from: "diogenes-store",
         to: "diogenes-job-proto",
         decision: "0012 E3; 0003 D3, D4.5",
-        reason: "`Message` carries `JobEvent` and `JobEnd`, and the store provides the one `JobObserver`.",
+        reason: "`Message` carries `JobEvent` and `ArchiveJobEnding`, and the store provides the one `JobObserver`.",
     },
     AllowedUiToEngineEdge {
         from: "diogenes-store",
@@ -394,7 +410,7 @@ pub static ALLOWED_UI_TO_ENGINE_EDGES: &[AllowedUiToEngineEdge] = &[
         from: "diogenes-kde-gallery",
         to: "diogenes-job-proto",
         decision: "0012 E3, C5.5",
-        reason: "the gallery has no engine and plays the job host itself, posting the `Message`s a job would.",
+        reason: "the gallery has no engine and plays the job host itself: `JobEvent` and `JobObserver`, and nothing else (0052).",
     },
 ];
 
@@ -820,6 +836,40 @@ fn without_line_comments(source: &str) -> String {
     source.lines().map(|line| line.split("//").next().unwrap_or("")).collect::<Vec<_>>().join("\n")
 }
 
+/// What `source` takes from the crate `ident`: the first name after each `ident::`, and each of
+/// those in the braces of a `use ident::{…}`. The crate itself, where no `::` follows, is `ident`:
+/// under another name everything of it is at hand.
+///
+/// A textual scan, and so a floor: a `use` that a macro writes is not seen, nor a crate that
+/// Cargo.toml gives another name.
+fn names_taken_from(source: &str, ident: &str) -> Vec<String> {
+    let source = without_line_comments(source);
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let first_name = |path: &str| {
+        let path = path.trim_start();
+        let end = path.find(|c| !is_word(c)).unwrap_or(path.len());
+        // `*`, which is every name.
+        if end == 0 { path.chars().take(1).collect() } else { path[..end].to_owned() }
+    };
+
+    let mut taken = Vec::new();
+    for (at, _) in source.match_indices(ident) {
+        let rest = &source[at + ident.len()..];
+        if source[..at].chars().next_back().is_some_and(is_word) || rest.chars().next().is_some_and(is_word) {
+            continue;
+        }
+        match rest.trim_start().strip_prefix("::").map(str::trim_start) {
+            None => taken.push(ident.to_owned()),
+            Some(path) => match path.strip_prefix('{') {
+                None => taken.push(first_name(path)),
+                // One inside another list is found as part of that: `{a::{b, c}}` gives `a` and `c`.
+                Some(list) => taken.extend(list.split('}').next().unwrap_or(list).split(',').map(first_name).filter(|name| !name.is_empty())),
+            },
+        }
+    }
+    taken
+}
+
 /// The text of the declaration of the type named `name` in `source`, from
 /// its `struct`/`enum` keyword to the brace that closes it (or its `;`).
 fn declaration_of<'a>(source: &'a str, name: &str) -> Option<&'a str> {
@@ -1202,6 +1252,23 @@ fn find_store_handing_on_more_than_job_model(graph: &WorkspaceGraph) -> Vec<Stri
     }
 
     found
+}
+
+/// What the gallery may name of `diogenes-job-proto` (0052 section 4).
+const GALLERY_NAMES_OF_JOB_PROTO: &[&str] = &["JobEvent", "JobObserver"];
+
+fn find_gallery_naming_more_of_job_proto(graph: &WorkspaceGraph) -> Vec<String> {
+    let ident = as_rust_ident("diogenes-job-proto");
+    let sources = graph.crates.get("diogenes-kde-gallery").into_iter().flat_map(|gallery| &gallery.sources);
+    sources
+        .flat_map(|file| {
+            let taken = names_taken_from(&file.text, &ident).into_iter();
+            taken.filter(|name| !GALLERY_NAMES_OF_JOB_PROTO.contains(&name.as_str())).map(|name| match name == ident {
+                true => format!("{} names `{ident}` itself, and so everything in it", file.path),
+                false => format!("{} names `{ident}::{name}`", file.path),
+            })
+        })
+        .collect()
 }
 
 fn find_application_outside_the_store_s_lists(graph: &WorkspaceGraph) -> Vec<String> {
@@ -1754,6 +1821,30 @@ mod tests {
         let mut graph = checked_in_workspace();
         add_edge(&mut graph, "diogenes-kde-gallery", "diogenes-job-host", DependencyKind::Normal);
         assert_finds("ui-below-engine", &graph, "diogenes-kde-gallery → diogenes-job-host");
+    }
+
+    #[test]
+    fn gallery_names_two_of_job_proto_a_third_is_reported_however_it_is_written() {
+        const RULE: &str = "gallery-names-two-of-job-proto";
+        let with = |text: &str| {
+            let mut graph = checked_in_workspace();
+            put_source(&mut graph, "diogenes-kde-gallery", "src/played_job.rs", text);
+            graph
+        };
+        // The two that it has, and what only looks like the crate.
+        assert_finds_nothing(RULE, &with("use diogenes_job_proto::{JobEvent, JobObserver}; // not diogenes_job_proto::JobSpec\nfn f(_: diogenes_job_proto::JobEvent) {}\nuse diogenes_job_proto_of_ours::X;"));
+        for (text, names) in [
+            ("use diogenes_job_proto::{JobEvent, ArchiveJobReport, JobObserver};", "diogenes_job_proto::ArchiveJobReport"),
+            ("use diogenes_job_proto::{\n    JobEvent,\n    JobObserver,\n    ArchiveJobEnding as Ending,\n};", "diogenes_job_proto::ArchiveJobEnding"),
+            ("use diogenes_job_proto::JobDiagnostic;", "diogenes_job_proto::JobDiagnostic"),
+            ("fn none() -> Option<diogenes_job_proto :: ArchiveJobEnding> { None }", "diogenes_job_proto::ArchiveJobEnding"),
+            ("use {diogenes_job_proto::JobError, std::fmt};", "diogenes_job_proto::JobError"),
+            ("use diogenes_job_proto::*;", "diogenes_job_proto::*"),
+            ("use diogenes_job_proto::{self, JobEvent};", "diogenes_job_proto::self"),
+            ("use diogenes_job_proto as proto;", "`diogenes_job_proto` itself"),
+        ] {
+            assert_finds(RULE, &with(text), names);
+        }
     }
 
     #[test]

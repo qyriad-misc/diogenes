@@ -24,8 +24,10 @@ closed_keys! {
         LendAgain = "lend-again",
         /// The job that ends with something of every class to tell.
         LendCarelessly = "lend-carelessly",
-        /// The job that ends before it has begun.
+        /// The job that fails.
         LendToNobody = "lend-to-nobody",
+        /// The job whose worker dies.
+        LendAtHighTide = "lend-at-high-tide",
         /// Asks with KDE's dialog for a password.
         Lock = "lock",
         /// Asks with a message box of the app's own.
@@ -68,7 +70,7 @@ pub const COLUMN_KIND: ColumnId = ColumnId("kind");
 pub const PARAM_CABINET: ParamId = ParamId("cabinet");
 pub const PARAM_SHELLS: ParamId = ParamId("shells");
 pub const PARAM_FOLDER: ParamId = ParamId("folder");
-/// How the job is to go: one of the four below. Somebody who lends has no such choice; a gallery has.
+/// How the job is to go: one of the five below. Somebody who lends has no such choice; a gallery has.
 pub const PARAM_GOES: ParamId = ParamId("goes");
 pub const PARAM_PASSWORD: ParamId = ParamId("password");
 /// Through every state, with every question, to a plain end.
@@ -76,6 +78,7 @@ pub const GOES_THROUGH_EVERYTHING: ChoiceId = ChoiceId("through-everything");
 pub const GOES_AS_CHOSEN: ChoiceId = ChoiceId("as-chosen");
 pub const GOES_WITH_LOSSES: ChoiceId = ChoiceId("with-losses");
 pub const GOES_NOWHERE: ChoiceId = ChoiceId("nowhere");
+pub const GOES_UNDER: ChoiceId = ChoiceId("under");
 
 pub const QUESTION_SWAP: QuestionId = QuestionId("swap");
 pub const CHOICE_SWAP: ChoiceId = ChoiceId("swap");
@@ -221,6 +224,7 @@ pub static GALLERY: AppDefinition = AppDefinition {
             actions: &[
                 relevant(GalleryAction::LendOut, ActionProminence::InView),
                 relevant(GalleryAction::Find, ActionProminence::InViewIfRoom),
+                relevant(GalleryAction::LendAtHighTide, ActionProminence::Reachable),
                 relevant(GalleryAction::LendAgain, ActionProminence::Reachable),
                 relevant(GalleryAction::LendCarelessly, ActionProminence::Reachable),
                 relevant(GalleryAction::LendToNobody, ActionProminence::Reachable),
@@ -318,6 +322,7 @@ impl GalleryOperation {
                             ChoiceDeclaration { label: PhraseKey("lend-again"), ..ChoiceDeclaration::new(GOES_AS_CHOSEN) },
                             ChoiceDeclaration { label: PhraseKey("lend-carelessly"), ..ChoiceDeclaration::new(GOES_WITH_LOSSES) },
                             ChoiceDeclaration { label: PhraseKey("lend-to-nobody"), ..ChoiceDeclaration::new(GOES_NOWHERE) },
+                            ChoiceDeclaration { label: PhraseKey("lend-at-high-tide"), ..ChoiceDeclaration::new(GOES_UNDER) },
                         ]),
                         default: ParamDefault::Fixed(ParamConstant::Choice(GOES_THROUGH_EVERYTHING)),
                         ..ParamDeclaration::new(PARAM_GOES)
@@ -397,6 +402,11 @@ impl GalleryAction {
             Self::LendToNobody => ActionDeclaration {
                 naming: named("lend-to-nobody", SemanticIcon::Folder),
                 effect: lends(const { &[binding(PARAM_FOLDER, ParamBinding::Default), binding(PARAM_GOES, ParamBinding::Fixed(ParamConstant::Choice(GOES_NOWHERE)))] }),
+                ..declared
+            },
+            Self::LendAtHighTide => ActionDeclaration {
+                naming: named("lend-at-high-tide", SemanticIcon::Folder),
+                effect: lends(const { &[binding(PARAM_FOLDER, ParamBinding::Default), binding(PARAM_GOES, ParamBinding::Fixed(ParamConstant::Choice(GOES_UNDER)))] }),
                 ..declared
             },
             Self::Lock => ActionDeclaration {
@@ -493,6 +503,7 @@ const PHRASES: &[PhraseDeclaration] = &[
     verb("lend-again", "Lend Again", "Lend again", 'g'),
     verb("lend-carelessly", "Lend Carelessly", "Lend carelessly", 'c'),
     verb("lend-to-nobody", "Lend to Nobody", "Lend to nobody", 'n'),
+    verb("lend-at-high-tide", "Lend at High Tide", "Lend at high tide", 't'),
     verb("lock", "Lock", "Lock", 'k'),
     verb("swap", "Swap", "Swap", 's'),
     verb("swap-it", "Swap It", "Swap it", 's'),

@@ -5,7 +5,8 @@ use std::fmt;
 use std::time::Duration;
 
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate};
-use diogenes_job_proto::{JobDiagnostic, JobEnd};
+use diogenes_job_model::JobEnd;
+use diogenes_job_proto::{ArchiveJobEnding, JobDiagnostic, diagnosis_of_end};
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, PartId, Platform, QuestionId, SettingId};
 
 use crate::job::{JobAccountCounts, JobId, JobSweepFinding, JobWirePath};
@@ -425,6 +426,8 @@ pub enum StoreDiagnostic {
         job: JobId,
         /// How it ended. Boxed as above.
         end: Box<JobEnd>,
+        /// What was heard of its archive, which has the typed cause. `None`: nothing. Boxed as above.
+        archive: Option<Box<ArchiveJobEnding>>,
     },
     /// A job ran to its end, and something came out otherwise than anybody chose
     /// (`JobEndStanding::NeedsAttention`). A person is told so in a window that may close unread;
@@ -696,7 +699,7 @@ impl fmt::Display for StoreDiagnostic {
             Self::EarlierRunSwept(finding) => write!(f, "{finding}"),
             Self::Job { job, diagnostic } => write!(f, "{job:?} reports: {diagnostic:?}"),
             Self::OwnHeaders { job, found } => write!(f, "{job:?} compared entries' own headers with the archive's index: {found:?}"),
-            Self::JobFailed { job, end } => write!(f, "{job:?} failed: {}", end.diagnosis().unwrap_or_else(|| format!("{end:?}"))),
+            Self::JobFailed { job, end, archive } => write!(f, "{job:?} failed: {}", diagnosis_of_end(end, archive.as_deref()).unwrap_or_else(|| format!("{end:?}"))),
             Self::JobNotAllAsAsked { job, counts: JobAccountCounts { left_out, left_incomplete, called_otherwise, kept_as_chosen } } => write!(
                 f,
                 "{job:?} is done, and not everything is as it was asked for: {left_out} left out, {left_incomplete} left incomplete, {called_otherwise} under another name, {kept_as_chosen} kept as somebody chose. \

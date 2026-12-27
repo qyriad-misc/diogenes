@@ -7,8 +7,7 @@ use std::time::{Duration, Instant};
 
 use diogenes_archive::testing::ToyArchive;
 use diogenes_archive_model::{ArchiveReported, EntryIndependence, EntryKind, EntryOrdinalRange, EntryPredicate};
-use diogenes_job_model::{JobAmount, JobTotal};
-use diogenes_job_proto::JobOutcome;
+use diogenes_job_model::{JobAmount, JobOutcome, JobTotal};
 
 use super::super::*;
 use super::support::*;
@@ -284,7 +283,7 @@ fn an_entry_that_is_not_the_one_that_was_chosen_ends_the_job() {
             let mut setting = Setting::new(&archive(kind));
             setting.request.selection = EntrySelection::Refs(vec![reference(&other[number])]);
             let ran = setting.run();
-            let JobOutcome::Failed { error: JobError::ListingNoLongerMatches { wanted, found, .. }, debris, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+            let (JobOutcome::Failed { debris, .. }, Some(JobError::ListingNoLongerMatches { wanted, found, .. })) = (&ran.outcome, &ran.archive.error) else { panic!("{:?}", ran.outcome) };
             assert_eq!((wanted.ordinal, found.is_some(), debris.len()), (number as u64, is_there, 0), "{:?}, {:?}", ran.outcome, ran.diagnostics());
             assert_eq!(ran.tree(), files([]));
         }
@@ -296,7 +295,7 @@ fn an_archive_that_has_changed_since_it_was_listed_is_let_be() {
     let mut setting = Setting::new(&ToyArchive::independent().file("a", "1"));
     setting.request.fingerprint = Some(JobArchiveFingerprint { size: 1, modified: None, zip_central_directory: None });
     let ran = setting.run();
-    assert!(matches!(&ran.outcome, JobOutcome::Failed { error: JobError::ArchiveChangedSinceListed { .. }, .. }), "{:?}", ran.outcome);
+    assert!(matches!(ran.archive.error, Some(JobError::ArchiveChangedSinceListed { .. })), "{:?}", ran.outcome);
 }
 
 // ---- links -----------------------------------------------------------------------------

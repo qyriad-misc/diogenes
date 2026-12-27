@@ -10,13 +10,14 @@ use std::time::Duration;
 
 use common::{NONCE, Rig, list_job, open, progress, rename};
 use diogenes_archive_model::{BackendCandidate, BackendId};
-use diogenes_job_proto::{JobEnd, JobEvent, JobObserver as _, JobOutcome, JobWorkerExit};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome, JobWorkerExit};
+use diogenes_job_proto::{ArchiveJobEnd, JobEvent, JobObserver as _};
 use diogenes_store::job::{
     JobAccountCounts, JobCommand, JobControl, JobId, JobPassword, JobPauseOrigin, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState,
 };
 use diogenes_store::testing::{
     ACTION_ABOUT, ACTION_SHOW_DETAILS, COLLECTION, CountingWaker, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PROTECTED,
-    RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, account_of_damaged, derived, rebuilt,
+    RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, account_of_damaged, derived, rebuilt, job_ended,
 };
 use diogenes_store::{
     ActionContext, AppState, AwaitedJob, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
@@ -29,8 +30,8 @@ fn toggle() -> Intent {
 }
 
 fn completed(entries_left_out: u64) -> JobEnd {
-    let committed = diogenes_job_proto::JobCommitReport { entries_left_out, ..Default::default() };
-    JobEnd::Reported(JobOutcome::Completed { committed, account: account_of_damaged(entries_left_out, []), diagnostics: vec![] })
+    let committed = JobCommitReport { entries_left_out, ..Default::default() };
+    JobEnd::Reported(JobOutcome::Completed { committed, account: account_of_damaged(entries_left_out, []) })
 }
 
 #[test]
@@ -193,7 +194,7 @@ fn progress_is_latest_wins_and_events_are_not() {
     });
 
     observer.progress(&progress(101));
-    observer.ended(&completed(3));
+    observer.ended(&completed(3), None);
     rig.store.run_turn(&mut RecordingSink::default());
     observer.progress(&progress(102));
     rig.store.run_turn(&mut RecordingSink::default());
@@ -356,7 +357,7 @@ fn a_request_that_starts_a_job_names_it_before_the_job_ends() {
     // What a dead drag does with it (0010 D5.6).
     rig.executor.take();
     rig.store.inbox().request(Intent::JobControlRequested { job, control: JobControl::Cancel });
-    rig.store.inbox().post(Message::JobEnded { job, end: completed(2) });
+    rig.store.inbox().post(Message::JobEnded { job, end: completed(2), archive: None });
     rig.store.run_turn(&mut RecordingSink::default());
     assert!(matches!(rig.executor.take()[..], [Effect::CommandJob { job: told, .. }] if told == job));
     let ending = OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 2, account: JobAccountCounts { left_out: 2, ..JobAccountCounts::NONE } });
@@ -401,7 +402,7 @@ fn a_question_and_a_control_go_to_the_job_and_what_it_does_comes_back() {
         turn(&rig);
         assert_eq!(state(&rig), (reached, None, None));
     }
-    observer.ended(&JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }));
+    observer.ended(&JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }), None);
     turn(&rig);
     assert_eq!(state(&rig).2, Some(StoreJobEnding::Cancelled { left_behind: None }));
 }
@@ -421,13 +422,13 @@ fn whoever_waits_for_a_listing_waits_for_the_one_that_takes_its_place() {
     let first = pending.jobs()[0].job;
 
     let candidate = Some(BackendCandidate::Backend(BackendId("x".to_owned())));
-    let end = JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() };
-    store.inbox().post(Message::JobEnded { job: first, end });
+    let end = ArchiveJobEnd::worker_died(JobWorkerExit::Signal(11), candidate, None, String::new());
+    store.inbox().post(job_ended(first, end));
     store.run_turn(&mut RecordingSink::default());
     assert_eq!(pending.outcome(), None, "it is still being done");
     let [AwaitedJob { job: second, begun_by_this_request: true }] = pending.jobs()[..] else { panic!("{:?}", pending.jobs()) };
     assert_ne!(first, second, "a caller that has lost interest cancels this one");
-    store.inbox().post(Message::JobEnded { job: second, end: completed(0) });
+    store.inbox().post(Message::JobEnded { job: second, end: completed(0), archive: None });
     store.run_turn(&mut RecordingSink::default());
     assert_eq!(pending.outcome(), Some(Ok(OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }))));
 }

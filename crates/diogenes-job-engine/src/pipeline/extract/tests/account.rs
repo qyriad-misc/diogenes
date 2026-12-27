@@ -457,6 +457,6 @@ fn a_cancelled_job_counts_what_it_left_out_once() {
         JobEvent::PromptRaised(_) => vec![diogenes_job_model::JobCommand::Cancel],
         _ => vec![],
     });
-    let diogenes_job_proto::JobOutcome::Cancelled { committed, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+    let diogenes_job_model::JobOutcome::Cancelled { committed, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
     assert_eq!((committed.entries, committed.entries_left_out), (1, 1));
 }

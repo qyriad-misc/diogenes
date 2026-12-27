@@ -23,7 +23,8 @@ pub(crate) use quitting::{QuitProgress, WHILE_QUITTING, refused_while_quitting};
 use std::collections::BTreeMap;
 
 use diogenes_archive_model::{ArchiveReadingChoice, BackendCandidate};
-use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
+use diogenes_job_model::{JobEnd, JobOutcome};
+use diogenes_job_proto::{ArchiveJobEnding, JobEvent};
 use diogenes_ui_model::{OperationJobServes, OperationRuns};
 
 use accounts::JobAccountNumber;
@@ -301,11 +302,11 @@ impl StoreState {
     }
 
     /// Records the end.
-    pub(crate) fn job_ended(&mut self, job: JobId, end: &JobEnd, effects: &mut Vec<Effect>) -> Result<JobHasEnded, StoreDiagnostic> {
+    pub(crate) fn job_ended(&mut self, job: JobId, end: &JobEnd, archive: Option<&ArchiveJobEnding>, effects: &mut Vec<Effect>) -> Result<JobHasEnded, StoreDiagnostic> {
         let started = self.jobs_started();
         let record = running(&mut self.jobs, started, "Message::JobEnded", job)?;
         if record.compares {
-            return Ok(self.comparison_ended(job, end));
+            return Ok(self.comparison_ended(job, end, archive));
         }
         let ending = match (end, end.failure()) {
             (_, Some(failure)) => StoreJobEnding::Failed(failure),
@@ -314,8 +315,8 @@ impl StoreState {
             (_, None) => StoreJobEnding::Cancelled { left_behind: end.left_behind() },
         };
         let record = running(&mut self.jobs, started, "Message::JobEnded", job)?;
-        let listing_died_of = match end {
-            JobEnd::WorkerDied { candidate, .. } if record.lists.is_some() && !record.is_stopping => candidate.clone(),
+        let listing_died_of = match archive {
+            Some(ArchiveJobEnding::WorkerDied { candidate, .. }) if record.lists.is_some() && !record.is_stopping => candidate.clone(),
             _ => None,
         };
         record.view.control_pending = None;
@@ -323,7 +324,7 @@ impl StoreState {
         let attendance = record.begun.attendance;
         let serves_document = record.view.document.filter(|_| record.serves == OperationJobServes::TheDocument);
 
-        self.hear_of_own_headers(job, end);
+        self.hear_of_own_headers(job, end, archive);
         match end {
             // A listing that has not said `Listed` before has no seal.
             JobEnd::Reported(JobOutcome::Completed { .. }) => effects.extend(self.show_that_nothing_was_found(job)),

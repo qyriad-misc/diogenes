@@ -4,8 +4,9 @@
 mod common;
 
 use common::{extract_job, rename};
-use diogenes_archive_model::{ArchiveReported, EntryNameDecoding, EntryNameDecodingBasis, EntryNameEncoding, EntryPath};
-use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobEnd, JobOutcome};
+use diogenes_archive_model::{ArchiveOwnHeaders, ArchiveReported, EntryNameDecoding, EntryNameDecodingBasis, EntryNameEncoding, EntryPath};
+use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome, JobDiagnostic};
 use diogenes_store::job::{JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobFailure, JobItemLabel, JobPromptRoute};
 use diogenes_store::testing::{SYNTHETIC_APP, run_job_ends_session};
 use diogenes_store::{
@@ -43,7 +44,7 @@ impl StoreApplication for Quiet {
 const JOBS: usize = 60;
 
 /// All that the engine puts into one: 500 names of every cause, and a thousand remarks for the log.
-fn worst() -> JobEnd {
+fn worst() -> ArchiveJobEnd {
     let because = || JobFailure { what: "This entry is damaged in the archive: its contents are not what it says they are.".to_owned(), to: None, remedy: Some("Get it again.".to_owned()), way_past: None };
     let named = |number: u64| JobAccountItem { item: JobItemLabel(format!("a folder/another folder/a file of a usual name {number}.jpeg")), fate: JobAccountFate::NotThere(because()) };
     let part = |cause| JobAccountPart { cause, count: 1_000_000, named: (0..500).map(named).collect() };
@@ -57,12 +58,13 @@ fn worst() -> JobEnd {
     };
     let failed = |number| JobDiagnostic::EntryFailed { entry: entry(number), error: because(), diagnosis: Some("the checksum is another".to_owned()) };
     let committed = JobCommitReport { entries_left_out: account.counts().entries_left_out(), ..Default::default() };
-    JobEnd::Reported(JobOutcome::Completed { committed, account, diagnostics: (0..1000).map(failed).collect() })
+    let found = ArchiveJobFindings { changed: None, own_headers: ArchiveOwnHeaders::NotCompared };
+    ArchiveJobEnd::reported(ArchiveJobOutcome::completed(committed, account, (0..1000).map(failed).collect(), found))
 }
 
 #[test]
 fn a_job_that_has_as_much_to_tell_as_there_can_be_costs_no_update_its_budget() {
-    let JobEnd::Reported(JobOutcome::Completed { account, .. }) = worst() else { unreachable!() };
+    let JobEnd::Reported(JobOutcome::Completed { account, .. }) = worst().end else { unreachable!() };
     let kept = StoreTuning::default().job_accounts_kept_bytes / account.bytes_held();
     println!("each account takes {} bytes in the store, which keeps {kept} of them", account.bytes_held());
     assert!((1..JOBS).contains(&kept));

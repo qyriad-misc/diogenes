@@ -13,8 +13,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use diogenes_job_host::{JobHost, JobHostConfig, JobWorkerLocation, JobWorkerUnavailablePolicy, WorkerProcessJobHost, sweep};
-use diogenes_job_model::JobProgressSnapshot;
-use diogenes_job_proto::{JobEnd, JobEvent, JobObserver};
+use diogenes_job_model::{JobEnd, JobProgressSnapshot};
+use diogenes_job_proto::{ArchiveJobEnding, JobEvent, JobObserver};
 
 #[derive(Debug)]
 struct PrintingObserver;
@@ -26,8 +26,8 @@ impl JobObserver for PrintingObserver {
         println!("{event:?}");
     }
 
-    fn ended(&self, end: &JobEnd) {
-        println!("{end:?}");
+    fn ended(&self, end: &JobEnd, archive: Option<&ArchiveJobEnding>) {
+        println!("{end:?}, {archive:?}");
     }
 }
 
