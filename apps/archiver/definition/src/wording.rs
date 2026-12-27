@@ -43,11 +43,30 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
         access_key: Some('a'),
         ..phrase(PHRASE_OPEN_ANYWAY, "Open Anyway", "Open anyway", "Verb: open an archive that was refused, because it may show other files elsewhere")
     },
+    PhraseDeclaration {
+        access_key: Some('o'),
+        ..phrase(
+            PHRASE_OPEN_ENTRY_ANYWAY,
+            "Open Anyway",
+            "Open anyway",
+            "Verb, on a button beside \"Cancel\": open the selected file of an archive although there may be too little room for it on the disk. \
+             Not the command of the same name for an archive that was refused, which is \"open-anyway\"",
+        )
+    },
     phrase(PHRASE_DESTINATION, "Destination", "Destination", "Label: the folder that files are extracted into"),
     phrase(PHRASE_EXTRACTING, "Extracting", "Extracting", "What the app is doing while it takes files out of an archive"),
     PhraseDeclaration {
         access_key: Some('e'),
         ..phrase(PHRASE_EXTRACT, "Extract", "Extract", "Verb, on the button that finishes choosing a folder: take the files out of the archive, into it. The dialog's title says which files")
+    },
+    PhraseDeclaration {
+        access_key: Some('e'),
+        ..phrase(
+            PHRASE_EXTRACT_ANYWAY,
+            "Extract Anyway",
+            "Extract anyway",
+            "Verb, on a button beside \"Cancel\": take the files out of the archive although there may be too little room for them, or although they make very many folders",
+        )
     },
     PhraseDeclaration {
         access_key: Some('e'),

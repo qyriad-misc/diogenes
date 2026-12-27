@@ -186,7 +186,7 @@ impl HerbariumOperation {
                     ..ParamDeclaration::new(PARAM_FILE)
                 }] },
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PhraseKey("opening"), serves: OperationJobServes::TheDocument },
+                runs: OperationRuns::AsJob { activity: PhraseKey("opening"), serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
                 scripting: scripted(b"Open", false),
                 ..OperationDeclaration::new(self.id())
             },
@@ -207,7 +207,12 @@ impl HerbariumOperation {
                     },
                 ] },
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PhraseKey("adding"), serves: OperationJobServes::ThePerson },
+                // The herbarium is a file, and the scans go into it.
+                runs: OperationRuns::AsJob {
+                    activity: PhraseKey("adding"),
+                    serves: OperationJobServes::ThePerson,
+                    doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey("add-anyway") },
+                },
                 scripting: scripted(b"AddS", true),
                 ..OperationDeclaration::new(self.id())
             },
@@ -242,7 +247,11 @@ impl HerbariumOperation {
                     },
                 ] },
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PhraseKey("exporting"), serves: OperationJobServes::ThePerson },
+                runs: OperationRuns::AsJob {
+                    activity: PhraseKey("exporting"),
+                    serves: OperationJobServes::ThePerson,
+                    doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey("export-anyway") },
+                },
                 scripting: scripted(b"Expt", true),
                 ..OperationDeclaration::new(self.id())
             },
@@ -257,7 +266,7 @@ impl HerbariumOperation {
                 target: OperationTarget::Document(HERBARIUM),
                 params: &[SPECIMENS_PARAM],
                 consequence: OperationConsequence::Destructive { reversal: OperationReversal::Irreversible },
-                runs: OperationRuns::AsJob { activity: PhraseKey("discarding"), serves: OperationJobServes::ThePerson },
+                runs: OperationRuns::AsJob { activity: PhraseKey("discarding"), serves: OperationJobServes::ThePerson, doubts: OperationJobDoubts::Never },
                 scripting: scripted(b"Disc", false),
                 ..OperationDeclaration::new(self.id())
             },
@@ -697,6 +706,8 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("export-here", "Export Here", "Export here"),
     PhraseDeclaration { access_key: Some('d'), ..phrase("add", "Add", "Add") },
     PhraseDeclaration { access_key: Some('e'), ..phrase("export", "Export", "Export") },
+    PhraseDeclaration { access_key: Some('a'), ..phrase("add-anyway", "Add Anyway", "Add anyway") },
+    PhraseDeclaration { access_key: Some('e'), ..phrase("export-anyway", "Export Anyway", "Export anyway") },
     phrase("view-specimen", "View", "View"),
     phrase("unlock", "Unlock", "Unlock"),
     phrase("show-details", "Show Details", "Show details"),

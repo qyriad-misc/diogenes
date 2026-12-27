@@ -103,10 +103,33 @@ pub enum OperationRuns {
     /// Where that shows (window, Dock, taskbar, Plasma's tracker) is each
     /// plan's.
     AsJob {
-        /// What the app is doing meanwhile: "Extracting".
+        /// What the app is doing meanwhile: "Extracting". It is shown alone, or before the name of a
+        /// document in quotation marks, and never inside a sentence. So it takes that name as its
+        /// object: "Extracting", not "Extracting Files" (0051).
         activity: PhraseKey,
         /// Who wants what it makes. No default: only whoever declares it knows (0027 item 1).
         serves: OperationJobServes,
+        /// Whether its job may find a reason not to go on. No default: only whoever declares it
+        /// knows (0051 section 1).
+        doubts: OperationJobDoubts,
+    },
+}
+
+/// Whether a job may stop before it begins and ask if it is to go on, because it would make too much
+/// (`JobPromptQuestion::GoAhead`; 0036 section 4).
+///
+/// What the doubt is, the platform says, in the same words for every app. Only the button that goes
+/// on all the same has the operation's (0051).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperationJobDoubts {
+    /// Its job makes nothing that could be too much, and never asks. If it does all the same, nobody
+    /// is asked: the store says that it was not declared, and the job ends with its error.
+    Never,
+    /// It may ask.
+    MayAsk {
+        /// The whole label of the button that goes on all the same: "Extract Anyway". Nothing is put
+        /// together from it.
+        go_on: PhraseKey,
     },
 }
 

@@ -260,6 +260,15 @@ pub enum StoreDiagnostic {
         /// The job.
         job: JobId,
     },
+    /// A job asked if it is to go on, and its operation does not declare that it may ask, so that no
+    /// button says what going on would be. Nobody was asked; it was told that nobody chose, and ends
+    /// with its error (0051 section 1).
+    JobDoubtNotDeclared {
+        /// The job.
+        job: JobId,
+        /// The operation it is shown as.
+        operation: OperationId,
+    },
     /// An answer that does not fit what a job asked, or what was asked about jobs. The question
     /// stays open.
     JobAnswerDoesNotFit {
@@ -594,6 +603,13 @@ impl fmt::Display for StoreDiagnostic {
                 f,
                 "{job:?} asked a question, and was started as one that may not; it was told that nobody chose. Look for the \
                  backend that asks without looking at the job's prompt route"
+            ),
+            Self::JobDoubtNotDeclared { job, operation } => write!(
+                f,
+                "{job:?} (`{}`) asked if it is to go on although it would make too much, and nothing says what the button for that is \
+                 called; nobody was asked, and it was told that nobody chose, so that it ends with its error. Declare the operation with \
+                 `OperationJobDoubts::MayAsk`, or start the job with the operation that is declared so",
+                operation.0
             ),
             Self::JobAnswerDoesNotFit { prompt } => {
                 write!(f, "{prompt:?} is a question of a job or about jobs, and was given the answer to another kind of question; it stays open")

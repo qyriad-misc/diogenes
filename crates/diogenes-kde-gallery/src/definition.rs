@@ -323,7 +323,7 @@ impl GalleryOperation {
                         ..ParamDeclaration::new(PARAM_GOES)
                     },
                 ] },
-                runs: OperationRuns::AsJob { activity: PhraseKey("lending"), serves: OperationJobServes::ThePerson },
+                runs: OperationRuns::AsJob { activity: PhraseKey("lending"), serves: OperationJobServes::ThePerson, doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey("lend-anyway") } },
                 ..declared
             },
             Self::Lock => OperationDeclaration {
@@ -488,6 +488,7 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("numbers-count", "2 Before 10", "2 before 10", "Choice, of how names are ordered"),
     phrase("numbers-spell", "10 Before 2", "10 before 2", "Choice, of how names are ordered"),
     verb("lend", "Lend", "Lend", 'l'),
+    verb("lend-anyway", "Lend Anyway", "Lend anyway", 'l'),
     verb("lend-out", "Lend Out", "Lend out", 'l'),
     verb("lend-again", "Lend Again", "Lend again", 'g'),
     verb("lend-carelessly", "Lend Carelessly", "Lend carelessly", 'c'),

@@ -290,8 +290,14 @@ fn a_dangling_reference_from_every_field_of_operations() {
         "document kind `missing`",
     );
     assert_dangles(
-        with_operation(HerbariumOperation::Discard, |discard| discard.runs = OperationRuns::AsJob { activity: missing, serves: OperationJobServes::ThePerson }),
+        with_operation(HerbariumOperation::Discard, |discard| discard.runs = OperationRuns::AsJob { activity: missing, serves: OperationJobServes::ThePerson, doubts: OperationJobDoubts::Never }),
         "`runs.activity` of operation `discard`",
+        "phrase `missing`",
+    );
+    let may_ask = OperationJobDoubts::MayAsk { go_on: missing };
+    assert_dangles(
+        with_operation(HerbariumOperation::Discard, |discard| discard.runs = OperationRuns::AsJob { activity: PhraseKey("discarding"), serves: OperationJobServes::ThePerson, doubts: may_ask }),
+        "`runs.doubts.go_on` of operation `discard`",
         "phrase `missing`",
     );
     assert_dangles(

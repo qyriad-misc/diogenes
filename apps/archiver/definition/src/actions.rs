@@ -3,7 +3,7 @@
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, OperationConsequence, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionId, ActionNaming, ActionRelevance, AppleEventCode, FourCharCode,
-    OperationAnswers, OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault,
+    OperationAnswers, OperationDeclaration, OperationId, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault,
     ParamType, Presentable,
 };
 
@@ -22,7 +22,8 @@ impl ArchiverOperation {
                     ..ParamDeclaration::new(PARAM_ARCHIVE)
                 }] },
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument },
+                // It reads, and makes nothing.
+                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
                 answers: OperationAnswers::ForEach { param: PARAM_ARCHIVE },
                 scripting: OperationScripting::Scripted {
                     apple_event: AppleEventCode { class: FourCharCode(*b"DgAr"), event: FourCharCode(*b"Open") },
@@ -40,8 +41,12 @@ impl ArchiverOperation {
                     ..ParamDeclaration::new(PARAM_ENTRIES)
                 }] },
                 consequence: OperationConsequence::Benign,
-                // It has to be taken out of the archive first.
-                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument },
+                // It has to be taken out of the archive first, and may be more than there is room for.
+                runs: OperationRuns::AsJob {
+                    activity: PHRASE_OPENING,
+                    serves: OperationJobServes::TheDocument,
+                    doubts: OperationJobDoubts::MayAsk { go_on: PHRASE_OPEN_ENTRY_ANYWAY },
+                },
                 scripting: OperationScripting::NotScripted { reason: "it cannot open anything yet: roadmap milestone M5" },
                 ..OperationDeclaration::new(self.id())
             },
@@ -49,7 +54,7 @@ impl ArchiverOperation {
                 target: OperationTarget::Document(ARCHIVE),
                 // It reads, and changes nothing. What it risks is that somebody believes the list.
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument },
+                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
                 scripting: OperationScripting::NotScripted {
                     reason: "a script says how to read an archive when it opens it: the parameter `reading` of `open`, roadmap package M4.B",
                 },
@@ -79,7 +84,11 @@ impl ArchiverOperation {
                 // nobody is there to be asked.
                 consequence: OperationConsequence::Benign,
                 // Whoever closes the window still wants the files.
-                runs: OperationRuns::AsJob { activity: PHRASE_EXTRACTING, serves: OperationJobServes::ThePerson },
+                runs: OperationRuns::AsJob {
+                    activity: PHRASE_EXTRACTING,
+                    serves: OperationJobServes::ThePerson,
+                    doubts: OperationJobDoubts::MayAsk { go_on: PHRASE_EXTRACT_ANYWAY },
+                },
                 scripting: OperationScripting::Scripted {
                     apple_event: AppleEventCode { class: FourCharCode(*b"DgAr"), event: FourCharCode(*b"Extr") },
                     // A shortcut has files, and needs none of them open.

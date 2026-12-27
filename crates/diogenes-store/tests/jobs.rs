@@ -18,7 +18,7 @@ use diogenes_store::{
     PromptQuestion, RequestAttendance, RequestOrigin, StoreDiagnostic, StoreJobEnding, StorePlatformRequest, StoreState,
 };
 use RequestAttendance::{Attended, Unattended};
-use diogenes_ui_model::{AppDefinition, ChoiceId, PhraseDeclaration, PhraseKey};
+use diogenes_ui_model::{AppDefinition, ChoiceId, OperationId, PhraseDeclaration, PhraseKey};
 
 /// An app that lists what it opens, as an archive manager does.
 fn lister() -> Bench {
@@ -205,6 +205,26 @@ fn a_script_is_never_asked_and_a_file_manager_is() {
         let dismissed = (job, JobCommand::Answer { prompt: JobPromptId(1), answer: JobPromptAnswer::Dismissed });
         assert_eq!(effects, if is_attended { vec![] } else { vec![dismissed] }, "or it would wait for ever");
         assert_eq!(bench.diagnostics().contains(&StoreDiagnostic::UnattendedJobAsked { job }), !is_attended);
+    }
+}
+
+/// 0051 section 1: no button could say what going on would be. In each way in which it may be missing; and
+/// other questions of the same jobs need no such button.
+#[test]
+fn a_doubt_that_no_operation_declares_is_told_to_nobody_and_ends_its_job() {
+    let too_much = JobPromptQuestion::GoAhead { doubt: JobDoubt::NotEnoughRoom { files: 2, folders: 0, bytes: Some(2), free_files: None, free_bytes: Some(1) } };
+    // Never, no job at all, and not in the definition.
+    for operation in [OPERATION_OPEN, OPERATION_RENAME, OperationId("unheard-of")] {
+        let mut bench = lister();
+        let job = start(&mut bench, JobWork { operation, ..extract_job(None, JobPromptRoute::Interactive) }, RequestOrigin::FileManager);
+        let dismissed = (job, JobCommand::Answer { prompt: JobPromptId(1), answer: JobPromptAnswer::Dismissed });
+        assert_eq!(commands(bench.message(asks(job, 1, too_much.clone()))), [dismissed], "{operation:?}: or it would wait for ever");
+        assert_eq!(open_prompts(&bench), []);
+        assert_eq!(bench.diagnostics().last(), Some(&StoreDiagnostic::JobDoubtNotDeclared { job, operation }));
+        assert!(bench.diagnostics().last().unwrap().to_string().contains("OperationJobDoubts::MayAsk"), "what to do about it");
+
+        assert_eq!(commands(bench.message(asks(job, 2, conflict()))), []);
+        assert_eq!(open_prompts(&bench).len(), 1);
     }
 }
 

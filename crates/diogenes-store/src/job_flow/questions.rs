@@ -1,5 +1,7 @@
 //! What a job asks a person, from the event to the answer (0008 §3; 0002 D7).
 
+use diogenes_ui_model::{OperationId, OperationJobDoubts, OperationRuns};
+
 use crate::job::{JobCommand, JobId, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute};
 use crate::prompt::OpenPrompt;
 use crate::{Effect, PromptAnswer, PromptId, PromptQuestion, StoreDiagnostic, StoreState};
@@ -19,6 +21,13 @@ impl StoreState {
             return Some(Effect::CommandJob { job, command: JobCommand::Answer { prompt: id, answer: JobPromptAnswer::Dismissed } });
         }
 
+        // Whoever would be asked could not be told what they would agree to.
+        let operation = record.view.operation;
+        if matches!(question, JobPromptQuestion::GoAhead { .. }) && !self.may_ask_to_go_on(operation) {
+            self.diagnostics.write(StoreDiagnostic::JobDoubtNotDeclared { job, operation });
+            return Some(Effect::CommandJob { job, command: JobCommand::Answer { prompt: id, answer: JobPromptAnswer::Dismissed } });
+        }
+
         // Of a document that has closed there is no window to ask in.
         let about = record.view.document.filter(|document| self.documents.contains_key(document));
         self.withdraw_job_question(job, id);
@@ -26,6 +35,13 @@ impl StoreState {
         self.prompts.insert(prompt, OpenPrompt { question: PromptQuestion::Job { job, prompt: id, question }, about, invocation: None, is_set_aside: false });
         self.jobs.get_mut(&job)?.asks.insert(id, prompt);
         None
+    }
+
+    /// Whether the operation declares that its job may ask if it is to go on (0051 section 1).
+    fn may_ask_to_go_on(&self, operation: OperationId) -> bool {
+        self.definition.operations.iter().any(|declared| {
+            declared.id == operation && matches!(declared.runs, OperationRuns::AsJob { doubts: OperationJobDoubts::MayAsk { .. }, .. })
+        })
     }
 
     /// `Err`: it does not fit, and the question stays open.

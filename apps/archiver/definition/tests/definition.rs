@@ -1,10 +1,10 @@
 //! What roadmap package M1.A promises about the definition.
 
-use archiver_definition::ids::{ARCHIVE, ARCHIVE_CAN_BE_EXTRACTED, CHOICE_NUMBERS_BY_VALUE, CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SHEET_ARCHIVE_FACTS, SHEET_DETAILS};
+use archiver_definition::ids::{ARCHIVE, ARCHIVE_CAN_BE_EXTRACTED, CHOICE_NUMBERS_BY_VALUE, CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, PHRASE_EXTRACT_ANYWAY, PHRASE_OPEN_ENTRY_ANYWAY, SHEET_ARCHIVE_FACTS, SHEET_DETAILS};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
 use diogenes_ui_hints::ColumnStanding;
 use diogenes_ui_model::{
-    ActionAvailability, ActionEffect, DetailDescribes, ObservableScope, ObservableSource, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamConstant, ParamDefault,
+    ActionAvailability, ActionEffect, DetailDescribes, ObservableScope, ObservableSource, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamConstant, ParamDefault,
     PlaceholderCondition, Platform, PlatformSet, SceneDeclaration, SettingType,
 };
 
@@ -100,6 +100,21 @@ fn what_is_read_goes_with_the_document_and_what_is_made_does_not() {
             ArchiverOperation::Extract => OperationJobServes::ThePerson,
         };
         assert_eq!(serves, expected, "{operation:?}");
+    }
+}
+
+/// 0051 section 1: what only reads cannot make too much. Each button has a phrase of its own: the command
+/// `open-anyway` is about something else.
+#[test]
+fn what_makes_files_may_ask_whether_to_go_on() {
+    for operation in ArchiverOperation::ALL {
+        let OperationRuns::AsJob { doubts, .. } = operation.declaration().runs else { panic!("{operation:?} is no job") };
+        let expected = match operation {
+            ArchiverOperation::Open | ArchiverOperation::OpenAnyway => OperationJobDoubts::Never,
+            ArchiverOperation::OpenEntry => OperationJobDoubts::MayAsk { go_on: PHRASE_OPEN_ENTRY_ANYWAY },
+            ArchiverOperation::Extract => OperationJobDoubts::MayAsk { go_on: PHRASE_EXTRACT_ANYWAY },
+        };
+        assert_eq!(doubts, expected, "{operation:?}");
     }
 }
 

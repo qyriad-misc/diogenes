@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, AutomationDeclaration, CellValueType, ChoiceDeclaration, ChoiceId,
     CollectionDeclaration, CollectionId, ColumnDeclaration, ColumnId, ColumnSort, DocumentKindId, Observable, ObservableDeclaration, ObservableId,
-    ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
+    ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationJobDoubts, OperationJobServes, OperationRuns, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
     MessageKey, PhraseKey, Presentable, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, Setting, SettingDeclaration, SettingId,
     SettingType, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration, SettingsPageId, PlatformSet, SortDirection,
 };
@@ -125,7 +125,7 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
     operations: &[
         OperationDeclaration {
             params: &[ParamDeclaration { value: ParamType::ExistingFiles { many: false }, ..ParamDeclaration::new(PARAM_FILE) }],
-            runs: OperationRuns::AsJob { activity: PhraseKey("opening"), serves: OperationJobServes::TheDocument },
+            runs: OperationRuns::AsJob { activity: PhraseKey("opening"), serves: OperationJobServes::TheDocument, doubts: OperationJobDoubts::Never },
             ..OperationDeclaration::new(OPERATION_OPEN)
         },
         OperationDeclaration {
@@ -152,7 +152,11 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
                     ..ParamDeclaration::new(PARAM_PASSWORD)
                 },
             ],
-            runs: OperationRuns::AsJob { activity: PhraseKey("extracting"), serves: OperationJobServes::ThePerson },
+            runs: OperationRuns::AsJob {
+                activity: PhraseKey("extracting"),
+                serves: OperationJobServes::ThePerson,
+                doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey("extract-anyway") },
+            },
             ..OperationDeclaration::new(OPERATION_EXTRACT)
         },
         OperationDeclaration { params: &[ParamDeclaration::new(PARAM_NAME)], ..OperationDeclaration::new(OPERATION_RENAME) },

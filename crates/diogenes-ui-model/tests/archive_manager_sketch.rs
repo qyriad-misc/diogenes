@@ -73,7 +73,7 @@ const fn job(
         target,
         params,
         consequence,
-        runs: OperationRuns::AsJob { activity: PhraseKey(activity), serves },
+        runs: OperationRuns::AsJob { activity: PhraseKey(activity), serves, doubts: OperationJobDoubts::Never },
         scripting: OperationScripting::Scripted {
             apple_event: AppleEventCode { class: FourCharCode(*b"DgAr"), event: FourCharCode(*event) },
             in_shortcuts: true,
@@ -84,6 +84,12 @@ const fn job(
 
 const fn with_verb(verb: &'static str, operation: OperationDeclaration) -> OperationDeclaration {
     OperationDeclaration { verb: Some(PhraseKey(verb)), ..operation }
+}
+
+/// `go_on` is the button that does it although it may be too much (0051).
+const fn that_may_ask(go_on: &'static str, operation: OperationDeclaration) -> OperationDeclaration {
+    let OperationRuns::AsJob { activity, serves, .. } = operation.runs else { panic!("only a job may ask") };
+    OperationDeclaration { runs: OperationRuns::AsJob { activity, serves, doubts: OperationJobDoubts::MayAsk { go_on: PhraseKey(go_on) } }, ..operation }
 }
 
 const fn choice(id: &'static str) -> ChoiceDeclaration {
@@ -535,7 +541,7 @@ const _: () = ARCHIVE_MANAGER.assert_well_formed();
 
 const OPERATIONS: &[OperationDeclaration] = &[
     OPEN,
-    with_verb("extract", job(
+    that_may_ask("extract-anyway", with_verb("extract", job(
         "extract",
         "extracting",
         ThePerson,
@@ -550,8 +556,8 @@ const OPERATIONS: &[OperationDeclaration] = &[
             PASSWORD,
             BACKEND,
         ],
-    )),
-    with_verb("add-verb", job(
+    ))),
+    that_may_ask("add-anyway", with_verb("add-verb", job(
         "add",
         "adding",
         ThePerson,
@@ -559,7 +565,7 @@ const OPERATIONS: &[OperationDeclaration] = &[
         BENIGN,
         b"AddF",
         &[param("sources", ParamType::ExistingFiles { many: true }, ParamDefault::Required), BACKEND],
-    )),
+    ))),
     job("delete", "deleting", ThePerson, OF_ARCHIVE, IRREVERSIBLE, b"Dele", &[ENTRIES_PARAM]),
     job(
         "rename",
@@ -572,12 +578,12 @@ const OPERATIONS: &[OperationDeclaration] = &[
     ),
     job("test", "testing", ThePerson, OF_ARCHIVE_OR_FILES, BENIGN, b"Test", &[PASSWORD, BACKEND]),
     // To a temporary copy, from the user's point of view in place.
-    job("open-entry", "opening", TheDocument, OF_ARCHIVE, BENIGN, b"OpEn", &[ENTRIES_PARAM]),
-    job("compress", "compressing", ThePerson, OperationTarget::Application, BENIGN, b"Cmpr", COMPRESS_PARAMS),
+    that_may_ask("open-entry-anyway", job("open-entry", "opening", TheDocument, OF_ARCHIVE, BENIGN, b"OpEn", &[ENTRIES_PARAM])),
+    that_may_ask("compress-anyway", job("compress", "compressing", ThePerson, OperationTarget::Application, BENIGN, b"Cmpr", COMPRESS_PARAMS)),
     // Compress in place: the sources go once the archive is whole. STRAIN: an
     // operation of its own, because a consequence cannot follow from a
     // parameter ("and delete the originals").
-    with_verb("replace", job(
+    that_may_ask("replace-anyway", with_verb("replace", job(
         "replace-with-archive",
         "compressing",
         ThePerson,
@@ -585,7 +591,7 @@ const OPERATIONS: &[OperationDeclaration] = &[
         OperationConsequence::Destructive { reversal: OperationReversal::RecoverableFromTrash },
         b"Repl",
         COMPRESS_PARAMS,
-    )),
+    ))),
 ];
 
 const ACTIONS: &[ActionDeclaration] = &[
@@ -660,6 +666,11 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("opening", "Opening", "Opening"),
     phrase("extracting", "Extracting", "Extracting"),
     phrase("adding", "Adding", "Adding"),
+    phrase("extract-anyway", "Extract Anyway", "Extract anyway"),
+    phrase("add-anyway", "Add Anyway", "Add anyway"),
+    phrase("open-entry-anyway", "Open Anyway", "Open anyway"),
+    phrase("compress-anyway", "Compress Anyway", "Compress anyway"),
+    phrase("replace-anyway", "Replace Anyway", "Replace anyway"),
     phrase("deleting", "Deleting", "Deleting"),
     phrase("renaming", "Renaming", "Renaming"),
     phrase("testing", "Testing", "Testing"),
