@@ -8,12 +8,12 @@ use archiver_definition::ARCHIVER;
 use diogenes_plan::render_message;
 
 use super::accessibility::AccessibleNode;
-use super::job_runs::{ask_helper, make_with_helper, wait_until, windows, with_session_on};
+use super::job_runs::{ARCHIVE, PATIENCE, SMALL, ask_helper, left_over, make_archive, make_with_helper, wait_until, windows, with_session, with_session_on};
 use super::kde::KdeChecks;
-use super::kde_jobs::{close_window, extract, start_job_view_server};
+use super::kde_jobs::{close_window, events, extract, label, start_job_view_server};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
-use super::session::AppSession;
-use super::quit;
+use super::session::{AppSession, SessionRequest};
+use super::{DesktopChecks, SessionNoise, compare_printed, quit};
 use crate::stage::StagedProduct;
 
 /// The first is whole, and large enough for there to be something to look at; the others are damaged.
@@ -21,6 +21,7 @@ const FILES: &[&str] = &["whole.bin:300", "torn.bin:1", "a <b>torn<b> one.bin:1"
 const TORN: [&str; 2] = ["torn.bin", "a <b>torn<b> one.bin"];
 
 pub(super) fn compare_ends(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, scratch: &Path, report: &mut VerifyReport) {
+    report.compared("installed", "the name of the log", name_of_the_log(checks, staged));
     let made = |scenario: &str| {
         let folder = scratch.join(scenario);
         std::fs::create_dir_all(&folder).map_err(|error| format!("{}: {error}", folder.display()))?;
@@ -38,7 +39,43 @@ pub(super) fn compare_ends(checks: &KdeChecks, staged: &StagedProduct, captures:
     with_session_on(made(scenario), None, checks, staged, captures, settle_seconds, report, scenario, &folder, |session, report| {
         report.compared(scenario, "what is said without a window", without_a_window(checks, session, &folder));
     });
+    let scenario = "job-ends-as-chosen-and-no-window";
+    let folder = scratch.join(scenario);
+    with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, KEPT, |session, report| {
+        report.compared(scenario, "what Plasma is told of what was kept", kept_without_a_window(checks, session, &folder));
+    });
+    let scenario = "job-loses-its-worker";
+    let folder = scratch.join(scenario);
+    let started = make_archive(&folder, &[("large.bin", 200), SMALL]).and_then(|archive| {
+        println!("run: {} {}, with a job that is killed", staged.program().display(), archive.display());
+        let request = SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: vec![archive], captures: captures.join(scenario), settle_seconds, worker: None, instead: None };
+        AppSession::start(&request).map_err(|failure| failure.to_string())
+    });
+    match started {
+        Ok(mut session) => {
+            report.compared(scenario, "what is said then", worker_is_killed(checks, &session, &folder));
+            report.compared(scenario, "quitting", quit(&mut session, checks));
+            // The one thing that it should print, for whoever maintains it.
+            let is_that = SessionNoise { holds: "It was using “rust-zip”.", because: "a worker has died, and the log says of which backend" };
+            report.compared(scenario, "what the app printed", compare_printed(&session, &[checks.session_noise(), &[is_that]].concat()));
+            session.stop();
+        }
+        Err(problem) => report.compared(scenario, "everything", Err(problem)),
+    }
 }
+
+/// By which KDebugSettings knows that there is a log, and offers to turn it on (`KdeLogPlan`; 0033 section 2).
+fn name_of_the_log(checks: &KdeChecks, staged: &StagedProduct) -> Result<ComparisonOutcome, String> {
+    let file = staged.root.join("share/qlogging-categories6").join(format!("{}.categories", ARCHIVER.component));
+    let category = &checks.plan().log.category;
+    let text = std::fs::read_to_string(&file).unwrap_or_default();
+    let is_there = text.lines().any(|line| line.split_whitespace().next() == Some(category));
+    let differences = if is_there { Vec::new() } else { vec![format!("{} should be there and name `{category}`", file.display())] };
+    Ok(ComparisonOutcome::of(differences, || format!("KDebugSettings finds `{category}`")))
+}
+
+/// Files that are there already.
+const KEPT: &[(&str, u64)] = &[("one.bin", 1), ("two.bin", 1)];
 
 fn left_out(checks: &KdeChecks) -> String {
     render_message(&checks.plan().job_endings.left_out_many, ARCHIVER.messages).replace("{count}", &TORN.len().to_string())
@@ -138,4 +175,68 @@ fn without_a_window(checks: &KdeChecks, session: &mut AppSession, folder: &Path)
         None => differences.push("the report has been read and nothing is left, and the app still runs".to_owned()),
     }
     Ok(ComparisonOutcome::of(differences, || "the report comes by itself and names the archive; the app ends when it has been read (by-itself.png)".to_owned()))
+}
+
+/// Nobody would hear of it otherwise: there is no page, and that something was kept as somebody chose is worth no box.
+fn kept_without_a_window(checks: &KdeChecks, session: &mut AppSession, folder: &Path) -> Result<ComparisonOutcome, String> {
+    let log = session.capture("job-views.jsonl");
+    start_job_view_server(session, &log)?;
+    for (name, _) in KEPT {
+        std::fs::write(folder.join(name), b"was there").map_err(|error| format!("{name}: {error}"))?;
+    }
+    extract(checks, session)?;
+    std::thread::sleep(Duration::from_secs(1));
+    close_window(checks, session)?;
+    let title = format!("{} — {}", label(&checks.plan().job_questions.name_taken.title), ARCHIVER.identity.display_name);
+    for nth in 0..KEPT.len() {
+        std::thread::sleep(Duration::from_millis(1200));
+        let shown = windows(session, &format!("question-{}", nth + 1))?;
+        if !shown.iter().any(|window| window.name == title) || shown.iter().any(|window| window.role == "frame") {
+            return Ok(ComparisonOutcome::Differs(vec![format!("only “{title}” should be there; the windows are {} (question-{}.png)", quoted_list(&shown.iter().map(|window| window.name.clone()).collect::<Vec<_>>()), nth + 1)]));
+        }
+        session.press_in(&title, "button", "Skip")?;
+    }
+    let mut differences = match session.wait_for_end(PATIENCE) {
+        Some(ended) if ended == "status 0" => Vec::new(),
+        Some(ended) => vec![format!("the app ended with {ended}")],
+        None => vec!["both have been answered, and the app still runs".to_owned()],
+    };
+    let kept = render_message(&checks.plan().job_endings.kept_as_chosen_many, ARCHIVER.messages).replace("{count}", &KEPT.len().to_string());
+    // What Plasma shows of a job that has finished is what it was told last.
+    let told = events(&log)?;
+    let before_its_end = told.iter().take_while(|event| event.did != "terminate");
+    let last = before_its_end.flat_map(|event| [event.hints.get("infoMessage"), event.properties.get("infoMessage")]).flatten().last();
+    if last.and_then(|said| said.as_str()) != Some(&kept) {
+        differences.push(format!("the last it is told before the end should be “{kept}”, and is {last:?} (job-views.jsonl)"));
+    }
+    Ok(ComparisonOutcome::of(differences, || format!("“{kept}”, and then that the job has ended; the app ends with it")))
+}
+
+/// Killed, as by a system that runs out of memory: the app goes on, and says of which archive it was and what can be done.
+fn worker_is_killed(checks: &KdeChecks, session: &AppSession, folder: &Path) -> Result<ComparisonOutcome, String> {
+    start_job_view_server(session, &session.capture("job-views.jsonl"))?;
+    extract(checks, session)?;
+    let held = ask_helper(session, &["hold", &folder.to_string_lossy()])?;
+    std::thread::sleep(Duration::from_secs(1));
+    session.ask(&[&["kill", "-KILL"], &held.split_whitespace().collect::<Vec<_>>()[..]].concat())?;
+    let says_it = |node: &AccessibleNode| node.role == "label" && node.name.starts_with(&format!("“{ARCHIVE}”: The part of the app that does this stopped unexpectedly")) && node.name.contains("⏎Try again.");
+    let is_said = |shown: &[AccessibleNode]| shown.iter().any(|window| window.role == "dialog" && window.find(says_it).is_some());
+    if !wait_until(|| windows(session, "worker-gone").is_ok_and(|shown| is_said(&shown))) {
+        return Ok(ComparisonOutcome::Differs(vec!["no box says that the job stopped, of which archive, and what can be done (worker-gone.png)".to_owned()]));
+    }
+    let shown = windows(session, "worker-gone")?;
+    let mut differences = Vec::new();
+    // KDE takes its bar away whatever we do; the words beside that are ours.
+    let id = archiver_definition::ArchiverOperation::Extract.id();
+    let activity = checks.plan().jobs.iter().find(|job| job.operation == id).map(|job| label(&job.activity)).ok_or("the plan does not say where an extraction shows")?;
+    if shown.iter().any(|window| window.role == "frame" && window.find(|node| node.is_showing() && (node.role == "progress bar" || node.name == activity)).is_some()) {
+        differences.push("the job's row is still there (worker-gone.png)".to_owned());
+    }
+    session.press("button", "OK")?;
+    std::thread::sleep(Duration::from_millis(500));
+    if is_said(&windows(session, "worker-gone-and-read")?) {
+        differences.push("“OK” does not close it (worker-gone-and-read.png)".to_owned());
+    }
+    differences.extend(left_over(folder));
+    Ok(ComparisonOutcome::of(differences, || "a box names the archive and says what can be done, the row has gone, and nothing unfinished is left (worker-gone.png)".to_owned()))
 }

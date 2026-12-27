@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use archiver_definition::ids::{FACT_ARCHIVE_SIZE, FACT_FILES, FACT_FORMAT, FACT_KIND, FACT_NAME, SCENE_PROPERTIES};
+use archiver_definition::ids::{FACT_ARCHIVE_SIZE, FACT_FILES, FACT_FORMAT, FACT_KIND, FACT_NAME, FACT_SIZE, SCENE_PROPERTIES};
 use diogenes_plan::kde::{KdeActionEffect, KdeActionName, KdeFactPlan, KdePartRealisation};
 use diogenes_ui_model::FactId;
 
@@ -15,7 +15,11 @@ use super::session::{AppSession, SessionRequest};
 use super::{DesktopChecks, compare_printed, quit};
 use crate::stage::StagedProduct;
 
-const FILES: &[&str] = &["readme.txt", "Work/draft.txt"];
+/// The last has a name that is longer than the panel is wide, without a place to end a line, and Qt would take it for markup.
+const FILES: &[&str] = &["readme.txt", "Work/draft.txt", LONG];
+const LONG: &str = "z_name_<b>that<b>_has_no_place_to_end_a_line_and_is_longer_than_the_panel.tar.gz";
+/// What the helper writes in them, together.
+const ALL_OF_THEM: &str = "30 B";
 
 pub(super) fn compare_facts(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
     let scenario = "facts";
@@ -108,16 +112,35 @@ fn beside_the_list(checks: &KdeChecks, session: &AppSession) -> Result<Compariso
     if !wait_until(|| windows(session, "panel").is_ok_and(|shown| panel(&shown, &title).is_some())) {
         return Ok(ComparisonOutcome::Differs(vec![format!("no panel “{title}” is there when the app is started for the first time (panel.png)")]));
     }
-    expect(&mut differences, session, "panel", |shown| panel(shown, &title), facts, &[(FACT_NAME, Some("papers.zip")), (FACT_FORMAT, Some("ZIP")), (FACT_FILES, Some("2")), (FACT_KIND, None)])?;
+    expect(&mut differences, session, "panel", |shown| panel(shown, &title), facts, &[(FACT_NAME, Some("papers.zip")), (FACT_FORMAT, Some("ZIP")), (FACT_FILES, Some("3")), (FACT_SIZE, Some(ALL_OF_THEM)), (FACT_KIND, None)])?;
     session.press_keys(&["Down", "Home", "wait:400"])?;
-    expect(&mut differences, session, "panel-of-one", |shown| panel(shown, &title), facts, &[(FACT_NAME, Some("readme.txt")), (FACT_KIND, Some("Plain text document")), (FACT_FORMAT, None)])?;
+    expect(&mut differences, session, "panel-of-one", |shown| panel(shown, &title), facts, &[(FACT_NAME, Some("readme.txt")), (FACT_KIND, Some("Plain text document")), (FACT_SIZE, Some("5 B")), (FACT_FORMAT, None), (FACT_FILES, None)])?;
+    differences.extend(long_name(session, &title, facts)?);
     session.press_keys(&["Ctrl+a", "wait:400"])?;
-    expect(&mut differences, session, "panel-of-several", |shown| panel(shown, &title), facts, &[(FACT_NAME, None), (FACT_FILES, Some("2"))])?;
-    let heading = several.replace("{count}", "2");
+    expect(&mut differences, session, "panel-of-several", |shown| panel(shown, &title), facts, &[(FACT_NAME, None), (FACT_FILES, Some("3")), (FACT_SIZE, Some(ALL_OF_THEM))])?;
+    let heading = several.replace("{count}", "3");
     if panel(&windows(session, "panel-of-several")?, &title).is_none_or(|place| place.find(|node| node.role == "label" && node.name == heading && node.is_showing()).is_none()) {
-        differences.push(format!("with two selected it does not say “{heading}” (panel-of-several.png)"));
+        differences.push(format!("with all of them selected it does not say “{heading}” (panel-of-several.png)"));
     }
-    Ok(ComparisonOutcome::of(differences, || "it is about the archive, then about the file that is selected, and then about both (panel*.png)".to_owned()))
+    Ok(ComparisonOutcome::of(differences, || "it is about the archive, then about the file that is selected, and then about all, with their sizes added up; a long name is cut in one line (panel*.png)".to_owned()))
+}
+
+/// One line, that is no wider than the panel and has all of it in its tool tip. A screen reader has all of it in any case.
+fn long_name(session: &AppSession, title: &str, facts: &[KdeFactPlan]) -> Result<Vec<String>, String> {
+    let mut differences = Vec::new();
+    session.press_keys(&["End", "wait:400"])?;
+    expect(&mut differences, session, "panel-long-name", |shown| panel(shown, title), facts, &[(FACT_NAME, Some(LONG))])?;
+    let shown = windows(session, "panel-long-name")?;
+    let Some((place, name)) = panel(&shown, title).and_then(|place| Some((place, place.find(|node| node.role == "label" && node.name == LONG)?))) else { return Ok(differences) };
+    let width = |node: &AccessibleNode| node.extents.map_or(0, |extents| extents.width);
+    if width(name) == 0 || width(name) >= width(place) {
+        differences.push(format!("the long name is {} wide in a panel of {} (panel-long-name.png)", width(name), width(place)));
+    }
+    // Qt describes a widget by its tool tip, and KDE's label has one while it is cut.
+    if !name.description.contains("&lt;b&gt;that") {
+        differences.push(format!("its tool tip should have all of it, and not as markup; it is “{}” (panel-long-name.txt)", name.description));
+    }
+    Ok(differences)
 }
 
 fn dialog(shown: &[AccessibleNode]) -> Option<&AccessibleNode> {
@@ -133,7 +156,7 @@ fn properties(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutc
     // Twice, and it is one window all the same.
     checks.activate(session, &action.name)?;
     checks.activate(session, &action.name)?;
-    expect(&mut differences, session, "properties", dialog, facts, &[(FACT_FORMAT, Some("ZIP")), (FACT_FILES, Some("2"))])?;
+    expect(&mut differences, session, "properties", dialog, facts, &[(FACT_FORMAT, Some("ZIP")), (FACT_FILES, Some("3")), (FACT_SIZE, Some(ALL_OF_THEM))])?;
     let shown = windows(session, "properties")?;
     match dialog(&shown) {
         None => return Ok(ComparisonOutcome::Differs(differences)),
@@ -175,6 +198,6 @@ fn after_a_restart(checks: &KdeChecks, session: &AppSession) -> Result<Compariso
         differences.push("it had been put away, and is there again (panel-after-a-restart.png)".to_owned());
     }
     checks.activate(session, toggle(checks)?)?;
-    expect(&mut differences, session, "panel-back", |shown| panel(shown, &title), facts, &[(FACT_NAME, Some("papers.zip")), (FACT_FILES, Some("2"))])?;
+    expect(&mut differences, session, "panel-back", |shown| panel(shown, &title), facts, &[(FACT_NAME, Some("papers.zip")), (FACT_FILES, Some("3"))])?;
     Ok(ComparisonOutcome::of(differences, || "it stays away, and the action brings it back with its facts (panel-back.png)".to_owned()))
 }
