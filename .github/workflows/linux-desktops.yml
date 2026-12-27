@@ -88,7 +88,7 @@ jobs:
       # nobody ran it here.
       - name: The KDE toolkit's, the realiser's and the app's tests
         if: matrix.desktop == 'kde' && !cancelled()
-        run: nix develop --command tools/headless-run --desktop kde -- cargo test --locked -p diogenes-kde-toolkit -p diogenes-realise-kde -p archiver-kde
+        run: nix develop --command tools/headless-run --desktop kde -- cargo test --locked -p diogenes-kde-toolkit -p diogenes-realise-kde -p diogenes-kde-gallery -p archiver-kde
 
       - name: What it took
         if: always()
@@ -125,7 +125,7 @@ jobs:
         run: nix develop .#kde-floor --command cargo --version
 
       - name: cargo test (the KDE crates)
-        run: nix develop .#kde-floor --command cargo test --locked -p diogenes-kde-toolkit -p diogenes-realise-kde
+        run: nix develop .#kde-floor --command cargo test --locked -p diogenes-kde-toolkit -p diogenes-realise-kde -p diogenes-kde-gallery
 
       - name: cargo xtask verify kde
         run: nix develop .#kde-floor --command cargo xtask verify kde

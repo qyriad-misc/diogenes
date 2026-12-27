@@ -543,7 +543,7 @@ mod linux {
         while rig.play() {}
         rig.gallery.store.dispatch(Intent::CloseRequested { documents: vec![document] });
         rig.settle();
-        assert!(rig.heard().is_empty(), "to close a cabinet is no answer");
+        assert_eq!(rig.heard(), [], "to close a cabinet is no answer");
         let [(asks, None)] = &rig.gallery.app.questions()[..] else { panic!("it is asked again, in no window") };
         asks.finish_with(rig.ui, PRIMARY).unwrap();
         rig.settle();
