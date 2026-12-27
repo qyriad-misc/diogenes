@@ -982,3 +982,8 @@ What amendments 89 to 92 did not have, because it is not built: roadmap M3.R.
 ### 2026-12-26: by 0036, as built by M3.R
 
 99. **Amendments 95 and 96 are built.** `JobTuning` has `unlisted_folders` and `room`, by which a caller who knows better lifts the two limits; for a script they are `allow_many_folders` and `allow_full_disk` (M4.B).
+
+### 2026-12-27: by 0052, as built by M4.K
+
+100. **§3, the end of a job,** is in two parts, in one message. `JobEnd`, `JobOutcome` and `JobCommitReport`, now four numbers, are in `diogenes-job-model` and name no archive; `Failed` and `WorkerDied` have the words for a person in place of the typed cause. That, the diagnostics, and what 101 is about stand beside them in an `ArchiveJobReport`: `Finished(ArchiveJobOutcome)`, and `JobObserver::ended` with a second argument.
+101. **A7, the archive as a job left it,** is `ArchiveJobReport::changed`. `JobCommitReport::archive`, which nobody ever wrote, is gone.

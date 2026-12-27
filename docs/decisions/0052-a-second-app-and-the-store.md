@@ -2,7 +2,7 @@
 
 ## Status
 
-Decided 2026-12-27; litigated (motion 40; briefs `40-for.md`, `40-against.md`). The brief against wins on the end of a job, with changes of the judge's, and on the store's doors. Taken from the brief for: the check on names. Not built.
+Decided 2026-12-27; litigated (motion 40; briefs `40-for.md`, `40-against.md`). The brief against wins on the end of a job, with changes of the judge's, and on the store's doors. Taken from the brief for: the check on names. Built on 2026-12-27 by M4.K, see "Amendments".
 Does the outcome half of `0012` Deferred 1. Amends `0012` ("The crates", C4, C5.2, C5.5, amendment 19), `0008` §3 and A7, and `0037` items 3.2, 4.6 and 5.4 (where `own_headers` stands).
 
 | Point of the motion | Ruling |
@@ -211,3 +211,17 @@ The gallery's stand-ins harm nobody and are named. Two public types with one use
 - An end reaches the store without its archive's side although a worker had spoken or had died: then the two should be one type all the way.
 - `StoreNotice::JobEnded` or a script is found comparing the words of `failure` in place of reading `error`.
 - A second program begins to use `diogenes_store::testing` for its rows: then Deferred 2 has its answer.
+
+## Amendments
+
+### 2026-12-27: by M4.K, which built it
+
+All of it is built. 1 to 6 fill gaps or say how something is written; none departs from a ruling.
+
+1. **Section 2, the findings that each constructor takes** are a type, `ArchiveJobFindings { changed, own_headers }`: the part of an `ArchiveJobReport` that all three endings have. It has no `Default` either. It crosses by itself nowhere, and can be encoded because all data of that crate can.
+2. **Section 2, `ArchiveJobEnd` has two more constructors,** `reported(ArchiveJobOutcome)` and `not_started(JobStartError)`, beside `worker_died`. The host's own type, which the prototype had, is gone.
+3. **Section 1, `words`** has the three helpers that are named there. How a worker's exit is worded ("signal 11") stays private to `diogenes-job-proto`: who says that a worker died words it, and the gallery's worker is carried off by the tide.
+4. **Section 4, the check** is the rule `gallery-names-two-of-job-proto`. It reads every file in the gallery's `src/`, also names in braces over several lines, a path in the middle of code, `*`, `self`, and the crate under another name. It does not see a name that a macro writes, nor a crate that Cargo.toml renames. The gallery's tests are not read; they name nothing of that crate now.
+5. **Section 4, how the gallery ends its jobs.** "Lend to Nobody" fails, and a new "Lend at High Tide" has its worker die. In its tests a job also ends as `NotStarted` and as `Killed`, so all of `JobEnd` is told without an archive.
+6. **Section 5, `source`:** the resolver looks at the kinds of document that are offered on KDE, as elsewhere. Before an app has been started, which only a test does, the realiser's lines begin with the library's own name.
+7. **Section 5, what a `file:` address costs, found by looking.** KDE takes the size of a local source from the disk and not from us (`docs/research/kde.md`). So under `UnderTheDocument` the dialog no longer has the incoming file's size, which it had under `archive:`, and to an empty file that has the name it says "The files are different" without having seen both. Built as ruled; the archiver never gets there. *For litigation*, with the first app of this kind that is to ship: a scheme that no worker has, and that is no word for an archive, would keep the size.

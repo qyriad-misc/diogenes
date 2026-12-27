@@ -709,7 +709,7 @@ Appended after 0028 (answers to a job's question) was decided.
 
 ### 2026-12-27: by 0052, and the second reading of M3
 
-Not built: 0052 section 6 is one package, before M5.A.
+Built on the same day by M4.K (0052 "Amendments").
 
 21. **Amendment 19 is corrected: C5.5's wire has tripped.** C5.5 asks whether the test "needs `Default::default()` in a field of an archive-model type to compile". The gallery writes `..JobCommitReport::default()`, which fills `archive` and `own_headers`, and both have types of `diogenes-archive-model`.
     That no field of an archive type is *written* is true, and not what C5.5 asks. `own_headers` came only after this record, with `6829fb1` on 2026-12-26, which is the case the wire is there for. (Reader A; `crates/diogenes-kde-gallery/src/played_job.rs`, `crates/diogenes-job-proto/src/outcome.rs`.)

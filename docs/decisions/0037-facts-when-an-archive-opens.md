@@ -331,3 +331,7 @@ was shown. When the notice comes, what is selected and how far the list is scrol
 Built with roadmap M3.V.
 
 20. **Amendment 16, "The marks on rows never move anything":** they move no row and no column. On GNOME a mark that arrives can cut the name *in its own row* shorter, if name and mark do not fit together.
+
+### 2026-12-27: by 0052, as built by M4.K
+
+21. **Items 3.2, 4.6 and 5.4:** `own_headers` is in `ArchiveJobReport`, beside the end and in the same message, and no longer in `JobCommitReport`. A script finds it in the last line, as `Finished.archive.own_headers`.

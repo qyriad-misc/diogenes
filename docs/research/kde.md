@@ -1499,6 +1499,9 @@ As of 2026-12-27, KDE Frameworks 6.33.0 and Ark's `master`; for motion 40. **Rea
 - **`KJob` knows of no file.** It is in KCoreAddons, and has amounts in four units (`Bytes`, `Files`, `Directories`, `Items`), a description of a title and two pairs of a label and a value, an `infoMessage`, a `warning`, an error number and an error text
   ([kjob.h](https://invent.kde.org/frameworks/kcoreaddons/-/blob/v6.33.0/src/lib/jobs/kjob.h#L122)). What a copy or a listing has besides is in KIO's classes.
 - **`KIO::RenameDialog` takes any URL as its source** and shows `src.toDisplayString(QUrl::PreferLocalFile)` under "Source", as plain text ([renamedialog.cpp](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/renamedialog.cpp#L435)).
+- **Of a source that is a `file:` address `KIO::RenameDialog` drops the size that it is given** (2026-12-27, KF 6.33.0; read in [renamedialog.cpp](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/renamedialog.cpp#L353), and seen with the gallery). It makes a `KFileItem` of
+  the address and uses `sizeSrc` for addresses that are not local alone. So of a path where there is nothing it shows neither size nor date. If the size that it finds, 0, is the destination's too, it "compares" the two, cannot open the first, and says "The files are **different**." That
+  is so of an empty destination, and of one that is not there, as in the gallery. To falsify: give `file:/nowhere/a` as the source, with a size, and an existing file of some bytes as the destination: no size on the left, and no sentence.
 - **Ark's scheme, if KIO has no worker for the archive's type, is its own name**, `ark` ([queries.cpp](https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/queries.cpp), `OverwriteQuery::execute`). Ours is `archive` (0041 item 1).
 
 To falsify: extract a type for which KIO has no worker twice into one folder with Ark, and read what stands under "Source".

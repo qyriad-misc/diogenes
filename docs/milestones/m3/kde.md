@@ -213,7 +213,7 @@ on all platforms.
 - the last archive of a window closed by `quit` over the bus while its job asked something: the old dialog said "Cancel" as it went, and that was taken for the answer to the new one, so the job was stopped. Seen only where there is a window manager;
 - a list whose rows come from no listing never said that a search had found nothing.
 
-**Where the library still speaks of archives,** as the pictures show, and what an application that has none cannot say otherwise. None was mended with the gallery; **the first three have been since** (M3.W, below; `gallery-job-asks-room.png` is of after it, as are those of the job that runs and of its report):
+**Where the library still speaks of archives,** as the pictures show, and what an application that has none cannot say otherwise. None was mended with the gallery; **the first three have been since** (M3.W, below), and the fourth and the last by M4.K (`../m4/job-end.md`; `gallery-job-asks-room.png` is of after it, as are those of the job that runs and of its report):
 
 | Where | What the gallery shows |
 |---|---|

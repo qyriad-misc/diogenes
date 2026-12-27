@@ -158,3 +158,4 @@ Nothing above this heading was changed.
 2. **"Referred", 1, "Files drops columns".** It does not. Files 51.1, run in its list view at 460 and at 360 pixels, keeps all three, as wide as what is in them, and cuts the name in its middle (motion 30; `docs/research/gnome.md`, §12).
 3. **"Consequences", Ctrl+E.** The owner has answered: as in Ark (0019 D16). It is a rule of KDE's resolver alone.
 4. **Item 7** is done, by M3.T and as 0042 section 5 rules it: the button says "Extract" for every named action that asks, whatever its name ends in.
+5. **Item 1** holds for documents that are archives. Of any other kind the source is a `file:` address below the document's path (0052 section 5; built by M4.K).
