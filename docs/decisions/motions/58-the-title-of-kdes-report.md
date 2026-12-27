@@ -15,7 +15,7 @@ It needs little lasting shape: words of one platform, and whether they are in th
 |---|---|---|
 | the report of what was not done as asked | "Extracting — Diogenes" | **seen running**: the reviewer, and `docs/milestones/m3/kde-job-report.png` |
 | cancelled, and something was left behind | the activity, "Extracting" | **read**: `crates/diogenes-realise-kde/src/job/ending.rs:24` |
-| failed | none is given, and `KMessageDialog::setCaption` then puts KDE's own, "Error" | **read**: `ending.rs:26`; [kmessagedialog.cpp](https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagedialog.cpp#L207), so the box is not without a title on the screen |
+| failed | none is given, and `KMessageDialog::setCaption` then puts KDE's own, "Error" | **read**: `ending.rs:26`; [kmessagedialog.cpp](https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagedialog.cpp#L207), so the box is not without a title on the screen. **Seen running** in M3: "Error — Diogenes", `docs/milestones/m3/kde-worker-gone.png` |
 | refused before it began | "Extracting", on a box of the error kind | **read**: `crates/diogenes-realise-kde/src/refusal.rs:120` |
 
 The plan has no field for any of them. Its documentation says "Each box is titled with the job's activity" (`crates/diogenes-plan/src/kde.rs:1916`), which is false of a failure; the mend list has that sentence already (A11).
@@ -70,4 +70,4 @@ So the box for what never began says "Extracting", the one for what was begun an
 As built, with the documentation made true (A11 of the mend list).
 
 ## Not checked
-Nothing was run for this motion. That the title of a failure is "Error" on the screen is read from KDE's source; no capture of ours shows such a box. The report's size (R6 also says that it is wider than the window for a single item) is KDE's list in it, and is not asked here: it is a fault to be looked at.
+Nothing was run for this motion, and Ark's boxes were not seen. The report's size (R6 also says that it is wider than the window for a single item) is KDE's list in it, and is not asked here: it is a fault to be looked at.
