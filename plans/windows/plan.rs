@@ -18,20 +18,21 @@ use diogenes_plan::windows::{
     WindowsEmptyListPlan, WindowsEmptyStartPlan, WindowsEntryFailedPlan,
     WindowsFileDialogMode, WindowsFileDialogPlan, WindowsFileTypes, WindowsFramePlan,
     WindowsGatheringPlan, WindowsGatheringStep, WindowsGlyph, WindowsGoAheadPlan,
-    WindowsGoAheadWords, WindowsHousing, WindowsInfoBarPlan, WindowsInfoBarSeverity,
-    WindowsInitialFolder, WindowsJobAnswer, WindowsJobEndingWords,
-    WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobPlan,
-    WindowsJobPresentationPlan, WindowsJobQuestionLeft, WindowsJobQuestionsPlan,
-    WindowsJobQueuedWords, WindowsJobReportPlan, WindowsJobRowPlan, WindowsJobSurface,
-    WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan,
-    WindowsPartPlan, WindowsPartRealisation, WindowsPlacedAction,
-    WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan,
-    WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
-    WindowsPromptButton, WindowsPromptPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
-    WindowsScenePlan, WindowsSettingChoicePlan, WindowsSettingControl,
-    WindowsSettingRowPlan, WindowsSettingsGroupPlan, WindowsSettingsPagePlan,
-    WindowsSettingsPlan, WindowsSettingsTaken, WindowsStatusBandPlan, WindowsVirtualKey,
-    WindowsWindowHousingPlan,
+    WindowsGoAheadWords, WindowsHousing, WindowsInDoubtPlan, WindowsInfoBarPlan,
+    WindowsInfoBarSeverity, WindowsInitialFolder, WindowsJobAnswer,
+    WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan,
+    WindowsJobPlan, WindowsJobPresentationPlan, WindowsJobQuestionLeft,
+    WindowsJobQuestionsPlan, WindowsJobQueuedWords, WindowsJobReportPlan,
+    WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
+    WindowsLeftoverRowPlan, WindowsNameTakenPlan, WindowsPartPlan,
+    WindowsPartRealisation, WindowsPlacedAction, WindowsPlaceholderButton,
+    WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan, WindowsPlanCondition,
+    WindowsProgressFramePlan, WindowsPromptAnswer, WindowsPromptButton,
+    WindowsPromptPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsScenePlan,
+    WindowsSettingChoicePlan, WindowsSettingControl, WindowsSettingRowPlan,
+    WindowsSettingsGroupPlan, WindowsSettingsPagePlan, WindowsSettingsPlan,
+    WindowsSettingsTaken, WindowsStatusBandPlan, WindowsUnreadablePlan,
+    WindowsVirtualKey, WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
@@ -99,6 +100,32 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 label: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("open-entry"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: Some(WindowsGlyph('\u{e890}')),
+                effect: WindowsActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.action.named"),
+                    cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                },
+            },
+            WindowsActionPlan {
+                placed: WindowsPlacedAction {
+                    action: ActionId("open-anyway"),
+                    placements: Cow::Borrowed(&[]),
+                    access_key: Some(WindowsAccessKey('N')),
+                    accelerator: None,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("windows.action.named"),
+                        cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                    },
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open-anyway"),
                         casing: PlanCasing::Sentence,
                     },
                     ellipsis: false,
@@ -982,6 +1009,54 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                             because: Because::Rule {
                                 rule: IdiomRuleId("windows.part.placeholder"),
                                 cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                            },
+                        },
+                        WindowsPartPlan {
+                            part: PartId("unreadable"),
+                            realised_as: WindowsPartRealisation::Unreadable(WindowsUnreadablePlan {
+                                heading: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("archive-unreadable"),
+                                        casing: PlanCasing::Sentence,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                button: Some(ActionId("open")),
+                                way_past: Some(ActionId("open-anyway")),
+                                incomplete: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("archive-incomplete"),
+                                        casing: PlanCasing::Sentence,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("windows.part.unreadable"),
+                                cites: "docs/decisions/0020-realiser-gaps-gnome.md item 1; https://learn.microsoft.com/windows/apps/develop/ui/controls/infobar",
+                            },
+                        },
+                        WindowsPartPlan {
+                            part: PartId("in-doubt"),
+                            realised_as: WindowsPartRealisation::InDoubt(WindowsInDoubtPlan {
+                                described_in_more_than_one_way: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("archive-described-in-more-than-one-way"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                opened_though_damaged: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("archive-opened-though-damaged"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("windows.part.in-doubt"),
+                                cites: "docs/decisions/0024-contradictory-archives.md item 3",
                             },
                         },
                         WindowsPartPlan {

@@ -1666,6 +1666,61 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                         },
                         diogenes_plan::macos::MacosPartPlan {
+                            part: diogenes_ui_model::PartId("unreadable"),
+                            realised_as: diogenes_plan::macos::MacosPartRealisation::Unreadable(diogenes_plan::macos::MacosUnreadablePlan {
+                                heading: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("herbarium-unreadable"),
+                                        casing: diogenes_plan::PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                close: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("OK"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                way_past: None,
+                                sheet_prevents_termination: false,
+                                incomplete: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("herbarium-incomplete"),
+                                        casing: diogenes_plan::PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            }),
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId("macos.part.unreadable"),
+                                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+                            },
+                        },
+                        diogenes_plan::macos::MacosPartPlan {
+                            part: diogenes_ui_model::PartId("in-doubt"),
+                            realised_as: diogenes_plan::macos::MacosPartRealisation::InDoubt(diogenes_plan::macos::MacosInDoubtPlan {
+                                described_in_more_than_one_way: diogenes_plan::PlanMessage {
+                                    text: diogenes_plan::PlanMessageText::Declared(
+                                        diogenes_ui_model::MessageKey("herbarium-in-doubt"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                opened_though_damaged: diogenes_plan::PlanMessage {
+                                    text: diogenes_plan::PlanMessageText::Declared(
+                                        diogenes_ui_model::MessageKey("herbarium-though-damaged"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                            }),
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId("macos.part.in-doubt"),
+                                cites: "docs/research/macos.md §1.3",
+                            },
+                        },
+                        diogenes_plan::macos::MacosPartPlan {
                             part: diogenes_ui_model::PartId("locked"),
                             realised_as: diogenes_plan::macos::MacosPartRealisation::Notice(diogenes_plan::macos::MacosNoticePlan {
                                 shown_when: diogenes_ui_model::ObservableId("locked"),

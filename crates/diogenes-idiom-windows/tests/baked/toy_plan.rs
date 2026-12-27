@@ -1153,6 +1153,54 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                             },
                         },
                         diogenes_plan::windows::WindowsPartPlan {
+                            part: diogenes_ui_model::PartId("unreadable"),
+                            realised_as: diogenes_plan::windows::WindowsPartRealisation::Unreadable(diogenes_plan::windows::WindowsUnreadablePlan {
+                                heading: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("herbarium-unreadable"),
+                                        casing: diogenes_plan::PlanCasing::Sentence,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                button: Some(diogenes_ui_model::ActionId("open")),
+                                way_past: None,
+                                incomplete: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("herbarium-incomplete"),
+                                        casing: diogenes_plan::PlanCasing::Sentence,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            }),
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId("windows.part.unreadable"),
+                                cites: "docs/research/windows.md §1.2",
+                            },
+                        },
+                        diogenes_plan::windows::WindowsPartPlan {
+                            part: diogenes_ui_model::PartId("in-doubt"),
+                            realised_as: diogenes_plan::windows::WindowsPartRealisation::InDoubt(diogenes_plan::windows::WindowsInDoubtPlan {
+                                described_in_more_than_one_way: diogenes_plan::PlanMessage {
+                                    text: diogenes_plan::PlanMessageText::Declared(
+                                        diogenes_ui_model::MessageKey("herbarium-in-doubt"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                opened_though_damaged: diogenes_plan::PlanMessage {
+                                    text: diogenes_plan::PlanMessageText::Declared(
+                                        diogenes_ui_model::MessageKey("herbarium-though-damaged"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                            }),
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId("windows.part.in-doubt"),
+                                cites: "docs/research/windows.md §1.2",
+                            },
+                        },
+                        diogenes_plan::windows::WindowsPartPlan {
                             part: diogenes_ui_model::PartId("locked"),
                             realised_as: diogenes_plan::windows::WindowsPartRealisation::InfoBar(diogenes_plan::windows::WindowsInfoBarPlan {
                                 shown_when: diogenes_ui_model::ObservableId("locked"),

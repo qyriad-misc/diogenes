@@ -121,7 +121,6 @@ impl ArchiverAction {
                 group: GROUP_LIFECYCLE,
                 effect: ActionEffect::Performs { operation: ArchiverOperation::OpenAnyway.id(), bindings: &[] },
                 enabled: ActionAvailability::When(ARCHIVE_CAN_BE_OPENED_ANYWAY),
-                offered_on: crate::content::WHERE_A_REFUSAL_HAS_A_PLACE,
                 ..ActionDeclaration::new(self.id())
             },
             // Asks, since nobody has looked at what would land beside the archive.

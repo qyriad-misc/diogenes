@@ -391,6 +391,24 @@
                         because: rule("windows.part.placeholder", IDIOMS),
                     },
                     WindowsPartPlan {
+                        part: PART_UNREADABLE,
+                        realised_as: WindowsPartRealisation::Unreadable(WindowsUnreadablePlan {
+                            heading: sentence("herbarium-unreadable"),
+                            button: Some(HerbariumAction::Open.id()),
+                            way_past: None,
+                            incomplete: sentence("herbarium-incomplete"),
+                        }),
+                        because: rule("windows.part.unreadable", IDIOMS),
+                    },
+                    WindowsPartPlan {
+                        part: PART_IN_DOUBT,
+                        realised_as: WindowsPartRealisation::InDoubt(WindowsInDoubtPlan {
+                            described_in_more_than_one_way: told("herbarium-in-doubt", true),
+                            opened_though_damaged: told("herbarium-though-damaged", true),
+                        }),
+                        because: rule("windows.part.in-doubt", IDIOMS),
+                    },
+                    WindowsPartPlan {
                         part: PART_LOCKED,
                         realised_as: WindowsPartRealisation::InfoBar(WindowsInfoBarPlan {
                             shown_when: LOCKED.id(),

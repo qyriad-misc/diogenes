@@ -15,11 +15,12 @@ use diogenes_plan::macos::{
     MacosClassLookup, MacosCollectionExtent, MacosColumnPlan, MacosDocumentTypePlan,
     MacosDocumentTypeRole, MacosEmptyStart, MacosEmptyStartPlan, MacosEntryFailedPlan,
     MacosGatheringPanel, MacosGatheringPlan, MacosGoAheadPlan, MacosGoAheadWords,
-    MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan,
-    MacosJobPasswordPlan, MacosJobPlan, MacosJobPresentationPlan, MacosJobQuestionLeft,
-    MacosJobQuestionsPlan, MacosJobQueuedWords, MacosJobReportPlan, MacosJobRowPlan,
-    MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuBarPlan,
-    MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
+    MacosHousing, MacosInDoubtPlan, MacosJobAnswer, MacosJobEndingWords,
+    MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobPlan,
+    MacosJobPresentationPlan, MacosJobQuestionLeft, MacosJobQuestionsPlan,
+    MacosJobQueuedWords, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface,
+    MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuBarPlan, MacosMenuItem,
+    MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
     MacosNameTakenPlan, MacosNothingFoundPlan, MacosNoticePlan, MacosOwnWindowArrival,
     MacosOwnWindowPlan, MacosPartPlan, MacosPartRealisation, MacosPlan,
     MacosPlanCondition, MacosPresentation, MacosProgressWindowPlan,
@@ -28,8 +29,9 @@ use diogenes_plan::macos::{
     MacosSettingChoicePlan, MacosSettingControl, MacosSettingRowPlan,
     MacosSettingsGroupPlan, MacosSettingsPanePlan, MacosSettingsPlan, MacosSettingsTaken,
     MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
-    MacosToolbarItemPlan, MacosToolbarPlan, MacosToolbarStyle, MacosVisibilityPriority,
-    MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
+    MacosToolbarItemPlan, MacosToolbarPlan, MacosToolbarStyle, MacosUnreadablePlan,
+    MacosVisibilityPriority, MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan,
+    MacosWindowTabbing,
 };
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationSubject, ChoiceId, CollectionId, ColumnId,
@@ -70,6 +72,25 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 label: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("open-entry"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                symbol: Some(MacosSymbolName(Cow::Borrowed("eye"))),
+                key_equivalent: None,
+                selector: MacosActionSelector::Dispatch,
+                effect: MacosActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.action.named"),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                },
+            },
+            MacosActionPlan {
+                action: ActionId("open-anyway"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open-anyway"),
                         casing: PlanCasing::Title,
                     },
                     ellipsis: false,
@@ -1542,6 +1563,61 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                     "macos.part.no-window-without-a-document",
                                 ),
                                 cites: "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
+                            },
+                        },
+                        MacosPartPlan {
+                            part: PartId("unreadable"),
+                            realised_as: MacosPartRealisation::Unreadable(MacosUnreadablePlan {
+                                heading: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("archive-unreadable"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                close: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("OK"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                way_past: Some(ActionId("open-anyway")),
+                                sheet_prevents_termination: false,
+                                incomplete: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("archive-incomplete"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("macos.part.unreadable"),
+                                cites: "docs/decisions/0020-realiser-gaps-gnome.md item 1; https://developer.apple.com/design/human-interface-guidelines/alerts",
+                            },
+                        },
+                        MacosPartPlan {
+                            part: PartId("in-doubt"),
+                            realised_as: MacosPartRealisation::InDoubt(MacosInDoubtPlan {
+                                described_in_more_than_one_way: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("archive-described-in-more-than-one-way"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                opened_though_damaged: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("archive-opened-though-damaged"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("macos.part.in-doubt"),
+                                cites: "docs/decisions/0024-contradictory-archives.md item 3",
                             },
                         },
                         MacosPartPlan {

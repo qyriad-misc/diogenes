@@ -7,6 +7,7 @@
 actions:
   - action: open, label: “Open…”, symbol: folder, key_equivalent: ⌘O, selector: OpenDocument, effect: StoreOnly  [macos.action.role-open]
   - action: open-entry, label: “Open”, symbol: eye, key_equivalent: none, selector: Dispatch, effect: StoreOnly  [macos.action.named]
+  - action: open-anyway, label: “Open Anyway”, symbol: eye, key_equivalent: none, selector: Dispatch, effect: StoreOnly  [macos.action.named]
   - action: extract-all, label: “Extract All…”, symbol: tray.and.arrow.up, key_equivalent: none, selector: Dispatch, effect: StoreOnly  [macos.action.shortcut-is-taken]
   - action: extract-here, label: “Extract Here”, symbol: tray.and.arrow.up, key_equivalent: none, selector: Dispatch, effect: StoreOnly  [macos.action.named]
   - action: extract-to, label: “Extract To…”, symbol: tray.and.arrow.up, key_equivalent: none, selector: Dispatch, effect: StoreOnly  [macos.action.named]
@@ -113,6 +114,8 @@ windows:
           nothing_found: symbol: magnifyingglass, heading: “No Results”, explanation: “Check the spelling or try a new search.”  [macos.filter.page-if-nothing-found]
       - part: details, realised_as: Inspector { shown_at_first: false, several_selected: “{count} Items” }  [macos.part.detail-in-an-inspector]
       - part: nothing-open, realised_as: NotRealisedHere  [macos.part.no-window-without-a-document]
+      - part: unreadable, realised_as: Unreadable { heading: “Could Not Open Archive”, close: “OK”, way_past: open-anyway, sheet_prevents_termination: false, incomplete: “Some Files Are Not Listed” }  [macos.part.unreadable]
+      - part: in-doubt, realised_as: InDoubt { described_in_more_than_one_way: “This archive describes its contents in more than one way. Other apps may show different files.”, opened_though_damaged: “This archive appears to be damaged. Some files may be missing, and other apps may show different ones.” }  [macos.part.in-doubt]
       - part: not-all-can-be-extracted, realised_as: Notice { shown_when: some-files-cannot-be-extracted, message: “This app cannot extract some of the files in this archive, because they are encrypted or compressed in a way that it does not know.”, button: none }  [macos.part.notice]
     housing: housing: OneDocument { tabbing: Automatic }  [macos.window.tabbing-is-the-users]
   - scene: properties, kind: Auxiliary { title: “{document} Info” }, default_width: 320, default_height: 420, toolbar: none, housing: none  [macos.window.fact-sheet]

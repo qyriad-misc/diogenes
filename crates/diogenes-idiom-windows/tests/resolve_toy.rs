@@ -439,24 +439,10 @@ fn a_window_of_documents_that_does_not_say_how_it_houses_them_does_not_conform()
     }
 }
 
-/// The toy with an action that is only the way past a refusal, and both parts about refusals offered here.
-fn with_refusals() -> AppDefinition {
-    let toy = toy::with_a_way_past();
-    let scenes = toy.scenes.iter().map(|scene| match *scene {
-        SceneDeclaration::Browser(mut browser) => {
-            browser.unreadable.as_mut().unwrap().offered_on = PlatformSet::ALL;
-            browser.in_doubt.as_mut().unwrap().offered_on = PlatformSet::ALL;
-            SceneDeclaration::Browser(browser)
-        }
-        sheet => sheet,
-    });
-    AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..toy }
-}
-
 /// 0020 item 1, 0024 item 3, 0031 item 3.2.
 #[test]
 fn a_document_that_cannot_be_read_is_told_of_in_an_info_bar_with_a_way_past() {
-    let definition = with_refusals();
+    let definition = toy::with_a_way_past();
     let resolution = resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]);
     let plan = resolution.plan;
     assert_eq!(resolution.diagnostics, []);

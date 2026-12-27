@@ -63,13 +63,7 @@ pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration
     ..CollectionDeclaration::new(ENTRIES)
 }];
 
-/// Not a difference between platforms, but between plans: the other two have no node yet for
-/// what is said of an archive that could not be read, or that is in doubt, and a part that is
-/// offered must have one (0020 item 1.1; 0024 item 3). Each platform's rule removes its own
-/// absence from here, and the last one this constant.
-pub(crate) const WHERE_A_REFUSAL_HAS_A_PLACE: PlatformSet = PlatformSet::of(&[Platform::Kde, Platform::Gnome]);
-
-// The next five are no difference between platforms either. All four plans have a node for each of
+// The next five are no difference between platforms. All four plans have a node for each of
 // these. The realisers of GNOME and KDE lack what they need for it, and there a command would be on the screen that does
 // nothing, so it is held back. The other two have no realiser, and nobody can press what is only planned. Whoever
 // writes one for a platform adds that platform here, and the last one takes the constant away. That the rules
@@ -188,13 +182,11 @@ const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
         incomplete: PHRASE_ARCHIVE_INCOMPLETE,
         way_out: Some(ArchiverAction::Open.id()),
         way_past: Some(ArchiverAction::OpenAnyway.id()),
-        offered_on: WHERE_A_REFUSAL_HAS_A_PLACE,
         ..UnreadablePart::new(PART_UNREADABLE)
     }),
     in_doubt: Some(ContentsInDoubtPart {
         described_in_more_than_one_way: MESSAGE_ARCHIVE_DESCRIBED_IN_MORE_THAN_ONE_WAY,
         opened_though_damaged: MESSAGE_ARCHIVE_OPENED_THOUGH_DAMAGED,
-        offered_on: WHERE_A_REFUSAL_HAS_A_PLACE,
         ..ContentsInDoubtPart::new(PART_IN_DOUBT)
     }),
     // That an archive cannot be changed is none yet: this app can change no archive, so it would stand over

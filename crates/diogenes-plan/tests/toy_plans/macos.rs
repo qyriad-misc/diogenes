@@ -436,6 +436,25 @@
                         because: rule("macos.part.placeholder", CHECKLIST),
                     },
                     MacosPartPlan {
+                        part: PART_UNREADABLE,
+                        realised_as: MacosPartRealisation::Unreadable(MacosUnreadablePlan {
+                            heading: title("herbarium-unreadable"),
+                            close: words("OK"),
+                            way_past: None,
+                            sheet_prevents_termination: false,
+                            incomplete: title("herbarium-incomplete"),
+                        }),
+                        because: rule("macos.part.unreadable", ALERTS),
+                    },
+                    MacosPartPlan {
+                        part: PART_IN_DOUBT,
+                        realised_as: MacosPartRealisation::InDoubt(MacosInDoubtPlan {
+                            described_in_more_than_one_way: told("herbarium-in-doubt", true),
+                            opened_though_damaged: told("herbarium-though-damaged", true),
+                        }),
+                        because: rule("macos.part.in-doubt", CHECKLIST),
+                    },
+                    MacosPartPlan {
                         part: PART_LOCKED,
                         realised_as: MacosPartRealisation::Notice(MacosNoticePlan {
                             shown_when: LOCKED.id(),

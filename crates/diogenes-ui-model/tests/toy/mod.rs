@@ -497,15 +497,11 @@ const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
         heading: PhraseKey("herbarium-unreadable"),
         incomplete: PhraseKey("herbarium-incomplete"),
         way_out: Some(HerbariumAction::Open.id()),
-        // The other plans have no node for it yet (0020 item 1).
-        offered_on: PlatformSet::of(&[Platform::Kde, Platform::Gnome]),
         ..UnreadablePart::new(PART_UNREADABLE)
     }),
     in_doubt: Some(ContentsInDoubtPart {
         described_in_more_than_one_way: MessageKey("herbarium-in-doubt"),
         opened_though_damaged: MessageKey("herbarium-though-damaged"),
-        // As above.
-        offered_on: PlatformSet::of(&[Platform::Kde, Platform::Gnome]),
         ..ContentsInDoubtPart::new(PART_IN_DOUBT)
     }),
     notices: &[NoticePart {

@@ -9,6 +9,8 @@ actions:
     placed: action: open, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 5 }], access_key: O, accelerator: { chord: Ctrl+O, yields_to_text_input: false }  [windows.command-bar.in-view-is-primary]
   - label: “Open”, glyph: U+E890, effect: StoreOnly  [windows.action.named]
     placed: action: open-entry, placements: [ContextFlyoutSecondary], access_key: O, accelerator: none  [windows.flyout.everything-that-can-be-done]
+  - label: “Open anyway”, glyph: U+E890, effect: StoreOnly  [windows.action.named]
+    placed: action: open-anyway, placements: none, access_key: N, accelerator: none  [windows.action.named]
   - label: “Extract all…”, glyph: U+EDE1, effect: StoreOnly  [windows.action.shortcut-is-taken]
     placed: action: extract-all, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 4 }], access_key: E, accelerator: none  [windows.command-bar.in-view-is-primary]
   - label: “Extract here”, glyph: U+EDE1, effect: StoreOnly  [windows.action.named]
@@ -66,6 +68,8 @@ scenes:
       - part: nothing-open  [windows.part.placeholder]
         realised_as: Placeholder, shown_when: NoDocument, glyph: U+E7B8, heading: “No archive open”, explanation: “Open an archive to see what is in it.”
           button: action: open, accent: true  [windows.placeholder.way-out-accented]
+      - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, button: open, way_past: open-anyway, incomplete: “Some files are not listed” }  [windows.part.unreadable]
+      - part: in-doubt, realised_as: InDoubt { described_in_more_than_one_way: “This archive describes its contents in more than one way. Other apps may show different files.”, opened_though_damaged: “This archive appears to be damaged. Some files may be missing, and other apps may show different ones.” }  [windows.part.in-doubt]
       - part: not-all-can-be-extracted, realised_as: InfoBar { shown_when: some-files-cannot-be-extracted, severity: Informational, message: “This app cannot extract some of the files in this archive, because they are encrypted or compressed in a way that it does not know.”, closable: false, button: none }  [windows.part.notice]
     housing: housing: OneDocument  [windows.window.one-document-for-now]
   - scene: properties, caption: Fixed “{document} Properties”, default_width: 400, default_height: 480, housing: none  [windows.frame.fact-sheet]
