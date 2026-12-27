@@ -1537,3 +1537,14 @@ fn two_rows_alike_in_the_dialog_for_shortcuts_are_noticed() {
     let alike: Vec<_> = failures.iter().filter(|failure| failure.problem.contains("dialog for shortcuts")).collect();
     assert_eq!((alike.len(), failures.len()), (2, 2), "the size and the date: {failures:?}");
 }
+
+#[test]
+fn columns_that_are_kept_as_nothing_are_noticed() {
+    let mut plan = plan();
+    for part in plan.windows.to_mut()[0].parts.to_mut() {
+        if let KdePartRealisation::TreeView(view) = &mut part.realised_as {
+            view.column_memory.as_mut().expect("the list has several columns").remembered_as = "".into();
+        }
+    }
+    assert_eq!(failed_properties(&plan), ["KDE"]);
+}

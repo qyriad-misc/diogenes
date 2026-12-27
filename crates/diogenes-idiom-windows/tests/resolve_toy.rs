@@ -1166,3 +1166,14 @@ fn a_column_that_no_key_reaches_is_noticed() {
         assert_eq!(failed_properties(&island), [property, "WINDOWS"], "{gone:?}");
     }
 }
+
+#[test]
+fn columns_that_are_kept_as_nothing_are_noticed() {
+    let mut plan = plan();
+    for band in plan.scenes.to_mut()[0].frame.bands.to_mut() {
+        if let WindowsBandPlan::Collection(list) = band {
+            list.column_memory.as_mut().expect("the list has several columns").remembered_as = "".into();
+        }
+    }
+    assert_eq!(failed_properties(&plan), ["WINDOWS"]);
+}

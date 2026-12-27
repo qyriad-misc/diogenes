@@ -1120,3 +1120,15 @@ fn a_column_that_no_key_reaches_is_noticed() {
         assert_eq!(failed, [property], "{gone:?}");
     }
 }
+
+#[test]
+fn columns_that_are_kept_as_nothing_are_noticed() {
+    let mut plan = plan();
+    for part in plan.windows.to_mut().iter_mut().flat_map(|window| window.parts.to_mut()) {
+        if let MacosPartRealisation::Table(table) = &mut part.realised_as {
+            table.column_memory.as_mut().expect("the list has several columns").remembered_as = "".into();
+        }
+    }
+    let failed: Vec<_> = macos_conformance(&plan, &HERBARIUM_APP).into_iter().map(|failure| failure.property).collect();
+    assert_eq!(failed, ["MACOS"]);
+}
