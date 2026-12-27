@@ -38,7 +38,11 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
         labels.extend(window.header_bar.start.iter().chain(window.header_bar.end.iter()).map(|item| &item.tooltip));
         for part in window.parts.iter() {
             match &part.realised_as {
-                GnomePartRealisation::ColumnView(view) => labels.extend(view.columns.iter().map(|column| &column.title)),
+                GnomePartRealisation::ColumnView(view) => {
+                    labels.extend(view.columns.iter().map(|column| &column.title));
+                    labels.extend([&view.empty.document, &view.empty.folder]);
+                }
+                GnomePartRealisation::PathBar { name } => labels.push(name),
                 GnomePartRealisation::SearchBar { placeholder, ignoring_case: _, nothing_found } => {
                     labels.extend([placeholder, &nothing_found.title]);
                     messages.push(&nothing_found.description);
@@ -51,8 +55,7 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                 GnomePartRealisation::Unreadable(page) => labels.extend([&page.title, &page.incomplete]),
                 GnomePartRealisation::InDoubt(banner) => messages.extend([&banner.described_in_more_than_one_way, &banner.opened_though_damaged]),
                 GnomePartRealisation::Banner(banner) => messages.push(&banner.message),
-                GnomePartRealisation::PathBar
-                | GnomePartRealisation::PropertyRows
+                GnomePartRealisation::PropertyRows
                 | GnomePartRealisation::HandWritten
                 | GnomePartRealisation::NotRealisedHere => {}
             }

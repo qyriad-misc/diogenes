@@ -13,12 +13,15 @@
 //! |---|---|
 //! | `shell` | the application; what happens in a turn; which document is in which window |
 //! | `window`, `header` | one window, from its `GnomeWindowPlan` |
+//! | `width` | which of a window's parts wait for how much room |
+//! | `location`, `search` | the way out of a folder, and what narrows a list |
 //! | `context_menu` | the menu of what is selected in a list |
 //! | `job` | the places where a job shows, with a window and without, and what keeps the process for it |
 //! | `actions` | the plan's actions as `GAction`s, their keys, and what they make the toolkit do |
 //! | `prompt`, `gather` | what asks |
 //! | `refusal` | what was not done, told to whoever asked for it |
 //! | `dialogs` | what only shows |
+//! | [`name_order`](gnome_name_collations) | by what names are compared |
 //! | `unwritten` | what the plan has and no code here does yet |
 //! | [`waker`](GnomeUiThreadWaker) | how a worker's thread has the loop run a turn |
 //! | [`collection`] | the list (roadmap M1.L) |
@@ -37,11 +40,15 @@ mod dialogs;
 mod gather;
 mod header;
 mod job;
+mod location;
+mod name_order;
 mod prompt;
 mod refusal;
+mod search;
 mod shell;
 mod unwritten;
 mod waker;
+mod width;
 mod window;
 mod wording;
 
@@ -58,6 +65,7 @@ use diogenes_store::{StoreHandle, legible_text};
 use diogenes_ui_model::AppDefinition;
 use gtk::glib;
 
+pub use name_order::gnome_name_collations;
 pub use waker::GnomeUiThreadWaker;
 
 use shell::{GnomeChangeSink, GnomeShell};

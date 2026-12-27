@@ -16,7 +16,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::{Believer, DECLARATION, Stage, entry_at};
-use diogenes_realise_gnome::collection::LONGEST_SPLICE_IN_ONE_SIGNAL;
+use diogenes_realise_gnome::collection::{GnomeSteadyList, LONGEST_SPLICE_IN_ONE_SIGNAL};
 use diogenes_store::testing::{COLUMN_NAME, COLUMN_SIZE, CountingWaker, SyntheticCollection, SyntheticStep};
 use diogenes_store::{
     CellValue, DerivationRequest, Effect, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreDiagnostic,
@@ -94,7 +94,16 @@ fn labels(under: &gtk::Widget) -> Vec<String> {
     found
 }
 
+/// Has the adapter hear of a key, which this does not press: no test can.
+fn hear_of_a_key(stage: &Stage) {
+    let listeners = stage.adapter.column_view().observe_controllers();
+    let keys: gtk::EventControllerKey = listeners.iter::<glib::Object>().filter_map(|one| one.ok().and_downcast()).next().expect("the adapter listens to keys");
+    keys.emit_by_name::<bool>("key-pressed", &[&0_u32, &0_u32, &gtk::gdk::ModifierType::empty()]);
+}
+
+/// As a key does that moves the focus there.
 fn focus(stage: &Stage, position: u32) {
+    hear_of_a_key(stage);
     stage.adapter.column_view().scroll_to(position, None, gtk::ListScrollFlags::FOCUS, None);
     stage.adapter.column_view().grab_focus();
 }
@@ -278,13 +287,34 @@ fn a_column_that_is_not_there_from_the_start_is_in_the_headers_menu() {
     let view = stage.adapter.column_view();
     let columns: Vec<_> = view.columns().iter::<gtk::ColumnViewColumn>().map(Result::unwrap).collect();
     let visible = || columns.iter().filter(|column| column.is_visible()).count();
-    assert!(columns.iter().all(|column| column.header_menu().is_some_and(|menu| menu.n_items() == 1)));
+    // All but the name, those that are there as well.
+    assert!(columns.iter().all(|column| column.header_menu().is_some_and(|menu| menu.n_items() == 4)));
     assert_eq!(visible(), 4);
     WidgetExt::activate_action(view, "columns.kind", None).unwrap();
     assert_eq!(visible(), 5);
     assert!(labels(view.upcast_ref()).contains(&"Kind".to_owned()));
     WidgetExt::activate_action(view, "columns.kind", None).unwrap();
     assert_eq!(visible(), 4);
+}
+
+/// 0043 section 5: no list is sorted by a column that is hidden.
+#[gtk::test]
+fn a_list_goes_back_to_its_own_order_if_the_column_it_is_sorted_by_is_put_away() {
+    let stage = stage_with(400, 4);
+    let _shown = Shown::new(&stage);
+    let view = stage.adapter.column_view();
+    let sort = || stage.view(|view| *view.sort_requested(stage.document, DECLARATION.id).unwrap());
+    let own = SortSpec { column: DECLARATION.default_sort.0, direction: DECLARATION.default_sort.1 };
+    let by_size = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Descending };
+
+    stage.store.dispatch(Intent::SortRequested { document: stage.document, collection: DECLARATION.id, sort: by_size });
+    WidgetExt::activate_action(view, "columns.ratio", None).unwrap();
+    assert_eq!(sort(), by_size, "another column says nothing about the order");
+    WidgetExt::activate_action(view, "columns.size", None).unwrap();
+    assert_eq!(sort(), own);
+    WidgetExt::activate_action(view, "columns.size", None).unwrap();
+    assert_eq!(sort(), own, "and it stays when the column is back");
+    assert!(WidgetExt::activate_action(view, "columns.name", None).is_err(), "the column with the icon cannot be put away");
 }
 
 /// The labels of a row that is shown, one for each column that is.
@@ -532,6 +562,131 @@ fn a_list_that_nobody_has_touched_stays_at_its_beginning() {
     assert!(scrolled() > 10_000.0, "it is at {}", scrolled());
 }
 
+/// 0047 item 11. An archive in no order: the row that is first when the list gets the keyboard is not first for long, and
+/// nobody has chosen it.
+#[gtk::test]
+fn a_shuffled_archive_stays_at_its_beginning_while_its_rows_arrive_and_when_it_is_sorted() {
+    let stage = stage_with(200, 1);
+    let shown = Shown::new(&stage);
+    let scrolled = || stage.adapter.widget().vadjustment().value();
+    stage.adapter.column_view().grab_focus();
+    shown.settle();
+    let was_first = entry_at(stage.adapter.model(), 0);
+    assert_eq!(stage.adapter.focused_entry(), Some(was_first), "GTK has put the focus on the first row, or this test shows nothing");
+
+    // Others come before it, and more behind.
+    for _ in 0..3 {
+        stage.step(&SyntheticStep::Splice(splice(None, 0, 0, 10_000)));
+        shown.settle();
+        assert_eq!(scrolled(), 0.0, "while rows arrive");
+    }
+    assert_eq!(stage.adapter.focused_entry(), Some(entry_at(stage.adapter.model(), 0)), "the arrow keys go on from what is on the screen");
+    stage.step(&SyntheticStep::Reverse);
+    shown.settle();
+    assert_eq!(scrolled(), 0.0, "after a sort");
+    assert!(shown.list_has_focus(&stage));
+
+    // Without the keyboard it is the same.
+    assert!(shown.elsewhere.grab_focus());
+    stage.step(&SyntheticStep::Splice(splice(None, 0, 0, 10_000)));
+    stage.step(&SyntheticStep::Reverse);
+    shown.settle();
+    assert_eq!(scrolled(), 0.0);
+
+    stage.adapter.column_view().grab_focus();
+    shown.settle();
+    // Whoever has scrolled is looking at something, and rows that come above it do not push it away.
+    stage.adapter.widget().vadjustment().set_value(5_000.0);
+    shown.settle();
+    stage.step(&SyntheticStep::Splice(splice(None, 0, 0, 100)));
+    shown.settle();
+    assert!(scrolled() > 5_000.0, "it is at {}", scrolled());
+
+    // The row that GTK gave the focus is not the first any more, and still nobody has chosen it. To follow it would lead to the far end.
+    let place = stage.adapter.focused_entry().expect("the list had the keyboard");
+    assert_ne!(entry_at(stage.adapter.model(), 0), place, "or this shows nothing");
+    stage.step(&SyntheticStep::Reverse);
+    shown.settle();
+    assert_eq!(scrolled(), 0.0, "a sort shows the beginning");
+}
+
+/// A row that somebody has gone to is theirs, though nothing is selected and though it was the first.
+#[gtk::test]
+fn a_row_that_somebody_went_to_with_a_key_is_followed() {
+    let stage = stage_with(20_000, 1);
+    let shown = Shown::new(&stage);
+    stage.adapter.column_view().grab_focus();
+    shown.settle();
+
+    // A key that does nothing in the list, as Ctrl+F.
+    hear_of_a_key(&stage);
+    shown.settle();
+    stage.step(&SyntheticStep::Reverse);
+    shown.settle();
+    assert_eq!(stage.adapter.widget().vadjustment().value(), 0.0, "nobody has gone anywhere");
+
+    focus(&stage, 3);
+    shown.settle();
+    let gone_to = entry_at(stage.adapter.model(), 3);
+    assert_eq!(stage.adapter.focused_entry(), Some(gone_to));
+    stage.step(&SyntheticStep::Reverse);
+    shown.settle();
+    assert_eq!(stage.adapter.focused_entry(), Some(gone_to));
+    assert!(stage.adapter.widget().vadjustment().value() > 10_000.0);
+}
+
+/// 0047 item 1. What comes above the list takes its height from it, and the rows stay where they are on the screen.
+#[gtk::test]
+fn rows_stay_under_the_pointer_when_something_comes_above_them() {
+    for from_the_top in [0.0, 333.0, 7_000.0, f64::MAX] {
+        let stage = stage_with(1_000, 1);
+        let above = gtk::Box::builder().height_request(47).visible(false).build();
+        let steady = GnomeSteadyList::new(stage.adapter.widget());
+        let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        content.append(&above);
+        content.append(&steady);
+        let window = gtk::Window::builder().default_width(700).default_height(400).child(&content).build();
+        window.present();
+        let shown = Shown { window, elsewhere: gtk::Button::new() };
+        shown.settle();
+        let along = stage.adapter.widget().vadjustment();
+        along.set_value(from_the_top.min(along.upper()));
+        shown.settle();
+        // Where on the screen the first row in view is, by where the list is and how far it is scrolled.
+        let on_the_screen = || f64::from(steady.compute_bounds(&content).unwrap().y()) - along.value();
+        let before = on_the_screen();
+
+        // Nobody's pointer is over it, so the rows go down.
+        steady.hold();
+        above.set_visible(true);
+        shown.settle();
+        assert!((on_the_screen() - before).abs() > 1.0 || from_the_top == f64::MAX, "at {from_the_top} nothing moved, so this shows nothing");
+        above.set_visible(false);
+        shown.settle();
+        along.set_value(from_the_top.min(along.upper()));
+        shown.settle();
+
+        // In every frame that is drawn: what a callback finds is the layout of the one before.
+        let furthest = Rc::new(Cell::new(0.0_f64));
+        let (seen, along_too, content_too) = (Rc::clone(&furthest), along.clone(), content.clone());
+        let looks = steady.add_tick_callback(move |steady, _| {
+            let at = f64::from(steady.compute_bounds(&content_too).unwrap().y()) - along_too.value();
+            seen.set(seen.get().max((at - before).abs()));
+            glib::ControlFlow::Continue
+        });
+        steady.hold_as_if_the_pointer_were_over_it();
+        above.set_visible(true);
+        shown.settle();
+        looks.remove();
+        assert!((on_the_screen() - before).abs() < 1.0, "at {from_the_top} the rows went from {before} to {}", on_the_screen());
+        assert!(furthest.get() < 1.0, "at {from_the_top} they were away by {} for a frame", furthest.get());
+        assert_eq!(stage.adapter.widget().height(), 400 - 47);
+        // It holds for that change and for no other.
+        above.set_visible(false);
+        shown.settle();
+    }
+}
+
 /// What a secondary click is about: the row under it, wherever in the row, and nothing for the header
 /// and for the room under the last row.
 #[gtk::test]
@@ -684,6 +839,8 @@ fn an_adapter_made_late_replays_nothing() {
             declaration: DECLARATION,
             plan: &common::plan(),
             phrases: &[],
+            row_in_doubt: &common::row_in_doubt(),
+            messages: &[],
         },
     );
     let believer = Believer::of(late.model());
@@ -695,4 +852,31 @@ fn an_adapter_made_late_replays_nothing() {
     stage.step(&SyntheticStep::Splice(splice(None, 0, 1, 1)));
     assert_eq!(other.signals(), [(0, 100, 0), (0, 0, 100)]);
     stage.check_against_snapshot();
+}
+
+/// While a page stands in its place the list is out of the window, and goes on hearing of rows.
+#[gtk::test]
+fn a_list_that_is_out_of_its_window_goes_on() {
+    for has_a_place in [true, false] {
+        let stage = stage_with(400, 4);
+        let shown = Shown::new(&stage);
+        let content = shown.window.child().and_downcast::<gtk::Box>().unwrap();
+        for _ in 0..3 {
+            if has_a_place {
+                focus(&stage, 3);
+            } else {
+                stage.adapter.column_view().grab_focus();
+            }
+            shown.settle();
+            stage.step(&SyntheticStep::Splice(splice(None, 0, stage.adapter.model().n_items(), 0)));
+            content.remove(stage.adapter.widget());
+            shown.settle();
+            stage.step(&SyntheticStep::Splice(splice(None, 0, 0, 40)));
+            content.append(stage.adapter.widget());
+            stage.adapter.column_view().grab_focus();
+            shown.settle();
+            assert!(labels(stage.adapter.column_view().upcast_ref()).len() > 40, "the rows are shown");
+            stage.check_against_snapshot();
+        }
+    }
 }

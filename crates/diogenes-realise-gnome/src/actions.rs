@@ -91,13 +91,14 @@ fn availability(definition: &AppDefinition, action: ActionId) -> Option<ActionAv
 }
 
 /// Exports the catalog's actions of `group` in `map`. They are the toolkit's own business from
-/// beginning to end, so the store is not asked; `carry_out` does them.
+/// beginning to end, so the store is not asked; `carry_out` does them. Answers with each, for whoever knows when one cannot be used.
 pub(crate) fn export_catalog_actions(
     map: &impl IsA<gio::ActionMap>,
     group: GnomeActionGroup,
     shell: &GnomeShell,
     carry_out: impl Fn(&GnomeShell, GnomeCatalogAction) + Clone + 'static,
-) {
+) -> Vec<(GnomeCatalogAction, gio::SimpleAction)> {
+    let mut exported = Vec::new();
     for planned in shell.plan.catalog_actions.iter().filter(|planned| planned.group == group) {
         let action = gio::SimpleAction::new(&planned.name, None);
         let (shell, carry_out, catalog) = (shell.weak(), carry_out.clone(), planned.action);
@@ -107,7 +108,9 @@ pub(crate) fn export_catalog_actions(
             }
         });
         map.add_action(&action);
+        exported.push((catalog, action));
     }
+    exported
 }
 
 /// Every key of the plan, those of the windows' actions too: GTK resolves them in whichever
@@ -159,10 +162,14 @@ pub(crate) fn carry_out(shell: &GnomeShell, action: ActionId, document: Option<D
         }
         GnomeActionEffect::CloseEveryWindow => shell.close_every_window(),
         GnomeActionEffect::QuitApplication => shell.store.dispatch(Intent::QuitRequested { attendance: RequestAttendance::Attended }),
+        GnomeActionEffect::RevealSearch(_) => {
+            if let Some(window) = document.and_then(|document| shell.scene_window_of(document)) {
+                window.search();
+            }
+        }
         GnomeActionEffect::PresentPreferencesDialog
         | GnomeActionEffect::PresentWindow(_)
         | GnomeActionEffect::OfferRecentDocuments
-        | GnomeActionEffect::RevealSearch(_)
         | GnomeActionEffect::SelectAll(_) => warn_not_written(format_args!("{:?} of the action `{}`", planned.effect, action.0)),
     }
 }

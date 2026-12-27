@@ -25,6 +25,14 @@ pub(super) struct GnomeColumnCells {
     pub names_the_row: bool,
     pub format: Rc<Cell<GnomeCellFormat>>,
     pub room: Rc<GnomeColumnRoom>,
+    pub emblem: GnomeDoubtEmblem,
+}
+
+/// What stands on the icon of a row that is in doubt: `GnomeRowInDoubtPlan`, in words.
+#[derive(Debug, Clone)]
+pub(super) struct GnomeDoubtEmblem {
+    pub icon: String,
+    pub meaning: String,
 }
 
 impl GnomeColumnCells {
@@ -34,8 +42,9 @@ impl GnomeColumnCells {
         plan: &GnomeColumnPlan,
         format: Rc<Cell<GnomeCellFormat>>,
         room: Rc<GnomeColumnRoom>,
+        emblem: GnomeDoubtEmblem,
     ) -> Self {
-        Self { model: model.downgrade(), column, names_the_row: plan.shows_icon, format, room }
+        Self { model: model.downgrade(), column, names_the_row: plan.shows_icon, format, room, emblem }
     }
 }
 
@@ -140,6 +149,8 @@ mod imp {
     pub struct GnomeCollectionCell {
         pub(super) column: OnceCell<GnomeColumnCells>,
         pub(super) icon: OnceCell<gtk::Image>,
+        /// Over it, while the row is in doubt.
+        pub(super) emblem: OnceCell<gtk::Image>,
         pub(super) label: OnceCell<gtk::Label>,
         /// What it shows, while GTK has it show something, and what is to be
         /// disconnected when it no longer does.
@@ -172,8 +183,22 @@ impl GnomeCollectionCell {
         if column.names_the_row {
             // The row is named after its entry already.
             let icon = gtk::Image::builder().accessible_role(gtk::AccessibleRole::Presentation).build();
-            cell.append(&icon);
+            let GnomeDoubtEmblem { icon: emblem, meaning } = &column.emblem;
+            let emblem = gtk::Image::builder()
+                .icon_name(emblem)
+                .pixel_size(EMBLEM_SIZE)
+                .halign(gtk::Align::End)
+                .valign(gtk::Align::End)
+                .css_classes(["warning"])
+                .tooltip_text(meaning)
+                .visible(false)
+                .build();
+            emblem.update_property(&[gtk::accessible::Property::Label(meaning)]);
+            let both = gtk::Overlay::builder().child(&icon).build();
+            both.add_overlay(&emblem);
+            cell.append(&both);
             cell.imp().icon.set(icon).expect("the cell is new");
+            cell.imp().emblem.set(emblem).expect("the cell is new");
         }
 
         let trailing = column.column.alignment == ColumnAlignment::Trailing;
@@ -231,8 +256,13 @@ impl GnomeCollectionCell {
                 icon.set_from_gicon(&format::icon(kind));
             }
         }
+        if let Some(emblem) = imp.emblem.get() {
+            emblem.set_visible(snapshot.is_in_doubt(entry));
+        }
     }
 }
 
+/// Of the 16 pixels that the icon has. The plan says that it is on the icon, and in which corner.
+const EMBLEM_SIZE: i32 = 10;
 /// Between icon and name in Files (`nautilus-name-cell.blp`).
 const ICON_SPACING: i32 = 6;

@@ -248,6 +248,9 @@ pub enum GnomeCatalogAction {
     /// nothing in a definition connects a toggle with a detail part (0015
     /// Deferred 3).
     ToggleUtilityPane,
+    /// Goes to the folder that the one shown is in: `Intent::LocationRequested`. Insensitive where there is none. The way out of a
+    /// folder for whoever does not use a pointer, beside the [`PathBar`](GnomePartRealisation::PathBar); in no menu, as in Files.
+    GoUp,
 }
 
 /// Keys, as `gtk_accelerator_parse` reads them: `<Control>o`, `F1`.
@@ -522,8 +525,12 @@ pub enum GnomePartRealisation {
     ColumnView(GnomeColumnViewPlan),
     /// The names of the folders above and including the one shown, each a
     /// button, in the header bar in place of the title while a document is open.
-    /// As in Files.
-    PathBar,
+    /// As in Files. The first is the document's name, and the last is where one is. If there is no room for all of them, the bar
+    /// shows its end and can be scrolled.
+    PathBar {
+        /// What a screen reader calls the bar.
+        name: PlanLabel,
+    },
     /// A `GtkSearchBar` under the header bar, revealed by its action or by
     /// typing.
     SearchBar {
@@ -594,6 +601,26 @@ pub struct GnomeColumnViewPlan {
     pub context_menu: Option<GnomeMenuPlan>,
     /// How entries leave by drag or clipboard, if the definition offers it.
     pub entry_transfer: Option<GnomeEntryTransferPlan>,
+    /// What stands in place of the rows if there are none, and none are to come.
+    pub empty: GnomeEmptyListPlan,
+}
+
+/// What is shown where a document, or the folder that is open in it, has nothing in it: an `AdwStatusPage` in the style class `compact`, in
+/// place of the rows.
+///
+/// Only once every row there is has come (`StoreView::has_every_row`), and never while a filter is on: that has
+/// [`GnomeNothingFoundPlan`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeEmptyListPlan {
+    /// Its icon.
+    pub icon: GnomeIconName,
+    /// Its title, of the document as a whole.
+    pub document: PlanLabel,
+    /// Its title, of a folder.
+    pub folder: PlanLabel,
+    /// Why like this.
+    pub because: Because,
 }
 
 /// How much of a collection a list shows at once.

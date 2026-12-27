@@ -11,7 +11,7 @@ use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::GNOME_OVERRIDES;
 use diogenes_idiom_gnome::{GnomeIdiomRules, resolve_gnome};
 use diogenes_plan::gnome::{
-    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCommand, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringStep, GnomeHeaderControl,
+    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCatalogAction, GnomeCollectionExtent, GnomeCommand, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringStep, GnomeHeaderControl,
     GnomeHeaderItem, GnomeJobAnswer, GnomeMenuPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
     GnomeStatusPagePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
 };
@@ -32,10 +32,6 @@ use super::{
     BusObject, DesktopChecks, ExportedAction, PlannedAction, Scenario, SessionNoise, ShownRow, call, can_be_invoked_in, compare_exported_actions, compare_gone, compare_picture, compare_rows,
     dumped_tree, keep, results_in,
 };
-
-/// Whatever the plan says of folders, until the realiser has a way out of one (`arrangement_on` in
-/// archiver-core; roadmap package M3.G).
-const EVERYTHING_IN_ONE_LIST: bool = false;
 
 /// The accessible name and description libadwaita gives the window's own close button.
 pub(super) const CLOSE_BUTTON: (&str, &str) = ("Close", "Close the window");
@@ -79,7 +75,11 @@ impl GnomeChecks {
 
     fn planned_actions(&self, group: GnomeActionGroup, has_document: bool) -> Vec<PlannedAction> {
         let own = self.plan.actions.iter().filter(|action| action.name.group == group).map(|action| PlannedAction::declared(action.name.id.0.to_owned(), action.name.id, has_document));
-        let catalog = self.plan.catalog_actions.iter().filter(|action| action.group == group).map(|action| PlannedAction::of_the_catalog(action.name.to_string()));
+        let catalog = self.plan.catalog_actions.iter().filter(|action| action.group == group).map(|action| match action.action {
+            // A document opens at its top, and there is no way up from there.
+            GnomeCatalogAction::GoUp => PlannedAction { name: action.name.to_string(), is_enabled: Some(false) },
+            _ => PlannedAction::of_the_catalog(action.name.to_string()),
+        });
         own.chain(catalog).collect()
     }
 
@@ -234,7 +234,7 @@ impl GnomeChecks {
                 };
                 list.children.iter().filter(|child| child.role == "table row").map(row).collect()
             };
-            report.compared(scenario.name, "rows", compare_rows(scenario, EVERYTHING_IN_ONE_LIST, shown, rows, size_words));
+            report.compared(scenario.name, "rows", compare_rows(scenario, view.shows == GnomeCollectionExtent::OneFolder, shown, rows, size_words));
         }
     }
 }
@@ -272,10 +272,6 @@ impl DesktopChecks for GnomeChecks {
             SessionNoise {
                 holds: "config/gtk-3.0/bookmarks': ",
                 because: "GTK's own folder dialog looks for the bookmarks of a person who has saved none, as nobody has in this session",
-            },
-            SessionNoise {
-                holds: "the plan wants the part `location` of the scene `browser`, which the GNOME realiser cannot do yet",
-                because: "true, and why every entry is in one list there (`arrangement_on` in archiver-core). Take this row out with the path bar, roadmap package M3.G",
             },
             SessionNoise { holds: "Widget reports min ", because: MEASURED_ALERT },
             SessionNoise { holds: "Trying to measure GtkLabel", because: MEASURED_ALERT },
@@ -356,6 +352,10 @@ impl DesktopChecks for GnomeChecks {
 
     fn windows_with_jobs(&self, session: &AppSession, capture: &str) -> Result<Vec<AccessibleNode>, String> {
         super::gnome_jobs::show_jobs(self, session, capture)
+    }
+
+    fn compare_lists(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
+        super::gnome_list::compare_lists(self, staged, captures, settle_seconds, report);
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
@@ -509,8 +509,13 @@ fn is_close_button(node: &AccessibleNode) -> bool {
     is_button(node) && (node.name.as_str(), node.description.as_str()) == CLOSE_BUTTON
 }
 
+/// The label that has it, or the path that stands in its place while a document is open, whose first button is called so.
 fn is_title(node: &AccessibleNode, title: &str) -> bool {
-    node.role == "label" && node.name == title
+    match node.role.as_str() {
+        "label" => node.name == title,
+        super::gnome_list::PATH => !node.name.is_empty() && node.walk().any(|step| step.role == "button" && step.name == title),
+        _ => false,
+    }
 }
 
 fn is_button(node: &AccessibleNode) -> bool {
@@ -683,9 +688,9 @@ mod tests {
         assert!(matches!((&start, &end), (ComparisonOutcome::Differs(_), ComparisonOutcome::Differs(_))), "{start:?} {end:?}");
     }
 
-    /// As `menu-items.py` printed it on 2026-12-26 with GTK 4.24.1.
+    /// As `menu-items.py` printed it on 2026-12-27 with GTK 4.24.1.
     const MENU: &str = r#"[{"role": "menu item", "name": "", "keys": "Control+N Alt+n"}, {"role": "menu item", "name": "", "keys": "Control+O Alt+o"}, {"role": "separator", "name": "", "keys": ""},
-        {"role": "menu item", "name": "", "keys": "Control+E Alt+e"}, {"role": "separator", "name": "", "keys": ""},
+        {"role": "menu item", "name": "", "keys": "Control+E Alt+e"}, {"role": "menu item", "name": "", "keys": "Control+F Alt+s"}, {"role": "separator", "name": "", "keys": ""},
         {"role": "menu item", "name": "", "keys": "Control+? Alt+k"}, {"role": "menu item", "name": "", "keys": "Alt+a"}]"#;
 
     fn compare_with(rows: &[GtkMenuRow]) -> Result<ComparisonOutcome, String> {
@@ -705,15 +710,15 @@ mod tests {
     fn the_items_of_a_menu_are_known_by_their_keys_while_gtk_names_none() {
         let mut rows: Vec<GtkMenuRow> = serde_json::from_str(MENU).unwrap();
         let agreed = compare_with(&rows).unwrap();
-        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.new-window app.open | win.extract-all | app.shortcuts app.about (known by their keys")), "{agreed:?}");
+        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.new-window app.open | win.extract-all win.find | app.shortcuts app.about (known by their keys")), "{agreed:?}");
 
         // Should GTK name them one day, the name counts.
-        rows[6].name = "Credits".to_owned();
+        rows[7].name = "Credits".to_owned();
         assert!(format!("{:?}", compare_with(&rows)).contains("calls it “About Diogenes”; there is “Credits”"));
 
-        rows[6].name.clear();
-        rows.swap(5, 6);
-        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 6"));
+        rows[7].name.clear();
+        rows.swap(6, 7);
+        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 7"));
         rows.pop();
         assert!(format!("{:?}", compare_with(&rows)).contains("the open menu has"));
     }

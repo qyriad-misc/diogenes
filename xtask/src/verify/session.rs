@@ -5,6 +5,7 @@ use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::OnceLock;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
@@ -73,12 +74,22 @@ pub const ACCESSIBILITY_DUMP: &str = "accessibility.txt";
 pub const DBUS_DUMP: &str = "dbus.txt";
 pub const SESSION_LOG: &str = "session.log";
 
+/// What the name of a run has to begin with. Never set in a run that is to say whether all is well.
+static ONLY: OnceLock<String> = OnceLock::new();
+
+pub fn start_only(beginning: &str) {
+    let _ = ONLY.set(beginning.to_owned());
+}
+
 impl AppSession {
     /// Starts the app and waits until its window has been captured.
     pub fn start(request: &SessionRequest) -> Result<Self, CommandFailure> {
         let captures = request.captures.clone();
         let doing = format!("running the staged app in a headless {} session ({})", request.desktop, request.scenario);
         let could_not = |problem: String, remedy: String| CommandFailure::CouldNotRun { doing: doing.clone(), problem, remedy };
+        if let Some(only) = ONLY.get().filter(|only| !request.scenario.starts_with(only.as_str())) {
+            return Err(CommandFailure::CheckFailed { check: "verify", findings: format!("only what begins with “{only}” was asked for") });
+        }
         let not_writable = |error: std::io::Error| could_not(format!("{}: {error}", captures.display()), "see that it can be written, and that the disk is not full".to_owned());
 
         fs::create_dir_all(&captures).map_err(not_writable)?;

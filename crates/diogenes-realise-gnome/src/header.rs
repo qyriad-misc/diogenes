@@ -2,14 +2,15 @@
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{
-    GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeMenuPlan, GnomePlan, GnomePlanCondition, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
+    GnomeActionName, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeMenuPlan, GnomePlan, GnomePlanCondition, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
 };
 use diogenes_store::StoreHandle;
 use gtk::{gio, glib};
 
 use crate::actions::resolve_command;
 use crate::job::GnomeJobsButton;
-use crate::wording::{GnomeWording, warn_not_written};
+use crate::width::GnomeWindowWidth;
+use crate::wording::GnomeWording;
 
 /// A window's header bar.
 #[derive(Debug)]
@@ -19,21 +20,23 @@ pub(crate) struct GnomeHeaderBar {
     pub(crate) title: adw::WindowTitle,
     /// The button for running jobs, if the plan puts one there.
     pub(crate) jobs: Option<GnomeJobsButton>,
+    /// The button that opens and closes the search bar, and what it invokes.
+    pub(crate) search: Option<(gtk::ToggleButton, GnomeActionName)>,
 }
 
 impl GnomeHeaderBar {
-    pub(crate) fn new(plan: &'static GnomePlan, window: &GnomeWindowPlan, wording: GnomeWording, store: &StoreHandle) -> Self {
-        let mut header = Self { widget: adw::HeaderBar::new(), title: adw::WindowTitle::new("", ""), jobs: None };
+    pub(crate) fn new(plan: &'static GnomePlan, window: &GnomeWindowPlan, wording: GnomeWording, store: &StoreHandle, width: &GnomeWindowWidth) -> Self {
+        let mut header = Self { widget: adw::HeaderBar::new(), title: adw::WindowTitle::new("", ""), jobs: None, search: None };
         header.widget.set_title_widget(Some(&header.title));
 
         // Both ends are planned outermost first, which is how both are packed.
         for item in &*window.header_bar.start {
-            if let Some(control) = header.control(plan, window, item, wording, store) {
+            if let Some(control) = header.control(plan, window, item, wording, store, width) {
                 header.widget.pack_start(&control);
             }
         }
         for item in &*window.header_bar.end {
-            if let Some(control) = header.control(plan, window, item, wording, store) {
+            if let Some(control) = header.control(plan, window, item, wording, store, width) {
                 header.widget.pack_end(&control);
             }
         }
@@ -48,7 +51,7 @@ impl GnomeHeaderBar {
         }
     }
 
-    fn control(&mut self, plan: &'static GnomePlan, window: &GnomeWindowPlan, item: &GnomeHeaderItem, wording: GnomeWording, store: &StoreHandle) -> Option<gtk::Widget> {
+    fn control(&mut self, plan: &'static GnomePlan, window: &GnomeWindowPlan, item: &GnomeHeaderItem, wording: GnomeWording, store: &StoreHandle, width: &GnomeWindowWidth) -> Option<gtk::Widget> {
         let words = wording.plain(&item.tooltip);
         let control: gtk::Widget = match item.control {
             GnomeHeaderControl::ActionButton(action) => {
@@ -74,29 +77,35 @@ impl GnomeHeaderBar {
                 self.jobs = Some(jobs);
                 button.upcast()
             }
-            GnomeHeaderControl::SearchToggle { part, .. } => {
-                warn_not_written(format_args!("a button in the header bar for the search `{}`", part.0));
-                return None;
+            GnomeHeaderControl::SearchToggle { action, part: _ } => {
+                // It names no action: GTK would press it for the click, and not for the bar that opens by typing.
+                let button = gtk::ToggleButton::builder().sensitive(false).build();
+                match item.face {
+                    GnomeHeaderFace::Icon => button.set_icon_name(&item.icon.0),
+                    GnomeHeaderFace::IconAndLabel => button.set_child(Some(&icon_and_label(item, &words))),
+                }
+                self.search = Some((button.clone(), action));
+                button.upcast()
             }
         };
         control.set_tooltip_text(Some(&words));
         control.update_property(&[gtk::accessible::Property::Label(&words)]);
 
-        match item.when_disabled {
-            // GTK does it, as it does for whatever names an action.
-            GnomeWhenDisabled::Insensitive => {}
-            // GTK makes a button as sensitive as its action, whether or not it is shown.
-            GnomeWhenDisabled::Hidden => {
-                control.bind_property("sensitive", &control, "visible").sync_create().build();
-            }
-        }
-        match item.shown_when {
-            GnomePlanCondition::Always => {}
-            // An `AdwBreakpoint` (0010 D1.3). An `AdwApplicationWindow` may become 360×200 of
-            // itself, which is all that one needs (0020 item 5).
-            GnomePlanCondition::WindowNarrowerThan { .. } | GnomePlanCondition::WindowAtLeast { .. } => {
-                warn_not_written(format_args!("“{words}” in the header bar only at some widths"));
-            }
+        // Who else shows and hides it is the button for jobs, which is there at every width and always sensitive.
+        let (shown_when, goes) = (item.shown_when, item.when_disabled == GnomeWhenDisabled::Hidden);
+        if goes || shown_when != GnomePlanCondition::Always {
+            let width_now = width.clone();
+            let show = move |control: &gtk::Widget| {
+                // GTK makes a button as sensitive as its action, whether or not it is shown.
+                control.set_visible(width_now.holds(shown_when) && (!goes || control.get_sensitive()));
+            };
+            let (weak, again) = (control.downgrade(), show.clone());
+            width.follow(move |_| {
+                if let Some(control) = weak.upgrade() {
+                    again(&control);
+                }
+            });
+            control.connect_sensitive_notify(show);
         }
         Some(control)
     }

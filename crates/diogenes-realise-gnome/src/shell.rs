@@ -99,7 +99,7 @@ impl GnomeShell {
         let in_front = |shell: &Self| shell.front_window().and_then(|window| window.document());
         let actions = self.store.with(|store| GnomeExportedActions::export(&self.app, GnomeActionGroup::App, self, in_front, store.view()));
         self.app_actions.set(actions).expect("GApplication starts up once");
-        export_catalog_actions(&self.app, GnomeActionGroup::App, self, |shell, action| shell.carry_out_catalog(action, shell.window_for(None).as_ref()));
+        let _never_disabled = export_catalog_actions(&self.app, GnomeActionGroup::App, self, |shell, action| shell.carry_out_catalog(action, shell.window_for(None).as_ref()));
         set_accelerators(&self.app, self.plan);
         let weak = self.weak();
         self.jobs.begin(move || {
@@ -195,7 +195,15 @@ impl GnomeShell {
 
     /// The window of `document`, and no other.
     pub(crate) fn window_of(&self, document: DocumentId) -> Option<adw::ApplicationWindow> {
-        self.windows().into_iter().find(|window| window.document() == Some(document)).map(|window| window.widget.clone())
+        self.scene_window_of(document).map(|window| window.widget.clone())
+    }
+
+    pub(crate) fn scene_window(&self, widget: &adw::ApplicationWindow) -> Option<Rc<GnomeSceneWindow>> {
+        self.windows().into_iter().find(|window| window.widget == *widget)
+    }
+
+    pub(crate) fn scene_window_of(&self, document: DocumentId) -> Option<Rc<GnomeSceneWindow>> {
+        self.windows().into_iter().find(|window| window.document() == Some(document))
     }
 
     fn planned_window(&self, scene: SceneId) -> Option<&'static GnomeWindowPlan> {

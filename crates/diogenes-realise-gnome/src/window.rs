@@ -6,24 +6,29 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{
-    GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomeInDoubtPlan, GnomePartRealisation, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeActionGroup, GnomeActionName, GnomeBannerPlan, GnomeCatalogAction, GnomeColumnViewPlan, GnomeInDoubtPlan, GnomePartRealisation, GnomeStatusPageButton, GnomeStatusPagePlan,
     GnomeUnreadablePlan, GnomeWindowPlan, GnomeWindowShape,
 };
 use diogenes_plan::PlanPlaceholderCondition;
 use diogenes_store::job::JobId;
 use diogenes_store::{DocumentId, DocumentListing, Intent, Store, StoreTurn, StoreView};
-use diogenes_ui_model::{ContentsDoubt, Observable};
-use gtk::glib;
+use diogenes_ui_model::{CollectionId, ColumnId, ContentsDoubt, Observable};
+use gtk::{gio, glib};
 
 use crate::actions::{GnomeExportedActions, export_catalog_actions, planned_action};
-use crate::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts};
-use crate::header::GnomeHeaderBar;
-use crate::shell::GnomeShell;
+use crate::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, GnomeSteadyList};
 use crate::context_menu::GnomeContextMenu;
+use crate::header::GnomeHeaderBar;
+use crate::location::GnomePathBar;
+use crate::search::GnomeSearch;
+use crate::shell::GnomeShell;
+use crate::width::GnomeWindowWidth;
 use crate::wording::{GnomeWording, name_of, warn_not_written};
 
 /// An `AdwApplicationWindow`: an `AdwToolbarView` with the header bar on top, and as its
 /// content the document's list or what stands in for it.
+///
+/// Its top bars are, in this order: the header bar, the search bar, and a banner for each condition that is told.
 ///
 /// It begins without a document, and never goes back to that: when its document leaves the store,
 /// it closes, unless another takes that one's place in the same turn.
@@ -35,12 +40,21 @@ pub(crate) struct GnomeSceneWindow {
     header: GnomeHeaderBar,
     content: adw::ToolbarView,
     actions: GnomeExportedActions,
+    /// The way out of a folder, if the plan has one: enabled while there is a folder to come out of.
+    go_up: Option<gio::SimpleAction>,
+    /// Where in the document's folders one is, in place of the title.
+    path: Option<GnomePathBar>,
+    search: Option<GnomeSearch>,
+    /// What stands in place of the rows if there are none.
+    empty: Option<GnomeEmptyPages>,
     /// What stands in for the content, and when, in the plan's order.
     placeholders: Vec<(PlanPlaceholderCondition, adw::StatusPage)>,
     /// What says that the document could not be read, if the plan has it.
     unreadable: Option<GnomeUnreadable>,
     /// What says that other programs may show other contents, if the plan has it.
     in_doubt: Option<GnomeInDoubt>,
+    /// What is told for as long as something is so, and by what it is known.
+    notices: Vec<(Observable<bool>, adw::Banner)>,
     document: Rc<Cell<Option<DocumentId>>>,
     /// The document's list. There is one as long as there is a document.
     collection: RefCell<Option<GnomeShownCollection>>,
@@ -53,6 +67,7 @@ struct GnomeShownCollection {
     _context_menu: Option<GnomeContextMenu>,
     /// Holds the list, and the menu hangs on it.
     widget: adw::Bin,
+    steady: GnomeSteadyList,
     adapter: Rc<GnomeCollectionAdapter>,
 }
 
@@ -64,24 +79,31 @@ impl GnomeSceneWindow {
             GnomeWindowShape::Dialog => warn_not_written(format_args!("the scene `{}` as a dialog", plan.scene.0)),
         }
         let document = Rc::new(Cell::new(None));
-        let header = GnomeHeaderBar::new(shell.plan, plan, shell.wording, &shell.store);
         let content = adw::ToolbarView::new();
-        content.add_top_bar(&header.widget);
         let widget = adw::ApplicationWindow::builder()
             .application(&shell.app)
             .default_width(i32::try_from(plan.default_width).unwrap_or(i32::MAX))
             .default_height(i32::try_from(plan.default_height).unwrap_or(i32::MAX))
             .content(&content)
             .build();
+        let conditions = plan.header_bar.start.iter().chain(&*plan.header_bar.end).map(|item| item.shown_when);
+        let width = GnomeWindowWidth::of(&widget, conditions);
+        let header = GnomeHeaderBar::new(shell.plan, plan, shell.wording, &shell.store, &width);
+        content.add_top_bar(&header.widget);
 
         let of_window = Rc::clone(&document);
         let actions = GnomeExportedActions::export(&widget, GnomeActionGroup::Win, shell, move |_| of_window.get(), view);
         let weak = widget.downgrade();
-        export_catalog_actions(&widget, GnomeActionGroup::Win, shell, move |shell, action| {
+        let catalog = export_catalog_actions(&widget, GnomeActionGroup::Win, shell, move |shell, action| {
             if let Some(window) = weak.upgrade() {
                 shell.carry_out_catalog(action, Some(&window));
             }
         });
+
+        let go_up = catalog.into_iter().find(|(action, _)| *action == GnomeCatalogAction::GoUp).map(|(_, action)| action);
+        if let Some(go_up) = &go_up {
+            go_up.set_enabled(false);
+        }
 
         // However it is asked for (the button, the key, the compositor), closing goes one way: the store
         // is asked to close the document, and the window goes in the turn that finds it
@@ -104,20 +126,42 @@ impl GnomeSceneWindow {
         let placeholders = plan.parts.iter().filter_map(|part| match &part.realised_as {
             GnomePartRealisation::StatusPage(page) => Some((page.shown_when, status_page(shell, page))),
             GnomePartRealisation::ColumnView(_)
+            | GnomePartRealisation::PathBar { .. }
+            | GnomePartRealisation::SearchBar { .. }
             | GnomePartRealisation::Unreadable(_)
             | GnomePartRealisation::InDoubt(_)
-            | GnomePartRealisation::NotRealisedHere => None,
-            GnomePartRealisation::PathBar
-            | GnomePartRealisation::SearchBar { .. }
-            | GnomePartRealisation::UtilityPane { .. }
-            | GnomePartRealisation::PropertyRows
             | GnomePartRealisation::Banner(_)
+            | GnomePartRealisation::NotRealisedHere => None,
+            GnomePartRealisation::UtilityPane { .. }
+            | GnomePartRealisation::PropertyRows
             | GnomePartRealisation::HandWritten => {
                 warn_not_written(format_args!("the part `{}` of the scene `{}`", part.part.0, plan.scene.0));
                 None
             }
         });
         let placeholders = placeholders.collect();
+
+        let view_planned = planned_list(plan);
+        let (mut path, mut search, mut nothing_found) = (None, None, None);
+        if let Some(list) = view_planned {
+            for part in &*plan.parts {
+                match &part.realised_as {
+                    GnomePartRealisation::PathBar { name } => path = Some(GnomePathBar::new(&shell.wording.plain(name), shell.store.clone(), list.collection)),
+                    GnomePartRealisation::SearchBar { placeholder, ignoring_case, nothing_found: page } => {
+                        search = Some(GnomeSearch::new(&shell.wording.plain(placeholder), *ignoring_case, list.collection, shell.store.clone()));
+                        nothing_found = Some(compact_page(&page.icon.0, &shell.wording.plain(&page.title), Some(&shell.wording.message_as_markup(&page.description))));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if let Some(search) = &search {
+            content.add_top_bar(&search.bar);
+            if let Some((button, action)) = &header.search {
+                follow_search(button, *action, &search.bar);
+            }
+        }
+        let empty = view_planned.map(|list| GnomeEmptyPages::new(shell, list, nothing_found));
         let unreadable = plan.parts.iter().find_map(|part| match &part.realised_as {
             GnomePartRealisation::Unreadable(planned) => Some(GnomeUnreadable::new(shell, planned)),
             _ => None,
@@ -132,8 +176,29 @@ impl GnomeSceneWindow {
         if let Some(in_doubt) = &in_doubt {
             content.add_top_bar(&in_doubt.banner);
         }
+        let notices: Vec<_> = plan.parts.iter().filter_map(|part| if let GnomePartRealisation::Banner(planned) = &part.realised_as { Some(notice(shell, planned)) } else { None }).collect();
+        for (_, banner) in &notices {
+            content.add_top_bar(banner);
+        }
 
-        Self { widget, plan, wording: shell.wording, header, content, actions, placeholders, unreadable, in_doubt, document, collection: RefCell::default() }
+        Self {
+            widget,
+            plan,
+            wording: shell.wording,
+            header,
+            content,
+            actions,
+            go_up,
+            path,
+            search,
+            empty,
+            placeholders,
+            unreadable,
+            in_doubt,
+            notices,
+            document,
+            collection: RefCell::default(),
+        }
     }
 
     pub(crate) fn document(&self) -> Option<DocumentId> {
@@ -145,15 +210,15 @@ impl GnomeSceneWindow {
     pub(crate) fn take_document(&self, shell: &GnomeShell, document: DocumentId) {
         self.document.set(Some(document));
 
-        let planned = self.plan.parts.iter().find_map(|part| match &part.realised_as {
-            GnomePartRealisation::ColumnView(plan) => Some(plan),
-            _ => None,
-        });
-        let collection = planned.and_then(|plan| {
+        let collection = planned_list(self.plan).and_then(|plan| {
             let adapter = Rc::new(collection_adapter(shell, document, plan)?);
-            let widget = adw::Bin::builder().child(adapter.widget()).build();
+            let steady = GnomeSteadyList::new(adapter.widget());
+            let widget = adw::Bin::builder().child(&steady).build();
             let context_menu = plan.context_menu.as_ref().map(|menu| GnomeContextMenu::attach(&adapter, &widget, shell.plan, menu, shell.wording));
-            Some(GnomeShownCollection { _context_menu: context_menu, widget, adapter })
+            if let Some(search) = &self.search {
+                search.look_through(document, adapter.column_view(), &widget);
+            }
+            Some(GnomeShownCollection { _context_menu: context_menu, widget, steady, adapter })
         });
         let before = self.collection.replace(collection);
         // With the cell released, for the widgets that go with it. If the window shows the old
@@ -174,6 +239,13 @@ impl GnomeSceneWindow {
         self.actions.apply(store.view(), self.document.get(), &turn.changed);
     }
 
+    /// Reveals what narrows the list.
+    pub(crate) fn search(&self) {
+        if let Some(search) = &self.search {
+            search.reveal();
+        }
+    }
+
     /// Opens the popover of the button for jobs, if there is something in it.
     pub(crate) fn show_operations(&self) {
         if let Some(jobs) = &self.header.jobs {
@@ -188,21 +260,36 @@ impl GnomeSceneWindow {
         let title = GnomeHeaderBar::title_of(self.plan, name.as_deref(), application, self.wording);
         self.header.title.set_title(&title);
         self.widget.set_title(Some(&title));
+        let lost_the_keyboard = self.show_path(view, &title);
+        if let Some((button, action)) = &self.header.search {
+            button.set_sensitive(view.is_available(action.id, self.document.get()));
+        }
 
         let shown = self.document.get();
         let listing = shown.and_then(|document| view.listing(document));
+        let banners_before = self.banners_shown();
         let unreadable = self.unreadable.as_ref().and_then(|unreadable| unreadable.show(listing, self.wording));
         if let Some(in_doubt) = &self.in_doubt {
             in_doubt.show(shown.and_then(|document| view.contents_doubt(document)), self.wording);
+        }
+        for (shown_when, banner) in &self.notices {
+            reveal(banner, view.get(*shown_when, shown));
+        }
+        if self.banners_shown() != banners_before
+            && let Some(collection) = &*self.collection.borrow()
+        {
+            // Nobody has asked for it, so it moves no row under a pointer.
+            collection.steady.hold();
         }
         let holds = |condition: PlanPlaceholderCondition| match condition {
             PlanPlaceholderCondition::NoDocument => shown.is_none(),
             PlanPlaceholderCondition::While(observable) => view.get(Observable::new(observable), shown),
         };
         let placeholder = || self.placeholders.iter().find(|(shown_when, _)| holds(*shown_when)).map(|(_, page)| page);
+        let empty = || self.empty.as_ref().and_then(|pages| pages.of(view, shown?));
         let collection = self.collection.borrow();
         let list = collection.as_ref().map(|collection| collection.adapter.column_view());
-        let content: Option<gtk::Widget> = match unreadable.or_else(placeholder) {
+        let content: Option<gtk::Widget> = match unreadable.or_else(placeholder).or_else(empty) {
             Some(page) => Some(page.clone().upcast()),
             None => collection.as_ref().map(|collection| collection.widget.clone().upcast()),
         };
@@ -210,6 +297,8 @@ impl GnomeSceneWindow {
         drop(collection);
         if self.content.content() != content {
             self.content.set_content(content.as_ref());
+            self.focus_content(content.as_ref(), list.as_ref());
+        } else if lost_the_keyboard {
             self.focus_content(content.as_ref(), list.as_ref());
         }
 
@@ -220,10 +309,50 @@ impl GnomeSceneWindow {
 }
 
 impl GnomeSceneWindow {
+    /// Brings the path up to date, and whether there is a way up. `true`: whoever pressed a button in it has the keyboard nowhere now.
+    fn show_path(&self, view: StoreView<'_>, title: &str) -> bool {
+        let list = planned_list(self.plan);
+        let shown = self.document.get().zip(list).and_then(|(document, list)| Some((document, list, view.snapshot(document, list.collection)?)));
+        let folder = shown.and_then(|(document, list, _)| view.current_folder(document, list.collection));
+        if let Some(go_up) = &self.go_up {
+            go_up.set_enabled(folder.is_some());
+        }
+        let Some(path) = &self.path else { return false };
+        let Some((document, list, snapshot)) = shown else {
+            self.header.widget.set_title_widget(Some(&self.header.title));
+            return false;
+        };
+        self.header.widget.set_title_widget(Some(path.widget()));
+        path.show(document, title, snapshot, named_by(list), folder)
+    }
+
+    /// `GnomeCatalogAction::GoUp`.
+    pub(crate) fn go_up(&self, shell: &GnomeShell) {
+        let (Some(document), Some(list)) = (self.document.get(), planned_list(self.plan)) else { return };
+        let above = shell.store.with(|store| {
+            let view = store.view();
+            let folder = view.current_folder(document, list.collection)?;
+            Some(view.snapshot(document, list.collection)?.folder_of(folder))
+        });
+        if let Some(parent) = above {
+            shell.store.dispatch(Intent::LocationRequested { document, collection: list.collection, parent });
+        }
+    }
+
+    /// Which banners are there, whatever they say.
+    fn banners_shown(&self) -> Vec<bool> {
+        let banners = self.unreadable.iter().map(|unreadable| &unreadable.banner).chain(self.in_doubt.iter().map(|in_doubt| &in_doubt.banner));
+        banners.chain(self.notices.iter().map(|(_, banner)| banner)).map(adw::Banner::is_revealed).collect()
+    }
+
     /// What has just come to be shown has the focus, and in it the list or the page's button.
     fn focus_content(&self, content: Option<&gtk::Widget>, list: Option<&gtk::ColumnView>) {
         // A dialog in the window has it, and gives it back to whatever had it before.
         if self.widget.visible_dialog().is_some() {
+            return;
+        }
+        // Whoever types goes on typing, whatever is found.
+        if self.search.as_ref().is_some_and(GnomeSearch::has_focus) {
             return;
         }
         match (content, list) {
@@ -234,6 +363,40 @@ impl GnomeSceneWindow {
                 content.child_focus(gtk::DirectionType::TabForward);
             }
             (None, _) => {}
+        }
+    }
+}
+
+/// What stands in place of the rows if there are none: a `GnomeEmptyListPlan`, and a `GnomeNothingFoundPlan`.
+#[derive(Debug)]
+struct GnomeEmptyPages {
+    collection: CollectionId,
+    document: adw::StatusPage,
+    folder: adw::StatusPage,
+    nothing_found: Option<adw::StatusPage>,
+}
+
+impl GnomeEmptyPages {
+    fn new(shell: &GnomeShell, list: &GnomeColumnViewPlan, nothing_found: Option<adw::StatusPage>) -> Self {
+        let page = |title| compact_page(&list.empty.icon.0, &shell.wording.plain(title), None);
+        Self { collection: list.collection, document: page(&list.empty.document), folder: page(&list.empty.folder), nothing_found }
+    }
+
+    /// `None`: there are rows, or some may still come, and nobody can say yet that there is nothing.
+    fn of(&self, view: StoreView<'_>, document: DocumentId) -> Option<&adw::StatusPage> {
+        let snapshot = view.snapshot(document, self.collection)?;
+        let folder = view.current_folder(document, self.collection);
+        if snapshot.child_count(folder) > 0 || !view.has_every_row(document) || !matches!(view.listing(document), Some(DocumentListing::Complete)) {
+            return None;
+        }
+        // Until the rows for what was typed last have come, these say nothing about it.
+        if view.filter_requested(document, self.collection) != Some(snapshot.filter()) {
+            return None;
+        }
+        match (snapshot.filter().text.is_empty(), folder) {
+            (false, _) => self.nothing_found.as_ref(),
+            (true, Some(_)) => Some(&self.folder),
+            (true, None) => Some(&self.document),
         }
     }
 }
@@ -299,6 +462,15 @@ impl GnomeInDoubt {
     }
 }
 
+fn notice(shell: &GnomeShell, plan: &GnomeBannerPlan) -> (Observable<bool>, adw::Banner) {
+    let banner = hidden_banner(&shell.wording.message(&plan.message));
+    if let Some((name, action)) = plan.button.and_then(|name| Some((name, planned_action(shell.plan, name)?))) {
+        banner.set_button_label(Some(&shell.wording.with_mnemonic(&action.label)));
+        banner.set_action_name(Some(&name.detailed()));
+    }
+    (Observable::new(plan.shown_when), banner)
+}
+
 fn hidden_banner(title: &str) -> adw::Banner {
     let banner = adw::Banner::new(title);
     banner.set_use_markup(false);
@@ -318,8 +490,48 @@ fn collection_adapter(shell: &GnomeShell, document: DocumentId, plan: &'static G
     if declaration.is_none() {
         glib::g_critical!("diogenes", "the plan lists the collection `{}`, which is not declared; nothing is listed. Regenerate the plan.", plan.collection.0);
     }
-    let parts = |declaration| GnomeCollectionAdapterParts { store: shell.store.clone(), document, declaration, plan, phrases: shell.wording.phrases };
+    let parts = |declaration| GnomeCollectionAdapterParts {
+        store: shell.store.clone(),
+        document,
+        declaration,
+        plan,
+        phrases: shell.wording.phrases,
+        row_in_doubt: &shell.plan.row_in_doubt,
+        messages: shell.wording.messages,
+    };
     declaration.map(|declaration| GnomeCollectionAdapter::new(parts(declaration)))
+}
+
+fn planned_list(plan: &'static GnomeWindowPlan) -> Option<&'static GnomeColumnViewPlan> {
+    plan.parts.iter().find_map(|part| match &part.realised_as {
+        GnomePartRealisation::ColumnView(plan) => Some(plan),
+        _ => None,
+    })
+}
+
+/// The column that a row is known by: the one with its icon.
+fn named_by(list: &GnomeColumnViewPlan) -> ColumnId {
+    list.columns.iter().find(|column| column.shows_icon).or(list.columns.first()).map_or(ColumnId(""), |column| column.column)
+}
+
+/// The button is pressed while the bar is open, by whatever way that was opened, and pressing it opens or closes the bar.
+fn follow_search(button: &gtk::ToggleButton, action: GnomeActionName, bar: &gtk::SearchBar) {
+    bar.bind_property("search-mode-enabled", button, "active").sync_create().build();
+    let bar = bar.clone();
+    button.connect_clicked(move |button| {
+        // GTK has pressed it for the click already.
+        if bar.is_search_mode() {
+            bar.set_search_mode(false);
+        } else {
+            let _ = button.activate_action(&action.detailed(), None);
+        }
+        button.set_active(bar.is_search_mode());
+    });
+}
+
+/// A page in place of rows. It is as small as it can be, since a bar with an entry may be above it.
+fn compact_page(icon: &str, title: &str, description: Option<&str>) -> adw::StatusPage {
+    adw::StatusPage::builder().icon_name(icon).title(title).description(description.unwrap_or_default()).css_classes(["compact"]).build()
 }
 
 fn status_page(shell: &GnomeShell, plan: &GnomeStatusPagePlan) -> adw::StatusPage {
@@ -362,6 +574,11 @@ impl GnomeShell {
                 self.open_empty_window();
             }
             GnomeCatalogAction::ShowOperations => self.show_operations(),
+            GnomeCatalogAction::GoUp => {
+                if let Some(window) = window.and_then(|window| self.scene_window(window)) {
+                    window.go_up(self);
+                }
+            }
             GnomeCatalogAction::CopyEntries | GnomeCatalogAction::ToggleUtilityPane => {
                 warn_not_written(format_args!("the command {action:?}"));
             }

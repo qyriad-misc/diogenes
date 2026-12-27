@@ -20,6 +20,7 @@
 //! | `accessibility`, `corpus` | how to read a dump, and what an archive is known to hold |
 //! | `gnome`, `kde` | where a plan's nodes are in what that toolkit shows |
 //! | `gnome_jobs` | runs with a job in them, with windows and without |
+//! | `gnome_list` | runs in which somebody finds their way in a list |
 //! | `gnome_waits`, `kde_waits` | runs with more jobs than may be at work, and an archive opened beside them |
 //! | `doubt` | runs with archives that contradict themselves, or are called damaged |
 //! | `refusals` | runs in which something is refused to whoever asked for it |
@@ -39,6 +40,7 @@ mod corpus;
 mod doubt;
 mod gnome;
 mod gnome_jobs;
+mod gnome_list;
 mod gnome_waits;
 mod going_ahead;
 mod job_runs;
@@ -78,6 +80,10 @@ pub struct VerifyArgs {
     /// How long a window is left alone before it is captured
     #[arg(long, value_name = "SECONDS", default_value_t = 2)]
     settle_seconds: u32,
+
+    /// Only the runs whose names begin so. The others are NOT CHECKED, and the command fails: it is for whoever works on one of them
+    #[arg(long, value_name = "BEGINNING")]
+    only: Option<String>,
 }
 
 /// One start of the app.
@@ -150,6 +156,10 @@ trait DesktopChecks: std::fmt::Debug {
         Ok(())
     }
 
+    /// Starts the app again, on archives with folders in them, and holds against the plan how a list is gone about in and narrowed. Nothing, for a
+    /// desktop that has no such runs yet.
+    fn compare_lists(&self, _staged: &StagedProduct, _captures: &Path, _settle_seconds: u32, _report: &mut VerifyReport) {}
+
     /// Starts the app again, for each situation that a job can be in, and holds against the plan where
     /// the job shows, what it asks and when the app ends. Nothing, for a desktop that has no such
     /// runs yet.
@@ -176,6 +186,9 @@ pub fn run(args: VerifyArgs) -> CommandResult {
         });
     }
 
+    if let Some(only) = &args.only {
+        session::start_only(only);
+    }
     let staged = stage(&args.stage)?;
     let checks: Box<dyn DesktopChecks> = match staged.target.platform {
         Platform::Gnome => Box::new(gnome::GnomeChecks::new()),
@@ -239,6 +252,7 @@ pub fn run(args: VerifyArgs) -> CommandResult {
         Ok(program) => refusals::compare_refusals(&*checks, &staged, &captures, args.settle_seconds, &program, &mut report),
         Err(failure) => report.compared("refused", "everything", Err(failure.to_string())),
     }
+    checks.compare_lists(&staged, &captures, args.settle_seconds, &mut report);
     checks.compare_jobs(&staged, &captures, args.settle_seconds, &mut report);
     going_ahead::compare_going_ahead(&*checks, &staged, &captures, args.settle_seconds, &mut report);
     let (package, example) = checks.example_where_disks_seek();

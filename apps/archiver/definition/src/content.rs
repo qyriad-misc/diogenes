@@ -69,19 +69,20 @@ pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration
 // writes one for a platform adds that platform here, and the last one takes the constant away. That the rules
 // of every platform can place all of it already is held by a test (`xtask/tests/nothing_held_back.rs`).
 
-/// The filter, and Find, which leads to it. Roadmap packages M3.G and M3.H.
-pub(crate) const WHERE_A_LIST_CAN_BE_NARROWED: PlatformSet = NO_REALISER_YET;
+/// The filter, and Find, which leads to it. On KDE roadmap package M3.H.
+pub(crate) const WHERE_A_LIST_CAN_BE_NARROWED: PlatformSet = ALL_BUT_KDE;
 /// The facts beside the list, the window of properties, and what opens that. M3.G and M3.H.
 pub(crate) const WHERE_FACTS_ARE_SHOWN: PlatformSet = NO_REALISER_YET;
 /// What brings up the settings. M3.G and M3.H, with a storage for them.
 pub(crate) const WHERE_SETTINGS_HAVE_A_PAGE: PlatformSet = NO_REALISER_YET;
-/// What is said over a list for as long as something is so. M3.G and M3.H.
-const WHERE_A_CONDITION_IS_TOLD: PlatformSet = NO_REALISER_YET;
+/// What is said over a list for as long as something is so. M3.H.
+const WHERE_A_CONDITION_IS_TOLD: PlatformSet = ALL_BUT_KDE;
 
 /// KDE's list has no menu yet to choose columns by, and Qt tells a screen reader of those that are hidden as if
 /// they were there (`docs/research/kde-first-window.md`). M3.H.
 const WHERE_COLUMNS_CAN_BE_CHOSEN: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows, Platform::Gnome]);
 
+const ALL_BUT_KDE: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows, Platform::Gnome]);
 const NO_REALISER_YET: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows]);
 
 /// What is known of an archive: its Properties.

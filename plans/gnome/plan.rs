@@ -11,28 +11,28 @@ use diogenes_plan::{
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName,
     GnomeActionPlan, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan,
-    GnomeAlertResponse, GnomeAutomationPlan, GnomeCatalogAction, GnomeCatalogActionPlan,
-    GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth,
-    GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeEntryFailedPlan,
-    GnomeFileDialogMode, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan,
-    GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeHeaderBarPlan,
-    GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeHousing, GnomeIconName,
-    GnomeInDoubtPlan, GnomeInhibitFlag, GnomeJobAnswer, GnomeJobEndingWords,
-    GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobPlan,
-    GnomeJobPresentationPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan,
-    GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface,
-    GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
-    GnomeLeftoverRowPlan, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder,
-    GnomeNameOrderPlan, GnomeNameTakenPlan, GnomePartPlan, GnomePartRealisation,
-    GnomePlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance,
-    GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeShortcutsDialogPlan,
-    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
-    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan,
-    GnomeWindowShape, GnomeWindowTitle,
+    GnomeAlertResponse, GnomeAutomationPlan, GnomeBannerPlan, GnomeCatalogAction,
+    GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan,
+    GnomeColumnWidth, GnomeCommand, GnomeDbusMethod, GnomeEmptyListPlan,
+    GnomeEmptyStartPlan, GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFileDialogPlan,
+    GnomeFileFilter, GnomeGatheringPlan, GnomeGatheringStep, GnomeGoAheadPlan,
+    GnomeGoAheadWords, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace,
+    GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeInhibitFlag,
+    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan,
+    GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionLeft,
+    GnomeJobQuestionsPlan, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan,
+    GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown,
+    GnomeKeepBothPlan, GnomeLeftoverRowPlan, GnomeMenuItem, GnomeMenuPlan,
+    GnomeMenuSection, GnomeNameOrder, GnomeNameOrderPlan, GnomeNameTakenPlan,
+    GnomeNothingFoundPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
+    GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan,
+    GnomeSelectionIdiom, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
+    GnomeStatusPageButton, GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled,
+    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
-    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId,
-    ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
+    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
+    OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
 };
 
 /// What Diogenes is on GNOME.
@@ -170,6 +170,28 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             GnomeActionPlan {
                 name: GnomeActionName {
+                    group: GnomeActionGroup::Win,
+                    id: ActionId("find"),
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Search"),
+                    },
+                    ellipsis: false,
+                    access_key: Some('s'),
+                },
+                icon: Some(GnomeIconName(Cow::Borrowed("edit-find-symbolic"))),
+                accelerators: Cow::Borrowed(
+                    &[GnomeAccelerator(Cow::Borrowed("<Control>f"))],
+                ),
+                effect: GnomeActionEffect::RevealSearch(PartId("filter")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.action.role-find"),
+                    cites: "https://developer.gnome.org/hig/patterns/nav/search.html",
+                },
+            },
+            GnomeActionPlan {
+                name: GnomeActionName {
                     group: GnomeActionGroup::App,
                     id: ActionId("about"),
                 },
@@ -288,6 +310,25 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     cites: "https://developer.gnome.org/hig/patterns/containers/windows.html",
                 },
             },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::GoUp,
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("go-up"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Go Up"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                accelerators: Cow::Borrowed(
+                    &[GnomeAccelerator(Cow::Borrowed("<Alt>Up"))],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.catalog.go-up"),
+                    cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c (\"slot.up\", \"<alt>Up\"), as read on 2026-12-27",
+                },
+            },
         ],
     ),
     windows: Cow::Borrowed(
@@ -371,6 +412,32 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 },
                             },
                             GnomeHeaderItem {
+                                control: GnomeHeaderControl::SearchToggle {
+                                    action: GnomeActionName {
+                                        group: GnomeActionGroup::Win,
+                                        id: ActionId("find"),
+                                    },
+                                    part: PartId("filter"),
+                                },
+                                icon: GnomeIconName(Cow::Borrowed("edit-find-symbolic")),
+                                face: GnomeHeaderFace::Icon,
+                                tooltip: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Search"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                shown_when: GnomePlanCondition::WindowAtLeast {
+                                    sp: 550u32,
+                                },
+                                when_disabled: GnomeWhenDisabled::Hidden,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("gnome.header.search-at-end"),
+                                    cites: "no source found; the guidelines put a search button in the header bar and do not say where. File Roller has it beside the main menu, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c",
+                                },
+                            },
+                            GnomeHeaderItem {
                                 control: GnomeHeaderControl::JobsButton,
                                 icon: GnomeIconName(
                                     Cow::Borrowed("content-loading-symbolic"),
@@ -438,6 +505,17 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             command: GnomeCommand::Action(GnomeActionName {
                                                 group: GnomeActionGroup::Win,
                                                 id: ActionId("extract-all"),
+                                            }),
+                                            when_disabled: GnomeWhenDisabled::Insensitive,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.menu.by-group"),
+                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                            },
+                                        },
+                                        GnomeMenuItem {
+                                            command: GnomeCommand::Action(GnomeActionName {
+                                                group: GnomeActionGroup::Win,
+                                                id: ActionId("find"),
                                             }),
                                             when_disabled: GnomeWhenDisabled::Insensitive,
                                             because: Because::Rule {
@@ -719,6 +797,27 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                     },
                                 }),
                                 entry_transfer: None,
+                                empty: GnomeEmptyListPlan {
+                                    icon: GnomeIconName(Cow::Borrowed("folder-symbolic")),
+                                    document: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Archive is Empty"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    folder: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Folder is Empty"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.collection.page-if-empty"),
+                                        cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html; the words, their capitals and the picture are Files': https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-files-view.c (\"Folder is Empty\"), as read on 2026-12-27",
+                                    },
+                                },
                             }),
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.collection"),
@@ -727,10 +826,55 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                         },
                         GnomePartPlan {
                             part: PartId("location"),
-                            realised_as: GnomePartRealisation::PathBar,
+                            realised_as: GnomePartRealisation::PathBar {
+                                name: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Location"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            },
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.location"),
                                 cites: "docs/decisions/0010-gnome-frontend.md D4.2",
+                            },
+                        },
+                        GnomePartPlan {
+                            part: PartId("filter"),
+                            realised_as: GnomePartRealisation::SearchBar {
+                                placeholder: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Search Files"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                ignoring_case: true,
+                                nothing_found: GnomeNothingFoundPlan {
+                                    icon: GnomeIconName(Cow::Borrowed("edit-find-symbolic")),
+                                    title: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("No Results Found"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    description: PlanMessage {
+                                        text: PlanMessageText::Platform {
+                                            text: Cow::Borrowed("Try a different search."),
+                                        },
+                                        shows_final_full_stop: false,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.filter.page-if-nothing-found"),
+                                        cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html; the heading is that of Files: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-files-view.c (`nautilus_files_view_update_status_overlay`), as read on 2026-12-27",
+                                    },
+                                },
+                            },
+                            because: Because::Rule {
+                                rule: IdiomRuleId("gnome.part.filter"),
+                                cites: "https://developer.gnome.org/hig/patterns/nav/search.html",
                             },
                         },
                         GnomePartPlan {
@@ -840,6 +984,23 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 cites: "https://developer.gnome.org/hig/patterns/feedback/banners.html",
                             },
                         },
+                        GnomePartPlan {
+                            part: PartId("not-all-can-be-extracted"),
+                            realised_as: GnomePartRealisation::Banner(GnomeBannerPlan {
+                                shown_when: ObservableId("some-files-cannot-be-extracted"),
+                                message: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("some-files-cannot-be-extracted"),
+                                    ),
+                                    shows_final_full_stop: false,
+                                },
+                                button: None,
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("gnome.part.notice"),
+                                cites: "https://developer.gnome.org/hig/patterns/feedback/banners.html",
+                            },
+                        },
                     ],
                 ),
                 housing: Some(GnomeWindowHousingPlan {
@@ -905,7 +1066,23 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 group: GnomeActionGroup::Win,
                                 id: ActionId("extract-all"),
                             }),
+                            GnomeCommand::Action(GnomeActionName {
+                                group: GnomeActionGroup::Win,
+                                id: ActionId("find"),
+                            }),
                         ],
+                    ),
+                },
+                GnomeShortcutsSection {
+                    title: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("View"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    items: Cow::Borrowed(
+                        &[GnomeCommand::Catalog(GnomeCatalogAction::GoUp)],
                     ),
                 },
             ],

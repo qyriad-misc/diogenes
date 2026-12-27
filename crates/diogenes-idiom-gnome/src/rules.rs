@@ -154,6 +154,8 @@ pub struct GnomeIdiomRules {
     pub entry_transfer: GnomeTransferRule,
     /// Where in a hierarchy the list is.
     pub location: GnomeRule,
+    /// What is there if a document or a folder has nothing in it.
+    pub empty_list: GnomeEmptyListRule,
     /// Narrowing the list by typing.
     pub filter: GnomeFilterRule,
     /// Facts beside a list.
@@ -334,6 +336,8 @@ pub enum GnomeCatalogOccasion {
     WhereItemsCanBeTakenOut,
     /// If a browser shows facts beside its collection.
     WhereAUtilityPane,
+    /// If a browser shows one folder at a time, and where that is.
+    WhereThereAreFolders,
     /// If there is a browser, whose window can be empty.
     WhereAWindowCanBeEmpty,
     /// If the job of some operation serves the person, and so may outlive the windows.
@@ -529,6 +533,19 @@ pub struct GnomeUtilityPaneRule {
     pub several_selected: &'static str,
     /// When there is room for both.
     pub beside_content_when: GnomePlanCondition,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
+/// A list with nothing in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeEmptyListRule {
+    /// The page's icon.
+    pub icon: &'static str,
+    /// What is said of a folder. Of a document the same, with its noun in the place of this one's.
+    pub folder: &'static str,
+    /// What follows the noun.
+    pub is_empty: &'static str,
     /// Why.
     pub rule: GnomeRule,
 }
@@ -771,7 +788,7 @@ impl GnomeIdiomRules {
             context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog,
             browser_window, fact_sheet_window, housing, dialog_header, empty_start,
             collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
-            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
+            location, empty_list, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, refusals, settings, setting_rows, row_in_doubt, setting_roles, setting_default_as_declared, name_order, automation,
         } = self;
 
@@ -783,7 +800,7 @@ impl GnomeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last, *shortcuts_dialog,
             browser_window.rule, fact_sheet_window.rule, *dialog_header, *empty_start,
             *collection, hierarchy.rule, activation.rule, selection.rule, *column_width, entry_transfer.rule,
-            *location, filter.rule, filter.case, filter.nothing_found.rule, settings.rule, row_in_doubt.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
+            *location, empty_list.rule, filter.rule, filter.case, filter.nothing_found.rule, settings.rule, row_in_doubt.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
             jobs.words.rule, jobs.row.rule, jobs.toast.rule, jobs.report.rule, jobs.leftover.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
             job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, *setting_default_as_declared, name_order.rule,

@@ -320,6 +320,17 @@ impl GnomeIdiomRules {
             "Where in the folders one is shows as a path, if there are folders to go into.",
             "docs/decisions/0010-gnome-frontend.md D4.2",
         ),
+        empty_list: GnomeEmptyListRule {
+            icon: "folder-symbolic",
+            folder: "Folder",
+            is_empty: "is Empty",
+            rule: GnomeRule::new(
+                "gnome.collection.page-if-empty",
+                "A folder with nothing in it has a page in place of the list that says so, and so has a document.",
+                "https://developer.gnome.org/hig/patterns/feedback/placeholders.html; the words, their capitals and the picture are Files': \
+                 https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-files-view.c (\"Folder is Empty\"), as read on 2026-12-27",
+            ),
+        },
         filter: GnomeFilterRule {
             ignoring_case: true,
             case: GnomeRule::new(
@@ -1320,6 +1331,22 @@ const CATALOG: &[GnomeCatalogRule] = &[
             "gnome.catalog.side-pane",
             "A pane beside the content can be shown and hidden, with F9.",
             UTILITY_PANES,
+        ),
+    },
+    GnomeCatalogRule {
+        action: GnomeCatalogAction::GoUp,
+        supplied: GnomeCatalogOccasion::WhereThereAreFolders,
+        group: GnomeActionGroup::Win,
+        name: "go-up",
+        words: "Go Up",
+        access_key: 'u',
+        accelerators: &["<Alt>Up"],
+        keys_are_for: None,
+        about: ActionGroupAbout::Presentation,
+        rule: GnomeRule::new(
+            "gnome.catalog.go-up",
+            "Where folders can be gone into, Alt+Up leads out of one, as in Files.",
+            "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c (\"slot.up\", \"<alt>Up\"), as read on 2026-12-27",
         ),
     },
 ];

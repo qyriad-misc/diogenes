@@ -377,12 +377,18 @@
                                 copy: GnomeCopyOutPolicy::ExtractOnPaste,
                                 because: rule("gnome.transfer.after-drop", "docs/decisions/0010-gnome-frontend.md D5"),
                             }),
+                            empty: GnomeEmptyListPlan {
+                                icon: GnomeIconName(text!("folder-symbolic")),
+                                document: words("Herbarium is Empty"),
+                                folder: words("Folder is Empty"),
+                                because: rule("gnome.collection.page-if-empty", "https://developer.gnome.org/hig/patterns/feedback/placeholders.html"),
+                            },
                         }),
                         because: rule("gnome.part.collection", "docs/research/gnome.md §1.4"),
                     },
                     GnomePartPlan {
                         part: PART_LOCATION,
-                        realised_as: GnomePartRealisation::PathBar,
+                        realised_as: GnomePartRealisation::PathBar { name: words("Location") },
                         because: rule("gnome.part.location", "docs/decisions/0010-gnome-frontend.md D4.2"),
                     },
                     GnomePartPlan {

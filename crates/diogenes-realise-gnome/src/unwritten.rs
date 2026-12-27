@@ -13,7 +13,7 @@ pub(crate) fn warn_what_is_not_written(plan: &GnomePlan) {
     }
     for planned in &*plan.catalog_actions {
         match planned.action {
-            GnomeCatalogAction::KeyboardShortcuts | GnomeCatalogAction::CloseWindow | GnomeCatalogAction::NewWindow | GnomeCatalogAction::ShowOperations => {}
+            GnomeCatalogAction::KeyboardShortcuts | GnomeCatalogAction::CloseWindow | GnomeCatalogAction::NewWindow | GnomeCatalogAction::ShowOperations | GnomeCatalogAction::GoUp => {}
             GnomeCatalogAction::CopyEntries | GnomeCatalogAction::ToggleUtilityPane => warn_not_written(format_args!("the command {:?}", planned.action)),
         }
     }
@@ -31,11 +31,11 @@ pub(crate) fn warn_what_is_not_written(plan: &GnomePlan) {
 
 const fn is_written(effect: GnomeActionEffect) -> bool {
     match effect {
-        GnomeActionEffect::StoreOnly | GnomeActionEffect::PresentAboutDialog | GnomeActionEffect::CloseWindow | GnomeActionEffect::CloseEveryWindow | GnomeActionEffect::QuitApplication => true,
+        GnomeActionEffect::StoreOnly | GnomeActionEffect::PresentAboutDialog | GnomeActionEffect::CloseWindow | GnomeActionEffect::CloseEveryWindow | GnomeActionEffect::QuitApplication
+        | GnomeActionEffect::RevealSearch(_) => true,
         GnomeActionEffect::PresentPreferencesDialog
         | GnomeActionEffect::PresentWindow(_)
         | GnomeActionEffect::OfferRecentDocuments
-        | GnomeActionEffect::RevealSearch(_)
         | GnomeActionEffect::SelectAll(_) => false,
     }
 }

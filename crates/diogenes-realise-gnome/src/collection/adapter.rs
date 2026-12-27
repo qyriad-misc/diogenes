@@ -3,15 +3,16 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use diogenes_plan::gnome::{GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnViewPlan, GnomeSelectionIdiom};
+use diogenes_plan::gnome::{GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnViewPlan, GnomeRowInDoubtPlan, GnomeSelectionIdiom};
+use diogenes_plan::render_message;
 use diogenes_store::{
     ActionContext, CollectionChange, CollectionTransition, DocumentId, EntryId, Intent, Store, StoreHandle, StoreTurn,
 };
-use diogenes_ui_model::{ActionId, CollectionDeclaration, PhraseDeclaration};
+use diogenes_ui_model::{ActionId, CollectionDeclaration, MessageDeclaration, PhraseDeclaration};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use super::cell::GnomeCollectionCell;
+use super::cell::{GnomeCollectionCell, GnomeDoubtEmblem};
 use super::columns::{append_columns, header_sort, row_factory, show_sort};
 use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings, knows_content_types};
 use super::model::{GnomeCollectionSource, GnomeShownFolder};
@@ -39,6 +40,10 @@ pub struct GnomeCollectionAdapterParts<'a> {
     pub plan: &'a GnomeColumnViewPlan,
     /// The words the plan's labels name: `AppDefinition::phrases`.
     pub phrases: &'a [PhraseDeclaration],
+    /// How a row says that it is in doubt: `GnomePlan::row_in_doubt`.
+    pub row_in_doubt: &'a GnomeRowInDoubtPlan,
+    /// The words its message may name: `AppDefinition::messages`.
+    pub messages: &'a [MessageDeclaration],
 }
 
 /// Shows one collection of one document in a `GtkColumnView`, and is the only thing
@@ -54,7 +59,7 @@ pub struct GnomeCollectionAdapterParts<'a> {
 /// | `Permuted`, `Rebuilt` | `items-changed` to empty, then `items-changed` to full; then focus and scroll position are restored |
 ///
 /// The place that is restored is one that a person has chosen: a selected row, or one that they moved the
-/// focus to. A list that nobody has touched shows its beginning, whatever comes there.
+/// focus to. A list that nobody has touched shows its beginning, whatever comes there, also while rows are added.
 ///
 /// Then `selection-changed` over every row, because nothing is claimed of the selection. That costs
 /// what the rows with a widget cost.
@@ -82,12 +87,15 @@ struct GnomeAdapterState {
     /// its row goes, and while the list does not have the focus nothing in the view shows
     /// where it was.
     place: Cell<Option<EntryId>>,
+    /// Whether that place is a person's: they went there by a key or a click, or came out of the folder that has it. GTK gives the focus to whatever row is first
+    /// when the list gets it, and where that row is later says nothing of who put it there (0047 item 11).
+    is_chosen: Cell<bool>,
 }
 
 impl GnomeCollectionAdapter {
     /// Makes the view and shows what the store has now.
     pub fn new(parts: GnomeCollectionAdapterParts<'_>) -> Self {
-        let GnomeCollectionAdapterParts { store, document, declaration, plan, phrases } = parts;
+        let GnomeCollectionAdapterParts { store, document, declaration, plan, phrases, row_in_doubt, messages } = parts;
         let source = || GnomeCollectionSource { store: store.clone(), document, collection: declaration.id };
 
         let desktop = desktop_interface_settings();
@@ -117,8 +125,9 @@ impl GnomeCollectionAdapter {
         if plan.selection == GnomeSelectionIdiom::SelectionMode {
             glib::g_warning!("diogenes", "the plan wants a selection mode for `{}`, which is not written; Ctrl and Shift select", declaration.id.0);
         }
-        view.set_row_factory(Some(&row_factory(&model, plan)));
-        append_columns(&view, &model, declaration, plan, phrases, &format);
+        let emblem = GnomeDoubtEmblem { icon: row_in_doubt.icon.0.clone().into_owned(), meaning: render_message(&row_in_doubt.description, messages) };
+        view.set_row_factory(Some(&row_factory(&model, plan, &emblem)));
+        append_columns(&view, &source(), &model, declaration, plan, phrases, &emblem, &format);
 
         let state = Rc::new(GnomeAdapterState {
             source: source(),
@@ -130,6 +139,7 @@ impl GnomeCollectionAdapter {
             format,
             asserting_sort: Cell::new(false),
             place: Cell::new(None),
+            is_chosen: Cell::new(false),
         });
         store.with(|store| state.show_as_it_is(store));
         // Only now, so that GTK's first questions are about the rows there are.
@@ -179,20 +189,7 @@ impl GnomeCollectionAdapter {
     /// The row at this point of the [view](Self::column_view). `None` for its header, and where there
     /// is no row.
     pub fn row_at(&self, x: f64, y: f64) -> Option<u32> {
-        let under = self.state.view.pick(x, y, gtk::PickFlags::DEFAULT)?;
-        // Of a row there is more than its cells: the space between them, and its end.
-        let mut at = Some(under);
-        while let Some(widget) = at.filter(|widget| widget != self.state.view.upcast_ref::<gtk::Widget>()) {
-            // The list has every row in it, and a cell of the first is not what was meant.
-            if widget.is::<gtk::ListView>() || widget.css_name() == "listview" {
-                return None;
-            }
-            if let Some(entry) = cell_in(&widget).and_then(|cell| cell.entry()) {
-                return self.state.position_of(entry);
-            }
-            at = widget.parent();
-        }
-        None
+        self.state.row_at(x, y)
     }
 
     /// The row that the keyboard acts on, and where it is in the [view](Self::column_view), if the list
@@ -234,6 +231,32 @@ impl GnomeAdapterState {
                 state.header_clicked();
             }
         });
+
+        // Before the view hears of it, and whoever moves the focus then is a person. A key that does something else moves nothing.
+        let keys = gtk::EventControllerKey::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
+        let weak = Rc::downgrade(self);
+        keys.connect_key_pressed(move |_, _, _, _| {
+            if let Some(before) = weak.upgrade().map(|state| state.focused_entry()) {
+                let weak = weak.clone();
+                // When the key has been dealt with, and before anything else happens to the list.
+                glib::idle_add_local_full(glib::Priority::HIGH, move || {
+                    if let Some(state) = weak.upgrade().filter(|state| state.focused_entry() != before) {
+                        state.is_chosen.set(true);
+                    }
+                    glib::ControlFlow::Break
+                });
+            }
+            glib::Propagation::Proceed
+        });
+        self.view.add_controller(keys);
+        let clicks = gtk::GestureClick::builder().propagation_phase(gtk::PropagationPhase::Capture).button(0).build();
+        let weak = Rc::downgrade(self);
+        clicks.connect_pressed(move |_, _, x, y| {
+            if let Some(state) = weak.upgrade().filter(|state| state.row_at(x, y).is_some()) {
+                state.is_chosen.set(true);
+            }
+        });
+        self.view.add_controller(clicks);
     }
 
     /// Clicked, but only if we did not move the arrow ourselves and it says
@@ -321,10 +344,20 @@ impl GnomeAdapterState {
             CollectionChange::Spliced(splices) => {
                 // At most one is of this folder, and the others are none of its business.
                 let splice = splices.iter().find(|splice| splice.parent == folder);
-                if splice.is_some_and(|splice| splice.removed > 0 && splice.inserted > LONGEST_SPLICE_IN_ONE_SIGNAL) {
-                    return self.replace_keeping_place(GnomeShownFolder { snapshot: to.clone(), folder });
+                // A filter may hide the very folder one is in, and find it again. What was in it goes and comes with it, and of that no splice
+                // says anything: GTK would go on with rows that are not there.
+                let next = GnomeShownFolder { snapshot: to.clone(), folder };
+                let (removed, inserted) = splice.map_or((0, 0), |splice| (splice.removed, splice.inserted));
+                let is_told_all = u64::from(self.model.n_items()) + u64::from(inserted) == u64::from(next.count()) + u64::from(removed);
+                if !is_told_all || (removed > 0 && inserted > LONGEST_SPLICE_IN_ONE_SIGNAL) {
+                    return self.replace_keeping_place(next);
                 }
+                // GTK would keep the row in view that has been first so far, and go down with it.
+                let shows_its_beginning = !self.has_a_place() && self.scrolled() == 0.0;
                 self.model.step(to.clone(), splice.map_or((0, 0, 0), |splice| (splice.at.get(), splice.removed, splice.inserted)));
+                if shows_its_beginning && splice.is_some_and(|splice| splice.at.get() == 0) && self.model.n_items() > 0 {
+                    self.view.scroll_to(0, None, gtk::ListScrollFlags::FOCUS, None);
+                }
             }
             CollectionChange::Permuted | CollectionChange::Rebuilt => {
                 self.replace_keeping_place(GnomeShownFolder { snapshot: to.clone(), folder });
@@ -335,25 +368,27 @@ impl GnomeAdapterState {
     /// 0010 D4.5. The focus does not survive the list being empty, and `scroll_to` alone
     /// leaves it outside.
     fn replace_keeping_place(&self, next: GnomeShownFolder) {
-        let place = self.focused_entry().filter(|place| self.is_chosen(*place));
+        let place = self.focused_entry().filter(|_| self.has_a_place());
         self.replace(next, place);
     }
 
-    /// Whether a person may have put the keyboard's place there. Not if nothing is selected and it is
-    /// the first row: there GTK puts it by itself, as soon as the list has the focus. Such a list is
-    /// untouched, and to follow its first row would lead to wherever a sort takes that, the
+    /// Whether a person has a place in the list: they went to one, or selected something, by whatever way. A list without is
+    /// untouched, and to follow the row that GTK has given the focus would lead to wherever a sort takes that, the
     /// far end for one (0010 amendment 7). It shows its new beginning.
-    fn is_chosen(&self, place: EntryId) -> bool {
-        let is_first = self.model.shown().is_some_and(|shown| shown.position_of(place) == Some(0));
+    fn has_a_place(&self) -> bool {
         // Of the store and not of the model: the selection has gone on to the snapshot that is about
         // to be shown, and of that the model says nothing yet.
         let GnomeCollectionSource { store, document, collection } = &self.source;
-        !is_first || store.with(|store| store.view().collection_selection(*document, *collection).is_some_and(|selection| selection.summary.rows > 0))
+        self.is_chosen.get() || store.with(|store| store.view().collection_selection(*document, *collection).is_some_and(|selection| selection.summary.rows > 0))
     }
 
-    /// Into a folder: its first row. Out of one: the folder one was in, as in Files.
+    fn scrolled(&self) -> f64 {
+        self.view.vadjustment().map_or(0.0, |along| along.value())
+    }
+
+    /// Into a folder: its first row. Out of one: the folder one was in, as in Files; or, if that was further down, the one that leads to it.
     fn go_to(&self, next: GnomeShownFolder) {
-        let place = self.model.shown_folder().filter(|left| next.position_of(*left).is_some());
+        let place = std::iter::successors(self.model.shown_folder(), |left| next.snapshot.folder_of(*left)).find(|left| next.position_of(*left).is_some());
         self.replace(next, place);
     }
 
@@ -362,11 +397,15 @@ impl GnomeAdapterState {
         let at = place.and_then(|entry| next.position_of(entry));
         self.model.replace(next);
         self.place.set(place.filter(|_| at.is_some()));
+        self.is_chosen.set(at.is_some());
 
         if let Some(at) = at {
             // `FOCUS` moves the place from which arrow keys go on. It takes the
             // focus only within the list, which by now does not have it.
             self.view.scroll_to(at, None, gtk::ListScrollFlags::FOCUS, None);
+        } else if self.model.n_items() > 0 {
+            // Its beginning. GTK remembers where in the page something was, also while there was nothing, and would be a few pixels off.
+            self.view.scroll_to(0, None, gtk::ListScrollFlags::NONE, None);
         }
         if had_focus {
             // To the first row, if the one it was on has gone.
@@ -381,6 +420,23 @@ impl GnomeAdapterState {
             show_sort(&self.view, sort);
             self.asserting_sort.set(false);
         }
+    }
+
+    fn row_at(&self, x: f64, y: f64) -> Option<u32> {
+        let under = self.view.pick(x, y, gtk::PickFlags::DEFAULT)?;
+        // Of a row there is more than its cells: the space between them, and its end.
+        let mut at = Some(under);
+        while let Some(widget) = at.filter(|widget| widget != self.view.upcast_ref::<gtk::Widget>()) {
+            // The list has every row in it, and a cell of the first is not what was meant.
+            if widget.is::<gtk::ListView>() || widget.css_name() == "listview" {
+                return None;
+            }
+            if let Some(entry) = cell_in(&widget).and_then(|cell| cell.entry()) {
+                return self.position_of(entry);
+            }
+            at = widget.parent();
+        }
+        None
     }
 
     fn position_of(&self, entry: EntryId) -> Option<u32> {

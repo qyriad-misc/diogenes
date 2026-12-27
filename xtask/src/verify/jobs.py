@@ -7,6 +7,14 @@ Usage:
 	                                         below one of its own, and lists none of the folders
 	jobs.py archive-that-claims FILE COUNT   writes one with so many files of nothing in `big/`, and says
 	                                         of each that it is of 4 GB
+	jobs.py archive-with FILE NAME...        writes one with these files, of a few bytes each, and folders
+	                                         if a name ends in "/"
+	jobs.py archive-in-doubt FILE COUNT      writes one with so many files of nothing, the last of which
+	                                         has another name in its own header
+	jobs.py hold-now                         in a session: waits until the app has a job, and stops its
+	                                         process whatever that has done; prints its id
+	jobs.py step MILLISECONDS ID             lets it go on for so long, and stops it again
+	jobs.py act ROLE ACTION                  in a session: does this action of the first control of that role
 	jobs.py select-all                       in a session: selects every row of the app's list
 	jobs.py hold FOLDER                      in a session: waits until a job of the app has begun to
 	                                         write in FOLDER, and stops its process there; prints its id
@@ -55,6 +63,23 @@ def archive_of_folders(path, count, depth):
 			written.writestr(f"{number:03}/" + "d/" * (int(depth) - 1) + "f", b"")
 
 
+def archive_with(path, *names):
+	with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as written:
+		for number, name in enumerate(names):
+			written.writestr(zipfile.ZipInfo(name, (2026, 12, 27, 12, 0, 0)), b"" if name.endswith("/") else b"text " * (number + 1))
+
+
+def archive_in_doubt(path, count):
+	names = [f"file {number:07}.txt" for number in range(int(count))]
+	with zipfile.ZipFile(path, "w") as written:
+		for name in names:
+			written.writestr(zipfile.ZipInfo(name, (2026, 12, 27, 12, 0, 0)), b"")
+		last = written.getinfo(names[-1]).header_offset
+	with open(path, "r+b") as file:
+		file.seek(last + 30)  # APPNOTE.TXT 4.3.7
+		file.write(b"else")
+
+
 def archive_that_claims(path, count):
 	with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as written:
 		for number in range(int(count)):
@@ -101,6 +126,17 @@ def select_all():
 		if node.get_role_name() in LISTS and selection is not None and selection.select_all():
 			return
 	sys.exit("the app has no list that can be selected")
+
+
+def act(role, action):
+	for node in walk(accessible_app()):
+		actions = node.get_action_iface() if node.get_role_name() == role else None
+		for number in range(actions.get_n_actions()) if actions else ():
+			if actions.get_action_name(number) == action:
+				if actions.do_action(number):
+					return
+				sys.exit(f"{action} of the {role} did nothing")
+	sys.exit(f"the app has no {role} with the action {action}")
 
 
 def press_and_escape(role, name, before, after):
@@ -181,6 +217,17 @@ def hold(folder, is_far_enough=has_begun):
 	sys.exit(f"no job of process {app} wrote anything in {folder} within {PATIENCE} seconds, or it was done before it could be held")
 
 
+def hold_now():
+	hold(".", lambda folder: True)
+
+
+def step(milliseconds, *workers):
+	go(*workers)
+	time.sleep(int(milliseconds) / 1000)
+	for worker in workers:
+		os.kill(int(worker), signal.SIGSTOP)
+
+
 def go(*workers):
 	for worker in workers:
 		os.kill(int(worker), signal.SIGCONT)
@@ -200,6 +247,7 @@ def feed(*workers):
 
 DOES = {
 	"archive": archive, "archive-of-folders": archive_of_folders, "archive-that-claims": archive_that_claims,
-	"select-all": select_all, "hold": hold, "hold-with": hold_with, "go": go, "starve": starve, "feed": feed, "press-and-escape": press_and_escape,
+	"archive-with": archive_with, "archive-in-doubt": archive_in_doubt, "hold-now": hold_now, "step": step,
+	"act": act, "select-all": select_all, "hold": hold, "hold-with": hold_with, "go": go, "starve": starve, "feed": feed, "press-and-escape": press_and_escape,
 }
 DOES[sys.argv[1]](*sys.argv[2:])

@@ -9,9 +9,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use diogenes_plan::gnome::{
-    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeSelectionIdiom,
+    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeIconName, GnomeRowInDoubtPlan, GnomeSelectionIdiom,
 };
-use diogenes_plan::{Because, PlanLabel};
+use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_gnome::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, GnomeRowObject};
 use diogenes_store::testing::{self, RecordingApplication, RecordingExecutor, SYNTHETIC_APP, SyntheticStep};
 use diogenes_store::{
@@ -46,8 +46,19 @@ pub fn plan() -> GnomeColumnViewPlan {
         selection: GnomeSelectionIdiom::Extended,
         context_menu: None,
         entry_transfer: None,
+        empty: GnomeEmptyListPlan { icon: GnomeIconName("folder-symbolic".into()), document: PlanLabel::platform("Nothing"), folder: PlanLabel::platform("Nothing in It"), because: BECAUSE },
     }
 }
+
+pub fn row_in_doubt() -> GnomeRowInDoubtPlan {
+    GnomeRowInDoubtPlan {
+        icon: GnomeIconName("dialog-warning-symbolic".into()),
+        description: PlanMessage { text: PlanMessageText::Platform { text: IN_DOUBT.into() }, shows_final_full_stop: true },
+        because: BECAUSE,
+    }
+}
+
+pub const IN_DOUBT: &str = "In doubt.";
 
 /// As much of a change sink as a collection needs.
 #[derive(Debug, Clone)]
@@ -85,6 +96,8 @@ impl Stage {
             declaration: DECLARATION,
             plan: &plan(),
             phrases: SYNTHETIC_APP.phrases,
+            row_in_doubt: &row_in_doubt(),
+            messages: SYNTHETIC_APP.messages,
         });
         let stage = Self { store, document, adapter: Rc::new(adapter), executor };
         stage.turn();

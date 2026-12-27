@@ -33,8 +33,10 @@ mod columns;
 mod format;
 mod model;
 mod row;
+mod steady;
 
 pub use adapter::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, LONGEST_SPLICE_IN_ONE_SIGNAL};
 pub use format::{GnomeCellFormat, GnomeClockFormat};
 pub use model::{GnomeCollectionModel, GnomeRowObjectCensus};
 pub use row::GnomeRowObject;
+pub use steady::GnomeSteadyList;

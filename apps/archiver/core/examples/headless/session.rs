@@ -14,7 +14,7 @@ use diogenes_job_host::InProcessJobHost;
 use diogenes_store::job::JobTimestamp;
 use diogenes_store::testing::RecordingSettingStorage;
 use diogenes_store::{
-    CellValue, ChangeSink, CollectionSnapshot, DocumentId, SettingDefaults, SnapshotRow, Store, StoreDiagnostic, StoreHandle, StoreJobEnding, StoreJobState, StorePlatformRequest,
+    CellValue, ChangeSink, CollectionSnapshot, DocumentId, EntryArrangement, SettingDefaults, SnapshotRow, Store, StoreDiagnostic, StoreHandle, StoreJobEnding, StoreJobState, StorePlatformRequest,
     StoreRefusalReport, StoreTurn, UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
@@ -76,11 +76,12 @@ pub struct ShownRow {
 
 impl HeadlessSession {
     /// Starts the archiver on this thread, with `adjust` to change how it is put
-    /// together. It runs as on GNOME, where every entry is a row of one list; `adjust` may have the
-    /// entries in folders, as they are on the others.
+    /// together. Every entry is a row of one list, as on no platform, so that whoever counts the rows knows whether all of an
+    /// archive is there ([`is_listed`]); `adjust` may have the entries in folders, as they are everywhere.
     pub fn start(adjust: impl FnOnce(&mut ArchiverComposition)) -> Self {
         let (waker, wakes) = channel();
         let mut composition = ArchiverComposition::new(Platform::Gnome, SettingDefaults::as_declared(&ARCHIVER, Platform::Gnome), Arc::new(LoopWaker(waker)), Arc::new(InProcessJobHost::new()), Box::new(RecordingSettingStorage::default()));
+        composition.presentation.arrangement = EntryArrangement::SideBySide;
         adjust(&mut composition);
         Self { store: composition.start(), shown: ShownLists::default(), wakes }
     }

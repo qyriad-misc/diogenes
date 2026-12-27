@@ -11,7 +11,7 @@ use archiver_definition::ids::{
 };
 use diogenes_job_host::JobHost;
 use diogenes_store::{
-    AppState, DerivationWorkers, EntryArrangement, EntryFact, EntryPresentation, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingDefaults, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DerivationWorkers, EntryFact, EntryPresentation, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingDefaults, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
     UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
@@ -100,7 +100,7 @@ impl ArchiverComposition {
             settings,
             backends: ArchiverBackendRules::default(),
             open_policy: None,
-            presentation: EntryPresentation { arrangement: arrangement_on(platform), ..archiver_presentation() },
+            presentation: archiver_presentation(),
             tuning: StoreTuning::default(),
             // `RandomState` is seeded from the system's randomness, and is the only
             // way to that in `std`.
@@ -131,17 +131,6 @@ pub fn archiver_state(platform: Platform, instance: StoreInstanceNonce) -> Store
         means: &[(CHOICE_SHOW, OpenDisposition::Browse), (CHOICE_EXTRACT_HERE, OpenDisposition::ExtractBeside)],
     };
     StoreState::new(&ARCHIVER, platform, instance).with_open_disposition_setting(as_set)
-}
-
-/// Entries are in folders, as they are declared, but on GNOME. There a window shows one folder at a time,
-/// and until roadmap package M3.G writes the bar that says which and leads out of it, whoever went into
-/// one could not come back. So there every entry is in one list, under its whole path. That
-/// package takes this function away.
-fn arrangement_on(platform: Platform) -> EntryArrangement {
-    match platform {
-        Platform::Gnome => EntryArrangement::SideBySide,
-        Platform::Kde | Platform::Macos | Platform::Windows => EntryArrangement::AsDeclared,
-    }
 }
 
 /// What each of the archiver's columns shows of an entry, with zone-less times read in

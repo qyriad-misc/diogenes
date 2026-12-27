@@ -52,13 +52,12 @@ fn listed_in(session: &HeadlessSession, document: DocumentId, folder: Option<Ent
     (0..list.child_count(folder)).map(row).collect()
 }
 
-/// Only GNOME's window cannot lead out of a folder yet, and there everything is in one list.
+/// On every platform, as they are declared: each has a way out of a folder.
 #[test]
-fn entries_are_in_folders_where_a_window_leads_out_of_them_again() {
+fn entries_are_in_folders() {
     for platform in Platform::ALL {
         let composition = ArchiverComposition::new(*platform, SettingDefaults::as_declared(&ARCHIVER, *platform), Arc::new(CountingWaker::default()), Arc::new(InProcessJobHost::new()), Box::new(NoSettingStorage::new("this is a test")));
-        let expected = if *platform == Platform::Gnome { EntryArrangement::SideBySide } else { EntryArrangement::AsDeclared };
-        assert_eq!(composition.presentation.arrangement, expected, "{platform:?}");
+        assert_eq!(composition.presentation.arrangement, EntryArrangement::AsDeclared, "{platform:?}");
     }
 }
 

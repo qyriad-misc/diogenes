@@ -6,12 +6,13 @@ use std::rc::Rc;
 
 use diogenes_plan::gnome::{GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth};
 use diogenes_plan::render_label;
-use diogenes_store::{CellValue, SortSpec, legible_text};
+use diogenes_store::{CellValue, Intent, SortSpec, legible_text};
 use diogenes_ui_model::{CollectionDeclaration, ColumnDeclaration, ColumnSort, PhraseDeclaration, SortDirection};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use super::cell::{GnomeCollectionCell, GnomeColumnCells, GnomeColumnRoom};
+use super::cell::{GnomeCollectionCell, GnomeColumnCells, GnomeColumnRoom, GnomeDoubtEmblem};
+use super::model::GnomeCollectionSource;
 use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings};
 use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel, GnomeRowObject};
 
@@ -19,12 +20,15 @@ use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel, GnomeRowObj
 const COLUMN_ACTIONS: &str = "columns";
 
 /// Puts the planned columns in the view.
+#[expect(clippy::too_many_arguments, reason = "one call, and each is something else of what a column is made of")]
 pub(super) fn append_columns(
     view: &gtk::ColumnView,
+    source: &GnomeCollectionSource,
     model: &GnomeCollectionModel,
     declaration: &'static CollectionDeclaration,
     plan: &GnomeColumnViewPlan,
     phrases: &[PhraseDeclaration],
+    emblem: &GnomeDoubtEmblem,
     format: &Rc<Cell<GnomeCellFormat>>,
 ) {
     let mut rooms = Vec::new();
@@ -39,7 +43,7 @@ pub(super) fn append_columns(
             continue;
         };
         let room = Rc::new(GnomeColumnRoom::new(planned.width, declared.value));
-        let cells = GnomeColumnCells::new(model, declared, planned, Rc::clone(format), Rc::clone(&room));
+        let cells = GnomeColumnCells::new(model, declared, planned, Rc::clone(format), Rc::clone(&room), emblem.clone());
         let column = column(planned, declared, cells, phrases);
         let of_the_column = Rc::clone(&room);
         column.connect_fixed_width_notify(move |column| of_the_column.is_the_persons(column.fixed_width() != NOBODYS_WIDTH));
@@ -47,7 +51,7 @@ pub(super) fn append_columns(
         rooms.push(room);
     }
     measure_rooms(view, rooms, format.get());
-    offer_hidden_columns(view, plan, phrases);
+    offer_columns(view, source, declaration, plan, phrases);
 }
 
 fn column(
@@ -140,16 +144,32 @@ fn token_sorter() -> gtk::CustomSorter {
     })
 }
 
-/// A column that is not there from the start is offered in the menu of every
-/// header, and can be put away again there.
-fn offer_hidden_columns(view: &gtk::ColumnView, plan: &GnomeColumnViewPlan, phrases: &[PhraseDeclaration]) {
+/// Every column but the one with the icon is in the menu of every header, with a check mark while it is there: so whoever
+/// finds the list too wide can put one away (0043 section 5). A list that was sorted by one that is put away is
+/// sorted anew, since nothing would say any more by what it is.
+fn offer_columns(view: &gtk::ColumnView, source: &GnomeCollectionSource, declaration: &'static CollectionDeclaration, plan: &GnomeColumnViewPlan, phrases: &[PhraseDeclaration]) {
     let menu = gio::Menu::new();
     let actions = gio::SimpleActionGroup::new();
     let columns = columns_of(view);
-    for planned in plan.columns.iter().filter(|planned| !planned.initially_visible) {
+    let by_name = plan.columns.iter().find(|planned| planned.shows_icon).map(|planned| planned.column);
+    for planned in plan.columns.iter().filter(|planned| !planned.shows_icon) {
         let Some(column) = columns.iter().find(|column| column.id().as_deref() == Some(planned.column.0)) else { continue };
         actions.add_action(&gio::PropertyAction::new(planned.column.0, column, "visible"));
         menu.append(Some(&render_label(&planned.title, phrases)), Some(&format!("{COLUMN_ACTIONS}.{}", planned.column.0)));
+
+        let (store, document, collection, column_id) = (source.store.clone(), source.document, source.collection, planned.column);
+        let (default_column, default_direction) = declaration.default_sort;
+        let instead = if default_column == column_id {
+            by_name.map(|column| SortSpec { column, direction: SortDirection::Ascending })
+        } else {
+            Some(SortSpec { column: default_column, direction: default_direction })
+        };
+        column.connect_visible_notify(move |column| {
+            let is_sorted_by_it = || store.with(|store| store.view().sort_requested(document, collection).is_some_and(|sort| sort.column == column_id));
+            if let Some(sort) = instead.filter(|_| !column.is_visible() && is_sorted_by_it()) {
+                store.dispatch(Intent::SortRequested { document, collection, sort });
+            }
+        });
     }
     if menu.n_items() > 0 {
         view.insert_action_group(COLUMN_ACTIONS, Some(&actions));
@@ -166,9 +186,10 @@ fn columns_of(view: &gtk::ColumnView) -> Vec<gtk::ColumnViewColumn> {
 ///
 /// A row is named by the column that has its icon. Which column identifies an entry is a
 /// hint, which a realiser cannot read; the icon is what the plan made of it.
-pub(super) fn row_factory(model: &GnomeCollectionModel, plan: &GnomeColumnViewPlan) -> gtk::SignalListItemFactory {
+pub(super) fn row_factory(model: &GnomeCollectionModel, plan: &GnomeColumnViewPlan, emblem: &GnomeDoubtEmblem) -> gtk::SignalListItemFactory {
     let named_by = plan.columns.iter().find(|column| column.shows_icon).or(plan.columns.first()).map(|column| column.column);
     let model = model.downgrade();
+    let in_doubt: Rc<str> = emblem.meaning.as_str().into();
     let factory = gtk::SignalListItemFactory::new();
     let bound: Rc<RefCell<HashMap<gtk::ColumnViewRow, (GnomeRowObject, glib::SignalHandlerId)>>> = Rc::default();
 
@@ -178,13 +199,14 @@ pub(super) fn row_factory(model: &GnomeCollectionModel, plan: &GnomeColumnViewPl
         else {
             return;
         };
-        let (weak, model, entry) = (view_row.downgrade(), model.clone(), row.entry());
+        let (weak, model, entry, in_doubt) = (view_row.downgrade(), model.clone(), row.entry(), Rc::clone(&in_doubt));
         let name = move || {
             let snapshot = model.upgrade().and_then(|model| model.shown_snapshot());
             if let (Some(view_row), Some(snapshot), Some(column)) = (weak.upgrade(), snapshot, named_by)
                 && let CellValue::Text(name) = snapshot.cell(entry, column)
             {
                 view_row.set_accessible_label(&legible_text(name));
+                view_row.set_accessible_description(if snapshot.is_in_doubt(entry) { &in_doubt } else { "" });
             }
         };
         name();

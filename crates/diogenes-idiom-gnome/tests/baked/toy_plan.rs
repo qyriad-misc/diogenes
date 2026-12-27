@@ -943,6 +943,31 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                         cites: "docs/decisions/0010-gnome-frontend.md D5",
                                     },
                                 }),
+                                empty: diogenes_plan::gnome::GnomeEmptyListPlan {
+                                    icon: diogenes_plan::gnome::GnomeIconName(
+                                        alloc::borrow::Cow::Borrowed("folder-symbolic"),
+                                    ),
+                                    document: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Herbarium is Empty"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    folder: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("Folder is Empty"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.collection.page-if-empty",
+                                        ),
+                                        cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
+                                    },
+                                },
                             }),
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("gnome.part.collection"),
@@ -951,7 +976,15 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         },
                         diogenes_plan::gnome::GnomePartPlan {
                             part: diogenes_ui_model::PartId("location"),
-                            realised_as: diogenes_plan::gnome::GnomePartRealisation::PathBar,
+                            realised_as: diogenes_plan::gnome::GnomePartRealisation::PathBar {
+                                name: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Location"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("gnome.part.location"),
                                 cites: "docs/decisions/0010-gnome-frontend.md D4.2",

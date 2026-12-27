@@ -331,6 +331,7 @@ impl<'a> GnomeResolver<'a> {
     fn catalog_actions(&self) -> Vec<GnomeCatalogActionPlan> {
         let has_collection_with_drag = self.browsers().any(|browser| takes_out(browser).is_some());
         let has_detail = self.browsers().any(|browser| browser.detail.is_some_and(|detail| is_offered(detail.offered_on)));
+        let has_folders = self.browsers().any(|browser| self.goes_into_folders(browser));
         let has_lasting_job = self.definition.operations.iter().filter(|operation| is_offered(operation.offered_on)).any(outlives_windows);
 
         self.rules
@@ -341,6 +342,7 @@ impl<'a> GnomeResolver<'a> {
                 GnomeCatalogOccasion::UnlessDeclared(role) => self.action_with_role(role).is_none(),
                 GnomeCatalogOccasion::WhereItemsCanBeTakenOut => has_collection_with_drag,
                 GnomeCatalogOccasion::WhereAUtilityPane => has_detail,
+                GnomeCatalogOccasion::WhereThereAreFolders => has_folders,
                 GnomeCatalogOccasion::WhereAWindowCanBeEmpty => self.browsers().next().is_some(),
                 GnomeCatalogOccasion::WhereAJobOutlivesWindows => has_lasting_job,
             })

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
     GnomeActionPlan, GnomeBannerPlan, GnomeCatalogAction, GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan,
-    GnomeColumnWidth, GnomeCommand, GnomeEntryTransferPlan, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeIconName,
+    GnomeColumnWidth, GnomeCommand, GnomeEmptyListPlan, GnomeEntryTransferPlan, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeIconName,
     GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation, GnomePlanCondition, GnomeStatusPageButton, GnomeStatusPagePlan,
     GnomeInDoubtPlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
@@ -290,8 +290,7 @@ impl<'a> GnomeResolver<'a> {
         }
         if let Some(location) = scene.location.filter(|part| is_offered(part.offered_on)) {
             // With nothing to go into there is nowhere else to be.
-            let goes_into_folders = collection.is_some_and(|collection| self.extent(collection) == GnomeCollectionExtent::OneFolder);
-            let realised_as = if goes_into_folders { GnomePartRealisation::PathBar } else { GnomePartRealisation::NotRealisedHere };
+            let realised_as = if self.goes_into_folders(scene) { GnomePartRealisation::PathBar { name: wording::words("Location") } } else { GnomePartRealisation::NotRealisedHere };
             parts.push(self.part(location.id, realised_as, self.rules.location));
         }
         if let Some(filter) = scene.filter.filter(|part| is_offered(part.offered_on)) {
@@ -377,6 +376,12 @@ impl<'a> GnomeResolver<'a> {
         GnomePartPlan { part, realised_as, because: rule.because() }
     }
 
+    /// One folder at a time is shown there, and where that is.
+    pub(crate) fn goes_into_folders(&self, scene: &BrowserSceneDeclaration) -> bool {
+        let collection = self.definition.collections.iter().find(|collection| collection.id == scene.collection.collection);
+        scene.location.is_some_and(|location| is_offered(location.offered_on)) && collection.is_some_and(|collection| self.extent(collection) == GnomeCollectionExtent::OneFolder)
+    }
+
     fn extent(&self, collection: &CollectionDeclaration) -> GnomeCollectionExtent {
         match collection.shape {
             CollectionShape::Flat => GnomeCollectionExtent::Whole,
@@ -416,6 +421,10 @@ impl<'a> GnomeResolver<'a> {
         if collection.shape == CollectionShape::Hierarchical {
             self.record(subject, &self.rules.hierarchy.rule);
         }
+        let empty = self.rules.empty_list;
+        self.record(subject, &empty.rule);
+        let noun = self.definition.documents.iter().find(|kind| kind.id == scene.document).map(|kind| self.heading_text(kind.noun.one));
+        let is_empty = |noun: &str| wording::words(format!("{noun} {}", empty.is_empty));
         let view = GnomeColumnViewPlan {
             collection: collection.id,
             shows: self.extent(collection),
@@ -425,6 +434,12 @@ impl<'a> GnomeResolver<'a> {
             selection: self.rules.selection.idiom,
             context_menu: self.context_menu(part, actions, copies),
             entry_transfer,
+            empty: GnomeEmptyListPlan {
+                icon: GnomeIconName(Cow::Borrowed(empty.icon)),
+                document: is_empty(noun.as_deref().unwrap_or(empty.folder)),
+                folder: is_empty(empty.folder),
+                because: empty.rule.because(),
+            },
         };
         self.part(part.id, GnomePartRealisation::ColumnView(view), self.rules.collection)
     }
