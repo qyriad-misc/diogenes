@@ -1442,3 +1442,24 @@ As of 2026-12-27, GTK 4.24.1, libadwaita 1.10.0. By experiment in the realiser's
 - **A widget with the role `navigation`** is a "filler" on the accessibility bus, and a `GtkScrolledWindow` is a "scroll pane" whatever role it is given.
 
 To falsify: take `hold` out of `window.rs` and run `cargo xtask verify gnome --only notice`; or run the named tests.
+
+## 15. Settings: `GSettings`, and a dialog for them
+
+As of 2026-12-27, GLib 2.90.1, dconf 51.0, GTK 4.24.1, libadwaita 1.10.0. By experiment in `crates/diogenes-realise-gnome/src/{setting_storage,settings}.rs` and in the staged app; what is read is named.
+
+- **What GLib could not write stays in its memory** in the file backend (`gkeyfilesettingsbackend.c`, 2.90.1: the value is put into the `GKeyFile` first, and the checksum of what *should* be in the file is kept). Whoever reads again finds it, and the next write that succeeds writes it. `g_settings_set_value` with the
+  old value, or `g_settings_reset`, takes it out again, though that fails too. dconf forgets by itself.
+- **`g_settings_reset` returns nothing.** `g_settings_set_value` with the default says whether the storage can be written.
+- **The file backend says "not writable" of everything when its folder is gone or cannot be written.** `g_settings_is_writable` says no more, so an app calls a read-only home "set by the administrator". There is no way to tell.
+- **It ignores that its file is deleted**, on purpose. A folder in the place of the file is a file with nothing in it.
+- **`g_application_run` calls `g_settings_sync` when the loop has ended.** With a `dconf-service` that does not answer (stopped with `SIGSTOP`), a process lives on without a window for D-Bus's 25 seconds, whatever its own patience is. Every GTK app does. Seen in a backtrace. While the app runs its window goes on; only our thread waits.
+- **dconf, by hand,** with a `file-db` for an administrator: a default of theirs is what `g_settings_get_default_value` gives; a lock makes `g_settings_is_writable` false; a number where a yes-or-no belongs is not told of, and their default holds. **Not seen:** a lock that comes while the app runs. dconf tells of it over the system bus, which
+  the headless session does not have; the file backend's own notice stood in for it.
+- **`GtkListBox` does not step over an insensitive row**: Up and Down go to the next *visible* row and stop there. A row behind a locked one could be reached by its access key alone, not by Tab either. Our dialog steps over it.
+- **An insensitive widget loses the focus and nobody gets it.** If that was the focus of an `AdwDialog`, Escape no longer closes it.
+- **`AdwDialog` gives the focus back to the widget that had it**, by a weak pointer (`adw-dialog-host.c`, `last_focus`). If that was a row of a `GtkColumnView` that has been arranged anew meanwhile, it is gone, and GTK gives the focus to the first button of the window: Return then opened a file dialog.
+- **Files has one preferences dialog**, and moves it to the window in which it is asked for again (`nautilus-preferences-dialog.c`, `main`).
+- **At 360 pixels an `AdwComboRow` with a subtitle has no room for its value**: "Show Its Files" is "Sho…". Files puts the value into the subtitle (`use-subtitle`), and has no explanation there.
+- **`Atspi.Action.get_action_name` fails for an insensitive label of GTK's**, which counts its actions and then has none.
+
+To falsify: the tests in the two files; `cargo xtask verify gnome --only settings`.

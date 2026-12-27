@@ -116,3 +116,32 @@ It is what 0043 expected of its replica, to the character. `cargo xtask verify g
 from two folders down the path led to the top and to the first row; at 360 the path stopped short of its last folder.
 
 **Not checked:** the menu of the header by a pointer; 150 % text; a right-to-left language; the notice in a list that is being dragged over; a filter typed while a million rows arrive.
+
+## Settings (M3.G, the second of its slices)
+
+2026-12-27, a debug build. "In `verify`" is `cargo xtask verify gnome` (`gnome_settings.rs`): four runs of one session, whose directory is reused, so each is a restart. The archive has `nothing/`, `readme.txt` and `Work/` with "draft 2.txt" and "draft 10.txt".
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| Ctrl+comma | in `verify` | "Preferences" with the plan's three rows, each what the plan says it is at first | `settings.png` |
+| Space on the first row | in `verify` | the switch is on, and behind the dialog "Work" stands before "readme.txt" at once | – |
+| Down, Space, Down, Return | in `verify` | the second row opens and says "10 Before 2" | – |
+| `gsettings set` from another process, with the dialog open | in `verify` | the switch turns, and the list | – |
+| Escape; Down, Return in the list | in `verify` | the dialog goes, the list has the keyboard, and in "Work" 10 stands before 2 | – |
+| quitting with the dialog open | in `verify` | status 0 | – |
+| **the app started again** | in `verify` | the list is in the order that was set, and the dialog shows it | – |
+| a disk that takes nothing | in `verify` | "Settings Not Saved" over the dialog: "“Group folders first” is on until you close this app. …"; Escape leaves the dialog open and the switch on; the log has it once more at the end | `settings-not-saved.png` |
+| no schema; a schema of another version | in `verify` | a banner, every row at its default and insensitive, Escape leads out; the log names the file and where it was looked for | `settings-without-schema.png` |
+| dconf with an administrator's default and lock | by hand | their default holds and can be changed; the locked row says "The administrator of this computer has set this" | `settings-locked.png` |
+| a number stored in dconf for a yes-or-no | by hand | the administrator's default, and nothing said | – |
+| the settings folder gone while the dialog is open | by hand | every row is locked in place, and free again when it is back | – |
+| `dconf-service` stopped, a change, Quit | by hand | the window goes on meanwhile; after 25 s the process ends and the log says what was not saved | – |
+| "Extract It to Its Folder", and the app started with an archive | by hand | it extracts and shows no window | – |
+| two windows | by hand | the dialog goes to the one in which it is asked for again; there is one | – |
+| 360 wide | by hand | a sheet from the bottom, all three rows; the value of the third is cut to "Sho…" | `settings-360.png` |
+
+**By keys alone:** Ctrl+comma, the arrow keys, Space, Return, the access keys (Alt+F, O, A), Escape.
+
+**Found and mended:** after Escape the first button of the window had the keyboard and not the list, if the list had been arranged anew behind the dialog; with every row locked, Escape closed nothing; the arrow keys stopped at a locked row.
+
+**Not checked:** a lock that dconf tells of while the app runs; 150 % text; a right-to-left language; inside a Flatpak.

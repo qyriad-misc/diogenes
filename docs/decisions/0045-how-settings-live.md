@@ -339,3 +339,15 @@ These fill gaps. Nothing here has been seen on either system.
 39. **Section 5, the form:** a row that cannot be changed any more says nothing to "Apply". Otherwise a lock that came while somebody was editing would have the whole refused, for a control that is grey by then.
 40. **Access keys** in the dialog are KDE's to give (`KAcceleratorManager`), none twice: in a form of our own nobody else does it. The plan has a least width for it, Dolphin's 540.
 41. **A row of the form is wide enough for its line.** What explains a setting is one line and does not break, as in Dolphin's pages; a longer one makes the dialog wider. A long translation would want another answer, which is for whoever brings the first.
+
+### 2026-12-27: sections 3 to 5 on GNOME, as built by M3.G
+
+Items 42 to 47 fill gaps. **Item 48 is a question.**
+
+42. **Section 3, item 4, "discarded first".** GLib's file backend keeps in memory what it could not write. So what was there before is set again, and what comes of that is not asked.
+43. **Section 4, `reset`** does not say that it failed. So the default is written first, which can fail, and then the value is removed.
+44. **Section 4, `beneath`** is always a value on GNOME, never `Nothing`: a distribution can change a default of the schema (`.gschema.override`), and then the schema's word and the plan's differ.
+45. **Rule 4, "over the settings surface".** The alert is on the dialog, also when that is by itself without a window. If the dialog has been closed by then, the alert is by itself, since a page's change was made in no document (0030 item 4).
+46. **Why it was not saved** GLib does not say. `GnomeRefusalsPlan::setting_not_written` has the words, with the two likeliest reasons. The banner without a schema now also covers one of another version, and says to install the app again; the log says which file, and where it was looked for.
+47. **There is one dialog for the application,** as in Files: asked for in another window, it goes there. A row that is locked is passed over by the arrow keys, and if every row is, the dialog's close button has the keyboard.
+48. **Not told apart: a lock, and a settings folder that cannot be written.** GLib has one answer for both, so on GNOME the second says "The administrator of this computer has set this". The words could blame nobody ("This cannot be changed on this computer"), and then would not help whoever *has* an administrator.

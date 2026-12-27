@@ -362,7 +362,7 @@ Ruled by 0045. What is shared is built, and KDE's storage and page; the others' 
 - **What holds until somebody sets it** may be the platform's own (0048). Each plan says it of every setting that its platform has, by its rules (C17), and the store is told with `SettingDefaults`, for which every composition is asked. GNOME's and KDE's programs make them of their plans, and GNOME's schema is made of its own too.
 - **An order of names is a pair** (`NameCollations`): one with numbers by value and one digit by digit, which differ in digits and in nothing else.
 
-The archiver has three: `group-folders-first`, `order-of-names` and `when-a-file-manager-opens`. On KDE they are in `diogenesrc`, on a thread of their own (`KdeSettingStorage`), and in a `KConfigDialog`. Until roadmap package M3.G GNOME cannot remember them, so there all are at their defaults and cannot be changed (`NoSettingStorage`), which the app says once in its log.
+The archiver has three: `group-folders-first`, `order-of-names` and `when-a-file-manager-opens`. On KDE they are in `diogenesrc`, on a thread of their own (`KdeSettingStorage`), and in a `KConfigDialog`. On GNOME they are in `GSettings`, on a thread of their own (`GnomeSettingStorage`), and in an `AdwPreferencesDialog`; without its schema all are at their defaults there and cannot be changed (`NoSettingStorage`), which the app says in the dialog and in its log.
 
 ## Jobs that outlive their windows
 
@@ -422,8 +422,8 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
 - **Drag and copy out.** One provider serves both. A drag extracts only after
   the drop, a copy only on paste, into a private cache directory from which the
   destination copies; so large transfers are written twice (0010 D5).
-- **Settings** will be in `GSettings`, on a thread of its own; a missing schema is reported, not fatal
-  (0010 D6; 0045 section 4; roadmap M3.G). The schema is emitted from the plan, checked in, and staged with what
+- **Settings** are in `GSettings`, on a thread of its own; a missing schema is reported, not fatal
+  (0010 D6; 0045 section 4). The schema is emitted from the plan, checked in, and staged with what
   `glib-compile-schemas` makes of it.
 - **Columns** are as wide as the widest text that their format writes, measured in the person's font, and none goes because the
   window is narrow: the name keeps sixteen characters, and then the list scrolls sideways (0043).
@@ -439,11 +439,11 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 |---|---|---|
 | 0037 items 4.5, 4.7 | a window shows how far own headers were compared, and marks the rows in doubt. Both are known | M3.G, M3.H |
 | 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, which all four do; on GNOME names may stand as in Files. Both wait for the owner's word. Every plan carries the default of every setting, and GNOME's whose order names have, which its realiser follows | the owner's word |
-| 0002 D5, on GNOME and KDE | the pane of details, Properties and the settings are declared, and held back there until a realiser shows them, though the rules of both plan all of them | M3.G, M3.H |
+| 0002 D5, on GNOME and KDE | the pane of details and Properties are declared, and held back there until a realiser shows them, though the rules of both plan them | M3.G, M3.H |
 | 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. It is planned on all four | M3.G, M3.H, M8 |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
-| 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on each platform. All four pages are planned, and GNOME's schema is there | M3.G, M3.H, M8 |
+| 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on macOS and Windows, where they are planned. GNOME and KDE have both | M8 |
 | 0039 | the window for a question on macOS, which is planned | M8.Mac-d |
 
 ## The life of a definition change
