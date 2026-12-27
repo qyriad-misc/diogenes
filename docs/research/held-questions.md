@@ -8,6 +8,8 @@ Confidence: high for what a source says, medium for what follows from it on a sc
 - **`KJob` announces a speed of 0 by itself**, five seconds after the last `emitSpeed` (`kjob.cpp`, `speedTimeout`). `KWidgetJobTracker` and `KStatusBarJobTracker` write "Stalled" for 0. In the second the word is behind the bar in the mode `ProgressOnly`, until somebody clicks on it (`eventFilter`).
   A paused job has no speed either, so the word cannot tell the two apart.
 - **Plasma** shows no word: `JobDetails.qml` leaves the line out unless `speed > 0`.
+  Of a *paused* job it says more (added on 2026-12-27, read in 6.8.0): the heading is "%1 (Paused)" ([Summary.qml](https://github.com/KDE/plasma-workspace/blob/v6.8.0/applets/notifications/components/Summary.qml#L36)).
+- **`KStatusBarJobTracker` shows its label or its bar, never both** (`setMode`, with its author's TODO, kjobwidgets 6.33.0). Our row asks for the bar, so in our window neither a pause nor a stall has a word until somebody clicks on the bar.
 - **Files** makes its line only when progress is reported, so it stands still (`nautilus-file-operations.c`, `report_copy_progress`).
 - Apple's page on progress indicators and Microsoft's older one on progress bars both ask for words when something stalls. GNOME's and KDE's pages do not mention it.
 - **Unknown:** Finder's and Explorer's words.

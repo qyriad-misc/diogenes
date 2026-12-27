@@ -66,3 +66,36 @@ As built: KDE's own word on KDE, and nothing elsewhere. No fault is hidden from 
 
 ## Not checked
 Nothing was run. Finder's and Explorer's dialogs were seen on neither system. Whether the timer of `KJob` does with our jobs what is read above wants a FIFO as the archive and a look at the row.
+
+## Added on 2026-12-27, after the review at the end of M3
+
+Finding W3 of `docs/research/m3-rules-and-seams-read.md` (its author read, and ran nothing) says that KDE's plan has two reasons that are not so in our window. **Checked in the source for this section, and it is right.** Nothing was run here either.
+
+**The two reasons**, as they stand in `crates/diogenes-idiom-kde/src/standard.rs`: `kde.job.leaves-a-pause-to-the-tracker`, "A job that stands still has no line of ours, for KDE's own trackers say that it does" (`Silent`), and `kde.job.leaves-a-stall-to-the-tracker`, "… for KDE's own trackers say “Stalled” …" (`PassedOver`). Both cite `kstatusbarjobtracker.cpp`. They are being mended to say what is built; what the row *should* say is this motion's.
+
+**What the source says** ([kstatusbarjobtracker.cpp, kjobwidgets 6.33.0](https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L188)):
+
+- `speed(0)` writes " Stalled " into `label`, and nowhere else (237-244).
+- `setMode` shows the label **or** the bar, never both, and its author says so: "TODO: we should make possible to show an informative label and the progress bar" (198-208). `LabelOnly` is the default; our row asks for `ProgressOnly` (`crates/diogenes-kde-toolkit/src/job.rs:240`).
+- A left click on either changes to the other (255-269). So the word is one click away, and nothing on the screen says that.
+
+So in our window a job that stalls, **and one that somebody has paused**, is its activity beside a bar that stands.
+
+**The three surfaces of KDE, each of which says something else:**
+
+| | Paused | Stalled |
+|---|---|---|
+| our row in the window | nothing | nothing |
+| KDE's own window, without Plasma ([kwidgetjobtracker.cpp, 6.33.0](https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kwidgetjobtracker.cpp#L442)) | its button says "Resume"; after five seconds "Stalled" | "Stalled" |
+| Plasma's list ([Summary.qml, 6.8.0](https://github.com/KDE/plasma-workspace/blob/v6.8.0/applets/notifications/components/Summary.qml#L36)) | **"%1 (Paused)"** as its heading, and "Resume" | no word |
+
+The second line's "after five seconds" is by `KJob`'s timer, as in the table above.
+
+**What it adds to the question:**
+
+1. **The question is also about a pause.** No plan says it: GNOME's, macOS' and Windows' pass it over on purpose, "how far it has come stays in its line" (`gnome.job.keeps-its-amounts-while-paused`), and KDE's is silent because somebody else says it, which holds for two surfaces of three. Our row on KDE has the percentage in its bar and no word. A ruling must say what it has for `StandsStill` too.
+2. **Option (c) is weaker than it was written.** "KDE's trackers say “Stalled” already" is so of `KWidgetJobTracker` alone. A person at our window, or at Plasma's list, reads nothing of a stall on any of the four platforms.
+3. **The proposition's last sentence but one is false for the window**: our words would stand there alone and not "beside the “Stalled” that KDE writes by itself". Beside it they would stand in KDE's own window, whose `infoMessage` we set: "“/mnt/nas” is not answering" and "Stalled" together are no contradiction.
+4. **The review's three answers for the row**, to be weighed with (a) to (c): our own line in the row, and silence towards the other surfaces; our own line everywhere; as now, with a true reason. The first needs the row's words and the job's `infoMessage` to be told apart; today both are one text (`crates/diogenes-realise-kde/src/job/mod.rs`, `job_line`), and so is `0054`'s order for it.
+5. **Showing the label in place of the bar** (`LabelOnly`) is no way out: it takes the bar away for as long as the job runs, for it shows the speed then.
+6. **A name in that text is a danger on KDE.** Option (a) puts a folder's name into the job's `infoMessage`, and "Plasma reads it as markup, always" (`crates/diogenes-kde-toolkit/src/job.rs:122`, read in our comment and not in Plasma again). So either the name is made harmless first, as the job's description is, or Plasma is told a sentence without one.
