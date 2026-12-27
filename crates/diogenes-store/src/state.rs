@@ -356,6 +356,7 @@ impl StoreState {
             revision: count(&mut self.counters.publication),
             location: state.location.clone(),
             listing,
+            archive_file: state.archive.seal.as_ref().map(|seal| seal.archive.clone()),
             session: state.archive.facts.clone(),
             own_headers: state.archive.own_headers.clone(),
             entries,

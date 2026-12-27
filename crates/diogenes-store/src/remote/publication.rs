@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::thread::ThreadId;
 
-use diogenes_archive_model::{ArchiveOwnHeaders, ArchiveSessionFacts};
+use diogenes_archive_model::{ArchiveOwnHeaders, ArchiveSessionFacts, JobArchiveFingerprint};
 
 use crate::{CollectionSnapshot, DocumentId, DocumentLocation, EntryTable, SelectionRef};
 
@@ -23,6 +23,10 @@ pub struct DocumentPublication {
     pub location: DocumentLocation,
     /// How far the reading of it has come. `None`: nothing has asked for it yet.
     pub listing: Option<PublishedListing>,
+    /// The archive's own file, as the last complete listing found it: how large it is, and when it was changed.
+    /// `None` until the archive is listed. It is the file that was listed, whatever has become of it since, and nobody
+    /// has to ask a disk for it (0047, on 0025 no. 15).
+    pub archive_file: Option<JobArchiveFingerprint>,
     /// What the last listing observed about the archive, as
     /// [`StoreView::session_facts`](crate::StoreView::session_facts).
     pub session: Option<Arc<ArchiveSessionFacts>>,

@@ -346,6 +346,7 @@ fn a_publication_says_complete_only_with_every_entry_in_it() {
             pane.store.run_turn(&mut pane.sink);
             let publication = pane.store.inbox().publication(pane.document).unwrap();
             let is_complete = pane.store.with(|store| matches!(store.view().listing(pane.document), Some(diogenes_store::DocumentListing::Complete)));
+            assert_eq!(publication.archive_file.as_ref().map(|file| file.size), is_complete.then_some(1), "from when it is listed, and of no earlier listing");
             if publication.listing == Some(PublishedListing::Complete) {
                 assert_eq!(is_listed(&publication), paths.len());
             } else if is_complete {

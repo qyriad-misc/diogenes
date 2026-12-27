@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use diogenes_archive_model::{ArchiveOwnHeaders, ArchiveSessionFacts};
+use diogenes_archive_model::{ArchiveOwnHeaders, ArchiveSessionFacts, JobArchiveFingerprint};
 use diogenes_ui_model::{DetailDescribes, DetailPart, FactId, PartId};
 
 use super::{FactBasis, FactRequest, FactSubject, subject_of};
@@ -33,16 +33,24 @@ struct Asked {
 /// compared, nor an archive's sizes because the arrow keys are held down.
 #[derive(Debug)]
 enum AskedAbout {
-    Document { entries: Arc<EntryTable>, session: Option<Arc<ArchiveSessionFacts>>, own_headers: Option<ArchiveOwnHeaders>, listing: Option<PublishedListing>, location: DocumentLocation },
+    Document {
+        entries: Arc<EntryTable>,
+        archive_file: Option<JobArchiveFingerprint>,
+        session: Option<Arc<ArchiveSessionFacts>>,
+        own_headers: Option<ArchiveOwnHeaders>,
+        listing: Option<PublishedListing>,
+        location: DocumentLocation,
+    },
     Selection { entries: Arc<EntryTable>, selection: SelectionRef },
 }
 
 impl AskedAbout {
     fn new(publication: &DocumentPublication, subject: &FactSubject) -> Self {
-        let DocumentPublication { entries, session, own_headers, listing, location, selection, .. } = publication;
+        let DocumentPublication { entries, archive_file, session, own_headers, listing, location, selection, .. } = publication;
         match subject {
             FactSubject::Document => Self::Document {
                 entries: Arc::clone(entries),
+                archive_file: archive_file.clone(),
                 session: session.clone(),
                 own_headers: own_headers.clone(),
                 listing: *listing,
@@ -56,14 +64,15 @@ impl AskedAbout {
     fn is_the_same(&self, other: &Self) -> bool {
         match (self, other) {
             (
-                Self::Document { entries, session, own_headers, listing, location },
-                Self::Document { entries: other_entries, session: other_session, own_headers: other_headers, listing: other_listing, location: other_location },
+                Self::Document { entries, archive_file, session, own_headers, listing, location },
+                Self::Document { entries: other_entries, archive_file: other_file, session: other_session, own_headers: other_headers, listing: other_listing, location: other_location },
             ) => {
                 let same_session = match (session, other_session) {
                     (Some(one), Some(other)) => Arc::ptr_eq(one, other),
                     (one, other) => one.is_none() && other.is_none(),
                 };
-                Arc::ptr_eq(entries, other_entries) && same_session && own_headers == other_headers && listing == other_listing && location == other_location
+                let same_archive = archive_file == other_file && same_session && own_headers == other_headers;
+                Arc::ptr_eq(entries, other_entries) && same_archive && listing == other_listing && location == other_location
             }
             (Self::Selection { entries, selection }, Self::Selection { entries: other_entries, selection: other }) => {
                 let same_rows = selection.snapshot.generation() == other.snapshot.generation() && Arc::ptr_eq(&selection.by_parent, &other.by_parent);
