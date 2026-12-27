@@ -3,12 +3,12 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use diogenes_job_model::{JobId, JobWireOsString, JobWirePath};
+use diogenes_job_model::{JobId, JobWireOsString, JobWirePath, STAGING_NAME_BEGINS};
 use diogenes_job_proto::{JobError, JobKind, JobOutcome, JobSpec, JobStagingPlan};
 
 /// `.diogenes-staging-<job-id-hex>` (0008 §5).
 pub(crate) fn staging_name(job: JobId) -> String {
-    format!(".diogenes-staging-{:032x}", job.0)
+    format!("{STAGING_NAME_BEGINS}{:032x}", job.0)
 }
 
 /// Names the job's staging directory, unless whoever wrote the specification has:

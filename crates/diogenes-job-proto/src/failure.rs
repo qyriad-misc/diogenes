@@ -163,7 +163,7 @@ fn of_start_error(error: &JobStartError) -> JobFailure {
         },
         JobStartError::DestinationDeviceStuck { stuck: _, site } => JobFailure {
             what: format!("The job was not started, because another job is still waiting for the same device ({}).", site_in_words(site)),
-            to: Some(label_of_path(&site.path)),
+            to: Some(JobItemLabel(site.shown())),
             remedy: Some("Reconnect the device, or choose a destination on another one.".to_owned()),
             way_past: None,
         },
@@ -257,7 +257,7 @@ fn of_error(error: &JobError) -> JobFailure {
         }
         JobError::Io { site, error } => JobFailure {
             what: closed(format!("{}: {}", what_failed(site.call), without_its_number(error))),
-            to: Some(label_of_path(&site.path)),
+            to: Some(JobItemLabel(site.shown())),
             // For opening alone, where one of three things is nearly always wrong,
             // whether the file was to be read or made. A disk that is full, or
             // fails half way, wants other advice, and `error` is only words.

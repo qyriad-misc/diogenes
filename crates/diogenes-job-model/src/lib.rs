@@ -51,6 +51,6 @@ pub use prompt::{
     JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFailureWayPast, JobFileFacts, JobPassword, JobPrompt, JobPromptAnswer,
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobRefusedName, JobRoomLacking, JobTimestamp, JobTypedName,
 };
-pub use state::{JobPauseOrigin, JobQueueReason, JobState, JobSyscall, JobSyscallSite};
+pub use state::{JobPauseOrigin, JobQueueReason, JobState, JobSyscall, JobSyscallSite, STAGING_NAME_BEGINS};
 pub use sweep::{JobLeftBecause, JobLeftPlace, JobSweepFinding};
 pub use unlisted_folders::JobUnlistedFolderLimit;

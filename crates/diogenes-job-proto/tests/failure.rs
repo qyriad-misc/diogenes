@@ -269,6 +269,18 @@ fn a_file_that_cannot_be_opened_says_what_to_look_at() {
     assert_eq!(failure(JobSyscall::Read).remedy, None, "nothing that would surely help");
 }
 
+/// What is being written has another name until it is whole. The log has that one.
+#[test]
+fn no_person_reads_what_an_unfinished_file_is_called() {
+    let staged = "/mnt/nas/.diogenes-staging-00000000000000000000000000000abc/3.part";
+    let site = || JobSyscallSite { call: JobSyscall::Write, path: path(staged) };
+    let full = failed(JobError::Io { site: site(), error: "No space left on device (os error 28)".to_owned() });
+    assert_eq!(failure_of(&full).to, label("/mnt/nas"));
+    assert!(full.diagnosis().unwrap().contains(staged));
+    let stuck = JobEnd::NotStarted { error: JobStartError::DestinationDeviceStuck { stuck: JobId(1), site: site() } };
+    assert_eq!(failure_of(&stuck).to, label("/mnt/nas"));
+}
+
 #[test]
 fn an_errors_number_is_for_the_log_and_not_for_a_person() {
     let failure = |error: &str| {

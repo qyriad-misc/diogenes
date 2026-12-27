@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{JobPromptId, JobWirePath};
+use crate::{JobPromptId, JobWireOsString, JobWirePath};
 
 /// The one thing a job is doing now (0008 §3). A state that means "no
 /// progress" says why, because "it is stuck" and "it is waiting for you" ask
@@ -67,10 +67,39 @@ pub enum JobPauseOrigin {
 /// §3). A stage names it before entering, because afterwards may not come.
 /// It is what a stalled job, and a thread given up on, show the person: the
 /// path is usually the answer. No ruling fixes this shape beyond that example.
+///
+/// For the person it is [`shown`](Self::shown) and never `path`, which for a file that is being
+/// written is the name it has until it is whole.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobSyscallSite {
     pub call: JobSyscall,
     pub path: JobWirePath,
+}
+
+/// What the name of everything begins with that a job keeps its unfinished files in (0008 §5). After
+/// it comes the job's id in hexadecimal.
+pub const STAGING_NAME_BEGINS: &str = ".diogenes-staging-";
+
+impl JobSyscallSite {
+    /// Where that is, for a sentence: the path, or if it is in a job's staging the folder around that. It
+    /// comes from outside, so whoever shows it makes it legible.
+    pub fn shown(&self) -> String {
+        let path = self.path.os.to_string_lossy();
+        let is_separator = |character: char| character == '/' || (character == '\\' && matches!(self.path.os, JobWireOsString::Windows(_)));
+        let mut begins = 0;
+        for name in path.split(is_separator) {
+            if name.starts_with(STAGING_NAME_BEGINS) {
+                return match path[..begins].trim_end_matches(is_separator) {
+                    // It was given without saying where it is.
+                    "" if begins == 0 => ".".to_owned(),
+                    "" => path[..1].to_owned(),
+                    folder => folder.to_owned(),
+                };
+            }
+            begins += name.len() + 1;
+        }
+        path
+    }
 }
 
 /// The kinds of blocking call a job makes on a path. Not the system calls'
@@ -91,4 +120,26 @@ pub enum JobSyscall {
     CreateDirectory,
     /// Asking about a file or a device without opening its contents.
     ReadMetadata,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_person_is_shown_the_folder_around_what_is_unfinished() {
+        let shown = |os| JobSyscallSite { call: JobSyscall::Write, path: JobWirePath { os, access_grant: None } }.shown();
+        let unix = |path: &str| shown(JobWireOsString::Unix(path.into()));
+        let windows = |path: &str| shown(JobWireOsString::Windows(path.encode_utf16().collect()));
+        assert_eq!(unix("/mnt/nas/.diogenes-staging-0abc/7.part"), "/mnt/nas");
+        assert_eq!(unix("/mnt/nas/.diogenes-staging-0abc.part"), "/mnt/nas");
+        assert_eq!(unix("/.diogenes-staging-0abc"), "/");
+        assert_eq!(unix(".diogenes-staging-0abc/7"), ".");
+        assert_eq!(windows(r"D:\out/.diogenes-staging-0abc\7.part"), r"D:\out");
+        for whole in ["/mnt/nas/holiday.jpg", "/mnt/a.diogenes-staging-/b", ""] {
+            assert_eq!(unix(whole), whole);
+        }
+        // On a Unix that is one name.
+        assert_eq!(unix(r"/a\.diogenes-staging-0/b"), r"/a\.diogenes-staging-0/b");
+    }
 }
