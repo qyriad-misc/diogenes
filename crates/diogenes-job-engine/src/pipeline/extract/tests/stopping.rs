@@ -145,23 +145,46 @@ fn cancel_when_it_runs(event: &JobEvent) -> Vec<JobCommand> {
     if matches!(event, JobEvent::StateChanged(JobState::Running)) { vec![JobCommand::Cancel] } else { vec![] }
 }
 
+/// The first run in which every call was as short as it was meant to be, as `run` says beside it. A hosted Windows runner kept a
+/// call of 50 ms for 420, and by then the job is right to call itself stalled: such a run says nothing about how it judges a busy one.
+fn unless_the_machine_stood_still(run: impl Fn() -> (Ran, bool)) -> Ran {
+    const ATTEMPTS: u32 = 20;
+    for attempt in 1..=ATTEMPTS {
+        match run() {
+            (ran, true) => return ran,
+            (_, false) => println!("observed: the machine stood still in run {attempt}"),
+        }
+    }
+    panic!("the machine stood still in each of {ATTEMPTS} runs, so this was not tested");
+}
+
 /// 0036 §5, 1 and 3: tens of thousands of folders were left among somebody's files, because
 /// `cancel_grace` was over while they were being removed. Each call takes a while here and all
 /// of them much longer than that.
 #[test]
 fn a_job_that_is_busy_cleaning_up_is_let_finish_and_is_not_called_stalled() {
     for removes in [true, false] {
-        let setting = cancelled_and_cleaning(move |cx, site| {
-            for _ in 0..30 {
-                let marked = cx.entering(site.clone());
-                std::thread::sleep(Duration::from_millis(50));
-                drop(marked);
-                if removes {
-                    cx.add_removed();
+        let ran = unless_the_machine_stood_still(|| {
+            let longest = Arc::new(std::sync::Mutex::new(Duration::ZERO));
+            let longest_call = longest.clone();
+            let setting = cancelled_and_cleaning(move |cx, site| {
+                for _ in 0..30 {
+                    let since = std::time::Instant::now();
+                    let marked = cx.entering(site.clone());
+                    std::thread::sleep(Duration::from_millis(50));
+                    drop(marked);
+                    if removes {
+                        cx.add_removed();
+                    }
+                    let mut longest = longest_call.lock().unwrap();
+                    *longest = longest.max(since.elapsed());
                 }
-            }
+            });
+            let stall_after = setting.tuning.stall_after;
+            let ran = setting.run_replying(cancel_when_it_runs);
+            let longest = *longest.lock().unwrap();
+            (ran, longest < stall_after.mul_f32(0.7))
         });
-        let ran = setting.run_replying(cancel_when_it_runs);
         let JobOutcome::Cancelled { abandoned, debris, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
         assert_eq!((abandoned.len(), debris.len()), (0, 0), "{:?}", ran.diagnostics());
         assert!(ran.took >= Duration::from_millis(1500), "{:?}", ran.took);
