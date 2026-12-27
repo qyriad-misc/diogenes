@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2026-12-27; litigated (motion 45; briefs `45-for.md`, `45-against.md`). A synthesis. The brief against's words for a failure and for `other` win; both briefs are followed in leaving out the auxiliary. The place of the word in the definition, and the form of the two other endings, are the judge's.
-Amends the quoted words of `0030` section 4 and `0051` point 5, for GNOME alone. Not built.
+Amends the quoted words of `0030` section 4 and `0051` point 5, for GNOME alone. Built on 2026-12-27 with roadmap M3.Z.
 
 | Point of the motion | Ruling |
 |---|---|
@@ -156,3 +156,13 @@ The same package corrects `docs/research/gnome-headings-of-endings.md` from "Wha
 - Somebody who reads "Cancelled Extracting “a.zip”" stumbles, or takes it for something other than what they did. Try "Stopped Extracting" first.
 - An operation turns up whose `act` cannot take the document's name as its object.
 - A second platform wants the bare verb and finds that `act` does not fit it.
+
+## Amendments
+
+### 2026-12-27: by M3.Z, which built it
+
+All of it is built. 1 is a change of form, 2 fills a gap; neither departs from the ruling.
+
+1. **Section 1, what the rule says.** What a rule says is one sentence, which a test holds (`every_row_says_what_it_does_in_one_sentence`). So: "A job is called by what it does and what it does it to, wherever it shows, and once it has ended its heading says first how, without an auxiliary verb."
+2. **Section 3, `supersede.rs`: one label cannot be both words.** `GnomeOverrideChange::Relabel` of an operation used to change its `activity`. Put into both places it would give "Failed to Extracting", and put into one it would leave a job with two unrelated names. So a job is relabelled by
+   `RelabelJob { activity, act }`, and `Relabel` of an operation is refused with a diagnostic that says so. No app did it.

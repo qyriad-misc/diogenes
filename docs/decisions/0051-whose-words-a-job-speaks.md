@@ -208,3 +208,9 @@ All of it is built: on GNOME and KDE to the screen, on macOS and Windows in the 
 3. **Section 1, the gallery's `activity`** was "Lending Shells", which takes no name as its object: "Lending Shells “north shore.csv”". It is "Lending" now.
 4. **Section 1, the herbarium:** adding and exporting may ask, opening and discarding never do. In the sketch whatever makes files may ask; deleting, renaming and testing never do.
 5. **Section 2 on KDE.** An archive's name now stands in the text of a message box, which Qt reads as markup if it looks like that. The toolkit shows any such text as it is; a test holds it to that with a name of this kind (`crates/diogenes-realise-kde/tests/jobs.rs`).
+
+### 2026-12-27: by 0057, as built by M3.Z
+
+6. **Section 1:** `AsJob` has `act: PhraseKey` beside `activity`, required as that is: the same act as a bare verb, "Extract", with the document's name as its object.
+7. **Point 5 of the table and "Why the composed endings stay":** composed and the platform's, as ruled. On GNOME they say first how the job ended: "Failed to {act} “{archive}”", "Finished {activity} “{archive}”", "Cancelled {activity} “{archive}”".
+8. **Amendment 4, the herbarium and the sketch.** "Adding “flora.herb”" said of the herbarium what is done to its specimens. It is "Updating", with "Update"; in the sketch so are adding, deleting and renaming.

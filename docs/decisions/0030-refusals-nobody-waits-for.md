@@ -346,3 +346,8 @@ Both correct section 3, from its own argument ("Why not `attendance()`") and fro
 ### 2026-12-27: by 0044, as built by M4.J
 
 21. **Section 3, the second table.** `BadSubject` is told as `BadArgument` is: by the plan's `mistake`.
+
+### 2026-12-27: by 0057, as built by M3.Z
+
+22. **Section 4, GNOME's words.** `one` is "Failed to {act} “{archive}”", `same_operation` "Failed to {act}", and `other` "Action Not Performed". `{act}` is what the operation does as a bare verb, which it declares beside its `activity`. The
+    principle stands: one cause has one name, and `one` is `GnomeJobEndingWords::failed`. The examples with "Has Failed" in section 4 are read with these words on GNOME. macOS and Windows keep theirs.
