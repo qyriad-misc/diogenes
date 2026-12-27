@@ -94,12 +94,15 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeJobPasswordPlan.after_a_wrong_one", LABEL, Presence::Perhaps("an entry is locked, or the whole archive, or the last password was wrong (KdeJobPasswordPlan)")),
     shown("KdeMessageBoxPlan.title", DIALOG, Presence::Always),
     shown("KdeMessageBoxText::Message", LABEL, Presence::Always),
+    shown("KdeGoAheadPlan.about", LABEL, Presence::Always),
     shown("KdeGoAheadPlan.text_of_one", LABEL, BY_THE_DOUBT),
     shown("KdeGoAheadWords.title", DIALOG, BY_THE_DOUBT),
     shown("KdeGoAheadWords.text", LABEL, BY_THE_DOUBT),
     shown("KdeGoAheadWords.text_of_one", LABEL, BY_THE_DOUBT),
     // What a job says.
     shown("KdeJobPlan.activity", LABEL, BY_THE_JOB),
+    // The button that goes on with a doubt: `{go_on}` there, which `going_ahead` compares.
+    shown("KdeJobPlan.go_on", &[], Presence::InOtherWords),
     shown("KdeJobPlan.about_label", LABEL, BY_THE_JOB),
     shown("KdeJobPlan.destination_label", LABEL, BY_THE_JOB),
     shown("KdeJobQuestionsPlan.while_unanswered", LABEL, BY_THE_JOB),

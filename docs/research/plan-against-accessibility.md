@@ -235,7 +235,7 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | | values of facts | a fact's value stands under its title, and comes from the archive |
 | | a folder on the disk | a leftover is told with the places it is in (GnomeLeftoverRowPlan) |
 | | what the engine says | why something failed, and what can be done about it, is written where it fails. The plan says where it stands, and the text has to be in the sources of a crate without widgets |
-| Only in prose | several texts in one label | a row of a taken name has a line for each fact, and an end a sentence for each class: the documentation of GnomeNameTakenPlan and GnomeJobEndingWords says so |
+| Only in prose | several texts in one label | a row of a taken name has a line for each fact, an end a sentence for each class, and a doubt which job it is above what it says: the documentation of GnomeNameTakenPlan and GnomeJobEndingWords says so |
 | | [JobsButton] | the button for jobs is there only while there is a row (GnomeHeaderControl::JobsButton) |
 | | GnomePartRealisation::UtilityPane.several_selected | the heading of the pane is for several selected things |
 | | GnomeFactRowPlan.title | a fact without a value has no row (GnomePartRealisation::PropertyRows). `facts` compares which they are |

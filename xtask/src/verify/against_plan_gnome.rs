@@ -92,6 +92,7 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeJobPasswordPlan.body_after_a_wrong_one", LABEL, Presence::Perhaps("a password was tried")),
     shown("GnomeJobPasswordPlan.entry", &["text", "entry", "password text"], Presence::Always),
     shown("GnomeEntryFailedPlan.for_all", &["check box"], Presence::Always),
+    shown("GnomeGoAheadPlan.about", LABEL, Presence::Always),
     shown("GnomeGoAheadPlan.body_of_one", LABEL, BY_THE_DOUBT),
     shown("GnomeGoAheadWords.heading", LABEL, BY_THE_DOUBT),
     shown("GnomeGoAheadWords.body", LABEL, BY_THE_DOUBT),
@@ -101,6 +102,8 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeJobPresentationPlan.several", LABEL, Presence::InOtherWords),
     shown("GnomeJobPresentationPlan.waiting", LABEL, BY_THE_JOB),
     shown("GnomeJobPlan.activity", &[], Presence::InOtherWords),
+    // The button that goes on with a doubt: `{go_on}` there, which `going_ahead` compares.
+    shown("GnomeJobPlan.go_on", &[], Presence::InOtherWords),
     shown("GnomeJobQueuedWords.at_once", LABEL, BY_THE_JOB),
     shown("GnomeJobQueuedWords.same_device", LABEL, BY_THE_JOB),
     shown("GnomeJobQueuedWords.unfinished", LABEL, BY_THE_JOB),
@@ -224,7 +227,7 @@ pub(super) const TABLES: DesktopTables = DesktopTables {
     instead: INSTEAD,
     in_no_order: &["parts"],
     together: Together {
-        case: SpecialCase { name: "several texts in one label", kind: SpecialCaseKind::OnlyInProse, because: "a row of a taken name has a line for each fact, and an end a sentence for each class: the documentation of GnomeNameTakenPlan and GnomeJobEndingWords says so" },
+        case: SpecialCase { name: "several texts in one label", kind: SpecialCaseKind::OnlyInProse, because: "a row of a taken name has a line for each fact, an end a sentence for each class, and a doubt which job it is above what it says: the documentation of GnomeNameTakenPlan and GnomeJobEndingWords says so" },
         roles: LABEL,
     },
     nameless: Some(Nameless {
