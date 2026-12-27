@@ -112,7 +112,9 @@ fn what_is_odd_about_an_archive_is_among_its_properties() {
         let document = open(&mut session, name);
         session.store.dispatch(Intent::FactsWatched { document, part: PART_PROPERTIES, watched: true });
         assert!(session.run_until(PATIENCE, |store, _| !matches!(store.view().listing(document), Some(DocumentListing::Underway { .. }))));
-        told(&mut session, document, PART_PROPERTIES, |facts| facts.iter().any(|fact| fact.starts_with(is_there)) && !facts.contains(&"contents: Still being read".to_owned()))
+        // What was found so far is told as well, and is not the last word.
+        let is_final = |facts: &[String]| !facts.contains(&"contents: Still being read".to_owned()) && !facts.iter().any(|fact| fact.ends_with(" so far"));
+        told(&mut session, document, PART_PROPERTIES, |facts| is_final(facts) && facts.iter().any(|fact| fact.starts_with(is_there)))
     };
     assert!(properties("dup.zip", "same-names").contains(&"same-names: 2".to_owned()));
     properties("prepended-known.zip", "data-before");
