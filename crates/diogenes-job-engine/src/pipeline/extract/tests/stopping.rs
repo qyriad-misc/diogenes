@@ -75,7 +75,7 @@ fn a_cancelled_job_leaves_whole_files_and_nothing_else() {
             _ => vec![],
         });
         let JobOutcome::Cancelled { committed, abandoned, debris } = &ran.outcome else { panic!("{:?}", ran.outcome) };
-        assert_eq!((abandoned.len(), debris.len()), (0, 0));
+        assert_eq!((abandoned.len(), debris.len()), (0, 0), "{:?}", ran.diagnostics());
         let tree = ran.tree();
         assert!(tree.iter().all(|(_, contents)| contents == "some contents"), "no folder without a file, and no half file: {tree:?}");
         assert_eq!(tree.len() as u64, committed.entries);
@@ -110,7 +110,7 @@ fn a_job_that_fails_ends_when_its_threads_have() {
     let ran = setting.run();
     let made_then = made.load(Ordering::Relaxed);
     let JobOutcome::Failed { error: JobError::ArchiveDamaged { .. }, committed, abandoned, debris } = &ran.outcome else { panic!("{:?}", ran.outcome) };
-    assert_eq!((abandoned.len(), debris.len()), (0, 0));
+    assert_eq!((abandoned.len(), debris.len()), (0, 0), "{:?}", ran.diagnostics());
     let tree = ran.tree();
     assert!(!tree.keys().any(|name| name.starts_with(STAGING)), "{tree:?}");
     assert_eq!(tree.len() as u64, committed.entries);
@@ -164,7 +164,7 @@ fn a_job_that_is_busy_cleaning_up_is_let_finish_and_is_not_called_stalled() {
         });
         let ran = setting.run_replying(cancel_when_it_runs);
         let JobOutcome::Cancelled { abandoned, debris, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
-        assert_eq!((abandoned.len(), debris.len()), (0, 0));
+        assert_eq!((abandoned.len(), debris.len()), (0, 0), "{:?}", ran.diagnostics());
         assert!(ran.took >= Duration::from_millis(1500), "{:?}", ran.took);
         assert!(ran.states().ends_with(&[&JobState::Cancelling, &JobState::CleaningUp]), "{:?}", ran.states());
 

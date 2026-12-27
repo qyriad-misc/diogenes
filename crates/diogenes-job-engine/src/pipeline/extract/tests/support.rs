@@ -278,7 +278,11 @@ impl ExtractionPlaces for PlacesDouble {
             self.entries_taken_back.store(gone as u64, Ordering::Relaxed);
         }
         match removed {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => vec![wire(&staging)],
+            Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                // As the real one says it. Without this a test that finds debris cannot say why.
+                cx.note(JobDiagnostic::GuaranteeDegraded { because: format!("“{}” could not be removed: {error}", staging.display()) });
+                vec![wire(&staging)]
+            }
             _ => vec![],
         }
     }

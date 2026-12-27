@@ -36,7 +36,7 @@ fn error(ran: &Ran) -> &JobError {
     match &ran.outcome {
         // No finished work is thrown away, since there is none.
         JobOutcome::Failed { error, committed, debris, .. } => {
-            assert_eq!((committed, &debris[..]), (&JobCommitReport::default(), &[][..]));
+            assert_eq!((committed, &debris[..]), (&JobCommitReport::default(), &[][..]), "{:?}", ran.diagnostics());
             error
         }
         other => panic!("{other:?}"),

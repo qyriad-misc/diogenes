@@ -10,6 +10,7 @@
 
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
+use std::fmt;
 use std::fs::File;
 use std::io;
 use std::path::{Component, Path, PathBuf};
@@ -98,6 +99,18 @@ pub enum DestinationError {
     NoSuchName { path: JobWirePath, error: String },
     /// Anything else, a cancel among it.
     Failed(ArchiveError),
+}
+
+/// For the log. What a person is told is made of what is typed.
+impl fmt::Display for DestinationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Escapes { path, refusal } => write!(f, "“{}” is in the way: {refusal:?}", path.os.to_string_lossy()),
+            Self::Taken { path } => write!(f, "something is called “{}” already", path.os.to_string_lossy()),
+            Self::NoSuchName { path, error } => write!(f, "nothing can be called “{}”: {error}", path.os.to_string_lossy()),
+            Self::Failed(error) => error.fmt(f),
+        }
+    }
 }
 
 impl DestinationRoot {

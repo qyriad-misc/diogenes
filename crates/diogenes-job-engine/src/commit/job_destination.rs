@@ -13,7 +13,7 @@ use diogenes_job_proto::{JobDiagnostic, JobError, JobStagingPlan};
 
 use super::made_folders::MadeFolders;
 use super::probe::{NAMING_HERE, probe};
-use super::remove::{Removing, remove_tree};
+use super::remove::{Removing, remove_tree, staging_stays};
 use crate::destination_root::{failed, marked, wire};
 use crate::device::{JobDeviceReport, device_report};
 use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, DestinationRoot, DestinationSlot, JobDeviceAnswer, JobDeviceFacts};
@@ -90,7 +90,7 @@ struct OpenTrees {
     /// The folder the staging directory is in, and the directory.
     beside: Option<DestinationRoot>,
     staging: Option<DestinationRoot>,
-    /// Also if it could then not be opened.
+    /// Also if it could then not be opened, and if it is what is left of finding out the facts.
     staging_was_made: bool,
     /// Folders on the way to the destination that were not there, topmost first.
     made_on_the_way: Vec<PathBuf>,
@@ -131,7 +131,9 @@ impl JobDestination {
         if let Ok(facts) = &found {
             self.names_are_by(facts.naming);
         }
+        let is_staging_left = self.trees().staging_was_made;
         self.close_and_unmake(cx);
+        self.trees().staging_was_made = is_staging_left;
         if let Ok(JobDestinationFacts { device: JobDeviceFacts { atomic_no_replace: JobDeviceAnswer::No, .. }, .. }) = found {
             self.trees().it_is_known_what_is_weaker = true;
         }
@@ -166,12 +168,16 @@ impl JobDestination {
             }
             Err(error) => return marked(cx, JobSyscall::CreateDirectory, &path, || Err(error)),
         }
-        let probed = {
+        let (probed, removed) = {
             let _inside = cx.entering(JobSyscallSite { call: JobSyscall::Open, path: wire(&path) });
             let probed = staging.open_folder(cx).map(|root| probe(root.held()));
-            let _ = remove_tree(folder, &path, name, Removing::UNHEARD);
-            probed?
+            (probed, remove_tree(folder, self.beside_path(), name, Removing::UNHEARD))
         };
+        if let Err(error) = removed {
+            self.trees().staging_was_made = true;
+            cx.note(staging_stays(&path, &error));
+        }
+        let probed = probed?;
         if !is_on_the_same_volume {
             return Ok(JobDestinationFacts { naming: probed.naming, ..cannot_stage });
         }
@@ -189,6 +195,10 @@ impl JobDestination {
         let staging = self.staging_slot(cx)?;
         let (folder, name) = staging.held();
         let path = staging.path();
+        if self.trees().staging_was_made {
+            // Of this job, and empty but for what was tried in it.
+            marked(cx, JobSyscall::Remove, &path, || remove_tree(folder, self.beside_path(), name, Removing::UNHEARD))?;
+        }
         marked(cx, JobSyscall::CreateDirectory, &path, || folder.make_private_folder(name))?;
         self.trees().staging_was_made = true;
         let root = staging.open_folder(cx)?;
@@ -336,11 +346,12 @@ impl JobDestination {
         };
         let mut left = Vec::new();
         if had_staging {
-            let removed = self.staging_slot(cx).map(|staging| {
+            let removed = self.staging_slot(cx).map_err(|error| error.to_string()).and_then(|staging| {
                 let (folder, name) = staging.held();
-                remove_tree(folder, self.staging.parent().unwrap_or(&self.staging), name, Removing::of(cx))
+                remove_tree(folder, self.beside_path(), name, Removing::of(cx)).map_err(|error| error.to_string())
             });
-            if !matches!(removed, Ok(Ok(()))) {
+            if let Err(error) = removed {
+                cx.note(staging_stays(&self.staging, &error));
                 left = self.staging();
             }
         }
@@ -486,6 +497,11 @@ impl JobDestination {
         };
         trees.beside = Some(beside.clone());
         Ok(beside)
+    }
+
+    /// Of the folder that the staging directory is in.
+    fn beside_path(&self) -> &Path {
+        self.staging.parent().unwrap_or(&self.staging)
     }
 
     fn staging_slot(&self, cx: &JobStageContext) -> Result<DestinationSlot, DestinationError> {

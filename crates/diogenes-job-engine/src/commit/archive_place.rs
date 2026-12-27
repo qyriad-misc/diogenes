@@ -14,7 +14,7 @@ use diogenes_job_proto::{JobDiagnostic, JobDurability, JobError, JobStagingPlan}
 
 use super::held::NamedKind;
 use super::job_destination::{no_staging_named, path_here};
-use super::remove::{Removing, remove_tree};
+use super::remove::{Removing, remove_tree, staging_stays};
 use crate::destination_root::{failed, marked, wire};
 use crate::local_archive::timestamp;
 use crate::{DestinationAccess, DestinationError, DestinationName, DestinationRoot, DestinationSlot};
@@ -251,11 +251,13 @@ impl JobArchivePlace {
             StagedAs::InADirectory => &self.staging,
             StagedAs::AsAFile => &self.staging_file,
         };
-        let removed = slot_of(path, cx).and_then(|slot| {
+        let removed = slot_of(path, cx).map_err(|error| error.to_string()).and_then(|slot| {
             let (folder, name) = slot.held();
-            remove_tree(folder, path.parent().unwrap_or(path), name, Removing::of(cx)).map_err(|error| failed(JobSyscall::Remove, path, &error))
+            remove_tree(folder, path.parent().unwrap_or(path), name, Removing::of(cx)).map_err(|error| error.to_string())
         });
-        if removed.is_err() { vec![wire(path)] } else { Vec::new() }
+        let Err(error) = removed else { return Vec::new() };
+        cx.note(staging_stays(path, &error));
+        vec![wire(path)]
     }
 
     fn staged(&self) -> MutexGuard<'_, StagedArchive> {

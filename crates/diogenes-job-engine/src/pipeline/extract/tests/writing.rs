@@ -285,7 +285,7 @@ fn an_entry_that_is_not_the_one_that_was_chosen_ends_the_job() {
             setting.request.selection = EntrySelection::Refs(vec![reference(&other[number])]);
             let ran = setting.run();
             let JobOutcome::Failed { error: JobError::ListingNoLongerMatches { wanted, found, .. }, debris, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
-            assert_eq!((wanted.ordinal, found.is_some(), debris.len()), (number as u64, is_there, 0));
+            assert_eq!((wanted.ordinal, found.is_some(), debris.len()), (number as u64, is_there, 0), "{:?}", ran.diagnostics());
             assert_eq!(ran.tree(), files([]));
         }
     }

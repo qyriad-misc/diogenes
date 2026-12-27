@@ -2,11 +2,13 @@
 
 use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
+use std::fmt;
 use std::io;
 use std::path::Path;
 
 use diogenes_archive::JobStageContext;
 use diogenes_job_model::{JobSyscall, JobSyscallSite};
+use diogenes_job_proto::JobDiagnostic;
 
 use super::held::{FolderStep, HeldFolder, NamedKind};
 use crate::destination_root::wire;
@@ -77,6 +79,12 @@ pub fn remove_staged(path: &Path) -> io::Result<bool> {
     }
     remove_tree(&folder, folder_path, name, Removing::UNHEARD)?;
     Ok(true)
+}
+
+/// The staging at `path` is still there, though it was to be gone, because of `error`. Whoever is
+/// given the path as debris would otherwise never learn why.
+pub(super) fn staging_stays(path: &Path, error: &impl fmt::Display) -> JobDiagnostic {
+    JobDiagnostic::GuaranteeDegraded { because: format!("“{}”, where this job kept unfinished files, could not be removed by it: {error}", path.display()) }
 }
 
 /// Removes `name` in `parent` with all that is in it, as far as it can, and goes through

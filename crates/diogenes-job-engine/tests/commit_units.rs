@@ -822,10 +822,11 @@ mod where_something_is_refused {
         let scratch = Scratch::new();
         let staging = scratch.0.join(STAGING);
         while_refusing(&[refused(libc::SYS_unlinkat, libc::EBUSY)], || {
-            let (cx, _told) = Told::context();
+            let (cx, told) = Told::context();
             let job = begun(&scratch.0, &cx);
             stage(&job, "folder/f", "x", &cx);
             assert_eq!(job.remove_what_is_not_kept(Stopped, &cx), [wire(&staging)]);
+            says_what_is_left_and_why(&told, &staging);
             assert!(diogenes_job_engine::remove_staged(&staging).is_err());
         });
         assert!(staging.join("folder/f").exists());
@@ -833,6 +834,47 @@ mod where_something_is_refused {
         assert!(!staging.exists());
         assert!(!diogenes_job_engine::remove_staged(&staging).unwrap(), "there is nothing any more");
         assert!(!diogenes_job_engine::remove_staged(&scratch.0.join("no such folder").join(STAGING)).unwrap());
+    }
+
+    fn says_what_is_left_and_why(told: &Told, staging: &Path) {
+        let [because] = &told.degraded()[..] else { panic!("{told:?}") };
+        assert!(because.contains(&*staging.to_string_lossy()) && because.contains("os error 16"), "{because}");
+    }
+
+    #[test]
+    fn a_staged_archive_that_cannot_be_removed_is_said_too() {
+        let scratch = Scratch::new();
+        let archive = scratch.0.join("a.zip");
+        while_refusing(&[refused(libc::SYS_unlinkat, libc::EBUSY)], || {
+            let (cx, told) = Told::context();
+            let job = JobArchivePlace::new(&wire(&archive), &staging_in(&scratch.0)).unwrap();
+            job.begin(&cx).unwrap();
+            assert_eq!(job.remove_what_is_not_kept(&cx), [wire(&scratch.0.join(STAGING))]);
+            says_what_is_left_and_why(&told, &scratch.0.join(STAGING));
+        });
+    }
+
+    /// The staging directory is made twice: first to find out what the disk can do. What is left of
+    /// that is said, and is not somebody else's when the job begins.
+    #[test]
+    fn staging_that_is_left_from_finding_out_is_said_and_is_the_job_s_own() {
+        let scratch = Scratch::new();
+        let staging = scratch.0.join(STAGING);
+        let (cx, told) = Told::context();
+        let job = destination(&scratch.0);
+        while_refusing(&[refused(libc::SYS_unlinkat, libc::EBUSY)], || job.facts(&cx).unwrap());
+        assert!(staging.exists());
+        says_what_is_left_and_why(&told, &staging);
+
+        job.begin(&cx).unwrap();
+        assert_eq!(names_in(&staging), [""; 0]);
+        assert_eq!(job.remove_what_is_not_kept(Stopped, &cx), []);
+
+        // Nor if the job never begins to stage.
+        let job = destination(&scratch.0);
+        while_refusing(&[refused(libc::SYS_unlinkat, libc::EBUSY)], || job.facts(&cx).unwrap());
+        assert_eq!(job.remove_what_is_not_kept(Stopped, &cx), []);
+        assert_eq!(names_in(&scratch.0), [""; 0]);
     }
 
     /// The folders are not staging, so nobody looks for them later: it is said, and why.
