@@ -1572,3 +1572,38 @@ As of 2026-12-27; Files 51.2, Archive Manager 44.8, libadwaita 1.10.0. For motio
 - **A toast lasts five seconds** by default, and until it is dismissed with `timeout` 0; `ADW_TOAST_PRIORITY_HIGH` shows it at once, before others ([adw-toast.c](https://gitlab.gnome.org/GNOME/libadwaita/-/blob/1.10.0/src/adw-toast.c)). Files uses the high priority for all of its own.
 
 To falsify: in each app, open a folder or an archive, take away the right to write in the destination, extract, and look.
+
+## 22. Run on 2026-12-27: what Files and Archive Manager do in a search, and with a sorted column that is hidden
+
+As of 2026-12-27. Files **51.1** and Archive Manager **44.7** (`--version`), GTK 4.24.1, libadwaita 1.10.0, from the nixpkgs that `flake.lock` names. Sections 20 and 21 read the sources of 51.2 and 44.8; those were not in it and were not built. For motions 55 and 59.
+**Everything in this section was seen running**, under `tools/headless-run --desktop gnome`, unless it says otherwise. No indexer was running (`localsearch`), so Files searched by itself. Captures are in `docs/research/captures/`.
+
+**Files does not start as root:** "Running as root is not supported", exit status 95. The whole session, `headless-run` and every `--attach` with it, was run under `unshare --user --map-user=1000 --map-group=1000`, which is enough.
+
+### A search
+
+A folder `three` with `docs/a.txt`, `docs/deep/b.txt` and `other/c.txt`; the same as a ZIP for Archive Manager. Ctrl+F and the text.
+
+| | Files | Archive Manager |
+|---|---|---|
+| "b.txt" from the top | one row, `b.txt`, and under the name in small letters "docs/deep/": the way *from the folder that is searched* (`files-search-from-the-parent.png`). No folder on the way | one row, `b.txt`, with one more column at the end, "Location": "/docs/deep". At the window's first width, 600, that column is out of view to the right |
+| "b.txt" from inside `other` | "No Results Found", "No matches in “other”", and a blue button "Search Everywhere" (`files-search-finds-nothing-here.png`) | the same row as from the top: it searches the whole archive (`files-archive-manager-search.png`) |
+| "docs" from the top | the folder `docs` alone, "containing 2 items"; not the files in it (`files-search-for-a-folder.png`). So names are compared, and a found folder is the whole one | an empty list and not a word: folders are not found, and paths are not compared |
+
+- **"Search Everywhere"** goes to a search without a path bar. Here it found nothing either, since the folder was in none of the places it looks in: "No Results Found", "More locations can be added to search in the settings", and a button "Search Settings" (`files-search-everywhere-finds-nothing.png`).
+- Files selects the first result by itself.
+- While Archive Manager searches, its bar with the location is gone.
+
+### The column that is sorted by is hidden
+
+Files, list view (Ctrl+1), six files whose orders by name, size and date differ. A click on "Size" (smallest first), then the view menu, "Visible Columns…", "Size" switched off, Escape.
+
+- **The order stays**, smallest first. The header has "Name" and "Modified", and **no arrow on either** (`files-sorted-column-hidden.png`).
+- **The view menu has all six orders** (A-Z, Z-A, Last Modified, First Modified, Size, Type), whatever columns are there. "Type" is among them though its column is not shown by default.
+- **After that click no order in the menu is chosen** (`files-sorted-column-hidden-menu.png`), because the menu's "Size" is largest first and has no item for the other way. That has nothing to do with the hiding: with the column shown and sorted smallest first, none is chosen either. So Files can be in a state where neither header nor menu says what the order is.
+- **"Size" can be chosen in the menu while its column is hidden:** largest first, and then "Size" is marked (`files-sort-by-a-hidden-column.png`).
+- Shown again, the column is in its old place, with its arrow, and the order is what it was (`files-sorted-column-back.png`).
+
+Not tried: whether the order outlives the window, and the same with "Modified".
+
+*To falsify:* the steps above.

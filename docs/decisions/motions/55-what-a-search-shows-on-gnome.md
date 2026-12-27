@@ -109,3 +109,19 @@ As built. `gnome.part.filter` is to say in its text that the question is open (m
 
 ## Not checked
 Files, Archive Manager, Ark and Dolphin were read and not run, by the reviewer of GNOME and for this motion; the reviewer of KDE ran Ark, but did not extract a folder out of a search there, and somebody should before this is judged. Finder and File Explorer were not seen, and what Explorer does with a folder among its results is not known. No type here was compiled.
+
+## Run on 2026-12-27, after this motion was written
+Ark 26.12.0, Files 51.1 and Archive Manager 44.7 (the motion read 51.2 and 44.8), with `docs/a.txt`, `docs/deep/b.txt`, `other/c.txt`. How, and captures: `docs/research/kde-idiom-rules.md`, "Run on 2026-12-27", and `docs/research/gnome.md` section 22. Dolphin's filter bar was not run.
+
+**Confirmed**, each of which was only read or inferred above:
+- **Ark extracts a folder on the way whole.** "b.txt" shows `docs`, `deep`, `b.txt`; `docs` extracted by "Extract" with "Selected files only" gives `docs/a.txt` too. The match alone gives `docs/deep/b.txt` alone. Ctrl+A in that search gives `a.txt` as well, but not `other/c.txt`.
+- **Files** lists the found file alone, with "docs/deep/" under its name, and searches from the folder one is in. From inside `other`: "No Results Found", "No matches in “other”", "Search Everywhere".
+- **A found folder in Files is the whole folder:** "docs" lists `docs`, "containing 2 items", and none of the files in it, so names are compared and not paths. (That the row says so was seen; it was not copied.)
+- **Archive Manager** searches the whole archive wherever one is, adds a column "Location", and never shows a folder: "docs" gives an empty list.
+
+**Contradicted:** nothing.
+
+**New:**
+- Ark does say something of it: the row of `docs` keeps the size of the whole folder, and the panel says "1 Folder, 1 File (1.5 KiB)".
+- Under (ii), "selected all and extracted gets the entire archive" holds only if all top folders are on the way to something. In this archive `other` stayed out.
+- Archive Manager's "Location" is out of view at the width its window opens with, 600, which bears on item 5 (where the place is shown).

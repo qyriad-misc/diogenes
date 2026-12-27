@@ -94,3 +94,19 @@ As built. Whoever drags the edge gets a scroll bar, and no key does it.
 
 ## Not checked
 Dolphin with a deep tree was not run. No option was tried in the app or in a replica, and no width was measured for this motion. How often Qt calls `sizeHintForColumn` during a scroll in Ark was not found out. macOS and Windows are not built.
+
+## Run on 2026-12-27, after this motion was written
+Dolphin 26.12.0 and Ark 26.12.0 on Qt 6.12.1, the same tree of twelve levels, windows 850 wide with the Information panel. How, all widths, and captures: `docs/research/kde-idiom-rules.md`, "Run on 2026-12-27".
+
+**Confirmed**, each of which was only read or inferred above:
+- **Dolphin loses deep names as well.** "Some levels later" is true only of its smallest icons (16): shortened from the ninth folder on, no name for the file in the twelfth. As it comes, with large icons, it is *sooner* than ours: the third is shortened, and from the fifth on there is none.
+- **Its name column does not grow with the depth:** 318 with one level open and with twelve (297 once there is a vertical scroll bar). Its least width is 232 with icons of 16, at windows of 760 and of 640. The view scrolls sideways only when the columns do not fit; for a deep name it never does.
+- **Ark shows every name,** and its column grows with each level opened, 180 to 400 by 20, and shrinks when the folders are closed.
+- **Ark's column is measured by neither what is in view nor all rows:** a long name in row 500 of 3000 widens it from the start, one in row 2500 does not.
+- **With 40 levels open the arrow keys leave Ark's deep names out of sight.** The list stands at the beginning of the column.
+
+**Contradicted, in part:**
+- "Ark's way does not come free of scrolling effects": none was seen. The column kept its width through the wheel, End, Page Up and typing a name. The price is another: the long name in row 2500 is cut when one gets there. So the objection to (a), that columns move while one scrolls, is one to (a) as it is written here (a precision of 0, measured after a scroll), and not to what Ark does.
+- Dolphin "has no panel at first and so more room": the Information panel is not there, but "Places" is, and takes 140. Without it all twelve levels fit, with small icons.
+
+Neither app has a least width that grows with the depth, which is what (b) proposes. Not looked at: whether a tooltip has the whole name.

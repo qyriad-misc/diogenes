@@ -527,3 +527,57 @@ KJobWidgets and KWidgetsAddons 6.33.0, Ark 26.12.0. **Read, nothing run.**
 - **The guidelines on dialog titles:** "If the dialog was opened from a button or menu item, echo its label in the dialog title", with "Properties for [file name]" as an example ([text and labels](https://develop.kde.org/hig/text_and_labels/)).
 
 *To falsify:* extract with Ark into a folder that may not be written to, and look at the title.
+
+## Run on 2026-12-27: Ark's search, deep trees in Dolphin and Ark, and Dolphin's hidden sort (motions 55, 57, 59)
+
+As of 2026-12-27. Ark 26.12.0, Dolphin 26.12.0 (`--version`), Qt 6.12.1, KIO 6.33.0, from the nixpkgs that `flake.lock` names, all from the binary cache. `tools/headless-run --desktop kde` (KWin nested in sway), keys and clicks by `keyboard.py` and `pointer.py`, a fresh `XDG_CONFIG_HOME` for each, as root.
+**Everything in this section was seen running**, unless it says otherwise. Widths are of the header's sections, in pixels: Ark's from the accessibility tree, Dolphin's from the lines between the titles in the captures. Captures are in `docs/research/captures/`.
+
+### What Ark extracts of a folder that a search shows
+
+A ZIP with `docs/a.txt` (1500 bytes), `docs/deep/b.txt` (2) and `other/c.txt` (80), and no entries for the folders. Ctrl+F, "b.txt".
+
+- **The tree shows the folders on the way, opened:** `docs`, `deep`, `b.txt`. `other` and `a.txt` are gone. `docs` still says "1.5 KiB", the size of all of it, and its panel "1 Folder, 1 File (1.5 KiB)", though no file but `b.txt` is to be seen (`ark-search-folder-selected.png`).
+- Each time: a click on the row, the toolbar's "Extract", and in the dialog the defaults: "Extraction into subfolder" and "Preserve paths when extracting" ticked, "Selected files only" chosen; only the subfolder's name was typed (`ark-search-extract-dialog.png`).
+
+| Selected | What was on the disk afterwards |
+|---|---|
+| `docs` | `docs/a.txt` **and** `docs/deep/b.txt` |
+| `b.txt` (`ark-search-match-selected.png`) | `docs/deep/b.txt` |
+| Ctrl+A: the three rows, "3 files selected, 1.5 KiB" | `docs/a.txt` and `docs/deep/b.txt`; not `other/c.txt` |
+
+So Ark takes the whole folder, as was read. Nothing in its window says that more came out than the list showed, except those sizes. "Quick Extract To…" and dragging were not tried.
+
+### A tree twelve levels deep
+
+`project-root/source-tree/main-module/…/deepest-folder`, twelve folders with names of 11 to 15 characters, each with a file `file-at-level-NN.txt` beside the next folder; as a folder for Dolphin, as a ZIP for Ark. The window was set to 850 × 800 by a KWin script (`workspace.activeWindow.frameGeometry = …`). Opened with Right and Down.
+
+**Dolphin.** `[DetailsMode] ExpandableFolders=true` written into `dolphinrc` before the start (a second session without a `dolphinrc` drew the lines of a tree as well, but had no folder in it to open), Ctrl+3 for the details, F11 for the Information panel, which is not there at first; "Places" is, 140 wide. Columns: Name, Size, Modified.
+
+| | Name's width | What can be read |
+|---|---|---|
+| As it comes, with large icons (`dolphin-deep-tree-as-it-comes.png`) | 318, then 297 once there is a scroll bar at the right; **it did not change with the levels.** Each level takes 52 | `main-module`, the third, is "main-…odule", the fourth "j…s", **from the fifth on no name at all.** The icons go on to the right, over the sizes and dates, and out of the view |
+| Smallest icons, Ctrl+- (`dolphin-deep-tree-small-icons.png`) | 318; each level takes 22 | the ninth folder is shortened, the twelfth is "d…r", the file in it has no name |
+| The same without "Places", F9 (`dolphin-deep-tree-small-icons-no-places.png`) | 459 | everything |
+| Smallest icons, "Places" again, the window 760 and 640 wide (`dolphin-deep-tree-640-wide.png`) | **232 at both** | no name from the ninth folder on |
+
+- **There is no scroll bar for the deep names.** At 850 there was none at all. One came at 760 and below, when the *columns* with the name at 232 no longer fitted. 232 is the `iconSize * 2 + 200` that was read, for icons of 16. Scrolling with it does not widen the name.
+- The status bar and the panel have the name of the row with the keyboard, and that is the only place where it can be read. Whether a tooltip has it was not looked at.
+
+**Ark**, the same tree and window (`ark-deep-tree-12-levels.png`): every name whole, down to `file-at-level-12.txt`. The column was 180 with one folder open and **grew by 20 with every level, to 400**; closing `project-root` made it 127 at once. The other columns are scrolled to.
+
+### What Ark's column is measured by
+
+- **Not by what is in view, and not by all rows.** Two ZIPs of 3000 files called `row-NNNN.txt`, in one of which row 500 has a name of 80 characters, in the other row 2500. Neither row was in view at the start. With the long name at 500 the column was 583 wide from the start; at 2500 it was 131. That fits Qt's 1000 rows from the first one in view.
+- **Scrolling did not measure it again.** The widths stayed at 583 and 131 after the wheel, End, two Page Ups, and typing "row-2500" to get to that row. There the long name is **cut, "row-2500-a-…"** (`ark-long-name-in-row-2500.png`). So Ark's columns hold still while one scrolls, and the price is a cut name after the first thousand.
+- **With 40 levels the keyboard does lose the names.** Down and Right to the bottom of a chain of 40 folders, the window 850 wide, the column 953: the list stands at the column's beginning, the names are cut from the 28th folder on and gone from the 32nd, and the current row, a file, is an empty stripe (`ark-deep-tree-40-levels-by-keys.png`). Up and Down change nothing. Right on that file, which has nothing to open, scrolled the list sideways by a step.
+
+### Dolphin: the column that is sorted by is put away
+
+Six files whose orders by name, size and date differ. A click on "Size" (largest first), then a right click on the header and "Size" un-ticked (the same list as "Show Additional Information", which was not used itself).
+
+- **The order stays**, largest first. No title has an arrow (`dolphin-sorted-column-hidden.png`).
+- View > Sort By has every role, "Size" is still chosen, and "Largest First" (`dolphin-sorted-column-hidden-menu.png`).
+- Ticked again, "Size" is back with its arrow and the same order, but as the *last* column, after "Modified" (`dolphin-sorted-column-back.png`).
+
+*To falsify any of it:* the steps above; the archives are a few lines of Python's `zipfile`.

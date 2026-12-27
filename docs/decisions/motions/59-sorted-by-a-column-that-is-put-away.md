@@ -72,3 +72,15 @@ As built, which is as ruled.
 
 ## Not checked
 Files and Dolphin were read and not run; that Files' order stays is concluded from two sources and should be looked at before anybody rests a ruling on it. Finder and File Explorer were not seen.
+
+## Run on 2026-12-27, after this motion was written
+Files 51.1 (the motion read 51.2) with GTK 4.24.1, and Dolphin 26.12.0; six files, sorted by "Size", then "Size" put away. How, and captures: `docs/research/gnome.md` section 22, and `docs/research/kde-idiom-rules.md`, "Run on 2026-12-27".
+
+**Confirmed**, each of which was only read or inferred above:
+- **In Files the sort stays.** The header then has no arrow at all. The column comes back in its place, with its arrow.
+- **In Files one can sort by a column that is not there:** the view menu has all six orders whatever is shown, and "Size" chosen with its column hidden is done and marked.
+- **In Dolphin the sort stays,** and "Sort By" has every role with "Size" and "Largest First" marked. The column comes back as the last one.
+
+**Contradicted:** nothing.
+
+**New, and it bears on (b):** Files' menu does not always say what the order is. It has "Size" for largest first only. Sorted smallest first by a click on the title, with the column then put away, *no* item is marked and no title has an arrow: nothing says by what the list is sorted. That is the state that `0043` wanted to rule out, and Files gets into it. A menu like Dolphin's, with the direction in words, does not.
