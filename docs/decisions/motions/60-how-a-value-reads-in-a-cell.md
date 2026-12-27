@@ -99,3 +99,6 @@ As built. M8 waits for the ruling before it writes its `text`, or takes "Yes" an
 Nothing was run. What Orca says for "✓" was not heard. Explorer's text for a flag that is false *in a zip* was not seen; the page describes the property system in general. Whether Finder has any yes-or-no column was not found out.
 
 *2026-12-27:* **read `0061` section 7 and `0062` section 3 first.** The first gives KDE's plan words for a cell, "{files} of {total} files" in the "Size" of a folder that a search shows in part. The second gives KDE the widths by format that GNOME has, with samples "written by `text` itself"; so where the words of a cell move, the samples move too.
+
+*2026-12-27, later:* **read `0065` sections 2 and 3 as well.** If the words of a cell go into the plan, C21 covers them: a word without an argument needs nothing, and one with an argument needs a slot, as "{files} of {total} files" does. Under option (c) they would be the app's own words, which C21 does not check.
+`0064` "Consequences" narrows `0018` item 6, which is cited above: what holds for every node of a kind may still be documentation, but a *number* that an app might want otherwise is a field. It says nothing of words.

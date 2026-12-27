@@ -454,6 +454,9 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0061 | a search covers the whole archive everywhere. On GNOME it lists what was found and no folder on the way, the nearest first, and a folder in that list is the whole folder; on KDE a folder on the way says that it is shown in part | M3.AF, M3.AK |
 | 0062 | on KDE the name's column is as wide as the names, measured when the rows change and not while one scrolls, and no width of a list is planned in pixels | M3.AI |
 | 0063 | putting a column away does not change the order, and the menu for sorting always has the column that is sorted by | M3.AJ |
+| 0064 | a measure that something else determines is planned as that relation, and one that is only a choice as a number with its own reason; a realiser has neither, and `plan --check` looks. Rows of jobs on GNOME wrap in what the narrowest screen leaves, at every text size | M3.AM |
+| 0065 | in a plan's words, what a job works on is `{worked_on}` and an open document `{document}`, and no longer `{archive}`; each text says which arguments it takes, and C21 holds it to that | M3.AL |
+| 0066 | two paths that the system resolves to one place are one open document, which is found out off the UI thread; today the paths are compared as they were given | M4.L |
 
 ## The life of a definition change
 

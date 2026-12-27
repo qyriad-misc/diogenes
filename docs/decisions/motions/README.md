@@ -12,7 +12,7 @@ advocates something concrete to attack. They carry no authority.
 
 Nothing has to happen first. A motion leaves this list when its decision is written.
 
-None at present. What became of the six that were decided last, on 2026-12-27; the review at the end of M3 had raised them, and 63 was held:
+None at present. What became of the nine that were decided last, on 2026-12-27; the review at the end of M3 had raised 55 to 59, and 61 to 64 were held:
 
 | Motion | Decided by |
 |---|---|
@@ -21,7 +21,10 @@ None at present. What became of the six that were decided last, on 2026-12-27; t
 | [57](57-kdes-name-column-in-a-deep-tree.md) | [0062](../0062-kdes-name-column-in-a-deep-tree.md) |
 | [58](58-the-title-of-kdes-report.md) | [0059](../0059-the-title-of-kdes-report.md) |
 | [59](59-sorted-by-a-column-that-is-put-away.md) | [0063](../0063-sorted-by-a-column-that-is-put-away.md) |
+| [61](61-measures-that-no-guideline-gives.md) | [0064](../0064-measures-that-no-guideline-gives.md) |
+| [62](62-what-the-placeholders-are-called.md) | [0065](../0065-what-the-placeholders-are-called.md) |
 | [63](63-whose-words-a-refusals-are.md) | [0060](../0060-whose-words-a-refusals-are.md) |
+| [64](64-one-file-by-two-paths.md) | [0066](../0066-one-file-by-two-paths.md) |
 
 Of most older ones, the "Status" of the decision names the motion.
 
@@ -43,7 +46,4 @@ A motion leaves this list when its decision is written.
 | [52](52-copying-out-of-a-report.md) | Whether a job's report can be copied | M7 |
 | [53](53-the-order-a-screen-reader-hears-kdes-columns-in.md) | Whether a screen reader hears KDE's columns in the order that somebody gave them | M7.B, and not before somebody has heard Orca on KDE |
 | [54](54-the-address-of-a-file-under-a-document-on-kde.md) | How KDE's dialog for a taken name is told where a file comes from that is in no archive: a `file:` address loses its size, and "The files are different" can be said without a comparison ([0052](../0052-a-second-app-and-the-store.md), amendment 7) | the first app other than the archiver ships on KDE |
-| [60](60-how-a-value-reads-in-a-cell.md) | Who says how a value reads in a cell: "Yes" or "✓", a special file, nothing known. Read [0061](../0061-what-a-search-shows-and-what-its-rows-stand-for.md) section 7 and [0062](../0062-kdes-name-column-in-a-deep-tree.md) section 3 first: words of the plan's in a cell, and samples that the format writes | M8.Mac-b and M8.Win-c |
-| [61](61-measures-that-no-guideline-gives.md) | Whether a width, a wrap or a delay that no guideline gives is the plan's. Read [0062](../0062-kdes-name-column-in-a-deep-tree.md) first: it takes the pixels out of KDE's columns and panel | M8.Mac-a and M8.Win-a |
-| [62](62-what-the-placeholders-are-called.md) | What `{archive}`, `{entry}` and `{entries}` are called in a library that is not about archives. Read [0060](../0060-whose-words-a-refusals-are.md) section 4 first: it renames one of them; [0059](../0059-the-title-of-kdes-report.md) adds labels with `{archive}` | M8.Mac-a and M8.Win-a, and before any catalogue |
-| [64](64-one-file-by-two-paths.md) | Whether one file opened by two paths (a link, other capitals, `/.nofollow/`) is one document | M4.A's `open`, and M8.Mac-c |
+| [60](60-how-a-value-reads-in-a-cell.md) | Who says how a value reads in a cell: "Yes" or "✓", a special file, nothing known. Read [0061](../0061-what-a-search-shows-and-what-its-rows-stand-for.md) section 7 and [0062](../0062-kdes-name-column-in-a-deep-tree.md) section 3 first: words of the plan's in a cell, and samples that the format writes; and [0065](../0065-what-the-placeholders-are-called.md) sections 2 and 3: a plan's text with an argument needs a slot | M8.Mac-b and M8.Win-c |
