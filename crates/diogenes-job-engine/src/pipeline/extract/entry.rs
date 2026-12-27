@@ -687,6 +687,17 @@ impl Extraction {
         stage.cx.add_entry();
     }
 
+    /// One more entry has its folder. Where that is made in its place, it is known only at the end
+    /// whether it stays there.
+    pub(crate) fn has_a_folder(&self, stage: &JobStage) {
+        if self.plan.commit == JobCommitUnit::StagedRoot {
+            self.is_there(0, stage);
+        } else {
+            stage.ledger().has_a_folder();
+            stage.cx.add_entry();
+        }
+    }
+
     /// Entries and bytes that one rename will commit.
     pub(crate) fn staged_for_the_root(&self) -> (u64, u64) {
         (self.staged_for_the_root.entries.load(Ordering::Relaxed), self.staged_for_the_root.bytes.load(Ordering::Relaxed))

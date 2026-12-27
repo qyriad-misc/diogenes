@@ -68,6 +68,9 @@ pub struct PlacesDouble {
     #[cfg(not(target_os = "linux"))]
     commit: Mutex<()>,
     folders_made: Mutex<Vec<PathBuf>>,
+    /// Of each entry that stands for a folder in the destination.
+    listed: Mutex<Vec<PathBuf>>,
+    entries_taken_back: AtomicU64,
     /// Which threads made files, by path.
     pub made_by: Mutex<BTreeMap<String, String>>,
     pub interfere: Box<Interfere>,
@@ -94,6 +97,8 @@ impl PlacesDouble {
             #[cfg(not(target_os = "linux"))]
             commit: Mutex::default(),
             folders_made: Mutex::default(),
+            listed: Mutex::default(),
+            entries_taken_back: AtomicU64::new(0),
             made_by: Mutex::default(),
             interfere: Box::new(|_, _, _, _| None),
         }
@@ -251,8 +256,11 @@ impl ExtractionPlaces for PlacesDouble {
         }
     }
 
-    /// Which folders an entry stands for is for `JobDestination` to know.
-    fn keep_folder(&self, _place: ExtractionPlace, _name: &DestinationName) {}
+    fn keep_folder(&self, place: ExtractionPlace, name: &DestinationName) {
+        if place == ExtractionPlace::Destination {
+            self.listed.lock().unwrap().push(self.at(place, name));
+        }
+    }
 
     fn drop_unlisted_folders_from_staging(&self, _cx: &JobStageContext) -> Result<(), DestinationError> {
         Ok(())
@@ -266,6 +274,8 @@ impl ExtractionPlaces for PlacesDouble {
             let mut made = std::mem::take(&mut *self.folders_made.lock().unwrap());
             made.sort_by_key(|folder| std::cmp::Reverse(folder.components().count()));
             made.iter().for_each(|folder| drop(std::fs::remove_dir(folder)));
+            let gone = self.listed.lock().unwrap().iter().filter(|folder| !folder.is_dir()).count();
+            self.entries_taken_back.store(gone as u64, Ordering::Relaxed);
         }
         match removed {
             Err(error) if error.kind() != io::ErrorKind::NotFound => vec![wire(&staging)],
@@ -276,6 +286,10 @@ impl ExtractionPlaces for PlacesDouble {
     /// How many there are is for `JobDestination` to know.
     fn folders_there(&self) -> u64 {
         0
+    }
+
+    fn entries_taken_back(&self) -> u64 {
+        self.entries_taken_back.load(Ordering::Relaxed)
     }
 
     fn path(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf {
@@ -646,10 +660,18 @@ impl Ran {
     /// Whatever a test is about: the numbers add up (0033 section 1), and what is told to be
     /// somewhere is there, each once.
     fn assert_the_account_is_true(&self) {
-        let JobOutcome::Completed { committed, account, .. } = &self.outcome else { return };
+        let makes = || self.events().find_map(|event| if let JobEvent::Planned { makes, .. } = event { *makes } else { None });
+        let (committed, account) = match &self.outcome {
+            JobOutcome::Completed { committed, account, .. } => (committed, account),
+            // The others it never came to, or took back, and that is no matter of an account.
+            JobOutcome::Cancelled { committed, .. } | JobOutcome::Failed { committed, .. } => {
+                assert!(makes().is_none_or(|makes| committed.entries + committed.entries_left_out <= makes.entries), "more than was asked for: {committed:?}");
+                return;
+            }
+        };
         // Against what was asked for, which was counted before anything was made. The report and the account are one
         // count, so holding them against each other finds no entry that vanishes without a word (0047, on 0033 no. 3).
-        if let Some(makes) = self.events().find_map(|event| if let JobEvent::Planned { makes, .. } = event { *makes } else { None }) {
+        if let Some(makes) = makes() {
             assert_eq!(committed.entries + committed.entries_left_out, makes.entries, "of what was asked for; {committed:?}, {account:?}");
         }
         let mut places = std::collections::BTreeSet::new();

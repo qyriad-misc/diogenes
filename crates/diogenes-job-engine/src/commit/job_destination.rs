@@ -77,6 +77,10 @@ pub struct JobDestination {
     folders_there: AtomicU64,
     /// The same of the staging directory, where it is all of it that gets its name.
     folders_staged: AtomicU64,
+    /// Entries that stand for the destination itself, which is no folder in it.
+    entries_for_the_destination: AtomicU64,
+    /// Entries that stood for folders in the destination that are not there any more.
+    entries_taken_back: AtomicU64,
 }
 
 /// What is held for as long as the job runs.
@@ -100,7 +104,7 @@ impl JobDestination {
     pub fn new(destination: &JobWirePath, staging: &JobStagingPlan) -> Result<Self, Box<JobError>> {
         let staging = staging.directories.first().ok_or_else(|| no_staging_named(destination))?;
         let (destination, staging) = (path_here(destination)?, path_here(staging)?);
-        Ok(Self { destination, staging, given_facts: None, trees: Mutex::default(), made: Mutex::new(MadeFolders::new(NAMING_HERE)), made_in_staging: Mutex::new(MadeFolders::new(NAMING_HERE)), folders_there: AtomicU64::new(0), folders_staged: AtomicU64::new(0) })
+        Ok(Self { destination, staging, given_facts: None, trees: Mutex::default(), made: Mutex::new(MadeFolders::new(NAMING_HERE)), made_in_staging: Mutex::new(MadeFolders::new(NAMING_HERE)), folders_there: AtomicU64::new(0), folders_staged: AtomicU64::new(0), entries_for_the_destination: AtomicU64::new(0), entries_taken_back: AtomicU64::new(0) })
     }
 
     /// For a caller who knows better: [`facts`](Self::facts) then answers this and tries
@@ -227,6 +231,9 @@ impl JobDestination {
     /// An entry stands for this folder: it belongs there also if nothing is in it, unless the
     /// job is stopped.
     pub fn keep_folder(&self, tree: JobDestinationTree, name: &DestinationName) {
+        if name.components.is_empty() && tree == JobDestinationTree::Destination {
+            self.entries_for_the_destination.fetch_add(1, Ordering::Relaxed);
+        }
         self.made_in(tree).note_listed(&name.components);
     }
 
@@ -346,12 +353,15 @@ impl JobDestination {
         {
             let stayed = made.take_back(destination.held(), destination.path(), is_stopped, &Removing::of(cx));
             self.folders_there.fetch_sub(stayed.gone, Ordering::Relaxed);
+            self.entries_taken_back.fetch_add(stayed.entries_gone, Ordering::Relaxed);
             if let Some(because) = stayed.what_to_say() {
                 cx.note(JobDiagnostic::GuaranteeDegraded { because });
             }
         }
         if is_stopped {
-            self.close_and_unmake(cx);
+            if self.close_and_unmake(cx) {
+                self.entries_taken_back.fetch_add(self.entries_for_the_destination.swap(0, Ordering::Relaxed), Ordering::Relaxed);
+            }
         } else {
             *self.trees() = OpenTrees::default();
         }
@@ -405,6 +415,12 @@ impl JobDestination {
     /// Folders in the destination that this job made and that are there still, as far as it knows.
     pub fn folders_there(&self) -> u64 {
         self.folders_there.load(Ordering::Relaxed)
+    }
+
+    /// How many of the entries that [`keep_folder`](Self::keep_folder) was told of have no folder any more,
+    /// because the job was stopped and [`remove_what_is_not_kept`](Self::remove_what_is_not_kept) took it back.
+    pub fn entries_taken_back(&self) -> u64 {
+        self.entries_taken_back.load(Ordering::Relaxed)
     }
 
     /// Something that the job made has the name `name` for good, if that is in the
@@ -479,12 +495,16 @@ impl JobDestination {
     }
 
     /// Lets go of everything, and removes the folders that had to be made for the
-    /// destination if they are empty.
-    fn close_and_unmake(&self, cx: &JobStageContext) {
+    /// destination if they are empty. Whether the destination is one that is gone by that.
+    fn close_and_unmake(&self, cx: &JobStageContext) -> bool {
         let OpenTrees { made_on_the_way, .. } = std::mem::take(&mut *self.trees());
+        let mut is_destination_gone = false;
         for folder in made_on_the_way.iter().rev() {
-            let _ = Removing::of(cx).remove(folder, || std::fs::remove_dir(folder));
+            let removed = Removing::of(cx).remove(folder, || std::fs::remove_dir(folder));
+            let is_gone = removed.map_or_else(|error| error.kind() == io::ErrorKind::NotFound, |()| true);
+            is_destination_gone |= is_gone && *folder == self.destination;
         }
+        is_destination_gone
     }
 
     fn trees(&self) -> MutexGuard<'_, OpenTrees> {

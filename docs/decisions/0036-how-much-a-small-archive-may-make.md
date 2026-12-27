@@ -336,3 +336,15 @@ Each fills a gap; none changes what was ruled. Numbers: `docs/research/store-col
 
 31. **Amendment 30 is built** (`EntryTable::is_led_through`). *Through* a folder is what is further down than it: a second entry for the same folder, or a file of its name, is not in it. The archive's own root (`./`) goes on containing nothing. A folder that the archive lists twice has everything in it whichever of the two is selected, past the limit; before it, that is so of the first alone.
     It holds as well for a folder that a filter hides and a script asks about (`everything_in`).
+
+### 2026-12-27: what a stopped job says it committed
+
+Mended after `folders_that_come_by_are_counted_as_they_come` failed on the hosted macOS runner. It fills a gap; nothing that was ruled changes.
+
+32. **§5, `JobCommitReport::entries`.** An entry that stands for a folder was counted when the folder was made, and stayed counted when the stopped job took it back. Which it was depended on whether a file came into the folder before the stop. It is counted
+    now when it is known that the folder stays: at once if the job ran to its end, and otherwise after the removal, less the entries of what is gone. An archive that lists a folder twice has two entries for it, and both go. A folder that was there before the job stays, and so does its entry.
+33. **An entry for the destination itself (`./`)** goes likewise if the job had to make the destination and takes it back.
+34. **A job whose threads were given up on** before the folders were settled counts no entry that stands for a folder, as it says 0 for `folders` (amendment 21): in the app's own process such a thread can come back after the report, and goes on removing. So the number can be too small there, and never too large.
+35. **`JobCommitReport::folders`** was too large if somebody else had removed, moved or replaced a folder with others of the job's in it: only the topmost was looked for, or none. What was in it counts as gone with it.
+36. **What does not change.** `JobProgressSnapshot::entries` are those whose processing has ended and `folders` those that were made; neither says what is there, neither shrinks, and `removed` stands beside them. `bytes` are of files, which no stop takes back. Only `Completed` has an account (0033 section 1), and no listed folder is taken back then.
+37. **The invariant of 0047** (`entries + entries_left_out` is `JobMakes::entries`) is one of a job that ran to its end. Of a stopped one the sum is at most that, since there are entries that it never came to; the engine's tests hold that now as well (`extract/tests/support.rs`).

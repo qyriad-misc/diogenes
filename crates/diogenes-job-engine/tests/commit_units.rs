@@ -218,9 +218,12 @@ fn what_others_did_to_the_folders_of_a_job_is_left_alone_and_said() {
     let job = begun(&out, &cx);
     for folder in ["filled/a/b", "linked/inner", "leaf", "file/inner", "moved/inner", "gone/in/ner", "nobody/was/here", "theirs/made"] {
         job.create_folder(Destination, &name(folder), &cx).unwrap();
+        job.keep_folder(Destination, &name(folder));
     }
     stage(&job, "f", "committed", &cx);
     job.commit(&name("f"), Destination, &name("ours/on/the/way/f"), &cx).unwrap();
+    ["filled", "ours/on"].iter().for_each(|folder| job.keep_folder(Destination, &name(folder)));
+    assert_eq!((job.folders_there(), job.entries_taken_back()), (21, 0));
 
     fs::write(out.join("filled/a/theirs.txt"), "theirs").unwrap();
     for folder in ["linked", "leaf", "file", "gone"] {
@@ -241,6 +244,9 @@ fn what_others_did_to_the_folders_of_a_job_is_left_alone_and_said() {
     for link in ["linked", "leaf"] {
         assert!(out.join(link).symlink_metadata().unwrap().is_symlink(), "{link}");
     }
+
+    // `filled/a`, and the way to the file: also what was in a folder that is not there any more is gone.
+    assert_eq!((job.folders_there(), job.entries_taken_back()), (6, 8));
 
     let [because] = &told.degraded()[..] else { panic!("{told:?}") };
     let filled = out.join("filled").join("a");

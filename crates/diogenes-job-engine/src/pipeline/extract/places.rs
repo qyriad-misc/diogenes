@@ -107,6 +107,10 @@ pub(crate) trait ExtractionPlaces: Debug + Send + Sync {
     /// [`remove_what_is_not_kept`](Self::remove_what_is_not_kept).
     fn folders_there(&self) -> u64;
 
+    /// How many of the entries that [`keep_folder`](Self::keep_folder) was told of have no folder any more.
+    /// Likewise after the removal, which takes them back only from a job that was stopped.
+    fn entries_taken_back(&self) -> u64;
+
     /// For messages, and for looking at a file that is there.
     fn path(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf;
 }
@@ -198,6 +202,10 @@ impl ExtractionPlaces for JobDestination {
 
     fn folders_there(&self) -> u64 {
         self.folders_there()
+    }
+
+    fn entries_taken_back(&self) -> u64 {
+        self.entries_taken_back()
     }
 
     fn path(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf {

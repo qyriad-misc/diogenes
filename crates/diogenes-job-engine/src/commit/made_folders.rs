@@ -57,8 +57,8 @@ struct MadeFolder {
     name: Box<OsStr>,
     /// By this job. If not, it was there, and one of its folders lies in it.
     is_made: bool,
-    /// An entry stands for it.
-    is_listed: bool,
+    /// Entries that stand for it: an archive can list a folder more than once.
+    entries: u32,
     /// The job put a file or a link into it that has its name for good. Only for what is
     /// said: such a file may be gone again.
     has_something: bool,
@@ -106,7 +106,7 @@ impl MadeFolders {
     pub(super) fn note_listed(&mut self, components: &[OsString]) {
         let folder = components.iter().fold(THE_TREE, |lies_in, name| self.number_of(lies_in, name));
         if let Some(folder) = self.folders.get_mut(folder as usize) {
-            folder.is_listed = true;
+            folder.entries = folder.entries.saturating_add(1);
         }
     }
 
@@ -134,7 +134,7 @@ impl MadeFolders {
             Entry::Occupied(known) => *known.get(),
             Entry::Vacant(new) => {
                 let number = FolderNumber::try_from(self.folders.len()).ok().filter(|number| *number != THE_TREE).expect("four thousand million folders do not fit into memory");
-                self.folders.push(MadeFolder { lies_in, name: name.into(), is_made: false, is_listed: false, has_something: false });
+                self.folders.push(MadeFolder { lies_in, name: name.into(), is_made: false, entries: 0, has_something: false });
                 *new.insert(number)
             }
         }
@@ -162,8 +162,8 @@ impl MadeFolders {
         let mut inner = vec![Inner::default(); folders.len()];
         let mut topmost = None;
         for number in (0..folders.len()).rev() {
-            let MadeFolder { lies_in, is_made, is_listed, .. } = folders[number];
-            if is_made && is_listed && !listed_too {
+            let MadeFolder { lies_in, is_made, entries, .. } = folders[number];
+            if is_made && entries > 0 && !listed_too {
                 folders[number].is_made = false;
                 if let Some(above) = folders.get_mut(lies_in as usize) {
                     above.has_something = true;
@@ -176,7 +176,7 @@ impl MadeFolders {
         }
 
         let the_tree = OnTheWay { number: THE_TREE, held: None, next: topmost, something_stays: false };
-        let mut walk = Walk { tree, path: path.to_owned(), folders: &folders, way: vec![the_tree], left: FoldersLeft::default(), removing };
+        let mut walk = Walk { tree, path: path.to_owned(), folders: &folders, way: vec![the_tree], is_gone: vec![false; folders.len()], left: FoldersLeft::default(), removing };
         while let Some(here) = walk.way.last_mut()
             && !removing.is_to_stop()
         {
@@ -202,7 +202,17 @@ impl MadeFolders {
                 walk.remove(number);
             }
         }
-        walk.left
+
+        // Whatever was in a folder that is not there any more went with it, and nobody looked for it.
+        let Walk { mut is_gone, mut left, .. } = walk;
+        for (number, folder) in folders.iter().enumerate() {
+            is_gone[number] |= is_gone.get(folder.lies_in as usize).is_some_and(|is_gone| *is_gone);
+            if is_gone[number] && folder.is_made {
+                left.gone += 1;
+                left.entries_gone += u64::from(folder.entries);
+            }
+        }
+        left
     }
 }
 
@@ -229,6 +239,8 @@ struct Walk<'w> {
     folders: &'w [MadeFolder],
     /// From the tree itself down to where this is now.
     way: Vec<OnTheWay>,
+    /// By number: it is not where it was made, whoever saw to that.
+    is_gone: Vec<bool>,
     left: FoldersLeft,
     removing: &'w Removing<'w>,
 }
@@ -249,9 +261,8 @@ impl Walk<'_> {
         if !self.hold() {
             return;
         }
-        let name = &self.folders[number as usize].name;
-        let path = self.path.join(&**name);
-        let Some(held) = self.step(self.way.len() - 1, name, &path) else { return };
+        let path = self.path.join(&*self.folders[number as usize].name);
+        let Some(held) = self.step(self.way.len() - 1, number, &path) else { return };
         self.way.push(OnTheWay { number, held: Some(held), next: Some(first), something_stays: false });
         self.path = path;
 
@@ -272,19 +283,22 @@ impl Walk<'_> {
         let path = self.path.join(&**name);
         let here = self.held(self.way.len() - 1);
         let Err(error) = self.removing.remove(&path, || here.remove_folder(name)) else {
-            self.left.gone += 1;
+            self.is_gone[number as usize] = true;
             return;
         };
         match error.kind() {
             // Somebody was quicker, or has moved it: then it is where they want it.
             io::ErrorKind::NotFound => {
-                self.left.gone += 1;
+                self.is_gone[number as usize] = true;
                 return;
             }
             // POSIX lets a system say the second.
             io::ErrorKind::DirectoryNotEmpty | io::ErrorKind::AlreadyExists if *has_something => {}
             io::ErrorKind::DirectoryNotEmpty | io::ErrorKind::AlreadyExists => self.left.filled.add(path),
-            io::ErrorKind::NotADirectory => self.left.replaced.add(path),
+            io::ErrorKind::NotADirectory => {
+                self.is_gone[number as usize] = true;
+                self.left.replaced.add(path);
+            }
             _ => self.left.refuse(path, error),
         }
         self.something_stays();
@@ -305,8 +319,7 @@ impl Walk<'_> {
         let nearest = (0..=last).rev().find(is_held).unwrap_or(0);
         for depth in nearest + 1..=last {
             let path = self.path.ancestors().nth(last - depth).unwrap_or(&self.path).to_owned();
-            let name = &self.folders[self.way[depth].number as usize].name;
-            let Some(held) = self.step(depth - 1, name, &path) else {
+            let Some(held) = self.step(depth - 1, self.way[depth].number, &path) else {
                 self.way.truncate(depth);
                 self.path = path.parent().map(Path::to_owned).unwrap_or_default();
                 return false;
@@ -321,13 +334,19 @@ impl Walk<'_> {
         self.way[depth].held.as_ref().unwrap_or(self.tree)
     }
 
-    /// Into the folder `name` of the one that is held at `depth`; not through a link.
-    fn step(&mut self, depth: usize, name: &OsStr, path: &Path) -> Option<HeldFolder> {
+    /// Into the folder `number`, in the one that is held at `depth`; not through a link.
+    fn step(&mut self, depth: usize, number: FolderNumber, path: &Path) -> Option<HeldFolder> {
         let above = self.held(depth);
-        match self.removing.call(JobSyscall::Open, path, || above.step(name)) {
+        match self.removing.call(JobSyscall::Open, path, || above.step(&self.folders[number as usize].name)) {
             Ok(FolderStep::Folder(folder)) => return Some(folder),
-            Ok(FolderStep::Missing) => return None,
-            Ok(FolderStep::Link | FolderStep::NotAFolder) => self.left.replaced.add(path.to_owned()),
+            Ok(FolderStep::Missing) => {
+                self.is_gone[number as usize] = true;
+                return None;
+            }
+            Ok(FolderStep::Link | FolderStep::NotAFolder) => {
+                self.is_gone[number as usize] = true;
+                self.left.replaced.add(path.to_owned());
+            }
             Err(error) => self.left.refuse(path.to_owned(), error),
         }
         self.way[depth].something_stays = true;
@@ -345,6 +364,8 @@ pub(super) struct FoldersLeft {
     refused: SomeFolders,
     /// Those that are not there any more, whoever removed them.
     pub(super) gone: u64,
+    /// Entries that stood for those.
+    pub(super) entries_gone: u64,
     first_refusal: Option<io::Error>,
 }
 

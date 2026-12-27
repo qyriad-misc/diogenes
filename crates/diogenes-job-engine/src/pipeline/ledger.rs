@@ -15,6 +15,9 @@ use super::accounting::JobAccounting;
 pub(crate) struct JobLedger {
     committed_entries: AtomicU64,
     committed_bytes: AtomicU64,
+    /// Entries whose folder is there, and may be taken back yet: if the job is stopped and nothing is
+    /// in it. They are committed when that is known, and never if the job is given up on before.
+    folder_entries: AtomicU64,
     /// Of the job's own, once it has cleaned up.
     folders_there: AtomicU64,
     /// What was left out is counted here and nowhere else, so that no two numbers have to agree.
@@ -59,6 +62,7 @@ impl JobLedger {
         Self {
             committed_entries: AtomicU64::new(0),
             committed_bytes: AtomicU64::new(0),
+            folder_entries: AtomicU64::new(0),
             folders_there: AtomicU64::new(0),
             account: Mutex::default(),
             wants_a_label: AtomicBool::new(true),
@@ -69,6 +73,17 @@ impl JobLedger {
     pub(crate) fn committed(&self, entries: u64, bytes: u64) {
         self.committed_entries.fetch_add(entries, Ordering::Relaxed);
         self.committed_bytes.fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    /// One entry has its folder, for as long as the job is not stopped.
+    pub(crate) fn has_a_folder(&self) {
+        self.folder_entries.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// The folders that entries stand for stay from now on, but for those of `taken_back` entries.
+    pub(crate) fn folders_stay(&self, taken_back: u64) {
+        let there = self.folder_entries.swap(0, Ordering::Relaxed);
+        self.committed(there.saturating_sub(taken_back), 0);
     }
 
     /// One entry that was asked for is not there, and nobody chose that. `item`: which, and why.

@@ -124,8 +124,13 @@ pub(crate) fn extract_archive(request: ExtractionRequest, stage: &JobStage) -> R
             Ok(()) if stage.ledger().has_left_something_out() => JobDestinationEnding::SomethingLeftOut,
             Ok(()) => JobDestinationEnding::Complete,
         };
+        if ending != JobDestinationEnding::Stopped {
+            // A listed one is not taken back then, whatever becomes of the removal.
+            stage.ledger().folders_stay(0);
+        }
         stage.ledger().staging_ends(output.places.remove_what_is_not_kept(ending, &undisturbed.cx));
         stage.ledger().folders_there(output.places.folders_there());
+        stage.ledger().folders_stay(output.places.entries_taken_back());
     }
     ended.map(|()| stage.ledger().report())
 }
@@ -537,7 +542,7 @@ fn make_folder(job: &Extraction, path: &EntryPath, name: &DestinationName, acces
     match made {
         Ok(()) => {
             job.places().keep_folder(job.final_place(), name);
-            job.is_there(0, stage);
+            job.has_a_folder(stage);
             job.names_told.folder_is_there(path, name, &job.notes, stage);
         }
         Err(error) => leave_out(job, EntryTrouble::of_destination(error, path, &job.archive), path, stage)?,

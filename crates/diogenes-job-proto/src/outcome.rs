@@ -53,7 +53,9 @@ pub enum JobEnd {
 /// `Default` is a job that committed nothing.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobCommitReport {
-    /// Entries committed.
+    /// Entries committed. One that stands for a folder is, if the folder is there when the job has ended:
+    /// a job that is stopped takes back those that nothing came into. Of a job whose threads were given up
+    /// on, only those are counted that cannot be taken back any more.
     pub entries: u64,
     /// Their uncompressed size.
     pub bytes: u64,
