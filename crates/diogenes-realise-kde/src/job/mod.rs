@@ -320,6 +320,7 @@ impl KdeJobView {
 }
 
 /// The words for what the plan tells, with the amount that belongs in them if there is one.
+#[deny(clippy::wildcard_enum_match_arm)]
 fn words_told(plan: &'static KdePlan, job: &StoreJobState, now: JobCircumstances) -> Option<(&'static PlanLabel, Option<JobAmount>)> {
     let told = plan.job_line.told(now)?;
     let (known, unknown) = match plan.words_for(told)? {

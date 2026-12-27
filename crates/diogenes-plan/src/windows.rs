@@ -366,6 +366,7 @@ pub struct WindowsScenePlan {
 impl WindowsScenePlan {
     /// What stands in place of the rows of the frame's list, by why there are none. `None`: the frame has no such list, or nothing
     /// to search it with.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub fn text_without_rows(&self, case: EmptyListCase) -> Option<PlanTold<&WindowsEmptyListPlan>> {
         let list = || self.frame.bands.iter().find_map(|band| if let WindowsBandPlan::Collection(band) = band { Some(&band.empty) } else { None });
         match case {
@@ -1157,8 +1158,9 @@ pub struct WindowsJobPresentationPlan {
 
 impl WindowsJobPresentationPlan {
     /// The words that this plan has for a circumstance, if it has any: what [`WindowsJobRowPlan::line`] tells.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub const fn words_for(&self, told: JobCircumstance) -> Option<PlanJobLineWords<'_>> {
-        // Without a wildcard: whoever adds a circumstance says here what is said of it (0054 section 2).
+        // Whoever adds a circumstance says here what is said of it (0054 section 2).
         Some(match told {
             JobCircumstance::CleaningUp => PlanJobLineWords::One(&self.row.cleaning_up),
             JobCircumstance::ToldToStop => PlanJobLineWords::One(&self.row.cancelling),

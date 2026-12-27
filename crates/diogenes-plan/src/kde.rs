@@ -82,8 +82,9 @@ pub struct KdePlan {
 
 impl KdePlan {
     /// The words that this plan has for a circumstance, if it has any: what [`job_line`](Self::job_line) tells.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub const fn words_for(&self, told: JobCircumstance) -> Option<PlanJobLineWords<'_>> {
-        // Without a wildcard: whoever adds a circumstance says here what is said of it (0054 section 2).
+        // Whoever adds a circumstance says here what is said of it (0054 section 2).
         Some(match told {
             JobCircumstance::CleaningUp => PlanJobLineWords::One(&self.cleaning_up),
             JobCircumstance::AsksSomething => PlanJobLineWords::One(&self.job_questions.while_unanswered),
@@ -469,6 +470,7 @@ pub struct KdeWindowPlan {
 impl KdeWindowPlan {
     /// What stands in place of the rows of the window's list, by why there are none. `None`: the window has no such list, or nothing
     /// to search it with.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub fn text_without_rows(&self, case: EmptyListCase) -> Option<PlanTold<&KdeViewPlaceholderPlan>> {
         let list = || self.parts.iter().find_map(|part| if let KdePartRealisation::TreeView(view) = &part.realised_as { Some(&view.empty) } else { None });
         match case {

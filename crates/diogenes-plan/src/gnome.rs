@@ -459,6 +459,7 @@ pub struct GnomeWindowPlan {
 impl GnomeWindowPlan {
     /// What stands in place of the rows of the window's list, by why there are none. `None`: the window has no such list, or nothing
     /// to search it with.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub fn page_without_rows(&self, case: EmptyListCase) -> Option<PlanTold<GnomePageWithoutRows<'_>>> {
         let of_the_list = |title: fn(&GnomeEmptyListPlan) -> &PlanTold<PlanLabel>| {
             let list = self.parts.iter().find_map(|part| if let GnomePartRealisation::ColumnView(view) = &part.realised_as { Some(&view.empty) } else { None })?;
@@ -1356,8 +1357,9 @@ pub struct GnomeJobPresentationPlan {
 
 impl GnomeJobPresentationPlan {
     /// The words that this plan has for a circumstance, if it has any: what [`GnomeJobRowPlan::line`] tells.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub const fn words_for(&self, told: JobCircumstance) -> Option<PlanJobLineWords<'_>> {
-        // Without a wildcard: whoever adds a circumstance says here what is said of it (0054 section 2).
+        // Whoever adds a circumstance says here what is said of it (0054 section 2).
         Some(match told {
             JobCircumstance::CleaningUp => PlanJobLineWords::One(&self.row.cleaning_up),
             JobCircumstance::ToldToStop => PlanJobLineWords::One(&self.row.cancelling),

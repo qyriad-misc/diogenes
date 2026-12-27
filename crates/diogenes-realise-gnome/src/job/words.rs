@@ -75,6 +75,7 @@ impl GnomeJobWords {
     }
 
     /// The line of a job that has not ended, of which `now` is true: what the plan tells of that. `None`: nothing.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub(super) fn line(&self, job: &StoreJobState, now: JobCircumstances) -> Option<String> {
         let presentation = &self.plan.job_presentation;
         let told = presentation.row.line.told(now)?;

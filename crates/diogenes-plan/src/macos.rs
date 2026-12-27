@@ -400,6 +400,7 @@ pub struct MacosWindowPlan {
 impl MacosWindowPlan {
     /// What stands in place of the rows of the window's list, by why there are none. `None`: the window has no such list, or nothing
     /// to search it with.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub fn page_without_rows(&self, case: EmptyListCase) -> Option<PlanTold<MacosPageWithoutRows<'_>>> {
         let of_the_table = |heading: fn(&MacosTableWithoutRowsPlan) -> &PlanTold<PlanLabel>| {
             let table = self.parts.iter().find_map(|part| if let MacosPartRealisation::Table(table) = &part.realised_as { Some(&table.empty) } else { None })?;
@@ -1126,8 +1127,9 @@ pub struct MacosJobPresentationPlan {
 
 impl MacosJobPresentationPlan {
     /// The words that this plan has for a circumstance, if it has any: what [`MacosJobRowPlan::line`] tells.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub const fn words_for(&self, told: JobCircumstance) -> Option<PlanJobLineWords<'_>> {
-        // Without a wildcard: whoever adds a circumstance says here what is said of it (0054 section 2).
+        // Whoever adds a circumstance says here what is said of it (0054 section 2).
         Some(match told {
             JobCircumstance::CleaningUp => PlanJobLineWords::One(&self.row.cleaning_up),
             JobCircumstance::ToldToStop => PlanJobLineWords::One(&self.row.cancelling),

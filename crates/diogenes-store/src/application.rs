@@ -854,16 +854,17 @@ impl<'a> StoreView<'a> {
     /// that there will be none. Ask it in every turn, for that no more will come changes no row.
     ///
     /// `shown` is the snapshot that the view has installed, and `folder` the one that is open in it: `None` at the top, and in a tree.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub fn empty_list_case(&self, document: DocumentId, shown: &CollectionSnapshot, folder: Option<EntryId>) -> Option<EmptyListCase> {
         if shown.child_count(folder) > 0 {
             return None;
         }
         let is_searched = !shown.filter().text.is_empty();
         match self.listing(document) {
-            Some(DocumentListing::Complete) if self.has_every_row(document) => Some(match folder {
-                _ if is_searched => EmptyListCase::NothingFound,
-                Some(_) => EmptyListCase::FolderIsEmpty,
-                None => EmptyListCase::DocumentIsEmpty,
+            Some(DocumentListing::Complete) if self.has_every_row(document) => Some(match (is_searched, folder) {
+                (true, _) => EmptyListCase::NothingFound,
+                (false, Some(_)) => EmptyListCase::FolderIsEmpty,
+                (false, None) => EmptyListCase::DocumentIsEmpty,
             }),
             Some(DocumentListing::Complete | DocumentListing::Underway { .. }) => None,
             Some(DocumentListing::Stopped | DocumentListing::Failed { .. }) => Some(if is_searched { EmptyListCase::NothingFoundInWhatWasRead } else { EmptyListCase::NotAllWasRead }),
@@ -1028,9 +1029,10 @@ impl<'a> StoreView<'a> {
     ///
     /// Nothing is ranked here: several can hold at once, and which of them a person reads is the plan's to say
     /// (`PlanJobLineOrder::told`). What was asked of the job last counts, and not what it has got round to.
+    #[deny(clippy::wildcard_enum_match_arm)]
     pub fn job_circumstances(&self, job: JobId) -> Option<JobCircumstances> {
         let shown = self.job(job).filter(|shown| shown.ending.is_none())?;
-        // Without a wildcard: whoever adds a state says here what it means.
+        // Whoever adds a state says here what it means.
         let by_its_state = match &shown.state {
             JobState::Queued { .. } => Some(JobCircumstance::Queued),
             JobState::Paused { .. } => Some(JobCircumstance::StandsStill),
