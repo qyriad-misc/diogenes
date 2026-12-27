@@ -14,9 +14,9 @@ use std::borrow::Cow;
 
 use diogenes_plan::macos::{
     MacosActionEffect, MacosActionPlan, MacosActionSelector, MacosEmptyStart, MacosEmptyStartPlan, MacosGatheringPanel, MacosGatheringPlan, MacosJobPlan,
-    MacosJobPresentationPlan, MacosJobQuestionsPlan, MacosKeyEquivalent, MacosPlan, MacosSymbolName,
+    MacosJobPresentationPlan, MacosJobRowPlan, MacosJobQuestionsPlan, MacosKeyEquivalent, MacosPlan, MacosSymbolName,
 };
-use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel, SettingDefaultPlan};
+use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanJobLineOrder, PlanJobLineStep, PlanLabel, SettingDefaultPlan};
 use diogenes_ui_hints::{SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionNaming, AppDefinition, BrowserSceneDeclaration, DeclaredRef, FactSheetSceneDeclaration,
@@ -348,13 +348,19 @@ impl<'a> MacosResolver<'a> {
         }
     }
 
+    /// 0054 section 2: whoever wants another order passes another table.
+    fn job_line(&self) -> PlanJobLineOrder {
+        let steps = self.rules.jobs.line.iter().map(|row| PlanJobLineStep { circumstance: row.circumstance, answer: row.answer, because: row.rule.because() });
+        PlanJobLineOrder { steps: steps.collect() }
+    }
+
     fn job_presentation(&self) -> MacosJobPresentationPlan {
         let rules = &self.rules.jobs;
         MacosJobPresentationPlan {
             one: wording::words(rules.words.one),
             waiting: wording::words(rules.words.waiting),
             ended: rules.ended.clone(),
-            row: rules.row.node.clone(),
+            row: MacosJobRowPlan { line: self.job_line(), ..rules.row.node.clone() },
             report: rules.report.node.clone(),
             leftover: rules.leftover.node.clone(),
             progress_window: rules.progress_window.node.clone(),

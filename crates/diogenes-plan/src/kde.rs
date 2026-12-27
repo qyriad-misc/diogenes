@@ -11,9 +11,9 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, JobCircumstance, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection};
 
-use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer};
+use crate::{Because, DocumentPlacementPlan, PlanJobLineOrder, PlanJobLineWords, PlanLabel, PlanMessage, PlanPlaceholderCondition, SettingDefaultPlan, PlannedColumnMemory, PlannedSortOffer};
 
 /// A whole application's interface on KDE Plasma.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,11 +42,17 @@ pub struct KdePlan {
     pub jobs: Cow<'static, [KdeJobPlan]>,
     /// How each question is put that a running job can have (0018 item 4).
     pub job_questions: KdeJobQuestionsPlan,
-    /// What every surface says of a job that has not begun: `KJob::infoMessage`, and the job's row in place of its
-    /// activity. Whichever operation it is. A question that is open goes before it.
+    /// What every surface says of a job, of several things that are true of it: `KJob::infoMessage`, and the job's row in
+    /// place of its activity. Whichever operation it is. If there is no line, the message is empty and the row has the activity
+    /// ([`KdePlan::words_for`]).
+    pub job_line: PlanJobLineOrder,
+    /// Of [`Queued`](JobCircumstance::Queued).
     pub queued: KdeJobQueuedWords,
-    /// What every surface says of a job while making folders is all that there is to see of it, in the same places.
+    /// Of [`MakesFolders`](JobCircumstance::MakesFolders).
     pub making_folders: KdeJobMakingFoldersWords,
+    /// Of [`CleaningUp`](JobCircumstance::CleaningUp): of a job that has done everything, for one that was told to stop is
+    /// not shown any more ([`KdeJobPlan`]).
+    pub cleaning_up: PlanLabel,
     /// What is said when a job has ended, whichever it was.
     pub job_endings: KdeJobEndingsPlan,
     /// What is asked if [`Quit`](KdeActionEffect::Quit) is invoked while a job runs that would
@@ -72,6 +78,26 @@ pub struct KdePlan {
     pub setting_defaults: Cow<'static, [SettingDefaultPlan]>,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: KdeAutomationPlan,
+}
+
+impl KdePlan {
+    /// The words that this plan has for a circumstance, if it has any: what [`job_line`](Self::job_line) tells.
+    pub const fn words_for(&self, told: JobCircumstance) -> Option<PlanJobLineWords<'_>> {
+        // Without a wildcard: whoever adds a circumstance says here what is said of it (0054 section 2).
+        Some(match told {
+            JobCircumstance::CleaningUp => PlanJobLineWords::One(&self.cleaning_up),
+            JobCircumstance::AsksSomething => PlanJobLineWords::One(&self.job_questions.while_unanswered),
+            JobCircumstance::Queued => {
+                let KdeJobQueuedWords { at_once, same_device, unfinished } = &self.queued;
+                PlanJobLineWords::ByQueueReason { at_once, same_device, unfinished }
+            }
+            JobCircumstance::MakesFolders => {
+                let KdeJobMakingFoldersWords { of_a_known_total, of_an_unknown_total, bar_measures: _ } = &self.making_folders;
+                PlanJobLineWords::ByWhetherTheTotalIsKnown { known: of_a_known_total, unknown: of_an_unknown_total }
+            }
+            JobCircumstance::ToldToStop | JobCircumstance::Stalled | JobCircumstance::StandsStill | JobCircumstance::HasAmounts => return None,
+        })
+    }
 }
 
 /// A run-time fact a node can wait for (0001 D4.2).

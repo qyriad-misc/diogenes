@@ -7,7 +7,7 @@ use diogenes_plan::windows::{
     WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsCatalogCommand, WindowsClassicMenuItem, WindowsCommandBarItem, WindowsGatheringStep, WindowsGoAheadPlan, WindowsGoAheadWords, WindowsJobAnswer, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobQuestionsPlan, WindowsJobRowPlan, WindowsJobSurface,
     WindowsKeyChord, WindowsLabelPosition, WindowsPartRealisation, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan, WindowsSettingControl, WindowsCollectionBandPlan
 };
-use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
+use diogenes_plan::{PlanLabel, PlanMessage, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::{ColumnStanding, QuestionChoiceRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
@@ -63,6 +63,7 @@ pub fn windows_conformance(plan: &WindowsPlan, definition: &AppDefinition) -> Ve
     check.c17_every_setting_has_one_default();
     check.c18_columns_are_sorted_and_chosen_by_keys();
     check.c19_what_is_kept_of_columns_can_be_put_back();
+    check.c20_every_circumstance_of_a_job_is_told_or_not_for_a_reason();
     check.windows_what_is_kept_of_columns_has_a_name_of_its_own();
     check.windows_no_key_is_given_twice();
     check.windows_text_fields_keep_their_keys();
@@ -632,6 +633,13 @@ impl<'a> Check<'a> {
             if !self.lists().any(|(_, band)| band.collection == list && band.columns.iter().any(|planned| planned.column == column)) {
                 self.fail("C18", format!("{:?} is about a column that no list of the plan has", supplied.command));
             }
+        }
+    }
+
+    /// 0054 section 2.
+    fn c20_every_circumstance_of_a_job_is_told_or_not_for_a_reason(&mut self) {
+        for fault in job_line_faults(&self.plan.job_presentation.row.line, |circumstance| self.plan.job_presentation.words_for(circumstance), |label| render_label(label, self.definition.phrases)) {
+            self.fail("C20", fault);
         }
     }
 

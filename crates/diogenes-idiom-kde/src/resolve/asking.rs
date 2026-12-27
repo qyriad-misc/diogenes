@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::PlanLabel;
+use diogenes_plan::{PlanJobLineOrder, PlanJobLineStep, PlanLabel};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeCatalogActionPlan, KdeConsequencePlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
     KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeIconName, KdeJobPasswordPlan, KdeJobQuestionsPlan, KdeJobQueuedWords,
@@ -315,6 +315,12 @@ impl<'a> KdeResolver<'a> {
             go_ahead: go_ahead_plan(go_ahead),
             while_unanswered: words(while_unanswered),
         }
+    }
+
+    /// 0054 section 2: whoever wants another order passes another table.
+    pub(super) fn job_line(&self) -> PlanJobLineOrder {
+        let steps = self.rules.job_line.iter().map(|row| PlanJobLineStep { circumstance: row.circumstance, answer: row.answer, because: row.rule.because() });
+        PlanJobLineOrder { steps: steps.collect() }
     }
 
     pub(super) fn queued(&self) -> KdeJobQueuedWords {

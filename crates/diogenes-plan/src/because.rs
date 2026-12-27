@@ -52,6 +52,18 @@ pub enum Because {
     },
 }
 
+impl Because {
+    /// Whether it leaves out what it is there to say. Of a rule that is its name and what shows it; its sentence is in the table.
+    pub fn is_empty(&self) -> bool {
+        let says = match self {
+            Self::Rule { rule, cites } => [rule.0, cites],
+            Self::Override { supersedes: _, reason, cites } => [*reason, *cites],
+            Self::Authored { reason } => [*reason; 2],
+        };
+        says.iter().any(|text| text.trim().is_empty())
+    }
+}
+
 /// One line, for `--explain` and for a diagnostic.
 impl fmt::Display for Because {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

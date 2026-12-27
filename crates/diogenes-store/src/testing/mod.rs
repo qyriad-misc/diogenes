@@ -47,6 +47,7 @@ mod collations;
 mod definition;
 mod doubles;
 mod job_messages;
+mod job_situations;
 mod records;
 mod scale;
 mod settings;
@@ -61,6 +62,7 @@ pub use definition::{
 };
 pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn, answer_callers, platform_requests, refusals, remote};
 pub use job_messages::{account_of_damaged, job_accounted_for, job_asks, job_cancelled, job_cancelled_leaving, job_completed, job_ended, job_finds, job_has_compared, job_has_listed, job_is, job_remarks, job_takes_back, job_worker_died};
+pub use job_situations::JobSituation;
 pub use records::{entry_record, entry_records};
 pub use scale::{
     ManyDocumentsReport, ScaleSessionReport, assert_one_call_costs_the_same_for_each_file, assert_one_gesture_costs_the_same_for_each_file, run_many_documents_session,

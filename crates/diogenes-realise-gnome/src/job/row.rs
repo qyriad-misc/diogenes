@@ -3,14 +3,15 @@
 use std::cell::RefCell;
 
 use diogenes_plan::gnome::GnomeJobRowPlan;
-use diogenes_store::job::{JobAmount, JobControl, JobEndStanding, JobId, JobProgressSnapshot, JobState, JobTotal};
+use diogenes_store::job::{JobAmount, JobControl, JobEndStanding, JobId, JobProgressSnapshot, JobTotal};
 use diogenes_store::{Intent, StoreHandle, StoreJobState, StoreLeftover, StoreLeftoverId, StoreLeftoverStanding, StoreView, legible_text};
+use diogenes_ui_model::{JobCircumstance, JobCircumstances};
 use gtk::pango;
 use gtk::prelude::*;
 
 use super::folder::show_folder;
 use super::report::GnomeJobReports;
-use super::words::{GnomeJobStopping, standing_of};
+use super::words::standing_of;
 use super::{GnomeJobWords, ShownJob};
 
 /// The space between and around rows. The plan says that there is a row and not what
@@ -92,7 +93,7 @@ impl GnomeJobList {
                 rows.insert(at, (*id, row));
             }
             let row = &rows[at].1;
-            row.show(job, view.is_waiting_for_an_answer(*id), self.words);
+            row.show(job, view.job_circumstances(*id).unwrap_or_default(), self.words);
             row.answer.set_visible(job.ending.is_none() && view.has_questions_set_aside(*id));
             row.details.set_visible(standing_of(job) == Some(JobEndStanding::NeedsAttention) && view.job_account(*id).is_some());
             before = Some(row.widget.clone());
@@ -192,7 +193,8 @@ impl GnomeJobRow {
         Self { widget, name, progress, line, answer, cancel, details, close }
     }
 
-    fn show(&self, job: &StoreJobState, is_waiting: bool, words: GnomeJobWords) {
+    /// `now`: what is true of it, while it has not ended.
+    fn show(&self, job: &StoreJobState, now: JobCircumstances, words: GnomeJobWords) {
         let ended = words.ended(job);
         // The button that a person was about to press is another one from now on, and has the keyboard if that one had it.
         let had_the_keyboard = ended.is_some() && self.close.get_visible() != ended.is_some() && [&self.cancel, &self.answer].iter().any(|button| button.has_focus());
@@ -204,7 +206,7 @@ impl GnomeJobRow {
         self.cancel.set_visible(ended.is_none());
         let (name, line) = match ended {
             Some(ended) => (ended.sentence, ended.more),
-            None => (words.called(job), words.line(job, is_waiting)),
+            None => (words.called(job), words.line(job, now)),
         };
         self.name.set_label(&name);
         self.line.set_visible(line.is_some());
@@ -214,14 +216,14 @@ impl GnomeJobRow {
         for button in [&self.answer, &self.cancel, &self.details, &self.close] {
             button.update_property(&[gtk::accessible::Property::Description(&name)]);
         }
-        let stopping = GnomeJobWords::stopping(job);
-        self.cancel.set_sensitive(stopping.is_none());
+        let is_cleaning_up = now.holds(JobCircumstance::CleaningUp);
+        self.cancel.set_sensitive(!is_cleaning_up && !now.holds(JobCircumstance::ToldToStop));
 
-        let progress = job.progress.as_ref().filter(|_| stopping != Some(GnomeJobStopping::CleaningUp));
+        let progress = job.progress.as_ref().filter(|_| !is_cleaning_up);
         match progress.and_then(shown_by_the_bar) {
             Some(fraction) => self.progress.set_fraction(fraction),
             // A bar that moves says that something is being done.
-            None if matches!(job.state, JobState::Queued { .. }) => self.progress.set_fraction(0.0),
+            None if now.holds(JobCircumstance::Queued) => self.progress.set_fraction(0.0),
             None => self.progress.pulse(),
         }
     }

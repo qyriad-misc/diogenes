@@ -14,9 +14,9 @@ use diogenes_plan::gnome::{
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
     GnomeNameOrder, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
-use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
 
 use crate::rules::*;
 
@@ -502,7 +502,9 @@ impl GnomeIdiomRules {
                 cancelled: PlanLabel::platform("Cancelled {activity} “{archive}”"),
                 failed: PlanLabel::platform("Failed to {act} “{archive}”"),
             },
+            line: Cow::Borrowed(JOB_LINE),
             row: GnomeNodeRule { rule: JOB_ROW, node: GnomeJobRowPlan {
+                line: PlanJobLineOrder::NO_STEPS,
                 queued: GnomeJobQueuedWords {
                     at_once: PlanLabel::platform("Waiting for other tasks"),
                     same_device: PlanLabel::platform("Waiting for another task on the same disk"),
@@ -747,6 +749,49 @@ impl GnomeIdiomRules {
 
 const FILES_JOBS: &str = "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-progress-persistence-handler.c";
 
+/// What a job's line says, of several things that are true of it: what counts most first, and last what is not told (0054 section 2).
+const JOB_LINE: &[GnomeJobLineRule] = &[
+    GnomeJobLineRule { circumstance: JobCircumstance::CleaningUp, answer: PlanJobLineAnswer::Told, rule: GnomeRule::new(
+        "gnome.job.says-first-that-it-cleans-up",
+        "A job that takes back what it made says so before anything else, for there is nothing left to cancel or to answer.",
+        "docs/decisions/0036-how-much-a-small-archive-may-make.md section 5; docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+    ) },
+    GnomeJobLineRule { circumstance: JobCircumstance::ToldToStop, answer: PlanJobLineAnswer::Told, rule: GnomeRule::new(
+        "gnome.job.says-that-it-was-told-to-stop",
+        "A job that was told to stop says so whatever else is true of it, for that is what somebody has just asked for.",
+        "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+    ) },
+    GnomeJobLineRule { circumstance: JobCircumstance::AsksSomething, answer: PlanJobLineAnswer::Told, rule: GnomeRule::new(
+        "gnome.job.says-that-it-waits-for-an-answer",
+        "A job with an open question says that it waits for an answer before it says why it stands or how far it is, for a person can do something about it.",
+        "docs/decisions/0028-answers-to-a-jobs-question.md item 3; docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+    ) },
+    GnomeJobLineRule { circumstance: JobCircumstance::Queued, answer: PlanJobLineAnswer::Told, rule: GnomeRule::new(
+        "gnome.job.says-why-it-has-not-begun",
+        "A job that has not begun says what it waits for.",
+        "docs/decisions/0034-listings-and-paused-jobs.md item 6",
+    ) },
+    GnomeJobLineRule { circumstance: JobCircumstance::MakesFolders, answer: PlanJobLineAnswer::Told, rule: GnomeRule::new(
+        "gnome.job.counts-folders-while-making-them",
+        "While a job does nothing but make folders it says how many there are, and not that it has done no bytes.",
+        "docs/decisions/0036-how-much-a-small-archive-may-make.md section 1",
+    ) },
+    GnomeJobLineRule { circumstance: JobCircumstance::HasAmounts, answer: PlanJobLineAnswer::Told, rule: GnomeRule::new(
+        "gnome.job.says-how-much-is-done",
+        "A job at work of which nothing else is to be said says how much is done, and of how much if that is known.",
+        "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp",
+    ) },
+    GnomeJobLineRule { circumstance: JobCircumstance::StandsStill, answer: PlanJobLineAnswer::PassedOver, rule: GnomeRule::new(
+        "gnome.job.keeps-its-amounts-while-paused",
+        "A paused job is not said to be paused: how far it has come stays in its line.",
+        "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2, by which nothing changes until somebody asks for more",
+    ) },
+    GnomeJobLineRule { circumstance: JobCircumstance::Stalled, answer: PlanJobLineAnswer::PassedOver, rule: GnomeRule::new(
+        "gnome.job.does-not-say-that-it-is-stalled",
+        "A job that makes no progress is not said to make none until it is settled what it would say, and how far it has come stays in its line.",
+        "docs/decisions/motions/47-what-a-stalled-job-says.md is about it and not ruled",
+    ) },
+];
 const JOB_ROW: GnomeRule = GnomeRule::new(
     "gnome.job.row",
     "A running job has a row with its name, a bar, how much is done and a round button that cancels it, and one that has ended says how until it is closed.",

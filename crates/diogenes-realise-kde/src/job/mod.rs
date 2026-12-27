@@ -25,10 +25,11 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use diogenes_kde_toolkit::{KdeApplication, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, new_job, qt};
-use diogenes_plan::PlanLabel;
-use diogenes_plan::kde::{KdeJobPlan, KdeJobQueuedWords, KdeJobSurface, KdeJobUnit, KdePlan};
+use diogenes_plan::kde::{KdeJobPlan, KdeJobSurface, KdeJobUnit, KdePlan};
+use diogenes_plan::{PlanJobLineWords, PlanLabel};
 use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobQueueReason, JobState, JobTotal};
 use diogenes_store::{CellValue, Intent, StoreJobEnding, StoreJobState, StoreView};
+use diogenes_ui_model::{JobCircumstance, JobCircumstances};
 
 use crate::collection::KdeCellFormat;
 use crate::page::KdePageTitle;
@@ -65,7 +66,7 @@ struct KdeJobView {
     /// KDE's own tracker has it.
     is_with_kde: bool,
     row: Option<KdeJobRow>,
-    /// What its info message says, if it waits for something or makes folders.
+    /// What its info message says, if it says anything: the plan's `job_line`.
     says: Option<String>,
     progress: Option<JobProgressSnapshot>,
 }
@@ -108,9 +109,13 @@ impl KdeShell {
                     tell_ending(ui, self, view, id, job, ending);
                     self.finish(ui, id, ending);
                 }
-            } else if is_told_to_stop(job) {
+                continue;
+            }
+            // It has not ended.
+            let now = view.job_circumstances(id).unwrap_or_default();
+            if now.holds(JobCircumstance::ToldToStop) {
                 self.show_no_more(ui, id);
-            } else if self.bring_up_to_date(ui, id, job, view.is_waiting_for_an_answer(id)).is_err() {
+            } else if self.bring_up_to_date(ui, id, job, now).is_err() {
                 // Only Qt could have deleted a `KJob` that has not finished, and nothing makes it.
                 report(format_args!("{id:?} is shown no more, because Qt has deleted what showed it"));
                 drop(self.jobs.take_view(id));
@@ -145,10 +150,10 @@ impl KdeShell {
     fn control(&self, ui: KdeUiThread, id: JobId, control: JobControl) {
         let (is_wanted, outlives_windows) = self.store.with(|store| {
             let view = store.view();
-            let is_wanted = view.job(id).is_some_and(|job| job.ending.is_none() && !is_told_to_stop(job) && match control {
+            let is_wanted = view.job_circumstances(id).is_some_and(|now| !now.holds(JobCircumstance::ToldToStop) && match control {
                 JobControl::Cancel => true,
-                JobControl::Pause => !is_to_stand_still(job),
-                JobControl::Resume => is_to_stand_still(job),
+                JobControl::Pause => !now.holds(JobCircumstance::StandsStill),
+                JobControl::Resume => now.holds(JobCircumstance::StandsStill),
             });
             (is_wanted, view.jobs_that_outlive_windows().any(|(job, _)| job == id))
         });
@@ -194,7 +199,7 @@ impl KdeShell {
         }
     }
 
-    fn bring_up_to_date(self: &Rc<Self>, ui: KdeUiThread, id: JobId, job: &StoreJobState, asks: bool) -> Result<(), KdeQtObjectGone> {
+    fn bring_up_to_date(self: &Rc<Self>, ui: KdeUiThread, id: JobId, job: &StoreJobState, now: JobCircumstances) -> Result<(), KdeQtObjectGone> {
         let window = job.document.and_then(|document| self.window_of(document));
         // Cloned out, so that nothing is borrowed while Qt calls back.
         let Some((kjob, plan, is_with_kde, since, said)) =
@@ -229,10 +234,11 @@ impl KdeShell {
             };
             kjob.set_progress(ui, KdeJobProgress { bytes: amount(progress.bytes), items: amount(progress.entries), folders, bytes_per_second: progress.bytes_per_second })?;
         }
-        if kjob.is_suspended(ui)? != is_to_stand_still(job) {
-            kjob.set_suspended(ui, is_to_stand_still(job))?;
+        let stands_still = now.holds(JobCircumstance::StandsStill);
+        if kjob.is_suspended(ui)? != stands_still {
+            kjob.set_suspended(ui, stands_still)?;
         }
-        let says = waits_for(self.plan, job, asks).map(|words| self.wording.plain(words)).or_else(|| self.making_folders(ui, job));
+        let says = self.job_line(ui, job, now);
         if said != says {
             kjob.say(ui, says.as_deref().unwrap_or_default())?;
             self.jobs.with_view(id, |shown| shown.says.clone_from(&says));
@@ -242,20 +248,18 @@ impl KdeShell {
         row.map_or(Ok(()), |row| row.say(ui, &activity))
     }
 
-    /// How many, while there is nothing else to tell of the job (0036 section 1). Not of one that stands still.
-    fn making_folders(&self, ui: KdeUiThread, job: &StoreJobState) -> Option<String> {
-        let JobAmount { done, total } = job.progress.as_ref().filter(|_| !is_to_stand_still(job))?.folders_being_made()?;
+    /// What the plan tells of a job that has not ended, of which `now` is true. `None`: nothing.
+    fn job_line(&self, ui: KdeUiThread, job: &StoreJobState, now: JobCircumstances) -> Option<String> {
+        let (label, amount) = words_told(self.plan, job, now)?;
+        let words = self.wording.plain(label);
+        let Some(JobAmount { done, total }) = amount else { return Some(words) };
         let format = KdeCellFormat::new(ui);
         let count = |number| Some(format.text(CellValue::Count(number)));
-        let words = &self.plan.making_folders;
-        Some(match total {
-            JobTotal::Known(total) => fill(&self.wording.plain(&words.of_a_known_total), |name| match name {
-                "done" => count(done),
-                "total" => count(total),
-                _ => None,
-            }),
-            JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&self.wording.plain(&words.of_an_unknown_total), |name| (name == "done").then(|| count(done)).flatten()),
-        })
+        Some(fill(&words, |name| match (name, total) {
+            ("done", _) => count(done),
+            ("total", JobTotal::Known(total)) => count(total),
+            _ => None,
+        }))
     }
 
     /// Has KDE show it, and tells KDE what it is. In this order: what a signal says is heard by who
@@ -315,33 +319,32 @@ impl KdeJobView {
     }
 }
 
-/// What stands between the job and its work, if anything does. `asks`: a question of its is open.
-fn waits_for(plan: &'static KdePlan, job: &StoreJobState, asks: bool) -> Option<&'static PlanLabel> {
-    if asks {
-        return Some(&plan.job_questions.while_unanswered);
-    }
-    let JobState::Queued { reason } = job.state else { return None };
-    let KdeJobQueuedWords { at_once, same_device, unfinished } = &plan.queued;
-    Some(match reason {
-        JobQueueReason::JobsAtOnce { .. } => at_once,
-        JobQueueReason::JobsOnDestinationDevice { .. } => same_device,
-        JobQueueReason::JobsUnfinished { .. } => unfinished,
-    })
-}
-
-/// It will end, whoever has said so and however long that takes. Not by `CleaningUp`: a job that
-/// has done everything does that too.
-fn is_told_to_stop(job: &StoreJobState) -> bool {
-    job.control_pending == Some(JobControl::Cancel) || matches!(job.state, JobState::Cancelling)
-}
-
-/// It is paused, or about to be. What was asked last counts, and not what it has got round to.
-fn is_to_stand_still(job: &StoreJobState) -> bool {
-    match job.control_pending {
-        Some(JobControl::Pause) => true,
-        Some(JobControl::Resume) => false,
-        Some(JobControl::Cancel) | None => matches!(job.state, JobState::Paused { .. }),
-    }
+/// The words for what the plan tells, with the amount that belongs in them if there is one.
+fn words_told(plan: &'static KdePlan, job: &StoreJobState, now: JobCircumstances) -> Option<(&'static PlanLabel, Option<JobAmount>)> {
+    let told = plan.job_line.told(now)?;
+    let (known, unknown) = match plan.words_for(told)? {
+        PlanJobLineWords::One(label) => return Some((label, None)),
+        PlanJobLineWords::ByQueueReason { at_once, same_device, unfinished } => {
+            let JobState::Queued { reason } = job.state else { return None };
+            let label = match reason {
+                JobQueueReason::JobsAtOnce { .. } => at_once,
+                JobQueueReason::JobsOnDestinationDevice { .. } => same_device,
+                JobQueueReason::JobsUnfinished { .. } => unfinished,
+            };
+            return Some((label, None));
+        }
+        PlanJobLineWords::ByWhetherTheTotalIsKnown { known, unknown } => (known, unknown),
+    };
+    let amount = match told {
+        JobCircumstance::MakesFolders => job.progress.as_ref()?.folders,
+        // These have no words with an amount: `KJob` has the bytes as numbers.
+        JobCircumstance::HasAmounts | JobCircumstance::CleaningUp | JobCircumstance::ToldToStop | JobCircumstance::AsksSomething | JobCircumstance::Queued | JobCircumstance::Stalled | JobCircumstance::StandsStill => return None,
+    };
+    let label = match amount.total {
+        JobTotal::Known(_) => known,
+        JobTotal::AtLeast(_) | JobTotal::Unknown => unknown,
+    };
+    Some((label, Some(amount)))
 }
 
 /// A total that is still growing is none: a percentage of it would go back.
@@ -352,5 +355,62 @@ fn amount(JobAmount { done, total }: JobAmount) -> KdeJobAmount {
             JobTotal::Known(total) => Some(total),
             JobTotal::AtLeast(_) | JobTotal::Unknown => None,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use diogenes_plan::kde::KdeJobQueuedWords;
+    use diogenes_store::testing::JobSituation;
+
+    use super::*;
+    use crate::toy_plans::written::KDE_PLAN as PLAN;
+
+    /// What this file said before the plan had its order (0054), of a job that is shown: first what stands between it and its work, and then
+    /// how many folders it has made, but not of one that stands still. Kept as it was, and compared with what the plan says now.
+    fn words_before(job: &StoreJobState, asks: bool) -> Option<(&'static PlanLabel, Option<JobAmount>)> {
+        let is_to_stand_still = match job.control_pending {
+            Some(JobControl::Pause) => true,
+            Some(JobControl::Resume) => false,
+            Some(JobControl::Cancel) | None => matches!(job.state, JobState::Paused { .. }),
+        };
+        if asks {
+            return Some((&PLAN.job_questions.while_unanswered, None));
+        }
+        if let JobState::Queued { reason } = job.state {
+            let KdeJobQueuedWords { at_once, same_device, unfinished } = &PLAN.queued;
+            let label = match reason {
+                JobQueueReason::JobsAtOnce { .. } => at_once,
+                JobQueueReason::JobsOnDestinationDevice { .. } => same_device,
+                JobQueueReason::JobsUnfinished { .. } => unfinished,
+            };
+            return Some((label, None));
+        }
+        let folders = job.progress.as_ref().filter(|_| !is_to_stand_still)?.folders_being_made()?;
+        let words = &PLAN.making_folders;
+        Some((if matches!(folders.total, JobTotal::Known(_)) { &words.of_a_known_total } else { &words.of_an_unknown_total }, Some(folders)))
+    }
+
+    #[test]
+    fn no_line_says_anything_else_than_before_but_that_of_a_job_that_cleans_up() {
+        let (mut told, mut is_new) = (std::collections::BTreeSet::new(), 0);
+        for situation in JobSituation::every() {
+            let (app, job) = situation.brought_about();
+            let view = app.store.view();
+            let (shown, now) = (view.job(job).unwrap(), view.job_circumstances(job).unwrap());
+            let words = words_told(&PLAN, shown, now);
+            told.insert(format!("{words:?}"));
+            if now.holds(JobCircumstance::ToldToStop) {
+                // It is taken away from KDE, and no line of it was ever asked for.
+                assert_eq!(words, None, "{situation:?}");
+            } else if situation.state == JobState::CleaningUp {
+                assert_eq!(words, Some((&PLAN.cleaning_up, None)), "{situation:?}");
+                is_new += 1;
+            } else {
+                assert_eq!(words, words_before(shown, view.is_waiting_for_an_answer(job)), "{situation:?}");
+            }
+        }
+        // Nothing, what cleans up, an answer that is waited for, three queues, and folders of both kinds.
+        assert_eq!((told.len(), is_new), (8, 7 * (3 + 3)), "{told:#?}");
     }
 }

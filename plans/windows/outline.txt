@@ -137,6 +137,16 @@ jobs:
 
 job_presentation: one: “{activity} “{archive}”…”, several: “{count} operations in progress”, waiting: “Waiting for an answer”, ended: { completed: “{activity} “{archive}” has finished”, left_out_one: “One item was left out.”, left_out_many: “{count} items were left out.”, left_incomplete_one: “One unfinished file could not be removed.”, left_incomplete_many: “{count} unfinished files could not be removed.”, called_otherwise_one: “One item has another name here.”, called_otherwise_many: “{count} items have another name here.”, kept_as_chosen_one: “One item that was there already was kept, as you chose.”, kept_as_chosen_many: “{count} items that were there already were kept, as you chose.”, cancelled: “{activity} “{archive}” was cancelled”, failed: “{activity} “{archive}” has failed” }  [windows.job.says-what-and-of-what]
   row: queued: { at_once: “Waiting for other tasks”, same_device: “Waiting for another task on the same drive”, unfinished: “Waiting for tasks that are paused or need attention” }, of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, making_folders: “Making folders: {done} of {total}”, making_folders_of_an_unknown_total: “Making folders: {done}”, cancelling: “Cancelling…”, cleaning_up: “Cleaning up…”, cancel_glyph: U+E711, cancel: “Cancel”, answer: “Answer…”, details: “Details”, close_glyph: U+E8BB, close: “Close”  [windows.job.row]
+    line:
+      steps:
+        - circumstance: CleaningUp, answer: Told  [windows.job.says-first-that-it-cleans-up]
+        - circumstance: ToldToStop, answer: Told  [windows.job.says-that-it-was-told-to-stop]
+        - circumstance: AsksSomething, answer: Told  [windows.job.says-that-it-waits-for-an-answer]
+        - circumstance: Queued, answer: Told  [windows.job.says-why-it-has-not-begun]
+        - circumstance: MakesFolders, answer: Told  [windows.job.counts-folders-while-making-them]
+        - circumstance: HasAmounts, answer: Told  [windows.job.says-how-much-is-done]
+        - circumstance: StandsStill, answer: PassedOver  [windows.job.keeps-its-amounts-while-paused]
+        - circumstance: Stalled, answer: PassedOver  [windows.job.does-not-say-that-it-is-stalled]
   report: heading: “Not everything in “{archive}” is as you asked”, width: 520, height: 420, now_called: “It is now “{name}”.”, not_named_one: “One more is not named here.”, not_named_many: “{count} more are not named here.”, close: “Close”  [windows.job.report-in-a-dialog]
   leftover: heading: “Unfinished files left behind”, will_try_again: “The app will try again when it next starts.”, folder_not_there: “The disk may not be connected. The app will try again when it next starts.”, given_up: “If these folders come back, remove what is in them yourself.”, show_in_folder: “Show in folder”  [windows.job.leftovers-among-the-jobs]
   progress_frame: caption_of_a_known_total: “{percent}% complete”, width: 440, close: “Close”  [windows.job.progress-frame-closes-as-cancel]

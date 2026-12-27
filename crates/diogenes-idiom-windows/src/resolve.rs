@@ -12,9 +12,9 @@ use std::borrow::Cow;
 
 use diogenes_plan::windows::{
     WindowsAccelerator, WindowsActionEffect, WindowsActionPlan, WindowsAutomationPlan, WindowsCatalogCommand, WindowsCatalogCommandPlan, WindowsCommandBarItem, WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsGlyph,
-    WindowsJobPlan, WindowsJobPresentationPlan, WindowsJobQuestionsPlan, WindowsKeyChord, WindowsPlacedAction, WindowsPlacement, WindowsPlan, WindowsVirtualKey,
+    WindowsJobPlan, WindowsJobPresentationPlan, WindowsJobRowPlan, WindowsJobQuestionsPlan, WindowsKeyChord, WindowsPlacedAction, WindowsPlacement, WindowsPlan, WindowsVirtualKey,
 };
-use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel, SettingDefaultPlan};
+use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanJobLineOrder, PlanJobLineStep, PlanLabel, SettingDefaultPlan};
 use diogenes_ui_hints::{SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, BrowserSceneDeclaration, DeclaredRef,
@@ -460,6 +460,12 @@ impl<'a> WindowsResolver<'a> {
         Some(go_on)
     }
 
+    /// 0054 section 2: whoever wants another order passes another table.
+    fn job_line(&self) -> PlanJobLineOrder {
+        let steps = self.rules.jobs.line.iter().map(|row| PlanJobLineStep { circumstance: row.circumstance, answer: row.answer, because: row.rule.because() });
+        PlanJobLineOrder { steps: steps.collect() }
+    }
+
     fn job_presentation(&self) -> WindowsJobPresentationPlan {
         let rules = &self.rules.jobs;
         WindowsJobPresentationPlan {
@@ -467,7 +473,7 @@ impl<'a> WindowsResolver<'a> {
             several: wording::words(rules.words.several),
             waiting: wording::words(rules.words.waiting),
             ended: rules.ended.clone(),
-            row: rules.row.node.clone(),
+            row: WindowsJobRowPlan { line: self.job_line(), ..rules.row.node.clone() },
             report: rules.report.node.clone(),
             leftover: rules.leftover.node.clone(),
             progress_frame: rules.progress_frame.node.clone(),

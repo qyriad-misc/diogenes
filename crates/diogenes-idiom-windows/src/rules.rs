@@ -8,9 +8,9 @@ use diogenes_plan::windows::{
     WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan,
     WindowsSettingsTaken,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
+use diogenes_ui_model::{JobCircumstance, CellValueType, DocumentWindowSharing, ParamConstant};
 
 /// What every row has: a name, what it says, and what shows that Windows does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -671,6 +671,8 @@ pub struct WindowsJobRule {
     pub words: WindowsJobWordsRule,
     /// How it is said that one has ended.
     pub ended: WindowsJobEndingWords,
+    /// What the line in its row says, of several things that are true of it. The resolver puts it into [`row`](Self::row), which has none here.
+    pub line: WindowsRuleTable<WindowsJobLineRule>,
     /// One of them in a list.
     pub row: WindowsNodeRule<WindowsJobRowPlan>,
     /// Which things were not done as asked.
@@ -681,6 +683,17 @@ pub struct WindowsJobRule {
     pub progress_frame: WindowsNodeRule<WindowsProgressFramePlan>,
     /// The notifications of their ends.
     pub notification: WindowsNodeRule<WindowsJobNotificationPlan>,
+}
+
+/// What the line of a job does with one thing that can be true of it. The table's order is the line's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsJobLineRule {
+    /// Which.
+    pub circumstance: JobCircumstance,
+    /// Told, or not.
+    pub answer: PlanJobLineAnswer,
+    /// Why, and why there.
+    pub rule: WindowsRule,
 }
 
 /// What jobs are called, with the arguments of
@@ -793,6 +806,7 @@ impl WindowsIdiomRules {
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_frame.rule, jobs.notification.rule,
             job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, refusals.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule,
         ];
+        every.extend(jobs.line.iter().map(|row| row.rule));
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(glyphs.iter().map(|row| row.rule));
         every.extend(command_bar.iter().map(|row| row.rule));

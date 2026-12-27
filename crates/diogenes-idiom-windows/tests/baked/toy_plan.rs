@@ -1939,6 +1939,92 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             },
         },
         row: diogenes_plan::windows::WindowsJobRowPlan {
+            line: diogenes_plan::PlanJobLineOrder {
+                steps: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::PlanJobLineStep {
+                            circumstance: diogenes_ui_model::JobCircumstance::CleaningUp,
+                            answer: diogenes_plan::PlanJobLineAnswer::Told,
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId(
+                                    "windows.job.says-first-that-it-cleans-up",
+                                ),
+                                cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                        diogenes_plan::PlanJobLineStep {
+                            circumstance: diogenes_ui_model::JobCircumstance::ToldToStop,
+                            answer: diogenes_plan::PlanJobLineAnswer::Told,
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId(
+                                    "windows.job.says-that-it-was-told-to-stop",
+                                ),
+                                cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                        diogenes_plan::PlanJobLineStep {
+                            circumstance: diogenes_ui_model::JobCircumstance::AsksSomething,
+                            answer: diogenes_plan::PlanJobLineAnswer::Told,
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId(
+                                    "windows.job.says-that-it-waits-for-an-answer",
+                                ),
+                                cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                        diogenes_plan::PlanJobLineStep {
+                            circumstance: diogenes_ui_model::JobCircumstance::Queued,
+                            answer: diogenes_plan::PlanJobLineAnswer::Told,
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId(
+                                    "windows.job.says-why-it-has-not-begun",
+                                ),
+                                cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                        diogenes_plan::PlanJobLineStep {
+                            circumstance: diogenes_ui_model::JobCircumstance::MakesFolders,
+                            answer: diogenes_plan::PlanJobLineAnswer::Told,
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId(
+                                    "windows.job.counts-folders-while-making-them",
+                                ),
+                                cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                        diogenes_plan::PlanJobLineStep {
+                            circumstance: diogenes_ui_model::JobCircumstance::HasAmounts,
+                            answer: diogenes_plan::PlanJobLineAnswer::Told,
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId(
+                                    "windows.job.says-how-much-is-done",
+                                ),
+                                cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                        diogenes_plan::PlanJobLineStep {
+                            circumstance: diogenes_ui_model::JobCircumstance::StandsStill,
+                            answer: diogenes_plan::PlanJobLineAnswer::PassedOver,
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId(
+                                    "windows.job.keeps-its-amounts-while-paused",
+                                ),
+                                cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                        diogenes_plan::PlanJobLineStep {
+                            circumstance: diogenes_ui_model::JobCircumstance::Stalled,
+                            answer: diogenes_plan::PlanJobLineAnswer::PassedOver,
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId(
+                                    "windows.job.does-not-say-that-it-is-stalled",
+                                ),
+                                cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                    ],
+                ),
+            },
             queued: diogenes_plan::windows::WindowsJobQueuedWords {
                 at_once: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {

@@ -14,7 +14,7 @@ use diogenes_idiom_kde::{
 };
 use diogenes_idiom_kde::rules::{KdeCatalogOccasion, KdeQuitWithJobsRule};
 use diogenes_plan::kde::*;
-use diogenes_plan::{Because, DocumentPlacement, DocumentPlacementPlan, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessageText, render_label};
+use diogenes_plan::{Because, DocumentPlacement, DocumentPlacementPlan, IdiomDiagnostic, IdiomRuleId, PlanJobLineAnswer, PlanJobLineStep, PlanLabel, PlanMessageText, render_label};
 use diogenes_ui_hints::{DetailSubject, ActionProminence, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::*;
 use platform_words::{platform_words, said_only_of_archives};
@@ -1579,4 +1579,66 @@ fn a_part_that_is_only_about_the_document_has_no_heading_for_several_things() {
         several_selected.is_some()
     };
     assert_eq!([DetailSubject::Document, DetailSubject::Selection, DetailSubject::SelectionElseDocument].map(headed), [false, true, true]);
+}
+
+/// What the realiser had in Rust before there was an order (0054): the same `if`s, over every combination of what can be true of a job,
+/// those too that never are.
+#[test]
+fn a_jobs_line_tells_what_it_told_before_there_was_an_order_and_that_it_cleans_up() {
+    let before = |holds: &dyn Fn(JobCircumstance) -> bool| {
+        // It is shown no more.
+        if holds(JobCircumstance::ToldToStop) {
+            return None;
+        }
+        // The one text that is new.
+        if holds(JobCircumstance::CleaningUp) {
+            return Some(JobCircumstance::CleaningUp);
+        }
+        if holds(JobCircumstance::AsksSomething) {
+            return Some(JobCircumstance::AsksSomething);
+        }
+        if holds(JobCircumstance::Queued) {
+            return Some(JobCircumstance::Queued);
+        }
+        (holds(JobCircumstance::MakesFolders) && !holds(JobCircumstance::StandsStill)).then_some(JobCircumstance::MakesFolders)
+    };
+    let plan = plan();
+    for combination in 0..1_u32 << JobCircumstance::ALL.len() {
+        let members: Vec<_> = JobCircumstance::ALL.iter().enumerate().filter(|(bit, _)| combination & 1 << bit != 0).map(|(_, member)| *member).collect();
+        assert_eq!(plan.job_line.told(members.iter().copied().collect()), before(&|circumstance| members.contains(&circumstance)), "{members:?}");
+    }
+}
+
+fn failures_with(change: impl Fn(&mut KdePlan)) -> Vec<String> {
+    let mut plan = plan();
+    change(&mut plan);
+    kde_conformance(&plan, &HERBARIUM_APP).iter().map(ToString::to_string).collect()
+}
+
+fn assert_fails(property: &str, says: &str, change: impl Fn(&mut KdePlan)) {
+    let failures = failures_with(change);
+    assert!(failures.len() == 1 && failures[0].starts_with(&format!("{property}: ")) && failures[0].contains(says), "{property}, “{says}”: {failures:#?}");
+}
+
+/// 0054 section 2, "The check".
+#[test]
+fn whatever_can_be_true_of_a_job_is_told_or_not_for_a_reason() {
+    fn step(plan: &mut KdePlan, of: JobCircumstance) -> &mut PlanJobLineStep {
+        plan.job_line.steps.to_mut().iter_mut().find(|step| step.circumstance == of).unwrap()
+    }
+    for circumstance in JobCircumstance::ALL {
+        let gone = format!("does not say what becomes of `{circumstance:?}`");
+        assert_fails("C20", &gone, |plan| plan.job_line.steps.to_mut().retain(|step| step.circumstance != *circumstance));
+        assert_fails("C20", &format!("does not say why `{circumstance:?}`"), |plan| step(plan, *circumstance).because = Because::Rule { rule: IdiomRuleId("kde.job.row"), cites: "" });
+    }
+    assert_fails("C20", "more than one step for `Stalled`", |plan| {
+        let twice = *step(plan, JobCircumstance::Stalled);
+        plan.job_line.steps.to_mut().push(twice);
+    });
+    assert_fails("C20", "stands behind what is passed over", |plan| plan.job_line.steps.to_mut().swap(5, 6));
+    // Silence is no answer for what has words, nor words for what has none.
+    assert_fails("C20", "has words for `CleaningUp`, and the line of a job never tells it", |plan| step(plan, JobCircumstance::CleaningUp).answer = PlanJobLineAnswer::Silent);
+    assert_fails("C20", "tells `StandsStill`, and the plan has no words for it", |plan| step(plan, JobCircumstance::StandsStill).answer = PlanJobLineAnswer::Told);
+    let without_words = failures_with(|plan| plan.cleaning_up = PlanLabel::platform(" "));
+    assert!(without_words.iter().any(|failure| failure.contains("C20: the line of a job tells `CleaningUp`, and one of its texts is empty")), "{without_words:#?}");
 }

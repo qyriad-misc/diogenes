@@ -7,7 +7,7 @@ use diogenes_plan::macos::{
     MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosGoAheadPlan, MacosGoAheadWords, MacosJobAnswer, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobQuestionsPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
     MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosOwnWindowArrival, MacosPartRealisation, MacosPlan, MacosRefusalsPlan, MacosSettingControl, MacosToolbarControl, MacosToolbarItemIdentifier, MacosTablePlan, MacosCatalogItemPlan
 };
-use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
+use diogenes_plan::{PlanLabel, PlanMessage, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::ColumnStanding;
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
@@ -60,6 +60,7 @@ pub fn macos_conformance(plan: &MacosPlan, definition: &AppDefinition) -> Vec<Ma
     check.macos_the_menu_bar_is_complete();
     check.c18_columns_are_sorted_and_chosen_by_keys();
     check.c19_what_is_kept_of_columns_can_be_put_back();
+    check.c20_every_circumstance_of_a_job_is_told_or_not_for_a_reason();
     check.macos_what_is_kept_of_columns_has_a_name_of_its_own();
     check.macos_no_key_is_given_twice();
     check.macos_toolbars_hold_what_they_allow();
@@ -682,6 +683,13 @@ impl<'a> Check<'a> {
             if !self.lists().any(|table| table.collection == *list && table.columns.iter().any(|planned| planned.column == *column)) {
                 self.fail("C18", format!("a menu has a command about the column `{}`, which no list of the plan has", column.0));
             }
+        }
+    }
+
+    /// 0054 section 2.
+    fn c20_every_circumstance_of_a_job_is_told_or_not_for_a_reason(&mut self) {
+        for fault in job_line_faults(&self.plan.job_presentation.row.line, |circumstance| self.plan.job_presentation.words_for(circumstance), |label| render_label(label, self.definition.phrases)) {
+            self.fail("C20", fault);
         }
     }
 

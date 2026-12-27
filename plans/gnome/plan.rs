@@ -5,9 +5,10 @@
 
 use alloc::borrow::Cow;
 use diogenes_plan::{
-    Because, IdiomRuleId, PlanCasing, PlanDigest, PlanLabel, PlanLabelText, PlanMessage,
-    PlanMessageText, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer,
-    PlannedWidthMemory, SettingDefaultPlan,
+    Because, IdiomRuleId, PlanCasing, PlanDigest, PlanJobLineAnswer, PlanJobLineOrder,
+    PlanJobLineStep, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText,
+    PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory,
+    SettingDefaultPlan,
 };
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName,
@@ -37,9 +38,9 @@ use diogenes_plan::gnome::{
     GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
-    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, MessageKey,
-    ObservableId, OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId,
-    SettingId, SettingsPageId, SortDirection,
+    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
+    MessageKey, ObservableId, OperationId, ParamConstant, ParamId, PartId, PhraseKey,
+    SceneId, SettingId, SettingsPageId, SortDirection,
 };
 
 /// What Diogenes is on GNOME.
@@ -2461,6 +2462,86 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
         },
         row: GnomeJobRowPlan {
+            line: PlanJobLineOrder {
+                steps: Cow::Borrowed(
+                    &[
+                        PlanJobLineStep {
+                            circumstance: JobCircumstance::CleaningUp,
+                            answer: PlanJobLineAnswer::Told,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("gnome.job.says-first-that-it-cleans-up"),
+                                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 5; docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                        PlanJobLineStep {
+                            circumstance: JobCircumstance::ToldToStop,
+                            answer: PlanJobLineAnswer::Told,
+                            because: Because::Rule {
+                                rule: IdiomRuleId(
+                                    "gnome.job.says-that-it-was-told-to-stop",
+                                ),
+                                cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                        PlanJobLineStep {
+                            circumstance: JobCircumstance::AsksSomething,
+                            answer: PlanJobLineAnswer::Told,
+                            because: Because::Rule {
+                                rule: IdiomRuleId(
+                                    "gnome.job.says-that-it-waits-for-an-answer",
+                                ),
+                                cites: "docs/decisions/0028-answers-to-a-jobs-question.md item 3; docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                            },
+                        },
+                        PlanJobLineStep {
+                            circumstance: JobCircumstance::Queued,
+                            answer: PlanJobLineAnswer::Told,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("gnome.job.says-why-it-has-not-begun"),
+                                cites: "docs/decisions/0034-listings-and-paused-jobs.md item 6",
+                            },
+                        },
+                        PlanJobLineStep {
+                            circumstance: JobCircumstance::MakesFolders,
+                            answer: PlanJobLineAnswer::Told,
+                            because: Because::Rule {
+                                rule: IdiomRuleId(
+                                    "gnome.job.counts-folders-while-making-them",
+                                ),
+                                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 1",
+                            },
+                        },
+                        PlanJobLineStep {
+                            circumstance: JobCircumstance::HasAmounts,
+                            answer: PlanJobLineAnswer::Told,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("gnome.job.says-how-much-is-done"),
+                                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp",
+                            },
+                        },
+                        PlanJobLineStep {
+                            circumstance: JobCircumstance::StandsStill,
+                            answer: PlanJobLineAnswer::PassedOver,
+                            because: Because::Rule {
+                                rule: IdiomRuleId(
+                                    "gnome.job.keeps-its-amounts-while-paused",
+                                ),
+                                cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2, by which nothing changes until somebody asks for more",
+                            },
+                        },
+                        PlanJobLineStep {
+                            circumstance: JobCircumstance::Stalled,
+                            answer: PlanJobLineAnswer::PassedOver,
+                            because: Because::Rule {
+                                rule: IdiomRuleId(
+                                    "gnome.job.does-not-say-that-it-is-stalled",
+                                ),
+                                cites: "docs/decisions/motions/47-what-a-stalled-job-says.md is about it and not ruled",
+                            },
+                        },
+                    ],
+                ),
+            },
             queued: GnomeJobQueuedWords {
                 at_once: PlanLabel {
                     text: PlanLabelText::Platform {

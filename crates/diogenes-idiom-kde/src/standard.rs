@@ -8,13 +8,13 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
     KdePageDialogFace, KdePanelHost, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
 
 use crate::rules::*;
 
@@ -601,6 +601,8 @@ impl KdeIdiomRules {
             same_device: "Waiting for another task on the same disk",
             unfinished: "Waiting for tasks that are paused or need attention",
         },
+        job_line: Cow::Borrowed(JOB_LINE),
+        cleaning_up: "Cleaning up…",
         // By default a bar measures bytes, of which there are none yet, and stands at 0% beside words that count.
         making_folders: KdeNodeRule {
             node: KdeJobMakingFoldersWords {
@@ -757,6 +759,49 @@ const SETTING_NOT_WRITTEN: KdeRule = KdeRule::new(
     "no source found; the words are our own. What KDE does to write a setting, and so what can fail: \
      https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/core/kconfiginibackendreader_p.h (`writeToDevice`, a `QSaveFile`)",
 );
+/// What a job's line says, of several things that are true of it: what counts most first, and last what is not told (0054 section 2).
+const JOB_LINE: &[KdeJobLineRule] = &[
+    KdeJobLineRule { circumstance: JobCircumstance::ToldToStop, answer: PlanJobLineAnswer::Silent, rule: KdeRule::new(
+        "kde.job.has-no-line-once-told-to-stop",
+        "A job that was told to stop is shown no more, and so says nothing, whatever else is true of it.",
+        "docs/decisions/0027-jobs-outliving-windows.md amendment 29",
+    ) },
+    KdeJobLineRule { circumstance: JobCircumstance::CleaningUp, answer: PlanJobLineAnswer::Told, rule: KdeRule::new(
+        "kde.job.says-first-that-it-cleans-up",
+        "A job that has done everything and takes back what came to nothing says so before anything else.",
+        "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2; docs/decisions/0036-how-much-a-small-archive-may-make.md section 5",
+    ) },
+    KdeJobLineRule { circumstance: JobCircumstance::AsksSomething, answer: PlanJobLineAnswer::Told, rule: KdeRule::new(
+        "kde.job.says-that-it-waits-for-an-answer",
+        "A job with an open question says that it waits for an answer before it says why it stands, for a person can do something about it.",
+        "docs/decisions/0028-answers-to-a-jobs-question.md item 3; docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+    ) },
+    KdeJobLineRule { circumstance: JobCircumstance::Queued, answer: PlanJobLineAnswer::Told, rule: KdeRule::new(
+        "kde.job.says-why-it-has-not-begun",
+        "A job that has not begun says what it waits for.",
+        "docs/decisions/0034-listings-and-paused-jobs.md item 6",
+    ) },
+    KdeJobLineRule { circumstance: JobCircumstance::StandsStill, answer: PlanJobLineAnswer::Silent, rule: KdeRule::new(
+        "kde.job.leaves-a-pause-to-the-tracker",
+        "A job that stands still has no line of ours, for KDE's own trackers say that it does.",
+        "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L240 (a paused job gets the same \"Stalled\")",
+    ) },
+    KdeJobLineRule { circumstance: JobCircumstance::MakesFolders, answer: PlanJobLineAnswer::Told, rule: KdeRule::new(
+        "kde.job.counts-folders-while-making-them",
+        "While a job does nothing but make folders it says how many there are.",
+        "docs/decisions/0036-how-much-a-small-archive-may-make.md section 1",
+    ) },
+    KdeJobLineRule { circumstance: JobCircumstance::HasAmounts, answer: PlanJobLineAnswer::PassedOver, rule: KdeRule::new(
+        "kde.job.leaves-amounts-to-the-tracker",
+        "How much is done is told to KJob as numbers, and KDE's trackers word it.",
+        "https://github.com/KDE/kcoreaddons/blob/v6.33.0/src/lib/jobs/kjob.h (`setProcessedAmount`)",
+    ) },
+    KdeJobLineRule { circumstance: JobCircumstance::Stalled, answer: PlanJobLineAnswer::PassedOver, rule: KdeRule::new(
+        "kde.job.leaves-a-stall-to-the-tracker",
+        "A job that makes no progress is not said by us to make none, for KDE's own trackers say \"Stalled\", and whether we say more is not settled.",
+        "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L240; docs/decisions/motions/47-what-a-stalled-job-says.md is about it and not ruled",
+    ) },
+];
 /// It has two sentences, one for its filter and one for its search. Ours is called a search, as Ark's.
 const NOTHING_FOUND: KdeRule = KdeRule::new(
     "kde.filter.says-if-nothing-found",

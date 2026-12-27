@@ -14,9 +14,9 @@ use diogenes_plan::macos::{
     MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosNothingFoundPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
 };
-use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
 
 use crate::rules::*;
 
@@ -425,7 +425,9 @@ impl MacosIdiomRules {
                 cancelled: PlanLabel::platform("{activity} “{archive}” Was Cancelled"),
                 failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
             },
+            line: Cow::Borrowed(JOB_LINE),
             row: MacosNodeRule { rule: JOB_ROW, node: MacosJobRowPlan {
+                line: PlanJobLineOrder::NO_STEPS,
                 queued: MacosJobQueuedWords {
                     at_once: PlanLabel::platform("Waiting for other tasks"),
                     same_device: PlanLabel::platform("Waiting for another task on the same disk"),
@@ -1608,6 +1610,49 @@ const CHOICES: &[MacosChoiceRule] = &[
 /// neither of the two alerts has one, so Escape presses none.
 const LEFT_BY_ESCAPE: &str = "https://developer.apple.com/design/human-interface-guidelines/alerts; that Escape answers nothing is \
      docs/decisions/0028-answers-to-a-jobs-question.md items 1 and 4, since what Finder does was not found";
+/// What a job's line says, of several things that are true of it: what counts most first, and last what is not told (0054 section 2).
+const JOB_LINE: &[MacosJobLineRule] = &[
+    MacosJobLineRule { circumstance: JobCircumstance::CleaningUp, answer: PlanJobLineAnswer::Told, rule: MacosRule::new(
+        "macos.job.says-first-that-it-cleans-up",
+        "A job that takes back what it made says so before anything else, for there is nothing left to cancel or to answer.",
+        "docs/decisions/0036-how-much-a-small-archive-may-make.md section 5; docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+    ) },
+    MacosJobLineRule { circumstance: JobCircumstance::ToldToStop, answer: PlanJobLineAnswer::Told, rule: MacosRule::new(
+        "macos.job.says-that-it-was-told-to-stop",
+        "A job that was told to stop says so whatever else is true of it, for that is what somebody has just asked for.",
+        "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+    ) },
+    MacosJobLineRule { circumstance: JobCircumstance::AsksSomething, answer: PlanJobLineAnswer::Told, rule: MacosRule::new(
+        "macos.job.says-that-it-waits-for-an-answer",
+        "A job with an open question says that it waits for an answer before it says why it stands or how far it is, for a person can do something about it.",
+        "docs/decisions/0028-answers-to-a-jobs-question.md item 3; docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+    ) },
+    MacosJobLineRule { circumstance: JobCircumstance::Queued, answer: PlanJobLineAnswer::Told, rule: MacosRule::new(
+        "macos.job.says-why-it-has-not-begun",
+        "A job that has not begun says what it waits for.",
+        "docs/decisions/0034-listings-and-paused-jobs.md item 6",
+    ) },
+    MacosJobLineRule { circumstance: JobCircumstance::MakesFolders, answer: PlanJobLineAnswer::Told, rule: MacosRule::new(
+        "macos.job.counts-folders-while-making-them",
+        "While a job does nothing but make folders it says how many there are, and not that it has done no bytes.",
+        "docs/decisions/0036-how-much-a-small-archive-may-make.md section 1",
+    ) },
+    MacosJobLineRule { circumstance: JobCircumstance::HasAmounts, answer: PlanJobLineAnswer::Told, rule: MacosRule::new(
+        "macos.job.says-how-much-is-done",
+        "A job at work of which nothing else is to be said says how much is done, and of how much if that is known.",
+        "https://developer.apple.com/design/human-interface-guidelines/progress-indicators",
+    ) },
+    MacosJobLineRule { circumstance: JobCircumstance::StandsStill, answer: PlanJobLineAnswer::PassedOver, rule: MacosRule::new(
+        "macos.job.keeps-its-amounts-while-paused",
+        "A paused job is not said to be paused: how far it has come stays in its line.",
+        "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2, by which nothing changes until somebody asks for more",
+    ) },
+    MacosJobLineRule { circumstance: JobCircumstance::Stalled, answer: PlanJobLineAnswer::PassedOver, rule: MacosRule::new(
+        "macos.job.does-not-say-that-it-is-stalled",
+        "A job that makes no progress is not said to make none until it is settled what it would say, and how far it has come stays in its line.",
+        "docs/decisions/motions/47-what-a-stalled-job-says.md is about it and not ruled",
+    ) },
+];
 const JOB_ROW: MacosRule = MacosRule::new(
     "macos.job.row",
     "A running job has a row with its name, a bar, how much is done and a round button that cancels it, and one that has ended says how until it is closed.",

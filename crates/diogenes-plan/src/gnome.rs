@@ -8,9 +8,9 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, FactId, JobCircumstance, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId, SettingId, SettingsPageId, SortDirection};
 
-use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, SettingDefaultPlan};
+use crate::{Because, DocumentPlacementPlan, PlanJobLineOrder, PlanJobLineWords, PlanLabel, PlanMessage, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, SettingDefaultPlan};
 
 /// A whole application's interface on GNOME.
 ///
@@ -1289,8 +1289,8 @@ pub struct GnomeJobPresentationPlan {
     pub one: PlanLabel,
     /// What several are called together.
     pub several: PlanLabel,
-    /// What is said of a job while a question of its is open, set aside or not:
-    /// `StoreView::is_waiting_for_an_answer`.
+    /// What is said of a job while a question of its is open, set aside or not: `StoreView::is_waiting_for_an_answer`. In its row
+    /// that is [`AsksSomething`](JobCircumstance::AsksSomething).
     pub waiting: PlanLabel,
     /// How it is said that one has ended.
     pub ended: GnomeJobEndingWords,
@@ -1310,6 +1310,25 @@ pub struct GnomeJobPresentationPlan {
     pub inhibit: GnomeJobInhibitPlan,
     /// Why it is called so.
     pub because: Because,
+}
+
+impl GnomeJobPresentationPlan {
+    /// The words that this plan has for a circumstance, if it has any: what [`GnomeJobRowPlan::line`] tells.
+    pub const fn words_for(&self, told: JobCircumstance) -> Option<PlanJobLineWords<'_>> {
+        // Without a wildcard: whoever adds a circumstance says here what is said of it (0054 section 2).
+        Some(match told {
+            JobCircumstance::CleaningUp => PlanJobLineWords::One(&self.row.cleaning_up),
+            JobCircumstance::ToldToStop => PlanJobLineWords::One(&self.row.cancelling),
+            JobCircumstance::AsksSomething => PlanJobLineWords::One(&self.waiting),
+            JobCircumstance::Queued => {
+                let GnomeJobQueuedWords { at_once, same_device, unfinished } = &self.row.queued;
+                PlanJobLineWords::ByQueueReason { at_once, same_device, unfinished }
+            }
+            JobCircumstance::MakesFolders => PlanJobLineWords::ByWhetherTheTotalIsKnown { known: &self.row.making_folders, unknown: &self.row.making_folders_of_an_unknown_total },
+            JobCircumstance::HasAmounts => PlanJobLineWords::ByWhetherTheTotalIsKnown { known: &self.row.of_a_known_total, unknown: &self.row.of_an_unknown_total },
+            JobCircumstance::Stalled | JobCircumstance::StandsStill => return None,
+        })
+    }
 }
 
 /// How a job has ended: a heading that says how and which job, and more about it if there is more.
@@ -1378,25 +1397,26 @@ pub struct GnomeJobQueuedWords {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeJobRowPlan {
-    /// The line while the job is `Queued`, unless it was told to cancel or waits for an answer. It is there although there
-    /// is no progress yet, and the bar is empty.
+    /// Which of the texts below the line has, or [`waiting`](GnomeJobPresentationPlan::waiting), of several that are true of the job
+    /// ([`GnomeJobPresentationPlan::words_for`]).
+    pub line: PlanJobLineOrder,
+    /// Of [`Queued`](JobCircumstance::Queued). It is there although there is no progress yet, and the bar is empty.
     pub queued: GnomeJobQueuedWords,
-    /// The line, when it is known how much there is to do, and that is not nothing: "{done} of {total}", both amounts
+    /// Of [`HasAmounts`](JobCircumstance::HasAmounts), when it is known how much there is to do: "{done} of {total}", both amounts
     /// of bytes as `g_format_size` writes them.
     pub of_a_known_total: PlanLabel,
-    /// The line, while it is not known or still grows: "{done}".
+    /// The same while it is not known or still grows: "{done}".
     pub of_an_unknown_total: PlanLabel,
-    /// The line, while making folders is all that there is to see of the job (`JobProgressSnapshot::folders_being_made`):
+    /// Of [`MakesFolders`](JobCircumstance::MakesFolders):
     /// "{done}" and "{total}", both numbers of folders (0036 section 1). The bar shows the same.
     pub making_folders: PlanLabel,
     /// The same if nobody knows how many it will be: "{done}". The bar is indeterminate.
     pub making_folders_of_an_unknown_total: PlanLabel,
-    /// The line, from when the job was told to cancel until it says that it has stopped working. The button is insensitive
-    /// then.
+    /// Of [`ToldToStop`](JobCircumstance::ToldToStop). The button is insensitive while that holds, whatever the line says.
     pub cancelling: PlanLabel,
-    /// The line, while the job is `CleaningUp`, cancelled or done: it takes back what it has made and nothing came
-    /// of, for minutes if that is much (0036 section 5). There is nothing left to cancel, so the button is as above, and the bar
-    /// is indeterminate: what it showed was how much had been made.
+    /// Of [`CleaningUp`](JobCircumstance::CleaningUp), cancelled or done: it takes back what it has made and nothing came
+    /// of, for minutes if that is much (0036 section 5). There is nothing left to cancel, so while that holds the button is as above,
+    /// and the bar is indeterminate: what it showed was how much had been made.
     pub cleaning_up: PlanLabel,
     /// The button's icon. It has the style class `circular`.
     pub cancel_icon: GnomeIconName,

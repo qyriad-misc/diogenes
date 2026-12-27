@@ -332,7 +332,7 @@ impl PlannedTexts {
     pub(super) fn all(&self) -> Vec<PlannedText> {
         let mut found = Vec::new();
         if let PlanValue::Node(plan) = &self.plan {
-            plan.fields.iter().for_each(|(field, value)| self.collect(value, PlaceInPlan { at: field.clone(), ..PlaceInPlan::default() }, &mut found));
+            plan.fields.iter().for_each(|(field, value)| self.collect(value, PlaceInPlan { kind: format!("{}.{field}", plan.type_name), at: field.clone(), ..PlaceInPlan::default() }, &mut found));
         }
         found
     }

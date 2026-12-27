@@ -7,9 +7,9 @@ use diogenes_plan::gnome::{
     GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
     GnomeJobReportPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeLeftoverRowPlan, GnomeNameOrder, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClosePlan,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
+use diogenes_ui_model::{JobCircumstance, CellValueType, DocumentWindowSharing, ParamConstant};
 
 /// What every row has: a name, what it says, and what shows that GNOME does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -735,6 +735,8 @@ pub struct GnomeJobRule {
     pub words: GnomeJobWordsRule,
     /// How it is said that one has ended.
     pub ended: GnomeJobEndingWords,
+    /// What the line in its row says, of several things that are true of it. The resolver puts it into [`row`](Self::row), which has none here.
+    pub line: GnomeRuleTable<GnomeJobLineRule>,
     /// One of them in a list.
     pub row: GnomeNodeRule<GnomeJobRowPlan>,
     /// What is said in the app of one that has ended.
@@ -749,6 +751,17 @@ pub struct GnomeJobRule {
     pub window: GnomeNodeRule<GnomeJobsWindowPlan>,
     /// What the session is kept from meanwhile.
     pub inhibit: GnomeNodeRule<GnomeJobInhibitPlan>,
+}
+
+/// What the line of a job does with one thing that can be true of it. The table's order is the line's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeJobLineRule {
+    /// Which.
+    pub circumstance: JobCircumstance,
+    /// Told, or not.
+    pub answer: PlanJobLineAnswer,
+    /// Why, and why there.
+    pub rule: GnomeRule,
 }
 
 /// What jobs are called, with the arguments of
@@ -858,6 +871,7 @@ impl GnomeIdiomRules {
             jobs.words.rule, jobs.row.rule, jobs.toast.rule, jobs.report.rule, jobs.leftover.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
             job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.window_asked_to_close.rule, refusals.rule, *setting_default_as_declared, name_order.rule,
         ];
+        every.extend(jobs.line.iter().map(|row| row.rule));
         every.extend(quit_with_jobs.iter().map(|asks| asks.rule));
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(icons.iter().map(|row| row.rule));

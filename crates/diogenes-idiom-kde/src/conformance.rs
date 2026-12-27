@@ -8,7 +8,7 @@ use diogenes_plan::kde::{
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
-use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
+use diogenes_plan::{PlanLabel, PlanMessage, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::{ColumnStanding, QuestionChoiceRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
@@ -64,6 +64,7 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.c17_every_setting_has_one_default();
     check.c18_columns_are_sorted_and_chosen_by_keys();
     check.c19_what_is_kept_of_columns_can_be_put_back();
+    check.c20_every_circumstance_of_a_job_is_told_or_not_for_a_reason();
     check.kde_what_is_kept_of_columns_has_a_name_of_its_own();
     check.kde_no_two_rows_of_the_shortcuts_dialog_are_alike();
     check.kde_no_name_and_no_key_is_given_twice();
@@ -862,6 +863,13 @@ impl<'a> Check<'a> {
             if !self.lists().any(|view| view.collection == list && view.columns.iter().any(|planned| planned.column == column)) {
                 self.fail("C18", format!("`{}` is about the column `{}`, which no list of the plan has", action.name.0, column.0));
             }
+        }
+    }
+
+    /// 0054 section 2.
+    fn c20_every_circumstance_of_a_job_is_told_or_not_for_a_reason(&mut self) {
+        for fault in job_line_faults(&self.plan.job_line, |circumstance| self.plan.words_for(circumstance), |label| render_label(label, self.definition.phrases)) {
+            self.fail("C20", fault);
         }
     }
 

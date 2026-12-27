@@ -25,7 +25,7 @@ pub mod ids;
 mod vocabulary {
     pub use std::borrow::Cow;
 
-    pub use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, SettingDefaultPlan};
+    pub use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanJobLineStep, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, SettingDefaultPlan};
     pub use diogenes_ui_model::*;
 
     pub use super::ids::*;
@@ -33,6 +33,11 @@ mod vocabulary {
     /// A rule of nobody's, with a citation that is somebody's.
     pub const fn rule(id: &'static str, cites: &'static str) -> Because {
         Because::Rule { rule: IdiomRuleId(id), cites }
+    }
+
+    /// What a job's line does with one circumstance.
+    pub const fn step(circumstance: JobCircumstance, answer: PlanJobLineAnswer, because: Because) -> PlanJobLineStep {
+        PlanJobLineStep { circumstance, answer, because }
     }
 
     /// The phrase's title casing.

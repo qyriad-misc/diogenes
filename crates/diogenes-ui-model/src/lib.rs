@@ -60,6 +60,7 @@
 mod action;
 mod app;
 mod automation;
+mod circumstance;
 mod collection;
 mod document;
 mod ids;
@@ -81,6 +82,7 @@ pub use automation::{
     AutomationClassDeclaration, AutomationDeclaration, AutomationPropertyDeclaration, AutomationPropertySource, AutomationSubject,
     FourCharCode,
 };
+pub use circumstance::{EmptyListCase, JobCircumstance, JobCircumstances};
 pub use collection::{
     CellValueType, CollectionDeclaration, ColumnAlignment, ColumnDeclaration, ColumnSort, FactDeclaration, FactSheetDeclaration,
     SortDirection,

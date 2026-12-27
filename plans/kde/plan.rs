@@ -6,9 +6,9 @@
 use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, DocumentPlacement, DocumentPlacementPlan, IdiomRuleId, PlanCasing,
-    PlanDigest, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText,
-    PlanPlaceholderCondition, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory,
-    SettingDefaultPlan,
+    PlanDigest, PlanJobLineAnswer, PlanJobLineOrder, PlanJobLineStep, PlanLabel,
+    PlanLabelText, PlanMessage, PlanMessageText, PlanPlaceholderCondition,
+    PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, SettingDefaultPlan,
 };
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeActivationGesture,
@@ -37,9 +37,9 @@ use diogenes_plan::kde::{
     KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
-    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, MessageKey,
-    ObservableId, OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId,
-    SettingId, SettingsPageId, SortDirection,
+    ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
+    MessageKey, ObservableId, OperationId, ParamConstant, ParamId, PartId, PhraseKey,
+    SceneId, SettingId, SettingsPageId, SortDirection,
 };
 
 /// What Diogenes is on KDE Plasma.
@@ -3317,6 +3317,76 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             access_key: None,
         },
     },
+    job_line: PlanJobLineOrder {
+        steps: Cow::Borrowed(
+            &[
+                PlanJobLineStep {
+                    circumstance: JobCircumstance::ToldToStop,
+                    answer: PlanJobLineAnswer::Silent,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("kde.job.has-no-line-once-told-to-stop"),
+                        cites: "docs/decisions/0027-jobs-outliving-windows.md amendment 29",
+                    },
+                },
+                PlanJobLineStep {
+                    circumstance: JobCircumstance::CleaningUp,
+                    answer: PlanJobLineAnswer::Told,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("kde.job.says-first-that-it-cleans-up"),
+                        cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2; docs/decisions/0036-how-much-a-small-archive-may-make.md section 5",
+                    },
+                },
+                PlanJobLineStep {
+                    circumstance: JobCircumstance::AsksSomething,
+                    answer: PlanJobLineAnswer::Told,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("kde.job.says-that-it-waits-for-an-answer"),
+                        cites: "docs/decisions/0028-answers-to-a-jobs-question.md item 3; docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+                    },
+                },
+                PlanJobLineStep {
+                    circumstance: JobCircumstance::Queued,
+                    answer: PlanJobLineAnswer::Told,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("kde.job.says-why-it-has-not-begun"),
+                        cites: "docs/decisions/0034-listings-and-paused-jobs.md item 6",
+                    },
+                },
+                PlanJobLineStep {
+                    circumstance: JobCircumstance::StandsStill,
+                    answer: PlanJobLineAnswer::Silent,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("kde.job.leaves-a-pause-to-the-tracker"),
+                        cites: "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L240 (a paused job gets the same \"Stalled\")",
+                    },
+                },
+                PlanJobLineStep {
+                    circumstance: JobCircumstance::MakesFolders,
+                    answer: PlanJobLineAnswer::Told,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("kde.job.counts-folders-while-making-them"),
+                        cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 1",
+                    },
+                },
+                PlanJobLineStep {
+                    circumstance: JobCircumstance::HasAmounts,
+                    answer: PlanJobLineAnswer::PassedOver,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("kde.job.leaves-amounts-to-the-tracker"),
+                        cites: "https://github.com/KDE/kcoreaddons/blob/v6.33.0/src/lib/jobs/kjob.h (`setProcessedAmount`)",
+                    },
+                },
+                PlanJobLineStep {
+                    circumstance: JobCircumstance::Stalled,
+                    answer: PlanJobLineAnswer::PassedOver,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("kde.job.leaves-a-stall-to-the-tracker"),
+                        cites: "https://github.com/KDE/kjobwidgets/blob/v6.33.0/src/kstatusbarjobtracker.cpp#L240; docs/decisions/motions/47-what-a-stalled-job-says.md is about it and not ruled",
+                    },
+                },
+            ],
+        ),
+    },
     queued: KdeJobQueuedWords {
         at_once: PlanLabel {
             text: PlanLabelText::Platform {
@@ -3358,6 +3428,13 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             access_key: None,
         },
         bar_measures: KdeJobUnit::Directories,
+    },
+    cleaning_up: PlanLabel {
+        text: PlanLabelText::Platform {
+            text: Cow::Borrowed("Cleaning up…"),
+        },
+        ellipsis: false,
+        access_key: None,
     },
     job_endings: KdeJobEndingsPlan {
         left_out_one: PlanMessage {

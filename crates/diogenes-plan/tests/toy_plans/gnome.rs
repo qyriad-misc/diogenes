@@ -730,6 +730,16 @@
                 failed: words("Failed to {act} “{archive}”"),
             },
             row: GnomeJobRowPlan {
+                line: PlanJobLineOrder { steps: list![
+                    step(JobCircumstance::CleaningUp, PlanJobLineAnswer::Told, rule("gnome.job.says-first-that-it-cleans-up", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
+                    step(JobCircumstance::ToldToStop, PlanJobLineAnswer::Told, rule("gnome.job.says-that-it-was-told-to-stop", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
+                    step(JobCircumstance::AsksSomething, PlanJobLineAnswer::Told, rule("gnome.job.says-that-it-waits-for-an-answer", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
+                    step(JobCircumstance::Queued, PlanJobLineAnswer::Told, rule("gnome.job.says-why-it-has-not-begun", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
+                    step(JobCircumstance::MakesFolders, PlanJobLineAnswer::Told, rule("gnome.job.counts-folders-while-making-them", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
+                    step(JobCircumstance::HasAmounts, PlanJobLineAnswer::Told, rule("gnome.job.says-how-much-is-done", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
+                    step(JobCircumstance::StandsStill, PlanJobLineAnswer::PassedOver, rule("gnome.job.keeps-its-amounts-while-paused", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
+                    step(JobCircumstance::Stalled, PlanJobLineAnswer::PassedOver, rule("gnome.job.does-not-say-that-it-is-stalled", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2")),
+                ] },
                 queued: GnomeJobQueuedWords {
                     at_once: words("Waiting for other tasks"),
                     same_device: words("Waiting for another task on the same disk"),

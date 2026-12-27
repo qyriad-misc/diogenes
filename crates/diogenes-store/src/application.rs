@@ -13,12 +13,12 @@ use diogenes_archive_model::{
 use diogenes_job_model::JobEnd;
 use diogenes_job_proto::ArchiveJobEnding;
 use diogenes_ui_model::{
-    ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, FactId, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId, PartId, Platform,
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, FactId, JobCircumstance, JobCircumstances, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId, PartId, Platform,
     QuestionId, Setting, SettingId,
 };
 
 use crate::collection::CollectionState;
-use crate::job::{JobAccount, JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWirePath};
+use crate::job::{JobAccount, JobCommand, JobConflictPolicy, JobControl, JobId, JobPromptRoute, JobState, JobTotal, JobWirePath};
 use crate::job_flow::JobBegun;
 use crate::observable::{ObservableBits, position_of};
 use crate::prompt::{OpenPrompt, ParamValueInShort};
@@ -998,6 +998,42 @@ impl<'a> StoreView<'a> {
     /// job may well be at work meanwhile.
     pub fn is_waiting_for_an_answer(&self, job: JobId) -> bool {
         self.state.jobs.get(&job).is_some_and(|record| !record.asks.is_empty())
+    }
+
+    /// What is true of a job that has not ended, of the things that its line may tell or a button goes by (0054 section 2).
+    /// `None`: there is no such job, or it has ended. Compare it in every turn, as the job itself.
+    ///
+    /// Nothing is ranked here: several can hold at once, and which of them a person reads is the plan's to say
+    /// (`PlanJobLineOrder::told`). What was asked of the job last counts, and not what it has got round to.
+    pub fn job_circumstances(&self, job: JobId) -> Option<JobCircumstances> {
+        let shown = self.job(job).filter(|shown| shown.ending.is_none())?;
+        // Without a wildcard: whoever adds a state says here what it means.
+        let by_its_state = match &shown.state {
+            JobState::Queued { .. } => Some(JobCircumstance::Queued),
+            JobState::Paused { .. } => Some(JobCircumstance::StandsStill),
+            JobState::Stalled { .. } => Some(JobCircumstance::Stalled),
+            JobState::Cancelling => Some(JobCircumstance::ToldToStop),
+            JobState::CleaningUp => Some(JobCircumstance::CleaningUp),
+            // The store's own list of open questions is what counts, for a job can ask and be at work.
+            JobState::AwaitingDecision { .. } => None,
+            // At work.
+            JobState::Planning | JobState::Running | JobState::Committing => None,
+        };
+        let progress = shown.progress.as_ref();
+        let holds = |circumstance| match circumstance {
+            JobCircumstance::CleaningUp | JobCircumstance::Queued | JobCircumstance::Stalled => by_its_state == Some(circumstance),
+            JobCircumstance::ToldToStop => by_its_state == Some(circumstance) || shown.control_pending == Some(JobControl::Cancel),
+            JobCircumstance::StandsStill => match shown.control_pending {
+                Some(JobControl::Pause) => true,
+                Some(JobControl::Resume) => false,
+                Some(JobControl::Cancel) | None => by_its_state == Some(circumstance),
+            },
+            JobCircumstance::AsksSomething => self.is_waiting_for_an_answer(job),
+            JobCircumstance::MakesFolders => progress.is_some_and(|progress| progress.folders_being_made().is_some()),
+            // Of empty files alone there is no amount: "0 bytes of 0 bytes" tells nobody anything.
+            JobCircumstance::HasAmounts => progress.is_some_and(|progress| progress.bytes.total != JobTotal::Known(0)),
+        };
+        Some(JobCircumstance::ALL.iter().copied().filter(|circumstance| holds(*circumstance)).collect())
     }
 
     /// What the button "Answer…" in the job's row goes by, which dispatches

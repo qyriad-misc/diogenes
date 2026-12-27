@@ -15,7 +15,7 @@ use diogenes_plan::kde::{
     KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText,
     KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan, KdeJobUnit, KdeLeftoverMessagePlan, KdeLogPlan, KdeMessageType, KdeNameTakenPlan, KdeNameTakenSource, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
-use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText};
+use diogenes_plan::{Because, PlanDigest, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
 use diogenes_store::testing::{RecordedApplicationCall, RecordingApplication, RecordingExecutor};
 use diogenes_store::{
@@ -213,6 +213,8 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
             },
             while_unanswered: PlanLabel::platform(""),
         },
+        job_line: PlanJobLineOrder::NO_STEPS,
+        cleaning_up: PlanLabel::platform(""),
         queued: KdeJobQueuedWords { at_once: PlanLabel::platform(""), same_device: PlanLabel::platform(""), unfinished: PlanLabel::platform("") },
         making_folders: KdeJobMakingFoldersWords { of_a_known_total: PlanLabel::platform(""), of_an_unknown_total: PlanLabel::platform(""), bar_measures: KdeJobUnit::Bytes },
         job_endings: KdeJobEndingsPlan {

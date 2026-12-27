@@ -106,6 +106,7 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeJobPlan.about_label", LABEL, BY_THE_JOB),
     shown("KdeJobPlan.destination_label", LABEL, BY_THE_JOB),
     shown("KdeJobQuestionsPlan.while_unanswered", LABEL, BY_THE_JOB),
+    shown("KdePlan.cleaning_up", LABEL, BY_THE_JOB),
     shown("KdeJobQueuedWords.at_once", LABEL, BY_THE_JOB),
     shown("KdeJobQueuedWords.same_device", LABEL, BY_THE_JOB),
     shown("KdeJobQueuedWords.unfinished", LABEL, BY_THE_JOB),

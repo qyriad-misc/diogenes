@@ -18,9 +18,9 @@ use diogenes_plan::windows::{
     WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsLeftoverRowPlan, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
     WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsRowInDoubtPlan, WindowsSettingsTaken, WindowsVirtualKey,
 };
-use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
-use diogenes_ui_model::{CellValueType, DocumentWindowSharing, ParamConstant};
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
 
 use crate::rules::*;
 
@@ -468,7 +468,9 @@ impl WindowsIdiomRules {
                 cancelled: PlanLabel::platform("{activity} “{archive}” was cancelled"),
                 failed: PlanLabel::platform("{activity} “{archive}” has failed"),
             },
+            line: Cow::Borrowed(JOB_LINE),
             row: WindowsNodeRule { rule: JOB_ROW, node: WindowsJobRowPlan {
+                line: PlanJobLineOrder::NO_STEPS,
                 queued: WindowsJobQueuedWords {
                     at_once: PlanLabel::platform("Waiting for other tasks"),
                     same_device: PlanLabel::platform("Waiting for another task on the same drive"),
@@ -1466,6 +1468,49 @@ const CHOICES: &[WindowsChoiceRule] = &[
 // ---- jobs ------------------------------------------------------------------------------
 
 /// "Along with a command to cancel or stop the operation."
+/// What a job's line says, of several things that are true of it: what counts most first, and last what is not told (0054 section 2).
+const JOB_LINE: &[WindowsJobLineRule] = &[
+    WindowsJobLineRule { circumstance: JobCircumstance::CleaningUp, answer: PlanJobLineAnswer::Told, rule: WindowsRule::new(
+        "windows.job.says-first-that-it-cleans-up",
+        "A job that takes back what it made says so before anything else, for there is nothing left to cancel or to answer.",
+        "docs/decisions/0036-how-much-a-small-archive-may-make.md section 5; docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+    ) },
+    WindowsJobLineRule { circumstance: JobCircumstance::ToldToStop, answer: PlanJobLineAnswer::Told, rule: WindowsRule::new(
+        "windows.job.says-that-it-was-told-to-stop",
+        "A job that was told to stop says so whatever else is true of it, for that is what somebody has just asked for.",
+        "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+    ) },
+    WindowsJobLineRule { circumstance: JobCircumstance::AsksSomething, answer: PlanJobLineAnswer::Told, rule: WindowsRule::new(
+        "windows.job.says-that-it-waits-for-an-answer",
+        "A job with an open question says that it waits for an answer before it says why it stands or how far it is, for a person can do something about it.",
+        "docs/decisions/0028-answers-to-a-jobs-question.md item 3; docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2",
+    ) },
+    WindowsJobLineRule { circumstance: JobCircumstance::Queued, answer: PlanJobLineAnswer::Told, rule: WindowsRule::new(
+        "windows.job.says-why-it-has-not-begun",
+        "A job that has not begun says what it waits for.",
+        "docs/decisions/0034-listings-and-paused-jobs.md item 6",
+    ) },
+    WindowsJobLineRule { circumstance: JobCircumstance::MakesFolders, answer: PlanJobLineAnswer::Told, rule: WindowsRule::new(
+        "windows.job.counts-folders-while-making-them",
+        "While a job does nothing but make folders it says how many there are, and not that it has done no bytes.",
+        "docs/decisions/0036-how-much-a-small-archive-may-make.md section 1",
+    ) },
+    WindowsJobLineRule { circumstance: JobCircumstance::HasAmounts, answer: PlanJobLineAnswer::Told, rule: WindowsRule::new(
+        "windows.job.says-how-much-is-done",
+        "A job at work of which nothing else is to be said says how much is done, and of how much if that is known.",
+        PROGRESS_DIALOGS,
+    ) },
+    WindowsJobLineRule { circumstance: JobCircumstance::StandsStill, answer: PlanJobLineAnswer::PassedOver, rule: WindowsRule::new(
+        "windows.job.keeps-its-amounts-while-paused",
+        "A paused job is not said to be paused: how far it has come stays in its line.",
+        "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 2, by which nothing changes until somebody asks for more",
+    ) },
+    WindowsJobLineRule { circumstance: JobCircumstance::Stalled, answer: PlanJobLineAnswer::PassedOver, rule: WindowsRule::new(
+        "windows.job.does-not-say-that-it-is-stalled",
+        "A job that makes no progress is not said to make none until it is settled what it would say, and how far it has come stays in its line.",
+        "docs/decisions/motions/47-what-a-stalled-job-says.md is about it and not ruled",
+    ) },
+];
 const JOB_ROW: WindowsRule = WindowsRule::new(
     "windows.job.row",
     "A running job has a row with its name, a bar, how much is done and a button that cancels it, and one that has ended says how until it is closed.",

@@ -17,9 +17,10 @@
 //!
 //! They share ids, provenance, the way wording is looked up and when a
 //! placeholder is shown ([`PlanPlaceholderCondition`]), all of it in
-//! this module, and one function, [`place_document`], which evaluates a datum of
-//! theirs so that realisers go on holding no rules (0001 D3.2, amended by 0021). What
-//! each setting is until somebody sets it is said in one type too
+//! this module, and two functions that evaluate a datum of theirs so that realisers go on
+//! holding no rules: [`place_document`] (0001 D3.2, amended by 0021) and
+//! [`PlanJobLineOrder::told`], which finds what a job's line tells of several things that
+//! are true of it (0054). What each setting is until somebody sets it is said in one type too
 //! ([`SettingDefaultPlan`]; 0048 section 3): it has no noun of a platform. Nor has
 //! what a person does to a list's columns ([`PlannedSortOffer`],
 //! [`PlannedColumnMemory`], and [`KeptColumns`], which is what is written of it; 0056).
@@ -36,9 +37,13 @@
 //!   two compare equal.
 //! - Every node that is the result of a decision has a [`Because`], or is part of
 //!   one that has: the nearest `because` around a node speaks for it.
-//! - What a node's documentation says of it holds for every one of its kind, and
-//!   is as much a part of the plan as its fields. A realiser that needs to know
-//!   something neither says has found a missing noun.
+//! - What a node's documentation says of it holds for every one of its kind, never
+//!   varies, and is as much a part of the plan as its fields. A realiser that needs to
+//!   know something neither says has found a missing noun.
+//! - What picks among texts by the store's state is data (0054 section 1). Where several facts can
+//!   hold together the plan has their order; where they exclude each other by what they
+//!   mean, the store names the case and the plan has something for each. A lone yes or no
+//!   may be in the documentation, with a link to the store's method that answers it.
 //! - What varies at run time says so, with that platform's closed
 //!   `<P>PlanCondition`, with a policy for the toolkit's own machinery, or with
 //!   the id of a declared observable. A realiser evaluates; it does not decide.
@@ -77,6 +82,7 @@ mod condition;
 mod digest;
 pub mod gnome;
 mod housing;
+mod job_line;
 pub mod kde;
 pub mod macos;
 mod resolution;
@@ -91,6 +97,7 @@ pub use columns::{
 pub use condition::PlanPlaceholderCondition;
 pub use digest::{PlanDigest, PlanSealedArtifact};
 pub use housing::{DocumentPlacement, DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
+pub use job_line::{PlanJobLineAnswer, PlanJobLineOrder, PlanJobLineStep, PlanJobLineWords, job_line_faults};
 pub use resolution::{IdiomDiagnostic, IdiomResolution};
 pub use setting::{SettingDefaultFault, SettingDefaultPlan, setting_default_faults};
 pub use wording::{

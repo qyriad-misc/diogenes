@@ -7,9 +7,9 @@ use diogenes_plan::macos::{
     MacosJobPasswordPlan, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosNothingFoundPlan,
     MacosOwnWindowPlan, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosToolbarStyle, MacosVisibilityPriority,
 };
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
-use diogenes_ui_model::{AutomationSubject, CellValueType, DocumentWindowSharing, ParamConstant};
+use diogenes_ui_model::{JobCircumstance, AutomationSubject, CellValueType, DocumentWindowSharing, ParamConstant};
 
 /// What every row has: a name, what it says, and what shows that macOS does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -698,6 +698,8 @@ pub struct MacosJobRule {
     pub words: MacosJobWordsRule,
     /// How it is said that one has ended.
     pub ended: MacosJobEndingWords,
+    /// What the line in its row says, of several things that are true of it. The resolver puts it into [`row`](Self::row), which has none here.
+    pub line: MacosRuleTable<MacosJobLineRule>,
     /// One of them in a list.
     pub row: MacosNodeRule<MacosJobRowPlan>,
     /// Which things were not done as asked.
@@ -708,6 +710,17 @@ pub struct MacosJobRule {
     pub progress_window: MacosNodeRule<MacosProgressWindowPlan>,
     /// The notifications of their ends.
     pub notification: MacosNodeRule<MacosJobNotificationPlan>,
+}
+
+/// What the line of a job does with one thing that can be true of it. The table's order is the line's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosJobLineRule {
+    /// Which.
+    pub circumstance: JobCircumstance,
+    /// Told, or not.
+    pub answer: PlanJobLineAnswer,
+    /// Why, and why there.
+    pub rule: MacosRule,
 }
 
 /// What a job is called, with the arguments of
@@ -832,6 +845,7 @@ impl MacosIdiomRules {
             job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.without_window.rule, refusals.rule, settings.rule, *setting_default_as_declared, *refusal_without_window, quit_with_jobs.rule,
             *scripting_suite, *scripting_command, scripting_standard_verbs.rule, *scripting_class, *app_intents, document_types.rule,
         ];
+        every.extend(jobs.line.iter().map(|row| row.rule));
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(symbols.iter().map(|row| row.rule));
         every.extend(menus.iter().map(|row| row.rule));
