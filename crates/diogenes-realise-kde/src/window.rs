@@ -265,6 +265,9 @@ impl KdeSceneWindow {
                 && let Some(window) = shell.window(number)
             {
                 let _ = shell.store.with(|store| window.be_about_the_current_page(ui, shell.wording, store.view())); // Gone: it is closing.
+                if let Some(page) = window.current_page(ui) {
+                    let _ = page.came_to_the_front(ui); // Gone: as above.
+                }
                 shell.watch_facts(ui);
             }
         })?;

@@ -15,6 +15,7 @@ use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::{KdeReturnedString, escaped, lent, shown_as_it_is};
 use crate::theme_icon::icon_of_a_type;
 use crate::thread::KdeUiThread;
+use crate::widget::every_below;
 
 const PLAIN_TEXT: c_int = sys::QT_TEXTFORMAT_PLAINTEXT as c_int;
 const CENTRED: c_int = sys::QT_ALIGNMENTFLAG_ALIGNHCENTER as c_int;
@@ -600,6 +601,25 @@ pub trait KdeMessageWidgetMethods: KdeQtHandle<Class = sys::KMessageWidget> {
             }
         }
         Ok(())
+    }
+
+    /// `setFocus()` of the button that it has for this action, if it has one: whether it has. Left to Qt, the text gets the keyboard, which
+    /// is something that can be copied from.
+    fn focus_on_button_for(&self, ui: KdeUiThread, action: &KdeQtParented<sys::QAction>) -> Result<bool, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread, and starts with its QObject (upcasts.rs).
+        let message = unsafe { KdeQtParented::<sys::QObject>::from_raw(ui, self.raw(ui)?.as_ptr().cast()) };
+        let action = action.as_ptr_now(ui)?;
+        for button in every_below::<sys::QToolButton>(ui, &message)? {
+            let button = button.as_ptr_now(ui)?;
+            // SAFETY: just found, alive, on its thread, and starts with its QWidget (upcasts.rs).
+            unsafe {
+                if sys::QToolButton_DefaultAction(button) == action {
+                    sys::QWidget_SetFocus(button.cast());
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 }
 

@@ -68,6 +68,15 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         Ok(())
     }
 
+    /// `focusWidget()->hasFocus()`: whether the keyboard is in it or in something inside it.
+    fn has_the_keyboard(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        // SAFETY: as for `show`; what has the focus in a widget that is alive is alive.
+        Ok(unsafe {
+            let place = sys::QWidget_FocusWidget(self.raw(ui)?.as_ptr().cast());
+            !place.is_null() && sys::QWidget_HasFocus(place)
+        })
+    }
+
     /// `QWidget::focusWidget()`: whether anything in it had the keyboard last and is still there.
     fn has_a_place_for_the_keyboard(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
         // SAFETY: as for `show`.

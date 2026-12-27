@@ -54,6 +54,8 @@ pub(crate) struct KdePage {
     document: Cell<Option<DocumentId>>,
     /// The document's list. There is one as long as there is a document.
     collection: RefCell<Option<Rc<KdeCollectionAdapter>>>,
+    /// It was given the keyboard once ([`focus_content`](Self::focus_content)).
+    had_the_keyboard: Cell<bool>,
 }
 
 #[derive(Debug)]
@@ -121,7 +123,7 @@ impl KdePage {
                 | KdePartRealisation::HandWritten => report_not_written(format_args!("the part `{}` of the scene `{}`", part.part.0, plan.scene.0)),
             }
         }
-        Ok(Self { widget, plan, contents, placeholders, column, unreadable, in_doubt, notices, job_ended, search, document: Cell::default(), collection: RefCell::default() })
+        Ok(Self { widget, plan, contents, placeholders, column, unreadable, in_doubt, notices, job_ended, search, document: Cell::default(), collection: RefCell::default(), had_the_keyboard: Cell::default() })
     }
 
     pub(crate) fn document(&self) -> Option<DocumentId> {
@@ -217,9 +219,13 @@ impl KdePage {
     /// The keyboard goes to the document's list, so that arrow keys and Ctrl+A work
     /// without a click first. Once it is shown: Qt gives nothing hidden the focus.
     ///
-    /// Without a document it goes to the one button there is, so that Space presses it, as GTK does it by itself on GNOME. Left alone, nothing in a new
+    /// Of a document that could not be read there is nothing in the list, and it goes to the button of the message that says so. Without a document it goes to the one button there is, so that Space presses it, as GTK does it by itself on GNOME. Left alone, nothing in a new
     /// window has it.
     pub(crate) fn focus_content(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        self.had_the_keyboard.set(true);
+        if self.unreadable.as_ref().map_or(Ok(false), |unreadable| unreadable.focus_on_button(ui))? {
+            return Ok(());
+        }
         if let Some(collection) = self.collection() {
             return collection.view().set_focus(ui);
         }
@@ -231,6 +237,20 @@ impl KdePage {
             }
         }
         Ok(())
+    }
+
+    /// Its tab has come to the front. If the keyboard came along, Qt has put it where it was in this page the last time, and the first time on the first thing
+    /// that takes it: the text of a message, if there is one.
+    pub(crate) fn came_to_the_front(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // On the tabs, somebody goes through them with the arrow keys.
+        if !self.widget.has_the_keyboard(ui)? {
+            return Ok(());
+        }
+        if self.had_the_keyboard.get() {
+            // The list had it while nobody knew yet that nothing would come.
+            return self.unreadable.as_ref().map_or(Ok(()), |unreadable| unreadable.focus_on_button(ui).map(drop));
+        }
+        self.focus_content(ui)
     }
 
     /// Everything that is compared and not announced: content, failure, doubt.

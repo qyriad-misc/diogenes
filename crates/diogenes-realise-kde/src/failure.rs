@@ -24,6 +24,8 @@ pub(crate) struct KdeUnreadable {
     offers: RefCell<KdeUnreadableActions>,
     /// The listing it speaks of. An archive that is opened again is listed anew.
     said: Cell<Option<JobId>>,
+    /// What its button does, if it has one now.
+    has_button: RefCell<Option<KdeQtParented<qt::QAction>>>,
 }
 
 /// The actions of the window that the message is in, behind its buttons.
@@ -64,6 +66,7 @@ impl KdeUnreadable {
             plan,
             offers: RefCell::new(KdeUnreadableActions::find(ui, plan, actions)?),
             said: Cell::new(None),
+            has_button: RefCell::default(),
         })
     }
 
@@ -90,9 +93,17 @@ impl KdeUnreadable {
         let (kind, first_line) = if nothing_listed { (KdeMessageKind::Error, &self.heading) } else { (KdeMessageKind::Warning, &self.incomplete) };
         let offers = self.offers.borrow();
         let way_past = offers.way_past.as_ref().filter(|_| failure.way_past.is_some());
+        let button = way_past.or(offers.button.as_ref()).filter(|_| nothing_listed);
         self.message.set_message(ui, kind, Some(first_line), &failure_in_words(failure))?;
-        self.message.set_buttons(ui, way_past.or(offers.button.as_ref()).filter(|_| nothing_listed))?;
+        self.message.set_buttons(ui, button)?;
+        *self.has_button.borrow_mut() = button.cloned();
         self.message.set_visible(ui, true)
+    }
+
+    /// Gives its button the keyboard, if it is there and has one. Then there is nothing in the list below it.
+    pub(crate) fn focus_on_button(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        let button = self.has_button.borrow().clone().filter(|_| self.said.get().is_some());
+        button.map_or(Ok(false), |action| self.message.focus_on_button_for(ui, &action))
     }
 }
 
