@@ -276,7 +276,8 @@ fn chosen_by_keys(run: &ColumnRun<'_>, session: &AppSession) -> Result<Compariso
 /// Two actions for each column, called the same: one sorts by it and one shows it. KDE's dialog says which by its headings alone.
 fn told_apart_in_the_dialog(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let plan = run.checks.plan();
-    let looked_for = run.title(run.first).to_lowercase();
+    // In the title of no other: the dump has the first forty cells of a table, and a row here has seven.
+    let looked_for = run.title(run.second).to_lowercase();
     // As KDE has them: by their words, and the headings too.
     let mut planned: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for action in &*plan.catalog_actions {
