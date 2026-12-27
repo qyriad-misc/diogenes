@@ -621,7 +621,7 @@ unit    = "libqformlayout"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
 because = "a page of settings, and rows of facts: words in one column, and what they are about in the other"
-enums   = ["QFormLayout__RowWrapPolicy"]
+enums   = ["QFormLayout__RowWrapPolicy", "QFormLayout__FieldGrowthPolicy"]
 
 [[wrapper]]
 unit    = "extras-kwidgetsaddons/libkacceleratormanager"

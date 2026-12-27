@@ -91,6 +91,8 @@ impl KdeFactRows {
     /// All of them absent, laid out in `area`.
     fn new(ui: KdeUiThread, wording: KdeWording, part: PartId, facts: &[KdeFactPlan], values: KdeFactValueLines, area: &KdeQtParented<qt::QWidget>) -> Result<Self, KdeQtObjectGone> {
         let form = lay_out_as_form(ui, area)?;
+        // Else a value of several lines has the width that Qt guesses for it, a third of the window, and the height of one of its lines.
+        form.let_fields_take_the_width(ui)?;
         let row = |KdeFactPlan { fact, label }: &KdeFactPlan| {
             let value = KdeFactValue::add(ui, &form, &format!("{}:", wording.plain(label)), values)?;
             Ok(KdeFactRow { fact: *fact, value, says: RefCell::default() })
