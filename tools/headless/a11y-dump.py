@@ -5,7 +5,7 @@ Used by tools/headless-run; needs the session bus the applications are on and
 a running AT-SPI registry (tools/headless-run starts one).
 
 One line per accessible, a line break in a name written as ⏎:
-    role "name" [states] (actions) {interfaces} @x,y WxH
+    role "name" desc='description' keys='what invokes it' [states] (actions) {interfaces} @x,y WxH
 """
 
 import argparse
@@ -42,6 +42,20 @@ INTERESTING_STATES = [
 SESSION_SERVICE_PREFIXES = ("xdg-desktop-portal",)
 
 
+def keys_of(node):
+	"""What invokes it from the keyboard. GTK has an attribute for that, and Qt a binding of the first action."""
+	attribute = (node.get_attributes() or {}).get("keyshortcuts")
+	if attribute:
+		return attribute
+	action = node.get_action_iface()
+	try:
+		binding = action.get_key_binding(0) if action is not None and action.get_n_actions() else None
+	except Exception:  # as below
+		return None
+	# GTK has three empty ones for whatever can be clicked.
+	return binding if binding and binding.strip(";") else None
+
+
 def describe(node, all_states):
 	parts = [node.get_role_name() or "?"]
 
@@ -51,6 +65,10 @@ def describe(node, all_states):
 	description = node.get_description()
 	if description:
 		parts.append(f"desc={description!r}")
+
+	keys = keys_of(node)
+	if keys:
+		parts.append(f"keys={keys!r}")
 
 	states = node.get_state_set()
 	if all_states:

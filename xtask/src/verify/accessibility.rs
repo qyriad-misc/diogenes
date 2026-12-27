@@ -8,6 +8,8 @@ pub struct AccessibleNode {
     pub role: String,
     pub name: String,
     pub description: String,
+    /// What invokes it from the keyboard, where the toolkit says: `Control+O Alt+o`. `None`: it says nothing.
+    pub keys: Option<String>,
     pub states: Vec<String>,
     /// Within the window, where the toolkit says.
     pub extents: Option<AccessibleExtents>,
@@ -126,9 +128,9 @@ fn not_understood(index: usize, line: &str) -> String {
     )
 }
 
-/// `role "name" desc='…' [states] (actions) {interfaces} @x,y WxH`, all but the role optional.
+/// `role "name" desc='…' keys='…' [states] (actions) {interfaces} @x,y WxH`, all but the role optional.
 fn read_line(line: &str) -> Option<AccessibleNode> {
-    let role_ends = [" \"", " desc=", " [", " (", " {", " @"].iter().filter_map(|start| line.find(start)).min().unwrap_or(line.len());
+    let role_ends = [" \"", " desc=", " keys=", " [", " (", " {", " @"].iter().filter_map(|start| line.find(start)).min().unwrap_or(line.len());
     let (role, rest) = line.split_at(role_ends);
     let node = AccessibleNode { role: role.to_owned(), ..AccessibleNode::default() };
 
@@ -140,17 +142,13 @@ fn read_line(line: &str) -> Option<AccessibleNode> {
 }
 
 fn read_attributes(mut rest: &str, mut node: AccessibleNode) -> Option<AccessibleNode> {
-    if let Some(described) = rest.strip_prefix(" desc=") {
-        // Python's repr: in one kind of quote, its own kind escaped.
-        let quote = described.chars().next().filter(|quote| matches!(quote, '\'' | '"'))?;
-        let mut escaped = false;
-        let end = described[1..].char_indices().find_map(|(at, character)| {
-            let is_end = character == quote && !escaped;
-            escaped = character == '\\' && !escaped;
-            is_end.then_some(at + 1)
-        })?;
-        node.description = described[1..end].to_owned();
-        rest = &described[end + 1..];
+    if let Some((description, after)) = quoted_by_python(rest, " desc=") {
+        node.description = description;
+        rest = after;
+    }
+    if let Some((keys, after)) = quoted_by_python(rest, " keys=") {
+        node.keys = Some(keys);
+        rest = after;
     }
     if let Some((states, after)) = bracketed(rest, " [", ']') {
         node.states = states.split(',').map(str::to_owned).collect();
@@ -168,6 +166,21 @@ fn read_attributes(mut rest: &str, mut node: AccessibleNode) -> Option<Accessibl
         rest = "";
     }
     rest.is_empty().then_some(node)
+}
+
+/// Python's repr: in one kind of quote, its own kind escaped.
+fn quoted_by_python<'a>(text: &'a str, name: &str) -> Option<(String, &'a str)> {
+    let quoted = text.strip_prefix(name)?;
+    let quote = quoted.chars().next().filter(|quote| matches!(quote, '\'' | '"'))?;
+    let mut escaped = false;
+    let end = quoted[1..].char_indices().find_map(|(at, character)| {
+        let is_end = character == quote && !escaped;
+        escaped = character == '\\' && !escaped;
+        is_end.then_some(at + 1)
+    })?;
+    // A line break as in a name.
+    let text = quoted[1..end].replace("\\n", "⏎").replace("\\'", "'").replace("\\\\", "\\");
+    Some((text, &quoted[end + 1..]))
 }
 
 fn bracketed<'a>(text: &'a str, open: &str, close: char) -> Option<(&'a str, &'a str)> {
@@ -197,9 +210,10 @@ mod tests {
 
     #[test]
     fn a_name_may_hold_quotes_and_brackets() {
-        let node = read_line(r#"table row "a "b" [c] (d)" desc='it\'s' [focusable,not-showing] (click) {Text} @-1,2 30x4"#).unwrap();
+        let node = read_line(r#"table row "a "b" [c] (d)" desc='it\'s' keys='Control+O Alt+o' [focusable,not-showing] (click) {Text} @-1,2 30x4"#).unwrap();
         assert_eq!(node.name, r#"a "b" [c] (d)"#);
-        assert_eq!(node.description, r"it\'s");
+        assert_eq!(node.description, "it's");
+        assert_eq!(node.keys.as_deref(), Some("Control+O Alt+o"));
         assert_eq!(node.states, ["focusable", "not-showing"]);
         assert_eq!(node.extents, Some(AccessibleExtents { x: -1, y: 2, width: 30, height: 4 }));
     }

@@ -393,7 +393,7 @@ It is not meaningfully faster (5.4 s against 5.8 s for a full capture run).
 
 ### 6.5 What the dumps look like
 
-`--a11y-dump`: one line per accessible, `role "name" [states] (actions)
+`--a11y-dump`: one line per accessible, `role "name" desc='…' keys='…' [states] (actions)
 {interfaces} @x,y WxH`, at most 40 children per node by default. Both
 100 000-row lists are capped that way: GTK's `GtkColumnView` exposes only
 realised rows; Qt's `QTreeView` reports 299 963 children (one per cell).
