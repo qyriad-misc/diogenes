@@ -692,6 +692,11 @@ pub const QT_ALIGNMENTFLAG_ALIGNBASELINE: Qt__AlignmentFlag = 256;
 pub const QT_ALIGNMENTFLAG_ALIGNVERTICAL_MASK: Qt__AlignmentFlag = 480;
 pub const QT_ALIGNMENTFLAG_ALIGNCENTER: Qt__AlignmentFlag = 132;
 pub type Qt__AlignmentFlag = ::std::os::raw::c_uint;
+pub const QT_TEXTELIDEMODE_ELIDELEFT: Qt__TextElideMode = 0;
+pub const QT_TEXTELIDEMODE_ELIDERIGHT: Qt__TextElideMode = 1;
+pub const QT_TEXTELIDEMODE_ELIDEMIDDLE: Qt__TextElideMode = 2;
+pub const QT_TEXTELIDEMODE_ELIDENONE: Qt__TextElideMode = 3;
+pub type Qt__TextElideMode = ::std::os::raw::c_uint;
 pub const QT_WIDGETATTRIBUTE_WA_DISABLED: Qt__WidgetAttribute = 0;
 pub const QT_WIDGETATTRIBUTE_WA_UNDERMOUSE: Qt__WidgetAttribute = 1;
 pub const QT_WIDGETATTRIBUTE_WA_MOUSETRACKING: Qt__WidgetAttribute = 2;
@@ -801,6 +806,16 @@ pub const QT_TEXTFORMAT_RICHTEXT: Qt__TextFormat = 1;
 pub const QT_TEXTFORMAT_AUTOTEXT: Qt__TextFormat = 2;
 pub const QT_TEXTFORMAT_MARKDOWNTEXT: Qt__TextFormat = 3;
 pub type Qt__TextFormat = ::std::os::raw::c_uint;
+pub const QT_CORNER_TOPLEFTCORNER: Qt__Corner = 0;
+pub const QT_CORNER_TOPRIGHTCORNER: Qt__Corner = 1;
+pub const QT_CORNER_BOTTOMLEFTCORNER: Qt__Corner = 2;
+pub const QT_CORNER_BOTTOMRIGHTCORNER: Qt__Corner = 3;
+pub type Qt__Corner = ::std::os::raw::c_uint;
+pub const QT_SHORTCUTCONTEXT_WIDGETSHORTCUT: Qt__ShortcutContext = 0;
+pub const QT_SHORTCUTCONTEXT_WINDOWSHORTCUT: Qt__ShortcutContext = 1;
+pub const QT_SHORTCUTCONTEXT_APPLICATIONSHORTCUT: Qt__ShortcutContext = 2;
+pub const QT_SHORTCUTCONTEXT_WIDGETWITHCHILDRENSHORTCUT: Qt__ShortcutContext = 3;
+pub type Qt__ShortcutContext = ::std::os::raw::c_uint;
 pub const QT_CONTEXTMENUPOLICY_NOCONTEXTMENU: Qt__ContextMenuPolicy = 0;
 pub const QT_CONTEXTMENUPOLICY_DEFAULTCONTEXTMENU: Qt__ContextMenuPolicy = 1;
 pub const QT_CONTEXTMENUPOLICY_ACTIONSCONTEXTMENU: Qt__ContextMenuPolicy = 2;
@@ -4107,6 +4122,284 @@ unsafe extern "C" {
         result: *mut QItemSelection,
     );
     pub fn QItemSelection_Delete(self_: *mut QItemSelection);
+    pub fn QRect_New(other: *const QRect) -> *mut QRect;
+    pub fn QRect_New2(other: *mut QRect) -> *mut QRect;
+    pub fn QRect_New3() -> *mut QRect;
+    pub fn QRect_New4(topleft: *const QPoint, bottomright: *const QPoint) -> *mut QRect;
+    pub fn QRect_New5(topleft: *const QPoint, size: *const QSize) -> *mut QRect;
+    pub fn QRect_New6(
+        left: ::std::os::raw::c_int,
+        top: ::std::os::raw::c_int,
+        width: ::std::os::raw::c_int,
+        height: ::std::os::raw::c_int,
+    ) -> *mut QRect;
+    pub fn QRect_New7(param1: *const QRect) -> *mut QRect;
+    pub fn QRect_CopyAssign(self_: *mut QRect, other: *mut QRect);
+    pub fn QRect_MoveAssign(self_: *mut QRect, other: *mut QRect);
+    pub fn QRect_IsNull(self_: *const QRect) -> bool;
+    pub fn QRect_IsEmpty(self_: *const QRect) -> bool;
+    pub fn QRect_IsValid(self_: *const QRect) -> bool;
+    pub fn QRect_Left(self_: *const QRect) -> ::std::os::raw::c_int;
+    pub fn QRect_Top(self_: *const QRect) -> ::std::os::raw::c_int;
+    pub fn QRect_Right(self_: *const QRect) -> ::std::os::raw::c_int;
+    pub fn QRect_Bottom(self_: *const QRect) -> ::std::os::raw::c_int;
+    pub fn QRect_Normalized(self_: *const QRect) -> *mut QRect;
+    pub fn QRect_X(self_: *const QRect) -> ::std::os::raw::c_int;
+    pub fn QRect_Y(self_: *const QRect) -> ::std::os::raw::c_int;
+    pub fn QRect_SetLeft(self_: *mut QRect, pos: ::std::os::raw::c_int);
+    pub fn QRect_SetTop(self_: *mut QRect, pos: ::std::os::raw::c_int);
+    pub fn QRect_SetRight(self_: *mut QRect, pos: ::std::os::raw::c_int);
+    pub fn QRect_SetBottom(self_: *mut QRect, pos: ::std::os::raw::c_int);
+    pub fn QRect_SetX(self_: *mut QRect, x: ::std::os::raw::c_int);
+    pub fn QRect_SetY(self_: *mut QRect, y: ::std::os::raw::c_int);
+    pub fn QRect_SetTopLeft(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_SetBottomRight(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_SetTopRight(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_SetBottomLeft(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_TopLeft(self_: *const QRect) -> *mut QPoint;
+    pub fn QRect_BottomRight(self_: *const QRect) -> *mut QPoint;
+    pub fn QRect_TopRight(self_: *const QRect) -> *mut QPoint;
+    pub fn QRect_BottomLeft(self_: *const QRect) -> *mut QPoint;
+    pub fn QRect_Center(self_: *const QRect) -> *mut QPoint;
+    pub fn QRect_MoveLeft(self_: *mut QRect, pos: ::std::os::raw::c_int);
+    pub fn QRect_MoveTop(self_: *mut QRect, pos: ::std::os::raw::c_int);
+    pub fn QRect_MoveRight(self_: *mut QRect, pos: ::std::os::raw::c_int);
+    pub fn QRect_MoveBottom(self_: *mut QRect, pos: ::std::os::raw::c_int);
+    pub fn QRect_MoveTopLeft(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_MoveBottomRight(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_MoveTopRight(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_MoveBottomLeft(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_MoveCenter(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_Translate(
+        self_: *mut QRect,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QRect_Translate2(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_Translated(
+        self_: *const QRect,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    ) -> *mut QRect;
+    pub fn QRect_Translated2(self_: *const QRect, p: *const QPoint) -> *mut QRect;
+    pub fn QRect_Transposed(self_: *const QRect) -> *mut QRect;
+    pub fn QRect_MoveTo(
+        self_: *mut QRect,
+        x: ::std::os::raw::c_int,
+        t: ::std::os::raw::c_int,
+    );
+    pub fn QRect_MoveTo2(self_: *mut QRect, p: *const QPoint);
+    pub fn QRect_SetRect(
+        self_: *mut QRect,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+    );
+    pub fn QRect_GetRect(
+        self_: *const QRect,
+        x: *mut ::std::os::raw::c_int,
+        y: *mut ::std::os::raw::c_int,
+        w: *mut ::std::os::raw::c_int,
+        h: *mut ::std::os::raw::c_int,
+    );
+    pub fn QRect_SetCoords(
+        self_: *mut QRect,
+        x1: ::std::os::raw::c_int,
+        y1: ::std::os::raw::c_int,
+        x2: ::std::os::raw::c_int,
+        y2: ::std::os::raw::c_int,
+    );
+    pub fn QRect_GetCoords(
+        self_: *const QRect,
+        x1: *mut ::std::os::raw::c_int,
+        y1: *mut ::std::os::raw::c_int,
+        x2: *mut ::std::os::raw::c_int,
+        y2: *mut ::std::os::raw::c_int,
+    );
+    pub fn QRect_Adjust(
+        self_: *mut QRect,
+        x1: ::std::os::raw::c_int,
+        y1: ::std::os::raw::c_int,
+        x2: ::std::os::raw::c_int,
+        y2: ::std::os::raw::c_int,
+    );
+    pub fn QRect_Adjusted(
+        self_: *const QRect,
+        x1: ::std::os::raw::c_int,
+        y1: ::std::os::raw::c_int,
+        x2: ::std::os::raw::c_int,
+        y2: ::std::os::raw::c_int,
+    ) -> *mut QRect;
+    pub fn QRect_Size(self_: *const QRect) -> *mut QSize;
+    pub fn QRect_Width(self_: *const QRect) -> ::std::os::raw::c_int;
+    pub fn QRect_Height(self_: *const QRect) -> ::std::os::raw::c_int;
+    pub fn QRect_SetWidth(self_: *mut QRect, w: ::std::os::raw::c_int);
+    pub fn QRect_SetHeight(self_: *mut QRect, h: ::std::os::raw::c_int);
+    pub fn QRect_SetSize(self_: *mut QRect, s: *const QSize);
+    pub fn QRect_OperatorBitwiseOr(self_: *const QRect, r: *const QRect) -> *mut QRect;
+    pub fn QRect_OperatorBitwiseAnd(self_: *const QRect, r: *const QRect) -> *mut QRect;
+    pub fn QRect_OperatorBitwiseOrAssign(self_: *mut QRect, r: *const QRect);
+    pub fn QRect_OperatorBitwiseAndAssign(self_: *mut QRect, r: *const QRect);
+    pub fn QRect_Contains(self_: *const QRect, r: *const QRect) -> bool;
+    pub fn QRect_Contains2(self_: *const QRect, p: *const QPoint) -> bool;
+    pub fn QRect_Contains3(
+        self_: *const QRect,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QRect_Contains4(
+        self_: *const QRect,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        proper: bool,
+    ) -> bool;
+    pub fn QRect_United(self_: *const QRect, other: *const QRect) -> *mut QRect;
+    pub fn QRect_Intersected(self_: *const QRect, other: *const QRect) -> *mut QRect;
+    pub fn QRect_Intersects(self_: *const QRect, r: *const QRect) -> bool;
+    pub fn QRect_MarginsAdded(
+        self_: *const QRect,
+        margins: *const QMargins,
+    ) -> *mut QRect;
+    pub fn QRect_MarginsRemoved(
+        self_: *const QRect,
+        margins: *const QMargins,
+    ) -> *mut QRect;
+    pub fn QRect_OperatorPlusAssign(
+        self_: *mut QRect,
+        margins: *const QMargins,
+    ) -> *mut QRect;
+    pub fn QRect_OperatorMinusAssign(
+        self_: *mut QRect,
+        margins: *const QMargins,
+    ) -> *mut QRect;
+    pub fn QRect_Span(p1: *const QPoint, p2: *const QPoint) -> *mut QRect;
+    pub fn QRect_ToRectF(self_: *const QRect) -> *mut QRectF;
+    pub fn QRect_OperatorAssign(self_: *mut QRect, param1: *const QRect);
+    pub fn QRect_Contains22(self_: *const QRect, r: *const QRect, proper: bool) -> bool;
+    pub fn QRect_Contains23(self_: *const QRect, p: *const QPoint, proper: bool) -> bool;
+    pub fn QRect_Delete(self_: *mut QRect);
+    pub fn qrect_QHash(r: *const QRect, seed: usize) -> usize;
+    pub fn QRectF_New(other: *const QRectF) -> *mut QRectF;
+    pub fn QRectF_New2(other: *mut QRectF) -> *mut QRectF;
+    pub fn QRectF_New3() -> *mut QRectF;
+    pub fn QRectF_New4(topleft: *const QPointF, size: *const QSizeF) -> *mut QRectF;
+    pub fn QRectF_New5(
+        topleft: *const QPointF,
+        bottomRight: *const QPointF,
+    ) -> *mut QRectF;
+    pub fn QRectF_New6(left: f64, top: f64, width: f64, height: f64) -> *mut QRectF;
+    pub fn QRectF_New7(rect: *const QRect) -> *mut QRectF;
+    pub fn QRectF_New8(param1: *const QRectF) -> *mut QRectF;
+    pub fn QRectF_CopyAssign(self_: *mut QRectF, other: *mut QRectF);
+    pub fn QRectF_MoveAssign(self_: *mut QRectF, other: *mut QRectF);
+    pub fn QRectF_IsNull(self_: *const QRectF) -> bool;
+    pub fn QRectF_IsEmpty(self_: *const QRectF) -> bool;
+    pub fn QRectF_IsValid(self_: *const QRectF) -> bool;
+    pub fn QRectF_Normalized(self_: *const QRectF) -> *mut QRectF;
+    pub fn QRectF_Left(self_: *const QRectF) -> f64;
+    pub fn QRectF_Top(self_: *const QRectF) -> f64;
+    pub fn QRectF_Right(self_: *const QRectF) -> f64;
+    pub fn QRectF_Bottom(self_: *const QRectF) -> f64;
+    pub fn QRectF_X(self_: *const QRectF) -> f64;
+    pub fn QRectF_Y(self_: *const QRectF) -> f64;
+    pub fn QRectF_SetLeft(self_: *mut QRectF, pos: f64);
+    pub fn QRectF_SetTop(self_: *mut QRectF, pos: f64);
+    pub fn QRectF_SetRight(self_: *mut QRectF, pos: f64);
+    pub fn QRectF_SetBottom(self_: *mut QRectF, pos: f64);
+    pub fn QRectF_SetX(self_: *mut QRectF, pos: f64);
+    pub fn QRectF_SetY(self_: *mut QRectF, pos: f64);
+    pub fn QRectF_TopLeft(self_: *const QRectF) -> *mut QPointF;
+    pub fn QRectF_BottomRight(self_: *const QRectF) -> *mut QPointF;
+    pub fn QRectF_TopRight(self_: *const QRectF) -> *mut QPointF;
+    pub fn QRectF_BottomLeft(self_: *const QRectF) -> *mut QPointF;
+    pub fn QRectF_Center(self_: *const QRectF) -> *mut QPointF;
+    pub fn QRectF_SetTopLeft(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_SetBottomRight(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_SetTopRight(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_SetBottomLeft(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_MoveLeft(self_: *mut QRectF, pos: f64);
+    pub fn QRectF_MoveTop(self_: *mut QRectF, pos: f64);
+    pub fn QRectF_MoveRight(self_: *mut QRectF, pos: f64);
+    pub fn QRectF_MoveBottom(self_: *mut QRectF, pos: f64);
+    pub fn QRectF_MoveTopLeft(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_MoveBottomRight(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_MoveTopRight(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_MoveBottomLeft(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_MoveCenter(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_Translate(self_: *mut QRectF, dx: f64, dy: f64);
+    pub fn QRectF_Translate2(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_Translated(self_: *const QRectF, dx: f64, dy: f64) -> *mut QRectF;
+    pub fn QRectF_Translated2(self_: *const QRectF, p: *const QPointF) -> *mut QRectF;
+    pub fn QRectF_Transposed(self_: *const QRectF) -> *mut QRectF;
+    pub fn QRectF_MoveTo(self_: *mut QRectF, x: f64, y: f64);
+    pub fn QRectF_MoveTo2(self_: *mut QRectF, p: *const QPointF);
+    pub fn QRectF_SetRect(self_: *mut QRectF, x: f64, y: f64, w: f64, h: f64);
+    pub fn QRectF_GetRect(
+        self_: *const QRectF,
+        x: *mut f64,
+        y: *mut f64,
+        w: *mut f64,
+        h: *mut f64,
+    );
+    pub fn QRectF_SetCoords(self_: *mut QRectF, x1: f64, y1: f64, x2: f64, y2: f64);
+    pub fn QRectF_GetCoords(
+        self_: *const QRectF,
+        x1: *mut f64,
+        y1: *mut f64,
+        x2: *mut f64,
+        y2: *mut f64,
+    );
+    pub fn QRectF_Adjust(self_: *mut QRectF, x1: f64, y1: f64, x2: f64, y2: f64);
+    pub fn QRectF_Adjusted(
+        self_: *const QRectF,
+        x1: f64,
+        y1: f64,
+        x2: f64,
+        y2: f64,
+    ) -> *mut QRectF;
+    pub fn QRectF_Size(self_: *const QRectF) -> *mut QSizeF;
+    pub fn QRectF_Width(self_: *const QRectF) -> f64;
+    pub fn QRectF_Height(self_: *const QRectF) -> f64;
+    pub fn QRectF_SetWidth(self_: *mut QRectF, w: f64);
+    pub fn QRectF_SetHeight(self_: *mut QRectF, h: f64);
+    pub fn QRectF_SetSize(self_: *mut QRectF, s: *const QSizeF);
+    pub fn QRectF_OperatorBitwiseOr(
+        self_: *const QRectF,
+        r: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QRectF_OperatorBitwiseAnd(
+        self_: *const QRectF,
+        r: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QRectF_OperatorBitwiseOrAssign(self_: *mut QRectF, r: *const QRectF);
+    pub fn QRectF_OperatorBitwiseAndAssign(self_: *mut QRectF, r: *const QRectF);
+    pub fn QRectF_Contains(self_: *const QRectF, r: *const QRectF) -> bool;
+    pub fn QRectF_Contains2(self_: *const QRectF, p: *const QPointF) -> bool;
+    pub fn QRectF_Contains3(self_: *const QRectF, x: f64, y: f64) -> bool;
+    pub fn QRectF_United(self_: *const QRectF, other: *const QRectF) -> *mut QRectF;
+    pub fn QRectF_Intersected(self_: *const QRectF, other: *const QRectF) -> *mut QRectF;
+    pub fn QRectF_Intersects(self_: *const QRectF, r: *const QRectF) -> bool;
+    pub fn QRectF_MarginsAdded(
+        self_: *const QRectF,
+        margins: *const QMarginsF,
+    ) -> *mut QRectF;
+    pub fn QRectF_MarginsRemoved(
+        self_: *const QRectF,
+        margins: *const QMarginsF,
+    ) -> *mut QRectF;
+    pub fn QRectF_OperatorPlusAssign(
+        self_: *mut QRectF,
+        margins: *const QMarginsF,
+    ) -> *mut QRectF;
+    pub fn QRectF_OperatorMinusAssign(
+        self_: *mut QRectF,
+        margins: *const QMarginsF,
+    ) -> *mut QRectF;
+    pub fn QRectF_ToRect(self_: *const QRectF) -> *mut QRect;
+    pub fn QRectF_ToAlignedRect(self_: *const QRectF) -> *mut QRect;
+    pub fn QRectF_OperatorAssign(self_: *mut QRectF, param1: *const QRectF);
+    pub fn QRectF_Delete(self_: *mut QRectF);
     pub fn QPoint_New(other: *const QPoint) -> *mut QPoint;
     pub fn QPoint_New2(other: *mut QPoint) -> *mut QPoint;
     pub fn QPoint_New3() -> *mut QPoint;
@@ -6674,6 +6967,11 @@ pub struct KIO__SkipDialog {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KIconUtils {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KMainWindow {
     _unused: [u8; 0],
 }
@@ -6809,6 +7107,131 @@ pub struct QAbstractScrollArea {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QAbstractSlider {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessible {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleActionInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleAnnouncementEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleAttributesInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleEditableTextInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleHyperlinkInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleImageInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleSelectionInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleStateChangeEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleTableCellInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleTableInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleTableModelChangeEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleTextCursorEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleTextInsertEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleTextInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleTextRemoveEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleTextSelectionEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleTextUpdateEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleValueChangeEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessibleValueInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessible__ActivationObserver {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAccessible__State {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QAction {
     _unused: [u8; 0],
 }
@@ -6844,6 +7267,11 @@ pub struct QBoxLayout {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QBrush {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QClipboard {
     _unused: [u8; 0],
 }
@@ -6855,6 +7283,11 @@ pub struct QCloseEvent {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QColor {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QCompleter {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -6949,12 +7382,37 @@ pub struct QFontMetrics {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QFont__Tag {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QFrame {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QGraphicsBlurEffect {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QGraphicsColorizeEffect {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QGraphicsDropShadowEffect {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QGraphicsEffect {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QGraphicsOpacityEffect {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -7035,6 +7493,11 @@ pub struct QLayout {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QLayoutItem {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QLineEdit {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -7224,6 +7687,11 @@ pub struct QTabletEvent {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QTextCursor {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QToolBar {
     _unused: [u8; 0],
 }
@@ -7245,6 +7713,11 @@ pub struct QTreeView {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QVBoxLayout {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QValidator {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -7388,6 +7861,9 @@ pub const QABSTRACTITEMVIEW_EDITTRIGGER_EDITKEYPRESSED: QAbstractItemView__EditT
 pub const QABSTRACTITEMVIEW_EDITTRIGGER_ANYKEYPRESSED: QAbstractItemView__EditTrigger = 16;
 pub const QABSTRACTITEMVIEW_EDITTRIGGER_ALLEDITTRIGGERS: QAbstractItemView__EditTrigger = 31;
 pub type QAbstractItemView__EditTrigger = ::std::os::raw::c_uint;
+pub const QABSTRACTITEMVIEW_SCROLLMODE_SCROLLPERITEM: QAbstractItemView__ScrollMode = 0;
+pub const QABSTRACTITEMVIEW_SCROLLMODE_SCROLLPERPIXEL: QAbstractItemView__ScrollMode = 1;
+pub type QAbstractItemView__ScrollMode = ::std::os::raw::c_uint;
 pub const QHEADERVIEW_RESIZEMODE_INTERACTIVE: QHeaderView__ResizeMode = 0;
 pub const QHEADERVIEW_RESIZEMODE_STRETCH: QHeaderView__ResizeMode = 1;
 pub const QHEADERVIEW_RESIZEMODE_FIXED: QHeaderView__ResizeMode = 2;
@@ -7513,6 +7989,44 @@ pub const KIO_RENAMEDIALOG_RESULT_RESULT_OVERWRITEWHENOLDER: KIO__RenameDialog_R
 pub const KIO_RENAMEDIALOG_RESULT_RESULT_REPLACEINVALIDCHARS: KIO__RenameDialog_Result = 11;
 pub const KIO_RENAMEDIALOG_RESULT_RESULT_REPLACEALLINVALIDCHARS: KIO__RenameDialog_Result = 12;
 pub type KIO__RenameDialog_Result = ::std::os::raw::c_uint;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct pair_qaccessibleinterface_int32_t {
+    pub first: *mut QAccessibleInterface,
+    pub second: i32,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    [
+        "Size of pair_qaccessibleinterface_int32_t",
+    ][::std::mem::size_of::<pair_qaccessibleinterface_int32_t>() - 16usize];
+    [
+        "Alignment of pair_qaccessibleinterface_int32_t",
+    ][::std::mem::align_of::<pair_qaccessibleinterface_int32_t>() - 8usize];
+    [
+        "Offset of field: pair_qaccessibleinterface_int32_t::first",
+    ][::std::mem::offset_of!(pair_qaccessibleinterface_int32_t, first) - 0usize];
+    [
+        "Offset of field: pair_qaccessibleinterface_int32_t::second",
+    ][::std::mem::offset_of!(pair_qaccessibleinterface_int32_t, second) - 8usize];
+};
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct pair_int_int {
+    pub first: ::std::os::raw::c_int,
+    pub second: ::std::os::raw::c_int,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of pair_int_int"][::std::mem::size_of::<pair_int_int>() - 8usize];
+    ["Alignment of pair_int_int"][::std::mem::align_of::<pair_int_int>() - 4usize];
+    [
+        "Offset of field: pair_int_int::first",
+    ][::std::mem::offset_of!(pair_int_int, first) - 0usize];
+    [
+        "Offset of field: pair_int_int::second",
+    ][::std::mem::offset_of!(pair_int_int, second) - 4usize];
+};
 unsafe extern "C" {
     pub fn KAboutPerson_New() -> *mut KAboutPerson;
     pub fn KAboutPerson_New2(other: *const KAboutPerson) -> *mut KAboutPerson;
@@ -23482,5 +23996,2856 @@ unsafe extern "C" {
         signal: *const QMetaMethod,
     ) -> bool;
     pub fn KToolBarPopupAction_Delete(self_: *mut KToolBarPopupAction);
+    pub fn QLineEdit_New(parent: *mut QWidget) -> *mut QLineEdit;
+    pub fn QLineEdit_New2() -> *mut QLineEdit;
+    pub fn QLineEdit_New3(param1: libqt_string) -> *mut QLineEdit;
+    pub fn QLineEdit_New4(param1: libqt_string, parent: *mut QWidget) -> *mut QLineEdit;
+    pub fn QLineEdit_MetaObject(self_: *const QLineEdit) -> *mut QMetaObject;
+    pub fn QLineEdit_Metacast(
+        self_: *mut QLineEdit,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QLineEdit_Metacall(
+        self_: *mut QLineEdit,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_Text(self_: *const QLineEdit) -> libqt_string;
+    pub fn QLineEdit_DisplayText(self_: *const QLineEdit) -> libqt_string;
+    pub fn QLineEdit_PlaceholderText(self_: *const QLineEdit) -> libqt_string;
+    pub fn QLineEdit_SetPlaceholderText(
+        self_: *mut QLineEdit,
+        placeholderText: libqt_string,
+    );
+    pub fn QLineEdit_MaxLength(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SetMaxLength(
+        self_: *mut QLineEdit,
+        maxLength: ::std::os::raw::c_int,
+    );
+    pub fn QLineEdit_SetFrame(self_: *mut QLineEdit, frame: bool);
+    pub fn QLineEdit_HasFrame(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_SetClearButtonEnabled(self_: *mut QLineEdit, enable: bool);
+    pub fn QLineEdit_IsClearButtonEnabled(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_EchoMode(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SetEchoMode(self_: *mut QLineEdit, echoMode: ::std::os::raw::c_int);
+    pub fn QLineEdit_IsReadOnly(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_SetReadOnly(self_: *mut QLineEdit, readOnly: bool);
+    pub fn QLineEdit_SetValidator(self_: *mut QLineEdit, validator: *const QValidator);
+    pub fn QLineEdit_Validator(self_: *const QLineEdit) -> *mut QValidator;
+    pub fn QLineEdit_SetCompleter(self_: *mut QLineEdit, completer: *mut QCompleter);
+    pub fn QLineEdit_Completer(self_: *const QLineEdit) -> *mut QCompleter;
+    pub fn QLineEdit_SizeHint(self_: *const QLineEdit) -> *mut QSize;
+    pub fn QLineEdit_MinimumSizeHint(self_: *const QLineEdit) -> *mut QSize;
+    pub fn QLineEdit_CursorPosition(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SetCursorPosition(
+        self_: *mut QLineEdit,
+        cursorPosition: ::std::os::raw::c_int,
+    );
+    pub fn QLineEdit_CursorPositionAt(
+        self_: *mut QLineEdit,
+        pos: *const QPoint,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SetAlignment(self_: *mut QLineEdit, flag: ::std::os::raw::c_int);
+    pub fn QLineEdit_Alignment(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_CursorForward(self_: *mut QLineEdit, mark: bool);
+    pub fn QLineEdit_CursorBackward(self_: *mut QLineEdit, mark: bool);
+    pub fn QLineEdit_CursorWordForward(self_: *mut QLineEdit, mark: bool);
+    pub fn QLineEdit_CursorWordBackward(self_: *mut QLineEdit, mark: bool);
+    pub fn QLineEdit_Backspace(self_: *mut QLineEdit);
+    pub fn QLineEdit_Del(self_: *mut QLineEdit);
+    pub fn QLineEdit_Home(self_: *mut QLineEdit, mark: bool);
+    pub fn QLineEdit_End(self_: *mut QLineEdit, mark: bool);
+    pub fn QLineEdit_IsModified(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_SetModified(self_: *mut QLineEdit, modified: bool);
+    pub fn QLineEdit_SetSelection(
+        self_: *mut QLineEdit,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+    );
+    pub fn QLineEdit_HasSelectedText(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_SelectedText(self_: *const QLineEdit) -> libqt_string;
+    pub fn QLineEdit_SelectionStart(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SelectionEnd(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SelectionLength(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_IsUndoAvailable(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_IsRedoAvailable(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_SetDragEnabled(self_: *mut QLineEdit, b: bool);
+    pub fn QLineEdit_DragEnabled(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_SetCursorMoveStyle(
+        self_: *mut QLineEdit,
+        style: ::std::os::raw::c_int,
+    );
+    pub fn QLineEdit_CursorMoveStyle(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_InputMask(self_: *const QLineEdit) -> libqt_string;
+    pub fn QLineEdit_SetInputMask(self_: *mut QLineEdit, inputMask: libqt_string);
+    pub fn QLineEdit_HasAcceptableInput(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_SetTextMargins(
+        self_: *mut QLineEdit,
+        left: ::std::os::raw::c_int,
+        top: ::std::os::raw::c_int,
+        right: ::std::os::raw::c_int,
+        bottom: ::std::os::raw::c_int,
+    );
+    pub fn QLineEdit_SetTextMargins2(self_: *mut QLineEdit, margins: *const QMargins);
+    pub fn QLineEdit_TextMargins(self_: *const QLineEdit) -> *mut QMargins;
+    pub fn QLineEdit_AddAction(
+        self_: *mut QLineEdit,
+        action: *mut QAction,
+        position: ::std::os::raw::c_int,
+    );
+    pub fn QLineEdit_AddAction2(
+        self_: *mut QLineEdit,
+        icon: *const QIcon,
+        position: ::std::os::raw::c_int,
+    ) -> *mut QAction;
+    pub fn QLineEdit_SetText(self_: *mut QLineEdit, text: libqt_string);
+    pub fn QLineEdit_Clear(self_: *mut QLineEdit);
+    pub fn QLineEdit_SelectAll(self_: *mut QLineEdit);
+    pub fn QLineEdit_Undo(self_: *mut QLineEdit);
+    pub fn QLineEdit_Redo(self_: *mut QLineEdit);
+    pub fn QLineEdit_Cut(self_: *mut QLineEdit);
+    pub fn QLineEdit_Copy(self_: *const QLineEdit);
+    pub fn QLineEdit_Paste(self_: *mut QLineEdit);
+    pub fn QLineEdit_Deselect(self_: *mut QLineEdit);
+    pub fn QLineEdit_Insert(self_: *mut QLineEdit, param1: libqt_string);
+    pub fn QLineEdit_CreateStandardContextMenu(self_: *mut QLineEdit) -> *mut QMenu;
+    pub fn QLineEdit_TextChanged(self_: *mut QLineEdit, param1: libqt_string);
+    pub fn QLineEdit_TextEdited(self_: *mut QLineEdit, param1: libqt_string);
+    pub fn QLineEdit_CursorPositionChanged(
+        self_: *mut QLineEdit,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+    );
+    pub fn QLineEdit_ReturnPressed(self_: *mut QLineEdit);
+    pub fn QLineEdit_EditingFinished(self_: *mut QLineEdit);
+    pub fn QLineEdit_SelectionChanged(self_: *mut QLineEdit);
+    pub fn QLineEdit_InputRejected(self_: *mut QLineEdit);
+    pub fn QLineEdit_MousePressEvent(self_: *mut QLineEdit, param1: *mut QMouseEvent);
+    pub fn QLineEdit_MouseMoveEvent(self_: *mut QLineEdit, param1: *mut QMouseEvent);
+    pub fn QLineEdit_MouseReleaseEvent(self_: *mut QLineEdit, param1: *mut QMouseEvent);
+    pub fn QLineEdit_MouseDoubleClickEvent(
+        self_: *mut QLineEdit,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QLineEdit_KeyPressEvent(self_: *mut QLineEdit, param1: *mut QKeyEvent);
+    pub fn QLineEdit_KeyReleaseEvent(self_: *mut QLineEdit, param1: *mut QKeyEvent);
+    pub fn QLineEdit_FocusInEvent(self_: *mut QLineEdit, param1: *mut QFocusEvent);
+    pub fn QLineEdit_FocusOutEvent(self_: *mut QLineEdit, param1: *mut QFocusEvent);
+    pub fn QLineEdit_PaintEvent(self_: *mut QLineEdit, param1: *mut QPaintEvent);
+    pub fn QLineEdit_DragEnterEvent(self_: *mut QLineEdit, param1: *mut QDragEnterEvent);
+    pub fn QLineEdit_DragMoveEvent(self_: *mut QLineEdit, e: *mut QDragMoveEvent);
+    pub fn QLineEdit_DragLeaveEvent(self_: *mut QLineEdit, e: *mut QDragLeaveEvent);
+    pub fn QLineEdit_DropEvent(self_: *mut QLineEdit, param1: *mut QDropEvent);
+    pub fn QLineEdit_ChangeEvent(self_: *mut QLineEdit, param1: *mut QEvent);
+    pub fn QLineEdit_ContextMenuEvent(
+        self_: *mut QLineEdit,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QLineEdit_InputMethodEvent(
+        self_: *mut QLineEdit,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QLineEdit_InitStyleOption(
+        self_: *const QLineEdit,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QLineEdit_InputMethodQuery(
+        self_: *const QLineEdit,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QLineEdit_InputMethodQuery2(
+        self_: *const QLineEdit,
+        property: ::std::os::raw::c_int,
+        argument: *mut QVariant,
+    ) -> *mut QVariant;
+    pub fn QLineEdit_TimerEvent(self_: *mut QLineEdit, param1: *mut QTimerEvent);
+    pub fn QLineEdit_Event(self_: *mut QLineEdit, param1: *mut QEvent) -> bool;
+    pub fn QLineEdit_CursorForward2(
+        self_: *mut QLineEdit,
+        mark: bool,
+        steps: ::std::os::raw::c_int,
+    );
+    pub fn QLineEdit_CursorBackward2(
+        self_: *mut QLineEdit,
+        mark: bool,
+        steps: ::std::os::raw::c_int,
+    );
+    pub fn QLineEdit_SuperMetaObject(self_: *const QLineEdit) -> *mut QMetaObject;
+    pub fn QLineEdit_SuperMetacast(
+        self_: *mut QLineEdit,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QLineEdit_SuperMetacall(
+        self_: *mut QLineEdit,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SuperSizeHint(self_: *const QLineEdit) -> *mut QSize;
+    pub fn QLineEdit_SuperMinimumSizeHint(self_: *const QLineEdit) -> *mut QSize;
+    pub fn QLineEdit_SuperMousePressEvent(
+        self_: *mut QLineEdit,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QLineEdit_SuperMouseMoveEvent(
+        self_: *mut QLineEdit,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QLineEdit_SuperMouseReleaseEvent(
+        self_: *mut QLineEdit,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QLineEdit_SuperMouseDoubleClickEvent(
+        self_: *mut QLineEdit,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QLineEdit_SuperKeyPressEvent(self_: *mut QLineEdit, param1: *mut QKeyEvent);
+    pub fn QLineEdit_SuperKeyReleaseEvent(self_: *mut QLineEdit, param1: *mut QKeyEvent);
+    pub fn QLineEdit_SuperFocusInEvent(self_: *mut QLineEdit, param1: *mut QFocusEvent);
+    pub fn QLineEdit_SuperFocusOutEvent(self_: *mut QLineEdit, param1: *mut QFocusEvent);
+    pub fn QLineEdit_SuperPaintEvent(self_: *mut QLineEdit, param1: *mut QPaintEvent);
+    pub fn QLineEdit_SuperDragEnterEvent(
+        self_: *mut QLineEdit,
+        param1: *mut QDragEnterEvent,
+    );
+    pub fn QLineEdit_SuperDragMoveEvent(self_: *mut QLineEdit, e: *mut QDragMoveEvent);
+    pub fn QLineEdit_SuperDragLeaveEvent(self_: *mut QLineEdit, e: *mut QDragLeaveEvent);
+    pub fn QLineEdit_SuperDropEvent(self_: *mut QLineEdit, param1: *mut QDropEvent);
+    pub fn QLineEdit_SuperChangeEvent(self_: *mut QLineEdit, param1: *mut QEvent);
+    pub fn QLineEdit_SuperContextMenuEvent(
+        self_: *mut QLineEdit,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QLineEdit_SuperInputMethodEvent(
+        self_: *mut QLineEdit,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QLineEdit_SuperInitStyleOption(
+        self_: *const QLineEdit,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QLineEdit_SuperInputMethodQuery(
+        self_: *const QLineEdit,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QLineEdit_SuperTimerEvent(self_: *mut QLineEdit, param1: *mut QTimerEvent);
+    pub fn QLineEdit_SuperEvent(self_: *mut QLineEdit, param1: *mut QEvent) -> bool;
+    pub fn QLineEdit_DevType(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SuperDevType(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SetVisible(self_: *mut QLineEdit, visible: bool);
+    pub fn QLineEdit_SuperSetVisible(self_: *mut QLineEdit, visible: bool);
+    pub fn QLineEdit_HeightForWidth(
+        self_: *const QLineEdit,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SuperHeightForWidth(
+        self_: *const QLineEdit,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_HasHeightForWidth(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_SuperHasHeightForWidth(self_: *const QLineEdit) -> bool;
+    pub fn QLineEdit_PaintEngine(self_: *const QLineEdit) -> *mut QPaintEngine;
+    pub fn QLineEdit_SuperPaintEngine(self_: *const QLineEdit) -> *mut QPaintEngine;
+    pub fn QLineEdit_WheelEvent(self_: *mut QLineEdit, event: *mut QWheelEvent);
+    pub fn QLineEdit_SuperWheelEvent(self_: *mut QLineEdit, event: *mut QWheelEvent);
+    pub fn QLineEdit_EnterEvent(self_: *mut QLineEdit, event: *mut QEnterEvent);
+    pub fn QLineEdit_SuperEnterEvent(self_: *mut QLineEdit, event: *mut QEnterEvent);
+    pub fn QLineEdit_LeaveEvent(self_: *mut QLineEdit, event: *mut QEvent);
+    pub fn QLineEdit_SuperLeaveEvent(self_: *mut QLineEdit, event: *mut QEvent);
+    pub fn QLineEdit_MoveEvent(self_: *mut QLineEdit, event: *mut QMoveEvent);
+    pub fn QLineEdit_SuperMoveEvent(self_: *mut QLineEdit, event: *mut QMoveEvent);
+    pub fn QLineEdit_ResizeEvent(self_: *mut QLineEdit, event: *mut QResizeEvent);
+    pub fn QLineEdit_SuperResizeEvent(self_: *mut QLineEdit, event: *mut QResizeEvent);
+    pub fn QLineEdit_CloseEvent(self_: *mut QLineEdit, event: *mut QCloseEvent);
+    pub fn QLineEdit_SuperCloseEvent(self_: *mut QLineEdit, event: *mut QCloseEvent);
+    pub fn QLineEdit_TabletEvent(self_: *mut QLineEdit, event: *mut QTabletEvent);
+    pub fn QLineEdit_SuperTabletEvent(self_: *mut QLineEdit, event: *mut QTabletEvent);
+    pub fn QLineEdit_ActionEvent(self_: *mut QLineEdit, event: *mut QActionEvent);
+    pub fn QLineEdit_SuperActionEvent(self_: *mut QLineEdit, event: *mut QActionEvent);
+    pub fn QLineEdit_ShowEvent(self_: *mut QLineEdit, event: *mut QShowEvent);
+    pub fn QLineEdit_SuperShowEvent(self_: *mut QLineEdit, event: *mut QShowEvent);
+    pub fn QLineEdit_HideEvent(self_: *mut QLineEdit, event: *mut QHideEvent);
+    pub fn QLineEdit_SuperHideEvent(self_: *mut QLineEdit, event: *mut QHideEvent);
+    pub fn QLineEdit_NativeEvent(
+        self_: *mut QLineEdit,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QLineEdit_SuperNativeEvent(
+        self_: *mut QLineEdit,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QLineEdit_Metric(
+        self_: *const QLineEdit,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_SuperMetric(
+        self_: *const QLineEdit,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_InitPainter(self_: *const QLineEdit, painter: *mut QPainter);
+    pub fn QLineEdit_SuperInitPainter(self_: *const QLineEdit, painter: *mut QPainter);
+    pub fn QLineEdit_Redirected(
+        self_: *const QLineEdit,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QLineEdit_SuperRedirected(
+        self_: *const QLineEdit,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QLineEdit_SharedPainter(self_: *const QLineEdit) -> *mut QPainter;
+    pub fn QLineEdit_SuperSharedPainter(self_: *const QLineEdit) -> *mut QPainter;
+    pub fn QLineEdit_FocusNextPrevChild(self_: *mut QLineEdit, next: bool) -> bool;
+    pub fn QLineEdit_SuperFocusNextPrevChild(self_: *mut QLineEdit, next: bool) -> bool;
+    pub fn QLineEdit_EventFilter(
+        self_: *mut QLineEdit,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QLineEdit_SuperEventFilter(
+        self_: *mut QLineEdit,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QLineEdit_ChildEvent(self_: *mut QLineEdit, event: *mut QChildEvent);
+    pub fn QLineEdit_SuperChildEvent(self_: *mut QLineEdit, event: *mut QChildEvent);
+    pub fn QLineEdit_CustomEvent(self_: *mut QLineEdit, event: *mut QEvent);
+    pub fn QLineEdit_SuperCustomEvent(self_: *mut QLineEdit, event: *mut QEvent);
+    pub fn QLineEdit_ConnectNotify(self_: *mut QLineEdit, signal: *const QMetaMethod);
+    pub fn QLineEdit_SuperConnectNotify(
+        self_: *mut QLineEdit,
+        signal: *const QMetaMethod,
+    );
+    pub fn QLineEdit_DisconnectNotify(self_: *mut QLineEdit, signal: *const QMetaMethod);
+    pub fn QLineEdit_SuperDisconnectNotify(
+        self_: *mut QLineEdit,
+        signal: *const QMetaMethod,
+    );
+    pub fn QLineEdit_CursorRect(self_: *const QLineEdit) -> *mut QRect;
+    pub fn QLineEdit_UpdateMicroFocus(self_: *mut QLineEdit);
+    pub fn QLineEdit_Create(self_: *mut QLineEdit);
+    pub fn QLineEdit_Destroy(self_: *mut QLineEdit);
+    pub fn QLineEdit_FocusNextChild(self_: *mut QLineEdit) -> bool;
+    pub fn QLineEdit_FocusPreviousChild(self_: *mut QLineEdit) -> bool;
+    pub fn QLineEdit_Sender(self_: *const QLineEdit) -> *mut QObject;
+    pub fn QLineEdit_SenderSignalIndex(self_: *const QLineEdit) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_Receivers(
+        self_: *const QLineEdit,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLineEdit_IsSignalConnected(
+        self_: *const QLineEdit,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QLineEdit_GetDecodedMetricF(
+        self_: *const QLineEdit,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QLineEdit_Delete(self_: *mut QLineEdit);
+    pub fn QAbstractSlider_New(parent: *mut QWidget) -> *mut QAbstractSlider;
+    pub fn QAbstractSlider_New2() -> *mut QAbstractSlider;
+    pub fn QAbstractSlider_MetaObject(self_: *const QAbstractSlider) -> *mut QMetaObject;
+    pub fn QAbstractSlider_Metacast(
+        self_: *mut QAbstractSlider,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractSlider_Metacall(
+        self_: *mut QAbstractSlider,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_Orientation(
+        self_: *const QAbstractSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SetMinimum(
+        self_: *mut QAbstractSlider,
+        minimum: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_Minimum(
+        self_: *const QAbstractSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SetMaximum(
+        self_: *mut QAbstractSlider,
+        maximum: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_Maximum(
+        self_: *const QAbstractSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SetSingleStep(
+        self_: *mut QAbstractSlider,
+        singleStep: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_SingleStep(
+        self_: *const QAbstractSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SetPageStep(
+        self_: *mut QAbstractSlider,
+        pageStep: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_PageStep(
+        self_: *const QAbstractSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SetTracking(self_: *mut QAbstractSlider, enable: bool);
+    pub fn QAbstractSlider_HasTracking(self_: *const QAbstractSlider) -> bool;
+    pub fn QAbstractSlider_SetSliderDown(self_: *mut QAbstractSlider, sliderDown: bool);
+    pub fn QAbstractSlider_IsSliderDown(self_: *const QAbstractSlider) -> bool;
+    pub fn QAbstractSlider_SetSliderPosition(
+        self_: *mut QAbstractSlider,
+        sliderPosition: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_SliderPosition(
+        self_: *const QAbstractSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SetInvertedAppearance(
+        self_: *mut QAbstractSlider,
+        invertedAppearance: bool,
+    );
+    pub fn QAbstractSlider_InvertedAppearance(self_: *const QAbstractSlider) -> bool;
+    pub fn QAbstractSlider_SetInvertedControls(
+        self_: *mut QAbstractSlider,
+        invertedControls: bool,
+    );
+    pub fn QAbstractSlider_InvertedControls(self_: *const QAbstractSlider) -> bool;
+    pub fn QAbstractSlider_Value(self_: *const QAbstractSlider) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_TriggerAction(
+        self_: *mut QAbstractSlider,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_SetValue(
+        self_: *mut QAbstractSlider,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_SetOrientation(
+        self_: *mut QAbstractSlider,
+        orientation: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_SetRange(
+        self_: *mut QAbstractSlider,
+        min: ::std::os::raw::c_int,
+        max: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_ValueChanged(
+        self_: *mut QAbstractSlider,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_SliderPressed(self_: *mut QAbstractSlider);
+    pub fn QAbstractSlider_SliderMoved(
+        self_: *mut QAbstractSlider,
+        position: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_SliderReleased(self_: *mut QAbstractSlider);
+    pub fn QAbstractSlider_RangeChanged(
+        self_: *mut QAbstractSlider,
+        min: ::std::os::raw::c_int,
+        max: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_ActionTriggered(
+        self_: *mut QAbstractSlider,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_Event(self_: *mut QAbstractSlider, e: *mut QEvent) -> bool;
+    pub fn QAbstractSlider_SliderChange(
+        self_: *mut QAbstractSlider,
+        change: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_KeyPressEvent(
+        self_: *mut QAbstractSlider,
+        ev: *mut QKeyEvent,
+    );
+    pub fn QAbstractSlider_TimerEvent(
+        self_: *mut QAbstractSlider,
+        param1: *mut QTimerEvent,
+    );
+    pub fn QAbstractSlider_WheelEvent(self_: *mut QAbstractSlider, e: *mut QWheelEvent);
+    pub fn QAbstractSlider_ChangeEvent(self_: *mut QAbstractSlider, e: *mut QEvent);
+    pub fn QAbstractSlider_SuperMetaObject(
+        self_: *const QAbstractSlider,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractSlider_SuperMetacast(
+        self_: *mut QAbstractSlider,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractSlider_SuperMetacall(
+        self_: *mut QAbstractSlider,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SuperEvent(
+        self_: *mut QAbstractSlider,
+        e: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractSlider_SuperSliderChange(
+        self_: *mut QAbstractSlider,
+        change: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_SuperKeyPressEvent(
+        self_: *mut QAbstractSlider,
+        ev: *mut QKeyEvent,
+    );
+    pub fn QAbstractSlider_SuperTimerEvent(
+        self_: *mut QAbstractSlider,
+        param1: *mut QTimerEvent,
+    );
+    pub fn QAbstractSlider_SuperWheelEvent(
+        self_: *mut QAbstractSlider,
+        e: *mut QWheelEvent,
+    );
+    pub fn QAbstractSlider_SuperChangeEvent(self_: *mut QAbstractSlider, e: *mut QEvent);
+    pub fn QAbstractSlider_DevType(
+        self_: *const QAbstractSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SuperDevType(
+        self_: *const QAbstractSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SetVisible(self_: *mut QAbstractSlider, visible: bool);
+    pub fn QAbstractSlider_SuperSetVisible(self_: *mut QAbstractSlider, visible: bool);
+    pub fn QAbstractSlider_SizeHint(self_: *const QAbstractSlider) -> *mut QSize;
+    pub fn QAbstractSlider_SuperSizeHint(self_: *const QAbstractSlider) -> *mut QSize;
+    pub fn QAbstractSlider_MinimumSizeHint(self_: *const QAbstractSlider) -> *mut QSize;
+    pub fn QAbstractSlider_SuperMinimumSizeHint(
+        self_: *const QAbstractSlider,
+    ) -> *mut QSize;
+    pub fn QAbstractSlider_HeightForWidth(
+        self_: *const QAbstractSlider,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SuperHeightForWidth(
+        self_: *const QAbstractSlider,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_HasHeightForWidth(self_: *const QAbstractSlider) -> bool;
+    pub fn QAbstractSlider_SuperHasHeightForWidth(self_: *const QAbstractSlider) -> bool;
+    pub fn QAbstractSlider_PaintEngine(
+        self_: *const QAbstractSlider,
+    ) -> *mut QPaintEngine;
+    pub fn QAbstractSlider_SuperPaintEngine(
+        self_: *const QAbstractSlider,
+    ) -> *mut QPaintEngine;
+    pub fn QAbstractSlider_MousePressEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractSlider_SuperMousePressEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractSlider_MouseReleaseEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractSlider_SuperMouseReleaseEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractSlider_MouseDoubleClickEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractSlider_SuperMouseDoubleClickEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractSlider_MouseMoveEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractSlider_SuperMouseMoveEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractSlider_KeyReleaseEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QKeyEvent,
+    );
+    pub fn QAbstractSlider_SuperKeyReleaseEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QKeyEvent,
+    );
+    pub fn QAbstractSlider_FocusInEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractSlider_SuperFocusInEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractSlider_FocusOutEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractSlider_SuperFocusOutEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractSlider_EnterEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QEnterEvent,
+    );
+    pub fn QAbstractSlider_SuperEnterEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QEnterEvent,
+    );
+    pub fn QAbstractSlider_LeaveEvent(self_: *mut QAbstractSlider, event: *mut QEvent);
+    pub fn QAbstractSlider_SuperLeaveEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractSlider_PaintEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QPaintEvent,
+    );
+    pub fn QAbstractSlider_SuperPaintEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QPaintEvent,
+    );
+    pub fn QAbstractSlider_MoveEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QMoveEvent,
+    );
+    pub fn QAbstractSlider_SuperMoveEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QMoveEvent,
+    );
+    pub fn QAbstractSlider_ResizeEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QResizeEvent,
+    );
+    pub fn QAbstractSlider_SuperResizeEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QResizeEvent,
+    );
+    pub fn QAbstractSlider_CloseEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QCloseEvent,
+    );
+    pub fn QAbstractSlider_SuperCloseEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QCloseEvent,
+    );
+    pub fn QAbstractSlider_ContextMenuEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QAbstractSlider_SuperContextMenuEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QAbstractSlider_TabletEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QTabletEvent,
+    );
+    pub fn QAbstractSlider_SuperTabletEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QTabletEvent,
+    );
+    pub fn QAbstractSlider_ActionEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QActionEvent,
+    );
+    pub fn QAbstractSlider_SuperActionEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QActionEvent,
+    );
+    pub fn QAbstractSlider_DragEnterEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QAbstractSlider_SuperDragEnterEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QAbstractSlider_DragMoveEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QAbstractSlider_SuperDragMoveEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QAbstractSlider_DragLeaveEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QAbstractSlider_SuperDragLeaveEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QAbstractSlider_DropEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QDropEvent,
+    );
+    pub fn QAbstractSlider_SuperDropEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QDropEvent,
+    );
+    pub fn QAbstractSlider_ShowEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QShowEvent,
+    );
+    pub fn QAbstractSlider_SuperShowEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QShowEvent,
+    );
+    pub fn QAbstractSlider_HideEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QHideEvent,
+    );
+    pub fn QAbstractSlider_SuperHideEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QHideEvent,
+    );
+    pub fn QAbstractSlider_NativeEvent(
+        self_: *mut QAbstractSlider,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QAbstractSlider_SuperNativeEvent(
+        self_: *mut QAbstractSlider,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QAbstractSlider_Metric(
+        self_: *const QAbstractSlider,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SuperMetric(
+        self_: *const QAbstractSlider,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_InitPainter(
+        self_: *const QAbstractSlider,
+        painter: *mut QPainter,
+    );
+    pub fn QAbstractSlider_SuperInitPainter(
+        self_: *const QAbstractSlider,
+        painter: *mut QPainter,
+    );
+    pub fn QAbstractSlider_Redirected(
+        self_: *const QAbstractSlider,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QAbstractSlider_SuperRedirected(
+        self_: *const QAbstractSlider,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QAbstractSlider_SharedPainter(self_: *const QAbstractSlider) -> *mut QPainter;
+    pub fn QAbstractSlider_SuperSharedPainter(
+        self_: *const QAbstractSlider,
+    ) -> *mut QPainter;
+    pub fn QAbstractSlider_InputMethodEvent(
+        self_: *mut QAbstractSlider,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QAbstractSlider_SuperInputMethodEvent(
+        self_: *mut QAbstractSlider,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QAbstractSlider_InputMethodQuery(
+        self_: *const QAbstractSlider,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractSlider_SuperInputMethodQuery(
+        self_: *const QAbstractSlider,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractSlider_FocusNextPrevChild(
+        self_: *mut QAbstractSlider,
+        next: bool,
+    ) -> bool;
+    pub fn QAbstractSlider_SuperFocusNextPrevChild(
+        self_: *mut QAbstractSlider,
+        next: bool,
+    ) -> bool;
+    pub fn QAbstractSlider_EventFilter(
+        self_: *mut QAbstractSlider,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractSlider_SuperEventFilter(
+        self_: *mut QAbstractSlider,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractSlider_ChildEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractSlider_SuperChildEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractSlider_CustomEvent(self_: *mut QAbstractSlider, event: *mut QEvent);
+    pub fn QAbstractSlider_SuperCustomEvent(
+        self_: *mut QAbstractSlider,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractSlider_ConnectNotify(
+        self_: *mut QAbstractSlider,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractSlider_SuperConnectNotify(
+        self_: *mut QAbstractSlider,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractSlider_DisconnectNotify(
+        self_: *mut QAbstractSlider,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractSlider_SuperDisconnectNotify(
+        self_: *mut QAbstractSlider,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractSlider_SetRepeatAction(
+        self_: *mut QAbstractSlider,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_RepeatAction(
+        self_: *const QAbstractSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_SetRepeatAction2(
+        self_: *mut QAbstractSlider,
+        action: ::std::os::raw::c_int,
+        thresholdTime: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_SetRepeatAction3(
+        self_: *mut QAbstractSlider,
+        action: ::std::os::raw::c_int,
+        thresholdTime: ::std::os::raw::c_int,
+        repeatTime: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractSlider_UpdateMicroFocus(self_: *mut QAbstractSlider);
+    pub fn QAbstractSlider_Create(self_: *mut QAbstractSlider);
+    pub fn QAbstractSlider_Destroy(self_: *mut QAbstractSlider);
+    pub fn QAbstractSlider_FocusNextChild(self_: *mut QAbstractSlider) -> bool;
+    pub fn QAbstractSlider_FocusPreviousChild(self_: *mut QAbstractSlider) -> bool;
+    pub fn QAbstractSlider_Sender(self_: *const QAbstractSlider) -> *mut QObject;
+    pub fn QAbstractSlider_SenderSignalIndex(
+        self_: *const QAbstractSlider,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_Receivers(
+        self_: *const QAbstractSlider,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractSlider_IsSignalConnected(
+        self_: *const QAbstractSlider,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QAbstractSlider_GetDecodedMetricF(
+        self_: *const QAbstractSlider,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QAbstractSlider_Delete(self_: *mut QAbstractSlider);
+    pub fn KIconUtils_AddOverlay(
+        icon: *const QIcon,
+        overlay: *const QIcon,
+        position: ::std::os::raw::c_int,
+    ) -> *mut QIcon;
+    pub fn KIconUtils_AddOverlays(icon: *const QIcon, overlays: libqt_map) -> *mut QIcon;
+    pub fn KIconUtils_AddOverlays2(
+        icon: *const QIcon,
+        overlays: libqt_list,
+    ) -> *mut QIcon;
+    pub fn KIconUtils_AddOverlays3(
+        iconName: libqt_string,
+        overlays: libqt_list,
+    ) -> *mut QIcon;
+    pub fn QFont_New() -> *mut QFont;
+    pub fn QFont_New2(family: libqt_string) -> *mut QFont;
+    pub fn QFont_New3(families: libqt_list) -> *mut QFont;
+    pub fn QFont_New4(font: *const QFont, pd: *const QPaintDevice) -> *mut QFont;
+    pub fn QFont_New5(font: *const QFont) -> *mut QFont;
+    pub fn QFont_New6(
+        family: libqt_string,
+        pointSize: ::std::os::raw::c_int,
+    ) -> *mut QFont;
+    pub fn QFont_New7(
+        family: libqt_string,
+        pointSize: ::std::os::raw::c_int,
+        weight: ::std::os::raw::c_int,
+    ) -> *mut QFont;
+    pub fn QFont_New8(
+        family: libqt_string,
+        pointSize: ::std::os::raw::c_int,
+        weight: ::std::os::raw::c_int,
+        italic: bool,
+    ) -> *mut QFont;
+    pub fn QFont_New9(
+        families: libqt_list,
+        pointSize: ::std::os::raw::c_int,
+    ) -> *mut QFont;
+    pub fn QFont_New10(
+        families: libqt_list,
+        pointSize: ::std::os::raw::c_int,
+        weight: ::std::os::raw::c_int,
+    ) -> *mut QFont;
+    pub fn QFont_New11(
+        families: libqt_list,
+        pointSize: ::std::os::raw::c_int,
+        weight: ::std::os::raw::c_int,
+        italic: bool,
+    ) -> *mut QFont;
+    pub fn QFont_Swap(self_: *mut QFont, other: *mut QFont);
+    pub fn QFont_Family(self_: *const QFont) -> libqt_string;
+    pub fn QFont_SetFamily(self_: *mut QFont, family: libqt_string);
+    pub fn QFont_Families(self_: *const QFont) -> libqt_list;
+    pub fn QFont_SetFamilies(self_: *mut QFont, families: libqt_list);
+    pub fn QFont_StyleName(self_: *const QFont) -> libqt_string;
+    pub fn QFont_SetStyleName(self_: *mut QFont, styleName: libqt_string);
+    pub fn QFont_PointSize(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_SetPointSize(self_: *mut QFont, pointSize: ::std::os::raw::c_int);
+    pub fn QFont_PointSizeF(self_: *const QFont) -> f64;
+    pub fn QFont_SetPointSizeF(self_: *mut QFont, pointSizeF: f64);
+    pub fn QFont_PixelSize(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_SetPixelSize(self_: *mut QFont, pixelSize: ::std::os::raw::c_int);
+    pub fn QFont_Weight(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_SetWeight(self_: *mut QFont, weight: ::std::os::raw::c_int);
+    pub fn QFont_Bold(self_: *const QFont) -> bool;
+    pub fn QFont_SetBold(self_: *mut QFont, bold: bool);
+    pub fn QFont_SetStyle(self_: *mut QFont, style: ::std::os::raw::c_int);
+    pub fn QFont_Style(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_Italic(self_: *const QFont) -> bool;
+    pub fn QFont_SetItalic(self_: *mut QFont, b: bool);
+    pub fn QFont_Underline(self_: *const QFont) -> bool;
+    pub fn QFont_SetUnderline(self_: *mut QFont, underline: bool);
+    pub fn QFont_Overline(self_: *const QFont) -> bool;
+    pub fn QFont_SetOverline(self_: *mut QFont, overline: bool);
+    pub fn QFont_StrikeOut(self_: *const QFont) -> bool;
+    pub fn QFont_SetStrikeOut(self_: *mut QFont, strikeOut: bool);
+    pub fn QFont_FixedPitch(self_: *const QFont) -> bool;
+    pub fn QFont_SetFixedPitch(self_: *mut QFont, fixedPitch: bool);
+    pub fn QFont_Kerning(self_: *const QFont) -> bool;
+    pub fn QFont_SetKerning(self_: *mut QFont, kerning: bool);
+    pub fn QFont_StyleHint(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_StyleStrategy(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_SetStyleHint(self_: *mut QFont, param1: ::std::os::raw::c_int);
+    pub fn QFont_SetStyleStrategy(self_: *mut QFont, s: ::std::os::raw::c_int);
+    pub fn QFont_Stretch(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_SetStretch(self_: *mut QFont, stretch: ::std::os::raw::c_int);
+    pub fn QFont_LetterSpacing(self_: *const QFont) -> f64;
+    pub fn QFont_LetterSpacingType(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_SetLetterSpacing(
+        self_: *mut QFont,
+        type_: ::std::os::raw::c_int,
+        spacing: f64,
+    );
+    pub fn QFont_WordSpacing(self_: *const QFont) -> f64;
+    pub fn QFont_SetWordSpacing(self_: *mut QFont, spacing: f64);
+    pub fn QFont_SetCapitalization(
+        self_: *mut QFont,
+        capitalization: ::std::os::raw::c_int,
+    );
+    pub fn QFont_Capitalization(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_SetHintingPreference(
+        self_: *mut QFont,
+        hintingPreference: ::std::os::raw::c_int,
+    );
+    pub fn QFont_HintingPreference(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_SetFeature(
+        self_: *mut QFont,
+        tag: *mut QFont__Tag,
+        value: ::std::os::raw::c_uint,
+    );
+    pub fn QFont_UnsetFeature(self_: *mut QFont, tag: *mut QFont__Tag);
+    pub fn QFont_FeatureValue(
+        self_: *const QFont,
+        tag: *mut QFont__Tag,
+    ) -> ::std::os::raw::c_uint;
+    pub fn QFont_IsFeatureSet(self_: *const QFont, tag: *mut QFont__Tag) -> bool;
+    pub fn QFont_FeatureTags(self_: *const QFont) -> libqt_list;
+    pub fn QFont_ClearFeatures(self_: *mut QFont);
+    pub fn QFont_SetVariableAxis(self_: *mut QFont, tag: *mut QFont__Tag, value: f32);
+    pub fn QFont_UnsetVariableAxis(self_: *mut QFont, tag: *mut QFont__Tag);
+    pub fn QFont_IsVariableAxisSet(self_: *const QFont, tag: *mut QFont__Tag) -> bool;
+    pub fn QFont_VariableAxisValue(self_: *const QFont, tag: *mut QFont__Tag) -> f32;
+    pub fn QFont_ClearVariableAxes(self_: *mut QFont);
+    pub fn QFont_VariableAxisTags(self_: *const QFont) -> libqt_list;
+    pub fn QFont_ExactMatch(self_: *const QFont) -> bool;
+    pub fn QFont_OperatorAssign(self_: *mut QFont, param1: *const QFont);
+    pub fn QFont_OperatorEqual(self_: *const QFont, param1: *const QFont) -> bool;
+    pub fn QFont_OperatorNotEqual(self_: *const QFont, param1: *const QFont) -> bool;
+    pub fn QFont_OperatorLesser(self_: *const QFont, param1: *const QFont) -> bool;
+    pub fn QFont_ToQVariant(self_: *const QFont) -> *mut QVariant;
+    pub fn QFont_IsCopyOf(self_: *const QFont, param1: *const QFont) -> bool;
+    pub fn QFont_Key(self_: *const QFont) -> libqt_string;
+    pub fn QFont_ToString(self_: *const QFont) -> libqt_string;
+    pub fn QFont_FromString(self_: *mut QFont, param1: libqt_string) -> bool;
+    pub fn QFont_Substitute(param1: libqt_string) -> libqt_string;
+    pub fn QFont_Substitutes(param1: libqt_string) -> libqt_list;
+    pub fn QFont_Substitutions() -> libqt_list;
+    pub fn QFont_InsertSubstitution(param1: libqt_string, param2: libqt_string);
+    pub fn QFont_InsertSubstitutions(param1: libqt_string, param2: libqt_list);
+    pub fn QFont_RemoveSubstitutions(param1: libqt_string);
+    pub fn QFont_Initialize();
+    pub fn QFont_Cleanup();
+    pub fn QFont_CacheStatistics();
+    pub fn QFont_DefaultFamily(self_: *const QFont) -> libqt_string;
+    pub fn QFont_Resolve(self_: *const QFont, param1: *const QFont) -> *mut QFont;
+    pub fn QFont_ResolveMask(self_: *const QFont) -> ::std::os::raw::c_uint;
+    pub fn QFont_SetResolveMask(self_: *mut QFont, mask: ::std::os::raw::c_uint);
+    pub fn QFont_SetLegacyWeight(self_: *mut QFont, legacyWeight: ::std::os::raw::c_int);
+    pub fn QFont_LegacyWeight(self_: *const QFont) -> ::std::os::raw::c_int;
+    pub fn QFont_SetStyleHint2(
+        self_: *mut QFont,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+    );
+    pub fn QFont_Delete(self_: *mut QFont);
+    pub fn qfont_h_QHash(font: *const QFont, seed: usize) -> usize;
+    pub fn QFont__Tag_New() -> *mut QFont__Tag;
+    pub fn QFont__Tag_New2(other: *const QFont__Tag) -> *mut QFont__Tag;
+    pub fn QFont__Tag_New3(other: *mut QFont__Tag) -> *mut QFont__Tag;
+    pub fn QFont__Tag_New4(param1: *const QFont__Tag) -> *mut QFont__Tag;
+    pub fn QFont__Tag_CopyAssign(self_: *mut QFont__Tag, other: *mut QFont__Tag);
+    pub fn QFont__Tag_MoveAssign(self_: *mut QFont__Tag, other: *mut QFont__Tag);
+    pub fn QFont__Tag_IsValid(self_: *const QFont__Tag) -> bool;
+    pub fn QFont__Tag_Value(self_: *const QFont__Tag) -> ::std::os::raw::c_uint;
+    pub fn QFont__Tag_ToString(self_: *const QFont__Tag) -> libqt_string;
+    pub fn QFont__Tag_FromValue(value: ::std::os::raw::c_uint) -> *mut QFont__Tag;
+    pub fn QFont__Tag_FromString(view: *const ::std::os::raw::c_char) -> *mut QFont__Tag;
+    pub fn QFont__Tag_OperatorAssign(self_: *mut QFont__Tag, param1: *const QFont__Tag);
+    pub fn QFont__Tag_Delete(self_: *mut QFont__Tag);
+    pub fn QGraphicsEffect_New() -> *mut QGraphicsEffect;
+    pub fn QGraphicsEffect_New2(parent: *mut QObject) -> *mut QGraphicsEffect;
+    pub fn QGraphicsEffect_MetaObject(self_: *const QGraphicsEffect) -> *mut QMetaObject;
+    pub fn QGraphicsEffect_Metacast(
+        self_: *mut QGraphicsEffect,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGraphicsEffect_Metacall(
+        self_: *mut QGraphicsEffect,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsEffect_BoundingRectFor(
+        self_: *const QGraphicsEffect,
+        sourceRect: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QGraphicsEffect_BoundingRect(self_: *const QGraphicsEffect) -> *mut QRectF;
+    pub fn QGraphicsEffect_IsEnabled(self_: *const QGraphicsEffect) -> bool;
+    pub fn QGraphicsEffect_SetEnabled(self_: *mut QGraphicsEffect, enable: bool);
+    pub fn QGraphicsEffect_Update(self_: *mut QGraphicsEffect);
+    pub fn QGraphicsEffect_EnabledChanged(self_: *mut QGraphicsEffect, enabled: bool);
+    pub fn QGraphicsEffect_Draw(self_: *mut QGraphicsEffect, painter: *mut QPainter);
+    pub fn QGraphicsEffect_SourceChanged(
+        self_: *mut QGraphicsEffect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsEffect_SuperMetaObject(
+        self_: *const QGraphicsEffect,
+    ) -> *mut QMetaObject;
+    pub fn QGraphicsEffect_SuperMetacast(
+        self_: *mut QGraphicsEffect,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGraphicsEffect_SuperMetacall(
+        self_: *mut QGraphicsEffect,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsEffect_SuperBoundingRectFor(
+        self_: *const QGraphicsEffect,
+        sourceRect: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QGraphicsEffect_SuperSourceChanged(
+        self_: *mut QGraphicsEffect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsEffect_Event(
+        self_: *mut QGraphicsEffect,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsEffect_SuperEvent(
+        self_: *mut QGraphicsEffect,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsEffect_EventFilter(
+        self_: *mut QGraphicsEffect,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsEffect_SuperEventFilter(
+        self_: *mut QGraphicsEffect,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsEffect_TimerEvent(
+        self_: *mut QGraphicsEffect,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGraphicsEffect_SuperTimerEvent(
+        self_: *mut QGraphicsEffect,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGraphicsEffect_ChildEvent(
+        self_: *mut QGraphicsEffect,
+        event: *mut QChildEvent,
+    );
+    pub fn QGraphicsEffect_SuperChildEvent(
+        self_: *mut QGraphicsEffect,
+        event: *mut QChildEvent,
+    );
+    pub fn QGraphicsEffect_CustomEvent(self_: *mut QGraphicsEffect, event: *mut QEvent);
+    pub fn QGraphicsEffect_SuperCustomEvent(
+        self_: *mut QGraphicsEffect,
+        event: *mut QEvent,
+    );
+    pub fn QGraphicsEffect_ConnectNotify(
+        self_: *mut QGraphicsEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsEffect_SuperConnectNotify(
+        self_: *mut QGraphicsEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsEffect_DisconnectNotify(
+        self_: *mut QGraphicsEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsEffect_SuperDisconnectNotify(
+        self_: *mut QGraphicsEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsEffect_UpdateBoundingRect(self_: *mut QGraphicsEffect);
+    pub fn QGraphicsEffect_SourceIsPixmap(self_: *const QGraphicsEffect) -> bool;
+    pub fn QGraphicsEffect_SourceBoundingRect(
+        self_: *const QGraphicsEffect,
+    ) -> *mut QRectF;
+    pub fn QGraphicsEffect_DrawSource(
+        self_: *mut QGraphicsEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsEffect_SourcePixmap(self_: *const QGraphicsEffect) -> *mut QPixmap;
+    pub fn QGraphicsEffect_SourceBoundingRect1(
+        self_: *const QGraphicsEffect,
+        system: ::std::os::raw::c_int,
+    ) -> *mut QRectF;
+    pub fn QGraphicsEffect_SourcePixmap1(
+        self_: *const QGraphicsEffect,
+        system: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QGraphicsEffect_SourcePixmap2(
+        self_: *const QGraphicsEffect,
+        system: ::std::os::raw::c_int,
+        offset: *mut QPoint,
+    ) -> *mut QPixmap;
+    pub fn QGraphicsEffect_SourcePixmap3(
+        self_: *const QGraphicsEffect,
+        system: ::std::os::raw::c_int,
+        offset: *mut QPoint,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QGraphicsEffect_Sender(self_: *const QGraphicsEffect) -> *mut QObject;
+    pub fn QGraphicsEffect_SenderSignalIndex(
+        self_: *const QGraphicsEffect,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsEffect_Receivers(
+        self_: *const QGraphicsEffect,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsEffect_IsSignalConnected(
+        self_: *const QGraphicsEffect,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QGraphicsEffect_Delete(self_: *mut QGraphicsEffect);
+    pub fn QGraphicsColorizeEffect_New() -> *mut QGraphicsColorizeEffect;
+    pub fn QGraphicsColorizeEffect_New2(
+        parent: *mut QObject,
+    ) -> *mut QGraphicsColorizeEffect;
+    pub fn QGraphicsColorizeEffect_MetaObject(
+        self_: *const QGraphicsColorizeEffect,
+    ) -> *mut QMetaObject;
+    pub fn QGraphicsColorizeEffect_Metacast(
+        self_: *mut QGraphicsColorizeEffect,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGraphicsColorizeEffect_Metacall(
+        self_: *mut QGraphicsColorizeEffect,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsColorizeEffect_Color(
+        self_: *const QGraphicsColorizeEffect,
+    ) -> *mut QColor;
+    pub fn QGraphicsColorizeEffect_Strength(
+        self_: *const QGraphicsColorizeEffect,
+    ) -> f64;
+    pub fn QGraphicsColorizeEffect_SetColor(
+        self_: *mut QGraphicsColorizeEffect,
+        c: *const QColor,
+    );
+    pub fn QGraphicsColorizeEffect_SetStrength(
+        self_: *mut QGraphicsColorizeEffect,
+        strength: f64,
+    );
+    pub fn QGraphicsColorizeEffect_ColorChanged(
+        self_: *mut QGraphicsColorizeEffect,
+        color: *const QColor,
+    );
+    pub fn QGraphicsColorizeEffect_StrengthChanged(
+        self_: *mut QGraphicsColorizeEffect,
+        strength: f64,
+    );
+    pub fn QGraphicsColorizeEffect_Draw(
+        self_: *mut QGraphicsColorizeEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsColorizeEffect_SuperMetaObject(
+        self_: *const QGraphicsColorizeEffect,
+    ) -> *mut QMetaObject;
+    pub fn QGraphicsColorizeEffect_SuperMetacast(
+        self_: *mut QGraphicsColorizeEffect,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGraphicsColorizeEffect_SuperMetacall(
+        self_: *mut QGraphicsColorizeEffect,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsColorizeEffect_SuperDraw(
+        self_: *mut QGraphicsColorizeEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsColorizeEffect_BoundingRectFor(
+        self_: *const QGraphicsColorizeEffect,
+        sourceRect: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QGraphicsColorizeEffect_SuperBoundingRectFor(
+        self_: *const QGraphicsColorizeEffect,
+        sourceRect: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QGraphicsColorizeEffect_SourceChanged(
+        self_: *mut QGraphicsColorizeEffect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsColorizeEffect_SuperSourceChanged(
+        self_: *mut QGraphicsColorizeEffect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsColorizeEffect_Event(
+        self_: *mut QGraphicsColorizeEffect,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsColorizeEffect_SuperEvent(
+        self_: *mut QGraphicsColorizeEffect,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsColorizeEffect_EventFilter(
+        self_: *mut QGraphicsColorizeEffect,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsColorizeEffect_SuperEventFilter(
+        self_: *mut QGraphicsColorizeEffect,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsColorizeEffect_TimerEvent(
+        self_: *mut QGraphicsColorizeEffect,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGraphicsColorizeEffect_SuperTimerEvent(
+        self_: *mut QGraphicsColorizeEffect,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGraphicsColorizeEffect_ChildEvent(
+        self_: *mut QGraphicsColorizeEffect,
+        event: *mut QChildEvent,
+    );
+    pub fn QGraphicsColorizeEffect_SuperChildEvent(
+        self_: *mut QGraphicsColorizeEffect,
+        event: *mut QChildEvent,
+    );
+    pub fn QGraphicsColorizeEffect_CustomEvent(
+        self_: *mut QGraphicsColorizeEffect,
+        event: *mut QEvent,
+    );
+    pub fn QGraphicsColorizeEffect_SuperCustomEvent(
+        self_: *mut QGraphicsColorizeEffect,
+        event: *mut QEvent,
+    );
+    pub fn QGraphicsColorizeEffect_ConnectNotify(
+        self_: *mut QGraphicsColorizeEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsColorizeEffect_SuperConnectNotify(
+        self_: *mut QGraphicsColorizeEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsColorizeEffect_DisconnectNotify(
+        self_: *mut QGraphicsColorizeEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsColorizeEffect_SuperDisconnectNotify(
+        self_: *mut QGraphicsColorizeEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsColorizeEffect_UpdateBoundingRect(
+        self_: *mut QGraphicsColorizeEffect,
+    );
+    pub fn QGraphicsColorizeEffect_SourceIsPixmap(
+        self_: *const QGraphicsColorizeEffect,
+    ) -> bool;
+    pub fn QGraphicsColorizeEffect_SourceBoundingRect(
+        self_: *const QGraphicsColorizeEffect,
+    ) -> *mut QRectF;
+    pub fn QGraphicsColorizeEffect_DrawSource(
+        self_: *mut QGraphicsColorizeEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsColorizeEffect_SourcePixmap(
+        self_: *const QGraphicsColorizeEffect,
+    ) -> *mut QPixmap;
+    pub fn QGraphicsColorizeEffect_Sender(
+        self_: *const QGraphicsColorizeEffect,
+    ) -> *mut QObject;
+    pub fn QGraphicsColorizeEffect_SenderSignalIndex(
+        self_: *const QGraphicsColorizeEffect,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsColorizeEffect_Receivers(
+        self_: *const QGraphicsColorizeEffect,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsColorizeEffect_IsSignalConnected(
+        self_: *const QGraphicsColorizeEffect,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QGraphicsColorizeEffect_Delete(self_: *mut QGraphicsColorizeEffect);
+    pub fn QGraphicsBlurEffect_New() -> *mut QGraphicsBlurEffect;
+    pub fn QGraphicsBlurEffect_New2(parent: *mut QObject) -> *mut QGraphicsBlurEffect;
+    pub fn QGraphicsBlurEffect_MetaObject(
+        self_: *const QGraphicsBlurEffect,
+    ) -> *mut QMetaObject;
+    pub fn QGraphicsBlurEffect_Metacast(
+        self_: *mut QGraphicsBlurEffect,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGraphicsBlurEffect_Metacall(
+        self_: *mut QGraphicsBlurEffect,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsBlurEffect_BoundingRectFor(
+        self_: *const QGraphicsBlurEffect,
+        rect: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QGraphicsBlurEffect_BlurRadius(self_: *const QGraphicsBlurEffect) -> f64;
+    pub fn QGraphicsBlurEffect_BlurHints(
+        self_: *const QGraphicsBlurEffect,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsBlurEffect_SetBlurRadius(
+        self_: *mut QGraphicsBlurEffect,
+        blurRadius: f64,
+    );
+    pub fn QGraphicsBlurEffect_SetBlurHints(
+        self_: *mut QGraphicsBlurEffect,
+        hints: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsBlurEffect_BlurRadiusChanged(
+        self_: *mut QGraphicsBlurEffect,
+        blurRadius: f64,
+    );
+    pub fn QGraphicsBlurEffect_BlurHintsChanged(
+        self_: *mut QGraphicsBlurEffect,
+        hints: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsBlurEffect_Draw(
+        self_: *mut QGraphicsBlurEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsBlurEffect_SuperMetaObject(
+        self_: *const QGraphicsBlurEffect,
+    ) -> *mut QMetaObject;
+    pub fn QGraphicsBlurEffect_SuperMetacast(
+        self_: *mut QGraphicsBlurEffect,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGraphicsBlurEffect_SuperMetacall(
+        self_: *mut QGraphicsBlurEffect,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsBlurEffect_SuperBoundingRectFor(
+        self_: *const QGraphicsBlurEffect,
+        rect: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QGraphicsBlurEffect_SuperDraw(
+        self_: *mut QGraphicsBlurEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsBlurEffect_SourceChanged(
+        self_: *mut QGraphicsBlurEffect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsBlurEffect_SuperSourceChanged(
+        self_: *mut QGraphicsBlurEffect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsBlurEffect_Event(
+        self_: *mut QGraphicsBlurEffect,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsBlurEffect_SuperEvent(
+        self_: *mut QGraphicsBlurEffect,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsBlurEffect_EventFilter(
+        self_: *mut QGraphicsBlurEffect,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsBlurEffect_SuperEventFilter(
+        self_: *mut QGraphicsBlurEffect,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsBlurEffect_TimerEvent(
+        self_: *mut QGraphicsBlurEffect,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGraphicsBlurEffect_SuperTimerEvent(
+        self_: *mut QGraphicsBlurEffect,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGraphicsBlurEffect_ChildEvent(
+        self_: *mut QGraphicsBlurEffect,
+        event: *mut QChildEvent,
+    );
+    pub fn QGraphicsBlurEffect_SuperChildEvent(
+        self_: *mut QGraphicsBlurEffect,
+        event: *mut QChildEvent,
+    );
+    pub fn QGraphicsBlurEffect_CustomEvent(
+        self_: *mut QGraphicsBlurEffect,
+        event: *mut QEvent,
+    );
+    pub fn QGraphicsBlurEffect_SuperCustomEvent(
+        self_: *mut QGraphicsBlurEffect,
+        event: *mut QEvent,
+    );
+    pub fn QGraphicsBlurEffect_ConnectNotify(
+        self_: *mut QGraphicsBlurEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsBlurEffect_SuperConnectNotify(
+        self_: *mut QGraphicsBlurEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsBlurEffect_DisconnectNotify(
+        self_: *mut QGraphicsBlurEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsBlurEffect_SuperDisconnectNotify(
+        self_: *mut QGraphicsBlurEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsBlurEffect_UpdateBoundingRect(self_: *mut QGraphicsBlurEffect);
+    pub fn QGraphicsBlurEffect_SourceIsPixmap(self_: *const QGraphicsBlurEffect) -> bool;
+    pub fn QGraphicsBlurEffect_SourceBoundingRect(
+        self_: *const QGraphicsBlurEffect,
+    ) -> *mut QRectF;
+    pub fn QGraphicsBlurEffect_DrawSource(
+        self_: *mut QGraphicsBlurEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsBlurEffect_SourcePixmap(
+        self_: *const QGraphicsBlurEffect,
+    ) -> *mut QPixmap;
+    pub fn QGraphicsBlurEffect_Sender(self_: *const QGraphicsBlurEffect) -> *mut QObject;
+    pub fn QGraphicsBlurEffect_SenderSignalIndex(
+        self_: *const QGraphicsBlurEffect,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsBlurEffect_Receivers(
+        self_: *const QGraphicsBlurEffect,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsBlurEffect_IsSignalConnected(
+        self_: *const QGraphicsBlurEffect,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QGraphicsBlurEffect_Delete(self_: *mut QGraphicsBlurEffect);
+    pub fn QGraphicsDropShadowEffect_New() -> *mut QGraphicsDropShadowEffect;
+    pub fn QGraphicsDropShadowEffect_New2(
+        parent: *mut QObject,
+    ) -> *mut QGraphicsDropShadowEffect;
+    pub fn QGraphicsDropShadowEffect_MetaObject(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> *mut QMetaObject;
+    pub fn QGraphicsDropShadowEffect_Metacast(
+        self_: *mut QGraphicsDropShadowEffect,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGraphicsDropShadowEffect_Metacall(
+        self_: *mut QGraphicsDropShadowEffect,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsDropShadowEffect_BoundingRectFor(
+        self_: *const QGraphicsDropShadowEffect,
+        rect: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QGraphicsDropShadowEffect_Offset(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> *mut QPointF;
+    pub fn QGraphicsDropShadowEffect_XOffset(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> f64;
+    pub fn QGraphicsDropShadowEffect_YOffset(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> f64;
+    pub fn QGraphicsDropShadowEffect_BlurRadius(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> f64;
+    pub fn QGraphicsDropShadowEffect_Color(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> *mut QColor;
+    pub fn QGraphicsDropShadowEffect_SetOffset(
+        self_: *mut QGraphicsDropShadowEffect,
+        ofs: *const QPointF,
+    );
+    pub fn QGraphicsDropShadowEffect_SetOffset2(
+        self_: *mut QGraphicsDropShadowEffect,
+        dx: f64,
+        dy: f64,
+    );
+    pub fn QGraphicsDropShadowEffect_SetOffset3(
+        self_: *mut QGraphicsDropShadowEffect,
+        d: f64,
+    );
+    pub fn QGraphicsDropShadowEffect_SetXOffset(
+        self_: *mut QGraphicsDropShadowEffect,
+        dx: f64,
+    );
+    pub fn QGraphicsDropShadowEffect_SetYOffset(
+        self_: *mut QGraphicsDropShadowEffect,
+        dy: f64,
+    );
+    pub fn QGraphicsDropShadowEffect_SetBlurRadius(
+        self_: *mut QGraphicsDropShadowEffect,
+        blurRadius: f64,
+    );
+    pub fn QGraphicsDropShadowEffect_SetColor(
+        self_: *mut QGraphicsDropShadowEffect,
+        color: *const QColor,
+    );
+    pub fn QGraphicsDropShadowEffect_OffsetChanged(
+        self_: *mut QGraphicsDropShadowEffect,
+        offset: *const QPointF,
+    );
+    pub fn QGraphicsDropShadowEffect_BlurRadiusChanged(
+        self_: *mut QGraphicsDropShadowEffect,
+        blurRadius: f64,
+    );
+    pub fn QGraphicsDropShadowEffect_ColorChanged(
+        self_: *mut QGraphicsDropShadowEffect,
+        color: *const QColor,
+    );
+    pub fn QGraphicsDropShadowEffect_Draw(
+        self_: *mut QGraphicsDropShadowEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsDropShadowEffect_SuperMetaObject(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> *mut QMetaObject;
+    pub fn QGraphicsDropShadowEffect_SuperMetacast(
+        self_: *mut QGraphicsDropShadowEffect,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGraphicsDropShadowEffect_SuperMetacall(
+        self_: *mut QGraphicsDropShadowEffect,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsDropShadowEffect_SuperBoundingRectFor(
+        self_: *const QGraphicsDropShadowEffect,
+        rect: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QGraphicsDropShadowEffect_SuperDraw(
+        self_: *mut QGraphicsDropShadowEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsDropShadowEffect_SourceChanged(
+        self_: *mut QGraphicsDropShadowEffect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsDropShadowEffect_SuperSourceChanged(
+        self_: *mut QGraphicsDropShadowEffect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsDropShadowEffect_Event(
+        self_: *mut QGraphicsDropShadowEffect,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsDropShadowEffect_SuperEvent(
+        self_: *mut QGraphicsDropShadowEffect,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsDropShadowEffect_EventFilter(
+        self_: *mut QGraphicsDropShadowEffect,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsDropShadowEffect_SuperEventFilter(
+        self_: *mut QGraphicsDropShadowEffect,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsDropShadowEffect_TimerEvent(
+        self_: *mut QGraphicsDropShadowEffect,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGraphicsDropShadowEffect_SuperTimerEvent(
+        self_: *mut QGraphicsDropShadowEffect,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGraphicsDropShadowEffect_ChildEvent(
+        self_: *mut QGraphicsDropShadowEffect,
+        event: *mut QChildEvent,
+    );
+    pub fn QGraphicsDropShadowEffect_SuperChildEvent(
+        self_: *mut QGraphicsDropShadowEffect,
+        event: *mut QChildEvent,
+    );
+    pub fn QGraphicsDropShadowEffect_CustomEvent(
+        self_: *mut QGraphicsDropShadowEffect,
+        event: *mut QEvent,
+    );
+    pub fn QGraphicsDropShadowEffect_SuperCustomEvent(
+        self_: *mut QGraphicsDropShadowEffect,
+        event: *mut QEvent,
+    );
+    pub fn QGraphicsDropShadowEffect_ConnectNotify(
+        self_: *mut QGraphicsDropShadowEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsDropShadowEffect_SuperConnectNotify(
+        self_: *mut QGraphicsDropShadowEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsDropShadowEffect_DisconnectNotify(
+        self_: *mut QGraphicsDropShadowEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsDropShadowEffect_SuperDisconnectNotify(
+        self_: *mut QGraphicsDropShadowEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsDropShadowEffect_UpdateBoundingRect(
+        self_: *mut QGraphicsDropShadowEffect,
+    );
+    pub fn QGraphicsDropShadowEffect_SourceIsPixmap(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> bool;
+    pub fn QGraphicsDropShadowEffect_SourceBoundingRect(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> *mut QRectF;
+    pub fn QGraphicsDropShadowEffect_DrawSource(
+        self_: *mut QGraphicsDropShadowEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsDropShadowEffect_SourcePixmap(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> *mut QPixmap;
+    pub fn QGraphicsDropShadowEffect_Sender(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> *mut QObject;
+    pub fn QGraphicsDropShadowEffect_SenderSignalIndex(
+        self_: *const QGraphicsDropShadowEffect,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsDropShadowEffect_Receivers(
+        self_: *const QGraphicsDropShadowEffect,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsDropShadowEffect_IsSignalConnected(
+        self_: *const QGraphicsDropShadowEffect,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QGraphicsDropShadowEffect_Delete(self_: *mut QGraphicsDropShadowEffect);
+    pub fn QGraphicsOpacityEffect_New() -> *mut QGraphicsOpacityEffect;
+    pub fn QGraphicsOpacityEffect_New2(
+        parent: *mut QObject,
+    ) -> *mut QGraphicsOpacityEffect;
+    pub fn QGraphicsOpacityEffect_MetaObject(
+        self_: *const QGraphicsOpacityEffect,
+    ) -> *mut QMetaObject;
+    pub fn QGraphicsOpacityEffect_Metacast(
+        self_: *mut QGraphicsOpacityEffect,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGraphicsOpacityEffect_Metacall(
+        self_: *mut QGraphicsOpacityEffect,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsOpacityEffect_Opacity(self_: *const QGraphicsOpacityEffect) -> f64;
+    pub fn QGraphicsOpacityEffect_OpacityMask(
+        self_: *const QGraphicsOpacityEffect,
+    ) -> *mut QBrush;
+    pub fn QGraphicsOpacityEffect_SetOpacity(
+        self_: *mut QGraphicsOpacityEffect,
+        opacity: f64,
+    );
+    pub fn QGraphicsOpacityEffect_SetOpacityMask(
+        self_: *mut QGraphicsOpacityEffect,
+        mask: *const QBrush,
+    );
+    pub fn QGraphicsOpacityEffect_OpacityChanged(
+        self_: *mut QGraphicsOpacityEffect,
+        opacity: f64,
+    );
+    pub fn QGraphicsOpacityEffect_OpacityMaskChanged(
+        self_: *mut QGraphicsOpacityEffect,
+        mask: *const QBrush,
+    );
+    pub fn QGraphicsOpacityEffect_Draw(
+        self_: *mut QGraphicsOpacityEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsOpacityEffect_SuperMetaObject(
+        self_: *const QGraphicsOpacityEffect,
+    ) -> *mut QMetaObject;
+    pub fn QGraphicsOpacityEffect_SuperMetacast(
+        self_: *mut QGraphicsOpacityEffect,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGraphicsOpacityEffect_SuperMetacall(
+        self_: *mut QGraphicsOpacityEffect,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsOpacityEffect_SuperDraw(
+        self_: *mut QGraphicsOpacityEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsOpacityEffect_BoundingRectFor(
+        self_: *const QGraphicsOpacityEffect,
+        sourceRect: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QGraphicsOpacityEffect_SuperBoundingRectFor(
+        self_: *const QGraphicsOpacityEffect,
+        sourceRect: *const QRectF,
+    ) -> *mut QRectF;
+    pub fn QGraphicsOpacityEffect_SourceChanged(
+        self_: *mut QGraphicsOpacityEffect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsOpacityEffect_SuperSourceChanged(
+        self_: *mut QGraphicsOpacityEffect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QGraphicsOpacityEffect_Event(
+        self_: *mut QGraphicsOpacityEffect,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsOpacityEffect_SuperEvent(
+        self_: *mut QGraphicsOpacityEffect,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsOpacityEffect_EventFilter(
+        self_: *mut QGraphicsOpacityEffect,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsOpacityEffect_SuperEventFilter(
+        self_: *mut QGraphicsOpacityEffect,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGraphicsOpacityEffect_TimerEvent(
+        self_: *mut QGraphicsOpacityEffect,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGraphicsOpacityEffect_SuperTimerEvent(
+        self_: *mut QGraphicsOpacityEffect,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGraphicsOpacityEffect_ChildEvent(
+        self_: *mut QGraphicsOpacityEffect,
+        event: *mut QChildEvent,
+    );
+    pub fn QGraphicsOpacityEffect_SuperChildEvent(
+        self_: *mut QGraphicsOpacityEffect,
+        event: *mut QChildEvent,
+    );
+    pub fn QGraphicsOpacityEffect_CustomEvent(
+        self_: *mut QGraphicsOpacityEffect,
+        event: *mut QEvent,
+    );
+    pub fn QGraphicsOpacityEffect_SuperCustomEvent(
+        self_: *mut QGraphicsOpacityEffect,
+        event: *mut QEvent,
+    );
+    pub fn QGraphicsOpacityEffect_ConnectNotify(
+        self_: *mut QGraphicsOpacityEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsOpacityEffect_SuperConnectNotify(
+        self_: *mut QGraphicsOpacityEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsOpacityEffect_DisconnectNotify(
+        self_: *mut QGraphicsOpacityEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsOpacityEffect_SuperDisconnectNotify(
+        self_: *mut QGraphicsOpacityEffect,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGraphicsOpacityEffect_UpdateBoundingRect(self_: *mut QGraphicsOpacityEffect);
+    pub fn QGraphicsOpacityEffect_SourceIsPixmap(
+        self_: *const QGraphicsOpacityEffect,
+    ) -> bool;
+    pub fn QGraphicsOpacityEffect_SourceBoundingRect(
+        self_: *const QGraphicsOpacityEffect,
+    ) -> *mut QRectF;
+    pub fn QGraphicsOpacityEffect_DrawSource(
+        self_: *mut QGraphicsOpacityEffect,
+        painter: *mut QPainter,
+    );
+    pub fn QGraphicsOpacityEffect_SourcePixmap(
+        self_: *const QGraphicsOpacityEffect,
+    ) -> *mut QPixmap;
+    pub fn QGraphicsOpacityEffect_Sender(
+        self_: *const QGraphicsOpacityEffect,
+    ) -> *mut QObject;
+    pub fn QGraphicsOpacityEffect_SenderSignalIndex(
+        self_: *const QGraphicsOpacityEffect,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsOpacityEffect_Receivers(
+        self_: *const QGraphicsOpacityEffect,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGraphicsOpacityEffect_IsSignalConnected(
+        self_: *const QGraphicsOpacityEffect,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QGraphicsOpacityEffect_Delete(self_: *mut QGraphicsOpacityEffect);
+    pub fn QAccessibleInterface_IsValid(self_: *const QAccessibleInterface) -> bool;
+    pub fn QAccessibleInterface_Object(
+        self_: *const QAccessibleInterface,
+    ) -> *mut QObject;
+    pub fn QAccessibleInterface_Window(
+        self_: *const QAccessibleInterface,
+    ) -> *mut QWindow;
+    pub fn QAccessibleInterface_Relations(
+        self_: *const QAccessibleInterface,
+        match_: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QAccessibleInterface_FocusChild(
+        self_: *const QAccessibleInterface,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleInterface_ChildAt(
+        self_: *const QAccessibleInterface,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleInterface_Parent(
+        self_: *const QAccessibleInterface,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleInterface_Child(
+        self_: *const QAccessibleInterface,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleInterface_ChildCount(
+        self_: *const QAccessibleInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleInterface_IndexOfChild(
+        self_: *const QAccessibleInterface,
+        param1: *const QAccessibleInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleInterface_Text(
+        self_: *const QAccessibleInterface,
+        t: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QAccessibleInterface_SetText(
+        self_: *mut QAccessibleInterface,
+        t: ::std::os::raw::c_int,
+        text: libqt_string,
+    );
+    pub fn QAccessibleInterface_Rect(self_: *const QAccessibleInterface) -> *mut QRect;
+    pub fn QAccessibleInterface_Role(
+        self_: *const QAccessibleInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleInterface_State(
+        self_: *const QAccessibleInterface,
+    ) -> *mut QAccessible__State;
+    pub fn QAccessibleInterface_ForegroundColor(
+        self_: *const QAccessibleInterface,
+    ) -> *mut QColor;
+    pub fn QAccessibleInterface_BackgroundColor(
+        self_: *const QAccessibleInterface,
+    ) -> *mut QColor;
+    pub fn QAccessibleInterface_TextInterface(
+        self_: *mut QAccessibleInterface,
+    ) -> *mut QAccessibleTextInterface;
+    pub fn QAccessibleInterface_EditableTextInterface(
+        self_: *mut QAccessibleInterface,
+    ) -> *mut QAccessibleEditableTextInterface;
+    pub fn QAccessibleInterface_ValueInterface(
+        self_: *mut QAccessibleInterface,
+    ) -> *mut QAccessibleValueInterface;
+    pub fn QAccessibleInterface_ActionInterface(
+        self_: *mut QAccessibleInterface,
+    ) -> *mut QAccessibleActionInterface;
+    pub fn QAccessibleInterface_ImageInterface(
+        self_: *mut QAccessibleInterface,
+    ) -> *mut QAccessibleImageInterface;
+    pub fn QAccessibleInterface_TableInterface(
+        self_: *mut QAccessibleInterface,
+    ) -> *mut QAccessibleTableInterface;
+    pub fn QAccessibleInterface_TableCellInterface(
+        self_: *mut QAccessibleInterface,
+    ) -> *mut QAccessibleTableCellInterface;
+    pub fn QAccessibleInterface_HyperlinkInterface(
+        self_: *mut QAccessibleInterface,
+    ) -> *mut QAccessibleHyperlinkInterface;
+    pub fn QAccessibleInterface_SelectionInterface(
+        self_: *mut QAccessibleInterface,
+    ) -> *mut QAccessibleSelectionInterface;
+    pub fn QAccessibleInterface_AttributesInterface(
+        self_: *mut QAccessibleInterface,
+    ) -> *mut QAccessibleAttributesInterface;
+    pub fn QAccessibleInterface_VirtualHook(
+        self_: *mut QAccessibleInterface,
+        id: ::std::os::raw::c_int,
+        data: *mut ::std::os::raw::c_void,
+    );
+    pub fn QAccessibleInterface_InterfaceCast(
+        self_: *mut QAccessibleInterface,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAccessibleTextInterface_Selection(
+        self_: *const QAccessibleTextInterface,
+        selectionIndex: ::std::os::raw::c_int,
+        startOffset: *mut ::std::os::raw::c_int,
+        endOffset: *mut ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTextInterface_SelectionCount(
+        self_: *const QAccessibleTextInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTextInterface_AddSelection(
+        self_: *mut QAccessibleTextInterface,
+        startOffset: ::std::os::raw::c_int,
+        endOffset: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTextInterface_RemoveSelection(
+        self_: *mut QAccessibleTextInterface,
+        selectionIndex: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTextInterface_SetSelection(
+        self_: *mut QAccessibleTextInterface,
+        selectionIndex: ::std::os::raw::c_int,
+        startOffset: ::std::os::raw::c_int,
+        endOffset: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTextInterface_CursorPosition(
+        self_: *const QAccessibleTextInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTextInterface_SetCursorPosition(
+        self_: *mut QAccessibleTextInterface,
+        position: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTextInterface_Text(
+        self_: *const QAccessibleTextInterface,
+        startOffset: ::std::os::raw::c_int,
+        endOffset: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QAccessibleTextInterface_TextBeforeOffset(
+        self_: *const QAccessibleTextInterface,
+        offset: ::std::os::raw::c_int,
+        boundaryType: ::std::os::raw::c_int,
+        startOffset: *mut ::std::os::raw::c_int,
+        endOffset: *mut ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QAccessibleTextInterface_TextAfterOffset(
+        self_: *const QAccessibleTextInterface,
+        offset: ::std::os::raw::c_int,
+        boundaryType: ::std::os::raw::c_int,
+        startOffset: *mut ::std::os::raw::c_int,
+        endOffset: *mut ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QAccessibleTextInterface_TextAtOffset(
+        self_: *const QAccessibleTextInterface,
+        offset: ::std::os::raw::c_int,
+        boundaryType: ::std::os::raw::c_int,
+        startOffset: *mut ::std::os::raw::c_int,
+        endOffset: *mut ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QAccessibleTextInterface_CharacterCount(
+        self_: *const QAccessibleTextInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTextInterface_CharacterRect(
+        self_: *const QAccessibleTextInterface,
+        offset: ::std::os::raw::c_int,
+    ) -> *mut QRect;
+    pub fn QAccessibleTextInterface_OffsetAtPoint(
+        self_: *const QAccessibleTextInterface,
+        point: *const QPoint,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTextInterface_ScrollToSubstring(
+        self_: *mut QAccessibleTextInterface,
+        startIndex: ::std::os::raw::c_int,
+        endIndex: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTextInterface_Attributes(
+        self_: *const QAccessibleTextInterface,
+        offset: ::std::os::raw::c_int,
+        startOffset: *mut ::std::os::raw::c_int,
+        endOffset: *mut ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QAccessibleTextInterface_Delete(self_: *mut QAccessibleTextInterface);
+    pub fn QAccessibleEditableTextInterface_DeleteText(
+        self_: *mut QAccessibleEditableTextInterface,
+        startOffset: ::std::os::raw::c_int,
+        endOffset: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleEditableTextInterface_InsertText(
+        self_: *mut QAccessibleEditableTextInterface,
+        offset: ::std::os::raw::c_int,
+        text: libqt_string,
+    );
+    pub fn QAccessibleEditableTextInterface_ReplaceText(
+        self_: *mut QAccessibleEditableTextInterface,
+        startOffset: ::std::os::raw::c_int,
+        endOffset: ::std::os::raw::c_int,
+        text: libqt_string,
+    );
+    pub fn QAccessibleEditableTextInterface_Delete(
+        self_: *mut QAccessibleEditableTextInterface,
+    );
+    pub fn QAccessibleValueInterface_CurrentValue(
+        self_: *const QAccessibleValueInterface,
+    ) -> *mut QVariant;
+    pub fn QAccessibleValueInterface_SetCurrentValue(
+        self_: *mut QAccessibleValueInterface,
+        value: *const QVariant,
+    );
+    pub fn QAccessibleValueInterface_MaximumValue(
+        self_: *const QAccessibleValueInterface,
+    ) -> *mut QVariant;
+    pub fn QAccessibleValueInterface_MinimumValue(
+        self_: *const QAccessibleValueInterface,
+    ) -> *mut QVariant;
+    pub fn QAccessibleValueInterface_MinimumStepSize(
+        self_: *const QAccessibleValueInterface,
+    ) -> *mut QVariant;
+    pub fn QAccessibleValueInterface_Delete(self_: *mut QAccessibleValueInterface);
+    pub fn QAccessibleTableCellInterface_IsSelected(
+        self_: *const QAccessibleTableCellInterface,
+    ) -> bool;
+    pub fn QAccessibleTableCellInterface_ColumnHeaderCells(
+        self_: *const QAccessibleTableCellInterface,
+    ) -> libqt_list;
+    pub fn QAccessibleTableCellInterface_RowHeaderCells(
+        self_: *const QAccessibleTableCellInterface,
+    ) -> libqt_list;
+    pub fn QAccessibleTableCellInterface_ColumnIndex(
+        self_: *const QAccessibleTableCellInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableCellInterface_RowIndex(
+        self_: *const QAccessibleTableCellInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableCellInterface_ColumnExtent(
+        self_: *const QAccessibleTableCellInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableCellInterface_RowExtent(
+        self_: *const QAccessibleTableCellInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableCellInterface_Table(
+        self_: *const QAccessibleTableCellInterface,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTableCellInterface_Delete(
+        self_: *mut QAccessibleTableCellInterface,
+    );
+    pub fn QAccessibleTableInterface_Caption(
+        self_: *const QAccessibleTableInterface,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTableInterface_Summary(
+        self_: *const QAccessibleTableInterface,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTableInterface_CellAt(
+        self_: *const QAccessibleTableInterface,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTableInterface_SelectedCellCount(
+        self_: *const QAccessibleTableInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableInterface_SelectedCells(
+        self_: *const QAccessibleTableInterface,
+    ) -> libqt_list;
+    pub fn QAccessibleTableInterface_ColumnDescription(
+        self_: *const QAccessibleTableInterface,
+        column: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QAccessibleTableInterface_RowDescription(
+        self_: *const QAccessibleTableInterface,
+        row: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QAccessibleTableInterface_SelectedColumnCount(
+        self_: *const QAccessibleTableInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableInterface_SelectedRowCount(
+        self_: *const QAccessibleTableInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableInterface_ColumnCount(
+        self_: *const QAccessibleTableInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableInterface_RowCount(
+        self_: *const QAccessibleTableInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableInterface_SelectedColumns(
+        self_: *const QAccessibleTableInterface,
+    ) -> libqt_list;
+    pub fn QAccessibleTableInterface_SelectedRows(
+        self_: *const QAccessibleTableInterface,
+    ) -> libqt_list;
+    pub fn QAccessibleTableInterface_IsColumnSelected(
+        self_: *const QAccessibleTableInterface,
+        column: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAccessibleTableInterface_IsRowSelected(
+        self_: *const QAccessibleTableInterface,
+        row: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAccessibleTableInterface_SelectRow(
+        self_: *mut QAccessibleTableInterface,
+        row: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAccessibleTableInterface_SelectColumn(
+        self_: *mut QAccessibleTableInterface,
+        column: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAccessibleTableInterface_UnselectRow(
+        self_: *mut QAccessibleTableInterface,
+        row: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAccessibleTableInterface_UnselectColumn(
+        self_: *mut QAccessibleTableInterface,
+        column: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAccessibleTableInterface_ModelChange(
+        self_: *mut QAccessibleTableInterface,
+        event: *mut QAccessibleTableModelChangeEvent,
+    );
+    pub fn QAccessibleTableInterface_Delete(self_: *mut QAccessibleTableInterface);
+    pub fn QAccessibleActionInterface_ActionNames(
+        self_: *const QAccessibleActionInterface,
+    ) -> libqt_list;
+    pub fn QAccessibleActionInterface_LocalizedActionName(
+        self_: *const QAccessibleActionInterface,
+        name: libqt_string,
+    ) -> libqt_string;
+    pub fn QAccessibleActionInterface_LocalizedActionDescription(
+        self_: *const QAccessibleActionInterface,
+        name: libqt_string,
+    ) -> libqt_string;
+    pub fn QAccessibleActionInterface_DoAction(
+        self_: *mut QAccessibleActionInterface,
+        actionName: libqt_string,
+    );
+    pub fn QAccessibleActionInterface_KeyBindingsForAction(
+        self_: *const QAccessibleActionInterface,
+        actionName: libqt_string,
+    ) -> libqt_list;
+    pub fn QAccessibleActionInterface_PressAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_IncreaseAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_DecreaseAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_ShowMenuAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_SetFocusAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_ToggleAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_ScrollLeftAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_ScrollRightAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_ScrollUpAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_ScrollDownAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_NextPageAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_PreviousPageAction() -> libqt_string;
+    pub fn QAccessibleActionInterface_Delete(self_: *mut QAccessibleActionInterface);
+    pub fn QAccessibleImageInterface_ImageDescription(
+        self_: *const QAccessibleImageInterface,
+    ) -> libqt_string;
+    pub fn QAccessibleImageInterface_ImageSize(
+        self_: *const QAccessibleImageInterface,
+    ) -> *mut QSize;
+    pub fn QAccessibleImageInterface_ImagePosition(
+        self_: *const QAccessibleImageInterface,
+    ) -> *mut QPoint;
+    pub fn QAccessibleImageInterface_Delete(self_: *mut QAccessibleImageInterface);
+    pub fn QAccessibleHyperlinkInterface_Anchor(
+        self_: *const QAccessibleHyperlinkInterface,
+    ) -> libqt_string;
+    pub fn QAccessibleHyperlinkInterface_AnchorTarget(
+        self_: *const QAccessibleHyperlinkInterface,
+    ) -> libqt_string;
+    pub fn QAccessibleHyperlinkInterface_StartIndex(
+        self_: *const QAccessibleHyperlinkInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleHyperlinkInterface_EndIndex(
+        self_: *const QAccessibleHyperlinkInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleHyperlinkInterface_IsValid(
+        self_: *const QAccessibleHyperlinkInterface,
+    ) -> bool;
+    pub fn QAccessibleHyperlinkInterface_Delete(
+        self_: *mut QAccessibleHyperlinkInterface,
+    );
+    pub fn QAccessibleSelectionInterface_SelectedItemCount(
+        self_: *const QAccessibleSelectionInterface,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleSelectionInterface_SelectedItems(
+        self_: *const QAccessibleSelectionInterface,
+    ) -> libqt_list;
+    pub fn QAccessibleSelectionInterface_SelectedItem(
+        self_: *const QAccessibleSelectionInterface,
+        selectionIndex: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleSelectionInterface_IsSelected(
+        self_: *const QAccessibleSelectionInterface,
+        childItem: *mut QAccessibleInterface,
+    ) -> bool;
+    pub fn QAccessibleSelectionInterface_Select(
+        self_: *mut QAccessibleSelectionInterface,
+        childItem: *mut QAccessibleInterface,
+    ) -> bool;
+    pub fn QAccessibleSelectionInterface_Unselect(
+        self_: *mut QAccessibleSelectionInterface,
+        childItem: *mut QAccessibleInterface,
+    ) -> bool;
+    pub fn QAccessibleSelectionInterface_SelectAll(
+        self_: *mut QAccessibleSelectionInterface,
+    ) -> bool;
+    pub fn QAccessibleSelectionInterface_Clear(
+        self_: *mut QAccessibleSelectionInterface,
+    ) -> bool;
+    pub fn QAccessibleSelectionInterface_Delete(
+        self_: *mut QAccessibleSelectionInterface,
+    );
+    pub fn QAccessibleAttributesInterface_AttributeKeys(
+        self_: *const QAccessibleAttributesInterface,
+    ) -> libqt_list;
+    pub fn QAccessibleAttributesInterface_AttributeValue(
+        self_: *const QAccessibleAttributesInterface,
+        key: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAccessibleAttributesInterface_Delete(
+        self_: *mut QAccessibleAttributesInterface,
+    );
+    pub fn QAccessibleEvent_New(
+        obj: *mut QObject,
+        typ: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleEvent;
+    pub fn QAccessibleEvent_New2(
+        iface: *mut QAccessibleInterface,
+        typ: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleEvent;
+    pub fn QAccessibleEvent_Type(
+        self_: *const QAccessibleEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleEvent_Object(self_: *const QAccessibleEvent) -> *mut QObject;
+    pub fn QAccessibleEvent_UniqueId(
+        self_: *const QAccessibleEvent,
+    ) -> ::std::os::raw::c_uint;
+    pub fn QAccessibleEvent_SetChild(
+        self_: *mut QAccessibleEvent,
+        chld: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleEvent_Child(
+        self_: *const QAccessibleEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleEvent_AccessibleInterface(
+        self_: *const QAccessibleEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleEvent_SuperAccessibleInterface(
+        self_: *const QAccessibleEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleEvent_Delete(self_: *mut QAccessibleEvent);
+    pub fn QAccessibleStateChangeEvent_New(
+        obj: *mut QObject,
+        state: *mut QAccessible__State,
+    ) -> *mut QAccessibleStateChangeEvent;
+    pub fn QAccessibleStateChangeEvent_New2(
+        iface: *mut QAccessibleInterface,
+        state: *mut QAccessible__State,
+    ) -> *mut QAccessibleStateChangeEvent;
+    pub fn QAccessibleStateChangeEvent_ChangedStates(
+        self_: *const QAccessibleStateChangeEvent,
+    ) -> *mut QAccessible__State;
+    pub fn QAccessibleStateChangeEvent_AccessibleInterface(
+        self_: *const QAccessibleStateChangeEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleStateChangeEvent_SuperAccessibleInterface(
+        self_: *const QAccessibleStateChangeEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleStateChangeEvent_Delete(self_: *mut QAccessibleStateChangeEvent);
+    pub fn QAccessibleTextCursorEvent_New(
+        obj: *mut QObject,
+        cursorPos: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleTextCursorEvent;
+    pub fn QAccessibleTextCursorEvent_New2(
+        iface: *mut QAccessibleInterface,
+        cursorPos: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleTextCursorEvent;
+    pub fn QAccessibleTextCursorEvent_SetCursorPosition(
+        self_: *mut QAccessibleTextCursorEvent,
+        position: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTextCursorEvent_CursorPosition(
+        self_: *const QAccessibleTextCursorEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTextCursorEvent_AccessibleInterface(
+        self_: *const QAccessibleTextCursorEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTextCursorEvent_SuperAccessibleInterface(
+        self_: *const QAccessibleTextCursorEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTextCursorEvent_Delete(self_: *mut QAccessibleTextCursorEvent);
+    pub fn QAccessibleTextSelectionEvent_New(
+        obj: *mut QObject,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleTextSelectionEvent;
+    pub fn QAccessibleTextSelectionEvent_New2(
+        iface: *mut QAccessibleInterface,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleTextSelectionEvent;
+    pub fn QAccessibleTextSelectionEvent_SetSelection(
+        self_: *mut QAccessibleTextSelectionEvent,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTextSelectionEvent_SelectionStart(
+        self_: *const QAccessibleTextSelectionEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTextSelectionEvent_SelectionEnd(
+        self_: *const QAccessibleTextSelectionEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTextSelectionEvent_AccessibleInterface(
+        self_: *const QAccessibleTextSelectionEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTextSelectionEvent_SuperAccessibleInterface(
+        self_: *const QAccessibleTextSelectionEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTextSelectionEvent_Delete(
+        self_: *mut QAccessibleTextSelectionEvent,
+    );
+    pub fn QAccessibleTextInsertEvent_New(
+        obj: *mut QObject,
+        position: ::std::os::raw::c_int,
+        text: libqt_string,
+    ) -> *mut QAccessibleTextInsertEvent;
+    pub fn QAccessibleTextInsertEvent_New2(
+        iface: *mut QAccessibleInterface,
+        position: ::std::os::raw::c_int,
+        text: libqt_string,
+    ) -> *mut QAccessibleTextInsertEvent;
+    pub fn QAccessibleTextInsertEvent_TextInserted(
+        self_: *const QAccessibleTextInsertEvent,
+    ) -> libqt_string;
+    pub fn QAccessibleTextInsertEvent_ChangePosition(
+        self_: *const QAccessibleTextInsertEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTextInsertEvent_AccessibleInterface(
+        self_: *const QAccessibleTextInsertEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTextInsertEvent_SuperAccessibleInterface(
+        self_: *const QAccessibleTextInsertEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTextInsertEvent_Delete(self_: *mut QAccessibleTextInsertEvent);
+    pub fn QAccessibleTextRemoveEvent_New(
+        obj: *mut QObject,
+        position: ::std::os::raw::c_int,
+        text: libqt_string,
+    ) -> *mut QAccessibleTextRemoveEvent;
+    pub fn QAccessibleTextRemoveEvent_New2(
+        iface: *mut QAccessibleInterface,
+        position: ::std::os::raw::c_int,
+        text: libqt_string,
+    ) -> *mut QAccessibleTextRemoveEvent;
+    pub fn QAccessibleTextRemoveEvent_TextRemoved(
+        self_: *const QAccessibleTextRemoveEvent,
+    ) -> libqt_string;
+    pub fn QAccessibleTextRemoveEvent_ChangePosition(
+        self_: *const QAccessibleTextRemoveEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTextRemoveEvent_AccessibleInterface(
+        self_: *const QAccessibleTextRemoveEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTextRemoveEvent_SuperAccessibleInterface(
+        self_: *const QAccessibleTextRemoveEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTextRemoveEvent_Delete(self_: *mut QAccessibleTextRemoveEvent);
+    pub fn QAccessibleTextUpdateEvent_New(
+        obj: *mut QObject,
+        position: ::std::os::raw::c_int,
+        oldText: libqt_string,
+        text: libqt_string,
+    ) -> *mut QAccessibleTextUpdateEvent;
+    pub fn QAccessibleTextUpdateEvent_New2(
+        iface: *mut QAccessibleInterface,
+        position: ::std::os::raw::c_int,
+        oldText: libqt_string,
+        text: libqt_string,
+    ) -> *mut QAccessibleTextUpdateEvent;
+    pub fn QAccessibleTextUpdateEvent_TextRemoved(
+        self_: *const QAccessibleTextUpdateEvent,
+    ) -> libqt_string;
+    pub fn QAccessibleTextUpdateEvent_TextInserted(
+        self_: *const QAccessibleTextUpdateEvent,
+    ) -> libqt_string;
+    pub fn QAccessibleTextUpdateEvent_ChangePosition(
+        self_: *const QAccessibleTextUpdateEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTextUpdateEvent_AccessibleInterface(
+        self_: *const QAccessibleTextUpdateEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTextUpdateEvent_SuperAccessibleInterface(
+        self_: *const QAccessibleTextUpdateEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTextUpdateEvent_Delete(self_: *mut QAccessibleTextUpdateEvent);
+    pub fn QAccessibleValueChangeEvent_New(
+        obj: *mut QObject,
+        val: *const QVariant,
+    ) -> *mut QAccessibleValueChangeEvent;
+    pub fn QAccessibleValueChangeEvent_New2(
+        iface: *mut QAccessibleInterface,
+        val: *const QVariant,
+    ) -> *mut QAccessibleValueChangeEvent;
+    pub fn QAccessibleValueChangeEvent_SetValue(
+        self_: *mut QAccessibleValueChangeEvent,
+        val: *const QVariant,
+    );
+    pub fn QAccessibleValueChangeEvent_Value(
+        self_: *const QAccessibleValueChangeEvent,
+    ) -> *mut QVariant;
+    pub fn QAccessibleValueChangeEvent_AccessibleInterface(
+        self_: *const QAccessibleValueChangeEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleValueChangeEvent_SuperAccessibleInterface(
+        self_: *const QAccessibleValueChangeEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleValueChangeEvent_Delete(self_: *mut QAccessibleValueChangeEvent);
+    pub fn QAccessibleTableModelChangeEvent_New(
+        obj: *mut QObject,
+        changeType: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleTableModelChangeEvent;
+    pub fn QAccessibleTableModelChangeEvent_New2(
+        iface: *mut QAccessibleInterface,
+        changeType: ::std::os::raw::c_int,
+    ) -> *mut QAccessibleTableModelChangeEvent;
+    pub fn QAccessibleTableModelChangeEvent_SetModelChangeType(
+        self_: *mut QAccessibleTableModelChangeEvent,
+        changeType: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTableModelChangeEvent_ModelChangeType(
+        self_: *const QAccessibleTableModelChangeEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableModelChangeEvent_SetFirstRow(
+        self_: *mut QAccessibleTableModelChangeEvent,
+        row: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTableModelChangeEvent_SetFirstColumn(
+        self_: *mut QAccessibleTableModelChangeEvent,
+        col: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTableModelChangeEvent_SetLastRow(
+        self_: *mut QAccessibleTableModelChangeEvent,
+        row: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTableModelChangeEvent_SetLastColumn(
+        self_: *mut QAccessibleTableModelChangeEvent,
+        col: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleTableModelChangeEvent_FirstRow(
+        self_: *const QAccessibleTableModelChangeEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableModelChangeEvent_FirstColumn(
+        self_: *const QAccessibleTableModelChangeEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableModelChangeEvent_LastRow(
+        self_: *const QAccessibleTableModelChangeEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableModelChangeEvent_LastColumn(
+        self_: *const QAccessibleTableModelChangeEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleTableModelChangeEvent_AccessibleInterface(
+        self_: *const QAccessibleTableModelChangeEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTableModelChangeEvent_SuperAccessibleInterface(
+        self_: *const QAccessibleTableModelChangeEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleTableModelChangeEvent_Delete(
+        self_: *mut QAccessibleTableModelChangeEvent,
+    );
+    pub fn QAccessibleAnnouncementEvent_New(
+        object: *mut QObject,
+        message: libqt_string,
+    ) -> *mut QAccessibleAnnouncementEvent;
+    pub fn QAccessibleAnnouncementEvent_New2(
+        iface: *mut QAccessibleInterface,
+        message: libqt_string,
+    ) -> *mut QAccessibleAnnouncementEvent;
+    pub fn QAccessibleAnnouncementEvent_Message(
+        self_: *const QAccessibleAnnouncementEvent,
+    ) -> libqt_string;
+    pub fn QAccessibleAnnouncementEvent_Politeness(
+        self_: *const QAccessibleAnnouncementEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAccessibleAnnouncementEvent_SetPoliteness(
+        self_: *mut QAccessibleAnnouncementEvent,
+        politeness: ::std::os::raw::c_int,
+    );
+    pub fn QAccessibleAnnouncementEvent_AccessibleInterface(
+        self_: *const QAccessibleAnnouncementEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleAnnouncementEvent_SuperAccessibleInterface(
+        self_: *const QAccessibleAnnouncementEvent,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessibleAnnouncementEvent_Delete(self_: *mut QAccessibleAnnouncementEvent);
+    pub fn qaccessible_h_QAccessibleRoleString(
+        role: ::std::os::raw::c_int,
+    ) -> *const ::std::os::raw::c_char;
+    pub fn qaccessible_h_QAccessibleEventString(
+        event: ::std::os::raw::c_int,
+    ) -> *const ::std::os::raw::c_char;
+    pub fn qaccessible_h_QAccessibleLocalizedActionDescription(
+        actionName: libqt_string,
+    ) -> libqt_string;
+    pub fn QAccessible_New(other: *const QAccessible) -> *mut QAccessible;
+    pub fn QAccessible_New2(other: *mut QAccessible) -> *mut QAccessible;
+    pub fn QAccessible_CopyAssign(self_: *mut QAccessible, other: *mut QAccessible);
+    pub fn QAccessible_MoveAssign(self_: *mut QAccessible, other: *mut QAccessible);
+    pub fn QAccessible_InstallUpdateHandler(param1: isize) -> isize;
+    pub fn QAccessible_InstallRootObjectHandler(param1: isize) -> isize;
+    pub fn QAccessible_InstallActivationObserver(
+        param1: *mut QAccessible__ActivationObserver,
+    );
+    pub fn QAccessible_RemoveActivationObserver(
+        param1: *mut QAccessible__ActivationObserver,
+    );
+    pub fn QAccessible_QueryAccessibleInterface(
+        param1: *mut QObject,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessible_UniqueId(
+        iface: *mut QAccessibleInterface,
+    ) -> ::std::os::raw::c_uint;
+    pub fn QAccessible_AccessibleInterface(
+        uniqueId: ::std::os::raw::c_uint,
+    ) -> *mut QAccessibleInterface;
+    pub fn QAccessible_RegisterAccessibleInterface(
+        iface: *mut QAccessibleInterface,
+    ) -> ::std::os::raw::c_uint;
+    pub fn QAccessible_DeleteAccessibleInterface(uniqueId: ::std::os::raw::c_uint);
+    pub fn QAccessible_UpdateAccessibility(event: *mut QAccessibleEvent);
+    pub fn QAccessible_IsActive() -> bool;
+    pub fn QAccessible_SetActive(active: bool);
+    pub fn QAccessible_SetRootObject(object: *mut QObject);
+    pub fn QAccessible_Cleanup();
+    pub fn QAccessible_QAccessibleTextBoundaryHelper(
+        cursor: *const QTextCursor,
+        boundaryType: ::std::os::raw::c_int,
+    ) -> pair_int_int;
+    pub fn QAccessible_Delete(self_: *mut QAccessible);
+    pub fn QAccessible__State_New(
+        other: *const QAccessible__State,
+    ) -> *mut QAccessible__State;
+    pub fn QAccessible__State_New2(
+        other: *mut QAccessible__State,
+    ) -> *mut QAccessible__State;
+    pub fn QAccessible__State_New3() -> *mut QAccessible__State;
+    pub fn QAccessible__State_CopyAssign(
+        self_: *mut QAccessible__State,
+        other: *mut QAccessible__State,
+    );
+    pub fn QAccessible__State_MoveAssign(
+        self_: *mut QAccessible__State,
+        other: *mut QAccessible__State,
+    );
+    pub fn QAccessible__State_Disabled(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetDisabled(
+        self_: *mut QAccessible__State,
+        disabled: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Selected(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetSelected(
+        self_: *mut QAccessible__State,
+        selected: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Focusable(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetFocusable(
+        self_: *mut QAccessible__State,
+        focusable: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Focused(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetFocused(
+        self_: *mut QAccessible__State,
+        focused: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Pressed(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetPressed(
+        self_: *mut QAccessible__State,
+        pressed: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Checkable(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetCheckable(
+        self_: *mut QAccessible__State,
+        checkable: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Checked(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetChecked(
+        self_: *mut QAccessible__State,
+        checked: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_CheckStateMixed(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetCheckStateMixed(
+        self_: *mut QAccessible__State,
+        checkStateMixed: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_ReadOnly(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetReadOnly(
+        self_: *mut QAccessible__State,
+        readOnly: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_HotTracked(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetHotTracked(
+        self_: *mut QAccessible__State,
+        hotTracked: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_DefaultButton(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetDefaultButton(
+        self_: *mut QAccessible__State,
+        defaultButton: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Expanded(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetExpanded(
+        self_: *mut QAccessible__State,
+        expanded: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Collapsed(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetCollapsed(
+        self_: *mut QAccessible__State,
+        collapsed: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Busy(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetBusy(
+        self_: *mut QAccessible__State,
+        busy: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Expandable(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetExpandable(
+        self_: *mut QAccessible__State,
+        expandable: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Marqueed(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetMarqueed(
+        self_: *mut QAccessible__State,
+        marqueed: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Animated(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetAnimated(
+        self_: *mut QAccessible__State,
+        animated: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Invisible(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetInvisible(
+        self_: *mut QAccessible__State,
+        invisible: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Offscreen(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetOffscreen(
+        self_: *mut QAccessible__State,
+        offscreen: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Sizeable(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetSizeable(
+        self_: *mut QAccessible__State,
+        sizeable: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Movable(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetMovable(
+        self_: *mut QAccessible__State,
+        movable: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_SelfVoicing(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetSelfVoicing(
+        self_: *mut QAccessible__State,
+        selfVoicing: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Selectable(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetSelectable(
+        self_: *mut QAccessible__State,
+        selectable: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Linked(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetLinked(
+        self_: *mut QAccessible__State,
+        linked: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Traversed(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetTraversed(
+        self_: *mut QAccessible__State,
+        traversed: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_MultiSelectable(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetMultiSelectable(
+        self_: *mut QAccessible__State,
+        multiSelectable: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_ExtSelectable(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetExtSelectable(
+        self_: *mut QAccessible__State,
+        extSelectable: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_PasswordEdit(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetPasswordEdit(
+        self_: *mut QAccessible__State,
+        passwordEdit: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_HasPopup(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetHasPopup(
+        self_: *mut QAccessible__State,
+        hasPopup: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Modal(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetModal(
+        self_: *mut QAccessible__State,
+        modal: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Active(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetActive(
+        self_: *mut QAccessible__State,
+        active: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Invalid(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetInvalid(
+        self_: *mut QAccessible__State,
+        invalid: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Editable(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetEditable(
+        self_: *mut QAccessible__State,
+        editable: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_MultiLine(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetMultiLine(
+        self_: *mut QAccessible__State,
+        multiLine: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_SelectableText(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetSelectableText(
+        self_: *mut QAccessible__State,
+        selectableText: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_SupportsAutoCompletion(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetSupportsAutoCompletion(
+        self_: *mut QAccessible__State,
+        supportsAutoCompletion: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_SearchEdit(
+        self_: *const QAccessible__State,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QAccessible__State_SetSearchEdit(
+        self_: *mut QAccessible__State,
+        searchEdit: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QAccessible__State_Delete(self_: *mut QAccessible__State);
+    pub fn QAccessible__ActivationObserver_AccessibilityActiveChanged(
+        self_: *mut QAccessible__ActivationObserver,
+        active: bool,
+    );
+    pub fn QAccessible__ActivationObserver_Delete(
+        self_: *mut QAccessible__ActivationObserver,
+    );
 }
 }

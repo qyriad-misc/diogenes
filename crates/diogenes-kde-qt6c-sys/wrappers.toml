@@ -148,7 +148,7 @@ unit    = "libqnamespace"
 links   = ["Qt6Core"]
 feature = "core"
 because = "the enums of namespace Qt that the item model and its view speak in"
-enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy", "Qt__WidgetAttribute"]
+enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy", "Qt__WidgetAttribute", "Qt__TextElideMode", "Qt__ShortcutContext", "Qt__Corner"]
 
 [[wrapper]]
 unit    = "libqvariant"
@@ -184,7 +184,7 @@ unit    = "libqabstractitemview"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
 because = "selection mode and the selection model of the tree view; which row was activated"
-enums   = ["QAbstractItemView__SelectionMode", "QAbstractItemView__EditTrigger", "QAbstractItemView__ScrollHint"]
+enums   = ["QAbstractItemView__SelectionMode", "QAbstractItemView__EditTrigger", "QAbstractItemView__ScrollHint", "QAbstractItemView__ScrollMode"]
 callbacks = ["QAbstractItemView_Connect_Activated", "QAbstractItemView_Connect_DoubleClicked"]
 
 [[wrapper]]
@@ -192,7 +192,7 @@ unit      = "libqtreeview"
 links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature   = "gui"
 because   = "the entry list; a table is one without children (0004 D5.2)"
-callbacks = ["QTreeView_OnResizeEvent"]
+callbacks = ["QTreeView_OnResizeEvent", "QTreeView_Connect_Expanded", "QTreeView_Connect_Collapsed"]
 
 [[wrapper]]
 unit    = "libqabstractscrollarea"
@@ -207,6 +207,12 @@ feature   = "gui"
 because   = "column widths, and the click that asks for another order (0003 D7.2)"
 enums     = ["QHeaderView__ResizeMode"]
 callbacks = ["QHeaderView_Connect_SortIndicatorChanged", "QHeaderView_Connect_SectionResized"]
+
+[[wrapper]]
+unit    = "libqrect"
+links   = ["Qt6Core"]
+feature = "core"
+because = "how much of the first row of a view is out of sight: `visualRect`"
 
 [[wrapper]]
 unit    = "libqpoint"
@@ -481,3 +487,46 @@ links     = ["Qt6Core"]
 feature   = "core"
 because   = "the wait before a job shows in its window, as KDE's own trackers have it"
 callbacks = ["QTimer_Connect_Timeout"]
+
+[[wrapper]]
+unit      = "libqlineedit"
+links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "the line that narrows a list: `KdePartRealisation::FilterBar`"
+callbacks = ["QLineEdit_Connect_TextChanged", "QLineEdit_Connect_ReturnPressed"]
+
+[[wrapper]]
+unit    = "libqabstractslider"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "how far a list is scrolled: a list that loses height at its top goes on by as much (0047 item 1)"
+
+[[wrapper]]
+unit    = "extras-kguiaddons/libkiconutils"
+links   = ["KF6GuiAddons", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "an emblem over an icon: `KdeRowInDoubtPlan`"
+
+[[wrapper]]
+unit    = "libqfont"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the larger letters of what is said in an empty view: `KdeViewPlaceholderPlan`"
+
+[[wrapper]]
+unit    = "libqgraphicseffect"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "that it is dimmed, as in Dolphin"
+
+[[wrapper]]
+unit    = "libqaccessible"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the event by which a screen reader is told of it"
+
+[[wrapper]]
+unit    = "libqaccessible_base"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "sending that event"

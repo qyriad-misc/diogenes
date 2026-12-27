@@ -6,6 +6,7 @@ use std::fmt;
 use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback::{self, KdeCallbackState};
+use crate::class::KdeUpcastsTo;
 use crate::list::{KdeReturnedList, KdeReturnedValues};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::{KdeReturnedString, lent};
@@ -254,6 +255,28 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
 }
 
 impl<H: KdeQtHandle<Class = sys::QAction>> KdeActionMethods for H {}
+
+/// `widget->addAction(QIcon::fromTheme(icon), text)` with these keys and
+/// `Qt::WidgetWithChildrenShortcut`: an action of the widget's own, in no collection, whose keys count while the keyboard is
+/// in the widget or in something inside it. An action that is disabled has no keys.
+pub fn new_action_within<W>(ui: KdeUiThread, widget: &W, text: &str, icon: &str, portable_keys: &str) -> Result<KdeQtParented<sys::QAction>, KdeQtObjectGone>
+where
+    W: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>,
+{
+    const WITHIN: c_int = sys::QT_SHORTCUTCONTEXT_WIDGETWITHCHILDRENSHORTCUT as c_int;
+    let widget: *mut sys::QWidget = widget.raw(ui)?.as_ptr().cast();
+    // SAFETY: alive, on its thread, and a QWidget at this address (`KdeUpcastsTo`), which is the new action's parent. The icon
+    // and the keys are values for us to delete, and are copied.
+    unsafe {
+        let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(icon)));
+        let keys: KdeQtOwned<sys::QKeySequence> = KdeQtOwned::from_raw(sys::QKeySequence_FromString(lent(portable_keys)));
+        // addAction(const QIcon& icon, const QString& text)
+        let action = sys::QWidget_AddAction3(widget, icon.as_ptr(), lent(text));
+        sys::QAction_SetShortcut(action, keys.as_ptr());
+        sys::QAction_SetShortcutContext(action, WITHIN);
+        Ok(KdeQtParented::from_raw(ui, action))
+    }
+}
 
 struct OnTriggered(Box<dyn Fn(KdeUiThread)>);
 

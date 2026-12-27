@@ -89,6 +89,19 @@ pub trait KdeMenuMethods: KdeQtHandle<Class = sys::QMenu> {
         }
     }
 
+    /// `addAction(text)` and `setCheckable(true)`: an item of the menu's own, as for [`add_item`](Self::add_item), with a
+    /// check mark while it is so.
+    fn add_check_item(&self, ui: KdeUiThread, text: &str, is_so: bool) -> Result<KdeQtParented<sys::QAction>, KdeQtObjectGone> {
+        let item = self.add_item(ui, text, None)?;
+        let action = item.raw(ui)?.as_ptr();
+        // SAFETY: just made, on this thread.
+        unsafe {
+            sys::QAction_SetCheckable(action, true);
+            sys::QAction_SetChecked(action, is_so);
+        }
+        Ok(item)
+    }
+
     /// `popup(place)`: shows it there and returns; what is chosen in it is triggered later.
     fn popup(&self, ui: KdeUiThread, KdeScreenPlace { x, y }: KdeScreenPlace) -> Result<(), KdeQtObjectGone> {
         let menu = self.raw(ui)?.as_ptr();

@@ -46,6 +46,8 @@ pub enum KdeCellValue {
     ThemeIcon(String),
     /// The first of these that the user's icon theme has.
     ThemeIconOr { name: String, otherwise: String },
+    /// The same, with this icon small over its lower right corner: `KIconUtils::addOverlay`.
+    ThemeIconUnder { name: String, otherwise: String, emblem: String },
     /// Alignment, check state and other enums; also numbers a delegate formats.
     Integer(i32),
 }
@@ -269,6 +271,50 @@ impl KdeItemModel {
             self.switch_as_announced(parent, before - count, shifted, switch);
             // SAFETY: as in `insert_rows`.
             unsafe { sys::QAbstractItemModel_EndRemoveRows(self.model.as_ptr()) };
+        });
+    }
+
+    /// Column `at` will be there once `switch` has run, in every row. See [`KdeItemModel::insert_rows`] for the rules.
+    ///
+    /// Qt is told of it for the rows below the root, as it has no word for all. An index that a view holds on to in another
+    /// row would keep its column, so have nothing selected meanwhile, and the current row in its first column.
+    pub fn insert_column(&self, ui: KdeUiThread, at: usize, switch: impl FnOnce()) {
+        self.change_columns(ui, at, 1, switch);
+    }
+
+    /// Column `at` will be gone once `switch` has run. See [`insert_column`](Self::insert_column).
+    pub fn remove_column(&self, ui: KdeUiThread, at: usize, switch: impl FnOnce()) {
+        self.change_columns(ui, at, -1, switch);
+    }
+
+    fn change_columns(&self, ui: KdeUiThread, at: usize, by: isize, switch: impl FnOnce()) {
+        refuse_during_a_change();
+        let before = self.source.column_count();
+        let last = if by > 0 { before } else { before - 1 };
+        assert!(at <= last, "column {at} is to come or go, and there are {before}");
+        let after = before.checked_add_signed(by).expect("there was one to take away");
+
+        let (root, model) = (self.index_of(ui, KdeRowId::ROOT, 0), self.model.as_ptr());
+        in_one_change(|| {
+            // SAFETY: as in `insert_rows`.
+            unsafe {
+                if by > 0 {
+                    sys::QAbstractItemModel_BeginInsertColumns(model, root.as_ptr(), to_int(at), to_int(at));
+                } else {
+                    sys::QAbstractItemModel_BeginRemoveColumns(model, root.as_ptr(), to_int(at), to_int(at));
+                }
+            }
+            switch();
+            let now = self.source.column_count();
+            assert_eq!(now, after, "the source has {now} columns after a change that announced {after}");
+            // SAFETY: as in `insert_rows`.
+            unsafe {
+                if by > 0 {
+                    sys::QAbstractItemModel_EndInsertColumns(model);
+                } else {
+                    sys::QAbstractItemModel_EndRemoveColumns(model);
+                }
+            }
         });
     }
 
@@ -498,6 +544,14 @@ fn variant(value: KdeCellValue) -> KdeQtOwned<sys::QVariant> {
                 let otherwise: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(&otherwise)));
                 let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme2(lent(&name), otherwise.as_ptr()));
                 sys::QIcon_ToQVariant(icon.as_ptr())
+            }
+            KdeCellValue::ThemeIconUnder { name, otherwise, emblem } => {
+                const LOWER_RIGHT: c_int = sys::QT_CORNER_BOTTOMRIGHTCORNER as c_int;
+                let otherwise: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(&otherwise)));
+                let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme2(lent(&name), otherwise.as_ptr()));
+                let emblem: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(&emblem)));
+                let both: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::KIconUtils_AddOverlay(icon.as_ptr(), emblem.as_ptr(), LOWER_RIGHT));
+                sys::QIcon_ToQVariant(both.as_ptr())
             }
         })
     }

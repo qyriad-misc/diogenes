@@ -55,6 +55,7 @@ mod item_model;
 mod job;
 mod job_questions;
 mod lifetime;
+mod line_edit;
 mod list;
 mod menu;
 mod message_dialog;
@@ -71,7 +72,7 @@ mod waker;
 mod widget;
 mod window;
 
-pub use action::{KdeActionCollectionMethods, KdeActionMethods, KdeStandardKeys};
+pub use action::{KdeActionCollectionMethods, KdeActionMethods, KdeStandardKeys, new_action_within};
 pub use application::{KdeApplication, KdeApplicationIdentity, KdeStartError};
 pub use bus::{KdeActivation, KdeBusError, KdeBusHandlers, KdeBusName, KdeInstancePolicy};
 pub use callback::KdeCallbackTable;
@@ -82,6 +83,7 @@ pub use format::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType};
 pub use item_model::{KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, KdeRowPlace};
 pub use job::{KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, new_job, new_job_row, new_window_job_tracker};
 pub use job_questions::{KdeIncomingFile, KdeRenameDialogResult, KdeSkipDialogResult, new_password_dialog, new_rename_dialog, new_skip_dialog, scheme_of_archives};
+pub use line_edit::{KdeLineEditMethods, new_line_edit};
 pub use list::{KdeReturnedList, KdeReturnedValues};
 pub use menu::{KdeHamburgerMenuMethods, KdeMenuMethods, KdeWindowMenuMethods, new_menu};
 pub use message_dialog::{
@@ -90,15 +92,15 @@ pub use message_dialog::{
 };
 pub use ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 pub use page::{
-    KdeColumnMethods, KdeLabelMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeRowFill, KdeStackedWidgetMethods, KdeToolButtonMethods, lay_out_as_column,
-    new_action_button, new_centred_label, new_centred_title, new_message_widget, new_picture, new_stacked_widget, new_widget,
+    KdeColumnMethods, KdeLabelMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeRowFill, KdeRowMethods, KdeStackedWidgetMethods, KdeToolButtonMethods, lay_out_as_column,
+    lay_out_as_row, new_action_button, new_centred_label, new_centred_title, new_flat_icon_button, new_message_widget, new_picture, new_stacked_widget, new_widget,
 };
 pub use runtime_versions::{KdeRuntimeVersions, KdeVersionMismatch};
 pub use string::KdeReturnedString;
 pub use tabs::{KdeScreenPlace, KdeTabWidgetMethods, new_tab_widget};
 pub use thread::KdeUiThread;
 pub use tree_columns::{KdeSortOrder, KdeTreeViewColumnMethods};
-pub use tree_view::{KdeRowGesture, KdeSelectedRows, KdeTreeViewMethods, new_tree_view};
+pub use tree_view::{KdeRowGesture, KdeSelectedRows, KdeTextElideMode, KdeTreeViewMethods, new_tree_view};
 pub use waker::KdeUiThreadWaker;
 pub use widget::KdeWidgetMethods;
 pub use window::{KdeMainWindowMethods, KdeStandardWindowOptions, KdeXmlGuiWindowMethods, new_xml_gui_window};
@@ -109,7 +111,7 @@ pub use window::{KdeMainWindowMethods, KdeStandardWindowOptions, KdeXmlGuiWindow
 pub mod qt {
     pub use diogenes_kde_qt6c_sys::{
         KActionCollection, KDBusService, KHamburgerMenu, KJob, KMainWindow, KMessageDialog, KMessageWidget, KStatusBarJobTracker, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
-        QAbstractItemView, QAction, QApplication, QCoreApplication, QDialog, QFileDialog, QItemSelectionModel, QLabel, QMainWindow, QMenu, QMenuBar,
+        QAbstractItemView, QAction, QApplication, QCoreApplication, QDialog, QFileDialog, QItemSelectionModel, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMenuBar,
         QObject, QStackedWidget, QTabWidget, QToolButton, QTreeView, QVBoxLayout, QWidget,
     };
 
@@ -123,7 +125,7 @@ pub mod qt {
     };
 
     pub use diogenes_kde_qt6c_sys::{
-        QT_ITEMDATAROLE_ACCESSIBLETEXTROLE, QT_ITEMDATAROLE_DECORATIONROLE, QT_ITEMDATAROLE_DISPLAYROLE,
+        QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE, QT_ITEMDATAROLE_ACCESSIBLETEXTROLE, QT_ITEMDATAROLE_DECORATIONROLE, QT_ITEMDATAROLE_DISPLAYROLE,
         QT_ITEMDATAROLE_TEXTALIGNMENTROLE, QT_ITEMDATAROLE_TOOLTIPROLE, Qt__ItemDataRole,
     };
 

@@ -199,7 +199,7 @@ mod linux {
 
         let asked = Rc::new(Cell::new(None));
         view.on_sort_asked(ui, { let asked = Rc::clone(&asked); move |_ui, column, order| asked.set(Some((column, order))) }).unwrap();
-        view.set_sort_indicator(ui, 1, KdeSortOrder::Descending).unwrap();
+        view.set_sort_indicator(ui, Some((1, KdeSortOrder::Descending))).unwrap();
         assert_eq!(asked.get(), Some((1, KdeSortOrder::Descending)));
         assert_eq!(view.sort_indicator(ui).unwrap(), Some((1, KdeSortOrder::Descending)));
 

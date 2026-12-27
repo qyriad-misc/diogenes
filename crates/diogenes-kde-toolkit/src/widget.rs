@@ -3,7 +3,7 @@
 use diogenes_kde_qt6c_sys as sys;
 
 use crate::class::KdeUpcastsTo;
-use crate::ownership::{KdeQtHandle, KdeQtObjectGone};
+use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned};
 use crate::string::{KdeReturnedString, lent};
 use crate::thread::KdeUiThread;
 
@@ -61,6 +61,26 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
     fn has_a_place_for_the_keyboard(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
         // SAFETY: as for `show`.
         Ok(!unsafe { sys::QWidget_FocusWidget(self.raw(ui)?.as_ptr().cast()) }.is_null())
+    }
+
+    /// `QWidget::setAccessibleDescription(const QString&)`: what a screen reader says of it beside its name.
+    fn set_accessible_description(&self, ui: KdeUiThread, description: &str) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `show`; the text is copied.
+        unsafe { sys::QWidget_SetAccessibleDescription(self.raw(ui)?.as_ptr().cast(), lent(description)) };
+        Ok(())
+    }
+
+    /// `QAccessible::updateAccessibility` with a `QAccessibleAnnouncementEvent` about it: a screen reader, if there is one,
+    /// says this now.
+    fn announce(&self, ui: KdeUiThread, message: &str) -> Result<(), KdeQtObjectGone> {
+        let object: *mut sys::QObject = self.raw(ui)?.as_ptr().cast();
+        // SAFETY: as for `show`; a QWidget starts with its QObject (upcasts.rs). The event is a value for us to delete, is read
+        // before the call returns, and starts with its QAccessibleEvent (upcasts.rs).
+        unsafe {
+            let event: KdeQtOwned<sys::QAccessibleAnnouncementEvent> = KdeQtOwned::from_raw(sys::QAccessibleAnnouncementEvent_New(object, lent(message)));
+            sys::QAccessible_UpdateAccessibility(event.as_ptr().cast());
+        }
+        Ok(())
     }
 
     /// `QWidget::close()`: asks, and returns whether it closed.

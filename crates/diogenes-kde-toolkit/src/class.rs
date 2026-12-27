@@ -107,6 +107,7 @@ qt_classes! {
     QTreeView, delete_object QTreeView_Delete;
     QHeaderView;
     QPoint, delete_value QPoint_Delete;
+    QRect, delete_value QRect_Delete;
     KFormat, delete_value KFormat_Delete;
     QLocale, delete_value QLocale_Delete;
     QDateTime, delete_value QDateTime_Delete;
@@ -127,6 +128,13 @@ qt_classes! {
     QLayout;
     QBoxLayout;
     QVBoxLayout;
+    QHBoxLayout;
+    QLineEdit, delete_object QLineEdit_Delete;
+    QAbstractSlider;
+    QScrollBar;
+    QFont, delete_value QFont_Delete;
+    QAccessibleEvent;
+    QAccessibleAnnouncementEvent, delete_value QAccessibleAnnouncementEvent_Delete;
     QDialog;
     QFileDialog;
     KMessageDialog;

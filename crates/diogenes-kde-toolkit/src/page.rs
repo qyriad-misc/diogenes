@@ -9,7 +9,7 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
-use crate::string::{escaped, lent};
+use crate::string::{KdeReturnedString, escaped, lent};
 use crate::thread::KdeUiThread;
 
 const PLAIN_TEXT: c_int = sys::QT_TEXTFORMAT_PLAINTEXT as c_int;
@@ -42,6 +42,13 @@ pub trait KdeLabelMethods: KdeQtHandle<Class = sys::QLabel> {
         // SAFETY: alive, on its thread; the text is copied.
         unsafe { sys::QLabel_SetText(self.raw(ui)?.as_ptr(), lent(text)) };
         Ok(())
+    }
+
+    /// `text()`
+    fn label_text(&self, ui: KdeUiThread) -> Result<String, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; returns a string for us to free.
+        let text = unsafe { KdeReturnedString::from_raw(sys::QLabel_Text(self.raw(ui)?.as_ptr())) };
+        Ok(text.as_str().into_owned())
     }
 }
 
@@ -93,6 +100,22 @@ where
         sys::QToolButton_SetDefaultAction(button.as_ptr(), action);
         Ok(button)
     }
+}
+
+/// The same with nothing but its icon, and flat until the pointer is on it: `setAutoRaise(true)`. Its text is its tool tip,
+/// and what a screen reader calls it.
+pub fn new_flat_icon_button<A>(ui: KdeUiThread, action: &A) -> Result<KdeQtOwned<sys::QToolButton>, KdeQtObjectGone>
+where
+    A: KdeQtHandle<Class = sys::QAction>,
+{
+    const ICON_ONLY: c_int = sys::QT_TOOLBUTTONSTYLE_TOOLBUTTONICONONLY as c_int;
+    let button = new_action_button(ui, action)?;
+    // SAFETY: just made, on this thread.
+    unsafe {
+        sys::QToolButton_SetToolButtonStyle(button.as_ptr(), ICON_ONLY);
+        sys::QToolButton_SetAutoRaise(button.as_ptr(), true);
+    }
+    Ok(button)
 }
 
 /// `QToolButton`'s methods.
@@ -168,6 +191,14 @@ pub trait KdeColumnMethods: KdeQtHandle<Class = sys::QVBoxLayout> {
         Ok(())
     }
 
+    /// `activate()`: gives each row its place now, and not once the event loop is reached. Until then nothing is painted, so
+    /// whoever asks where something is, and moves something else by the answer, does it before anybody sees either.
+    fn lay_out_now(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread, and starts with its QLayout (upcasts.rs).
+        unsafe { sys::QLayout_Activate(self.raw(ui)?.as_ptr().cast()) };
+        Ok(())
+    }
+
     /// `setContentsMargins(0, 0, 0, 0)` and `setSpacing(0)`: the rows touch each other
     /// and the edges.
     fn set_seamless(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
@@ -182,6 +213,48 @@ pub trait KdeColumnMethods: KdeQtHandle<Class = sys::QVBoxLayout> {
 }
 
 impl<H: KdeQtHandle<Class = sys::QVBoxLayout>> KdeColumnMethods for H {}
+
+/// `new QHBoxLayout(widget)`: the widgets added are beside one another in `widget`, which owns the layout, with `margin`
+/// device-independent pixels around them all.
+///
+/// # Panics
+///
+/// As [`lay_out_as_column`].
+#[track_caller]
+pub fn lay_out_as_row<W>(ui: KdeUiThread, widget: &W, margin: i32) -> Result<KdeQtParented<sys::QHBoxLayout>, KdeQtObjectGone>
+where
+    W: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>,
+{
+    let widget: *mut sys::QWidget = widget.raw(ui)?.as_ptr().cast();
+    // SAFETY: as in `lay_out_as_column`; a QHBoxLayout starts with its QLayout (upcasts.rs).
+    unsafe {
+        assert!(sys::QWidget_Layout(widget).is_null(), "the widget is to be laid out as a row, and has a layout already");
+        let row = sys::QHBoxLayout_New(widget);
+        sys::QLayout_SetContentsMargins(row.cast(), margin, margin, margin, margin);
+        Ok(KdeQtParented::from_raw(ui, row))
+    }
+}
+
+/// What a row of widgets can do.
+pub trait KdeRowMethods: KdeQtHandle<Class = sys::QHBoxLayout> {
+    /// `addWidget(widget, stretch)`: the row's widget adopts it. Of the width nobody needs it gets `stretch` parts.
+    ///
+    /// # Panics
+    ///
+    /// If the row is somewhere inside `widget`.
+    fn add_beside<W>(&self, ui: KdeUiThread, widget: KdeQtOwned<W>, stretch: i32) -> Result<KdeQtParented<W>, KdeQtObjectGone>
+    where
+        W: KdeQtDeletable + KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
+    {
+        let row: *mut sys::QBoxLayout = self.raw(ui)?.as_ptr().cast();
+        // SAFETY: as in `KdeColumnMethods::add_row`.
+        unsafe { refuse_a_circle(widget.as_ptr().cast(), sys::QLayout_ParentWidget(row.cast())) };
+        // SAFETY: as above.
+        Ok(unsafe { widget.adopted(ui, |widget| sys::QBoxLayout_AddWidget3(row, widget.cast(), stretch, WHERE_IT_FITS)) })
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::QHBoxLayout>> KdeRowMethods for H {}
 
 /// Panics if `widget` is `parent` or has it inside. Qt does not check, and walks up from a
 /// widget to its window for ever, or until the stack ends.

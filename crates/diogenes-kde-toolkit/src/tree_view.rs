@@ -8,6 +8,7 @@ use diogenes_kde_qt6c_sys as sys;
 use crate::callback::{self, KdeCallbackState};
 use crate::item_model::{self, KdeItemModel, KdeRowId};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
+use crate::page::{KdeColumnMethods, KdeRowFill, lay_out_as_column, new_centred_label};
 use crate::tabs::KdeScreenPlace;
 use crate::thread::KdeUiThread;
 
@@ -91,13 +92,125 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
 
     /// `setExpanded(index, bool)`. Nothing happens if the view shows another
     /// model, or the row does not exist.
-    ///
-    /// For tests: a person opens a folder in the view itself, and nobody is there to do it.
     fn set_expanded(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId, expanded: bool) -> Result<(), KdeQtObjectGone> {
         let index = model.index_of(ui, row, 0);
         // SAFETY: both alive, on their thread.
         unsafe { sys::QTreeView_SetExpanded(self.raw(ui)?.as_ptr(), index.as_ptr(), expanded) };
         Ok(())
+    }
+
+    /// `isExpanded(index)`
+    fn is_expanded(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId) -> Result<bool, KdeQtObjectGone> {
+        let index = model.index_of(ui, row, 0);
+        // SAFETY: both alive, on their thread.
+        Ok(unsafe { sys::QTreeView_IsExpanded(self.raw(ui)?.as_ptr(), index.as_ptr()) })
+    }
+
+    /// `expandAll()`. Nobody hears of it by [`on_expansion_changed`](Self::on_expansion_changed). Its cost is that of every row.
+    fn expand_all(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        unsafe { sys::QTreeView_ExpandAll(self.raw(ui)?.as_ptr()) };
+        Ok(())
+    }
+
+    /// `collapseAll()`. As [`expand_all`](Self::expand_all).
+    fn collapse_all(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        unsafe { sys::QTreeView_CollapseAll(self.raw(ui)?.as_ptr()) };
+        Ok(())
+    }
+
+    /// Runs `changed` with a row, and whether what is below it can be seen now: `expanded(index)` and `collapsed(index)`.
+    fn on_expansion_changed(&self, ui: KdeUiThread, changed: impl Fn(KdeUiThread, KdeRowId, bool) + 'static) -> Result<(), KdeQtObjectGone> {
+        let raw = self.raw(ui)?.as_ptr();
+        let table = callback::table(&EXPANSION_CHANGED);
+        let already_connected = table.get::<sys::QTreeView>(raw).is_some();
+        table.insert(ui, self, OnExpansionChanged(Box::new(changed)))?;
+        if !already_connected {
+            // SAFETY: alive, on its thread; the slots capture nothing.
+            unsafe {
+                sys::QTreeView_Connect_Expanded(raw, row_expanded);
+                sys::QTreeView_Connect_Collapsed(raw, row_collapsed);
+            }
+        }
+        Ok(())
+    }
+
+    /// `setTextElideMode`
+    fn set_text_elide(&self, ui: KdeUiThread, elide: KdeTextElideMode) -> Result<(), KdeQtObjectGone> {
+        let mode = match elide {
+            KdeTextElideMode::Right => sys::QT_TEXTELIDEMODE_ELIDERIGHT,
+            KdeTextElideMode::Middle => sys::QT_TEXTELIDEMODE_ELIDEMIDDLE,
+        };
+        let mode = c_int::try_from(mode).expect("TextElideMode's values are small");
+        // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractItemView (upcasts.rs).
+        unsafe { sys::QAbstractItemView_SetTextElideMode(self.raw(ui)?.as_ptr().cast(), mode) };
+        Ok(())
+    }
+
+    /// `viewport()->underMouse()`: whether the pointer is over its rows.
+    fn is_under_the_pointer(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractScrollArea (upcasts.rs), which always has a viewport.
+        Ok(unsafe { sys::QWidget_UnderMouse(sys::QAbstractScrollArea_Viewport(self.raw(ui)?.as_ptr().cast())) })
+    }
+
+    /// `viewport()->mapTo(window(), QPoint(0, 0)).y()`: how far below the top of its window its rows begin.
+    fn top_in_its_window(&self, ui: KdeUiThread) -> Result<i32, KdeQtObjectGone> {
+        // SAFETY: as above. A widget is inside its window; the points are values for us to delete.
+        unsafe {
+            let viewport = sys::QAbstractScrollArea_Viewport(self.raw(ui)?.as_ptr().cast());
+            let corner: KdeQtOwned<sys::QPoint> = KdeQtOwned::from_raw(sys::QPoint_New4(0, 0));
+            let there: KdeQtOwned<sys::QPoint> = KdeQtOwned::from_raw(sys::QWidget_MapTo2(viewport, sys::QWidget_Window(viewport), corner.as_ptr()));
+            Ok(sys::QPoint_Y(there.as_ptr()))
+        }
+    }
+
+    /// `verticalScrollBar()->setValue(value() + by)`, which are pixels only after
+    /// [`set_scrolls_by_pixels`](Self::set_scrolls_by_pixels), and else rows. As far as there is something to scroll to.
+    fn scroll_down_by(&self, ui: KdeUiThread, by: i32) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread, and starts with its QAbstractScrollArea, as a QScrollBar does with its QAbstractSlider
+        // (upcasts.rs). The scroll bar is always there and is the view's.
+        unsafe {
+            let bar: *mut sys::QAbstractSlider = sys::QAbstractScrollArea_VerticalScrollBar(self.raw(ui)?.as_ptr().cast()).cast();
+            sys::QAbstractSlider_SetValue(bar, sys::QAbstractSlider_Value(bar) + by);
+        }
+        Ok(())
+    }
+
+    /// `verticalScrollBar()->value()`
+    ///
+    /// For tests: how far a list has been scrolled for what came over it.
+    fn scrolled_down_by(&self, ui: KdeUiThread) -> Result<i32, KdeQtObjectGone> {
+        // SAFETY: as for `scroll_down_by`.
+        Ok(unsafe { sys::QAbstractSlider_Value(sys::QAbstractScrollArea_VerticalScrollBar(self.raw(ui)?.as_ptr().cast()).cast()) })
+    }
+
+    /// A `QLabel` in the middle of the view, over its rows and under its header, hidden, as Dolphin makes the one that says
+    /// that a folder is empty (`DolphinView::createPlaceholderLabel`): in letters 1.3 times as large, half transparent, and
+    /// without a part in what a click does. One for each view.
+    fn add_placeholder(&self, ui: KdeUiThread) -> Result<KdeQtParented<sys::QLabel>, KdeQtObjectGone> {
+        const LARGER: f64 = 1.3;
+        const OPACITY: f64 = 0.5;
+        const NO_MOUSE: c_int = sys::QT_WIDGETATTRIBUTE_WA_TRANSPARENTFORMOUSEEVENTS as c_int;
+        // SAFETY: alive, on its thread; the viewport is the view's.
+        let viewport = unsafe { KdeQtParented::<sys::QWidget>::from_raw(ui, sys::QAbstractScrollArea_Viewport(self.raw(ui)?.as_ptr().cast())) };
+        let label = lay_out_as_column(ui, &viewport)?.add_row(ui, new_centred_label(ui, ""), 1, KdeRowFill::FullWidth)?;
+        let raw = label.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread, and starts with its QWidget and its QObject (upcasts.rs). The font is a value for us to
+        // delete, and is copied. The effect is made with the label for its parent, which `setGraphicsEffect` takes over, and
+        // starts with its QGraphicsEffect (qgraphicseffect.h).
+        unsafe {
+            let font: KdeQtOwned<sys::QFont> = KdeQtOwned::from_raw(sys::QFont_New());
+            sys::QFont_SetPointSizeF(font.as_ptr(), (sys::QFont_PointSizeF(font.as_ptr()) * LARGER).round());
+            sys::QWidget_SetFont(raw.cast(), font.as_ptr());
+            sys::QLabel_SetAlignment(raw, sys::QT_ALIGNMENTFLAG_ALIGNCENTER as c_int);
+            sys::QWidget_SetAttribute(raw.cast(), NO_MOUSE);
+            let effect = sys::QGraphicsOpacityEffect_New2(raw.cast());
+            sys::QGraphicsOpacityEffect_SetOpacity(effect, OPACITY);
+            sys::QWidget_SetGraphicsEffect(raw.cast(), effect.cast());
+            sys::QWidget_SetVisible(raw.cast(), false);
+        }
+        Ok(label)
     }
 
     /// `selectionModel()->select(index, ClearAndSelect or Select, with Rows)`.
@@ -175,6 +288,28 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
             unsafe { sys::QItemSelectionModel_SetCurrentIndex(selection.raw(ui)?.as_ptr(), index.as_ptr(), NO_UPDATE) };
         }
         Ok(())
+    }
+
+    /// `setVerticalScrollMode`
+    fn set_scrolls_by_pixels(&self, ui: KdeUiThread, by_pixels: bool) -> Result<(), KdeQtObjectGone> {
+        let mode = if by_pixels { sys::QABSTRACTITEMVIEW_SCROLLMODE_SCROLLPERPIXEL } else { sys::QABSTRACTITEMVIEW_SCROLLMODE_SCROLLPERITEM };
+        let mode = c_int::try_from(mode).expect("ScrollMode's values are small");
+        // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractItemView (upcasts.rs).
+        unsafe { sys::QAbstractItemView_SetVerticalScrollMode(self.raw(ui)?.as_ptr().cast(), mode) };
+        Ok(())
+    }
+
+    /// `-visualRect(indexAt(QPoint(0, 0))).y()`: how many pixels of the first row that can be seen are out of sight above it.
+    fn hidden_above(&self, ui: KdeUiThread) -> Result<i32, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; all three are new values for us to delete. Of an index that is none the rectangle is empty,
+        // and begins at 0.
+        unsafe {
+            let view = self.raw(ui)?.as_ptr();
+            let corner: KdeQtOwned<sys::QPoint> = KdeQtOwned::from_raw(sys::QPoint_New4(0, 0));
+            let index: KdeQtOwned<sys::QModelIndex> = KdeQtOwned::from_raw(sys::QTreeView_IndexAt(view, corner.as_ptr()));
+            let place: KdeQtOwned<sys::QRect> = KdeQtOwned::from_raw(sys::QTreeView_VisualRect(view, index.as_ptr()));
+            Ok(-sys::QRect_Y(place.as_ptr()))
+        }
     }
 
     /// `indexAt(QPoint(0, 0))`: the first row that can be seen, if only in part.
@@ -300,6 +435,13 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
     }
 }
 
+/// `Qt::TextElideMode`: where a text is cut that its column has no room for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeTextElideMode {
+    Right,
+    Middle,
+}
+
 /// Which click opens a row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KdeRowGesture {
@@ -367,6 +509,14 @@ impl fmt::Debug for OnRowActivated {
     }
 }
 
+struct OnExpansionChanged(Box<dyn Fn(KdeUiThread, KdeRowId, bool)>);
+
+impl fmt::Debug for OnExpansionChanged {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnExpansionChanged(…)")
+    }
+}
+
 struct OnMenuAsked(Box<dyn Fn(KdeUiThread, KdeScreenPlace)>);
 
 impl fmt::Debug for OnMenuAsked {
@@ -376,6 +526,7 @@ impl fmt::Debug for OnMenuAsked {
 }
 
 thread_local! {
+    static EXPANSION_CHANGED: KdeCallbackState<OnExpansionChanged> = const { KdeCallbackState::new() };
     static MENU_ASKED: KdeCallbackState<OnMenuAsked> = const { KdeCallbackState::new() };
     static ROW_ACTIVATED: KdeCallbackState<OnRowActivated> = const { KdeCallbackState::new() };
     static SELECTION_CHANGED: KdeCallbackState<OnSelectionChanged> = const { KdeCallbackState::new() };
@@ -389,6 +540,27 @@ unsafe extern "C" fn selection_changed(model: *mut sys::QItemSelectionModel, _se
             (changed.0)(ui);
         }
     });
+}
+
+unsafe extern "C" fn row_expanded(view: *mut sys::QTreeView, index: *mut sys::QModelIndex) {
+    // SAFETY: Qt lends a live index for the call.
+    callback::enter("the slot of QTreeView::expanded", |ui| unsafe { expansion_changed(ui, view, index, true) });
+}
+
+unsafe extern "C" fn row_collapsed(view: *mut sys::QTreeView, index: *mut sys::QModelIndex) {
+    // SAFETY: Qt lends a live index for the call.
+    callback::enter("the slot of QTreeView::collapsed", |ui| unsafe { expansion_changed(ui, view, index, false) });
+}
+
+/// # Safety
+///
+/// `index` points to an index that is alive during the call.
+unsafe fn expansion_changed(ui: KdeUiThread, view: *mut sys::QTreeView, index: *const sys::QModelIndex, expanded: bool) {
+    // SAFETY: the caller's promise.
+    let row = unsafe { item_model::row_of(index) };
+    if let Some(registered) = callback::state_of::<sys::QTreeView, _>(&EXPANSION_CHANGED, view).filter(|_| row != KdeRowId::ROOT) {
+        (registered.0)(ui, row, expanded);
+    }
 }
 
 unsafe extern "C" fn row_activated(view: *mut sys::QAbstractItemView, index: *mut sys::QModelIndex) {
@@ -424,12 +596,8 @@ unsafe extern "C" fn menu_requested(view: *mut sys::QWidget, place: *mut sys::QP
         let view: *mut sys::QTreeView = view.cast();
         let Some(asked) = callback::state_of::<sys::QTreeView, _>(&MENU_ASKED, view) else { return };
         // SAFETY: Qt passes the view that was asked, alive, and a point that outlives this call,
-        // which for a scroll area is one of its viewport's. `mapToGlobal` returns a value for us
-        // to delete.
-        let on_screen = unsafe {
-            let on_screen: KdeQtOwned<sys::QPoint> = KdeQtOwned::from_raw(sys::QWidget_MapToGlobal2(sys::QAbstractScrollArea_Viewport(view.cast()), place));
-            KdeScreenPlace { x: sys::QPoint_X(on_screen.as_ptr()), y: sys::QPoint_Y(on_screen.as_ptr()) }
-        };
+        // which for a scroll area is one of its viewport's.
+        let on_screen = unsafe { KdeScreenPlace::of_viewport(view.cast(), place) };
         (asked.0)(ui, on_screen);
     });
 }

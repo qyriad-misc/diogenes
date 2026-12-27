@@ -135,6 +135,24 @@ unsafe extern "C" {
     pub fn QTreeView_OnResizeEvent(self_: *mut QTreeView, slot: QTreeView_ResizeEvent_Callback);
 }
 
+/// `void (*)(QTreeView*, QModelIndex*)`
+#[cfg(feature = "gui")]
+pub type QTreeView_Connect_Expanded_Callback = unsafe extern "C" fn(*mut QTreeView, *mut QModelIndex);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QTreeView*, QModelIndex*)`.
+    pub fn QTreeView_Connect_Expanded(self_: *mut QTreeView, slot: QTreeView_Connect_Expanded_Callback);
+}
+
+/// `void (*)(QTreeView*, QModelIndex*)`
+#[cfg(feature = "gui")]
+pub type QTreeView_Connect_Collapsed_Callback = unsafe extern "C" fn(*mut QTreeView, *mut QModelIndex);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QTreeView*, QModelIndex*)`.
+    pub fn QTreeView_Connect_Collapsed(self_: *mut QTreeView, slot: QTreeView_Connect_Collapsed_Callback);
+}
+
 /// `void (*)(QHeaderView*, int, int)`
 #[cfg(feature = "gui")]
 pub type QHeaderView_Connect_SortIndicatorChanged_Callback = unsafe extern "C" fn(*mut QHeaderView, c_int, c_int);
@@ -215,4 +233,22 @@ pub type QTimer_Connect_Timeout_Callback = unsafe extern "C" fn(*mut QTimer);
 unsafe extern "C" {
     /// Casts its slot to `void (*)(QTimer*)`.
     pub fn QTimer_Connect_Timeout(self_: *mut QTimer, slot: QTimer_Connect_Timeout_Callback);
+}
+
+/// `void (*)(QLineEdit*, const char*)`
+#[cfg(feature = "gui")]
+pub type QLineEdit_Connect_TextChanged_Callback = unsafe extern "C" fn(*mut QLineEdit, *const c_char);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QLineEdit*, const char*)`.
+    pub fn QLineEdit_Connect_TextChanged(self_: *mut QLineEdit, slot: QLineEdit_Connect_TextChanged_Callback);
+}
+
+/// `void (*)(QLineEdit*)`
+#[cfg(feature = "gui")]
+pub type QLineEdit_Connect_ReturnPressed_Callback = unsafe extern "C" fn(*mut QLineEdit);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QLineEdit*)`.
+    pub fn QLineEdit_Connect_ReturnPressed(self_: *mut QLineEdit, slot: QLineEdit_Connect_ReturnPressed_Callback);
 }

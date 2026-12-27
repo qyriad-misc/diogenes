@@ -512,7 +512,7 @@ mod linux {
             (|ui, view, drop_all| view.on_column_resized(ui, move |_ui, _, _| drop_all()).unwrap(), |ui, view, _| view.set_column_width(ui, 0, 77).unwrap()),
             (
                 |ui, view, drop_all| view.on_sort_asked(ui, move |_ui, _, _| drop_all()).unwrap(),
-                |ui, view, _| view.set_sort_indicator(ui, 1, KdeSortOrder::Descending).unwrap(),
+                |ui, view, _| view.set_sort_indicator(ui, Some((1, KdeSortOrder::Descending))).unwrap(),
             ),
             (
                 |ui, view, drop_all| view.on_row_activated(ui, KdeRowGesture::AsTheUserHasSet, move |_ui, _| drop_all()).unwrap(),

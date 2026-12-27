@@ -240,6 +240,21 @@ pub struct KdeScreenPlace {
     pub y: i32,
 }
 
+impl KdeScreenPlace {
+    /// `viewport()->mapToGlobal(place)`: where on the screen a point is that a scroll area has named.
+    ///
+    /// # Safety
+    ///
+    /// Both are alive, on this thread.
+    pub(crate) unsafe fn of_viewport(area: *mut sys::QAbstractScrollArea, place: *const sys::QPoint) -> Self {
+        // SAFETY: the caller's promise; a scroll area always has a viewport. `mapToGlobal` returns a value for us to delete.
+        unsafe {
+            let on_screen: KdeQtOwned<sys::QPoint> = KdeQtOwned::from_raw(sys::QWidget_MapToGlobal2(sys::QAbstractScrollArea_Viewport(area), place));
+            Self { x: sys::QPoint_X(on_screen.as_ptr()), y: sys::QPoint_Y(on_screen.as_ptr()) }
+        }
+    }
+}
+
 fn number(tab: usize) -> c_int {
     c_int::try_from(tab).unwrap_or(c_int::MAX)
 }

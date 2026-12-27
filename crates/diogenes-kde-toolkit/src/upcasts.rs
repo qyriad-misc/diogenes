@@ -58,6 +58,9 @@ primary_base_chains! {
     QLabel => QFrame => QWidget => QObject;
     QAbstractButton => QWidget => QObject;
     QToolButton => QAbstractButton => QWidget => QObject;
+    QLineEdit => QWidget => QObject;
+    QAbstractSlider => QWidget => QObject;
+    QScrollBar => QAbstractSlider => QWidget => QObject;
     KTitleWidget => QWidget => QObject;
     KMessageWidget => QFrame => QWidget => QObject;
     QStackedWidget => QFrame => QWidget => QObject;
@@ -76,6 +79,7 @@ primary_base_chains! {
     QLayout => QObject;
     QBoxLayout => QLayout => QObject;
     QVBoxLayout => QBoxLayout => QLayout => QObject;
+    QHBoxLayout => QBoxLayout => QLayout => QObject;
 
     QAbstractItemModel => QObject;
     QItemSelectionModel => QObject;
@@ -91,4 +95,7 @@ primary_base_chains! {
     KStatusBarJobTracker => KAbstractWidgetJobTracker => KJobTrackerInterface => QObject;
     QTimer => QObject;
     KDBusService => QObject;
+
+    // A value, and no QObject.
+    QAccessibleAnnouncementEvent => QAccessibleEvent;
 }

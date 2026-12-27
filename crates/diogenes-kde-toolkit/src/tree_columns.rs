@@ -8,6 +8,7 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback::{self, KdeCallbackState};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtParented};
+use crate::tabs::KdeScreenPlace;
 use crate::thread::KdeUiThread;
 
 /// `Qt::SortOrder`.
@@ -58,11 +59,30 @@ pub trait KdeTreeViewColumnMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
-    /// `header()->setSortIndicator(column, order)`: puts the arrow there. Says
+    /// `header()->setSortIndicator(column, order)`: puts the arrow there, or on no column. Says
     /// `sortIndicatorChanged` if it was elsewhere.
-    fn set_sort_indicator(&self, ui: KdeUiThread, column: usize, order: KdeSortOrder) -> Result<(), KdeQtObjectGone> {
-        // SAFETY: alive, on its thread.
-        unsafe { sys::QHeaderView_SetSortIndicator(header(ui, self)?.raw(ui)?.as_ptr(), to_section(column), order.for_abi()) };
+    fn set_sort_indicator(&self, ui: KdeUiThread, arrow: Option<(usize, KdeSortOrder)>) -> Result<(), KdeQtObjectGone> {
+        let (section, order) = arrow.map_or((-1, KdeSortOrder::Ascending), |(column, order)| (to_section(column), order));
+        // SAFETY: alive, on its thread; -1 is Qt's word for none.
+        unsafe { sys::QHeaderView_SetSortIndicator(header(ui, self)?.raw(ui)?.as_ptr(), section, order.for_abi()) };
+        Ok(())
+    }
+
+    /// Runs `asked` when a menu is asked for on the header, with the place on the screen: `customContextMenuRequested`.
+    fn on_header_menu_asked(&self, ui: KdeUiThread, asked: impl Fn(KdeUiThread, KdeScreenPlace) + 'static) -> Result<(), KdeQtObjectGone> {
+        const CUSTOM: c_int = sys::QT_CONTEXTMENUPOLICY_CUSTOMCONTEXTMENU as c_int;
+        let header = header(ui, self)?;
+        let raw = header.raw(ui)?.as_ptr();
+        let table = callback::table(&HEADER_MENU_ASKED);
+        let already_connected = table.get::<sys::QHeaderView>(raw).is_some();
+        table.insert(ui, &header, OnHeaderMenuAsked(Box::new(asked)))?;
+        if !already_connected {
+            // SAFETY: alive, on its thread, and starts with its QWidget (upcasts.rs); the slot captures nothing.
+            unsafe {
+                sys::QWidget_SetContextMenuPolicy(raw.cast(), CUSTOM);
+                sys::QWidget_Connect_CustomContextMenuRequested(raw.cast(), header_menu_requested);
+            }
+        }
         Ok(())
     }
 
@@ -78,19 +98,6 @@ pub trait KdeTreeViewColumnMethods: KdeQtHandle<Class = sys::QTreeView> {
     fn column_width(&self, ui: KdeUiThread, column: usize) -> Result<i32, KdeQtObjectGone> {
         // SAFETY: alive, on its thread.
         Ok(unsafe { sys::QTreeView_ColumnWidth(self.raw(ui)?.as_ptr(), to_section(column)) })
-    }
-
-    /// `setColumnHidden(int, bool)`
-    fn set_column_hidden(&self, ui: KdeUiThread, column: usize, hidden: bool) -> Result<(), KdeQtObjectGone> {
-        // SAFETY: alive, on its thread; a column that does not exist is ignored.
-        unsafe { sys::QTreeView_SetColumnHidden(self.raw(ui)?.as_ptr(), to_section(column), hidden) };
-        Ok(())
-    }
-
-    /// `isColumnHidden(int)`
-    fn is_column_hidden(&self, ui: KdeUiThread, column: usize) -> Result<bool, KdeQtObjectGone> {
-        // SAFETY: alive, on its thread.
-        Ok(unsafe { sys::QTreeView_IsColumnHidden(self.raw(ui)?.as_ptr(), to_section(column)) })
     }
 
     /// `header()->setStretchLastSection(bool)`. A tree view begins with it on,
@@ -152,9 +159,16 @@ fn to_section(column: usize) -> c_int {
     c_int::try_from(column).unwrap_or(c_int::MAX)
 }
 
+struct OnHeaderMenuAsked(Box<dyn Fn(KdeUiThread, KdeScreenPlace)>);
 struct OnSortAsked(Box<dyn Fn(KdeUiThread, usize, KdeSortOrder)>);
 struct OnColumnResized(Box<dyn Fn(KdeUiThread, usize, i32)>);
 struct OnViewportResized(Box<dyn Fn(KdeUiThread)>);
+
+impl fmt::Debug for OnHeaderMenuAsked {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnHeaderMenuAsked(…)")
+    }
+}
 
 impl fmt::Debug for OnSortAsked {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -175,6 +189,7 @@ impl fmt::Debug for OnViewportResized {
 }
 
 thread_local! {
+    static HEADER_MENU_ASKED: KdeCallbackState<OnHeaderMenuAsked> = const { KdeCallbackState::new() };
     static SORT_ASKED: KdeCallbackState<OnSortAsked> = const { KdeCallbackState::new() };
     static COLUMN_RESIZED: KdeCallbackState<OnColumnResized> = const { KdeCallbackState::new() };
     static VIEWPORT_RESIZED: KdeCallbackState<OnViewportResized> = const { KdeCallbackState::new() };
@@ -186,6 +201,18 @@ unsafe extern "C" fn sort_indicator_changed(header: *mut sys::QHeaderView, secti
         if let (Ok(column), Some(asked)) = (usize::try_from(section), callback::state_of::<sys::QHeaderView, _>(&SORT_ASKED, header)) {
             (asked.0)(ui, column, KdeSortOrder::from_abi(order));
         }
+    });
+}
+
+unsafe extern "C" fn header_menu_requested(header: *mut sys::QWidget, place: *mut sys::QPoint) {
+    callback::enter("the slot of QHeaderView::customContextMenuRequested", |ui| {
+        // Only `on_header_menu_asked` connects this, to headers.
+        let header: *mut sys::QHeaderView = header.cast();
+        let Some(asked) = callback::state_of::<sys::QHeaderView, _>(&HEADER_MENU_ASKED, header) else { return };
+        // SAFETY: Qt passes the header that was asked, alive, and a point that outlives this call, which for a scroll area is
+        // one of its viewport's.
+        let on_screen = unsafe { KdeScreenPlace::of_viewport(header.cast(), place) };
+        (asked.0)(ui, on_screen);
     });
 }
 
