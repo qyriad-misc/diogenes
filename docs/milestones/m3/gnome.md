@@ -187,7 +187,8 @@ and a stand-in for a file manager that writes down which folder it is given.
 | a job's window is closed while it runs, and another is open | by hand | the toast and the row are in the other, and the report names the archive | – |
 | two jobs that were held are let go in the same moment | by hand | two toasts, one after the other | – |
 | the worker is killed | by hand | "Extracting “b.zip” Has Failed", why, and a close button; no "Details" and no toast | `job-of-two-archives.png` |
-| quitting with a report open, over a window and over the small one | in `verify`; by hand | status 0 | – |
+| quitting with a report open, over a window | in `verify` | status 0 | – |
+| the same over the small window | in `verify` since M3.AA | the report goes, the row and its window stay until somebody closes them, and then status 0. Before M3.AA the app ended there and then, and nobody had read what was left out (0053) | `told-to-quit-unread.png` |
 | an earlier run left something on a disk that is gone | in `verify` | "Unfinished Files Left Behind", where, and what to do, in the first window; closed, it is gone. If the first window closes, the next has it | `leftover.png` |
 | its "Open Folder", for a folder that is not there | by hand | nothing is seen, and the log says so | – |
 | 360 wide | by hand | the toast, the row and the report, a sheet from the bottom, are whole | `job-row-360.png` |

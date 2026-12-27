@@ -15,7 +15,7 @@ use super::gnome_jobs::{close_window, extract, extract_and_hold, in_words_of, is
 use super::job_runs::{ask_helper, left_over, listed, make_with_helper, wait_until, windows, with_session_on};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::session::{AppSession, SessionRequest};
-use super::{DesktopChecks, SessionNoise, compare_printed, quit};
+use super::{DesktopChecks, SessionNoise, compare_printed, differences_of_the_log, quit};
 use crate::stage::{StagedProduct, repository_root};
 
 /// The first is whole, and large enough for there to be something to look at; the others are damaged.
@@ -315,16 +315,31 @@ fn without_a_window(checks: &GnomeChecks, session: &mut AppSession, folder: &Pat
 
     let row = &checks.plan().job_presentation.row;
     let says = left_out(checks);
-    let mut differences = Vec::new();
+    let mut differences;
     {
         let ends = Ends { checks, session, folder };
         if !wait_until(|| windows(session, "by-itself").is_ok_and(|shown| is_shown(&shown, &says))) {
             return Ok(ComparisonOutcome::Differs(vec![format!("nothing says “{says}” (by-itself.png)")]));
         }
+        differences = differences_of_the_log(session, TORN.len())?;
         differences.extend(ends.differences_of_the_row(&windows(session, "by-itself")?, &says, "by-itself"));
         session.press("button", &words(&row.details))?;
         std::thread::sleep(Duration::from_secs(1));
         differences.extend(differences_of_the_report(checks, &windows(session, "report-by-itself")?, "report-by-itself"));
+        // Told to quit, the report goes, and the row that nobody has read stays (0053 section 8).
+        checks.ask_to_quit(session)?;
+        std::thread::sleep(Duration::from_secs(1));
+        if let Some(ended) = session.app_has_ended() {
+            return Ok(ComparisonOutcome::Differs(vec![format!("told to quit, the app ended ({ended}) with an end that nobody had put away")]));
+        }
+        let told = windows(session, "told-to-quit")?;
+        differences.extend(ends.differences_of_the_row(&told, &says, "told-to-quit"));
+        if differences_of_the_report(checks, &told, "told-to-quit").iter().all(|difference| !difference.starts_with("no report")) {
+            differences.push("told to quit, the report is still open (told-to-quit.png)".to_owned());
+        }
+        session.press("button", &words(&row.details))?;
+        std::thread::sleep(Duration::from_secs(1));
+        differences.extend(differences_of_the_report(checks, &windows(session, "report-again")?, "report-again"));
         session.press_keys(&["Escape", "wait:500"])?;
         let sentence = in_words_of(checks, &checks.plan().job_presentation.ended.completed, ARCHIVE);
         if let Some(ended) = session.app_has_ended() {
@@ -337,7 +352,7 @@ fn without_a_window(checks: &GnomeChecks, session: &mut AppSession, folder: &Pat
         Some(ended) => differences.push(format!("the app ended with {ended}")),
         None => differences.push("the row was closed and nothing is left, and the app still runs".to_owned()),
     }
-    Ok(ComparisonOutcome::of(differences, || format!("“{says}” in the window for jobs, with its report over it; the app ends when the row is closed (by-itself.png, report-by-itself.png)")))
+    Ok(ComparisonOutcome::of(differences, || format!("“{says}” in the window for jobs, with its report over it; told to quit, the report goes and the row stays; the app ends when that is closed (by-itself.png, report-by-itself.png, told-to-quit.png)")))
 }
 
 const WAS_THERE: &str = "was there";

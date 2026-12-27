@@ -260,3 +260,13 @@ pub ended_earlier: PlanMessage,         // "This was on {date}."  The date as th
 - Diogenes "will not quit" and section 5.3 turns out to be the cause on a machine that works: then writing fails for a reason we did not think of.
 - The first window after a start is often full of old ends.
 - A platform gets a surface that surely outlives the process and can hold names.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-27: "Now" of section 8, as built (M3.AA)
+
+1. **KDE:** as ruled. With the test asking as from outside and nothing else changed, it had to be killed after 60 s, as the judge had seen.
+2. **GNOME:** as ruled. The row that stays can be read again: its "Details" opens the report that the quit has closed.
+3. **`JobNotAllAsAsked`** is written after the app has heard of the end, beside `JobFailed`. It counts what somebody chose too, for whoever reads the log; that alone does not bring it about.

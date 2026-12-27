@@ -166,13 +166,12 @@ impl GnomeJobPresence {
         self.show_window(view, if has_window { &[] } else { &running });
     }
 
-    /// Closes the small window if it is only there to tell of what has ended: with every other one,
-    /// when the app is told to quit.
-    pub(crate) fn close_window(&self) {
-        // Its handler empties the cell.
+    /// The report over the small window goes when the app is told to quit, as every other does. The row that opened it stays, and with it
+    /// the window: "Details" opens it again.
+    pub(crate) fn close_report_by_itself(&self) {
         let widget = self.window.borrow().as_ref().map(GnomeJobsWindow::widget);
         if let Some(widget) = widget {
-            widget.close();
+            self.reports.leave(widget.upcast_ref());
         }
     }
 
@@ -242,7 +241,7 @@ impl GnomeJobPresence {
             return;
         }
         if !is_open {
-            // Whoever closes it has read what it had to tell.
+            // Only a person closes it, and has read then what it had to tell. A quit does not (`close_report_by_itself`).
             let (untold, slot, reports) = (Rc::clone(&self.untold), Rc::downgrade(&self.window), self.reports.clone());
             let window = GnomeJobsWindow::new(&self.app, self.words, &self.store, &self.reports, move || {
                 untold.take();
