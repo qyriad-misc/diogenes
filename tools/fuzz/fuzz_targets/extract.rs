@@ -16,6 +16,8 @@ use libfuzzer_sys::fuzz_target;
 #[derive(Debug, Default)]
 struct Nobody {
     makes: Option<JobMakes>,
+    /// The job is told to stop when it has said so many things more. `None`: never.
+    stops_after: Option<usize>,
 }
 
 impl JobLink for Nobody {
@@ -23,9 +25,10 @@ impl JobLink for Nobody {
         if let JobEvent::Planned { makes, .. } = event {
             self.makes = makes;
         }
+        self.stops_after = self.stops_after.map(|more| more.saturating_sub(1));
     }
     fn poll(&mut self) -> Option<JobCommand> {
-        None
+        self.stops_after.take_if(|more| *more == 0).map(|_| JobCommand::Cancel)
     }
 }
 
@@ -97,11 +100,21 @@ fuzz_target!(|bytes: &[u8]| {
         on_supervisor_loss: JobOnSupervisorLoss::AbortAndClean,
         tuning: Default::default(),
     };
-    let mut nobody = Nobody::default();
+    // A third of them, somewhere between the first word and the last. How far the threads are by then is
+    // no matter of the input, so a job that is stopped may do otherwise the next time.
+    let mut nobody = Nobody { stops_after: (bytes.len() % 3 == 0).then_some(bytes.len() / 3 % 8), ..Nobody::default() };
     let outcome = run_job(spec, &mut nobody);
     // What was asked for was counted before anything was made, and what was left out is read off the account.
-    if let (JobOutcome::Completed { committed, diagnostics: _, account: _ }, Some(makes)) = (&outcome, nobody.makes) {
-        assert_eq!(committed.entries + committed.entries_left_out, makes.entries, "nothing is left out without a word: {outcome:?}");
+    if let Some(makes) = nobody.makes {
+        match &outcome {
+            JobOutcome::Completed { committed, diagnostics: _, account: _ } => {
+                assert_eq!(committed.entries + committed.entries_left_out, makes.entries, "nothing is left out without a word: {outcome:?}");
+            }
+            // The others it never came to, or took back (0036 amendment 37).
+            JobOutcome::Cancelled { committed, .. } | JobOutcome::Failed { committed, .. } => {
+                assert!(committed.entries + committed.entries_left_out <= makes.entries, "more than was asked for: {outcome:?}");
+            }
+        }
     }
     assert!(!staging.exists(), "{outcome:?}");
     let mut after = BTreeMap::new();

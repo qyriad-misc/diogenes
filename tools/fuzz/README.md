@@ -7,7 +7,7 @@ runs them by itself: they find things in minutes or not for hours, which is no u
 |---|---|---|
 | `zip` | a file | if it is disputed, every reading that is offered opens and nothing asked of it is refused; opened under every choice of reading, listed, its own headers compared, read by a clone in small pieces and in one pass: no panic; the seal counts what came; what the comparison says of an entry's own header is what reading the entry says; nothing that ends well differs from what was listed; both ways agree; all of it together stays within the bound for shared data |
 | `wire` | what the other end of a pipe sends | no panic; what is understood comes back the same when it is written again |
-| `extract` | a zip, for a whole job into a folder with others beside it | it ends; nothing outside changes; no staging stays; nothing is left out without a word |
+| `extract` | a zip, for a whole job into a folder with others beside it | it ends; nothing outside changes; no staging stays; nothing is left out without a word. A third of the jobs are told to stop on the way, and then what is said to be there and what is said to be left out are together no more than was asked for |
 
 ```sh
 cargo install cargo-fuzz
