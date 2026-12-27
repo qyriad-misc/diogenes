@@ -349,3 +349,10 @@ All fill gaps but the last, which is a doubt about ruled words, which are built 
 25. **Section 6, a leftover** is a message above the tabs, because it is about none of the archives in them, with a first line of its own: "Unfinished files were left behind".
 26. **Section 2, the switch of the log** is KDE's own: a logging category, `KdeLogPlan`, with the app's id for its name as Dolphin has it, off until `QT_LOGGING_RULES` or KDebugSettings turns it on.
 27. **Section 5, "Details…" on KDE.** The guidelines give a command an ellipsis "if it always requires additional user input before it completes". This one shows a list and asks nothing; section 4 of this record writes it without. By KDE's rule it is "Details". **For whoever confirms these.**
+
+### 2026-12-27: sections 4 and 5 on macOS and Windows, in the plans (M3.F)
+
+28. **Section 4:** both have a sentence for each of the four classes, for one thing and for several, and a job's row has a button to close it.
+29. **Section 5, "Details…".** On Windows it is "Details": Microsoft's guidelines keep the ellipsis for a command that needs more input, as KDE's do (item 27). On macOS it stays "Details…", as ruled. Apple's rule, too, is about input that is needed, so item 27 is a question there as well. **For whoever confirms these.**
+30. **Section 5, the report** is a sheet on macOS and a dialog over the frame on Windows. Its heading on Windows names the archive, "Not everything in “letters.zip” is as you asked", where GNOME's says "Details" with the name below.
+31. **Section 6, a leftover** is a row among the jobs on both. Its button is "Show in Finder" and "Show in folder".

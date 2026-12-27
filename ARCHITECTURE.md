@@ -325,8 +325,8 @@ A zip says most things twice. What is done when the two differ (0024) is in six 
   `JobFailure::way_past` says that opening it anyway would help. On GNOME and KDE the page then has a second
   button, for the action that the scene's `UnreadablePart::way_past` names; it is placed there and nowhere else.
   Over a listing for which there is a `StoreView::contents_doubt` stands the scene's `in_doubt` part, with a
-  sentence for each `ContentsDoubt` (0031 item 3.2). macOS and Windows have no node
-  for either yet (0024 item 3 and its amendments 16–23).
+  sentence for each `ContentsDoubt` (0031 item 3.2). macOS and Windows have both in their plans: an alert and an `InfoBar`
+  (0024 item 3 and its amendments 16–23, 46–48).
 
 ## State about the app, and state about a document
 
@@ -438,13 +438,13 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | Decision | What it will change | Package |
 |---|---|---|
 | 0037 items 4.5, 4.7 | a window shows how far own headers were compared, and marks the rows in doubt. Both are known | M3.G, M3.H |
-| 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, which GNOME's and KDE's do; on GNOME names may stand as in Files. Both wait for the owner's word. Every plan carries the default of every setting, and GNOME's whose order names have, which its realiser does not follow yet | M3.F, M3.G |
+| 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, which all four do; on GNOME names may stand as in Files. Both wait for the owner's word. Every plan carries the default of every setting, and GNOME's whose order names have, which its realiser does not follow yet | M3.G |
 | 0002 D5, on GNOME and KDE | the filter, the pane of details, Properties, the settings and the notice are declared, and held back there until a realiser shows them, though the rules of both plan all of them; GNOME's list has no folders before it has a way out of one | M3.G, M3.H |
-| 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. On GNOME and KDE it is planned | M3.F–H |
+| 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. It is planned on all four | M3.G, M3.H, M8 |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
-| 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on each platform. GNOME's and KDE's pages are planned, and GNOME's schema is there | M3.F–H, M8 |
-| 0039 | the window for a question on macOS | M8.Mac-g, M8.Mac-d |
+| 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on each platform. All four pages are planned, and GNOME's schema is there | M3.G, M3.H, M8 |
+| 0039 | the window for a question on macOS, which is planned | M8.Mac-d |
 
 ## The life of a definition change
 

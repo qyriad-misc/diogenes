@@ -49,3 +49,19 @@ As of 2026-12-27, Unicode's combining classes by Python's `unicodedata` and by t
 (0047, on 0003 no. 64): 200 and more, 7, 8, 10 to 36, and the tones of Thai (107) and Lao (122). Not the vowels *u* and *uu* of Thai (103) and Lao (118), the vowel signs of Tibetan (129 to 132), nor the sign that joins consonants in India's scripts and Khmer (9).
 
 So กบ กลม กาด กิน กุ้ง กุด is the order, as in Unicode's default table (Perl's `Unicode::Collate`), and before that the last two were first. Not looked at: vowels that Thai and Lao write before their consonant, which Unicode's table puts behind it and ours does not.
+
+## Macs and Windows
+
+As of 2026-12-27, from documentation; nothing was run. It corrects the last row of the first table in part.
+
+- **macOS.** The Finder's order is `localizedStandardCompare:`, by Apple ([QA1159](https://developer.apple.com/library/archive/qa/qa1159/_index.html), which is no longer updated). It compares two strings and gives no key.
+  That page says that before 10.6 the Finder used `UCCompareTextDefault`. Whether `UCGetCollationKey` gives the order of today's Finder is not known; its page could not be read without JavaScript.
+- **Windows.** `LCMapStringEx` gives a key with `LCMAP_SORTKEY`, whose bytes `memcmp` compares, and takes `SORT_DIGITSASNUMBERS`
+  ([Microsoft](https://learn.microsoft.com/windows/win32/intl/handling-sorting-in-your-applications)). `StrCmpLogicalW` takes digits as numbers and ignores case, but gives no key, and its result "can change from release to release"
+  ([Microsoft](https://learn.microsoft.com/windows/win32/api/shlwapi/nf-shlwapi-strcmplogicalw)). Explorer is said to use it; that page does not say so. That the two agree is not known.
+
+**What a comparison would take** (0048, "Deferred" 2). It needs no window, so the hosted runners of the workflow `other hosts` can do it:
+
+1. The 78 names of the experiment above, which are not checked in. They have to be made again as a file, and the figures above with them.
+2. A small program for each host: on macOS every pair through `localizedStandardCompare:`, on Windows through `StrCmpLogicalW` and by the key of `LCMapStringEx`. It prints the pairs that stand the other way round in ours, and in the key.
+3. It would show what the *functions* do. That Finder and Explorer do the same on their screens is Apple's word for the one, and has to be looked at for the other.

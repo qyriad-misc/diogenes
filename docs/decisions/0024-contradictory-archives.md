@@ -527,3 +527,9 @@ Appended after both were decided. Items 38 and 39 are not built: roadmap M3.N, a
 
 45. **Item 3, "A row", in KDE's plan** (`KdePlan::row_in_doubt`): the emblem `emblem-warning` over the lower right corner of the row's icon, by `KIconUtils::addOverlays`, with the same words as GNOME's as the cell's tool tip and accessible description. **The doubt of item 44 is not one here:** Dolphin draws its emblems just there, at 8 pixels on a small icon, and Breeze has
     them made for that size.
+
+### 2026-12-27: by M3.F, on macOS and Windows
+
+46. **Amendment 19 is done with.** Both plans have nodes for the refusal and for the doubt, so "Open Anyway" and both parts are offered on all four platforms, and the constant that told them apart is gone.
+47. **macOS:** an archive that cannot be read is an alert, whose first button is "OK" and whose second is the way past. "Open…" is no button there, since an alert that offers another file answers nothing; it is in File. **Windows:** an `InfoBar`, which has one button: "Open anyway" where there is a way past, and "Open…" otherwise.
+48. **Item 3, "A row":** the warning sign over the item's icon, with the same words as on the other two. It is ruled so and was seen on neither. Finder and Explorer both use that corner for the arrow of an alias or a shortcut, as remembered.

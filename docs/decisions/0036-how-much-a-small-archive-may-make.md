@@ -357,3 +357,7 @@ Mended after `folders_that_come_by_are_counted_as_they_come` failed on the hoste
 
 39. **Item 38 on KDE:** the plan has the second texts, and C12 asks for them. The realiser shows the old ones until M3.H takes them.
 40. **Section 1, the bar on KDE.** `KJob` measures bytes unless it is told otherwise, so the bar stood at 0% beside "Making folders: 300 of 380,000". The plan says that it measures folders meanwhile (`KJob::setProgressUnit`), as GNOME's bar does, and bytes from then on.
+
+### 2026-12-27: by M3.F, on macOS and Windows
+
+41. **Item 38 is done for these two:** the plans have the second texts, and C12 asks for them. Neither has a realiser that could show the old ones.

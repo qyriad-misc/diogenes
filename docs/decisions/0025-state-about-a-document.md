@@ -470,3 +470,9 @@ Each fills a gap.
 29. **The pane's command** is a catalog action, `show_information_panel`: "Show Information Panel", F11, in View. The name, the icon, the key and the menu are Dolphin's, the words Ark's. No action was planned for it before, though item 4.4 names it.
 30. **The panel is there when the app is started for the first time**, as in Ark, where GNOME's and Dolphin's are not. Ark is the nearer app. How much of the window of 846 pixels it leaves to the names was not looked at: M3.H does.
 31. **Properties say of what:** "Properties for “letters.zip”" is not KDE's way of quoting, so it is "Properties for letters.zip", as in Ark and in the guidelines.
+
+### 2026-12-27: by M3.F, item 4.4 on macOS and Windows
+
+32. **macOS:** the details are an inspector, with AppKit's own `toggleInspector`: "Show Inspector" in View, ⌥⌘I, and an item at the end of the toolbar. **Windows:** a button "Details" at the end of the command bar, the first to go into the overflow, and Alt+Shift+P, which is File Explorer's. Neither was planned before, so nothing could have brought the pane up.
+33. **The pane is hidden at first on both,** as on GNOME. That Finder's and Explorer's are is remembered and not looked up.
+34. **Properties say of what:** "letters.zip Info" and "letters.zip Properties". The second is Microsoft's own rule; Apple says how such a window behaves and not how it is titled.

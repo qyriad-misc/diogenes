@@ -277,3 +277,13 @@ For GNOME, and what the four platforms share. Items 7 to 11 fill gaps.
 Fills a gap; nothing ruled is changed.
 
 13. **On yes, for KDE:** the one line in the definition that item 12 names, and nothing else (`xtask/tests/nothing_held_back.rs` holds it). Dolphin keeps folders first in either direction of the sort, as we do (0045 no. 9). **Ark does not:** folders-first is part of its comparison, so with the order turned round they are last. The rule cites Ark for what is seen first.
+
+### 2026-12-27: sections 2, 3 and 6 on macOS and Windows, as built by M3.F
+
+Nothing ruled is changed. Neither vendor documents a default, and both citations say so.
+
+14. **macOS: off.** Apple's page for the Finder names the option, "Keep folders on top", and no default. That it is off is by users' accounts (`macos.setting.folders-before-files`).
+15. **Windows: on.** Microsoft documents neither a default nor a setting. Besides the users' accounts there is a Microsoft developer's of 2008, which puts folders before files and calls such things an implementation detail
+    (`windows.setting.folders-before-files`). **One difference stays:** by the account that the rule cites, Explorer has folders *last* where the order is turned round. Ours are first in either direction, as Dolphin's (item 13; 0045 no. 9).
+16. **On yes, for both:** the one line in the definition that item 12 names. It gives on for Windows and off for macOS, and no rule changes (`xtask/tests/nothing_held_back.rs` holds it). Until then both plans say off, as declared.
+17. **The order of names:** both keep the portable pair. What a comparison with Finder and Explorer would take is in `docs/research/order-of-names.md`, "Macs and Windows".

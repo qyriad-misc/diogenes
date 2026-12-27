@@ -319,3 +319,13 @@ All fill gaps, and answer for KDE what items 21 to 25 answer for GNOME. Where th
 28. **Labels are written like a sentence**, as the guidelines want of all that stands in front of a control or beside a check box. GNOME's are in header capitals (item 24).
 29. **"Says why":** under the control, in the place of its explanation. The guidelines put nothing that matters into a tool tip alone. It says "this system" where GNOME's says "this computer", also by the guidelines. That nothing can be stored is one `KMessageWidget` at the top of the page.
 30. **Closing the dialog with open edits asks nothing**, as `KConfigDialog` does not. Dolphin's own dialog asks whether to save.
+
+### 2026-12-27: section 7 on macOS and Windows, in the plans (M3.F)
+
+These fill gaps. Nothing here has been seen on either system.
+
+31. **Both take a change at once,** as GNOME. The dialog that has to be confirmed is KDE's alone.
+32. **macOS** has a window of its own with a pane for each page, by the guidelines. Of one pane its title is "Diogenes Settings". A yes or no is a checkbox; a choice of up to five is radio buttons, of more a pop-up button. Labels are written like a sentence.
+33. **Windows** has a frame with one column of cards. A yes or no is a toggle switch, and every choice a drop-down list: Microsoft allows radio buttons for up to five, but a card has room for one line.
+34. **"Says why":** macOS "This setting has been configured by a profile.", Windows "This setting is managed by your organization.", in the row. The words are ours.
+35. **About, on Windows.** Microsoft's page wants it at the bottom of the settings page. 0005 D6.3 gives it a frame of its own, and that is what is planned. **For whoever confirms these.**

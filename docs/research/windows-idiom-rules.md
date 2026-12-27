@@ -210,3 +210,30 @@ at).
 
 Rows were added for two decisions that were in the resolver's code and in no table:
 `windows.collection.one-folder-at-a-time` and `windows.wording.activity-ends-in-an-ellipsis`.
+
+## 2026-12-27: the rest of the plan (M3.F), and what is to be looked at on a real machine
+
+**Nobody has run any of this.** The sources were Microsoft's pages as published that day, and people's accounts; no Windows was at hand. What the spikes ran is in `windows-spikes.md` and says nothing about these.
+
+| What the plan says | What it rests on |
+|---|---|
+| Settings are cards in one column, taken at once, with a switch or a drop-down list | Microsoft's guidelines for settings |
+| Ctrl+N and Alt+Shift+P | Microsoft's list of File Explorer's keys |
+| "letters.zip Properties" | the guidelines written for Windows 7 |
+| The search ignores case | Microsoft on the query syntax of Windows Search, which ignores accents too. The store ignores case only |
+| "No items match your search.", "This folder is empty." | accounts, for the words; `LVN_GETEMPTYMARKUP` for the place |
+| Folders before files | accounts, and a Microsoft developer's blog (0048, amendment 15) |
+| The glyphs E78B, E90D, E8BB, E7BA | Microsoft's list of Segoe Fluent Icons |
+
+To be looked at on a real machine:
+
+1. Explorer with the order turned round: are folders last? By an account they are, and ours are not.
+2. "New window" first in the overflow of a command bar: Explorer has it in a menu of its own, Notepad in File. Where would people look?
+3. The button "Details": Explorer 11's, its word, its place and whether the pane is hidden at first.
+4. The words of an empty folder and of a search without a result, in the current Explorer. Then `LVN_GETEMPTYMARKUP` in dark mode, and whether Narrator reads it.
+5. The warning sign as an overlay on an icon of 16 pixels, on a shortcut too. UI Automation gives a list item no description by itself: how are the words told?
+6. The settings frame: a card is a control of the Community Toolkit and none of WinUI's, so it has to be made of stock ones. Is a drop-down list right for a choice of two, as in Notepad's settings?
+7. A row for an ended job with "Details" and a cross, and the report over it.
+8. An `InfoBar` with one button, "Open anyway": is "Open…" missed there? It is on the bar above.
+9. What Settings says where an organization manages something, in which words.
+10. Columns: ours are "Modified" and "Type"; Explorer's first is "Date modified", as remembered.

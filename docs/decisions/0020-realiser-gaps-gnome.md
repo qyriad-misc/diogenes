@@ -286,3 +286,7 @@ Appended after 0024 (contradictory archives) was decided. Nothing above was chan
 ### 2026-12-25: by 0026
 
 11. **Item 1.2, "trying again is opening again"**, holds for a listing that somebody stopped, too (0026 item 3).
+
+### 2026-12-27: by M3.F
+
+12. **Item 1.1 on macOS and Windows** has a node on each now (0024, amendments 46 and 47).

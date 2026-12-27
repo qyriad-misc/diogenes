@@ -557,3 +557,7 @@ Appended by the package that built KDE's job surface and dialogs. It settles an 
 
 - **Amendment 36: a script is not asked.** The plan has it (`KdePlan::quit_from_outside`, rule `kde.quit.nobody-to-ask-over-dbus`): a `quit` over the bus closes every window, however many tabs it has.
   Nobody may be there to answer, nothing is lost by closing, and jobs go on (0027 item 5).
+
+### 2026-12-27: by M3.F, New Window on Windows
+
+38. **Item 5 is done:** "New window" is first in the overflow of the command bar and first in the classic File menu, with Ctrl+N as in File Explorer, unless an action has the role New (item 5.1). An app without a browser has none.

@@ -225,3 +225,7 @@ Nothing above this heading was changed.
 ### 2026-12-26: the roadmap's letter
 
 1. **"One small package before M8.Mac-d"** is roadmap package **M8.Mac-g**. What is about refusals (`MacosRefusalsPlan::without_window`, its rule and the flag of item 5) is in the plan already, by commit ec8b6aa (0030 amendment 15). Item 7 stays the first step of M8.Mac-d.
+
+### 2026-12-27: item 6 is in the plan (M3.F)
+
+2. **Roadmap package M8.Mac-g is done** with M3.F: `MacosJobQuestionsPlan::without_window` and its rule `macos.job.question-is-a-window` are there, 400 points wide, in front without the keyboard, and C12 fails for one that arrives with it. Nothing was tried; item 7 is still the first step of M8.Mac-d.

@@ -474,7 +474,7 @@ engine quoted them; the third is gone). Not seen.
   is not known** (0028 Deferred 1); if not, the key does nothing there.
 - `NSAlert` offers a sheet or an app-modal dialog and nothing else
   ([`NSAlert`](https://developer.apple.com/documentation/appkit/nsalert)). **A question without a window that does not stop the rest of the app** (0027 item 4.5) is
-  therefore something it does not offer. Not tried. Candidates: a sheet on the progress window, which is there exactly then; or a window of ours that looks like an alert.
+  therefore something it does not offer. Not tried. The plan has a window of ours with standard controls, in front and without the keyboard (`MacosJobQuestionsPlan::without_window`, 0039).
 - Quitting: "if there's a destructive action, include a Cancel button"; "if you want to encourage people to read an alert …, avoid making any button the default
   button" (alerts). `NSTerminateLater` runs the loop in the modal-panel mode
   ([Apple](https://developer.apple.com/documentation/appkit/nsapplication/terminatereply/terminatelater)).

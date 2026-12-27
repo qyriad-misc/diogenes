@@ -222,3 +222,31 @@ Finder calls "Date Modified"
 (<https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac>).
 The definition has one title for four platforms and no way to say that the column is
 *the* modification date.
+
+## 2026-12-27: the rest of the plan (M3.F), and what is to be looked at on a real machine
+
+**Nobody has run any of this.** The sources were Apple's pages as published that day, and people's accounts; no Mac was at hand.
+
+| What the plan says | What it rests on |
+|---|---|
+| Settings in a window with a toolbar of panes; checkbox, radio buttons up to about five, else a pop-up button | Apple's guidelines, "Settings" and "Toggles" |
+| `toggleInspector` | Apple's documentation, macOS 14 and later |
+| The filter ignores case, and accents | Apple's documentation of `localizedStandardContains`. The store ignores case only, so **"resume" does not find "résumé" here** |
+| The Finder has "Keep folders on top" | Apple's page. **That it is off** is by accounts (0048, amendment 14), one of which tested up to Sonoma |
+| A page for a search that finds nothing | Apple's documentation for its place, an account for its words |
+| The window of facts is "letters.zip Info" | our own choice, after Finder's Get Info as remembered |
+
+To be looked at on a real machine:
+
+1. Finder on a new account: are folders among the files? And where the order is turned round, with the option on?
+2. Finder's Get Info: its title, and the heading of its preview pane or inspector for several items.
+3. A settings window of one pane: is its title "Diogenes Settings", and does a toolbar with a single item look right? Archive Utility's, for whether it has radio buttons or pop-ups.
+4. The inspector's button: at the end of the toolbar, over the inspector? Is ⌥⌘I free in all that macOS adds?
+5. The warning sign on an icon of 16 points, on an alias too, whose arrow is in a corner. If neither can be read, the end of the name's cell. Does VoiceOver say the words?
+6. The alert for an archive that cannot be read: Return and Escape on "OK" (§9.4 of `macos.md`), and whether "Open Anyway" second is where it should be.
+7. An archive with nothing in it: the outline is empty and says nothing. Finder says nothing either, as remembered. The other platforms say something.
+8. A row for an ended job with "Details…" and a cross: is there anything like it in Finder's or Safari's lists?
+9. The report as a sheet on the progress window, when the archive's own window is gone.
+10. A setting that a profile manages: what System Settings says there, in which words.
+11. Columns: ours are "Modified" and "Type", Finder's "Date Modified" and "Kind". The definition has one title for four platforms.
+12. "Diogenes Help" leads nowhere.
