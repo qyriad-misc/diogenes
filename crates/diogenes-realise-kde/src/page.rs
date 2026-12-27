@@ -22,6 +22,7 @@ use diogenes_ui_model::{CollectionId, Observable, PartId};
 use crate::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 use crate::context_menu::offer_context_menu;
 use crate::failure::{KdeInDoubt, KdeNotice, KdeUnreadable};
+use crate::job::KdeJobEndMessage;
 use crate::search::{KdeSearchBar, KdeSearchBarPlan};
 use crate::shell::KdeShell;
 use crate::wording::{report, report_not_written};
@@ -47,6 +48,7 @@ pub(crate) struct KdePage {
     unreadable: Option<KdeUnreadable>,
     in_doubt: Option<KdeInDoubt>,
     notices: Vec<KdeNotice>,
+    pub(crate) job_ended: KdeJobEndMessage,
     search: Option<KdeSearchBar>,
     document: Cell<Option<DocumentId>>,
     /// The document's list. There is one as long as there is a document.
@@ -89,6 +91,7 @@ impl KdePage {
                 _ => {}
             }
         }
+        let job_ended = KdeJobEndMessage::new(ui, shell, &column)?;
         // Next to what it narrows.
         let search = match planned_search(plan).zip(planned_list(plan)) {
             Some(((planned, _), list)) => Some(KdeSearchBar::new(ui, &shell.store, shell.wording, planned, list.collection, &widget, &column)?),
@@ -117,7 +120,7 @@ impl KdePage {
                 | KdePartRealisation::HandWritten => report_not_written(format_args!("the part `{}` of the scene `{}`", part.part.0, plan.scene.0)),
             }
         }
-        Ok(Self { widget, plan, contents, placeholders, column, unreadable, in_doubt, notices, search, document: Cell::default(), collection: RefCell::default() })
+        Ok(Self { widget, plan, contents, placeholders, column, unreadable, in_doubt, notices, job_ended, search, document: Cell::default(), collection: RefCell::default() })
     }
 
     pub(crate) fn document(&self) -> Option<DocumentId> {
@@ -236,6 +239,7 @@ impl KdePage {
             for notice in &self.notices {
                 notice.show(ui, view, shown)?;
             }
+            self.job_ended.show(ui, view, shown)?;
             self.unreadable.as_ref().map_or(Ok(()), |unreadable| unreadable.show(ui, view, shown))
         })
     }

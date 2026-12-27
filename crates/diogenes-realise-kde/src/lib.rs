@@ -45,6 +45,7 @@ mod facts;
 mod failure;
 mod gather;
 mod job;
+mod leftovers;
 mod menu_bar;
 mod page;
 mod prompt;
@@ -128,6 +129,8 @@ pub struct KdeWindowAndTabs {
     pub search: Option<KdeQtParented<qt::QLineEdit>>,
     /// The panel with facts at its side, whether or not it is in view.
     pub panel: Option<KdeSideFacts>,
+    /// What its current page says of a job that has ended, while it says something.
+    pub job_ended: Option<KdeQtParented<qt::KMessageWidget>>,
     /// What asks whether to close all tabs.
     pub question: Option<KdeQtParented<qt::KMessageDialog>>,
 }
@@ -184,6 +187,7 @@ impl KdeRealisedApp {
             list: window.current_page(ui).and_then(|page| page.collection()),
             search: window.current_page(ui).and_then(|page| page.search_line(ui)),
             panel: window.panel.as_ref().map(|panel| KdeSideFacts { panel: panel.panel.clone(), shown: panel.shown() }),
+            job_ended: window.current_page(ui).and_then(|page| page.job_ended.shown()),
             question: window.question(),
             widget: window.widget.clone(),
             tabs: window.tabs.clone(),
@@ -201,6 +205,16 @@ impl KdeRealisedApp {
     /// it is over, if it is over any.
     pub fn refusals(&self) -> Vec<(KdeQtParented<qt::QDialog>, Option<KdeQtParented<qt::KXmlGuiWindow>>)> {
         self.shell.refusals.dialogs()
+    }
+
+    /// The boxes that tell how a job ended and that nobody has read yet.
+    pub fn told(&self) -> Vec<KdeQtParented<qt::QDialog>> {
+        KdeUiThread::current().map(|ui| self.shell.jobs.told(ui)).unwrap_or_default()
+    }
+
+    /// What the first window says of the leftovers of earlier runs.
+    pub fn leftovers(&self) -> Vec<KdeQtParented<qt::KMessageWidget>> {
+        self.shell.leftovers.borrow().iter().map(|told| told.message.clone()).collect()
     }
 
     /// The windows with facts about a document that are open.

@@ -8,7 +8,7 @@
 use diogenes_kde_toolkit::{
     KdeDialogParent, KdeIncomingFile, KdeMimeDatabase, KdeNoticeKind, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt, scheme_of_archives,
 };
-use diogenes_plan::kde::{KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeMessageBoxText};
+use diogenes_plan::kde::{KdeGoAheadPlan, KdeGoAheadWords, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeMessageBoxText};
 use diogenes_store::job::{
     JobConflictChoice, JobDoubt, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobRefusedName, JobRoomLacking, JobTypedName, JobWirePath,
 };
@@ -139,13 +139,14 @@ impl KdeJobAsking<'_> {
         let plan = &self.plan.go_ahead;
         let format = KdeCellFormat::new(self.ui);
         let (count, size) = (|number| format.text(CellValue::Count(number)), |bytes| format.text(CellValue::ByteCount(bytes)));
-        let (instead, numbers) = match doubt {
-            JobDoubt::ManyUnlistedFolders { entries, folders, is_all } => ((!is_all).then_some(&plan.so_far), [("entries", count(entries)), ("folders", count(folders))]),
+        // Which words, the number that they count by, and the numbers in them.
+        let (instead, counts_by, numbers) = match doubt {
+            JobDoubt::ManyUnlistedFolders { entries, folders, is_all } => ((!is_all).then_some(&plan.so_far), Some(entries), [("entries", count(entries)), ("folders", count(folders))]),
             JobDoubt::NotEnoughRoom { files, folders, bytes, free_files, free_bytes } => match JobRoomLacking::of(files, folders, bytes, free_files, free_bytes) {
-                Some(JobRoomLacking::Bytes { needed, free }) => (Some(&plan.lacks_bytes), [("needed", size(needed)), ("free", size(free))]),
-                Some(JobRoomLacking::Files { needed, free }) => (Some(&plan.lacks_files), [("needed", count(needed)), ("free", count(free))]),
+                Some(JobRoomLacking::Bytes { needed, free }) => (Some(&plan.lacks_bytes), None, [("needed", size(needed)), ("free", size(free))]),
+                Some(JobRoomLacking::Files { needed, free }) => (Some(&plan.lacks_files), Some(needed), [("needed", count(needed)), ("free", count(free))]),
                 // The engine asks by the same function.
-                None => (Some(&plan.lacks_bytes), [("needed", "?".to_owned()), ("free", "?".to_owned())]),
+                None => (Some(&plan.lacks_bytes), None, [("needed", "?".to_owned()), ("free", "?".to_owned())]),
             },
         };
         let value_of = |name: &str| match name {
@@ -153,12 +154,8 @@ impl KdeJobAsking<'_> {
             "destination" => self.destination.map(|folder| legible_text(&folder.last_name_lossy()).into_owned()),
             _ => numbers.iter().find(|(number, _)| *number == name).map(|(_, text)| text.clone()),
         };
-        let (title, text) = match (instead, &plan.message_box.text) {
-            (Some(words), _) => (&words.title, self.wording.message(&words.text)),
-            (None, KdeMessageBoxText::Message(message)) => (&plan.message_box.title, self.wording.message(message)),
-            (None, KdeMessageBoxText::Heading(heading)) => (&plan.message_box.title, self.wording.plain(heading)),
-        };
-        let said = [&fill(&self.wording.plain(title), value_of), &fill(&text, value_of)];
+        let (title, text) = words_of_go_ahead(plan, self.wording, instead, counts_by);
+        let said = [&fill(&title, value_of), &fill(&text, value_of)];
         new_message_box_saying(self.ui, self.wording, &plan.message_box, said.map(String::as_str), self.parent, move |answer| replied(reply_to_go_ahead(&answer, plan.cancel)))
     }
 
@@ -177,9 +174,31 @@ impl KdeJobAsking<'_> {
     }
 }
 
+/// The title and the text, with the names of their arguments still in them. "Extracting 1 items" is neither.
+fn words_of_go_ahead(plan: &KdeGoAheadPlan, wording: KdeWording, instead: Option<&KdeGoAheadWords>, counts_by: Option<u64>) -> (String, String) {
+    let is_one = counts_by == Some(1);
+    match (instead, &plan.message_box.text) {
+        (Some(words), _) => (wording.plain(&words.title), wording.message(words.text_of_one.as_ref().filter(|_| is_one).unwrap_or(&words.text))),
+        (None, _) if is_one => (wording.plain(&plan.message_box.title), wording.message(&plan.text_of_one)),
+        (None, KdeMessageBoxText::Message(message)) => (wording.plain(&plan.message_box.title), wording.message(message)),
+        (None, KdeMessageBoxText::Heading(heading)) => (wording.plain(&plan.message_box.title), wording.plain(heading)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::toy_plans::written::KDE_PLAN as PLAN;
+
+    #[test]
+    fn one_thing_that_makes_much_is_not_asked_about_as_several() {
+        let (plan, wording) = (&PLAN.job_questions.go_ahead, KdeWording { phrases: &[], messages: &[] });
+        let text = |instead, counts_by| words_of_go_ahead(plan, wording, instead, counts_by).1;
+        assert_eq!(text(None, Some(1)), wording.message(&plan.text_of_one));
+        assert_ne!(text(None, Some(2)), text(None, Some(1)));
+        assert_eq!(text(Some(&plan.lacks_files), Some(1)), wording.message(plan.lacks_files.text_of_one.as_ref().expect("it counts files")));
+        assert_eq!(text(Some(&plan.lacks_bytes), None), wording.message(&plan.lacks_bytes.text));
+    }
 
     #[test]
     fn cancel_does_what_the_plan_says_and_nothing_else_stops_a_job() {

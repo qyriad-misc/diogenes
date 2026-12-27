@@ -165,3 +165,28 @@ such lock. Neither of theirs has a heading over the facts of one file that ours 
 on all platforms.
 
 **Not looked at:** the panel moved to the left side with the pointer; how it is read by a screen reader; the tool tip under a real pointer. KDE's own class makes that tool tip, and Qt reads markup in it: a file that is called like markup is shown as that would look. It can load nothing from a network.
+
+## The end of a job, and its questions (M3.H, the fourth slice; 0033)
+
+2026-12-27, as above. "In `verify`" is `kde_ends.rs` and `kde_jobs.rs`; "in the tests" is `crates/diogenes-realise-kde/tests/jobs.rs`.
+
+| What | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| Two files of three are damaged | in `verify` | "2 items were left out." over the list, as a warning, with "Details" and a close button; no box | `job-ended.png` |
+| "Details" | in `verify` | "Not everything in “torn.zip” is as you asked.", and under the sentence each file, why it is not there and what can be done; one is called `a <b>torn<b> one.bin`, and reads so | `job-report.png` |
+| It is closed | in `verify`, in the tests | gone; and if an older job has something to tell, that comes | – |
+| The window is closed while the job runs | in `verify` | the report comes by itself; once it is read, the app ends with status 0 | `job-report-by-itself.png` |
+| Files that were there already are skipped | in `verify` | "3 items that were there already were kept, as you chose.", as information, without "Details" | – |
+| Another job of the document begins | in the tests | what was as somebody chose goes, what needs attention stays | – |
+| A job ends after its tab got a window of its own | in the tests | that window says it, and the other does not | – |
+| A name is taken, without Plasma | in `verify` | KDE's own window of the job comes half a second later, and the question is in front of it again and has the keyboard | `question-in-front.png` |
+| The app and its worker are killed in the middle, and what they had made cannot be removed (`chattr +i`) | by hand | at the next start: "Unfinished files were left behind", the folder, and that the app will try again; "Open Folder" and a close button | `leftover.png` |
+| `QT_LOGGING_RULES="me.qyriad.Diogenes.debug=true"` | by hand | a line for each thing that a job reports; without it none | – |
+
+**Beside Ark and Dolphin.** Ark says how a job failed in a `KMessageWidget` over its list, as ours says what is missing. Neither has a list of what was left out. Dolphin leaves the end of a copy to Plasma, and shows an error over the view.
+
+**Found and mended:** the question lay under KDE's own window outside Plasma, so that its Escape stopped the job. A job that skipped a file that was there already said that it "was left out".
+
+**Not looked at:** what Plasma makes of the last `infoMessage` of a job without a window whose end is as somebody chose; "Open Folder", for no file manager is in the session. The list of a report cannot be copied: KDE's class does not let it (0033, no. 23).
+
+**Not built:** dragging a tab out of its window or into another (0021 Deferred 2). "Detach Tab" and "Merge All Windows" are there.

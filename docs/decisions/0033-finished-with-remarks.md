@@ -356,3 +356,11 @@ All fill gaps but the last, which is a doubt about ruled words, which are built 
 29. **Section 5, "Details…".** On Windows it is "Details": Microsoft's guidelines keep the ellipsis for a command that needs more input, as KDE's do (item 27). On macOS it stays "Details…", as ruled. Apple's rule, too, is about input that is needed, so item 27 is a question there as well. **For whoever confirms these.**
 30. **Section 5, the report** is a sheet on macOS and a dialog over the frame on Windows. Its heading on Windows names the archive, "Not everything in “letters.zip” is as you asked", where GNOME's says "Details" with the name below.
 31. **Section 6, a leftover** is a row among the jobs on both. Its button is "Show in Finder" and "Show in folder".
+
+### 2026-12-27: sections 2, 4, 5 and 6 on KDE, as built (M3.H)
+
+32. **Section 5, "Details…" on KDE** is ruled with its ellipsis and read without: `QToolButton` shows a `QAction::iconText`, which Qt makes by leaving the dots out. So on the screen it is what item 27 asks for.
+33. **Section 5, which end is told:** the newest that needs attention, or the very last job's if that is as somebody chose. If a newer job makes that one go, an older one that needs attention comes back.
+34. **Section 5, a message that is just being closed** belongs to its job until KDE has moved it out of sight. A job that ends in that quarter of a second is told after it; else the close button would have put away the wrong one.
+35. **Section 6, a leftover** is told in one window. If that closes, it goes to another.
+36. **Section 2, the log:** a `QLoggingCategory` that is made in the usual way writes debug messages unless a rule forbids them, so it is made with `QtInfoMsg` as its least (S9 of the supplement). A `.categories` file is installed for KDebugSettings.

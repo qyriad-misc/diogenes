@@ -23,7 +23,7 @@ mod linux {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
-    use diogenes_kde_toolkit::{KdeApplication, KdeDialogMethods, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods};
+    use diogenes_kde_toolkit::{KdeApplication, KdeDialogMethods, KdeMessageWidgetMethods, KdeRenameDialogResult, KdeSkipDialogResult, KdeTabWidgetMethods, KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods};
     use diogenes_plan::kde::{
         KdeActionEffect, KdeBeforeClosingSeveral, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCloseSeveralPlan, KdeGuiItem, KdeHousing, KdeJobPlan, KdeJobQuestionCancel, KdeJobSurface, KdePlan, KdeTabsPlan, KdeWindowHousingPlan,
         KdeActionName,
@@ -31,10 +31,10 @@ mod linux {
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanMessageText};
     use diogenes_realise_kde::KdeRealisedApp;
     use diogenes_store::job::{
-        JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPromptAnswer, JobPromptId, JobPromptQuestion,
-        JobPromptRoute, JobPromptScope, JobRefusedName, JobState, JobTypedName, JobWireOsString, JobWirePath,
+        JobAccount, JobAccountCause, JobAccountPart, JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPromptAnswer, JobPromptId, JobPromptQuestion,
+        JobPromptRoute, JobPromptScope, JobRefusedName, JobState, JobSweepFinding, JobTypedName, JobWireOsString, JobWirePath,
     };
-    use diogenes_store::testing::{OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_completed, job_is, job_takes_back};
+    use diogenes_store::testing::{account_of_damaged, job_accounted_for, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_completed, job_is, job_takes_back};
     use diogenes_store::{
         AppState, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkEntries, JobWorkKind, Message, OperationSubject, ParamValue, PromptQuestion, RequestOrigin, Store, StoreHandle, StoreInbox,
         StoreInstanceNonce, StoreState, StoreTuning,
@@ -63,6 +63,11 @@ mod linux {
         ("a quit from outside closes every tab unasked, and the job keeps the app", a_quit_from_outside_loses_no_job),
         ("a job that was told to stop keeps the app until it has", a_job_that_stops_keeps_the_app),
         ("a listing that never ends keeps nothing", a_listing_keeps_nothing),
+        ("a page tells how its jobs ended, the newest first, until somebody has closed that", a_page_tells_how_its_jobs_ended),
+        ("what was kept as chosen is told until another job begins", what_was_chosen_is_told_until_the_next),
+        ("a job whose window has gone reports by itself", a_job_without_a_window_reports_by_itself),
+        ("a job ends while its tab gets a window of its own", an_end_goes_along_with_its_tab),
+        ("what an earlier run left is above the tabs, and goes to another window with its own", leftovers_are_told_once),
     ];
 
     /// The app, and the end of the wire where its workers would be.
@@ -393,6 +398,101 @@ mod linux {
         let status = app.run();
         assert!(never.get().is_none(), "the app stayed for a listing that never ends");
         status
+    }
+
+    fn renamed(count: u64) -> JobAccount {
+        JobAccount::of(vec![JobAccountPart { cause: JobAccountCause::RenamedByRule, count, named: vec![] }])
+    }
+
+    fn kept(count: u64) -> JobAccount {
+        JobAccount::of(vec![JobAccountPart { cause: JobAccountCause::KeptExistingAsChosen, count, named: vec![] }])
+    }
+
+    impl Rig {
+        /// What the page in front of this window says of a job that has ended.
+        fn says(&self, window: usize) -> Option<String> {
+            Some(self.app.windows_and_tabs()[window].job_ended.as_ref()?.message_text(self.ui).unwrap())
+        }
+
+        fn is_put_away(&self, job: JobId) -> bool {
+            self.store.with(|store| store.view().job(job).unwrap().put_away)
+        }
+    }
+
+    fn a_page_tells_how_its_jobs_ended(rig: Rig) -> ExitCode {
+        let first = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_accounted_for(first, account_of_damaged(1, ["shell.txt".to_owned()])));
+        assert_eq!((rig.says(0).as_deref(), rig.app.questions().len()), (Some("One is missing."), 0));
+        let second = rig.extract(&["/shore/first.zip"]);
+        assert_eq!(rig.says(0).as_deref(), Some("One is missing."), "it stays while another runs");
+        rig.say(job_accounted_for(second, renamed(1)));
+        assert_eq!(rig.says(0).as_deref(), Some("One has another name."));
+
+        let close = || {
+            rig.app.windows_and_tabs()[0].job_ended.as_ref().unwrap().close_message(rig.ui).unwrap();
+            let until = Instant::now() + Duration::from_secs(1);
+            while Instant::now() < until {
+                settle(rig.ui);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        };
+        close();
+        assert_eq!((rig.says(0).as_deref(), rig.is_put_away(first), rig.is_put_away(second)), (Some("One is missing."), false, true));
+        close();
+        assert_eq!((rig.says(0), rig.is_put_away(first)), (None, true));
+        ExitCode::SUCCESS
+    }
+
+    fn what_was_chosen_is_told_until_the_next(rig: Rig) -> ExitCode {
+        let first = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_accounted_for(first, account_of_damaged(2, [])));
+        let second = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_accounted_for(second, kept(3)));
+        assert_eq!(rig.says(0).as_deref(), Some("3 were kept."));
+        let third = rig.extract(&["/shore/first.zip"]);
+        assert_eq!(rig.says(0).as_deref(), Some("2 are missing."), "nobody has closed that one yet");
+        rig.say(job_completed(third, 0));
+        assert_eq!(rig.says(0).as_deref(), Some("2 are missing."), "all is well with the last, and nothing is said of it");
+        ExitCode::SUCCESS
+    }
+
+    fn a_job_without_a_window_reports_by_itself(rig: Rig) -> ExitCode {
+        let job = rig.extract(&["/shore/first.zip"]);
+        rig.app.windows()[0].close(rig.ui).unwrap();
+        settle(rig.ui);
+        assert_eq!(rig.app.windows().len(), 0);
+        rig.say(job_accounted_for(job, account_of_damaged(1, ["shell.txt".to_owned()])));
+        let [report] = &rig.app.told()[..] else { panic!("one box says it") };
+        assert_eq!(report.window_title(rig.ui).unwrap(), "Collecting");
+        // While it is open the app is there, though nothing else is.
+        assert_eq!(rig.app.windows().len(), 0);
+        ExitCode::SUCCESS
+    }
+
+    fn an_end_goes_along_with_its_tab(rig: Rig) -> ExitCode {
+        let job = rig.extract(&["/shore/first.zip", "/shore/second.zip"]);
+        rig.app.windows_and_tabs()[0].tabs.show_tab(rig.ui, 0).unwrap();
+        settle(rig.ui);
+        choose(rig.ui, &rig.app.windows()[0], "detach_tab");
+        rig.say(job_accounted_for(job, account_of_damaged(1, [])));
+        assert_eq!(rig.app.windows_and_tabs().iter().map(|window| window.documents.contains(&first_document())).collect::<Vec<_>>(), [false, true]);
+        assert_eq!((rig.says(0), rig.says(1).as_deref()), (None, Some("One is missing.")));
+        ExitCode::SUCCESS
+    }
+
+    fn leftovers_are_told_once(rig: Rig) -> ExitCode {
+        let place = JobWirePath { os: JobWireOsString::Unix(b"/shore/<b>x".to_vec()), access_grant: None };
+        // Before there is a window at all.
+        rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::CouldNotRemove { job: JobId(7), left: vec![(place, "It is occupied.".to_owned())] } });
+        open_from_outside(rig.ui, &rig.store, &["/shore/first.zip"]);
+        open_from_outside(rig.ui, &rig.store, &["/shore/second.zip"]);
+        let told = || rig.app.leftovers().iter().map(|message| message.message_text(rig.ui).unwrap()).collect::<Vec<_>>();
+        assert_eq!((rig.app.windows().len(), told().len()), (2, 1));
+        assert!(told()[0].contains("<b>Left behind</b>") && told()[0].contains("/shore/&lt;b&gt;x") && told()[0].contains("Tried again."), "{:?}", told());
+        rig.app.windows()[0].close(rig.ui).unwrap();
+        settle(rig.ui);
+        assert_eq!((rig.app.windows().len(), told().len()), (1, 1));
+        ExitCode::SUCCESS
     }
 
     fn plan_with_jobs() -> KdePlan {

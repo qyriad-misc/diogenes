@@ -13,7 +13,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::{Rc, Weak};
 
-use diogenes_kde_toolkit::{KdeDialogMethods, KdeDialogParent, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, qt};
+use diogenes_kde_toolkit::{KdeApplication, KdeDialogMethods, KdeDialogParent, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, qt};
 use diogenes_plan::kde::{KdeBeforeConsequence, KdeMessageBoxPlan};
 use diogenes_store::job::{JobControl, JobId, JobPromptQuestion};
 use diogenes_store::{DocumentId, Intent, PromptAnswer, PromptId, PromptQuestion, StoreView};
@@ -89,6 +89,17 @@ impl KdeShell {
         for prompt in asked_there.into_iter().filter(is_open_and_no_job_s) {
             self.asked.0.borrow_mut().insert(prompt, KdeAskedPrompt::default());
             self.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Dismissed });
+        }
+    }
+
+    /// KDE's own window of this job has come, half a second into it, where nothing else of the desktop's shows jobs. It lies over what
+    /// the job asks and has the keyboard, so that an Escape meant for the question would stop the job.
+    pub(crate) fn bring_question_to_front(&self, ui: KdeUiThread, job: JobId) {
+        let asks = self.store.with(|store| store.view().prompts().find(|(_, question)| matches!(question, PromptQuestion::Job { job: asks, .. } if *asks == job)).map(|(prompt, _)| prompt));
+        let Some(dialog) = asks.and_then(|prompt| self.asked.0.borrow().get(&prompt)?.dialog.clone()) else { return };
+        let ours: Vec<_> = self.windows().iter().map(|window| window.widget.upcast()).chain([dialog.upcast()]).collect();
+        if KdeApplication::is_another_window_active(ui, &ours) {
+            let _ = dialog.bring_to_front(ui); // Gone: answered just now.
         }
     }
 

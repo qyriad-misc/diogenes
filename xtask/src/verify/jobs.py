@@ -11,10 +11,14 @@ Usage:
 	                                         if a name ends in "/"
 	jobs.py archive-in-doubt FILE COUNT      writes one with so many files of nothing, the last of which
 	                                         has another name in its own header
+	jobs.py archive-damaged FILE NAME:MEGABYTES...
+	                                         writes the same, in which all but the first are damaged
 	jobs.py hold-now                         in a session: waits until the app has a job, and stops its
 	                                         process whatever that has done; prints its id
 	jobs.py step MILLISECONDS ID             lets it go on for so long, and stops it again
 	jobs.py act ROLE ACTION                  in a session: does this action of the first control of that role
+	jobs.py press-showing ROLE DESCRIPTION   in a session: does what a click does to the control that is
+	                                         described so and can be seen
 	jobs.py select-all                       in a session: selects every row of the app's list
 	jobs.py hold FOLDER                      in a session: waits until a job of the app has begun to
 	                                         write in FOLDER, and stops its process there; prints its id
@@ -80,6 +84,18 @@ def archive_in_doubt(path, count):
 		file.write(b"else")
 
 
+def archive_damaged(path, *files):
+	archive(path, *files)
+	with zipfile.ZipFile(path) as read:
+		headers = [entry.header_offset for entry in read.infolist()[1:]]
+	with open(path, "r+b") as file:
+		for header in headers:
+			file.seek(header + 26)  # APPNOTE.TXT 4.3.7: how long the name and the extra field are, and then they, and the data.
+			name, extra = int.from_bytes(file.read(2), "little"), int.from_bytes(file.read(2), "little")
+			file.seek(name + extra, os.SEEK_CUR)
+			file.write(b"\xff" * 16)
+
+
 def archive_that_claims(path, count):
 	with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as written:
 		for number in range(int(count)):
@@ -126,6 +142,16 @@ def select_all():
 		if node.get_role_name() in LISTS and selection is not None and selection.select_all():
 			return
 	sys.exit("the app has no list that can be selected")
+
+
+def press_showing(role, description):
+	from gi.repository import Atspi
+
+	for node in walk(accessible_app()):
+		if (node.get_role_name(), node.get_description()) == (role, description) and node.get_state_set().contains(Atspi.StateType.SHOWING):
+			if node.get_action_iface().do_action(0):
+				return
+	sys.exit(f"no {role} that can be seen is described {description!r}")
 
 
 def act(role, action):
@@ -247,7 +273,7 @@ def feed(*workers):
 
 DOES = {
 	"archive": archive, "archive-of-folders": archive_of_folders, "archive-that-claims": archive_that_claims,
-	"archive-with": archive_with, "archive-in-doubt": archive_in_doubt, "hold-now": hold_now, "step": step,
+	"archive-with": archive_with, "archive-in-doubt": archive_in_doubt, "archive-damaged": archive_damaged, "press-showing": press_showing, "hold-now": hold_now, "step": step,
 	"act": act, "select-all": select_all, "hold": hold, "hold-with": hold_with, "go": go, "starve": starve, "feed": feed, "press-and-escape": press_and_escape,
 }
 DOES[sys.argv[1]](*sys.argv[2:])

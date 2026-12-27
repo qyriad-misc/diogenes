@@ -132,12 +132,6 @@ pub(super) fn compare_jobs(checks: &KdeChecks, staged: &StagedProduct, captures:
     for (scenario, presses) in [("job-asks", &each[..]), ("job-asks-once", &for_all[..]), ("job-leaves-out", &some_for_all[..]), ("job-asks-for-names", &renamed[..])] {
         let folder = scratch.join(scenario);
         with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &taken, |session, report| {
-            // Without Plasma, KDE's window for the job opens over the question, and has the keyboard.
-            if scenario == "job-asks-for-names"
-                && let Err(problem) = start_job_view_server(session, &session.capture("job-views.jsonl"))
-            {
-                return report.compared(scenario, "everything", Err(problem));
-            }
             compare_name_taken(checks, scenario, &folder, session, presses, report);
             if scenario == "job-asks-once" {
                 report.compared(scenario, "the dialog that asks where to extract to", compare_folder_dialog(checks, session));
@@ -145,6 +139,7 @@ pub(super) fn compare_jobs(checks: &KdeChecks, staged: &StagedProduct, captures:
             report.compared(scenario, "quitting", quit(session, checks));
         });
     }
+    super::kde_ends::compare_ends(checks, staged, captures, settle_seconds, &scratch, report);
     let _ = fs::remove_dir_all(&scratch);
 }
 
@@ -201,7 +196,7 @@ fn compare_stop_by_keyboard(checks: &KdeChecks, folder: &Path, session: &AppSess
     Ok(ComparisonOutcome::of(differences, || format!("Tab came to “{}”, Space pressed it, and the list has the keyboard again", kde_says::STOP_IN_THE_WINDOW)))
 }
 
-fn close_window(checks: &KdeChecks, session: &AppSession) -> Result<(), String> {
+pub(super) fn close_window(checks: &KdeChecks, session: &AppSession) -> Result<(), String> {
     checks.activate(session, catalog_action(checks, KdeActionEffect::CloseTabElseWindow)?)
 }
 
@@ -550,16 +545,22 @@ fn compare_after_the_questions(checks: &KdeChecks, session: &AppSession, folder:
     let windows = windows(session, "after-the-questions")?;
     let dialogs: Vec<&AccessibleNode> = windows.iter().filter(|window| window.role != "frame").collect();
     let endings = &checks.plan().job_endings;
-    let left_out = render_message(if skipped == 1 { &endings.left_out_one } else { &endings.left_out_many }, ARCHIVER.messages).replace("{count}", &skipped.to_string());
-    let told = label(&checks.plan().job_endings.line).replace("{archive}", ARCHIVE).replace("{message}", &left_out);
-    match (skipped, &dialogs[..]) {
-        (0, []) => {}
-        (1.., [notice]) if notice.find(|node| node.name == told).is_some() => session.press("button", kde_says::OK)?,
-        _ => differences.push(format!("{skipped} items were left out, which should be said if there are any, and nothing else be open; the windows are {}", self::names(&windows))),
+    // They were there already, and stayed as somebody chose.
+    let kept = render_message(if skipped == 1 { &endings.kept_as_chosen_one } else { &endings.kept_as_chosen_many }, ARCHIVER.messages).replace("{count}", &skipped.to_string());
+    if !dialogs.is_empty() {
+        differences.push(format!("nothing should be open but the window; the windows are {}", self::names(&windows)));
+    }
+    if skipped > 0 {
+        differences.extend(super::kde_ends::missing_from_the_message(&windows, &kept, false));
+        super::kde_ends::close_the_message(session)?;
+        let after = self::windows(session, "after-the-message")?;
+        if super::kde_ends::message(&after, &kept).is_some() {
+            differences.push(format!("“{kept}” is still there though it was closed (after-the-message.png)"));
+        }
     }
     Ok(ComparisonOutcome::of(differences, || match skipped {
         0 => "nothing unfinished is left, and nothing is asked or said any more".to_owned(),
-        _ => format!("nothing unfinished is left, and “{told}” is said"),
+        _ => format!("nothing unfinished is left; the window says “{kept}” until that is closed"),
     }))
 }
 

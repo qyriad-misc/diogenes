@@ -50,6 +50,8 @@ pub(crate) struct KdeSceneWindow {
     plan: &'static KdeWindowPlan,
     collection: KdeQtParented<qt::KActionCollection>,
     actions: KdeWindowActions,
+    /// What is said that is about none of the tabs.
+    pub(crate) above_the_tabs: KdeQtParented<qt::QVBoxLayout>,
     pub(crate) tabs: KdeQtParented<qt::QTabWidget>,
     on_tabs: KdeActionsOnTabs,
     /// In the order they came in. The user may have the tabs in another.
@@ -108,6 +110,9 @@ impl KdeSceneWindow {
         let area = widget.set_central_widget(ui, new_widget(ui))?;
         let column = lay_out_as_column(ui, &area)?;
         column.set_seamless(ui)?;
+        let above = column.add_row(ui, new_widget(ui), 0, KdeRowFill::FullWidth)?;
+        let above_the_tabs = lay_out_as_column(ui, &above)?;
+        above_the_tabs.set_seamless(ui)?;
         let tabs = column.add_row(ui, new_tab_widget(ui), 1, KdeRowFill::FullWidth)?;
         // After the area it has its rows in (`new_window_job_tracker`).
         let jobs = KdeJobRows::new(ui, &widget, column)?;
@@ -132,7 +137,7 @@ impl KdeSceneWindow {
             KdeWindowFrame::Dialog { .. } => report_not_written(format_args!("the scene `{}` as a dialog", plan.scene.0)),
         }
         let pages = RefCell::new(vec![KdeTab::new(Rc::new(empty))]);
-        Ok(Self { number, widget, plan, collection, actions, tabs, on_tabs, pages, question: RefCell::default(), tab_menu: RefCell::default(), may_close: Cell::default(), panel, jobs, hamburger_menu, led_menu: RefCell::default() })
+        Ok(Self { number, widget, plan, collection, actions, above_the_tabs, tabs, on_tabs, pages, question: RefCell::default(), tab_menu: RefCell::default(), may_close: Cell::default(), panel, jobs, hamburger_menu, led_menu: RefCell::default() })
     }
 
     /// However it is asked for (the button, Close with one tab, Quit, the compositor, the end of

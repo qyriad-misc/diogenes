@@ -16,16 +16,17 @@
 //! | has ended | none |
 
 mod ending;
+mod message;
 mod row;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use diogenes_kde_toolkit::{KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeQtObjectGone, KdeQtParented, KdeUiThread, new_job, qt};
+use diogenes_kde_toolkit::{KdeApplication, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, new_job, qt};
 use diogenes_plan::PlanLabel;
-use diogenes_plan::kde::{KdeJobPlan, KdeJobQueuedWords, KdeJobSurface, KdePlan};
+use diogenes_plan::kde::{KdeJobPlan, KdeJobQueuedWords, KdeJobSurface, KdeJobUnit, KdePlan};
 use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobQueueReason, JobState, JobTotal};
 use diogenes_store::{CellValue, Intent, StoreJobEnding, StoreJobState, StoreView};
 
@@ -37,11 +38,15 @@ use crate::wording::{fill, report};
 use ending::tell_ending;
 use row::KdeJobRow;
 
+pub(crate) use message::KdeJobEndMessage;
 pub(crate) use row::KdeJobRows;
+
+/// KDE's window has come by then, and has been given the keyboard.
+const AFTER_KDE_HAS: Duration = Duration::from_millis(200);
 
 /// The jobs that the store has, by what is shown of them.
 #[derive(Debug, Default)]
-pub(crate) struct KdeShownJobs(RefCell<BTreeMap<JobId, KdeShownJob>>);
+pub(crate) struct KdeShownJobs(RefCell<BTreeMap<JobId, KdeShownJob>>, RefCell<Vec<KdeQtParented<qt::QDialog>>>);
 
 /// One job. Without either `KJob`, one that has ended, and of whose end all has been said.
 #[derive(Debug, Default)]
@@ -66,6 +71,13 @@ struct KdeJobView {
 }
 
 impl KdeShownJobs {
+    /// The boxes that tell how a job ended, as long as nobody has read them.
+    pub(crate) fn told(&self, ui: KdeUiThread) -> Vec<KdeQtParented<qt::QDialog>> {
+        let mut told = self.1.borrow_mut();
+        told.retain(|dialog| dialog.is_wanted_visible(ui) == Ok(true));
+        told.clone()
+    }
+
     /// Takes one down, wherever it is shown.
     fn take_view(&self, job: JobId) -> Option<KdeJobView> {
         self.0.borrow_mut().get_mut(&job)?.view.take()
@@ -196,6 +208,12 @@ impl KdeShell {
         if !is_with_kde && surfaces.contains(&KdeJobSurface::KioJobTracker) {
             self.jobs.with_view(id, |shown| shown.is_with_kde = true);
             self.introduce(ui, &kjob, plan, job)?;
+            let shell = self.weak();
+            KdeApplication::run_after(ui, row::BEFORE_IT_SHOWS + AFTER_KDE_HAS, move |ui| {
+                if let Some(shell) = shell.upgrade() {
+                    shell.bring_question_to_front(ui, id);
+                }
+            });
         }
         self.keep_row(ui, id, job, plan, &kjob, window.filter(|_| surfaces.contains(&KdeJobSurface::WindowJobTracker)), since)?;
 
@@ -205,7 +223,11 @@ impl KdeShell {
             is_new
         });
         if let Some(progress) = job.progress.as_ref().filter(|_| is_new_progress == Some(true)) {
-            kjob.set_progress(ui, KdeJobProgress { bytes: amount(progress.bytes), items: amount(progress.entries), bytes_per_second: progress.bytes_per_second })?;
+            let folders = match self.plan.making_folders.bar_measures {
+                KdeJobUnit::Directories => progress.folders_being_made().map(amount),
+                KdeJobUnit::Bytes => None,
+            };
+            kjob.set_progress(ui, KdeJobProgress { bytes: amount(progress.bytes), items: amount(progress.entries), folders, bytes_per_second: progress.bytes_per_second })?;
         }
         if kjob.is_suspended(ui)? != is_to_stand_still(job) {
             kjob.set_suspended(ui, is_to_stand_still(job))?;
@@ -278,7 +300,7 @@ impl KdeShell {
             row.take_down(ui, self);
         }
         let Some(window) = window else { return Ok(()) };
-        let wait = if plan.reports_progress_immediately { std::time::Duration::ZERO } else { row::BEFORE_IT_SHOWS.saturating_sub(since.elapsed()) };
+        let wait = if plan.reports_progress_immediately { Duration::ZERO } else { row::BEFORE_IT_SHOWS.saturating_sub(since.elapsed()) };
         let row = window.jobs.add_row(ui, window.number, kjob, &self.wording.plain(&plan.activity), &KdePageTitle::of(&job.archive).name, wait)?;
         self.jobs.with_view(id, |shown| shown.row = Some(row));
         Ok(())

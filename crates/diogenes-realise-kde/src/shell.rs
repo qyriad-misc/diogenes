@@ -4,17 +4,18 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
-use diogenes_kde_toolkit::{KdeApplication, KdeQtObjectGone, KdeUiThread, KdeWidgetMethods};
+use diogenes_kde_toolkit::{KdeApplication, KdeLogCategory, KdeQtObjectGone, KdeUiThread, KdeWidgetMethods};
 use diogenes_plan::kde::{KdePlan, KdeWindowPlan};
 use diogenes_plan::{DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 use diogenes_store::{
     ActionContext, ChangeSink, DocumentId, DocumentLocation, Intent, RequestAttendance, RequestOrigin, Store, StoreDiagnostic, StoreHandle, StorePlatformRequest, StoreTurn,
-    StoreView,
+    StoreView, legible_text,
 };
 use diogenes_ui_model::{ActionId, AppDefinition, SceneDeclaration, SceneId};
 
 use crate::facts::{KdeFactsDialog, KdeWatchedFacts};
 use crate::job::KdeShownJobs;
+use crate::leftovers::KdeToldLeftover;
 use crate::page::KdePage;
 use crate::prompt::KdeAskedPrompts;
 use crate::refusal::KdeToldRefusals;
@@ -42,6 +43,10 @@ pub(crate) struct KdeShell {
     pub(crate) facts: RefCell<Vec<Rc<KdeFactsDialog>>>,
     /// What the store has been told that somebody can see.
     pub(crate) watched_facts: RefCell<KdeWatchedFacts>,
+    /// What earlier runs have left behind, as far as a window says it.
+    pub(crate) leftovers: RefCell<Vec<KdeToldLeftover>>,
+    /// The log of the jobs. It writes what it is given if somebody has asked for it.
+    log: RefCell<Option<KdeLogCategory>>,
     /// The first turn is over, and so there is or has been a window.
     has_begun: Cell<bool>,
     /// The gestures that no turn has followed yet.
@@ -79,6 +84,8 @@ impl KdeShell {
             settings: RefCell::default(),
             facts: RefCell::default(),
             watched_facts: RefCell::default(),
+            leftovers: RefCell::default(),
+            log: RefCell::default(),
             has_begun: Cell::new(false),
             invoked: RefCell::default(),
             quitting: Cell::new(false),
@@ -212,7 +219,7 @@ impl KdeShell {
 
     fn apply(self: &Rc<Self>, ui: KdeUiThread, store: &Store, turn: &StoreTurn) {
         let view = store.view();
-        self.report_diagnostics(store);
+        self.report_diagnostics(ui, store);
         // What the turn asks to have carried out came of these. One that is made while it is
         // applied is the next turn's.
         let mut invoked = self.invoked.take();
@@ -280,6 +287,7 @@ impl KdeShell {
             let _ = window.show(ui, view).and_then(|()| window.offer_actions_on_tabs(ui, with_documents)); // Gone: closed just now.
         }
         self.show_facts(ui, view);
+        self.show_leftovers(ui, view);
     }
 
     /// Gives every document that has no window the one that [`place_document`] says, and
@@ -339,14 +347,21 @@ impl KdeShell {
         self.carry_out_effect(ui, planned.effect, window.as_ref(), document);
     }
 
-    /// For whoever maintains the app. What a job says of itself is mostly how it is
-    /// getting on, and is left out.
-    fn report_diagnostics(&self, store: &Store) {
+    /// For whoever maintains the app. What a job says of itself is mostly how it is getting on, and goes to a log that is off until
+    /// somebody asks for it (`KdeLogPlan`).
+    fn report_diagnostics(&self, ui: KdeUiThread, store: &Store) {
         let reported = self.diagnostics_reported.get();
         let mut count = store.diagnostics_forgotten();
         for diagnostic in store.diagnostics() {
             count += 1;
-            if count > reported && !matches!(diagnostic, StoreDiagnostic::Job { .. }) {
+            if count <= reported {
+                continue;
+            }
+            if let StoreDiagnostic::Job { .. } = diagnostic {
+                let mut log = self.log.borrow_mut();
+                // May quote a name out of an archive, and a terminal obeys control characters.
+                log.get_or_insert_with(|| KdeLogCategory::new(ui, &self.plan.log.category)).debug(|| legible_text(&diagnostic.to_string()).into_owned());
+            } else {
                 report(diagnostic);
             }
         }

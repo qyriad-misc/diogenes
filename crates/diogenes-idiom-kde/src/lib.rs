@@ -45,7 +45,7 @@ mod supersede;
 mod undeclared;
 mod wording;
 
-pub use artifacts::{emit_kde_xmlgui_rc, emit_kde_introspection_xml, emit_kde_desktop_entry, emit_kde_dbus_service, emit_kde_metainfo};
+pub use artifacts::{emit_kde_logging_categories, emit_kde_xmlgui_rc, emit_kde_introspection_xml, emit_kde_desktop_entry, emit_kde_dbus_service, emit_kde_metainfo};
 pub use conformance::{KdeConformanceFailure, kde_conformance};
 pub use overrides::{KdeAuthoredFragment, KdeOverride, KdeOverrideChange, KdeSurface};
 pub use rules::KdeIdiomRules;

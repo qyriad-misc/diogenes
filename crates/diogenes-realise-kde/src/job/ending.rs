@@ -1,8 +1,11 @@
-//! What is said when a job has ended: `KdeJobEndingsPlan`.
+//! How a job ended, in words, and who is told where: `KdeJobEndingsPlan`.
+//!
+//! What a page of the job's document says is [`KdeJobEndMessage`](super::message::KdeJobEndMessage)'s to show. Here is what is said
+//! where there is no such page, and all the words.
 
-use diogenes_kde_toolkit::{KdeDialogMethods, KdeLocaleFormat, KdeNoticeKind, KdeUiThread, new_notice_dialog};
-use diogenes_plan::kde::KdeJobEndingsPlan;
-use diogenes_store::job::JobId;
+use diogenes_kde_toolkit::{KdeDialogMethods, KdeJobMethods, KdeLocaleFormat, KdeNoticeKind, KdeUiThread, new_notice_dialog};
+use diogenes_plan::kde::{KdeJobEndingsPlan, KdeJobReportPlan};
+use diogenes_store::job::{JobAccount, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobEndStanding, JobId};
 use diogenes_store::{DocumentListing, StoreJobEnding, StoreJobState, StoreView, legible_text};
 use diogenes_ui_model::{OperationJobServes, OperationRuns};
 
@@ -15,31 +18,134 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
     if !is_wanted(shell, view, id, job) {
         return;
     }
-    let activity = || shell.plan.jobs.iter().find(|planned| planned.operation == job.operation).map(|planned| shell.wording.plain(&planned.activity)).unwrap_or_default();
     let (kind, title, text) = match ending {
-        StoreJobEnding::Completed { entries_left_out: 0, .. } | StoreJobEnding::Cancelled { left_behind: None } => return,
-        StoreJobEnding::Completed { entries_left_out, .. } => {
-            let text = what_was_left_out(&shell.plan.job_endings, shell.wording, *entries_left_out, |count| KdeLocaleFormat::new(ui).count(count));
-            (KdeNoticeKind::Information, activity(), text)
-        }
-        StoreJobEnding::Cancelled { left_behind: Some(left_behind) } => (KdeNoticeKind::Information, activity(), legible_text(left_behind).into_owned()),
+        StoreJobEnding::Completed { account, .. } => return tell_what_is_not_as_asked(ui, shell, view, id, job, *account),
+        StoreJobEnding::Cancelled { left_behind: None } => return,
+        StoreJobEnding::Cancelled { left_behind: Some(left_behind) } => (KdeNoticeKind::Information, activity_of(shell, job), legible_text(left_behind).into_owned()),
         // KDE's title for an error.
         StoreJobEnding::Failed(failure) => (KdeNoticeKind::Error, String::new(), failure_in_words(failure)),
     };
     // Its window shows another archive by now, or there is none.
     let text = shell.wording.about_an_archive(&shell.plan.job_endings.line, &KdePageTitle::of(&job.archive).name, text);
-    let window = job.document.and_then(|document| shell.window_of(document));
-    let parent = window.map(|window| window.widget.upcast());
-    let told = new_notice_dialog(ui, parent.as_ref(), kind, &title, &text, &[], |_ui| {})
-        .and_then(|notice| if parent.is_some() { notice.open_over_its_parent(ui) } else { notice.open_without_activating(ui) });
-    if let Err(gone) = told {
-        report(format_args!("nobody could be told how a job ended ({text}): {gone}"));
+    put(ui, shell, job, kind, &title, &text, &[]);
+}
+
+/// Of a job whose document has a window its page says it.
+fn tell_what_is_not_as_asked(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>, id: JobId, job: &StoreJobState, account: JobAccountCounts) {
+    let has_a_page = job.document.is_some_and(|document| shell.window_of(document).is_some());
+    match account.standing() {
+        JobEndStanding::Plain => {}
+        _ if has_a_page => {}
+        // For Plasma, which shows what it was told last beside "Finished".
+        JobEndStanding::AsChosen => {
+            if let Some(kjob) = shell.jobs.with_view(id, |shown| shown.kjob.clone()) {
+                let _ = kjob.say(ui, &in_sentences(&shell.plan.job_endings, shell.wording, account, in_the_locale(ui))); // Gone: it was shown.
+            }
+        }
+        JobEndStanding::NeedsAttention => put_report(ui, shell, view, id, job, account),
     }
 }
 
-fn what_was_left_out(endings: &KdeJobEndingsPlan, wording: KdeWording, count: u64, in_the_locale: impl Fn(u64) -> String) -> String {
-    let sentence = if count == 1 { &endings.left_out_one } else { &endings.left_out_many };
-    fill(&wording.message(sentence), |name| (name == "count").then(|| in_the_locale(count)))
+impl KdeShell {
+    /// Shows which things a job did not do as asked, and why.
+    pub(super) fn open_report(&self, ui: KdeUiThread, id: JobId) {
+        self.store.with(|store| {
+            let view = store.view();
+            // Forgotten while its message was still there: then so is what there was to tell.
+            if let Some((job, StoreJobEnding::Completed { account, .. })) = view.job(id).and_then(|job| Some((job, job.ending.as_ref()?))) {
+                put_report(ui, self, view, id, job, *account);
+            }
+        });
+    }
+}
+
+fn put_report(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>, id: JobId, job: &StoreJobState, account: JobAccountCounts) {
+    let endings = &shell.plan.job_endings;
+    let archive = KdePageTitle::of(&job.archive).name;
+    let text = fill(&shell.wording.message(&endings.report.text), |name| (name == "archive").then(|| archive.clone()));
+    let lines = lines_of_the_report(endings, shell.wording, account, view.job_account(id), in_the_locale(ui));
+    put(ui, shell, job, KdeNoticeKind::Information, &activity_of(shell, job), &text, &lines.iter().map(String::as_str).collect::<Vec<_>>());
+}
+
+fn put(ui: KdeUiThread, shell: &KdeShell, job: &StoreJobState, kind: KdeNoticeKind, title: &str, text: &str, list: &[&str]) {
+    let window = job.document.and_then(|document| shell.window_of(document));
+    let parent = window.map(|window| window.widget.upcast());
+    let told = new_notice_dialog(ui, parent.as_ref(), kind, title, text, list, |_ui| {})
+        .and_then(|notice| if parent.is_some() { notice.open_over_its_parent(ui) } else { notice.open_without_activating(ui) }.map(|()| notice));
+    match told {
+        Ok(notice) => {
+            // Those that have been read go off the list.
+            shell.jobs.told(ui);
+            shell.jobs.1.borrow_mut().push(notice);
+        }
+        Err(gone) => report(format_args!("nobody could be told how a job ended ({text}): {gone}")),
+    }
+}
+
+fn activity_of(shell: &KdeShell, job: &StoreJobState) -> String {
+    shell.plan.jobs.iter().find(|planned| planned.operation == job.operation).map(|planned| shell.wording.plain(&planned.activity)).unwrap_or_default()
+}
+
+pub(super) fn in_the_locale(ui: KdeUiThread) -> impl Fn(u64) -> String {
+    let locale = KdeLocaleFormat::new(ui);
+    move |count| locale.count(count)
+}
+
+/// In the order in which they are told.
+const CLASSES: [JobAccountClass; 4] = [JobAccountClass::LeftOut, JobAccountClass::LeftIncomplete, JobAccountClass::CalledOtherwise, JobAccountClass::KeptAsChosen];
+
+/// How many there were of a class, and what is said of so many. `None`: there was nothing of it.
+///
+/// Without a wildcard, so that a class which nobody has words for does not compile (0033 section 4).
+fn sentence(endings: &KdeJobEndingsPlan, wording: KdeWording, account: JobAccountCounts, class: JobAccountClass, in_the_locale: &impl Fn(u64) -> String) -> Option<(u64, String)> {
+    let (count, one, many) = match class {
+        JobAccountClass::LeftOut => (account.left_out, &endings.left_out_one, &endings.left_out_many),
+        JobAccountClass::LeftIncomplete => (account.left_incomplete, &endings.left_incomplete_one, &endings.left_incomplete_many),
+        JobAccountClass::CalledOtherwise => (account.called_otherwise, &endings.called_otherwise_one, &endings.called_otherwise_many),
+        JobAccountClass::KeptAsChosen => (account.kept_as_chosen, &endings.kept_as_chosen_one, &endings.kept_as_chosen_many),
+    };
+    (count > 0).then(|| (count, counted(wording, count, one, many, in_the_locale)))
+}
+
+/// "1 items were left out."
+fn counted(wording: KdeWording, count: u64, one: &diogenes_plan::PlanMessage, many: &diogenes_plan::PlanMessage, in_the_locale: &impl Fn(u64) -> String) -> String {
+    fill(&wording.message(if count == 1 { one } else { many }), |name| (name == "count").then(|| in_the_locale(count)))
+}
+
+/// A sentence for each class, one after the other.
+pub(super) fn in_sentences(endings: &KdeJobEndingsPlan, wording: KdeWording, account: JobAccountCounts, in_the_locale: impl Fn(u64) -> String) -> String {
+    let sentences = CLASSES.into_iter().filter_map(|class| Some(sentence(endings, wording, account, class, &in_the_locale)?.1));
+    sentences.collect::<Vec<_>>().join(" ")
+}
+
+/// The items of the list that `KdeJobReportPlan` describes.
+fn lines_of_the_report(endings: &KdeJobEndingsPlan, wording: KdeWording, account: JobAccountCounts, named: Option<&JobAccount>, in_the_locale: impl Fn(u64) -> String) -> Vec<String> {
+    let mut lines = Vec::new();
+    for class in CLASSES {
+        let Some((count, sentence)) = sentence(endings, wording, account, class, &in_the_locale) else { continue };
+        lines.push(sentence);
+        if class == JobAccountClass::KeptAsChosen {
+            continue;
+        }
+        let before = lines.len();
+        let parts = named.into_iter().flat_map(JobAccount::parts).filter(|part| part.cause.class() == class);
+        lines.extend(parts.flat_map(|part| &part.named).map(|item| line_of(&endings.report, wording, item)));
+        let not_named = count.saturating_sub(u64::try_from(lines.len() - before).unwrap_or(u64::MAX));
+        // If no name is there at all, the sentence has said how many.
+        if not_named > 0 && lines.len() > before {
+            lines.push(counted(wording, not_named, &endings.report.not_named_one, &endings.report.not_named_many, &in_the_locale));
+        }
+    }
+    lines
+}
+
+/// What the archive calls it, and below that what became of it.
+fn line_of(plan: &KdeJobReportPlan, wording: KdeWording, JobAccountItem { item, fate }: &JobAccountItem) -> String {
+    let became = match fate {
+        JobAccountFate::NotThere(why) => failure_in_words(why),
+        JobAccountFate::NowAt(place) => fill(&wording.message(&plan.now_called), |name| (name == "name").then(|| legible_text(&place.to_string_lossy()).into_owned())),
+    };
+    format!("{}\n{became}", legible_text(&item.0))
 }
 
 /// Whether anybody has still to be told: not of a listing whose failure the window shows, or that
@@ -55,14 +161,50 @@ fn is_wanted(shell: &KdeShell, view: StoreView<'_>, id: JobId, job: &StoreJobSta
 
 #[cfg(test)]
 mod tests {
+    use diogenes_store::job::{JobAccountCause, JobAccountPart, JobFailure, JobItemLabel, JobWireOsString};
+
     use super::*;
     use crate::toy_plans::written::KDE_PLAN as PLAN;
+
+    const WORDING: KdeWording = KdeWording { phrases: &[], messages: &[] };
 
     /// "1 items were left out."
     #[test]
     fn one_item_is_not_told_as_several() {
-        let told = |count| what_was_left_out(&PLAN.job_endings, KdeWording { phrases: &[], messages: &[] }, count, |count| format!("<{count}>"));
+        let told = |left_out| in_sentences(&PLAN.job_endings, WORDING, JobAccountCounts { left_out, ..JobAccountCounts::NONE }, |count| format!("<{count}>"));
         assert_eq!(told(1), "One specimen was left out.");
         assert_eq!(told(1200), "<1200> specimens were left out.");
+        assert_eq!(told(0), "");
+    }
+
+    /// What is named is under its class' sentence, whatever its cause, and obeys nothing that is in it.
+    #[test]
+    fn the_report_has_each_thing_under_what_is_said_of_it() {
+        let not_there = |item: &str| JobAccountItem {
+            item: JobItemLabel(item.to_owned()),
+            fate: JobAccountFate::NotThere(JobFailure { what: "It is torn.".to_owned(), to: None, remedy: Some("Press it again.".to_owned()), way_past: None }),
+        };
+        let account = JobAccount::of(vec![
+            JobAccountPart { cause: JobAccountCause::Damaged, count: 1, named: vec![not_there("fern\n1")] },
+            JobAccountPart { cause: JobAccountCause::NotSupported, count: 3, named: vec![not_there("moss")] },
+            JobAccountPart {
+                cause: JobAccountCause::RenamedByRule,
+                count: 1,
+                named: vec![JobAccountItem { item: JobItemLabel("aux".to_owned()), fate: JobAccountFate::NowAt(JobWireOsString::Unix(b"_aux".to_vec())) }],
+            },
+            JobAccountPart { cause: JobAccountCause::KeptExistingAsChosen, count: 2, named: Vec::new() },
+        ]);
+        let endings = &PLAN.job_endings;
+        let lines = lines_of_the_report(endings, WORDING, account.counts(), Some(&account), |count| count.to_string());
+        let said = |class| sentence(endings, WORDING, account.counts(), class, &|count: u64| count.to_string()).unwrap().1;
+        assert_eq!(lines.len(), 7, "{lines:#?}");
+        assert_eq!([&lines[0], &lines[1], &lines[2]], [&said(JobAccountClass::LeftOut), "fern⏎1\nIt is torn.\nPress it again.", "moss\nIt is torn.\nPress it again."]);
+        assert!(lines[3].contains('2'), "of four, two are named: {}", lines[3]);
+        assert_eq!((&lines[4], &lines[6]), (&said(JobAccountClass::CalledOtherwise), &said(JobAccountClass::KeptAsChosen)));
+        assert!(lines[5].starts_with("aux\n") && lines[5].contains("_aux"), "{}", lines[5]);
+
+        // Their names had to go.
+        let counted_alone = lines_of_the_report(endings, WORDING, account.counts(), None, |count| count.to_string());
+        assert_eq!(counted_alone, CLASSES.into_iter().filter_map(|class| Some(sentence(endings, WORDING, account.counts(), class, &|count: u64| count.to_string())?.1)).collect::<Vec<_>>());
     }
 }

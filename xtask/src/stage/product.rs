@@ -90,6 +90,8 @@ pub enum InstallDirKind {
     SymbolicAppIcons,
     /// Where KXmlGui looks for the file that a window names by itself (0004 D1.3).
     KxmlguiRc,
+    /// Where KDebugSettings looks for the logs that there are.
+    LoggingCategories,
     Metainfo,
 }
 
@@ -104,6 +106,7 @@ impl InstallDirKind {
             Self::ScalableAppIcons => "share/icons/hicolor/scalable/apps".into(),
             Self::SymbolicAppIcons => "share/icons/hicolor/symbolic/apps".into(),
             Self::KxmlguiRc => PathBuf::from("share/kxmlgui5").join(ARCHIVER.component),
+            Self::LoggingCategories => "share/qlogging-categories6".into(),
             Self::Metainfo => "share/metainfo".into(),
         }
     }
@@ -197,6 +200,7 @@ pub static ARCHIVER_PRODUCT: Product = Product {
 
     data_files: &[
         ProductDataFile { platforms: KDE, source: ProductDataSource::PlanArtifact("kde/diogenesui.rc"), installed_in: InstallDirKind::KxmlguiRc },
+        ProductDataFile { platforms: KDE, source: ProductDataSource::PlanArtifact("kde/diogenes.categories"), installed_in: InstallDirKind::LoggingCategories },
         not_made_yet(LINUX, "the .desktop file", InstallDirKind::Applications, "M4.H"),
         not_made_yet(LINUX, "the D-Bus activation file", InstallDirKind::DbusServices, "M4.H"),
         not_made_yet(LINUX, "the AppStream metainfo", InstallDirKind::Metainfo, "M4.H"),

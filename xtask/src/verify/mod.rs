@@ -51,6 +51,7 @@ mod going_ahead;
 mod job_runs;
 mod kde;
 mod kde_jobs;
+mod kde_ends;
 mod kde_facts;
 mod kde_list;
 mod kde_selection;

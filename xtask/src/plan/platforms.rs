@@ -6,7 +6,7 @@ use std::fmt;
 use archiver_definition::ARCHIVER;
 use archiver_idiom::{GNOME_OVERRIDES, KDE_OVERRIDES, MACOS_OVERRIDES, WINDOWS_OVERRIDES};
 use diogenes_idiom_gnome::{GnomeIdiomRules, GnomeOverrideChange, emit_gnome_gsettings_schema, gnome_conformance, gnome_gsettings_schema_file, resolve_gnome};
-use diogenes_idiom_kde::{KdeIdiomRules, KdeOverrideChange, emit_kde_xmlgui_rc, kde_conformance, resolve_kde};
+use diogenes_idiom_kde::{KdeIdiomRules, KdeOverrideChange, emit_kde_logging_categories, emit_kde_xmlgui_rc, kde_conformance, resolve_kde};
 use diogenes_idiom_macos::{MacosIdiomRules, MacosOverrideChange, macos_conformance, resolve_macos};
 use diogenes_idiom_windows::{WindowsIdiomRules, WindowsOverrideChange, resolve_windows, windows_conformance};
 use diogenes_plan::gnome::GnomePlan;
@@ -77,6 +77,8 @@ pub enum PlannedArtifact {
     /// KXMLGUI's file: the one whose text depends on the checked-in one, because
     /// its version lives there alone (0001 D6.4; 0018 item 3).
     KdeXmlGuiRc { file: String, emit: Box<dyn Fn(u32) -> PlanSealedArtifact> },
+    /// What KDebugSettings offers the app's log by. No digest: nothing of ours reads it.
+    KdeLoggingCategories { file: String, text: String },
     /// The settings schema of `GSettings`.
     GnomeGsettingsSchema { file: String, sealed: PlanSealedArtifact },
 }
@@ -85,6 +87,7 @@ impl fmt::Debug for PlannedArtifact {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::KdeXmlGuiRc { file, .. } => f.debug_struct("KdeXmlGuiRc").field("file", file).finish_non_exhaustive(),
+            Self::KdeLoggingCategories { file, .. } => f.debug_struct("KdeLoggingCategories").field("file", file).finish_non_exhaustive(),
             Self::GnomeGsettingsSchema { file, sealed } => f.debug_struct("GnomeGsettingsSchema").field("file", file).field("digest", &sealed.digest).finish_non_exhaustive(),
         }
     }
@@ -182,8 +185,8 @@ fn gnome_artifacts(plan: GnomePlan) -> Vec<PlannedArtifact> {
 }
 
 fn kde_artifacts(plan: KdePlan) -> Vec<PlannedArtifact> {
-    vec![PlannedArtifact::KdeXmlGuiRc {
-        file: format!("{}ui.rc", ARCHIVER.component),
-        emit: Box::new(move |version| emit_kde_xmlgui_rc(&plan, &ARCHIVER, version)),
-    }]
+    vec![
+        PlannedArtifact::KdeLoggingCategories { file: format!("{}.categories", ARCHIVER.component), text: emit_kde_logging_categories(&plan, &ARCHIVER) },
+        PlannedArtifact::KdeXmlGuiRc { file: format!("{}ui.rc", ARCHIVER.component), emit: Box::new(move |version| emit_kde_xmlgui_rc(&plan, &ARCHIVER, version)) },
+    ]
 }

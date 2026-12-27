@@ -35,6 +35,15 @@ pub fn emit_kde_xmlgui_rc(plan: &KdePlan, definition: &AppDefinition, version: u
     PlanDigest::seal(&KdeRcWriter::new(definition.phrases).file(plan, definition.component, version))
 }
 
+/// `<component>.categories`: what KDebugSettings reads to offer the app's log by a name (`KdeLogPlan`). The form is that of
+/// `ecm_qt_install_logging_categories`: the category, what it is called, and from which level on it writes if nobody has said.
+///
+/// Without a digest: nothing of ours reads it, and there is no more in it than two names.
+pub fn emit_kde_logging_categories(plan: &KdePlan, definition: &AppDefinition) -> String {
+    let (category, name) = (&plan.log.category, definition.identity.display_name);
+    format!("# Generated from the application's definition by `cargo xtask plan`. Do not edit.\n\n{category} {name} DEFAULT_SEVERITY [INFO]\n")
+}
+
 /// Writes the file. The form is Ark's and Dolphin's: a `DOCTYPE`, a tab for each
 /// level (<https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc>).
 #[derive(Debug)]
