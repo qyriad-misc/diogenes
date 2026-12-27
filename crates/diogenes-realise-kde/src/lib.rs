@@ -140,6 +140,8 @@ pub struct KdeWindowAndTabs {
 pub struct KdeSideFacts {
     /// What they are in.
     pub panel: KdeQtParented<qt::QDockWidget>,
+    /// The name of the icon above them.
+    pub icon: String,
     /// The facts, and their values as they read.
     pub shown: Vec<(FactId, String)>,
 }
@@ -186,7 +188,7 @@ impl KdeRealisedApp {
             current: window.current_document(ui),
             list: window.current_page(ui).and_then(|page| page.collection()),
             search: window.current_page(ui).and_then(|page| page.search_line(ui)),
-            panel: window.panel.as_ref().map(|panel| KdeSideFacts { panel: panel.panel.clone(), shown: panel.shown() }),
+            panel: window.panel.as_ref().map(|panel| KdeSideFacts { panel: panel.panel.clone(), icon: panel.pictured(), shown: panel.shown() }),
             job_ended: window.current_page(ui).and_then(|page| page.job_ended.shown()),
             question: window.question(),
             widget: window.widget.clone(),

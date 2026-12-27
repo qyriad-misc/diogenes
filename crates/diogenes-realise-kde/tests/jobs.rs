@@ -23,7 +23,7 @@ mod linux {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
-    use diogenes_kde_toolkit::{KdeApplication, KdeDialogMethods, KdeMessageWidgetMethods, KdeRenameDialogResult, KdeSkipDialogResult, KdeTabWidgetMethods, KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods};
+    use diogenes_kde_toolkit::{KdeApplication, KdeDialogMethods, KdeMessageWidgetMethods, KdeRenameDialogResult, KdeSkipDialogResult, KdeTabWidgetMethods, KdeMessageKind, KdeSeen, KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, press_seen_button, what_is_seen_in};
     use diogenes_plan::kde::{
         KdeActionEffect, KdeBeforeClosingSeveral, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCloseSeveralPlan, KdeGuiItem, KdeHousing, KdeJobPlan, KdeJobQuestionCancel, KdeJobSurface, KdePlan, KdeTabsPlan, KdeWindowHousingPlan,
         KdeActionName,
@@ -31,10 +31,10 @@ mod linux {
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanMessageText};
     use diogenes_realise_kde::KdeRealisedApp;
     use diogenes_store::job::{
-        JobAccount, JobAccountCause, JobAccountPart, JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPromptAnswer, JobPromptId, JobPromptQuestion,
+        JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountItem, JobAccountPart, JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPromptAnswer, JobPromptId, JobPromptQuestion,
         JobPromptRoute, JobPromptScope, JobRefusedName, JobState, JobSweepFinding, JobTypedName, JobWireOsString, JobWirePath,
     };
-    use diogenes_store::testing::{account_of_damaged, job_accounted_for, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_completed, job_is, job_takes_back};
+    use diogenes_store::testing::{account_of_damaged, job_accounted_for, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_cancelled_leaving, job_completed, job_is, job_takes_back, job_worker_died};
     use diogenes_store::{
         AppState, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkEntries, JobWorkKind, Message, OperationSubject, ParamValue, PromptQuestion, RequestOrigin, Store, StoreHandle, StoreInbox,
         StoreInstanceNonce, StoreState, StoreTuning,
@@ -67,7 +67,15 @@ mod linux {
         ("what was kept as chosen is told until another job begins", what_was_chosen_is_told_until_the_next),
         ("a job whose window has gone reports by itself", a_job_without_a_window_reports_by_itself),
         ("a job ends while its tab gets a window of its own", an_end_goes_along_with_its_tab),
+        ("a page has for each end the words and the colour of what became of the things", each_end_has_its_own_words),
+        ("the report is of the job whose details were asked for, and has each thing with its reason", the_report_is_of_that_job),
+        ("a report without a window keeps the app until it has been read, and no longer", a_report_keeps_the_app_until_it_is_read),
+        ("two jobs end in one turn, and each is told", two_jobs_end_at_once),
+        ("a job ends while the message about another is being closed", a_job_ends_as_another_is_put_away),
+        ("a report outlives the archive that it is about, and the window it was over takes it along", a_report_and_its_archive),
+        ("a job that failed says so, and of which archive", a_job_that_failed_says_so),
         ("what an earlier run left is above the tabs, and goes to another window with its own", leftovers_are_told_once),
+        ("a leftover that somebody has put away stays away, and the others stay", a_leftover_is_put_away),
     ];
 
     /// The app, and the end of the wire where its workers would be.
@@ -83,7 +91,7 @@ mod linux {
         crate::app::run(CASES, |case| {
             let executor = RecordingExecutor::default();
             // Each document opened has one listing, and each `extract` below starts one of these.
-            let app = RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: (0..3).map(|_| extraction()).collect(), ..Default::default() };
+            let app = RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: (0..9).map(|_| extraction()).collect(), ..Default::default() };
             let (ui, app, store) = start_with(&DEFINITION, plan_with_jobs(), app, executor.clone());
             case(Rig { ui, app, store, executor })
         })
@@ -400,6 +408,18 @@ mod linux {
         status
     }
 
+    /// The parts of a job's account, in the order of the classes: for each how many, and the names of some.
+    fn account(parts: &[(JobAccountCause, u64, &[&str])]) -> JobAccount {
+        let part = |&(cause, count, named): &(JobAccountCause, u64, &[&str])| {
+            let fate = |item: &str| match cause.class() {
+                JobAccountClass::CalledOtherwise => JobAccountFate::NowAt(JobWireOsString::Unix(format!("_{item}").into_bytes())),
+                _ => JobAccountFate::NotThere(JobFailure { what: format!("“{item}”: {cause:?}."), to: None, remedy: Some("Try again.".to_owned()), way_past: None }),
+            };
+            JobAccountPart { cause, count, named: named.iter().map(|item| JobAccountItem { item: JobItemLabel((*item).to_owned()), fate: fate(item) }).collect() }
+        };
+        JobAccount::of(parts.iter().map(part).collect())
+    }
+
     fn renamed(count: u64) -> JobAccount {
         JobAccount::of(vec![JobAccountPart { cause: JobAccountCause::RenamedByRule, count, named: vec![] }])
     }
@@ -414,9 +434,113 @@ mod linux {
             Some(self.app.windows_and_tabs()[window].job_ended.as_ref()?.message_text(self.ui).unwrap())
         }
 
+        /// The buttons of that, and what kind of a message it is.
+        fn offers(&self, window: usize) -> (Vec<String>, Option<KdeMessageKind>) {
+            let message = self.app.windows_and_tabs()[window].job_ended.clone().expect("it says something");
+            (buttons(&what_is_seen_in(self.ui, &message).unwrap()), message.message_kind(self.ui).unwrap())
+        }
+
+        /// The texts of the boxes that tell how a job ended, and the items in their lists.
+        fn boxes(&self) -> Vec<(Vec<String>, Vec<String>)> {
+            let read = |dialog| {
+                let seen = what_is_seen_in(self.ui, dialog).unwrap();
+                let texts = seen.iter().filter_map(|seen| if let KdeSeen::Label { text, .. } = seen { Some(text.clone()) } else { None });
+                let items = seen.iter().flat_map(|seen| if let KdeSeen::List { items } = seen { items.clone() } else { Vec::new() });
+                (texts.collect(), items.collect())
+            };
+            self.app.told().iter().map(read).collect()
+        }
+
+        fn close_message(&self) {
+            self.app.windows_and_tabs()[0].job_ended.as_ref().unwrap().close_message(self.ui).unwrap();
+            self.settle_for(Duration::from_secs(1));
+        }
+
+        /// For what KDE moves out of sight in its own time.
+        fn settle_for(&self, wait: Duration) {
+            let until = Instant::now() + wait;
+            while Instant::now() < until {
+                settle(self.ui);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+
         fn is_put_away(&self, job: JobId) -> bool {
             self.store.with(|store| store.view().job(job).unwrap().put_away)
         }
+    }
+
+    /// Its buttons, but for the one that closes it, which shows an icon alone.
+    fn buttons(seen: &[KdeSeen]) -> Vec<String> {
+        seen.iter().filter_map(|seen| if let KdeSeen::Button { text } = seen { Some(text.replace('&', "")) } else { None }).filter(|text| text != "Close").collect()
+    }
+
+    /// 0033 section 4: what was kept because somebody chose that is never said to be left out, and nothing else is said to be as chosen.
+    fn each_end_has_its_own_words(rig: Rig) -> ExitCode {
+        use JobAccountCause::*;
+        use KdeMessageKind::{Information, Warning};
+        let ends = [
+            (account(&[(Damaged, 1, &["a"])]), "One is missing.", true, Warning),
+            (account(&[(Damaged, 1, &[]), (TakenAndNobodyAsked, 1, &[])]), "2 are missing.", false, Warning),
+            (account(&[(IncompleteFileLeft, 1, &["a"])]), "One is unfinished.", true, Warning),
+            (account(&[(IncompleteFileLeft, 2, &["a"])]), "2 are unfinished.", true, Warning),
+            (account(&[(RenamedByRule, 1, &["a"])]), "One has another name.", true, Information),
+            (account(&[(RenamedBecauseTaken, 2, &[]), (FoldersMerged, 1, &[])]), "3 have other names.", false, Information),
+            (account(&[(KeptExistingAsChosen, 1, &[])]), "One was kept.", false, Information),
+            (account(&[(KeptExistingAsChosen, 4, &[])]), "4 were kept.", false, Information),
+            (
+                account(&[(Damaged, 1, &["a"]), (IncompleteFileLeft, 2, &["b"]), (RenamedByRule, 3, &["c"]), (KeptExistingAsChosen, 1, &[])]),
+                "One is missing. 2 are unfinished. 3 have other names. One was kept.",
+                true,
+                Warning,
+            ),
+        ];
+        for (account, says, has_details, kind) in ends {
+            let job = rig.extract(&["/shore/first.zip"]);
+            rig.say(job_accounted_for(job, account));
+            let details: &[&str] = if has_details { &["Details"] } else { &[] };
+            assert_eq!(rig.says(0).as_deref(), Some(says));
+            assert_eq!(rig.offers(0), (details.iter().map(ToString::to_string).collect(), Some(kind)), "{says}");
+        }
+        assert!(rig.boxes().is_empty(), "its page has said it");
+        rig.quit()
+    }
+
+    fn the_report_is_of_that_job(rig: Rig) -> ExitCode {
+        use JobAccountCause::*;
+        let first = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_accounted_for(first, account(&[(Damaged, 3, &["fern", "<b>moss"]), (IncompleteFileLeft, 1, &["reed"]), (RenamedByRule, 1, &["aux"]), (KeptExistingAsChosen, 1, &[])])));
+        let second = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_accounted_for(second, account(&[(NeedsPassword, 1, &["kelp"])])));
+        let press_details = || {
+            let message = rig.app.windows_and_tabs()[0].job_ended.clone().unwrap();
+            assert!(press_seen_button(rig.ui, &message, "Details").unwrap());
+            settle(rig.ui);
+        };
+
+        press_details();
+        let of_the_second = (vec!["Not everything in first.zip:".to_owned()], vec!["One is missing.".to_owned(), "kelp\n“kelp”: NeedsPassword.\nTry again.".to_owned()]);
+        assert_eq!(rig.boxes(), [of_the_second]);
+        assert_eq!(rig.app.told()[0].window_title(rig.ui).unwrap(), "Collecting");
+        rig.app.told()[0].close(rig.ui).unwrap();
+        assert!(!rig.is_put_away(second), "to read it is not to put it away");
+
+        // Then the older one's, though it is not the last.
+        rig.close_message();
+        press_details();
+        let of_the_first = [
+            "3 are missing.",
+            "fern\n“fern”: Damaged.\nTry again.",
+            "<b>moss\n“<b>moss”: Damaged.\nTry again.",
+            "One more.",
+            "One is unfinished.",
+            "reed\n“reed”: IncompleteFileLeft.\nTry again.",
+            "One has another name.",
+            "aux\nNow _aux.",
+            "One was kept.",
+        ];
+        assert_eq!(rig.boxes().iter().map(|(_, items)| items.clone()).collect::<Vec<_>>(), [of_the_first]);
+        rig.quit()
     }
 
     fn a_page_tells_how_its_jobs_ended(rig: Rig) -> ExitCode {
@@ -428,17 +552,9 @@ mod linux {
         rig.say(job_accounted_for(second, renamed(1)));
         assert_eq!(rig.says(0).as_deref(), Some("One has another name."));
 
-        let close = || {
-            rig.app.windows_and_tabs()[0].job_ended.as_ref().unwrap().close_message(rig.ui).unwrap();
-            let until = Instant::now() + Duration::from_secs(1);
-            while Instant::now() < until {
-                settle(rig.ui);
-                std::thread::sleep(Duration::from_millis(5));
-            }
-        };
-        close();
+        rig.close_message();
         assert_eq!((rig.says(0).as_deref(), rig.is_put_away(first), rig.is_put_away(second)), (Some("One is missing."), false, true));
-        close();
+        rig.close_message();
         assert_eq!((rig.says(0), rig.is_put_away(first)), (None, true));
         ExitCode::SUCCESS
     }
@@ -464,9 +580,98 @@ mod linux {
         rig.say(job_accounted_for(job, account_of_damaged(1, ["shell.txt".to_owned()])));
         let [report] = &rig.app.told()[..] else { panic!("one box says it") };
         assert_eq!(report.window_title(rig.ui).unwrap(), "Collecting");
-        // While it is open the app is there, though nothing else is.
-        assert_eq!(rig.app.windows().len(), 0);
+        let named = rig.boxes()[0].0.iter().any(|text| text == "Not everything in first.zip:");
+        assert!(named && rig.app.windows().is_empty(), "nothing else says which archive it is about: {:?}", rig.boxes());
         ExitCode::SUCCESS
+    }
+
+    /// Nothing but the box is left of the app then.
+    fn a_report_keeps_the_app_until_it_is_read(rig: Rig) -> ExitCode {
+        let job = rig.extract(&["/shore/first.zip"]);
+        rig.app.windows()[0].close(rig.ui).unwrap();
+        rig.say(job_accounted_for(job, account_of_damaged(1, ["shell.txt".to_owned()])));
+        let [report] = &rig.app.told()[..] else { panic!("one box says it") };
+        let (report, Rig { ui, app, .. }) = (report.clone(), rig);
+        let read = later(ui, WHILE, move |ui| assert!(report.close(ui).unwrap()));
+        let never = later(ui, Duration::from_secs(20), |_ui| {});
+        let status = app.run();
+        assert!(read.get().is_some(), "the app ended before anybody had read it");
+        assert!(never.get().is_none(), "it has been read, nothing is left, and the app stayed");
+        status
+    }
+
+    fn two_jobs_end_at_once(rig: Rig) -> ExitCode {
+        let first = rig.extract(&["/shore/first.zip"]);
+        let second = rig.extract(&["/shore/first.zip"]);
+        rig.store.inbox().post(job_accounted_for(first, account_of_damaged(1, ["shell.txt".to_owned()])));
+        rig.say(job_accounted_for(second, renamed(1)));
+        assert_eq!(rig.says(0).as_deref(), Some("One has another name."));
+        rig.close_message();
+        assert_eq!((rig.says(0).as_deref(), rig.is_put_away(first), rig.is_put_away(second)), (Some("One is missing."), false, true));
+
+        // Without a window each has a report of its own.
+        let jobs = [rig.extract(&["/shore/first.zip"]), rig.extract(&["/shore/first.zip"])];
+        rig.app.windows()[0].close(rig.ui).unwrap();
+        settle(rig.ui);
+        rig.store.inbox().post(job_accounted_for(jobs[0], account_of_damaged(1, ["shell.txt".to_owned()])));
+        rig.say(job_accounted_for(jobs[1], account_of_damaged(2, ["pearl.txt".to_owned()])));
+        assert_eq!(rig.boxes().iter().map(|(_, items)| items[0].as_str()).collect::<Vec<_>>(), ["One is missing.", "2 are missing."]);
+        rig.app.told()[0].close(rig.ui).unwrap();
+        assert_eq!(rig.boxes().iter().map(|(_, items)| items[0].as_str()).collect::<Vec<_>>(), ["2 are missing."]);
+        rig.quit()
+    }
+
+    /// KDE takes a quarter of a second to move a message out of sight, and until then it is about the job that somebody has closed (0033 no. 34).
+    fn a_job_ends_as_another_is_put_away(rig: Rig) -> ExitCode {
+        let [first, second] = [(); 2].map(|()| rig.extract(&["/shore/first.zip"]));
+        rig.say(job_accounted_for(first, account_of_damaged(1, ["shell.txt".to_owned()])));
+        rig.app.windows_and_tabs()[0].job_ended.as_ref().unwrap().close_message(rig.ui).unwrap();
+        rig.say(job_accounted_for(second, renamed(1)));
+        rig.settle_for(Duration::from_secs(1));
+        assert_eq!((rig.says(0).as_deref(), rig.is_put_away(first), rig.is_put_away(second)), (Some("One has another name."), true, false));
+        rig.quit()
+    }
+
+    fn a_report_and_its_archive(rig: Rig) -> ExitCode {
+        let job = rig.extract(&["/shore/first.zip", "/shore/second.zip"]);
+        rig.app.windows_and_tabs()[0].tabs.show_tab(rig.ui, 0).unwrap();
+        settle(rig.ui);
+        rig.say(job_accounted_for(job, account_of_damaged(1, ["shell.txt".to_owned()])));
+        let message = rig.app.windows_and_tabs()[0].job_ended.clone().unwrap();
+        assert!(press_seen_button(rig.ui, &message, "Details").unwrap());
+        settle(rig.ui);
+        let before = rig.boxes();
+        assert_eq!(before.len(), 1);
+
+        // Its archive goes, and somebody is still reading.
+        rig.store.dispatch(Intent::CloseRequested { documents: vec![first_document()] });
+        settle(rig.ui);
+        assert_eq!((rig.app.windows().len(), rig.boxes()), (1, before));
+        assert_eq!(rig.says(0), None, "the other archive has nothing to tell");
+
+        rig.app.windows()[0].close(rig.ui).unwrap();
+        settle(rig.ui);
+        assert_eq!((rig.app.windows().len(), rig.app.told().len()), (0, 0));
+        rig.quit()
+    }
+
+    fn a_job_that_failed_says_so(rig: Rig) -> ExitCode {
+        let job = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_worker_died(job));
+        let [(texts, items)] = &rig.boxes()[..] else { panic!("one box says it: {:?}", rig.boxes()) };
+        assert!(texts[0].starts_with("first.zip: The part of the app that does this stopped unexpectedly") && texts[0].contains("\nTry again.") && items.is_empty(), "{texts:?}");
+        assert_eq!(rig.says(0), None, "it is said once");
+        rig.app.told()[0].close(rig.ui).unwrap();
+
+        // One that was cancelled says nothing, but for what it could not take back.
+        let job = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_cancelled(job));
+        assert!(rig.boxes().is_empty());
+        let job = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_cancelled_leaving(job, vec![JobWirePath { os: JobWireOsString::Unix(b"/shore/<b>x".to_vec()), access_grant: None }]));
+        let [(texts, _)] = &rig.boxes()[..] else { panic!("one box says it: {:?}", rig.boxes()) };
+        assert!(texts[0].contains("first.zip: Unfinished files were left in “/shore/&lt;b&gt;x”"), "{texts:?}");
+        rig.quit()
     }
 
     fn an_end_goes_along_with_its_tab(rig: Rig) -> ExitCode {
@@ -493,6 +698,28 @@ mod linux {
         settle(rig.ui);
         assert_eq!((rig.app.windows().len(), told().len()), (1, 1));
         ExitCode::SUCCESS
+    }
+
+    fn a_leftover_is_put_away(rig: Rig) -> ExitCode {
+        let place = |path: &str| (JobWirePath { os: JobWireOsString::Unix(path.into()), access_grant: None }, "It is occupied.".to_owned());
+        rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::CouldNotRemove { job: JobId(7), left: vec![place("/shore/a"), place("/shore/b")] } });
+        rig.store.inbox().post(Message::EarlierRunSwept { finding: JobSweepFinding::GivenUp { job: JobId(8), places: vec![place("/shore/c").0] } });
+        open_from_outside(rig.ui, &rig.store, &["/shore/first.zip"]);
+        let told = || rig.app.leftovers().iter().map(|message| message.message_text(rig.ui).unwrap()).collect::<Vec<_>>();
+        let of_the_first = "<b>Left behind</b><br/>/shore/a<br/>/shore/b<br/>Tried again.";
+        let of_the_second = "<b>Left behind</b><br/>/shore/c<br/>Given up.";
+        assert_eq!(told(), [of_the_first, of_the_second]);
+        for message in rig.app.leftovers() {
+            assert_eq!(buttons(&what_is_seen_in(rig.ui, &message).unwrap()), ["Open Folder"]);
+        }
+
+        rig.app.leftovers()[0].close_message(rig.ui).unwrap();
+        rig.settle_for(Duration::from_secs(1));
+        assert_eq!(told(), [of_the_second]);
+        // Neither comes back, and none is told twice, with another window.
+        open_from_outside(rig.ui, &rig.store, &["/shore/second.zip"]);
+        assert_eq!(told(), [of_the_second]);
+        rig.quit()
     }
 
     fn plan_with_jobs() -> KdePlan {

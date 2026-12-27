@@ -21,22 +21,31 @@ mod linux {
     use std::cell::RefCell;
     use std::process::ExitCode;
     use std::rc::Rc;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+    use std::time::{Duration, Instant};
 
-    use diogenes_kde_toolkit::{KdeActionMethods, KdeUiThread, KdeWidgetMethods};
+    use diogenes_kde_toolkit::{KdeActionMethods, KdeQtClass, KdeQtParented, KdeSeen, KdeUpcastsTo, qt, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, what_is_seen_in};
     use diogenes_plan::kde::{
-        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCustomAction, KdeFactPlan, KdeHousing,
+        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCollectionExtent, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCustomAction, KdeFactPlan, KdeHousing,
         KdeIconName, KdePanelHost, KdePartPlan, KdePartRealisation, KdePlan, KdeTabsPlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     };
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel};
     use diogenes_realise_kde::KdeRealisedApp;
-    use diogenes_store::testing::{RecordingApplication, SYNTHETIC_APP};
-    use diogenes_store::{DerivationRequest, DocumentId, Effect, EffectExecutor, Intent, Message, StoreHandle, StoreInbox, StoreView, StoredCellValue};
+    use diogenes_realise_kde::collection::KdeCollectionAdapter;
+    use diogenes_store::job::JobId;
+    use diogenes_store::testing::{COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, entry_record, job_finds};
+    use diogenes_store::{
+        CellKind, CellValue, DerivationRequest, DerivationWorkers, DocumentId, DocumentLocation, Effect, EffectExecutor, EntryFact, EntryPresentation, FactBasis, FactSubject, Intent, Message, SnapshotRow,
+        StoreFactSource, StoreHandle, StoreInbox, StoreTuning, StoreView, StoredCellKind, StoredCellValue,
+    };
     use diogenes_ui_model::{
-        ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, DetailPart, FactDeclaration,
+        ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, CellValueType, CollectionPart, ColumnId, DetailPart, FactDeclaration,
         FactId, FactSheetDeclaration, FactSheetId, FactSheetSceneDeclaration, PartId, PhraseKey, SceneDeclaration, SceneId,
     };
 
     use crate::app::{BECAUSE, QUIT, SCENE, action, choose, documents, open_from_outside, plan, settle, start_over};
+    use crate::common;
 
     const PROPERTIES: ActionId = ActionId("properties");
     const SCENE_TO_READ: SceneId = SceneId("to-read");
@@ -44,10 +53,27 @@ mod linux {
     const TO_READ: PartId = PartId("to-read-facts");
     const SHEET: FactSheetId = FactSheetId("known");
     const NUMBER: FactId = FactId("number");
-    /// Which nothing here ever has a value for.
+    /// Which nothing here has a value for but the archives with a [`LONG`] one and a [`WORDY`] one.
     const OWNER: FactId = FactId("owner");
 
-    static DEFINITION: AppDefinition = AppDefinition {
+    const KIND: FactId = FactId("kind");
+    /// No place in it where a line could end, and at each end what tells it from others.
+    const LONG: &str = "first_<b>nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn_last";
+
+    /// Many places, and no less long.
+    const WORDY: &str = "the fern and the moss and the reeds and the kelp and the shells and the sand and the stones and the tide and the gulls and the crabs";
+
+    static DEFINITION: AppDefinition = DECLARED;
+    /// The same, but for the panel, which is about what is selected.
+    static OF_THE_SELECTION: AppDefinition = AppDefinition {
+        scenes: &[SceneDeclaration::Browser(BrowserSceneDeclaration {
+            collection: CollectionPart { collection: COLLECTION, ..CollectionPart::new(PartId("list")) },
+            detail: Some(DetailPart { facts: SHEET, ..DetailPart::of_the_selection(BESIDE) }),
+            ..BrowserSceneDeclaration::new(SCENE)
+        })],
+        ..DECLARED
+    };
+    const DECLARED: AppDefinition = AppDefinition {
         component: "facts",
         identity: AppIdentityDeclaration::new("org.example.Facts"),
         actions: &[
@@ -58,6 +84,7 @@ mod linux {
             facts: &[
                 FactDeclaration { label: PhraseKey("number"), ..FactDeclaration::new(NUMBER) },
                 FactDeclaration { label: PhraseKey("owner"), ..FactDeclaration::new(OWNER) },
+                FactDeclaration { label: PhraseKey("kind"), value: CellValueType::Kind, ..FactDeclaration::new(KIND) },
             ],
             ..FactSheetDeclaration::new(SHEET)
         }],
@@ -71,7 +98,7 @@ mod linux {
     /// What is being worked out, as far as the store has asked: each once, in order.
     type Asked = Rc<RefCell<Vec<(DocumentId, PartId)>>>;
 
-    /// Knows of every document its number.
+    /// Knows of every document its number, and of some an owner.
     #[derive(Debug)]
     struct Knowing {
         inbox: StoreInbox,
@@ -79,7 +106,7 @@ mod linux {
     }
 
     impl EffectExecutor for Knowing {
-        fn execute(&mut self, effect: Effect, _view: StoreView<'_>) {
+        fn execute(&mut self, effect: Effect, view: StoreView<'_>) {
             match effect {
                 Effect::DeriveFacts(request) => {
                     let publication = &request.basis.publication;
@@ -87,7 +114,10 @@ mod linux {
                     if !self.asked.borrow().contains(&(document, request.part)) {
                         self.asked.borrow_mut().push((document, request.part));
                     }
-                    self.inbox.post(Message::FactsDerived { document, part: request.part, revision, values: vec![(NUMBER, StoredCellValue::Text(format!("{document:?}")))] });
+                    let is_called = |name: &str| matches!(view.location(document), Some(DocumentLocation::File(path)) if path.ends_with(name));
+                    let owner = [("long.zip", LONG), ("wordy.zip", WORDY)].into_iter().find(|(name, _)| is_called(name)).map(|(_, owner)| (OWNER, StoredCellValue::Text(owner.to_owned())));
+                    let values = [(NUMBER, StoredCellValue::Text(format!("{document:?}")))].into_iter().chain(owner).collect();
+                    self.inbox.post(Message::FactsDerived { document, part: request.part, revision, values });
                 }
                 Effect::Derive(DerivationRequest::ForgetFacts { document, part }) => self.asked.borrow_mut().retain(|asked| *asked != (document, part)),
                 _ => {}
@@ -103,19 +133,76 @@ mod linux {
         asked: Asked,
     }
 
-    type Case = fn(App) -> ExitCode;
+    /// Whose facts are asked for, in words. What it is of one thing, its name tells.
+    #[derive(Debug)]
+    struct TellingWhose;
+
+    impl StoreFactSource for TellingWhose {
+        fn facts(&self, _: FactSheetId, basis: &FactBasis, _: &AtomicBool) -> Vec<(FactId, StoredCellValue)> {
+            let text = |text: String| (NUMBER, StoredCellValue::Text(text));
+            match &basis.subject {
+                FactSubject::Document => panic!("the panel is about what is selected"),
+                FactSubject::Entries { summary, .. } => vec![text(format!("{} together", summary.rows))],
+                FactSubject::Entry(entry) => {
+                    let list = &basis.publication.browser;
+                    let CellValue::Text(name) = list.cell(*entry, COLUMN_NAME) else { panic!("it has a name") };
+                    let kind = match list.kind(*entry) {
+                        Some(CellKind::Directory) => StoredCellKind::Directory,
+                        _ => StoredCellKind::File { name: name.to_owned() },
+                    };
+                    vec![text(name.to_owned()), (KIND, StoredCellValue::Kind(kind))]
+                }
+            }
+        }
+    }
+
+    /// Works everything out as an app's composition root has it done. Whoever tests lists the archive.
+    #[derive(Debug)]
+    struct Deriving {
+        workers: DerivationWorkers,
+        lists: Rc<RefCell<Vec<JobId>>>,
+    }
+
+    impl EffectExecutor for Deriving {
+        fn execute(&mut self, effect: Effect, _view: StoreView<'_>) {
+            match effect {
+                Effect::Derive(request) => self.workers.submit(request),
+                Effect::DeriveFacts(request) => self.workers.derive_facts(request),
+                Effect::StartJob(request) => self.lists.borrow_mut().push(request.id),
+                Effect::CommandJob { .. } => {}
+            }
+        }
+    }
+
+    /// A case, and what works the facts out for it.
+    #[derive(Debug, Clone, Copy)]
+    enum Case {
+        /// [`Knowing`], for archives that have no rows.
+        OfDocuments(fn(App) -> ExitCode),
+        /// [`TellingWhose`], for one that is listed.
+        OfRows(fn(App) -> ExitCode),
+    }
+    use Case::{OfDocuments, OfRows};
 
     const CASES: &[(&str, Case)] = &[
-        ("the panel is about the tab that is shown, and only that is worked out", the_panel_follows_the_tab),
-        ("a panel that is hidden has nothing worked out, and is up to date when it is back", a_hidden_panel_watches_nothing),
-        ("a window without a document has no panel, whatever somebody wants", an_empty_window_has_no_panel),
-        ("a window to read is opened once, and goes with the tab that it is about", a_window_to_read_goes_with_its_tab),
-        ("a window to read follows its tab to another window", a_window_to_read_follows_its_tab),
-        ("a window to read that is closed has nothing worked out", a_closed_window_watches_nothing),
+        ("the panel is about the tab that is shown, and only that is worked out", OfDocuments(the_panel_follows_the_tab)),
+        ("a panel that is hidden has nothing worked out, and is up to date when it is back", OfDocuments(a_hidden_panel_watches_nothing)),
+        ("a window without a document has no panel, whatever somebody wants", OfDocuments(an_empty_window_has_no_panel)),
+        ("a window to read is opened once, and goes with the tab that it is about", OfDocuments(a_window_to_read_goes_with_its_tab)),
+        ("a window to read follows its tab to another window", OfDocuments(a_window_to_read_follows_its_tab)),
+        ("a window to read that is closed has nothing worked out", OfDocuments(a_closed_window_watches_nothing)),
+        ("each fact that has a value stands beside its own label, and the others have no row", OfDocuments(each_fact_has_its_label)),
+        ("a long value is one line in the panel, cut in its middle, and all there in the window to read", OfDocuments(a_long_value_is_cut_in_the_panel_only)),
+        ("the next window has the panel as somebody left it, and not as the last one ended", OfDocuments(the_next_window_has_the_panel_as_it_was_left)),
+        ("the panel has the icon and the facts of what is selected, and counts several", OfRows(a_selection_is_what_the_panel_is_about)),
     ];
 
     pub fn run() -> ExitCode {
         crate::app::run(CASES, |case| {
+            let case = match case {
+                OfDocuments(case) => case,
+                OfRows(case) => return case(app_that_lists()),
+            };
             let asked = Asked::default();
             let kept = Rc::clone(&asked);
             let (ui, app, store) = start_over(&DEFINITION, plan_with_facts(), RecordingApplication::default(), |inbox| Knowing { inbox: inbox.clone(), asked });
@@ -123,7 +210,38 @@ mod linux {
         })
     }
 
+    /// With rows, and facts that are worked out from them. It has one archive open, and in `asked` the job that lists that.
+    fn app_that_lists() -> App {
+        let lists: Rc<RefCell<Vec<JobId>>> = Rc::default();
+        let recorded = Rc::clone(&lists);
+        let mut plan = plan_with_facts();
+        plan.row_in_doubt = common::row_in_doubt();
+        plan.windows.to_mut()[0].parts.to_mut().push(KdePartPlan { part: PartId("list"), realised_as: KdePartRealisation::TreeView(common::plan(KdeCollectionExtent::Tree)), because: BECAUSE });
+        let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() };
+        let (ui, app, store) = start_over(&OF_THE_SELECTION, plan, application, move |inbox| {
+            let tuning = StoreTuning { listing_cadence: Duration::ZERO, ..Default::default() };
+            let presentation = EntryPresentation::new([(COLUMN_NAME, EntryFact::Name), (COLUMN_SIZE, EntryFact::Size), (COLUMN_MODIFIED, EntryFact::Modified), (COLUMN_RATIO, EntryFact::PackedRatio), (ColumnId("kind"), EntryFact::Kind)]);
+            Deriving { workers: DerivationWorkers::new(&OF_THE_SELECTION, presentation, Arc::new(TellingWhose), inbox.clone(), &tuning), lists: recorded }
+        });
+        open_from_outside(ui, &store, &["/shore.zip"]);
+        let batch = ["fern.txt", "moss.png", "reeds/"].into_iter().zip(0..).map(|(path, ordinal)| entry_record(ordinal, path)).collect();
+        store.inbox().post(job_finds(lists.borrow()[0], batch));
+        App { ui, app, store, asked: Asked::default() }
+    }
+
     impl App {
+        /// What stands in a widget of the facts: its labels, each with its tool tip.
+        fn read<W: KdeQtClass + KdeUpcastsTo<qt::QWidget> + KdeUpcastsTo<qt::QObject>>(&self, widget: &KdeQtParented<W>) -> Vec<(String, String)> {
+            let seen = what_is_seen_in(self.ui, widget).unwrap();
+            seen.into_iter().filter_map(|seen| if let KdeSeen::Label { text, tool_tip, .. } = seen { Some((text, tool_tip)) } else { None }).collect()
+        }
+
+        /// How wide the last of them is.
+        fn width_of_the_last<W: KdeQtClass + KdeUpcastsTo<qt::QWidget> + KdeUpcastsTo<qt::QObject>>(&self, widget: &KdeQtParented<W>) -> i32 {
+            let seen = what_is_seen_in(self.ui, widget).unwrap();
+            seen.iter().rev().find_map(|seen| if let KdeSeen::Label { width, .. } = seen { Some(*width) } else { None }).expect("there is a label")
+        }
+
         fn open(&self, files: &[&str]) -> Vec<DocumentId> {
             open_from_outside(self.ui, &self.store, files);
             settle(self.ui);
@@ -256,8 +374,116 @@ mod linux {
         ExitCode::SUCCESS
     }
 
+    /// Read off the labels themselves: that the app has the right values in its books says nothing of where they stand.
+    fn each_fact_has_its_label(app: App) -> ExitCode {
+        let [first, second] = app.open(&["/first.zip", "/long.zip"])[..] else { panic!("two files are open") };
+        let texts = |seen: Vec<(String, String)>| seen.into_iter().map(|(text, _)| text).collect::<Vec<_>>();
+        let panel = || texts(app.read(&app.app.windows_and_tabs()[0].panel.as_ref().unwrap().panel));
+        assert_eq!((&panel()[..3], panel().len()), (&["Number:".to_owned(), format!("{second:?}"), "Owner:".to_owned()][..], 4));
+        app.choose(0, "properties");
+        let window = || texts(app.read(&app.app.facts()[0].dialog));
+        assert_eq!(window(), ["Number:", &format!("{second:?}"), "Owner:", LONG]);
+
+        app.choose(0, "activate_next_tab");
+        assert_eq!(panel(), ["Number:", &format!("{first:?}")], "a fact without a value has no row, nor an old one a value");
+        assert_eq!(window()[3], LONG, "that one is about the other");
+        assert_eq!(app.app.windows_and_tabs()[0].panel.as_ref().unwrap().icon, "application-zip");
+        ExitCode::SUCCESS
+    }
+
+    fn a_long_value_is_cut_in_the_panel_only(app: App) -> ExitCode {
+        app.open(&["/long.zip"]);
+        app.choose(0, "properties");
+        let panel = app.app.windows_and_tabs()[0].panel.as_ref().unwrap().panel.clone();
+        let (cut, tool_tip) = app.read(&panel).pop().unwrap();
+        let (begins, ends) = cut.split_once('…').expect("it does not fit");
+        assert!(!begins.is_empty() && LONG.starts_with(begins) && !ends.is_empty() && LONG.ends_with(ends), "{cut}");
+        assert_eq!(tool_tip, "<p style=\"white-space:pre-wrap\">".to_owned() + &LONG.replace('<', "&lt;").replace('>', "&gt;") + "</p>", "all of it, and never as markup");
+        // It is cut anew when there is another width.
+        app.app.windows()[0].resize(app.ui, 900, 300).unwrap();
+        settle(app.ui);
+        assert_eq!(app.read(&panel).pop().unwrap().1, tool_tip);
+        assert_eq!(app.read(&app.app.facts()[0].dialog).pop().unwrap(), (LONG.to_owned(), String::new()));
+
+        // The window is 300 wide in this plan, and the panel no wider than that.
+        app.open(&["/wordy.zip"]);
+        app.choose(1, "properties");
+        let panel = app.app.windows_and_tabs()[1].panel.as_ref().unwrap().panel.clone();
+        let window = app.app.facts().pop().unwrap().dialog;
+        let read = |widget: &_| app.read(widget).pop().unwrap().0;
+        assert_eq!(read(&window), WORDY);
+        assert!((1..300).contains(&app.width_of_the_last(&window)), "its lines should break: it is {} wide", app.width_of_the_last(&window));
+        assert!(app.read(&panel).pop().unwrap().0.contains('…') && app.width_of_the_last(&panel) < 300);
+        ExitCode::SUCCESS
+    }
+
+    /// It goes with the last archive, which is not to say that nobody wants it (0025 no. 45).
+    fn the_next_window_has_the_panel_as_it_was_left(app: App) -> ExitCode {
+        let is_there = || app.app.windows_and_tabs()[0].panel.as_ref().unwrap().panel.is_wanted_visible(app.ui).unwrap();
+        let [first] = app.open(&["/first.zip"])[..] else { panic!("one file is open") };
+        assert!(is_there());
+        app.close(first);
+        assert!(app.app.windows().is_empty());
+        let [second] = app.open(&["/second.zip"])[..] else { panic!("one file is open") };
+        assert!(is_there(), "nobody has put it away");
+
+        app.choose(0, "show_information_panel");
+        app.close(second);
+        let [third] = app.open(&["/third.zip"])[..] else { panic!("one file is open") };
+        assert!(!is_there(), "somebody has");
+        app.choose(0, "show_information_panel");
+        app.close(third);
+        app.open(&["/fourth.zip"]);
+        assert!(is_there());
+        ExitCode::SUCCESS
+    }
+
+    fn a_selection_is_what_the_panel_is_about(app: App) -> ExitCode {
+        let document = documents(&app.store)[0];
+        let list = app.app.windows_and_tabs()[0].list.clone().expect("the plan has one");
+        let until = |what: &str, icon: &str, reads: &[&str]| {
+            let now = || {
+                let panel = app.app.windows_and_tabs().remove(0).panel.unwrap();
+                // Where one is cut, all of it is in the tool tip.
+                let all_of = |(text, tool_tip): (String, String)| if tool_tip.is_empty() { text } else { tool_tip };
+                (panel.icon, app.read(&panel.panel).into_iter().map(all_of).collect::<Vec<_>>())
+            };
+            let began = Instant::now();
+            while now() != (icon.to_owned(), reads.iter().map(ToString::to_string).collect()) {
+                assert!(began.elapsed() < Duration::from_secs(20), "never came: {what}; it is {:?}", now());
+                std::thread::sleep(Duration::from_millis(2));
+                settle(app.ui);
+            }
+        };
+        let select = |name: &str, too: bool| {
+            let snapshot = app.store.with(|store| store.view().shared_snapshot(document, COLLECTION)).unwrap();
+            let entry = (0..snapshot.child_count(None)).map(|row| snapshot.child_at(None, SnapshotRow::new(row))).find(|entry| snapshot.cell(*entry, COLUMN_NAME) == CellValue::Text(name));
+            list.view().select_row(app.ui, list.model(), KdeCollectionAdapter::row_of(entry.expect("it is listed")), too).unwrap();
+            settle(app.ui);
+        };
+        until("nothing", "application-zip", &[]);
+        let began = Instant::now();
+        while app.store.with(|store| store.view().shared_snapshot(document, COLLECTION)).is_none_or(|snapshot| snapshot.child_count(None) < 3) {
+            assert!(began.elapsed() < Duration::from_secs(20), "the rows never came");
+            std::thread::sleep(Duration::from_millis(2));
+            settle(app.ui);
+        }
+        select("fern.txt", false);
+        until("a text's", "text-plain", &["Number:", "fern.txt", "Kind:", "Plain text document"]);
+        select("moss.png", false);
+        until("a picture's", "image-png", &["Number:", "moss.png", "Kind:", "PNG image"]);
+        select("fern.txt", true);
+        until("both", "dialog-information", &["2 of them", "Number:", "2 together"]);
+        select("reeds", true);
+        until("all", "dialog-information", &["3 of them", "Number:", "3 together"]);
+        list.view().select_only_rows(app.ui, list.model(), &[]).unwrap();
+        settle(app.ui);
+        until("nothing again", "application-zip", &[]);
+        ExitCode::SUCCESS
+    }
+
     fn plan_with_facts() -> KdePlan {
-        let facts = || -> Cow<'static, [KdeFactPlan]> { [(NUMBER, "Number"), (OWNER, "Owner")].map(|(fact, label)| KdeFactPlan { fact, label: PlanLabel::platform(label) }).to_vec().into() };
+        let facts = || -> Cow<'static, [KdeFactPlan]> { [(NUMBER, "Number"), (OWNER, "Owner"), (KIND, "Kind")].map(|(fact, label)| KdeFactPlan { fact, label: PlanLabel::platform(label) }).to_vec().into() };
         let part = |part, realised_as| KdePartPlan { part, realised_as, because: BECAUSE };
         let ours = |name: &'static str, effect| KdeCatalogActionPlan {
             name: KdeActionName(name.into()),
@@ -271,6 +497,10 @@ mod linux {
             because: BECAUSE,
         };
         let mut plan = plan(KdeActionEffect::CloseWindow);
+        if let KdeWindowFrame::XmlGuiWindow(gui) = &mut plan.windows.to_mut()[0].frame {
+            // Or KDE keeps nothing of a window, nor what is noted beside it.
+            gui.setup_gui.save = true;
+        }
         plan.actions.to_mut().push(KdeActionPlan {
             action: PROPERTIES,
             name: KdeActionName("properties".into()),

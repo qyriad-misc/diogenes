@@ -61,5 +61,9 @@ harness = false
 name = "refusals"
 harness = false
 
+[[test]]
+name = "log"
+harness = false
+
 [[example]]
 name = "kde-collection-at-scale"

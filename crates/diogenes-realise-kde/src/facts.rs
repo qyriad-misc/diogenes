@@ -268,6 +268,11 @@ impl KdeInfoPanel {
     pub(crate) fn shown(&self) -> Vec<(FactId, String)> {
         self.rows.shown()
     }
+
+    /// The name of its icon.
+    pub(crate) fn pictured(&self) -> String {
+        self.pictured.borrow().0.clone()
+    }
 }
 
 /// A window of facts about one document, over the one that has it.
