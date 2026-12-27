@@ -101,7 +101,8 @@ pub struct ScaleSessionReport {
 /// five sessions**. For this, `application` makes a new one for each session.
 ///
 /// Trying again does not find what comes and goes. A wait is known where the system counts them: **an `update` that is
-/// over its budget because it stopped to wait fails the session at once**, on Linux. The one named above
+/// over its budget because it stopped to wait, or that waited for longer than the budget whatever it did besides, fails the
+/// session at once**, on Linux. The one named above
 /// came and went with the timing, and trying again would have hidden it. What is asked is how *long* it had stopped,
 /// and not whether: beside other programs a thread that works too long stops for some microseconds as well, and
 /// that proves nothing. Elsewhere a wait is found only if it is
@@ -188,7 +189,9 @@ fn none_over_budget(budget: Duration, with: &str, mut run: impl FnMut() -> Measu
     for sessions in 1.. {
         let measured = run();
         let over = measured.over_budget.iter().filter(|update| update.its_own() > budget);
-        let (worked, waited): (Vec<_>, Vec<_>) = over.copied().partition(|update| update.worked() > budget);
+        // One that would have been over without its wait is tried again, unless the wait alone is over the budget: that is
+        // too long whatever the work, and need not be there the next time.
+        let (waited, worked): (Vec<_>, Vec<_>) = over.copied().partition(|update| update.worked() <= budget || update.waited > budget);
         if !waited.is_empty() {
             fail(&waited, budget, with);
         }
@@ -875,6 +878,7 @@ mod tests {
     #[derive(Debug)]
     struct Waiting {
         session: usize,
+        takes: Duration,
         /// For the nth of a session and its input, counted from 1 and from 0. The first `derive_observables` is before any.
         waits: fn(usize, usize) -> bool,
         inputs: std::sync::atomic::AtomicUsize,
@@ -900,7 +904,7 @@ mod tests {
         fn derive_observables(&self, _: &mut ObservableWriter<'_>) {
             let called = self.inputs.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             if called > 0 && (self.waits)(self.session, called - 1) {
-                std::thread::sleep(PATIENCE + Duration::from_millis(10));
+                std::thread::sleep(self.takes);
             }
         }
     }
@@ -911,10 +915,14 @@ mod tests {
     /// Two documents, and so two opens, with `inputs` of another kind after them. How many sessions it took, and
     /// what was said if the last of them failed.
     fn judged(inputs: usize, clock: Option<StoreThreadClock>, waits: fn(usize, usize) -> bool) -> (usize, Option<String>) {
+        judged_when_it_takes(PATIENCE + Duration::from_millis(10), inputs, clock, waits)
+    }
+
+    fn judged_when_it_takes(takes: Duration, inputs: usize, clock: Option<StoreThreadClock>, waits: fn(usize, usize) -> bool) -> (usize, Option<String>) {
         let sessions = Cell::new(0);
         let application = || {
             sessions.set(sessions.get() + 1);
-            Waiting { session: sessions.get(), waits, inputs: Default::default() }
+            Waiting { session: sessions.get(), takes, waits, inputs: Default::default() }
         };
         let tuning = StoreTuning { update_budget: PATIENCE, ..Default::default() };
         let run = std::panic::AssertUnwindSafe(|| many_documents_session(&SYNTHETIC_APP, application, &tuning, 2, inputs, clock));
@@ -949,6 +957,12 @@ mod tests {
         let knows = |share| Some(StoreThreadClock { start: no_thread_times, share });
         let waited = knows(|_, took| StoreThreadShare { taken_away: Duration::ZERO, waited: took, waits: 1 });
         let (sessions, said) = judged(4, waited, |session, input| session == 1 && input == 3);
+        assert_eq!((sessions, said.expect("it waited").matches("`update` took").count()), (1, 1));
+
+        // It worked too long as well, and that does not excuse a wait that alone is over the budget (0047, on 0040 no. 3).
+        // What 3 ms are beside 2.1 ms, where the budget is 2.
+        let worked_too = knows(|_, took| StoreThreadShare { taken_away: Duration::ZERO, waited: took.saturating_sub(PATIENCE + Duration::from_millis(2)), waits: 1 });
+        let (sessions, said) = judged_when_it_takes(3 * PATIENCE, 4, worked_too, |session, input| session == 1 && input == 3);
         assert_eq!((sessions, said.expect("it waited").matches("`update` took").count()), (1, 1));
 
         // It stopped for next to nothing, and would have been over without: slow only if it is so each time.
