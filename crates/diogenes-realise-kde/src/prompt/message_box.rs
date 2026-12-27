@@ -6,6 +6,7 @@ use diogenes_kde_toolkit::{
     new_message_dialog, qt,
 };
 use diogenes_plan::kde::{KdeGuiItem, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText};
+use diogenes_plan::PlanLabel;
 use diogenes_store::PromptAnswer;
 
 use crate::wording::{KdeWording, fill, report};
@@ -24,20 +25,25 @@ pub(super) fn new_message_box(
         KdeMessageBoxText::Message(message) => wording.message(message),
         KdeMessageBoxText::Heading(heading) => wording.plain(heading),
     };
-    new_message_box_saying(ui, wording, plan, [&wording.plain(&plan.title), &fill(&text, value_of)], parent, answered)
+    new_message_box_saying(ui, wording, plan, [&wording.plain(&plan.title), &fill(&text, value_of)], None, parent, answered)
 }
 
-/// The same with this title and this text, both ready, in place of the plan's.
+/// The same with this title and this text, both ready, in place of the plan's, and with these words on the button that
+/// goes on, if it is another's to say what they are.
 pub(super) fn new_message_box_saying(
     ui: KdeUiThread,
     wording: KdeWording,
     plan: &'static KdeMessageBoxPlan,
     [title, text]: [&str; 2],
+    go_on: Option<&'static PlanLabel>,
     parent: KdeDialogParent<'_>,
     answered: impl FnOnce(PromptAnswer) + 'static,
 ) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
     let button_at = |position: KdeMessageBoxPosition| plan.buttons.iter().find(|button| button.position == position);
-    let words = |button: &'static KdeMessageBoxButton| KdeButtonWords::of(wording, &button.gui_item);
+    let words = |button: &'static KdeMessageBoxButton| match (KdeButtonWords::of(wording, &button.gui_item), go_on) {
+        (KdeButtonWords::App { icon, .. }, Some(go_on)) if button.answer == KdeMessageBoxAnswer::Proceed => KdeButtonWords::App { text: wording.with_mnemonic(go_on), icon },
+        (planned, _) => planned,
+    };
     let [primary, secondary, cancel] = [KdeMessageBoxPosition::Primary, KdeMessageBoxPosition::Secondary, KdeMessageBoxPosition::Cancel].map(|position| button_at(position).map(words));
     // Without a primary there is nothing to say yes to. `conformance.rs` in the idiom crate asks for one.
     if primary.is_none() {

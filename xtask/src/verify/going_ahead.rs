@@ -35,7 +35,7 @@ pub(super) enum GoAheadAbout {
 pub(super) struct GoAheadShown {
     /// Of the node that has the heading: its role and name.
     pub(super) heading: (&'static str, String),
-    /// The body up to its first number, and what is after each.
+    /// Which job asks and, a paragraph below it, the body up to its first number and what is after each.
     pub(super) says: Vec<String>,
     pub(super) cancel: String,
     pub(super) proceed: String,
@@ -56,6 +56,12 @@ pub(super) fn around_numbers(text: &str) -> Vec<String> {
     let text = text.replace("{archive}", ARCHIVE).replace("{entries}", &ENTRIES.to_string()).replace("{folders}", "150000");
     // The next argument, or the end.
     text.split('{').enumerate().map(|(at, part)| if at == 0 { part } else { part.split_once('}').map_or(part, |(_, rest)| rest) }).map(str::to_owned).filter(|part| !part.is_empty()).collect()
+}
+
+/// The same of a text with what stands above it, `about`: which job it is (0051 section 2).
+pub(super) fn with_the_job_above(about: &str, activity: &str, text: &str) -> Vec<String> {
+    // The dump writes a line break so.
+    around_numbers(&format!("{}⏎⏎{text}", about.replace("{activity}", activity)))
 }
 
 /// Of a line with "{done}" and "{total}".

@@ -2038,6 +2038,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: None,
                 about_label: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("archive"),
@@ -2073,6 +2074,14 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: Some(PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open-entry-anyway"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('o'),
+                }),
                 about_label: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("archive"),
@@ -2108,6 +2117,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: None,
                 about_label: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("archive"),
@@ -2143,6 +2153,14 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: Some(PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-anyway"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('e'),
+                }),
                 about_label: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("archive"),
@@ -2204,7 +2222,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             prompt_for_archive: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "The archive “{archive}” is password protected. Please enter the password.",
+                        "“{archive}” is password protected. Please enter the password.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -2241,7 +2259,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 text: KdeMessageBoxText::Message(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2255,12 +2273,12 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                             gui_item: KdeGuiItem::Custom {
                                 label: PlanLabel {
                                     text: PlanLabelText::Platform {
-                                        text: Cow::Borrowed("Extract Anyway"),
+                                        text: Cow::Borrowed("{go_on}"),
                                     },
                                     ellipsis: false,
                                     access_key: None,
                                 },
-                                icon: Some(KdeIconName(Cow::Borrowed("archive-extract"))),
+                                icon: Some(KdeIconName(Cow::Borrowed("arrow-right"))),
                             },
                         },
                         KdeMessageBoxButton {
@@ -2271,10 +2289,17 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ],
                 ),
             },
+            about: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             text_of_one: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        "One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -2307,7 +2332,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             lacks_bytes: KdeGoAheadWords {
                 title: PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("Extract Without Enough Space?"),
+                        text: Cow::Borrowed("Not Enough Space"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2315,7 +2340,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 text: PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                            "This takes {needed}, and “{destination}” has {free} free.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2325,7 +2350,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             lacks_files: KdeGoAheadWords {
                 title: PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("Extract Without Enough Space?"),
+                        text: Cow::Borrowed("Too Many Files for the Disk"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2333,7 +2358,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 text: PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                            "This makes {needed} files and folders, and “{destination}” has room for {free} more.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2341,7 +2366,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 text_of_one: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                            "This makes one file or folder, and “{destination}” has room for {free} more.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2350,7 +2375,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             cancel: KdeJobQuestionCancel::StopJob,
             because: Because::Rule {
                 rule: IdiomRuleId("kde.job.asks-before-too-much"),
-                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, against Ark, which refuses (https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/jobs.cpp): a disk that compresses can hold more than it says",
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words, against Ark, which refuses (https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/jobs.cpp): a disk that compresses can hold more than it says",
             },
         },
         while_unanswered: PlanLabel {
@@ -2760,9 +2785,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         emblem: KdeIconName(Cow::Borrowed("emblem-warning")),
         description: PlanMessage {
             text: PlanMessageText::Platform {
-                text: Cow::Borrowed(
-                    "This archive says two different things about this item.",
-                ),
+                text: Cow::Borrowed("This item is described in two different ways."),
             },
             shows_final_full_stop: true,
         },

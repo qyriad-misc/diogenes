@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use archiver_definition::ARCHIVER;
+use archiver_definition::{ARCHIVER, ArchiverOperation};
 use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::KDE_OVERRIDES;
 use diogenes_idiom_kde::{KdeIdiomRules, resolve_kde};
@@ -480,6 +480,8 @@ impl DesktopChecks for KdeChecks {
 
     fn go_ahead_shown(&self, about: GoAheadAbout) -> Result<GoAheadShown, String> {
         let plan = &self.plan().job_questions.go_ahead;
+        let extraction = self.plan().jobs.iter().find(|job| job.operation == ArchiverOperation::Extract.id()).ok_or("the plan has no job that extracts")?;
+        let go_on = extraction.go_on.as_ref().map(label).ok_or("the plan does not say what going on with an extraction is called")?;
         let (title, text) = match (about, &plan.message_box.text) {
             (GoAheadAbout::ManyFolders, KdeMessageBoxText::Message(message)) => (&plan.message_box.title, message),
             (GoAheadAbout::ManyFolders, KdeMessageBoxText::Heading(_)) => return Err("the plan's question has no text of its own".to_owned()),
@@ -491,9 +493,9 @@ impl DesktopChecks for KdeChecks {
         });
         Ok(GoAheadShown {
             heading: ("dialog", format!("{} — {}", going_ahead::filled(&label(title)), ARCHIVER.identity.display_name)),
-            says: going_ahead::around_numbers(&render_message(text, ARCHIVER.messages)),
+            says: going_ahead::with_the_job_above(&label(&plan.about), &label(&extraction.activity), &render_message(text, ARCHIVER.messages)),
             cancel: "Cancel".to_owned(),
-            proceed: proceed.ok_or("the plan's question has no button that goes ahead")?,
+            proceed: proceed.ok_or("the plan's question has no button that goes ahead")?.replace("{go_on}", &go_on),
         })
     }
 

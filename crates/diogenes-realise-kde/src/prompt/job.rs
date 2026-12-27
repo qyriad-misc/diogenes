@@ -8,7 +8,7 @@
 use diogenes_kde_toolkit::{
     KdeDialogParent, KdeIncomingFile, KdeMimeDatabase, KdeNoticeKind, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt, scheme_of_archives,
 };
-use diogenes_plan::kde::{KdeGoAheadPlan, KdeGoAheadWords, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeMessageBoxText};
+use diogenes_plan::kde::{KdeGoAheadPlan, KdeGoAheadWords, KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeMessageBoxText};
 use diogenes_store::job::{
     JobConflictChoice, JobDoubt, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobRefusedName, JobRoomLacking, JobTypedName, JobWirePath,
 };
@@ -17,7 +17,7 @@ use diogenes_store::{CellValue, DocumentLocation, PromptAnswer, legible_text};
 use super::message_box::new_message_box_saying;
 use crate::collection::KdeCellFormat;
 use crate::page::KdePageTitle;
-use crate::wording::{KdeWording, failure_in_words, fill};
+use crate::wording::{KdeWording, failure_in_words, fill, report};
 
 /// For what is inside an archive that KDE does not go into, or not as we do. No KIO worker has this name.
 const IN_AN_ARCHIVE: &str = "archive";
@@ -85,6 +85,8 @@ pub(super) struct KdeJobAsking<'a> {
     pub(super) ui: KdeUiThread,
     pub(super) wording: KdeWording,
     pub(super) plan: &'static KdeJobQuestionsPlan,
+    /// How the plan has the jobs of its operation. `None` for one that is not declared as a job.
+    pub(super) planned: Option<&'static KdeJobPlan>,
     /// What the job works on.
     pub(super) archive: Option<&'a DocumentLocation>,
     /// The folder it writes to.
@@ -150,13 +152,19 @@ impl KdeJobAsking<'_> {
             },
         };
         let value_of = |name: &str| match name {
+            "activity" => self.planned.map(|planned| self.wording.plain(&planned.activity)),
             "archive" => self.archive.map(|archive| KdePageTitle::of(archive).name),
             "destination" => self.destination.map(|folder| legible_text(&folder.last_name_lossy()).into_owned()),
             _ => numbers.iter().find(|(number, _)| *number == name).map(|(_, text)| text.clone()),
         };
         let (title, text) = words_of_go_ahead(plan, self.wording, instead, counts_by);
         let said = [&fill(&title, value_of), &fill(&text, value_of)];
-        new_message_box_saying(self.ui, self.wording, &plan.message_box, said.map(String::as_str), self.parent, move |answer| replied(reply_to_go_ahead(&answer, plan.cancel)))
+        // The store has nobody asked about a job whose operation does not say what this button is called (0051 section 1).
+        let go_on = self.planned.and_then(|planned| planned.go_on.as_ref());
+        if go_on.is_none() {
+            report("nothing in the plan says what the button is called that goes on with a job. This is a mistake in the resolver or in an override.");
+        }
+        new_message_box_saying(self.ui, self.wording, &plan.message_box, said.map(String::as_str), go_on, self.parent, move |answer| replied(reply_to_go_ahead(&answer, plan.cancel)))
     }
 
     fn password(&self, for_entry: Option<&JobItemLabel>, attempt: u32, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
@@ -174,15 +182,17 @@ impl KdeJobAsking<'_> {
     }
 }
 
-/// The title and the text, with the names of their arguments still in them. "Extracting 1 items" is neither.
+/// The title and the text, with the names of their arguments still in them. "Extracting 1 items" is neither. The text is two
+/// paragraphs, each whole: which job it is, and what is the matter with it.
 fn words_of_go_ahead(plan: &KdeGoAheadPlan, wording: KdeWording, instead: Option<&KdeGoAheadWords>, counts_by: Option<u64>) -> (String, String) {
     let is_one = counts_by == Some(1);
-    match (instead, &plan.message_box.text) {
+    let (title, text) = match (instead, &plan.message_box.text) {
         (Some(words), _) => (wording.plain(&words.title), wording.message(words.text_of_one.as_ref().filter(|_| is_one).unwrap_or(&words.text))),
         (None, _) if is_one => (wording.plain(&plan.message_box.title), wording.message(&plan.text_of_one)),
         (None, KdeMessageBoxText::Message(message)) => (wording.plain(&plan.message_box.title), wording.message(message)),
         (None, KdeMessageBoxText::Heading(heading)) => (wording.plain(&plan.message_box.title), wording.plain(heading)),
-    }
+    };
+    (title, format!("{}\n\n{text}", wording.plain(&plan.about)))
 }
 
 #[cfg(test)]
@@ -193,7 +203,10 @@ mod tests {
     #[test]
     fn one_thing_that_makes_much_is_not_asked_about_as_several() {
         let (plan, wording) = (&PLAN.job_questions.go_ahead, KdeWording { phrases: &[], messages: &[] });
-        let text = |instead, counts_by| words_of_go_ahead(plan, wording, instead, counts_by).1;
+        let text = |instead, counts_by| {
+            let (_, text) = words_of_go_ahead(plan, wording, instead, counts_by);
+            text.strip_prefix("{activity} “{archive}”\n\n").expect("which job it is, above whichever text it is (0051 section 2)").to_owned()
+        };
         assert_eq!(text(None, Some(1)), wording.message(&plan.text_of_one));
         assert_ne!(text(None, Some(2)), text(None, Some(1)));
         assert_eq!(text(Some(&plan.lacks_files), Some(1)), wording.message(plan.lacks_files.text_of_one.as_ref().expect("it counts files")));

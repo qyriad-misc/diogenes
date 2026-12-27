@@ -337,7 +337,7 @@ impl MacosIdiomRules {
         ),
         row_in_doubt: MacosNodeRule { rule: ROW_IN_DOUBT, node: MacosRowInDoubtPlan {
             symbol: MacosSymbolName(Cow::Borrowed("exclamationmark.triangle.fill")),
-            description: tells("This archive says two different things about this item."),
+            description: tells("This item is described in two different ways."),
             because: ROW_IN_DOUBT.because(),
         } },
         notice: MacosRule::new(
@@ -506,15 +506,16 @@ impl MacosIdiomRules {
                 alert: MacosAlertPlan {
                     critical: false,
                     message_text: PlanLabel::platform("Make {folders} folders?"),
-                    informative_text: Some(tells("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    informative_text: Some(tells("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     buttons: Cow::Borrowed(&[
                         // No default, so that it is read (0036 section 4).
-                        answers_job(MacosJobAnswer::GoAhead, "Extract Anyway", MacosAlertKey::None),
+                        answers_job(MacosJobAnswer::GoAhead, "{go_on}", MacosAlertKey::None),
                         answers_job(MacosJobAnswer::StopJob, "Cancel", MacosAlertKey::Escape),
                     ]),
                     presented: MacosPresentation::Sheet,
                 },
-                informative_text_of_one: tells("Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                about: PlanLabel::platform("{activity} “{archive}”"),
+                informative_text_of_one: tells("One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 left: MacosJobQuestionLeft::PressesItsButton,
                 so_far: MacosGoAheadWords {
                     message_text: PlanLabel::platform("Make more than {folders} folders?"),
@@ -522,14 +523,14 @@ impl MacosIdiomRules {
                     informative_text_of_one: Some(tells("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
                 },
                 lacks_bytes: MacosGoAheadWords {
-                    message_text: PlanLabel::platform("Extract without enough space?"),
-                    informative_text: tells("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
+                    message_text: PlanLabel::platform("Not enough space"),
+                    informative_text: tells("This takes {needed}, and “{destination}” has {free} free."),
                     informative_text_of_one: None,
                 },
                 lacks_files: MacosGoAheadWords {
-                    message_text: PlanLabel::platform("Extract without enough space?"),
-                    informative_text: tells("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
-                    informative_text_of_one: Some(tells("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")),
+                    message_text: PlanLabel::platform("Too many files for the disk"),
+                    informative_text: tells("This makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                    informative_text_of_one: Some(tells("This makes one file or folder, and “{destination}” has room for {free} more.")),
                 },
                 because: GO_AHEAD.because(),
             } },
@@ -544,7 +545,7 @@ impl MacosIdiomRules {
         quit_with_jobs: MacosNodeRule { rule: QUIT_WITH_JOBS, node: MacosQuitQuestionPlan {
             alert: MacosAlertPlan {
                 critical: false,
-                message_text: PlanLabel::platform("{app} is still {activity} “{archive}”."),
+                message_text: PlanLabel::platform("{app} still has an operation in progress."),
                 // "Avoid explaining alert buttons." What is lost is not on them.
                 informative_text: Some(tells("What is not finished is lost if it quits now.")),
                 buttons: Cow::Borrowed(&[
@@ -558,6 +559,7 @@ impl MacosIdiomRules {
                 ]),
                 presented: MacosPresentation::ApplicationModal,
             },
+            about: PlanLabel::platform("{activity} “{archive}”"),
             of_several: PlanLabel::platform("{app} still has {count} operations in progress."),
             because: QUIT_WITH_JOBS.because(),
         } },
@@ -1638,7 +1640,7 @@ const ENTRY_FAILED: MacosRule = MacosRule::new(
 const GO_AHEAD: MacosRule = MacosRule::new(
     "macos.job.asks-before-too-much",
     "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, an alert says the numbers; Escape cancels it, and no button is the default.",
-    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4; https://developer.apple.com/design/human-interface-guidelines/alerts",
+    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words; https://developer.apple.com/design/human-interface-guidelines/alerts",
 );
 /// "If there's a destructive action, include a Cancel button"; "if you want to encourage
 /// people to read an alert …, avoid making any button the default button."

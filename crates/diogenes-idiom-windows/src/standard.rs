@@ -374,7 +374,7 @@ impl WindowsIdiomRules {
         ),
         row_in_doubt: WindowsNodeRule { rule: ROW_IN_DOUBT, node: WindowsRowInDoubtPlan {
             glyph: WindowsGlyph('\u{E7BA}'), // Warning
-            description: tells("This archive says two different things about this item."),
+            description: tells("This item is described in two different ways."),
             because: ROW_IN_DOUBT.because(),
         } },
         // "If the notification is required to be in view until the status is resolved …
@@ -537,9 +537,14 @@ impl WindowsIdiomRules {
             go_ahead: WindowsNodeRule { rule: GO_AHEAD, node: WindowsGoAheadPlan {
                 prompt: WindowsPromptPlan {
                     heading: PlanLabel::platform("Make {folders} folders?"),
-                    body: Some(tells("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    body: Some(tells("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     buttons: Cow::Borrowed(&[
-                        answers_job(WindowsJobAnswer::GoAhead, "Extract anyway", 'E', PressedBy::Nothing),
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::GoAhead),
+                            label: PlanLabel::platform("{go_on}"),
+                            is_default: false,
+                            is_cancel: false,
+                        },
                         // Enter too: the question comes a moment after a gesture.
                         WindowsPromptButton {
                             answer: WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::StopJob),
@@ -549,7 +554,8 @@ impl WindowsIdiomRules {
                         },
                     ]),
                 },
-                body_of_one: tells("Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                about: PlanLabel::platform("{activity} “{archive}”"),
+                body_of_one: tells("One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 left: WindowsJobQuestionLeft::PressesItsButton,
                 so_far: WindowsGoAheadWords {
                     heading: PlanLabel::platform("Make more than {folders} folders?"),
@@ -557,21 +563,21 @@ impl WindowsIdiomRules {
                     body_of_one: Some(tells("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
                 },
                 lacks_bytes: WindowsGoAheadWords {
-                    heading: PlanLabel::platform("Extract without enough space?"),
-                    body: tells("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
+                    heading: PlanLabel::platform("Not enough space"),
+                    body: tells("This takes {needed}, and “{destination}” has {free} free."),
                     body_of_one: None,
                 },
                 lacks_files: WindowsGoAheadWords {
-                    heading: PlanLabel::platform("Extract without enough space?"),
-                    body: tells("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
-                    body_of_one: Some(tells("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")),
+                    heading: PlanLabel::platform("Too many files for the disk"),
+                    body: tells("This makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                    body_of_one: Some(tells("This makes one file or folder, and “{destination}” has room for {free} more.")),
                 },
                 because: GO_AHEAD.because(),
             } },
         },
         quit_with_jobs: WindowsNodeRule { rule: QUIT_WITH_JOBS, node: WindowsQuitQuestionPlan {
             prompt: WindowsPromptPlan {
-                heading: PlanLabel::platform("{app} is still {activity} “{archive}”"),
+                heading: PlanLabel::platform("{app} still has an operation in progress"),
                 body: Some(tells("What isn't finished is lost if it exits now.")),
                 buttons: Cow::Borrowed(&[
                     WindowsPromptButton {
@@ -583,6 +589,7 @@ impl WindowsIdiomRules {
                     WindowsPromptButton { answer: WindowsPromptAnswer::Dismiss, label: PlanLabel::platform("Cancel"), is_default: true, is_cancel: true },
                 ]),
             },
+            about: PlanLabel::platform("{activity} “{archive}”"),
             of_several: PlanLabel::platform("{app} still has {count} operations in progress"),
             because: QUIT_WITH_JOBS.because(),
         } },
@@ -1492,7 +1499,7 @@ const ENTRY_FAILED: WindowsRule = WindowsRule::new(
 const GO_AHEAD: WindowsRule = WindowsRule::new(
     "windows.job.asks-before-too-much",
     "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, a dialog says the numbers; Enter and Escape both cancel it.",
-    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4; \"Every dialog should contain a safe, nondestructive action button\", \
+    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words; \"Every dialog should contain a safe, nondestructive action button\", \
      https://learn.microsoft.com/windows/apps/design/controls/dialogs-and-flyouts/dialogs",
 );
 const QUIT_WITH_JOBS: WindowsRule = WindowsRule::new(

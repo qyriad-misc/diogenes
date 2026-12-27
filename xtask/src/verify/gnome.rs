@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use archiver_definition::ARCHIVER;
+use archiver_definition::{ARCHIVER, ArchiverOperation};
 use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::GNOME_OVERRIDES;
 use diogenes_idiom_gnome::{GnomeIdiomRules, resolve_gnome};
@@ -343,6 +343,8 @@ impl DesktopChecks for GnomeChecks {
 
     fn go_ahead_shown(&self, about: GoAheadAbout) -> Result<GoAheadShown, String> {
         let plan = &self.plan().job_questions.go_ahead;
+        let extraction = self.plan().jobs.iter().find(|job| job.operation == ArchiverOperation::Extract.id()).ok_or("the plan has no job that extracts")?;
+        let go_on = extraction.go_on.as_ref().map(label).ok_or("the plan does not say what going on with an extraction is called")?;
         let response = |answer| plan.dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(answer)).map(|response| label(&response.label)).ok_or_else(|| format!("the plan has no button that answers {answer:?}"));
         let (heading, body) = match about {
             GoAheadAbout::ManyFolders => (&plan.dialog.heading, plan.dialog.body.as_ref().ok_or("the plan's question has no body")?),
@@ -350,9 +352,9 @@ impl DesktopChecks for GnomeChecks {
         };
         Ok(GoAheadShown {
             heading: ("label", going_ahead::filled(&label(heading))),
-            says: going_ahead::around_numbers(&render_message(body, ARCHIVER.messages)),
+            says: going_ahead::with_the_job_above(&label(&plan.about), &label(&extraction.activity), &render_message(body, ARCHIVER.messages)),
             cancel: response(GnomeJobAnswer::StopJob)?,
-            proceed: response(GnomeJobAnswer::GoAhead)?,
+            proceed: response(GnomeJobAnswer::GoAhead)?.replace("{go_on}", &go_on),
         })
     }
 

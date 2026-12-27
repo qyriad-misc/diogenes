@@ -990,6 +990,9 @@ pub struct MacosJobPlan {
     pub operation: OperationId,
     /// What it is called while it runs: "Extracting".
     pub activity: PlanLabel,
+    /// The button that goes on although it makes too much, if its job may ask: "Extract Anyway". It takes
+    /// the place of `{go_on}` in the question of [`MacosGoAheadPlan`].
+    pub go_on: Option<PlanLabel>,
     /// Where it shows while a window of its document is open.
     pub with_window: Cow<'static, [MacosJobSurface]>,
     /// Where it shows when none is, as when Finder started it, or from the turn in which that
@@ -1350,7 +1353,7 @@ pub struct MacosEntryFailedPlan {
 /// |---|---|---|
 /// | `ManyUnlistedFolders`, all of them counted | those of [`alert`](Self::alert) | `{archive}`, `{entries}`, `{folders}` |
 /// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
-/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{archive}`, `{destination}`, `{needed}`, `{free}` |
+/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
 ///
 /// Where the number that a text counts by is 1 it has another informative text: [`informative_text_of_one`](Self::informative_text_of_one), and that of
@@ -1359,11 +1362,17 @@ pub struct MacosEntryFailedPlan {
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
 /// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
 /// part of the archive: so no text says that the archive *is* so much.
+///
+/// The texts are true of every operation and name none (0051). What "this" is stands above whichever is said, as a paragraph of
+/// its own: [`about`](Self::about), then an empty line, in `informativeText`. The answer [`GoAhead`](MacosJobAnswer::GoAhead) is
+/// called `{go_on}`, and in its place goes, whole, [`MacosJobPlan::go_on`] of the job's operation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosGoAheadPlan {
     /// The alert.
     pub alert: MacosAlertPlan,
+    /// "{activity} “{archive}”", as the job is called in its row: a paragraph above whichever text is said, always.
+    pub about: PlanLabel,
     /// In place of its informative text, if it is one item that would make so many.
     pub informative_text_of_one: PlanMessage,
     /// What Escape does.
@@ -1423,11 +1432,13 @@ pub enum MacosJobAnswer {
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosQuitQuestionPlan {
     /// The alert: `Proceed` stops the jobs and quits, `Dismiss` stays. In its message text
-    /// `{app}` is what the app is called, `{activity}` the job's [`activity`](MacosJobPlan::activity)
-    /// with a small first letter, for it stands in the middle of a sentence, and `{archive}` the
-    /// name of what the job works on.
+    /// `{app}` is what the app is called.
     pub alert: MacosAlertPlan,
-    /// The message text in place of that if there are several: `{app}` and `{count}`.
+    /// If it is one job: "{activity} “{archive}”", a paragraph above the informative text, with an empty line between them
+    /// (0051 section 4). `{activity}` is the job's [`activity`](MacosJobPlan::activity) as it is, and `{archive}` the
+    /// name of what the job works on.
+    pub about: PlanLabel,
+    /// The message text in place of that if there are several: `{app}` and `{count}`, without [`about`](Self::about).
     pub of_several: PlanLabel,
     /// Why it asks so.
     pub because: Because,

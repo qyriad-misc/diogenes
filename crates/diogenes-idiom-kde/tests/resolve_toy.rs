@@ -2,6 +2,8 @@
 //! there is. What it makes of the archive manager is checked in under
 //! `plans/kde/`.
 
+#[path = "../../diogenes-plan/tests/platform_words/mod.rs"]
+mod platform_words;
 #[path = "../../diogenes-ui-model/tests/toy/mod.rs"]
 mod toy;
 
@@ -10,11 +12,12 @@ use std::borrow::Cow;
 use diogenes_idiom_kde::{
     KdeAuthoredFragment, KdeIdiomRules, KdeOverride, KdeOverrideChange, KdeSurface, kde_conformance, resolve_kde,
 };
-use diogenes_idiom_kde::rules::KdeCatalogOccasion;
+use diogenes_idiom_kde::rules::{KdeCatalogOccasion, KdeQuitWithJobsRule};
 use diogenes_plan::kde::*;
 use diogenes_plan::{Because, DocumentPlacement, DocumentPlacementPlan, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessageText, render_label};
 use diogenes_ui_hints::{ActionProminence, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::*;
+use platform_words::{platform_words, said_only_of_archives};
 use toy::HERBARIUM_APP;
 use toy::ids::*;
 
@@ -1393,4 +1396,56 @@ fn one_thing_is_no_number_where_a_job_asks_whether_to_go_ahead() {
     assert_eq!(failures(&|asks| asks.text_of_one = of_several.clone()), ["C12"]);
     assert_eq!(failures(&|asks| asks.so_far.text_of_one = None), ["C12"]);
     assert_eq!(failures(&|asks| asks.lacks_files.text_of_one = Some(tells("“{archive}” makes one file, and there is room for {free}."))), ["C12"], "where?");
+}
+
+/// 0051 section 6. The herbarium holds no archive and extracts nothing, so whatever says so here is a rule that took one app's
+/// words for the platform's. Its plans had such sentences for days, and nobody noticed.
+#[test]
+fn the_rules_say_nothing_that_only_an_archive_manager_could() {
+    let mut words = platform_words(&plan());
+    // The question before quitting is no part of this plan, because nothing on KDE quits with a job undone.
+    let KdeQuitWithJobsRule { title, text, proceed, .. } = KdeIdiomRules::STANDARD.quit_with_jobs;
+    words.extend([title, text, proceed].map(str::to_owned));
+    assert!(words.len() > 80, "this reads the whole plan, and found {} texts", words.len());
+    assert!(words.iter().any(|text| text.contains("{destination}")), "the question whether to go ahead is among them");
+    assert_eq!(said_only_of_archives(&words), Vec::<&String>::new());
+    // It finds them, and does not take the name of an argument for one.
+    let texts = ["Extract Without Enough Space?", "The ARCHIVE “{archive}”", "{activity} “{archive}”"].map(str::to_owned);
+    assert_eq!(said_only_of_archives(&texts).len(), 2);
+}
+
+/// 0051 sections 1 to 3: the platform says what is the matter, the store which job it is, and the operation what going on is.
+#[test]
+fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_does() {
+    let as_ruled = plan();
+    let go_on: Vec<_> = as_ruled.jobs.iter().map(|job| (job.operation, job.go_on.as_ref().map(|label| (said(label), label.access_key)))).collect();
+    let says = |words: &str, key| Some((words.to_owned(), key));
+    assert_eq!(
+        go_on,
+        [
+            (HerbariumOperation::Open.id(), None),
+            (HerbariumOperation::AddSpecimens.id(), says("Add Anyway", Some('a'))),
+            (HerbariumOperation::Export.id(), says("Export Anyway", Some('e'))),
+            (HerbariumOperation::Discard.id(), None),
+        ],
+    );
+    assert_eq!(said(&as_ruled.job_questions.go_ahead.about), "{activity} “{archive}”");
+
+    let fails = |property: &str, says: &str, change: &dyn Fn(&mut KdePlan)| {
+        let mut plan = plan();
+        change(&mut plan);
+        let failures: Vec<String> = kde_conformance(&plan, &HERBARIUM_APP).iter().map(ToString::to_string).collect();
+        assert!(failures.len() == 1 && failures[0].starts_with(&format!("{property}: ")) && failures[0].contains(says), "{property}, “{says}”: {failures:#?}");
+    };
+    let tells = |text: &'static str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: true };
+    fails("C12", "has to say `{go_on}`", &|plan: &mut KdePlan| {
+        let KdeGuiItem::Custom { label, .. } = &mut plan.job_questions.go_ahead.message_box.buttons.to_mut()[0].gui_item else { panic!("it has words of its own") };
+        *label = PlanLabel::platform("Extract Anyway");
+    });
+    fails("C12", "does not say which job asks", &|plan: &mut KdePlan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{archive}”"));
+    fails("C12", "does not say which job asks", &|plan: &mut KdePlan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
+    fails("C12", "into its own words", &|plan: &mut KdePlan| plan.job_questions.go_ahead.lacks_bytes.title = PlanLabel::platform("{activity} Without Enough Space?"));
+    fails("C12", "into its own words", &|plan: &mut KdePlan| plan.job_questions.go_ahead.lacks_files.text = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));
+    fails("C12", "nothing says what the button for that is called", &|plan: &mut KdePlan| plan.jobs.to_mut()[1].go_on = None);
+    fails("C12", "never asks whether to go ahead", &|plan: &mut KdePlan| plan.jobs.to_mut()[0].go_on = Some(PlanLabel::platform("Open Anyway")));
 }

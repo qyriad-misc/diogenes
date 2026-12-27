@@ -10,7 +10,7 @@ use diogenes_plan::windows::{
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
+    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
     ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType,
 };
 
@@ -506,13 +506,33 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// 0051 sections 1 and 3: what is asked is the same whatever asks, and only the button that goes on is the operation's.
+    fn c12_what_goes_on_is_called_by_its_operation(&mut self) {
+        let buttons = &self.plan.job_questions.go_ahead.prompt.buttons;
+        let on_the_button = buttons.iter().filter(|button| button.answer == WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::GoAhead)).map(|button| render_label(&button.label, self.definition.phrases));
+        for says in on_the_button.filter(|says| says != "{go_on}").collect::<Vec<_>>() {
+            self.fail("C12", format!("the button that goes ahead says “{says}” whatever the job does, and has to say `{{go_on}}`"));
+        }
+        for operation in self.offered_operations() {
+            let go_on = self.plan.jobs.iter().find(|job| job.operation == operation.id).and_then(|job| job.go_on.as_ref());
+            let says = go_on.map(|go_on| render_label(go_on, self.definition.phrases)).unwrap_or_default();
+            let may_ask = matches!(operation.runs, OperationRuns::AsJob { doubts: OperationJobDoubts::MayAsk { .. }, .. });
+            if may_ask && says.is_empty() {
+                self.fail("C12", format!("the job of `{}` may ask whether to go ahead, and nothing says what the button for that is called", operation.id.0));
+            }
+            if !may_ask && go_on.is_some() {
+                self.fail("C12", format!("the operation `{}` never asks whether to go ahead, and the plan has a button for it, “{says}”", operation.id.0));
+            }
+        }
+    }
+
     /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A row that says
     /// that folders are made says how many.
     fn c12_a_doubt_is_put_in_numbers(&mut self) {
-        let WindowsGoAheadPlan { prompt, body_of_one, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
+        let WindowsGoAheadPlan { prompt, about, body_of_one, left, so_far, lacks_bytes, lacks_files, because: _ } = &self.plan.job_questions.go_ahead;
         let words = |words: &WindowsGoAheadWords| (render_label(&words.heading, self.definition.phrases), render_message(&words.body, self.definition.messages));
         let of_all = (render_label(&prompt.heading, self.definition.phrases), prompt.body.as_ref().map(|body| render_message(body, self.definition.messages)).unwrap_or_default());
-        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{archive}", "{destination}", "{needed}", "{free}"]);
+        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{destination}", "{needed}", "{free}"]);
         let texts = [
             ("many folders", of_all, &folders[..]),
             ("many folders so far", words(so_far), folders),
@@ -520,6 +540,10 @@ impl<'a> Check<'a> {
             ("too few files", words(lacks_files), room),
         ];
         for (of, (heading, text), arguments) in texts {
+            // It is said once, above them, and stands in no sentence (0051 section 2).
+            if heading.contains("{activity}") || text.contains("{activity}") {
+                self.fail("C12", format!("the question whether to go ahead with {of} puts `{{activity}}` into its own words, “{heading}” and “{text}”"));
+            }
             if heading.is_empty() {
                 self.fail("C12", format!("the question whether to go ahead with {of} has no heading"));
             }
@@ -527,15 +551,20 @@ impl<'a> Check<'a> {
                 self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
             }
         }
+        let says_who = render_label(about, self.definition.phrases);
+        for argument in ["{activity}", "{archive}"].into_iter().filter(|argument| !says_who.contains(*argument)) {
+            self.fail("C12", format!("the question whether to go ahead does not say which job asks: “{says_who}” has no `{argument}`"));
+        }
+        self.c12_what_goes_on_is_called_by_its_operation();
         // A number that may be 1 has a text for that, in which it is a word.
         let of_one = [
             ("many folders", Some(body_of_one), &["{archive}", "{folders}"][..], "{entries}"),
             ("many folders so far", so_far.body_of_one.as_ref(), &["{archive}", "{folders}"], "{entries}"),
-            ("too few files", lacks_files.body_of_one.as_ref(), &["{archive}", "{destination}", "{free}"], "{needed}"),
+            ("too few files", lacks_files.body_of_one.as_ref(), &["{destination}", "{free}"], "{needed}"),
         ];
         for (of, body, arguments, counted) in of_one {
             let text = body.map(|body| render_message(body, self.definition.messages)).unwrap_or_default();
-            if text.contains(counted) || !arguments.iter().all(|argument| text.contains(argument)) {
+            if text.contains(counted) || text.contains("{activity}") || !arguments.iter().all(|argument| text.contains(argument)) {
                 self.fail("C12", format!("the question whether to go ahead with {of} says “{text}” where it is one, which has to say {arguments:?} and not {counted}"));
             }
         }

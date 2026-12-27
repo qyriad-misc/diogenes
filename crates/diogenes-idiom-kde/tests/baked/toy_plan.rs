@@ -1867,6 +1867,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: None,
                 about_label: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
                         key: diogenes_ui_model::PhraseKey("herbarium"),
@@ -1907,6 +1908,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: Some(diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("add-anyway"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('a'),
+                }),
                 about_label: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
                         key: diogenes_ui_model::PhraseKey("herbarium"),
@@ -1947,6 +1956,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: Some(diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("export-anyway"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('e'),
+                }),
                 about_label: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
                         key: diogenes_ui_model::PhraseKey("herbarium"),
@@ -1987,6 +2004,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: None,
                 about_label: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
                         key: diogenes_ui_model::PhraseKey("herbarium"),
@@ -2092,7 +2110,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 text: diogenes_plan::kde::KdeMessageBoxText::Message(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2106,14 +2124,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                             gui_item: diogenes_plan::kde::KdeGuiItem::Custom {
                                 label: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
-                                        text: alloc::borrow::Cow::Borrowed("Extract Anyway"),
+                                        text: alloc::borrow::Cow::Borrowed("{go_on}"),
                                     },
                                     ellipsis: false,
                                     access_key: None,
                                 },
                                 icon: Some(
                                     diogenes_plan::kde::KdeIconName(
-                                        alloc::borrow::Cow::Borrowed("archive-extract"),
+                                        alloc::borrow::Cow::Borrowed("arrow-right"),
                                     ),
                                 ),
                             },
@@ -2126,10 +2144,17 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ],
                 ),
             },
+            about: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             text_of_one: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        "One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -2164,9 +2189,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             lacks_bytes: diogenes_plan::kde::KdeGoAheadWords {
                 title: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
-                        text: alloc::borrow::Cow::Borrowed(
-                            "Extract Without Enough Space?",
-                        ),
+                        text: alloc::borrow::Cow::Borrowed("Not Enough Space"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2174,7 +2197,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 text: diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                            "This takes {needed}, and “{destination}” has {free} free.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2184,9 +2207,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             lacks_files: diogenes_plan::kde::KdeGoAheadWords {
                 title: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
-                        text: alloc::borrow::Cow::Borrowed(
-                            "Extract Without Enough Space?",
-                        ),
+                        text: alloc::borrow::Cow::Borrowed("Too Many Files for the Disk"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2194,7 +2215,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 text: diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                            "This makes {needed} files and folders, and “{destination}” has room for {free} more.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2202,7 +2223,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 text_of_one: Some(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                            "This makes one file or folder, and “{destination}” has room for {free} more.",
                         ),
                     },
                     shows_final_full_stop: true,

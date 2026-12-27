@@ -4,14 +4,14 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
+    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
     ParamDefault, ParamId, PartId, SceneDeclaration, Platform, SettingType,
 };
 
@@ -584,17 +584,39 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// 0051 sections 1 and 3: what is asked is the same whatever asks, and only the button that goes on is the operation's.
+    fn c12_what_goes_on_is_called_by_its_operation(&mut self) {
+        let on_the_button = self.plan.job_questions.go_ahead.message_box.buttons.iter().filter(|button| button.answer == KdeMessageBoxAnswer::Proceed).map(|button| match &button.gui_item {
+            KdeGuiItem::Custom { label, .. } => render_label(label, self.definition.phrases),
+            other => format!("{other:?}"),
+        });
+        for says in on_the_button.filter(|says| says != "{go_on}").collect::<Vec<_>>() {
+            self.fail("C12", format!("the button that goes ahead says “{says}” whatever the job does, and has to say `{{go_on}}`"));
+        }
+        for operation in self.offered_operations() {
+            let go_on = self.plan.jobs.iter().find(|job| job.operation == operation.id).and_then(|job| job.go_on.as_ref());
+            let says = go_on.map(|go_on| render_label(go_on, self.definition.phrases)).unwrap_or_default();
+            let may_ask = matches!(operation.runs, OperationRuns::AsJob { doubts: OperationJobDoubts::MayAsk { .. }, .. });
+            if may_ask && says.is_empty() {
+                self.fail("C12", format!("the job of `{}` may ask whether to go ahead, and nothing says what the button for that is called", operation.id.0));
+            }
+            if !may_ask && go_on.is_some() {
+                self.fail("C12", format!("the operation `{}` never asks whether to go ahead, and the plan has a button for it, “{says}”", operation.id.0));
+            }
+        }
+    }
+
     /// 0036 section 4: whoever is asked whether to go ahead decides by two numbers and by what they are of. A job that says
     /// that folders are made says how many.
     fn c12_a_doubt_is_put_in_numbers(&mut self) {
-        let KdeGoAheadPlan { message_box, text_of_one, so_far, lacks_bytes, lacks_files, cancel: _, because: _ } = &self.plan.job_questions.go_ahead;
+        let KdeGoAheadPlan { message_box, about, text_of_one, so_far, lacks_bytes, lacks_files, cancel: _, because: _ } = &self.plan.job_questions.go_ahead;
         let says = |label: &PlanLabel| render_label(label, self.definition.phrases);
         let words = |words: &KdeGoAheadWords| (says(&words.title), render_message(&words.text, self.definition.messages));
         let text = match &message_box.text {
             KdeMessageBoxText::Message(message) => render_message(message, self.definition.messages),
             KdeMessageBoxText::Heading(heading) => says(heading),
         };
-        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{archive}", "{destination}", "{needed}", "{free}"]);
+        let (folders, room) = (&["{archive}", "{entries}", "{folders}"], &["{destination}", "{needed}", "{free}"]);
         let texts = [
             ("many folders", (says(&message_box.title), text), &folders[..]),
             ("many folders so far", words(so_far), folders),
@@ -602,6 +624,10 @@ impl<'a> Check<'a> {
             ("too few files", words(lacks_files), room),
         ];
         for (of, (title, text), arguments) in texts {
+            // It is said once, above them, and stands in no sentence (0051 section 2).
+            if title.contains("{activity}") || text.contains("{activity}") {
+                self.fail("C12", format!("the question whether to go ahead with {of} puts `{{activity}}` into its own words, “{title}” and “{text}”"));
+            }
             if title.is_empty() {
                 self.fail("C12", format!("the question whether to go ahead with {of} has no title"));
             }
@@ -609,15 +635,20 @@ impl<'a> Check<'a> {
                 self.fail("C12", format!("the question whether to go ahead with {of} does not say `{argument}`"));
             }
         }
+        let says_who = render_label(about, self.definition.phrases);
+        for argument in ["{activity}", "{archive}"].into_iter().filter(|argument| !says_who.contains(*argument)) {
+            self.fail("C12", format!("the question whether to go ahead does not say which job asks: “{says_who}” has no `{argument}`"));
+        }
+        self.c12_what_goes_on_is_called_by_its_operation();
         // A number that may be 1 has a text for that, in which it is a word.
         let of_one = [
             ("many folders", Some(text_of_one), &["{archive}", "{folders}"][..], "{entries}"),
             ("many folders so far", so_far.text_of_one.as_ref(), &["{archive}", "{folders}"], "{entries}"),
-            ("too few files", lacks_files.text_of_one.as_ref(), &["{archive}", "{destination}", "{free}"], "{needed}"),
+            ("too few files", lacks_files.text_of_one.as_ref(), &["{destination}", "{free}"], "{needed}"),
         ];
         for (of, text, arguments, counted) in of_one {
             let text = text.map(|text| self.tells(text)).unwrap_or_default();
-            if text.contains(counted) || !arguments.iter().all(|argument| text.contains(argument)) {
+            if text.contains(counted) || text.contains("{activity}") || !arguments.iter().all(|argument| text.contains(argument)) {
                 self.fail("C12", format!("the question whether to go ahead with {of} says “{text}” where it is one, which has to say {arguments:?} and not {counted}"));
             }
         }

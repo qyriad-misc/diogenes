@@ -1000,6 +1000,9 @@ pub struct WindowsJobPlan {
     pub operation: OperationId,
     /// What it is called while it runs: "Extracting…".
     pub activity: PlanLabel,
+    /// The button that goes on although it makes too much, if its job may ask: "Extract anyway". With its access key. It takes
+    /// the place of `{go_on}` in the question of [`WindowsGoAheadPlan`].
+    pub go_on: Option<PlanLabel>,
     /// Where it shows while a frame of its document is open.
     pub with_frame: Cow<'static, [WindowsJobSurface]>,
     /// Where it shows when none is, as when Explorer started it, or from the turn in which that
@@ -1357,7 +1360,7 @@ pub struct WindowsEntryFailedPlan {
 /// |---|---|---|
 /// | `ManyUnlistedFolders`, all of them counted | those of [`prompt`](Self::prompt) | `{archive}`, `{entries}`, `{folders}` |
 /// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
-/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{archive}`, `{destination}`, `{needed}`, `{free}` |
+/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
 ///
 /// Where the number that a text counts by is 1 it has another body: [`body_of_one`](Self::body_of_one), and that of
@@ -1366,11 +1369,17 @@ pub struct WindowsEntryFailedPlan {
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
 /// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
 /// part of the archive: so no text says that the archive *is* so much.
+///
+/// The texts are true of every operation and name none (0051). What "this" is stands above whichever is said, as a paragraph of
+/// its own: [`about`](Self::about), then an empty line, in the prompt frame's body. The answer [`GoAhead`](WindowsJobAnswer::GoAhead) is
+/// called `{go_on}`, and in its place goes, whole and with its access key, [`WindowsJobPlan::go_on`] of the job's operation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsGoAheadPlan {
     /// The prompt.
     pub prompt: WindowsPromptPlan,
+    /// "{activity} “{archive}”", as the job is called in its row: a paragraph above whichever text is said, always. The first is shown without its ellipsis.
+    pub about: PlanLabel,
     /// In place of its body, if it is one item that would make so many.
     pub body_of_one: PlanMessage,
     /// What Escape does.
@@ -1424,11 +1433,13 @@ pub enum WindowsJobAnswer {
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsQuitQuestionPlan {
     /// The prompt: `Proceed` stops the jobs and exits, `Dismiss` stays. In its heading `{app}` is
-    /// what the app is called, `{activity}` the job's [`activity`](WindowsJobPlan::activity)
-    /// without its ellipsis and with a small first letter, for it stands in the middle of a
-    /// sentence, and `{archive}` the name of what the job works on.
+    /// what the app is called.
     pub prompt: WindowsPromptPlan,
-    /// The heading in place of that if there are several: `{app}` and `{count}`.
+    /// If it is one job: "{activity} “{archive}”", a paragraph above the body, with an empty line between them (0051
+    /// section 4). `{activity}` is the job's [`activity`](WindowsJobPlan::activity) without its ellipsis, and `{archive}`
+    /// the name of what the job works on.
+    pub about: PlanLabel,
+    /// The heading in place of that if there are several: `{app}` and `{count}`, without [`about`](Self::about).
     pub of_several: PlanLabel,
     /// Why it asks so.
     pub because: Because,

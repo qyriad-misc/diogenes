@@ -93,10 +93,11 @@
         }
     }
     helper! {
-        fn job(operation: HerbariumOperation, activity: &'static str) -> MacosJobPlan {
+        fn job(operation: HerbariumOperation, activity: &'static str, go_on: Option<PlanLabel>) -> MacosJobPlan {
             MacosJobPlan {
                 operation: operation.id(),
                 activity: title(activity),
+                go_on,
                 with_window: list![MacosJobSurface::WindowProgressBar, MacosJobSurface::DockTileProgress],
                 without_window: list![MacosJobSurface::ProgressWindow, MacosJobSurface::UserNotification],
                 because: rule("macos.job.window-else-progress-window", CHECKLIST),
@@ -606,10 +607,10 @@
             because: rule("macos.question.button-roles", ALERTS),
         }],
         jobs: list![
-            job(HerbariumOperation::Open, "opening"),
-            job(HerbariumOperation::AddSpecimens, "adding"),
-            job(HerbariumOperation::Export, "exporting"),
-            job(HerbariumOperation::Discard, "discarding"),
+            job(HerbariumOperation::Open, "opening", None),
+            job(HerbariumOperation::AddSpecimens, "adding", Some(title("add-anyway"))),
+            job(HerbariumOperation::Export, "exporting", Some(title("export-anyway"))),
+            job(HerbariumOperation::Discard, "discarding", None),
         ],
         job_presentation: MacosJobPresentationPlan {
             one: words("{activity} “{archive}”"),
@@ -725,18 +726,19 @@
                 alert: MacosAlertPlan {
                     critical: false,
                     message_text: words("Make {folders} folders?"),
-                    informative_text: Some(platform_says("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    informative_text: Some(platform_says("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     buttons: list![
-                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::GoAhead), "Extract Anyway", false, MacosAlertKey::None),
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::GoAhead), "{go_on}", false, MacosAlertKey::None),
                         answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::StopJob), "Cancel", false, MacosAlertKey::Escape),
                     ],
                     presented: MacosPresentation::Sheet,
                 },
-                informative_text_of_one: platform_says("Extracting one item from “{archive}” makes {folders} folders that it does not list."),
+                about: words("{activity} “{archive}”"),
+                informative_text_of_one: platform_says("One item from “{archive}” makes {folders} folders that it does not list."),
                 left: MacosJobQuestionLeft::PressesItsButton,
                 so_far: MacosGoAheadWords { message_text: words("Make more than {folders} folders?"), informative_text: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), informative_text_of_one: Some(platform_says("The first item of “{archive}” alone makes more than {folders} folders that it does not list.")) },
-                lacks_bytes: MacosGoAheadWords { message_text: words("Extract without enough space?"), informative_text: platform_says("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."), informative_text_of_one: None },
-                lacks_files: MacosGoAheadWords { message_text: words("Extract without enough space?"), informative_text: platform_says("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."), informative_text_of_one: Some(platform_says("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")) },
+                lacks_bytes: MacosGoAheadWords { message_text: words("Not enough space"), informative_text: platform_says("This takes {needed}, and “{destination}” has {free} free."), informative_text_of_one: None },
+                lacks_files: MacosGoAheadWords { message_text: words("Too many files for the disk"), informative_text: platform_says("This makes {needed} files and folders, and “{destination}” has room for {free} more."), informative_text_of_one: Some(platform_says("This makes one file or folder, and “{destination}” has room for {free} more.")) },
                 because: rule("macos.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
             },
             without_window: MacosOwnWindowPlan {
@@ -749,7 +751,7 @@
         quit_with_jobs: MacosQuitQuestionPlan {
             alert: MacosAlertPlan {
                 critical: false,
-                message_text: words("{app} is still {activity} “{archive}”."),
+                message_text: words("{app} still has an operation in progress."),
                 informative_text: None,
                 buttons: list![
                     answers(MacosAlertAnswer::Proceed, "Stop and Quit", true, MacosAlertKey::None),
@@ -757,6 +759,7 @@
                 ],
                 presented: MacosPresentation::ApplicationModal,
             },
+            about: words("{activity} “{archive}”"),
             of_several: words("{app} is still working on {count} things."),
             because: rule("macos.quit.asks-while-jobs-run", OUTLIVING),
         },
@@ -824,7 +827,7 @@
         }),
         row_in_doubt: MacosRowInDoubtPlan {
             symbol: MacosSymbolName(text!("exclamationmark.triangle.fill")),
-            description: platform_says("This archive says two different things about this item."),
+            description: platform_says("This item is described in two different ways."),
             because: rule("macos.collection.emblem-if-in-doubt", CHECKLIST),
         },
         automation: MacosAutomationPlan {

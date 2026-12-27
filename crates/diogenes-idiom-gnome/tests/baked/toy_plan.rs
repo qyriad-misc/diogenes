@@ -1767,6 +1767,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: None,
                 with_window: alloc::borrow::Cow::Borrowed(
                     &[diogenes_plan::gnome::GnomeJobSurface::JobsPopover],
                 ),
@@ -1795,6 +1796,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: Some(diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("add-anyway"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('a'),
+                }),
                 with_window: alloc::borrow::Cow::Borrowed(
                     &[diogenes_plan::gnome::GnomeJobSurface::JobsPopover],
                 ),
@@ -1823,6 +1832,14 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: Some(diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("export-anyway"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('e'),
+                }),
                 with_window: alloc::borrow::Cow::Borrowed(
                     &[diogenes_plan::gnome::GnomeJobSurface::JobsPopover],
                 ),
@@ -1851,6 +1868,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: None,
                 with_window: alloc::borrow::Cow::Borrowed(
                     &[diogenes_plan::gnome::GnomeJobSurface::JobsPopover],
                 ),
@@ -2543,7 +2561,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 body: Some(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2571,7 +2589,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                             ),
                             label: diogenes_plan::PlanLabel {
                                 text: diogenes_plan::PlanLabelText::Platform {
-                                    text: alloc::borrow::Cow::Borrowed("Extract Anyway"),
+                                    text: alloc::borrow::Cow::Borrowed("{go_on}"),
                                 },
                                 ellipsis: false,
                                 access_key: None,
@@ -2583,10 +2601,17 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ],
                 ),
             },
+            about: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             body_of_one: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
-                        "Extracting one item from “{archive}” makes {folders} folders that it does not list.",
+                        "One item from “{archive}” makes {folders} folders that it does not list.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -2622,9 +2647,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             lacks_bytes: diogenes_plan::gnome::GnomeGoAheadWords {
                 heading: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
-                        text: alloc::borrow::Cow::Borrowed(
-                            "Extract Without Enough Space?",
-                        ),
+                        text: alloc::borrow::Cow::Borrowed("Not Enough Space"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2632,7 +2655,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 body: diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                            "This takes {needed}, and “{destination}” has {free} free.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2642,9 +2665,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             lacks_files: diogenes_plan::gnome::GnomeGoAheadWords {
                 heading: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
-                        text: alloc::borrow::Cow::Borrowed(
-                            "Extract Without Enough Space?",
-                        ),
+                        text: alloc::borrow::Cow::Borrowed("Too Many Files for the Disk"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2652,7 +2673,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 body: diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                            "This makes {needed} files and folders, and “{destination}” has room for {free} more.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2660,7 +2681,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 body_of_one: Some(diogenes_plan::PlanMessage {
                     text: diogenes_plan::PlanMessageText::Platform {
                         text: alloc::borrow::Cow::Borrowed(
-                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                            "This makes one file or folder, and “{destination}” has room for {free} more.",
                         ),
                     },
                     shows_final_full_stop: true,

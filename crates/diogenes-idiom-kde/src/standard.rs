@@ -325,7 +325,7 @@ impl KdeIdiomRules {
         // that size, with a shape that is told apart without its colour.
         row_in_doubt: KdeNodeRule { rule: ROW_IN_DOUBT, node: KdeRowInDoubtPlan {
             emblem: named("emblem-warning"),
-            description: tells("This archive says two different things about this item."),
+            description: tells("This item is described in two different ways."),
             because: ROW_IN_DOUBT.because(),
         } },
         location: KdeRule::new(
@@ -500,7 +500,7 @@ impl KdeIdiomRules {
             },
             password: KdeJobPasswordRule {
                 for_entry: "“{entry}” in “{archive}” is password protected. Please enter the password.",
-                for_archive: "The archive “{archive}” is password protected. Please enter the password.",
+                for_archive: "“{archive}” is password protected. Please enter the password.",
                 after_a_wrong_one: "Incorrect password, please try again.",
                 // The dialog has no other way to say "I do not know it", and what is not locked
                 // can still be had (0008 §3).
@@ -522,10 +522,11 @@ impl KdeIdiomRules {
             // Ark refuses and offers no way past. KDE's message boxes are where a disk's numbers are only
             // told, and `Dangerous` puts Return on "Cancel".
             go_ahead: KdeGoAheadRule {
+                about: "{activity} “{archive}”",
                 many_folders: KdeGoAheadTexts {
                     title: "Make {folders} Folders?",
-                    text: "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
-                    of_one: Some("Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                    text: "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
+                    of_one: Some("One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 },
                 so_far: KdeGoAheadTexts {
                     title: "Make More Than {folders} Folders?",
@@ -533,22 +534,23 @@ impl KdeIdiomRules {
                     of_one: Some("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time."),
                 },
                 lacks_bytes: KdeGoAheadTexts {
-                    title: "Extract Without Enough Space?",
-                    text: "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                    title: "Not Enough Space",
+                    text: "This takes {needed}, and “{destination}” has {free} free.",
                     of_one: None,
                 },
                 lacks_files: KdeGoAheadTexts {
-                    title: "Extract Without Enough Space?",
-                    text: "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
-                    of_one: Some("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more."),
+                    title: "Too Many Files for the Disk",
+                    text: "This makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                    of_one: Some("This makes one file or folder, and “{destination}” has room for {free} more."),
                 },
-                proceed: "Extract Anyway",
-                icon: "archive-extract",
+                proceed: "{go_on}",
+                // What `KStandardGuiItem::cont` has, and true of every operation (0051 section 5).
+                icon: "arrow-right",
                 cancel: KdeJobQuestionCancel::StopJob,
                 rule: KdeRule::new(
                     "kde.job.asks-before-too-much",
                     "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, a warning says the numbers; Return and Escape both press \"Cancel\".",
-                    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, against Ark, which refuses \
+                    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words, against Ark, which refuses \
                      (https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/jobs.cpp): a disk that compresses can hold more than it says",
                 ),
             },

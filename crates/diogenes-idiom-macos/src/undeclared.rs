@@ -28,6 +28,7 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
 
     labels.extend(plan.actions.iter().map(|action| &action.label));
     labels.extend(plan.jobs.iter().map(|job| &job.activity));
+    labels.extend(plan.jobs.iter().filter_map(|job| job.go_on.as_ref()));
     labels.extend(plan.automation.app_intents.iter().map(|intent| &intent.title));
     for menu in plan.menu_bar.menus.iter() {
         in_menu(menu, &mut labels);
@@ -97,8 +98,9 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
 
     let MacosJobQuestionsPlan { name_taken, password, entry_failed, go_ahead, without_window: _ } = &plan.job_questions;
     labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
-    labels.extend([&password.field, &entry_failed.for_all, &plan.quit_with_jobs.of_several]);
+    labels.extend([&password.field, &entry_failed.for_all, &plan.quit_with_jobs.about, &plan.quit_with_jobs.of_several]);
     messages.extend([&password.after_a_wrong_one, &go_ahead.informative_text_of_one]);
+    labels.push(&go_ahead.about);
     for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
         labels.push(&words.message_text);
         messages.push(&words.informative_text);

@@ -594,14 +594,21 @@ impl GnomeIdiomRules {
             go_ahead: GnomeNodeRule { rule: GO_AHEAD, node: GnomeGoAheadPlan {
                 dialog: GnomeAlertDialogPlan {
                     heading: PlanLabel::platform("Make {folders} Folders?"),
-                    body: Some(sentences("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    body: Some(sentences("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     responses: Cow::Borrowed(&[
                         // The focus is on it, as on the first of any: the question comes a moment after a gesture.
                         has_escape(answers_job(GnomeJobAnswer::StopJob, "Cancel", 'c', GnomeResponseAppearance::Default)),
-                        answers_job(GnomeJobAnswer::GoAhead, "Extract Anyway", 'e', GnomeResponseAppearance::Default),
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::GoAhead),
+                            label: PlanLabel::platform("{go_on}"),
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
                     ]),
                 },
-                body_of_one: sentences("Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                about: PlanLabel::platform("{activity} “{archive}”"),
+                body_of_one: sentences("One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 left: GnomeJobQuestionLeft::PressesItsButton,
                 so_far: GnomeGoAheadWords {
                     heading: PlanLabel::platform("Make More Than {folders} Folders?"),
@@ -609,14 +616,14 @@ impl GnomeIdiomRules {
                     body_of_one: Some(sentences("The first item of “{archive}” alone makes more than {folders} folders that it does not list. Removing so many can take a long time.")),
                 },
                 lacks_bytes: GnomeGoAheadWords {
-                    heading: PlanLabel::platform("Extract Without Enough Space?"),
-                    body: one_sentence("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."),
+                    heading: PlanLabel::platform("Not Enough Space"),
+                    body: one_sentence("This takes {needed}, and “{destination}” has {free} free."),
                     body_of_one: None,
                 },
                 lacks_files: GnomeGoAheadWords {
-                    heading: PlanLabel::platform("Extract Without Enough Space?"),
-                    body: one_sentence("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."),
-                    body_of_one: Some(one_sentence("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")),
+                    heading: PlanLabel::platform("Too Many Files for the Disk"),
+                    body: one_sentence("This makes {needed} files and folders, and “{destination}” has room for {free} more."),
+                    body_of_one: Some(one_sentence("This makes one file or folder, and “{destination}” has room for {free} more.")),
                 },
                 because: GO_AHEAD.because(),
             } },
@@ -664,7 +671,7 @@ impl GnomeIdiomRules {
         row_in_doubt: GnomeNodeRule { rule: ROW_IN_DOUBT, node: GnomeRowInDoubtPlan {
             icon: GnomeIconName(Cow::Borrowed("dialog-warning-symbolic")),
             place: GnomeRowMarkPlace::AfterName,
-            description: one_sentence("This archive says two different things about this item."),
+            description: one_sentence("This item is described in two different ways."),
             because: ROW_IN_DOUBT.because(),
         } },
         setting_roles: Cow::Borrowed(SETTING_ROLES),
@@ -769,7 +776,7 @@ const ENTRY_FAILED: GnomeRule = GnomeRule::new(
 const GO_AHEAD: GnomeRule = GnomeRule::new(
     "gnome.job.asks-before-too-much",
     "Before a job makes folders in bulk that its archive does not list, or more than the disk has room for, a dialog says the numbers; Escape and Return do not go ahead.",
-    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, against Files, which says \"Not Enough Free Space to Extract\" and gives up \
+    "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words, against Files, which says \"Not Enough Free Space to Extract\" and gives up \
      (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c): a disk that compresses can hold more than it says",
 );
 const QUESTION_KEEPS_ITS_WINDOW: GnomeRule = GnomeRule::new(

@@ -1510,6 +1510,9 @@ pub struct KdeJobPlan {
     pub operation: OperationId,
     /// What it is called while it runs: `KJob::description`'s title.
     pub activity: PlanLabel,
+    /// The button that goes on although it makes too much, if its job may ask: "Extract Anyway". With its access key. It takes
+    /// the place of `{go_on}` in the question of [`KdeGoAheadPlan`].
+    pub go_on: Option<PlanLabel>,
     /// The label before what it works on: "Archive".
     pub about_label: PlanLabel,
     /// The label before the folder it writes to: "Destination".
@@ -1700,7 +1703,7 @@ pub struct KdeEntryFailedPlan {
 /// |---|---|---|
 /// | `ManyUnlistedFolders`, all of them counted | those of [`message_box`](Self::message_box) | `{archive}`, `{entries}`, `{folders}` |
 /// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
-/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{archive}`, `{destination}`, `{needed}`, `{free}` |
+/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
 ///
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
@@ -1709,12 +1712,18 @@ pub struct KdeEntryFailedPlan {
 ///
 /// Where the number that a text counts by is 1 it has another text: [`text_of_one`](Self::text_of_one), and that of
 /// [`KdeGoAheadWords`]. That number is `{entries}` where folders are asked about, and `{needed}` of files.
+///
+/// The texts are true of every operation and name none (0051). What "this" is stands above whichever is said, as a paragraph of
+/// its own: [`about`](Self::about), then an empty line, in the text of the message box. The answer [`Proceed`](KdeMessageBoxAnswer::Proceed) is
+/// called `{go_on}`, and in its place goes, whole and with its access key, [`KdeJobPlan::go_on`] of the job's operation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeGoAheadPlan {
     /// The box. Its [`Proceed`](KdeMessageBoxAnswer::Proceed) is `JobPromptAnswer::GoAhead`, and its
     /// [`Dismiss`](KdeMessageBoxAnswer::Dismiss) is [`cancel`](Self::cancel).
     pub message_box: KdeMessageBoxPlan,
+    /// "{activity} “{archive}”", as the job is called in its row: a paragraph above whichever text is said, always.
+    pub about: PlanLabel,
     /// In place of its text, if it is one item that would make so many.
     pub text_of_one: PlanMessage,
     /// If there is no end of them in sight.

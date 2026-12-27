@@ -63,6 +63,7 @@ impl<'a> Said<'a> {
             _ => None,
         }));
         self.labels.extend(plan.jobs.iter().flat_map(|job| [&job.activity, &job.about_label, &job.destination_label]));
+        self.labels.extend(plan.jobs.iter().filter_map(|job| job.go_on.as_ref()));
         let KdeJobQuestionsPlan { name_taken, password, entry_failed: _, go_ahead, while_unanswered } = &plan.job_questions;
         self.labels.extend([&name_taken.title, &name_taken.refused_title, while_unanswered]);
         self.labels.extend([&plan.queued.at_once, &plan.queued.same_device, &plan.queued.unfinished]);
@@ -73,6 +74,7 @@ impl<'a> Said<'a> {
         self.messages.extend([&report.text, &report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.given_up]);
         self.messages.push(&plan.row_in_doubt.description);
         self.message_box(&go_ahead.message_box);
+        self.labels.push(&go_ahead.about);
         self.messages.push(&go_ahead.text_of_one);
         for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
             self.labels.push(&words.title);

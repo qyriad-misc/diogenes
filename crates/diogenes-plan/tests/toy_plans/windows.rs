@@ -83,10 +83,11 @@
         }
     }
     helper! {
-        fn job(operation: HerbariumOperation, activity: &'static str) -> WindowsJobPlan {
+        fn job(operation: HerbariumOperation, activity: &'static str, go_on: Option<PlanLabel>) -> WindowsJobPlan {
             WindowsJobPlan {
                 operation: operation.id(),
                 activity: sentence(activity),
+                go_on,
                 with_frame: list![WindowsJobSurface::StatusBand, WindowsJobSurface::TaskbarProgress],
                 without_frame: list![WindowsJobSurface::ProgressFrame, WindowsJobSurface::AppNotification],
                 because: rule("windows.job.status-else-progress-frame", "docs/decisions/0005-windows-frontend.md D6.6"),
@@ -550,10 +551,10 @@
             because: rule("windows.question.button-roles", "https://learn.microsoft.com/windows/apps/develop/ui/controls/dialogs-and-flyouts/dialogs"),
         }],
         jobs: list![
-            job(HerbariumOperation::Open, "opening"),
-            job(HerbariumOperation::AddSpecimens, "adding"),
-            job(HerbariumOperation::Export, "exporting"),
-            job(HerbariumOperation::Discard, "discarding"),
+            job(HerbariumOperation::Open, "opening", None),
+            job(HerbariumOperation::AddSpecimens, "adding", Some(sentence("add-anyway").with_access_key('A'))),
+            job(HerbariumOperation::Export, "exporting", Some(sentence("export-anyway").with_access_key('E'))),
+            job(HerbariumOperation::Discard, "discarding", None),
         ],
         job_presentation: WindowsJobPresentationPlan {
             one: words("{activity} “{archive}”").with_ellipsis(),
@@ -668,17 +669,18 @@
             go_ahead: WindowsGoAheadPlan {
                 prompt: WindowsPromptPlan {
                     heading: words("Make {folders} folders?"),
-                    body: Some(platform_says("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    body: Some(platform_says("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     buttons: list![
-                        answers(WindowsJobAnswer::GoAhead, "Extract anyway", 'E', false, false),
+                        WindowsPromptButton { answer: WindowsPromptAnswer::AnswerJob(WindowsJobAnswer::GoAhead), label: words("{go_on}"), is_default: false, is_cancel: false },
                         answers(WindowsJobAnswer::StopJob, "Cancel", 'C', true, true),
                     ],
                 },
-                body_of_one: platform_says("Extracting one item from “{archive}” makes {folders} folders that it does not list."),
+                about: words("{activity} “{archive}”"),
+                body_of_one: platform_says("One item from “{archive}” makes {folders} folders that it does not list."),
                 left: WindowsJobQuestionLeft::PressesItsButton,
                 so_far: WindowsGoAheadWords { heading: words("Make more than {folders} folders?"), body: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), body_of_one: Some(platform_says("The first item of “{archive}” alone makes more than {folders} folders that it does not list.")) },
-                lacks_bytes: WindowsGoAheadWords { heading: words("Extract without enough space?"), body: platform_says("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."), body_of_one: None },
-                lacks_files: WindowsGoAheadWords { heading: words("Extract without enough space?"), body: platform_says("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."), body_of_one: Some(platform_says("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")) },
+                lacks_bytes: WindowsGoAheadWords { heading: words("Not enough space"), body: platform_says("This takes {needed}, and “{destination}” has {free} free."), body_of_one: None },
+                lacks_files: WindowsGoAheadWords { heading: words("Too many files for the disk"), body: platform_says("This makes {needed} files and folders, and “{destination}” has room for {free} more."), body_of_one: Some(platform_says("This makes one file or folder, and “{destination}” has room for {free} more.")) },
                 because: rule("windows.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
             },
         },
@@ -741,7 +743,7 @@
         }),
         row_in_doubt: WindowsRowInDoubtPlan {
             glyph: WindowsGlyph('\u{E7BA}'),
-            description: platform_says("This archive says two different things about this item."),
+            description: platform_says("This item is described in two different ways."),
             because: rule("windows.collection.overlay-if-in-doubt", IDIOMS),
         },
         automation: WindowsAutomationPlan {

@@ -19,7 +19,7 @@ use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel, Se
 use diogenes_ui_hints::{SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionNaming, AppDefinition, BrowserSceneDeclaration, DeclaredRef, FactSheetSceneDeclaration,
-    OperationDeclaration, OperationId, OperationRuns, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration,
+    OperationDeclaration, OperationId, OperationJobDoubts, OperationRuns, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration,
 };
 
 use crate::overrides::MacosOverride;
@@ -325,17 +325,26 @@ impl<'a> MacosResolver<'a> {
         let rules = &self.rules.jobs;
         let mut jobs = Vec::new();
         for operation in self.offered_operations() {
-            let OperationRuns::AsJob { activity, .. } = operation.runs else { continue };
+            let OperationRuns::AsJob { activity, doubts, .. } = operation.runs else { continue };
             self.record(DeclaredRef::Operation(operation.id), &rules.rule);
             jobs.push(MacosJobPlan {
                 operation: operation.id,
                 activity: self.title(activity),
+                go_on: self.go_on(doubts),
                 with_window: rules.with_window.clone(),
                 without_window: rules.without_window.clone(),
                 because: rules.rule.because(),
             });
         }
         jobs
+    }
+
+    /// The button that goes on although it is too much.
+    fn go_on(&self, doubts: OperationJobDoubts) -> Option<PlanLabel> {
+        match doubts {
+            OperationJobDoubts::Never => None,
+            OperationJobDoubts::MayAsk { go_on } => Some(self.title(go_on)),
+        }
     }
 
     fn job_presentation(&self) -> MacosJobPresentationPlan {

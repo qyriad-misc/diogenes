@@ -30,6 +30,7 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     labels.extend(plan.catalog_actions.iter().map(|action| &action.label));
     labels.extend(plan.shortcuts_dialog.sections.iter().map(|section| &section.title));
     labels.extend(plan.jobs.iter().map(|job| &job.activity));
+    labels.extend(plan.jobs.iter().filter_map(|job| job.go_on.as_ref()));
 
     for window in plan.windows.iter() {
         if let GnomeWindowTitle::Fixed(title) = &window.header_bar.title {
@@ -102,6 +103,7 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
     labels.extend([expander, name, placeholder, response, &password.entry, &entry_failed.for_all]);
     messages.push(&password.body_after_a_wrong_one);
     messages.push(&go_ahead.body_of_one);
+    labels.push(&go_ahead.about);
     for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
         labels.push(&words.heading);
         messages.push(&words.body);

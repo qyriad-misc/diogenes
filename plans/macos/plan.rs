@@ -1799,6 +1799,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: None,
                 with_window: Cow::Borrowed(
                     &[
                         MacosJobSurface::WindowProgressBar,
@@ -1823,6 +1824,14 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: Some(PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open-entry-anyway"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
                 with_window: Cow::Borrowed(
                     &[
                         MacosJobSurface::WindowProgressBar,
@@ -1847,6 +1856,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: None,
                 with_window: Cow::Borrowed(
                     &[
                         MacosJobSurface::WindowProgressBar,
@@ -1871,6 +1881,14 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                go_on: Some(PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-anyway"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
                 with_window: Cow::Borrowed(
                     &[
                         MacosJobSurface::WindowProgressBar,
@@ -2430,7 +2448,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 informative_text: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2441,7 +2459,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                             answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::GoAhead),
                             label: PlanLabel {
                                 text: PlanLabelText::Platform {
-                                    text: Cow::Borrowed("Extract Anyway"),
+                                    text: Cow::Borrowed("{go_on}"),
                                 },
                                 ellipsis: false,
                                 access_key: None,
@@ -2465,10 +2483,17 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 ),
                 presented: MacosPresentation::Sheet,
             },
+            about: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             informative_text_of_one: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        "One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -2502,7 +2527,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             lacks_bytes: MacosGoAheadWords {
                 message_text: PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("Extract without enough space?"),
+                        text: Cow::Borrowed("Not enough space"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2510,7 +2535,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 informative_text: PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                            "This takes {needed}, and “{destination}” has {free} free.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2520,7 +2545,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             lacks_files: MacosGoAheadWords {
                 message_text: PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("Extract without enough space?"),
+                        text: Cow::Borrowed("Too many files for the disk"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2528,7 +2553,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 informative_text: PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                            "This makes {needed} files and folders, and “{destination}” has room for {free} more.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2536,7 +2561,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 informative_text_of_one: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                            "This makes one file or folder, and “{destination}” has room for {free} more.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2544,7 +2569,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             },
             because: Because::Rule {
                 rule: IdiomRuleId("macos.job.asks-before-too-much"),
-                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4; https://developer.apple.com/design/human-interface-guidelines/alerts",
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words; https://developer.apple.com/design/human-interface-guidelines/alerts",
             },
         },
         without_window: MacosOwnWindowPlan {
@@ -2562,7 +2587,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             critical: false,
             message_text: PlanLabel {
                 text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{app} is still {activity} “{archive}”."),
+                    text: Cow::Borrowed("{app} still has an operation in progress."),
                 },
                 ellipsis: false,
                 access_key: None,
@@ -2602,6 +2627,13 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 ],
             ),
             presented: MacosPresentation::ApplicationModal,
+        },
+        about: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{activity} “{archive}”"),
+            },
+            ellipsis: false,
+            access_key: None,
         },
         of_several: PlanLabel {
             text: PlanLabelText::Platform {
@@ -2886,9 +2918,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
         symbol: MacosSymbolName(Cow::Borrowed("exclamationmark.triangle.fill")),
         description: PlanMessage {
             text: PlanMessageText::Platform {
-                text: Cow::Borrowed(
-                    "This archive says two different things about this item.",
-                ),
+                text: Cow::Borrowed("This item is described in two different ways."),
             },
             shows_final_full_stop: true,
         },

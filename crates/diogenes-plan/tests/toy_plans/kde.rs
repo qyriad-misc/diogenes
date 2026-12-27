@@ -91,10 +91,11 @@
         }
     }
     helper! {
-        fn job(operation: HerbariumOperation, activity: &'static str) -> KdeJobPlan {
+        fn job(operation: HerbariumOperation, activity: &'static str, go_on: Option<PlanLabel>) -> KdeJobPlan {
             KdeJobPlan {
                 operation: operation.id(),
                 activity: title(activity),
+                go_on,
                 about_label: title("herbarium"),
                 destination_label: words("Destination"),
                 with_window: list![KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker],
@@ -545,10 +546,10 @@
             because: rule("kde.question.button-roles", "https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/master/src/kmessagebox.h"),
         }],
         jobs: list![
-            job(HerbariumOperation::Open, "opening"),
-            job(HerbariumOperation::AddSpecimens, "adding"),
-            job(HerbariumOperation::Export, "exporting"),
-            job(HerbariumOperation::Discard, "discarding"),
+            job(HerbariumOperation::Open, "opening", None),
+            job(HerbariumOperation::AddSpecimens, "adding", Some(title("add-anyway").with_access_key('a'))),
+            job(HerbariumOperation::Export, "exporting", Some(title("export-anyway").with_access_key('e'))),
+            job(HerbariumOperation::Discard, "discarding", None),
         ],
         job_questions: KdeJobQuestionsPlan {
             name_taken: KdeNameTakenPlan {
@@ -569,21 +570,22 @@
                 message_box: KdeMessageBoxPlan {
                     kind: KdeMessageBoxKind::Warning,
                     title: words("Make {folders} Folders?"),
-                    text: KdeMessageBoxText::Message(platform_says("Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.")),
+                    text: KdeMessageBoxText::Message(platform_says("{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.")),
                     dangerous: true,
                     buttons: list![
                         KdeMessageBoxButton {
                             position: KdeMessageBoxPosition::Primary,
                             answer: KdeMessageBoxAnswer::Proceed,
-                            gui_item: KdeGuiItem::Custom { label: words("Extract Anyway"), icon: Some(KdeIconName(text!("archive-extract"))) },
+                            gui_item: KdeGuiItem::Custom { label: words("{go_on}"), icon: Some(KdeIconName(text!("arrow-right"))) },
                         },
                         KdeMessageBoxButton { position: KdeMessageBoxPosition::Cancel, answer: KdeMessageBoxAnswer::Dismiss, gui_item: KdeGuiItem::StandardCancel },
                     ],
                 },
-                text_of_one: platform_says("Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
+                about: words("{activity} “{archive}”"),
+                text_of_one: platform_says("One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time."),
                 so_far: KdeGoAheadWords { title: words("Make More Than {folders} Folders?"), text: platform_says("The first {entries} items of “{archive}” alone make more than {folders} folders that it does not list. Removing so many can take a long time."), text_of_one: Some(platform_says("The first item of “{archive}” alone makes more than {folders} folders that it does not list.")) },
-                lacks_bytes: KdeGoAheadWords { title: words("Extract Without Enough Space?"), text: platform_says("Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free."), text_of_one: None },
-                lacks_files: KdeGoAheadWords { title: words("Extract Without Enough Space?"), text: platform_says("Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more."), text_of_one: Some(platform_says("Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.")) },
+                lacks_bytes: KdeGoAheadWords { title: words("Not Enough Space"), text: platform_says("This takes {needed}, and “{destination}” has {free} free."), text_of_one: None },
+                lacks_files: KdeGoAheadWords { title: words("Too Many Files for the Disk"), text: platform_says("This makes {needed} files and folders, and “{destination}” has room for {free} more."), text_of_one: Some(platform_says("This makes one file or folder, and “{destination}” has room for {free} more.")) },
                 cancel: KdeJobQuestionCancel::StopJob,
                 because: rule("kde.job.asks-before-too-much", "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4"),
             },

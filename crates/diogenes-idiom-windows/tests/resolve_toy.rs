@@ -2,6 +2,8 @@
 //! there is. What it makes of the archive manager is checked in under
 //! `plans/windows/`.
 
+#[path = "../../diogenes-plan/tests/platform_words/mod.rs"]
+mod platform_words;
 #[path = "../../diogenes-ui-model/tests/toy/mod.rs"]
 mod toy;
 
@@ -11,6 +13,7 @@ use diogenes_idiom_windows::{WindowsAuthoredFragment, WindowsIdiomRules, Windows
 use diogenes_plan::windows::*;
 use diogenes_plan::{Because, IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel, PlanMnemonicMarker, render_label, render_label_with_mnemonic};
 use diogenes_ui_model::*;
+use platform_words::{platform_words, said_only_of_archives};
 use toy::HERBARIUM_APP;
 use toy::ids::*;
 
@@ -518,6 +521,9 @@ fn an_exit_that_ends_the_process_is_one_change_and_brings_its_question() {
     let plan = resolution.plan;
     assert_eq!(windows_conformance(&plan, &HERBARIUM_APP), []);
     let asked = &plan.quit_with_jobs.as_ref().expect("the plan says how").prompt;
+    assert_eq!(said(&asked.heading), "{app} still has an operation in progress");
+    // Which one stands above the text, as it is declared: nobody makes a small letter (0051 section 4).
+    assert_eq!(said(&plan.quit_with_jobs.as_ref().unwrap().about), "{activity} “{archive}”");
     let buttons: Vec<_> = asked.buttons.iter().map(|button| (said(&button.label), button.answer, button.is_default)).collect();
     assert_eq!(buttons, [("Stop and exit".to_owned(), WindowsPromptAnswer::Proceed, false), ("Cancel".to_owned(), WindowsPromptAnswer::Dismiss, true)]);
 
@@ -1043,4 +1049,46 @@ fn a_question_whether_to_go_ahead_with_one_thing_has_words_for_it() {
     assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.body_of_one = asks.prompt.body.clone().unwrap()));
     assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.so_far.body_of_one = None));
     assert_fails("C12", "where it is one", |plan| asks(plan, &|asks| asks.lacks_files.body_of_one = Some(asks.lacks_files.body.clone())));
+}
+
+/// 0051 section 6. The herbarium holds no archive and extracts nothing, so whatever says so here is a rule that took one app's
+/// words for the platform's. Its plans had such sentences for days, and nobody noticed.
+#[test]
+fn the_rules_say_nothing_that_only_an_archive_manager_could() {
+    let mut words = platform_words(&plan());
+    // The question before quitting is no part of this plan, because nothing on Windows quits with a job undone.
+    words.extend(platform_words(&WindowsIdiomRules::STANDARD.quit_with_jobs.node));
+    assert!(words.len() > 80, "this reads the whole plan, and found {} texts", words.len());
+    assert!(words.iter().any(|text| text.contains("{destination}")), "the question whether to go ahead is among them");
+    assert_eq!(said_only_of_archives(&words), Vec::<&String>::new());
+    // It finds them, and does not take the name of an argument for one.
+    let texts = ["Extract Without Enough Space?", "The ARCHIVE “{archive}”", "{activity} “{archive}”"].map(str::to_owned);
+    assert_eq!(said_only_of_archives(&texts).len(), 2);
+}
+
+/// 0051 sections 1 to 3: the platform says what is the matter, the store which job it is, and the operation what going on is.
+#[test]
+fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_does() {
+    let as_ruled = plan();
+    let go_on: Vec<_> = as_ruled.jobs.iter().map(|job| (job.operation, job.go_on.as_ref().map(|label| (said(label), label.access_key)))).collect();
+    let says = |words: &str, key| Some((words.to_owned(), key));
+    assert_eq!(
+        go_on,
+        [
+            (HerbariumOperation::Open.id(), None),
+            (HerbariumOperation::AddSpecimens.id(), says("Add anyway", Some('A'))),
+            (HerbariumOperation::Export.id(), says("Export anyway", Some('E'))),
+            (HerbariumOperation::Discard.id(), None),
+        ],
+    );
+    assert_eq!(said(&as_ruled.job_questions.go_ahead.about), "{activity} “{archive}”");
+
+    let tells = |text: &'static str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: true };
+    assert_fails("C12", "has to say `{go_on}`", |plan: &mut WindowsPlan| plan.job_questions.go_ahead.prompt.buttons.to_mut()[0].label = PlanLabel::platform("Extract anyway"));
+    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{archive}”"));
+    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
+    assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_bytes.heading = PlanLabel::platform("{activity} Without Enough Space?"));
+    assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_files.body = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));
+    assert_fails("C12", "nothing says what the button for that is called", |plan| plan.jobs.to_mut()[1].go_on = None);
+    assert_fails("C12", "never asks whether to go ahead", |plan| plan.jobs.to_mut()[0].go_on = Some(PlanLabel::platform("Open anyway")));
 }

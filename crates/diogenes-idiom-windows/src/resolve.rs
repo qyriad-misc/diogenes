@@ -17,7 +17,7 @@ use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel, Se
 use diogenes_ui_hints::{SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, BrowserSceneDeclaration, DeclaredRef,
-    FactSheetSceneDeclaration, OperationDeclaration, OperationId, OperationRuns, OperationScripting, PartId, PhraseKey, Platform, PlatformSet, Presentable,
+    FactSheetSceneDeclaration, OperationDeclaration, OperationId, OperationJobDoubts, OperationRuns, OperationScripting, PartId, PhraseKey, Platform, PlatformSet, Presentable,
     SceneDeclaration, SceneId,
 };
 
@@ -427,19 +427,29 @@ impl<'a> WindowsResolver<'a> {
         let rules = &self.rules.jobs;
         let mut jobs = Vec::new();
         for operation in self.offered_operations() {
-            let OperationRuns::AsJob { activity, .. } = operation.runs else { continue };
+            let OperationRuns::AsJob { activity, doubts, .. } = operation.runs else { continue };
             for rule in [rules.rule, self.rules.wording.activity_ellipsis] {
                 self.record(DeclaredRef::Operation(operation.id), &rule);
             }
             jobs.push(WindowsJobPlan {
                 operation: operation.id,
                 activity: self.label(activity).with_ellipsis(),
+                go_on: self.go_on(doubts),
                 with_frame: rules.with_frame.clone(),
                 without_frame: rules.without_frame.clone(),
                 because: rules.rule.because(),
             });
         }
         jobs
+    }
+
+    /// The button that goes on although it is too much. Its access key is settled by itself: the "Cancel" beside it has Esc and
+    /// no letter, as in every prompt.
+    fn go_on(&self, doubts: OperationJobDoubts) -> Option<PlanLabel> {
+        let OperationJobDoubts::MayAsk { go_on: key } = doubts else { return None };
+        let mut go_on = self.label(key);
+        wording::give_access_keys(&mut [&mut go_on], &[self.phrase_access_key(key)], self.definition.phrases);
+        Some(go_on)
     }
 
     fn job_presentation(&self) -> WindowsJobPresentationPlan {

@@ -1270,6 +1270,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ellipsis: true,
                     access_key: None,
                 },
+                go_on: None,
                 with_frame: Cow::Borrowed(
                     &[WindowsJobSurface::StatusBand, WindowsJobSurface::TaskbarProgress],
                 ),
@@ -1294,6 +1295,14 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ellipsis: true,
                     access_key: None,
                 },
+                go_on: Some(PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open-entry-anyway"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: Some('O'),
+                }),
                 with_frame: Cow::Borrowed(
                     &[WindowsJobSurface::StatusBand, WindowsJobSurface::TaskbarProgress],
                 ),
@@ -1318,6 +1327,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ellipsis: true,
                     access_key: None,
                 },
+                go_on: None,
                 with_frame: Cow::Borrowed(
                     &[WindowsJobSurface::StatusBand, WindowsJobSurface::TaskbarProgress],
                 ),
@@ -1342,6 +1352,14 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ellipsis: true,
                     access_key: None,
                 },
+                go_on: Some(PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-anyway"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: Some('E'),
+                }),
                 with_frame: Cow::Borrowed(
                     &[WindowsJobSurface::StatusBand, WindowsJobSurface::TaskbarProgress],
                 ),
@@ -1918,7 +1936,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 body: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting {entries} items from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                            "{entries} items from “{archive}” make {folders} folders that it does not list. Removing so many can take a long time.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -1931,10 +1949,10 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                             ),
                             label: PlanLabel {
                                 text: PlanLabelText::Platform {
-                                    text: Cow::Borrowed("Extract anyway"),
+                                    text: Cow::Borrowed("{go_on}"),
                                 },
                                 ellipsis: false,
-                                access_key: Some('E'),
+                                access_key: None,
                             },
                             is_default: false,
                             is_cancel: false,
@@ -1956,10 +1974,17 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ],
                 ),
             },
+            about: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}”"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             body_of_one: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
-                        "Extracting one item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
+                        "One item from “{archive}” makes {folders} folders that it does not list. Removing so many can take a long time.",
                     ),
                 },
                 shows_final_full_stop: true,
@@ -1993,7 +2018,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             lacks_bytes: WindowsGoAheadWords {
                 heading: PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("Extract without enough space?"),
+                        text: Cow::Borrowed("Not enough space"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2001,7 +2026,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 body: PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting from “{archive}” takes {needed}, and “{destination}” has {free} free.",
+                            "This takes {needed}, and “{destination}” has {free} free.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2011,7 +2036,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             lacks_files: WindowsGoAheadWords {
                 heading: PlanLabel {
                     text: PlanLabelText::Platform {
-                        text: Cow::Borrowed("Extract without enough space?"),
+                        text: Cow::Borrowed("Too many files for the disk"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -2019,7 +2044,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 body: PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting from “{archive}” makes {needed} files and folders, and “{destination}” has room for {free} more.",
+                            "This makes {needed} files and folders, and “{destination}” has room for {free} more.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2027,7 +2052,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 body_of_one: Some(PlanMessage {
                     text: PlanMessageText::Platform {
                         text: Cow::Borrowed(
-                            "Extracting from “{archive}” makes one file or folder, and “{destination}” has room for {free} more.",
+                            "This makes one file or folder, and “{destination}” has room for {free} more.",
                         ),
                     },
                     shows_final_full_stop: true,
@@ -2035,7 +2060,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             },
             because: Because::Rule {
                 rule: IdiomRuleId("windows.job.asks-before-too-much"),
-                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4; \"Every dialog should contain a safe, nondestructive action button\", https://learn.microsoft.com/windows/apps/design/controls/dialogs-and-flyouts/dialogs",
+                cites: "docs/decisions/0036-how-much-a-small-archive-may-make.md section 4, and docs/decisions/0051-whose-words-a-job-speaks.md section 2 for the words; \"Every dialog should contain a safe, nondestructive action button\", https://learn.microsoft.com/windows/apps/design/controls/dialogs-and-flyouts/dialogs",
             },
         },
     },
@@ -2295,9 +2320,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
         glyph: WindowsGlyph('\u{e7ba}'),
         description: PlanMessage {
             text: PlanMessageText::Platform {
-                text: Cow::Borrowed(
-                    "This archive says two different things about this item.",
-                ),
+                text: Cow::Borrowed("This item is described in two different ways."),
             },
             shows_final_full_stop: true,
         },

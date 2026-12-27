@@ -217,7 +217,7 @@ impl KdeShell {
     fn asking<'a>(&self, ui: KdeUiThread, view: StoreView<'a>, job: JobId, parent: KdeDialogParent<'a>) -> KdeJobAsking<'a> {
         let job = view.job(job);
         let is_in_doubt = job.and_then(|job| job.document).is_some_and(|document| view.contents_doubt(document).is_some());
-        KdeJobAsking { ui, wording: self.wording, plan: &self.plan.job_questions, archive: job.map(|job| &job.archive), destination: job.and_then(|job| job.destination.as_ref()), is_in_doubt, parent }
+        KdeJobAsking { ui, wording: self.wording, plan: &self.plan.job_questions, planned: job.and_then(|job| self.plan.jobs.iter().find(|planned| planned.operation == job.operation)), archive: job.map(|job| &job.archive), destination: job.and_then(|job| job.destination.as_ref()), is_in_doubt, parent }
     }
 
     fn ask_for_a_job(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId, job: JobId, question: &JobPromptQuestion, view: StoreView<'_>, parent: KdeDialogParent<'_>) -> Result<Dialog, KdeQtObjectGone> {

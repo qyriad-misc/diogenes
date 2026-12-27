@@ -56,6 +56,7 @@ mod linux {
     const CASES: &[(&str, Case)] = &[
         ("each result of KDE's dialogs reaches the job as the plan says", each_result_reaches_the_job),
         ("whether to go ahead is asked with the numbers, and only one button does", whether_to_go_ahead_is_asked),
+        ("a name that looks like markup stands in a question as it is", a_name_that_looks_like_markup_is_asked_about_as_it_is),
         ("a name that was refused is explained first, and then asked for again", a_refused_name_is_explained_first),
         ("a job's question outlives its window, and is put again in none", a_question_outlives_its_window),
         ("a window that closes with a job's question in it does not answer it", a_window_closes_with_a_question),
@@ -89,11 +90,16 @@ mod linux {
         executor: RecordingExecutor,
     }
 
+    /// So many jobs work on `/shore/first.zip`, and those that are started after them each on one of the others.
+    const USUAL_JOBS: usize = 9;
+    const LOOK_LIKE_MARKUP: [&str; 2] = ["/shore/<b>x.zip", "/shore/a&b.zip"];
+
     pub fn run() -> ExitCode {
         crate::app::run(CASES, |case| {
             let executor = RecordingExecutor::default();
             // Each document opened has one listing, and each `extract` below starts one of these.
-            let app = RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: (0..9).map(|_| extraction()).collect(), ..Default::default() };
+            let jobs = (0..USUAL_JOBS).map(|_| extraction()).chain(LOOK_LIKE_MARKUP.map(|path| JobWork { archive: DocumentLocation::File(path.into()), ..extraction() }));
+            let app = RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: jobs.collect(), ..Default::default() };
             let (ui, app, store) = start_with(&DEFINITION, plan_with_jobs(), app, executor.clone());
             case(Rig { ui, app, store, executor })
         })
@@ -238,6 +244,11 @@ mod linux {
             rig.ask(job, id, JobPromptQuestion::GoAhead { doubt });
             let [(dialog, _)] = &rig.app.questions()[..] else { panic!("one question is asked") };
             assert_eq!(dialog.window_title(rig.ui).unwrap(), title);
+            // Which job it is stands above what is said of it, and its operation says what going on is (0051).
+            let seen = what_is_seen_in(rig.ui, dialog).unwrap();
+            assert!(seen.iter().any(|seen| format!("{seen:?}").contains("Collecting at first.zip\\n\\n")), "{seen:?}");
+            assert!(seen.iter().any(|seen| matches!(seen, KdeSeen::Button { text } if text == "C&ollect Anyway")), "{seen:?}");
+            assert_eq!(buttons(&seen).len(), 2, "{seen:?}");
             dialog.finish_with(rig.ui, PRIMARY).unwrap();
             assert_eq!(rig.told(job), [JobCommand::Answer { prompt: JobPromptId(id), answer: JobPromptAnswer::GoAhead }]);
         }
@@ -245,6 +256,30 @@ mod linux {
         rig.app.questions()[0].0.close(rig.ui).unwrap();
         assert_eq!(rig.told(job), [JobCommand::Cancel], "it is the end of the job, and no answer");
         assert!(rig.app.questions().is_empty());
+        rig.quit()
+    }
+
+    /// The archive's name stands in the text of the box, which Qt reads as markup if it looks like that.
+    fn a_name_that_looks_like_markup_is_asked_about_as_it_is(rig: Rig) -> ExitCode {
+        let room = JobDoubt::NotEnoughRoom { files: 2, folders: 71, bytes: Some(1500), free_files: None, free_bytes: Some(3) };
+        for _ in 0..USUAL_JOBS {
+            rig.extract(&["/shore/first.zip"]);
+        }
+        let shown_as = [
+            "<p style=\"white-space:pre-wrap\">Collecting at &lt;b&gt;x.zip<br/><br/>",
+            // Nothing in it that Qt takes for markup, so that it stays what it is.
+            "Collecting at a&b.zip\n\n",
+        ];
+        for (path, text) in LOOK_LIKE_MARKUP.into_iter().zip(shown_as) {
+            let job = rig.extract(&["/shore/first.zip"]);
+            rig.told(job);
+            rig.ask(job, 0, JobPromptQuestion::GoAhead { doubt: room });
+            let [(dialog, _)] = &rig.app.questions()[..] else { panic!("one question is asked") };
+            let seen = what_is_seen_in(rig.ui, dialog).unwrap();
+            assert!(seen.iter().any(|seen| matches!(seen, KdeSeen::Label { text: shown, .. } if shown.starts_with(text))), "{path}: {seen:?}");
+            dialog.close(rig.ui).unwrap();
+            assert_eq!(rig.told(job), [JobCommand::Cancel]);
+        }
         rig.quit()
     }
 
@@ -762,6 +797,7 @@ mod linux {
         let job = |operation| KdeJobPlan {
             operation,
             activity: PlanLabel::platform("Collecting"),
+            go_on: (operation == OPERATION_EXTRACT).then(|| PlanLabel::platform("Collect Anyway").with_access_key('o')),
             about_label: PlanLabel::platform("Shore"),
             destination_label: PlanLabel::platform("Destination"),
             with_window: Cow::Borrowed(&[KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker]),

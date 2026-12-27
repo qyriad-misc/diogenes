@@ -158,6 +158,7 @@ fn ask(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion, view: St
             let question = GnomeJobQuestion {
                 question,
                 called: state.map(|state| GnomeJobWords { plan, wording: shell.wording }.called(state)).unwrap_or_default(),
+                planned: state.and_then(|state| plan.jobs.iter().find(|planned| planned.operation == state.operation)),
                 archive: state.and_then(|state| name_of(&state.archive)),
                 destination: state.and_then(|state| Some(legible_text(&state.destination.as_ref()?.last_name_lossy()).into_owned())),
                 plan: &plan.job_questions,

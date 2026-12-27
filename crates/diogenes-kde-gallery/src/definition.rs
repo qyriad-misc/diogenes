@@ -479,7 +479,7 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("folder", "Folder", "Folder", "Label: where the photographs go"),
     phrase("goes", "How It Goes", "How it goes", "Label: how the lending is to go. Nobody is asked for it"),
     phrase("new-password", "New Password", "New password for this cabinet", "Label of a field"),
-    phrase("lending", "Lending Shells", "Lending shells", "What the app is doing while it copies photographs of shells for somebody"),
+    phrase("lending", "Lending", "Lending", "What the app is doing while it copies photographs of shells for somebody"),
     phrase("nothing-open", "No Cabinet Open", "No cabinet open", "Heading of a window that shows nothing yet. \"Open\" is an adjective"),
     phrase("cancel", "Cancel", "Cancel", "Verb: do neither"),
     phrase("swap-a-shell", "Swap a Shell?", "Swap a shell?", "Title of the box that asks how a shell is to leave the cabinet"),

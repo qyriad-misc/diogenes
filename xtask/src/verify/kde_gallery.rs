@@ -182,7 +182,7 @@ fn its_job(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome
     // What presses the button that goes on: by its words, or by keys.
     type Answer<'a> = &'a dyn Fn() -> Result<(), String>;
     let questions: [(&str, &str, Answer); 5] = [
-        ("job-asks-about-room", "has 17.2 MiB free", &|| session.press("button", "Extract Anyway")),
+        ("job-asks-about-room", "has 17.2 MiB free", &|| session.press("button", "Lend Anyway")),
         ("job-asks-about-a-name", "File Already Exists", &|| session.press("button", "Skip")),
         ("job-asks-for-a-password", "is password protected", &|| session.press_keys(&["type:wrong", "Return"])),
         ("job-asks-once-more", "Incorrect password", &|| session.press_keys(&["type:right", "Return"])),
@@ -195,8 +195,8 @@ fn its_job(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome
         answer()?;
         std::thread::sleep(Duration::from_millis(500));
     }
-    wait_for(session, &mut differences, "job-runs", "Lending Shells");
-    if !wait_until(|| windows(session, "job-done").is_ok_and(|shown| !says(&shown, "Lending Shells"))) {
+    wait_for(session, &mut differences, "job-runs", "Lending");
+    if !wait_until(|| windows(session, "job-done").is_ok_and(|shown| !says(&shown, "Lending"))) {
         differences.push("the job does not end (job-done.png)".to_owned());
     }
     Ok(ComparisonOutcome::of(differences, || "it waits, asks five times, runs and is gone (job-….png)".to_owned()))

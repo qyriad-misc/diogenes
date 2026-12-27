@@ -2,6 +2,8 @@
 //! there is. What it makes of the archive manager is checked in under
 //! `plans/gnome/`.
 
+#[path = "../../diogenes-plan/tests/platform_words/mod.rs"]
+mod platform_words;
 #[path = "../../diogenes-ui-model/tests/toy/mod.rs"]
 mod toy;
 
@@ -13,6 +15,7 @@ use diogenes_idiom_gnome::{
 use diogenes_plan::gnome::*;
 use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessage, PlanMessageText, render_label};
 use diogenes_ui_model::*;
+use platform_words::{platform_words, said_only_of_archives};
 use toy::HERBARIUM_APP;
 use toy::ids::*;
 
@@ -630,7 +633,7 @@ fn a_running_job_asks_with_few_buttons_and_nothing_red_by_default() {
     assert!(name_taken.dialog.responses.iter().all(|response| !response.is_default));
     // 0036 section 4: no default, and the focus, which is on the first, on what costs nothing.
     let says: Vec<_> = go_ahead.dialog.responses.iter().map(|response| (response.answer, said(&response.label), response.is_default)).collect();
-    assert_eq!(says, [(GnomeJobAnswer::StopJob, "Cancel"), (GnomeJobAnswer::GoAhead, "Extract Anyway")].map(|(answer, says)| (GnomeAlertAnswer::AnswerJob(answer), says.to_owned(), false)));
+    assert_eq!(says, [(GnomeJobAnswer::StopJob, "Cancel"), (GnomeJobAnswer::GoAhead, "{go_on}")].map(|(answer, says)| (GnomeAlertAnswer::AnswerJob(answer), says.to_owned(), false)));
 }
 
 /// 0050: after the name, where Files says what it has to say of a file.
@@ -1040,4 +1043,62 @@ fn facts_have_the_same_names_wherever_they_are_shown() {
             }
         }
     });
+}
+
+/// 0051 section 6. The herbarium holds no archive and extracts nothing, so whatever says so here is a rule that took one app's
+/// words for the platform's. Its plans had such sentences for days, and nobody noticed.
+#[test]
+fn the_rules_say_nothing_that_only_an_archive_manager_could() {
+    let words = platform_words(&plan());
+    assert!(words.len() > 80, "this reads the whole plan, and found {} texts", words.len());
+    assert!(words.iter().any(|text| text.contains("{destination}")), "the question whether to go ahead is among them");
+    assert_eq!(said_only_of_archives(&words), Vec::<&String>::new());
+    // It finds them, and does not take the name of an argument for one.
+    let texts = ["Extract Without Enough Space?", "The ARCHIVE “{archive}”", "{activity} “{archive}”"].map(str::to_owned);
+    assert_eq!(said_only_of_archives(&texts).len(), 2);
+}
+
+/// 0051 sections 1 to 3: the platform says what is the matter, the store which job it is, and the operation what going on is.
+#[test]
+fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_does() {
+    let as_ruled = plan();
+    let go_on: Vec<_> = as_ruled.jobs.iter().map(|job| (job.operation, job.go_on.as_ref().map(|label| (said(label), label.access_key)))).collect();
+    let says = |words: &str, key| Some((words.to_owned(), key));
+    assert_eq!(
+        go_on,
+        [
+            (HerbariumOperation::Open.id(), None),
+            (HerbariumOperation::AddSpecimens.id(), says("Add Anyway", Some('a'))),
+            (HerbariumOperation::Export.id(), says("Export Anyway", Some('e'))),
+            (HerbariumOperation::Discard.id(), None),
+        ],
+    );
+    assert_eq!(said(&as_ruled.job_questions.go_ahead.about), "{activity} “{archive}”");
+
+    let tells = |text: &'static str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: true };
+    assert_fails("C12", "has to say `{go_on}`", |plan: &mut GnomePlan| plan.job_questions.go_ahead.dialog.responses.to_mut()[1].label = PlanLabel::platform("Extract Anyway"));
+    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{archive}”"));
+    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
+    assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_bytes.heading = PlanLabel::platform("{activity} Without Enough Space?"));
+    assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_files.body = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));
+    assert_fails("C12", "nothing says what the button for that is called", |plan| plan.jobs.to_mut()[1].go_on = None);
+    assert_fails("C12", "never asks whether to go ahead", |plan| plan.jobs.to_mut()[0].go_on = Some(PlanLabel::platform("Open Anyway")));
+}
+
+/// "Cancel" has the letter c in every such question, and so the other gives way.
+#[test]
+fn the_button_that_goes_on_has_another_letter_than_cancel() {
+    let mut phrases = HERBARIUM_APP.phrases.to_vec();
+    phrases.push(PhraseDeclaration { title_style: "Continue Copying", access_key: Some('c'), ..PhraseDeclaration::new(PhraseKey("continue-copying")) });
+    let mut operations = HERBARIUM_APP.operations.to_vec();
+    let export = operations.iter_mut().find(|operation| operation.id == HerbariumOperation::Export.id()).unwrap();
+    let OperationRuns::AsJob { doubts, .. } = &mut export.runs else { panic!("it is a job") };
+    *doubts = OperationJobDoubts::MayAsk { go_on: PhraseKey("continue-copying") };
+    let app = AppDefinition { phrases: phrases.leak(), operations: operations.leak(), ..HERBARIUM_APP };
+
+    let plan = resolve_gnome(&app, &GnomeIdiomRules::STANDARD, &[]).plan;
+    let go_on = plan.jobs.iter().find(|job| job.operation == HerbariumOperation::Export.id()).unwrap().go_on.as_ref().unwrap();
+    assert!(go_on.access_key.is_some_and(|key| key != 'c'), "{go_on:?}");
+    assert_eq!(gnome_conformance(&plan, &app), []);
+    assert_fails("GNOME", "the access key of the button beside it", |plan| plan.jobs.to_mut()[1].go_on.as_mut().unwrap().access_key = Some('c'));
 }

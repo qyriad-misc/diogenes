@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{
-    GnomeAlertAnswer, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeJobAnswer, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeKeepBothPlan, GnomeNameTakenPlan, GnomeResponseAppearance,
+    GnomeAlertAnswer, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeJobAnswer, GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeKeepBothPlan, GnomeNameTakenPlan, GnomeResponseAppearance,
     GnomeWindowAskedToClose,
 };
 use diogenes_store::job::{
@@ -25,6 +25,8 @@ pub(super) struct GnomeJobQuestion<'a> {
     pub(super) question: &'a JobPromptQuestion,
     /// What the job is called.
     pub(super) called: String,
+    /// How the plan has the jobs of its operation. `None` for one that is not declared as a job.
+    pub(super) planned: Option<&'static GnomeJobPlan>,
     /// What it works on.
     pub(super) archive: Option<String>,
     /// The name of the folder it writes to.
@@ -213,7 +215,9 @@ impl GnomeJobQuestion<'_> {
                 None => (Some(&plan.lacks_bytes), [("needed", "?".to_owned()), ("free", "?".to_owned())]),
             },
         };
+        let activity = self.planned.map(|planned| self.wording.plain(&planned.activity)).unwrap_or_default();
         let mut arguments: Vec<_> = numbers.iter().map(|(name, number)| (*name, number.as_str())).collect();
+        arguments.push(("activity", activity.as_str()));
         arguments.extend(self.archive.as_deref().map(|archive| ("archive", archive)));
         arguments.extend(self.destination.as_deref().map(|destination| ("destination", destination)));
 
@@ -227,10 +231,17 @@ impl GnomeJobQuestion<'_> {
             None if is_one => Some(&plan.body_of_one),
             None => plan.dialog.body.as_ref(),
         };
-        let body = body.map(|body| fill(&self.wording.message(body), &arguments));
-        let alert = GnomeAlert::new(&plan.dialog, self.wording, &arguments, body.as_deref());
+        // Which job it is, and what is the matter with it: two paragraphs, each whole.
+        let paragraphs = [Some(self.wording.plain(&plan.about)), body.map(|body| self.wording.message(body))];
+        let body = paragraphs.into_iter().flatten().map(|text| fill(&text, &arguments)).collect::<Vec<_>>().join("\n\n");
+        let alert = GnomeAlert::new(&plan.dialog, self.wording, &arguments, Some(&body));
         if let Some(words) = instead {
             alert.dialog.set_heading(Some(&fill(&self.wording.plain(&words.heading), &arguments)));
+        }
+        // The store has nobody asked about a job whose operation does not say what this button is called (0051 section 1).
+        match (alert.response(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::GoAhead)), self.planned.and_then(|planned| planned.go_on.as_ref())) {
+            (Some(response), Some(go_on)) => alert.dialog.set_response_label(&response.id, &self.wording.with_mnemonic(go_on)),
+            _ => glib::g_critical!("diogenes", "nothing in the plan says what the button is called that goes on with “{}”. This is a mistake in the resolver or in an override.", self.called),
         }
         let asked = GnomeJobAsked { kind: GnomeJobQuestionKind::GoAhead, left: plan.left };
         self.present(alert, asked, parent, replied, GnomeJobEntered::default)
@@ -301,11 +312,23 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use diogenes_store::job::JobTimestamp;
+    use diogenes_ui_model::{PhraseDeclaration, PhraseKey};
 
     use super::*;
     use crate::toy_plans;
 
     const PLAN: &GnomeJobQuestionsPlan = &toy_plans::written::GNOME_PLAN.job_questions;
+
+    /// What this file's tests read of the herbarium's phrases.
+    const PHRASES: &[PhraseDeclaration] = &[
+        PhraseDeclaration { title_style: "Exporting", sentence_style: "Exporting", ..PhraseDeclaration::new(PhraseKey("exporting")) },
+        PhraseDeclaration { title_style: "Export Anyway", sentence_style: "Export anyway", ..PhraseDeclaration::new(PhraseKey("export-anyway")) },
+    ];
+
+    /// Of the herbarium, whose job is no extraction.
+    fn exporting() -> &'static GnomeJobPlan {
+        toy_plans::written::GNOME_PLAN.jobs.iter().find(|job| job.operation.0 == "export").expect("it runs as a job")
+    }
 
     /// A window, and a question of a job in it.
     #[derive(Debug)]
@@ -326,8 +349,8 @@ mod tests {
             window.present();
             let replies: Rc<RefCell<Vec<_>>> = Rc::default();
             let heard = Rc::clone(&replies);
-            let wording = GnomeWording { phrases: &[], messages: &[] };
-            let question = GnomeJobQuestion { question, called: "Extracting “a.zip”".to_owned(), archive: Some("a.zip".to_owned()), destination: Some("Backup {free}".to_owned()), plan, wording };
+            let wording = GnomeWording { phrases: PHRASES, messages: &[] };
+            let question = GnomeJobQuestion { question, called: "Exporting “a.zip”".to_owned(), planned: Some(exporting()), archive: Some("a.zip".to_owned()), destination: Some("Backup {free}".to_owned()), plan, wording };
             let alert = question.put(Some(&window), move |reply| heard.borrow_mut().push(reply));
             let asked = Self { window, alert: Some(alert), replies };
             asked.settle();
@@ -519,20 +542,24 @@ mod tests {
         let folders = |is_all| JobDoubt::ManyUnlistedFolders { entries: 200, folders: 380, is_all };
         let room = |free_files, free_bytes| JobDoubt::NotEnoughRoom { files: 200, folders: 380, bytes: Some(1_600_000_000), free_files, free_bytes };
         for (doubt, heading, says) in [
-            (folders(true), "Make 380 Folders?", ["200 items", "makes 380 folders"]),
+            (folders(true), "Make 380 Folders?", ["200 items", "make 380 folders"]),
             (folders(false), "Make More Than 380 Folders?", ["first 200 items", "more than 380 folders"]),
-            (room(None, Some(900_000_000)), "Extract Without Enough Space?", ["takes 1.6\u{a0}GB", "“Backup {free}” has 900.0\u{a0}MB free"]),
-            (room(Some(262), None), "Extract Without Enough Space?", ["makes 580 files", "room for 262 more"]),
+            (room(None, Some(900_000_000)), "Not Enough Space", ["takes 1.6\u{a0}GB", "“Backup {free}” has 900.0\u{a0}MB free"]),
+            (room(Some(262), None), "Too Many Files for the Disk", ["makes 580 files", "room for 262 more"]),
         ] {
             let asked = Asked::new(&JobPromptQuestion::GoAhead { doubt });
             let texts = asked.texts();
             assert!(texts.iter().any(|text| text == heading), "{texts:?}");
             let body = texts.iter().find(|text| text.contains("“a.zip”")).unwrap_or_else(|| panic!("{texts:?}")).clone();
+            // Which job it is, always and first, and in no sentence (0051 section 2).
+            assert!(body.starts_with("Exporting “a.zip”\n\n") && body.matches("Exporting").count() == 1, "{body:?}");
             for part in says {
                 assert!(body.contains(part), "{part:?} is not in {body:?}");
             }
             assert_eq!(asked.focused(), asked.button("Cancel").upcast::<gtk::Widget>(), "Return costs nothing");
-            asked.button("Extract Anyway").emit_clicked();
+            let goes_on = asked.button("Export Anyway");
+            assert_eq!(goes_on.label().as_deref(), Some("_Export Anyway"), "whole, and with its access key");
+            goes_on.emit_clicked();
             assert_eq!(asked.replies.take(), [GnomeJobReply::Answer(JobPromptAnswer::GoAhead)]);
         }
     }
@@ -556,7 +583,7 @@ mod tests {
             let asked = Asked::new(&JobPromptQuestion::GoAhead { doubt });
             let body = asked.texts().into_iter().find(|text| text.contains("“a.zip”")).unwrap();
             let expected = [("archive", "a.zip"), ("destination", "Backup {free}"), ("entries", "2"), ("folders", "380"), ("needed", "2"), ("free", "0")];
-            assert_eq!(body, fill(&words.message(planned), &expected), "{doubt:?}");
+            assert_eq!(body, format!("Exporting “a.zip”\n\n{}", fill(&words.message(planned), &expected)), "{doubt:?}");
             assert!(!body.contains(" 1 "), "{body}");
         }
     }
@@ -663,10 +690,10 @@ mod tests {
         let known: Vec<_> = gtk::Window::list_toplevels();
         let replies: Rc<RefCell<Vec<_>>> = Rc::default();
         let heard = Rc::clone(&replies);
-        let _alert = GnomeJobQuestion { question: &question, called: "Extracting “a.zip”".to_owned(), archive: None, destination: None, plan: PLAN, wording }.put(None, move |reply| heard.borrow_mut().push(reply));
+        let _alert = GnomeJobQuestion { question: &question, called: "Exporting “a.zip”".to_owned(), planned: Some(exporting()), archive: None, destination: None, plan: PLAN, wording }.put(None, move |reply| heard.borrow_mut().push(reply));
         run_for(GUARD + Duration::from_millis(300));
         let window = gtk::Window::list_toplevels().into_iter().find(|window| !known.contains(window)).and_downcast::<gtk::Window>().expect("a window of its own");
-        assert_eq!(window.title().as_deref(), Some("Extracting “a.zip”"));
+        assert_eq!(window.title().as_deref(), Some("Exporting “a.zip”"));
         let focused = GtkWindowExt::focus(&window).and_downcast::<gtk::Button>().expect("a button has the focus");
         assert_eq!(focused.label().map(|label| label.replace('_', "")).as_deref(), Some("Skip"));
         // The window is the question's own, and closing it is Escape.

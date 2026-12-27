@@ -29,6 +29,7 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
     labels.extend(plan.actions.iter().map(|action| &action.label));
     labels.extend(plan.catalog.iter().map(|supplied| &supplied.label));
     labels.extend(plan.jobs.iter().map(|job| &job.activity));
+    labels.extend(plan.jobs.iter().filter_map(|job| job.go_on.as_ref()));
 
     for scene in plan.scenes.iter() {
         if let WindowsCaption::Fixed(title) = &scene.caption {
@@ -103,8 +104,9 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
     let WindowsJobQuestionsPlan { name_taken, password, entry_failed, go_ahead } = &plan.job_questions;
     labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
     labels.extend([&password.field, &entry_failed.for_all]);
-    labels.extend(plan.quit_with_jobs.as_ref().map(|asks| &asks.of_several));
+    labels.extend(plan.quit_with_jobs.iter().flat_map(|asks| [&asks.about, &asks.of_several]));
     messages.extend([&password.after_a_wrong_one, &go_ahead.body_of_one]);
+    labels.push(&go_ahead.about);
     for words in [&go_ahead.so_far, &go_ahead.lacks_bytes, &go_ahead.lacks_files] {
         labels.push(&words.heading);
         messages.push(&words.body);

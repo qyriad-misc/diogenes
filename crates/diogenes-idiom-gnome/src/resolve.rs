@@ -8,15 +8,15 @@ mod window;
 use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
-    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeAutomationPlan, GnomeCatalogAction,
-    GnomeCatalogActionPlan, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeIconName, GnomeJobPlan, GnomeJobPresentationPlan,
+    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeAlertAnswer, GnomeAutomationPlan, GnomeCatalogAction,
+    GnomeCatalogActionPlan, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeIconName, GnomeJobAnswer, GnomeJobPlan, GnomeJobPresentationPlan,
     GnomeJobQuestionsPlan, GnomeNameOrderPlan, GnomePlan, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel, SettingDefaultPlan};
 use diogenes_ui_hints::{ActionGroupAbout, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionNaming, ActionRelevance, AppDefinition, BrowserSceneDeclaration, DeclaredRef, FactSheetSceneDeclaration,
-    OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationScripting, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
+    OperationDeclaration, OperationId, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
 };
 
 use crate::overrides::GnomeOverride;
@@ -454,17 +454,31 @@ impl<'a> GnomeResolver<'a> {
         let rules = &self.rules.jobs;
         let mut jobs = Vec::new();
         for operation in self.definition.operations.iter().filter(|operation| is_offered(operation.offered_on)) {
-            let OperationRuns::AsJob { activity, .. } = operation.runs else { continue };
+            let OperationRuns::AsJob { activity, doubts, .. } = operation.runs else { continue };
             self.record(DeclaredRef::Operation(operation.id), &rules.button.rule);
             jobs.push(GnomeJobPlan {
                 operation: operation.id,
                 activity: PlanLabel { access_key: None, ..self.heading(activity) },
+                go_on: self.go_on(doubts),
                 with_window: rules.with_window.clone(),
                 without_window: rules.without_window.clone(),
                 because: rules.button.rule.because(),
             });
         }
         jobs
+    }
+
+    /// The button that goes on although it is too much. Its access key gives way to that of the button beside it, which is the
+    /// same in every such question (0051 section 3).
+    fn go_on(&self, doubts: OperationJobDoubts) -> Option<PlanLabel> {
+        let OperationJobDoubts::MayAsk { go_on } = doubts else { return None };
+        let mut go_on = self.heading(go_on);
+        let dialog = &self.rules.job_questions.go_ahead.node.dialog;
+        let mut others: Vec<PlanLabel> = dialog.responses.iter().filter(|response| response.answer != GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::GoAhead)).map(|response| response.label.clone()).collect();
+        let mut buttons: Vec<&mut PlanLabel> = others.iter_mut().collect();
+        buttons.push(&mut go_on);
+        wording::give_access_keys(&mut buttons, self.definition.phrases);
+        Some(go_on)
     }
 
     fn job_presentation(&self) -> GnomeJobPresentationPlan {

@@ -2,6 +2,8 @@
 //! there is. What it makes of the archive manager is checked in under
 //! `plans/macos/`.
 
+#[path = "../../diogenes-plan/tests/platform_words/mod.rs"]
+mod platform_words;
 #[path = "../../diogenes-ui-model/tests/toy/mod.rs"]
 mod toy;
 
@@ -13,6 +15,7 @@ use diogenes_idiom_macos::{
 use diogenes_plan::macos::*;
 use diogenes_plan::{Because, IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel, render_label};
 use diogenes_ui_model::*;
+use platform_words::{platform_words, said_only_of_archives};
 use toy::HERBARIUM_APP;
 use toy::ids::*;
 
@@ -523,7 +526,9 @@ fn quit_ends_the_app_and_asks_first_if_a_job_is_running() {
     let plan = plan();
     assert_eq!(action(&plan, HerbariumAction::Quit.id()).effect, MacosActionEffect::Terminate);
     let alert = &plan.quit_with_jobs.alert;
-    assert_eq!(said(&alert.message_text), "{app} is still {activity} “{archive}”.");
+    assert_eq!(said(&alert.message_text), "{app} still has an operation in progress.");
+    // Which one stands above the text, as it is declared: nobody makes a small letter (0051 section 4).
+    assert_eq!(said(&plan.quit_with_jobs.about), "{activity} “{archive}”");
     let buttons: Vec<_> = alert.buttons.iter().map(|button| (said(&button.label), button.answer, button.is_destructive, button.key)).collect();
     assert_eq!(
         buttons,
@@ -1030,4 +1035,44 @@ fn a_question_without_a_window_takes_nobodys_keyboard() {
     assert_fails("C12", "0 wide", |plan| plan.job_questions.without_window.width = 0);
     assert_fails("C12", "does not say of which archive", |plan| plan.job_presentation.one = PlanLabel::platform("{activity}"));
     assert_fails("C16", "comes InFrontWithoutTheKeyboard", |plan| plan.refusals.without_window.arrives = MacosOwnWindowArrival::InFrontWithoutTheKeyboard);
+}
+
+/// 0051 section 6. The herbarium holds no archive and extracts nothing, so whatever says so here is a rule that took one app's
+/// words for the platform's. Its plans had such sentences for days, and nobody noticed.
+#[test]
+fn the_rules_say_nothing_that_only_an_archive_manager_could() {
+    let words = platform_words(&plan());
+    assert!(words.len() > 80, "this reads the whole plan, and found {} texts", words.len());
+    assert!(words.iter().any(|text| text.contains("{destination}")), "the question whether to go ahead is among them");
+    assert_eq!(said_only_of_archives(&words), Vec::<&String>::new());
+    // It finds them, and does not take the name of an argument for one.
+    let texts = ["Extract Without Enough Space?", "The ARCHIVE “{archive}”", "{activity} “{archive}”"].map(str::to_owned);
+    assert_eq!(said_only_of_archives(&texts).len(), 2);
+}
+
+/// 0051 sections 1 to 3: the platform says what is the matter, the store which job it is, and the operation what going on is.
+#[test]
+fn whoever_is_asked_whether_to_go_ahead_reads_which_job_it_is_and_what_going_on_does() {
+    let as_ruled = plan();
+    let go_on: Vec<_> = as_ruled.jobs.iter().map(|job| (job.operation, job.go_on.as_ref().map(|label| (said(label), label.access_key)))).collect();
+    let says = |words: &str, key| Some((words.to_owned(), key));
+    assert_eq!(
+        go_on,
+        [
+            (HerbariumOperation::Open.id(), None),
+            (HerbariumOperation::AddSpecimens.id(), says("Add Anyway", None)),
+            (HerbariumOperation::Export.id(), says("Export Anyway", None)),
+            (HerbariumOperation::Discard.id(), None),
+        ],
+    );
+    assert_eq!(said(&as_ruled.job_questions.go_ahead.about), "{activity} “{archive}”");
+
+    let tells = |text: &'static str| diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: true };
+    assert_fails("C12", "has to say `{go_on}`", |plan: &mut MacosPlan| plan.job_questions.go_ahead.alert.buttons.to_mut()[0].label = PlanLabel::platform("Extract Anyway"));
+    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("“{archive}”"));
+    assert_fails("C12", "does not say which job asks", |plan| plan.job_questions.go_ahead.about = PlanLabel::platform("{activity}"));
+    assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_bytes.message_text = PlanLabel::platform("{activity} Without Enough Space?"));
+    assert_fails("C12", "into its own words", |plan| plan.job_questions.go_ahead.lacks_files.informative_text = tells("{activity} makes {needed} files, and “{destination}” has room for {free}."));
+    assert_fails("C12", "nothing says what the button for that is called", |plan| plan.jobs.to_mut()[1].go_on = None);
+    assert_fails("C12", "never asks whether to go ahead", |plan| plan.jobs.to_mut()[0].go_on = Some(PlanLabel::platform("Open Anyway")));
 }

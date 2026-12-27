@@ -374,7 +374,7 @@ fn asked_value(value: ParamType) -> KdeAskedValue {
     }
 }
 
-fn go_ahead_plan(KdeGoAheadRule { many_folders: KdeGoAheadTexts { title, text, of_one }, so_far, lacks_bytes, lacks_files, proceed, icon, cancel, rule }: KdeGoAheadRule) -> KdeGoAheadPlan {
+fn go_ahead_plan(KdeGoAheadRule { about, many_folders: KdeGoAheadTexts { title, text, of_one }, so_far, lacks_bytes, lacks_files, proceed, icon, cancel, rule }: KdeGoAheadRule) -> KdeGoAheadPlan {
     let instead = |KdeGoAheadTexts { title, text, of_one }: KdeGoAheadTexts| KdeGoAheadWords { title: words(title), text: wording::platform_tells(text), text_of_one: of_one.map(wording::platform_tells) };
     let button = |position, answer, gui_item| KdeMessageBoxButton { position, answer, gui_item };
     let proceed = KdeGuiItem::Custom { label: words(proceed), icon: Some(KdeIconName(icon.into())) };
@@ -390,6 +390,7 @@ fn go_ahead_plan(KdeGoAheadRule { many_folders: KdeGoAheadTexts { title, text, o
             ]
             .into(),
         },
+        about: words(about),
         // It counts, so a rule without a text for one item says the other: that the number is in it is for C12.
         text_of_one: wording::platform_tells(of_one.unwrap_or(text)),
         so_far: instead(so_far),

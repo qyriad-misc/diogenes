@@ -1116,6 +1116,9 @@ pub struct GnomeJobPlan {
     pub operation: OperationId,
     /// What it is called while it runs: "Extracting".
     pub activity: PlanLabel,
+    /// The button that goes on although it makes too much, if its job may ask: "Extract Anyway". With its access key. It takes
+    /// the place of `{go_on}` in the question of [`GnomeGoAheadPlan`].
+    pub go_on: Option<PlanLabel>,
     /// Where it shows while the app has a window.
     pub with_window: Cow<'static, [GnomeJobSurface]>,
     /// Where it shows when it has none, from the turn in which the last one goes (0027 item 4).
@@ -1609,7 +1612,7 @@ pub struct GnomeEntryFailedPlan {
 /// |---|---|---|
 /// | `ManyUnlistedFolders`, all of them counted | those of [`dialog`](Self::dialog) | `{archive}`, `{entries}`, `{folders}` |
 /// | the same of an archive that is counted as it is read | [`so_far`](Self::so_far) | the same |
-/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{archive}`, `{destination}`, `{needed}`, `{free}` |
+/// | `NotEnoughRoom` for its bytes | [`lacks_bytes`](Self::lacks_bytes) | `{destination}`, `{needed}`, `{free}` |
 /// | `NotEnoughRoom` for its files, links and folders | [`lacks_files`](Self::lacks_files) | the same |
 ///
 /// Where the number that a text counts by is 1 it has another body: [`body_of_one`](Self::body_of_one), and that of
@@ -1618,11 +1621,17 @@ pub struct GnomeEntryFailedPlan {
 /// Which of the last two it is, and the two numbers, `JobRoomLacking::of` says. `{destination}` is the
 /// name of the folder that the job writes to. What is asked about is what the job extracts, which may be a
 /// part of the archive: so no text says that the archive *is* so much.
+///
+/// The texts are true of every operation and name none (0051). What "this" is stands above whichever is said, as a paragraph of
+/// its own: [`about`](Self::about), then an empty line, in `AdwAlertDialog::body`. The answer [`GoAhead`](GnomeJobAnswer::GoAhead) is
+/// called `{go_on}`, and in its place goes, whole and with its access key, [`GnomeJobPlan::go_on`] of the job's operation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeGoAheadPlan {
     /// The dialog.
     pub dialog: GnomeAlertDialogPlan,
+    /// "{activity} “{archive}”", as the job is called in its row: a paragraph above whichever text is said, always.
+    pub about: PlanLabel,
     /// In place of its body, if it is one item that would make so many.
     pub body_of_one: PlanMessage,
     /// What Escape does.

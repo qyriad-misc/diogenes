@@ -882,15 +882,17 @@ pub struct KdeEntryFailedRule {
 /// So much would be made that somebody should agree first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeGoAheadRule {
+    /// What stands above each of the texts: `{activity}`, `{archive}`.
+    pub about: &'static str,
     /// What is said about folders that are all counted: `{archive}`, `{entries}`, `{folders}`.
     pub many_folders: KdeGoAheadTexts,
     /// About folders that are counted as they come.
     pub so_far: KdeGoAheadTexts,
-    /// About too few bytes: `{archive}`, `{destination}`, `{needed}`, `{free}`.
+    /// About too few bytes: `{destination}`, `{needed}`, `{free}`.
     pub lacks_bytes: KdeGoAheadTexts,
     /// About too few files.
     pub lacks_files: KdeGoAheadTexts,
-    /// The button that goes ahead.
+    /// The button that goes ahead: `{go_on}`, for which the operation has the words.
     pub proceed: &'static str,
     /// Its icon.
     pub icon: &'static str,

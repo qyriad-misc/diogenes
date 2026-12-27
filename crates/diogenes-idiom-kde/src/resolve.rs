@@ -17,7 +17,7 @@ use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, P
 use diogenes_ui_hints::{OperationConsequence, OperationReversal, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionNaming, AppDefinition, BrowserSceneDeclaration, CollectionId, DeclaredRef, OperationDeclaration, OperationId,
-    OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDefault, ParamType, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
+    OperationJobDoubts, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDefault, ParamType, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
 };
 
 use crate::overrides::KdeOverride;
@@ -467,11 +467,12 @@ impl<'a> KdeResolver<'a> {
         let rules = &self.rules.jobs;
         let mut jobs = Vec::new();
         for operation in self.offered_operations() {
-            let OperationRuns::AsJob { activity, .. } = operation.runs else { continue };
+            let OperationRuns::AsJob { activity, doubts, .. } = operation.runs else { continue };
             self.record(DeclaredRef::Operation(operation.id), &rules.rule);
             jobs.push(KdeJobPlan {
                 operation: operation.id,
                 activity: self.plain_title(activity),
+                go_on: self.go_on(doubts),
                 about_label: self.worked_on(operation),
                 destination_label: wording::words(rules.destination),
                 with_window: rules.with_window.clone(),
@@ -481,6 +482,14 @@ impl<'a> KdeResolver<'a> {
             });
         }
         jobs
+    }
+
+    /// The button that goes on although it is too much. That of "Cancel" beside it is KDE's own, and so is its access key.
+    fn go_on(&self, doubts: OperationJobDoubts) -> Option<PlanLabel> {
+        match doubts {
+            OperationJobDoubts::Never => None,
+            OperationJobDoubts::MayAsk { go_on } => Some(self.title(go_on)),
+        }
     }
 
     /// What the thing an operation works on is called: its kind's noun, or the only kind's

@@ -484,7 +484,7 @@ mod linux {
         assert!(rig.gallery.app.windows().is_empty());
         rig.play_to_the_end();
         let [report] = &rig.gallery.app.told()[..] else { panic!("one report says it") };
-        assert_eq!(report.window_title(rig.ui).unwrap(), "Lending Shells");
+        assert_eq!(report.window_title(rig.ui).unwrap(), "Lending");
         rig.quit()
     }
 

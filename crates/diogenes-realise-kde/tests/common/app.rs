@@ -198,11 +198,12 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
                     text: KdeMessageBoxText::Message(nothing()),
                     dangerous: true,
                     buttons: vec![
-                        KdeMessageBoxButton { position: KdeMessageBoxPosition::Primary, answer: KdeMessageBoxAnswer::Proceed, gui_item: KdeGuiItem::Custom { label: PlanLabel::platform("Yes"), icon: None } },
+                        KdeMessageBoxButton { position: KdeMessageBoxPosition::Primary, answer: KdeMessageBoxAnswer::Proceed, gui_item: KdeGuiItem::Custom { label: PlanLabel::platform("{go_on}"), icon: None } },
                         KdeMessageBoxButton { position: KdeMessageBoxPosition::Cancel, answer: KdeMessageBoxAnswer::Dismiss, gui_item: KdeGuiItem::StandardCancel },
                     ]
                     .into(),
                 },
+                about: PlanLabel::platform("{activity} at {archive}"),
                 text_of_one: nothing(),
                 so_far: KdeGoAheadWords { title: PlanLabel::platform("more than {folders}"), text: nothing(), text_of_one: None },
                 lacks_bytes: KdeGoAheadWords { title: PlanLabel::platform("{needed} into {destination}"), text: nothing(), text_of_one: None },
