@@ -68,14 +68,17 @@ impl CollectionPresenter {
         };
         let continues = table.continues(from.table());
         let has_rows = !from.order().is_empty();
-        let is_new_order = has_rows && (basis.sort != *from.sort() || basis.arrangement != from.arrangement());
+        // Side by side no folder comes first, whoever asks for it, and to ask moves nothing.
+        let moves_folders = table.folders_contain() && basis.arrangement.folders_first != from.arrangement().folders_first;
+        let is_another_order = basis.sort != *from.sort() || basis.arrangement.names != from.arrangement().names || moves_folders;
+        let is_new_order = has_rows && is_another_order;
         let is_new_filter = basis.filter != *from.filter();
-        let is_same_presentation = basis.sort == *from.sort() && basis.arrangement == from.arrangement() && !is_new_filter;
+        let is_same_presentation = !is_another_order && !is_new_filter;
 
         // More is known of the entries, and there are no others: a comparison of a million headers
         // says so four times in a second, and nothing need be sorted for it.
         if continues && is_same_presentation && table.entry_count() == from.table().entry_count() && table.revised_since(from.table()).is_empty() {
-            let to = from.of_the_same_rows(SnapshotGeneration::next_derived(), Arc::new(table.clone()));
+            let to = from.of_the_same_rows(SnapshotGeneration::next_derived(), Arc::new(table.clone()), basis.arrangement);
             return Ok(self.made(basis, Arc::new(to), &from, continues, false));
         }
 
@@ -265,7 +268,8 @@ impl ChildrenByName {
             } else {
                 sort_by_value(&mut children, table, sort, &*self.collation, is_overtaken)?;
             }
-            if folders_first {
+            // Where every row has its whole path, that would tear each folder from what is in it (0048 section 7).
+            if folders_first && table.folders_contain() {
                 let (mut folders, others): (Vec<_>, Vec<_>) = children.into_iter().partition(|entry| table.kind(*entry) == EntryRowKind::Directory);
                 folders.extend(others);
                 children = folders;

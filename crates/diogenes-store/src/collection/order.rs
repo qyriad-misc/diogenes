@@ -14,7 +14,8 @@ use unicode_normalization::{IsNormalized, UnicodeNormalization as _, is_nfc_quic
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct CollectionArrangement {
     /// Folders before everything else, in either direction of the sort, as file managers have it that
-    /// put them first at all.
+    /// put them first at all. Only where entries are in folders: side by side
+    /// ([`EntryArrangement::SideBySide`](super::EntryArrangement::SideBySide)) it does nothing.
     pub folders_first: bool,
     /// How two names compare.
     pub names: NameOrder,

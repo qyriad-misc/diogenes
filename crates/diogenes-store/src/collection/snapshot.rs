@@ -251,10 +251,10 @@ impl CollectionSnapshot {
     }
 
     /// The same rows of a table that has the same entries and knows more of them, though nothing that
-    /// they are sorted, narrowed or added up by. O(1).
-    pub(crate) fn of_the_same_rows(&self, generation: SnapshotGeneration, table: Arc<EntryTable>) -> Self {
+    /// they are sorted, narrowed or added up by; and an arrangement that moves none of them. O(1).
+    pub(crate) fn of_the_same_rows(&self, generation: SnapshotGeneration, table: Arc<EntryTable>, arrangement: CollectionArrangement) -> Self {
         debug_assert!(table.continues(&self.table) && table.entry_count() == self.table.entry_count());
-        Self { generation, table, sort: self.sort, filter: self.filter.clone(), arrangement: self.arrangement, rows: Arc::clone(&self.rows) }
+        Self { generation, table, sort: self.sort, filter: self.filter.clone(), arrangement, rows: Arc::clone(&self.rows) }
     }
 
     /// Which snapshot this is.

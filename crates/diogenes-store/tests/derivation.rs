@@ -286,6 +286,26 @@ fn folders_come_first_whichever_way_it_is_sorted_and_the_rows_that_were_shown_ar
 }
 
 /// What arrives while it changes, and what is read into a document that opens afterwards.
+/// 0048 section 7: every row there has its whole path, and folders first would tear each from what is in it. So to ask
+/// for it moves nothing and costs no sort.
+#[test]
+fn side_by_side_no_folder_comes_first() {
+    let flip = || Intent::ActionInvoked { action: ACTION_FOLDERS_FIRST, context: ActionContext::default() };
+    let mut window = Window::new(EntryPresentation::new(FACTS), Duration::ZERO);
+    window.list(records(&["a.txt", "b/", "b/c/", "b/z", "c.txt"]));
+    for first in [true, false, true] {
+        window.store.dispatch(flip());
+        window.until("the answer", |_, shown| shown.arrangement().folders_first == first);
+        assert_eq!(tree(&window.shown(), None), "a.txt b b/c b/z c.txt", "{first}");
+        assert_eq!(window.transitions().last().unwrap().change, CollectionChange::CellsChanged(vec![]));
+    }
+    // What comes later, another column and another direction.
+    window.list(vec![entry_record(5, "b/d/"), entry_record(6, "a/")]);
+    assert_eq!(tree(&window.shown(), None), "a a.txt b b/c b/d b/z c.txt");
+    window.sort(COLUMN_NAME, SortDirection::Descending);
+    assert_eq!(tree(&window.shown(), None), "c.txt b/z b/d b/c b a.txt a");
+}
+
 #[test]
 fn a_listing_goes_on_with_its_folders_first() {
     let mut window = Window::new(in_folders(), Duration::ZERO);
@@ -299,11 +319,6 @@ fn a_listing_goes_on_with_its_folders_first() {
     for transition in &window.transitions()[first..] {
         assert!(matches!(transition.change, CollectionChange::Spliced(_)), "{:?}", transition.change);
     }
-    // Where they lie side by side, a folder's own row goes before the files too.
-    let mut window = Window::new(EntryPresentation::new(FACTS), Duration::ZERO);
-    window.store.dispatch(Intent::ActionInvoked { action: ACTION_FOLDERS_FIRST, context: ActionContext::default() });
-    window.list(records(&["a/x", "a/", "z/", "b.txt"]));
-    assert_eq!(tree(&window.shown(), None), "a z a/x b.txt");
 }
 
 // ---- transitions -----------------------------------------------------------------------

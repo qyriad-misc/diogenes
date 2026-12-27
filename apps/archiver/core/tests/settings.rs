@@ -32,7 +32,10 @@ fn folders_first(first: bool) -> Intent {
 }
 
 fn with_storage(storage: &RecordingSettingStorage) -> HeadlessSession {
-    HeadlessSession::start(|composition| composition.settings = Box::new(storage.clone()))
+    HeadlessSession::start(|composition| {
+        composition.settings = Box::new(storage.clone());
+        composition.presentation.arrangement = EntryArrangement::InFolders;
+    })
 }
 
 /// Deletes what it holds when it goes.
@@ -103,7 +106,8 @@ impl HeadlessSession {
     }
 }
 
-/// The owner's wish (0019 D12), from the switch to the rows.
+/// The owner's wish (0019 D12), from the switch to the rows. In folders, as on every platform but for now GNOME: side by
+/// side none comes first (0048 section 7).
 #[test]
 fn folders_come_first_in_every_archive_that_is_open_and_in_the_next() {
     let folder = Folder::new("folders");
