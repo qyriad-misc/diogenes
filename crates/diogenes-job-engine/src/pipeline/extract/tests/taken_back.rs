@@ -151,7 +151,7 @@ fn a_job_that_was_given_up_on_while_it_cleaned_up_counts_no_folder() {
             }
             None
         })
-    });
+    }).giving_up_soon();
     let (file, out) = (setting.out().join("b/1"), setting.out());
     let ran = setting.run_replying(move |event| {
         let commands = cancel_when_asked(event);

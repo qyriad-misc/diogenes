@@ -279,7 +279,10 @@ impl ExtractionPlaces for PlacesDouble {
     fn remove_what_is_not_kept(&self, ending: JobDestinationEnding, cx: &JobStageContext) -> Vec<JobWirePath> {
         let staging = self.root.join(STAGING);
         let _ = (self.interfere)("remove", ExtractionPlace::Staging, &staging, cx);
-        let removed = std::fs::remove_dir_all(&staging);
+        let removed = {
+            let _inside = cx.entering(JobSyscallSite { call: JobSyscall::Remove, path: wire(&staging) });
+            std::fs::remove_dir_all(&staging)
+        };
         if ending == JobDestinationEnding::Stopped {
             let mut made = std::mem::take(&mut *self.folders_made.lock().unwrap());
             made.sort_by_key(|folder| std::cmp::Reverse(folder.components().count()));
@@ -518,7 +521,9 @@ impl Setting {
         std::fs::write(&path, archive.to_bytes()).unwrap();
         std::fs::create_dir(scratch.0.join("out")).unwrap();
         let places = PlacesDouble::new(&scratch.0.join("out"));
-        let tuning = JobTuning { cancel_grace: Duration::from_millis(300), ..JobTuning::default() };
+        // As good as for ever. A hosted Windows runner stands still for half a second now and then, and a
+        // job that is stopped just then and gives up on its own cleaning says that its staging is left.
+        let tuning = JobTuning { cancel_grace: LONGEST / 2, ..JobTuning::default() };
         let request = ExtractionRequest {
             archive: wire(&path),
             fingerprint: None,
@@ -565,6 +570,12 @@ impl Setting {
             places.folds_case = true;
             places
         })
+    }
+
+    /// For a test in which something never comes back.
+    pub fn giving_up_soon(mut self) -> Self {
+        self.tuning.cancel_grace = Duration::from_millis(300);
+        self
     }
 
     pub fn unattended(mut self) -> Self {

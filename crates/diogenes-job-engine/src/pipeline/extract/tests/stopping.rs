@@ -327,7 +327,7 @@ mod stuck {
     /// The file `name` is a pipe, opened as any file is, and its calls are marked as the
     /// contract with `places` has it.
     fn with_a_pipe(setting: Setting, name: &'static str, pipe: PathBuf) -> Setting {
-        setting.places(|places| {
+        setting.giving_up_soon().places(|places| {
             places.interfering(move |what, _, path, cx| {
                 if what != "create" || !path.ends_with(name) {
                     return None;
@@ -357,9 +357,10 @@ mod stuck {
             let pipe = setting.scratch.0.join("pipe");
             make_fifo(&pipe);
             setting.tuning.stall_after = Duration::from_millis(100);
+            let setting = with_a_pipe(setting, "stuck", pipe.clone());
             let grace = setting.tuning.cancel_grace;
             let mut cancelled = None;
-            let ran = with_a_pipe(setting, "stuck", pipe.clone()).run_replying(|event| match event {
+            let ran = setting.run_replying(|event| match event {
                 JobEvent::StateChanged(JobState::Stalled { site, stalled_for }) => {
                     assert_eq!((site.call, &site.path), (JobSyscall::Open, &wire(&pipe)));
                     assert!(*stalled_for >= Duration::from_millis(100));

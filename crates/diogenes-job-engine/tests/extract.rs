@@ -13,6 +13,7 @@ mod zip;
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::Duration;
 
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend};
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendChoice, EntryPredicate, EntryRef, EntrySelection, OwnHeaderComparisonEnd};
@@ -32,12 +33,14 @@ fn extract(archive: &ToyArchive, scratch: &Path, mut reply: impl FnMut(&JobEvent
     let (path, out) = (scratch.join("archive.toy"), scratch.join("out"));
     std::fs::write(&path, archive.to_bytes()).unwrap();
     std::fs::create_dir_all(&out).unwrap();
-    let spec = JobSpec {
+    let mut spec = JobSpec {
         kind: JobKind::Extract { archive: wire(&path), fingerprint: None, selection: EntrySelection::All, destination: wire(&out) },
         staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
         prompts: JobPromptRoute::Interactive,
         ..list_spec(&path, chain([backend("toy")], vec![]))
     };
+    // Nothing here never comes back, and a hosted runner's disk can take half a second for one call.
+    spec.tuning.cancel_grace = Duration::from_secs(60);
     let mut link = RecordingLink::replying(|event: &JobEvent| match event {
         JobEvent::PromptRaised(JobPrompt { id, question: JobPromptQuestion::EntryFailed { .. } }) => {
             vec![JobCommand::Answer { prompt: *id, answer: JobPromptAnswer::Dismissed }]
