@@ -35,3 +35,10 @@ Confidence: high for what a source says, medium for what follows from it on a sc
 - **Finder's option is for one order only:** "In windows when sorting by name". Ours holds for every column.
 
 *To falsify:* a folder with one folder and two files, sorted by date and turned round, in each.
+
+## Where About is on Windows 11 (motion 51)
+- Microsoft's guidelines for app settings recommend a section at the bottom of the settings page, in a `SettingsExpander` whose closed row has the name, the icon and the version.
+- So built in Calculator and WinUI Gallery (read, `main`) and in Notepad (accounts). **Terminal has a dialog of its own**, opened from its menu (read, `main`).
+- **Unknown:** Photos (a search engine's summary says Settings) and File Explorer.
+
+*To falsify:* open the settings of each on Windows 11 and scroll down.
