@@ -369,6 +369,15 @@ Items 42 to 47 fill gaps. **Item 48 is a question.**
     What is built stays, and so does the way back that Deferred 1 names (`syncLater` on the UI thread) if a fault is found. The condition about the end of the process is real: a crash was seen (`docs/research/kde-binding.md`, trap 24).
 54. **Amendment 46, the banner,** is also shown where the system did not let the storage's thread start, or where that failed. "A part of this app is missing or out of date. Install the app again" is false there. `NoStorage` has a `because`, which the banner does not use. To be mended together with item 49. Not done yet.
 
+### 2026-12-27: the word mends that went with M3.Z
+
+They carry out amendments 51 and 52.
+
+55. **Amendment 51, KDE:** `no_storage` is "Settings cannot be changed, because what stores them could not be started. Quit the app and open it again." That is true of both causes.
+56. **Amendment 38, why a setting was not saved, on KDE:** the clauses are in the plan (`KdeRefusalsPlan::setting_not_written`, rule `kde.refusal.why-a-setting-was-not-saved`), as GNOME's one is. The realiser finds out which holds and has no words of its own; `KdeSettingStorage::new` takes the plan. C16 holds each to naming the folder or the file that it is about.
+57. **Amendment 54, GNOME's banner:** "Settings cannot be changed, because the app cannot store them. Quit the app and open it again. If that does not help, install it again." That was true of every cause and did not say which. M3.AA replaced it on the same day by a clause for each cause (amendment 60).
+58. **Amendment 52, macOS:** the comment at the rule no longer calls the sentence Apple's own words, and says that nobody has looked.
+
 ### 2026-12-27: GNOME's storage and its page, as built (M3.AA)
 
 59 to 61 carry out amendments 49 and 54. 62 changes how a row looks, and fills a gap. (55 to 58 are the word mends of the same day.)

@@ -511,3 +511,9 @@ Items 46 and 47 confirm amendments that change what was ruled. Item 48 is about 
 50. **Amendment 38, "from one function".** On GNOME that function does not ask `offered_on` of the sheet and its facts, and KDE's does. No fact is withheld today, so nothing of it is seen. Not mended yet. Nor does one function give a thing one name: the two sheets of the definition call the same number "Size" and "Unpacked Size".
 51. **Amendment 39, the heading,** counts what is selected on GNOME also for a part that is about the document alone; KDE asks, but reads the definition for it. No part of the archiver's is so. 0054 section 8 puts it into the plan (`several_selected` is there only where the part can be about the selection). Not built yet.
 52. **Amendment 42, one line here and several there,** is so far said in the documentation of `KdeFactPlan` alone. 0054 section 8 makes it a field of the plan. Not built yet.
+
+### 2026-12-27: the word mends that went with M3.Z
+
+53. **Amendment 50 is mended.** GNOME's `fact_rows` asks `offered_on` of the sheet and of each fact, as KDE's does. And one number has one name: beside the list, too, the archiver's `FACT_SIZE` is "Unpacked Size". On KDE the panel and Properties stand side by side.
+54. **Item 5, GNOME's Properties say which archive they are about:** its name stands under the title (`GnomeWindowTitle::OverTheDocument`, `fact_sheet_subtitle`), as in the report of a job. The dialog lies over a list in which something else may be selected. KDE, macOS and Windows have the name in the title.
+55. **Item 4.4, GNOME's pane is hidden at first:** the rule says so now, and that it is our own choice. The guidelines let a pane be "permanent or transient" and say no more.

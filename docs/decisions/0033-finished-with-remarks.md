@@ -408,7 +408,7 @@ Items 48 and 49 confirm amendments that change what was ruled. Nothing here is b
     | Windows | "Details" | amendment 48 |
     | macOS | "Details…" | amendment 48 |
 
-    KDE's plan still says "Details…" and is to be changed, and `verify`'s known fault with it. Not done yet.
+    KDE's plan said "Details…". It says "Details" since M3.Z, and `verify` has lost that known fault.
 51. **Amendment 32** is true from Qt 6.11 on, which is our floor: Qt 6.10 takes three full stops off and not the character "…" (`docs/research/kde-binding.md`, "Traps"). One reason more to have the plan right and not to lean on Qt.
 52. **Amendment 43, "opens the first of its places itself",** is what both realisers do and not what their plans say: "the button that shows the folder *with* the first of the places", which is the folder around it. The plan's reading is the better one: the place can be a file from M5.A on, and some application would then open it. The realisers are to be mended (motion 46). Not done yet.
 53. **Section 6, a button that cannot work.** `GivenUp` is said only where the folder around the place is missing, so "Open Folder" beside "If these folders come back" fails by definition. A leftover that is `WillTryAgain` because its disk is not connected has it too, and the store drops the reason that would tell (`earlier_run_was_swept`).

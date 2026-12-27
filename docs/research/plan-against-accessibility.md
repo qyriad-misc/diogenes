@@ -205,13 +205,14 @@ Printed by each run, with how often each was needed; one reason is one special c
 
 | | GNOME | KDE |
 |---|---|---|
-| kinds of thing with words in the plan, each with its role in the tree | 110 | 88 |
-| **the toolkit tells it otherwise** than it was told it | 4 | 6 |
-| the toolkit's own words | 6 | 15 |
+| kinds of thing with words in the plan, each with its role in the tree | 124 | 106 |
+| **the toolkit tells it otherwise** than it was told it | 5 | 6 |
+| the toolkit's own words | 6 | 16 |
 | what comes at run time | 6 | 7 |
-| **when it shows is said in prose**, in the documentation of the plan's type, and not in the plan | 29 | 23 |
-| known faults (below) | 1 | 4 |
-| **special cases** | **46** | **55** |
+| **when it shows is said in prose**, in the documentation of the plan's type, and not in the plan | 34 | 24 |
+| what still needs a pointer | 1 | 1 |
+| known faults | 0 | 0 |
+| **special cases** | **52** | **54** |
 
 The table of roles is the toolkit's vocabulary and no special case: a `GtkButton` is a `button` wherever it stands. The special cases, whole:
 
@@ -222,6 +223,7 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | Toolkit changes it | rows and cells are named by what is in them | GTK computes the name of a container from its content, one after the other |
 | | the button for jobs is described by its rows | GTK describes a button by the popover it opens, whose rows have one text on the label and on the bar |
 | | items of menus have no name | GTK gives them none, so each is known by its access key (docs/research/plan-against-accessibility.md, 1) |
+| | Tab passes the titles of the columns by | `GtkColumnView` lets its header have no focus (gtkcolumnview.c). What a click there does, the menu "Sort" and the dialog "Visible Columns" do by keys (0056) |
 | | GnomeKeepBothPlan.placeholder | GTK tells of an entry's placeholder only if the entry has no name |
 | Toolkit's words | keys | the dialog of shortcuts has the plan's keys in GTK's words, whole and one by one. That they are the plan's is compared |
 | | the search in the dialog of shortcuts | libadwaita brings it |
@@ -230,12 +232,13 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | | a toast's close button | libadwaita words it |
 | | the window's own close button | libadwaita words it, and gives it its description |
 | Run time | the app's identity | its name, and in the About dialog who made it, are the definition's, to which the plan refers (AppIdentityDeclaration) |
-| | the document's name | a window and the first button of its path are titled with the document, and a job's report has the archive under its title (GnomeWindowTitle::DocumentElseApplication, GnomePartRealisation::PathBar, GnomeJobReportPlan::subtitle) |
+| | the document's name | a window and the first button of its path are titled with the document, and a job's report and the properties have the archive under their title (GnomeWindowTitle::DocumentElseApplication, GnomePartRealisation::PathBar, GnomeJobReportPlan::subtitle) |
 | | cells | what the entries of the archive are called, their sizes and times |
 | | values of facts | a fact's value stands under its title, and comes from the archive |
 | | a folder on the disk | a leftover is told with the places it is in (GnomeLeftoverRowPlan) |
 | | what the engine says | why something failed, and what can be done about it, is written where it fails. The plan says where it stands, and the text has to be in the sources of a crate without widgets |
-| Only in prose | several texts in one label | a row of a taken name has a line for each fact, an end a sentence for each class, and a doubt which job it is above what it says: the documentation of GnomeNameTakenPlan and GnomeJobEndingWords says so |
+| Only in prose | the rows of the dialog for columns | there is a row for each column but the first, with a switch called as the column and the same two buttons on each (GnomeColumnChooserPlan). `columns-by-keys` compares which they are |
+| | several texts in one label | a row of a taken name has a line for each fact, an end a sentence for each class, and a doubt which job it is above what it says: the documentation of GnomeNameTakenPlan and GnomeJobEndingWords says so |
 | | [JobsButton] | the button for jobs is there only while there is a row (GnomeHeaderControl::JobsButton) |
 | | GnomePartRealisation::UtilityPane.several_selected | the heading of the pane is for several selected things |
 | | GnomeFactRowPlan.title | a fact without a value has no row (GnomePartRealisation::PropertyRows). `facts` compares which they are |
@@ -251,10 +254,14 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | | GnomeJobPasswordPlan.body_after_a_wrong_one | a password was tried |
 | | GnomeGoAheadPlan.body_of_one (and 3 more) | which of the texts for going ahead is put follows from the job's doubt and its numbers (GnomeGoAheadPlan) |
 | | GnomeJobPresentationPlan.one (and 14 more) | which line a job's row has is the job's state, field by field in the documentation of GnomeJobRowPlan |
-| | GnomeJobEndingWords.completed (and 19 more) | an end is told by a sentence for each class of things that there was one of (GnomeJobEndingWords) |
+| | GnomeJobEndingWords.completed (and 20 more) | an end is told by a sentence for each class of things that there was one of (GnomeJobEndingWords) |
+| | GnomeJobToastPlan.folder_not_shown | a folder could not be shown, which GTK says after somebody has asked for it (GnomeJobToastPlan) |
 | | GnomeRefusalsPlan.one (and 7 more) | which heading and which lines an alert has follows from what was refused (GnomeRefusalsPlan) |
+| | GnomeNoStorageWords.app_is_incomplete (and 2 more) | it is in the banner over the settings while nothing can be stored, by the reason (GnomeNoStorageWords) |
 | | parts[entry-list] | a list is there while there is a document to list |
 | | realised_as.columns[ | a page “in place of the rows” is in place of the titles of the columns too (GnomeNothingFoundPlan, GnomeEmptyListPlan): not said there |
+| | ].sections[ | what is in a submenu is there once that has been opened, in place of the menu it is in (GnomeSubmenuPlan) |
+| | realised_as.chooser (and 1 more) | the dialog for the columns is there when somebody has asked for it (GnomeColumnChooserPlan) |
 | | parts[location] | the path stands in place of the title while a document is open (GnomePartRealisation::PathBar) |
 | | parts[filter] | the search bar is there once its action or typing has revealed it (GnomePartRealisation::SearchBar) |
 | | realised_as.nothing_found | its page is for a filter that finds nothing (GnomeNothingFoundPlan) |
@@ -264,7 +271,7 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | | GnomeAlertResponse.label | while the expander is open, the response that replaces has the words of GnomeKeepBothPlan |
 | | GnomeAlertDialogPlan.heading | the question whether to go ahead has other words for each doubt (GnomeGoAheadPlan) |
 | | GnomeAlertDialogPlan.body | a question has another body for each doubt, for one thing, and after a wrong answer |
-| **Known fault** | no key leads to the titles of the columns | a list is sorted by a click on a title, and Tab passes them by (docs/milestones/m3/gnome.md) |
+| Needs a pointer | how wide a column is | its edge is dragged, and no key does that in any app that was read (0056 Deferred 3) |
 
 ### KDE
 
@@ -273,6 +280,7 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | Toolkit changes it | titles end in the app's name | KDE puts it after whatever a window is titled (KMainWindow::setCaption; QGuiApplication::applicationDisplayName) |
 | | no ellipsis on a tool bar | Qt takes it off what a tool button says (QAction::iconText) |
 | | one way to invoke something | Qt tells of an item's shortcut if it has one, and else of its access key, so the other of the two is not compared |
+| | Tab passes the titles of the columns by | `QHeaderView` has no focus of its own (`setFocusPolicy(Qt::NoFocus)` in qheaderview.cpp). What a click there does, and its menu, the View menu's “Sort By” and “Show Additional Information” do by keys (0056) |
 | | .context_menu. | a menu that opens by itself is on the screen and not in Qt's tree: only one that belongs to a menu bar or a button is |
 | | KdeHamburgerMenuItem::Action | KHamburgerMenu fills its menu when it is shown, and Wayland shows no menu to an app that has had no click |
 | Toolkit's words | a file dialog | KIO's, to which the app gives a title, a button and types of file |
@@ -282,6 +290,7 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | | buttons of KDE's dialogs | the plan names a standard button or a class that has it, and KDE words it |
 | | the group in a message box with a list | KMessageDialog titles its list |
 | | the title of a box about an error | KMessageBox has one for a box without (KdeRefusalsPlan says so) |
+| | the dialog for shortcuts | KShortcutsDialog is KDE's. What it has of the commands for columns, `columns-by-keys` compares |
 | | the dialog of the settings | KConfigDialog has its title, and a search among its pages |
 | | a message in a window | KMessageWidget says of what type it is, and has a button that closes it |
 | | the buttons of a dock | QDockWidget has two of its own |
@@ -298,6 +307,7 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | | what the archive calls a thing | an item of a report has it in its first line (KdeJobReportPlan) |
 | | what the engine says | why something failed, and what can be done about it, is written where it fails. The plan says where it stands, and the text has to be in the sources of a crate without widgets |
 | Only in prose | a colon after what stands in front of something | the realiser adds it, says the documentation of KdeFactPlan; of a job's labels it is KDE's window that does, and of a setting's nothing says so |
+| | the directions of a sort are worded by its column | while there is a list they have the words of the column that it is sorted by (KdeColumnPlan::sort_words). `columns-by-keys` compares those of two |
 | | several texts in one label | a message has its heading, what happened and what can be done in one label, and an item of a report the thing and why: the documentation of KdeUnreadablePlan and KdeJobReportPlan says so |
 | | KdeToolBarMenuPlan.actions | the menu of a tool button is in the tree of the button, and shown when that is opened |
 | | realised_as.empty.text | what is said in an empty view is there if the archive has nothing in it (KdeTreeViewPlan::empty) |
@@ -313,16 +323,14 @@ The table of roles is the toolkit's vocabulary and no special case: a `GtkButton
 | | KdeJobPasswordPlan.prompt_for_entry (and 2 more) | an entry is locked, or the whole archive, or the last password was wrong (KdeJobPasswordPlan) |
 | | KdeGoAheadPlan.text_of_one (and 3 more) | which of the texts for going ahead is put follows from the job's doubt and its numbers (KdeGoAheadPlan) |
 | | KdeJobPlan.activity (and 8 more) | what KDE's window for a job says is the job's state (KdeJobPlan, KdeJobQueuedWords) |
-| | KdeJobEndingsPlan.left_out_one (and 16 more) | an end is told by a sentence for each class of things that there was one of (KdeJobEndingsPlan) |
-| | KdeRefusalsPlan.line (and 3 more) | which text a box has follows from what was refused (KdeRefusalsPlan) |
+| | KdeJobEndingsPlan.left_out_one (and 17 more) | an end is told by a sentence for each class of things that there was one of (KdeJobEndingsPlan) |
+| | KdeRefusalsPlan.line (and 13 more) | which text a box has follows from what was refused (KdeRefusalsPlan) |
 | | parts[entry-list] | a view is there while there is a document to list |
 | | parts[filter] | the line for a search is there once its action has shown it (KdePartRealisation::FilterBar) |
 | | parts[details] | the panel is there beside a document, until somebody puts it away (KdePartRealisation::InfoPanel) |
 | | parts[in-doubt] | its message is for an archive that contradicts itself, which the store says (KdeInDoubtPlan) |
 | | KdeMessageBoxPlan.title (and 1 more) | the question whether to go ahead has other words for each doubt, and for one thing (KdeGoAheadPlan) |
-| **Known fault** | why a setting was not saved | `why_not` in crates/diogenes-realise-kde/src/settings/storage.rs has seven sentences of its own for a person. GNOME's plan has a text for this (GnomeRefusalsPlan::setting_not_written), and KDE's has none |
-| | “Details…” is “Details” | a message's button is a QToolButton, which has QAction::iconText and so loses the ellipsis that the plan gives it. The plan can leave it out, or the realiser set the icon text |
-| | no key leads to the titles of the columns | a list is sorted by a click on a title, and which columns there are is chosen in its menu, for which there is no key either (docs/milestones/m3/kde.md) |
+| Needs a pointer | how wide a column is, and which stands before which | an edge or a title is dragged, and no key does that in any app that was read (0056 Deferred 3) |
 
 ## The verdict on 0001 "Revisit if"
 

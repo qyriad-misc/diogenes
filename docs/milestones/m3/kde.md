@@ -314,6 +314,20 @@ The pictures of M3.R above show the words as they were before.
 
 **Not checked:** a real Plasma session, where the box and the file manager are Plasma's; a Flatpak.
 
+## A share that is not 0 % or 100 % (M3.X; 0055)
+
+2026-12-27, the staged app, by hand, with the archives of the section of that name in `gnome.md`.
+
+| What | Seen | Capture `kde-…` |
+|---|---|---|
+| the motion's three files, 288 MiB that take 1.3 MiB: the column, the panel, Properties | "0.5%" in all three, where the panel said "0 %" | `share-in-properties.png` |
+| a file for each case | "0.4%", an empty cell, "100%", ">100%", "0.1%", "99.6%", "32%"; the panel says the same as the column. The column is 100 pixels wide and has room for all | `shares.png` |
+| an archive with the encrypted file alone | ">100%" in all three | – |
+
+A "Raw disk image" has no icon in Breeze, in the list and in the panel, and in the list its name moves to the left by the icon's width. That is not new, and was not mended here.
+
+`cargo xtask verify kde` ran whole at the end of M3.X, M3.Z and the word mends that went with them: 215 pass, none differs, none is unchecked. With M3.Y's and M3.AA's work beside it (`ab10ee7`) it was 228 pass and 3 that differ, none of them about these words: what the check looks for in the dialog for shortcuts, and twice a question to KIO that came before the stand-in for Plasma answered. Both checks were changed after that run (`6ae070a`, `c8550b9`).
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked. After the last change, that of the list's height, it ran whole on the floor, `nix develop .#kde-floor` with Qt 6.11.3: 173 pass, none differs.

@@ -215,3 +215,7 @@ Built with roadmap M3.V.
 
 13. **Amendment 10 is tried and built:** the list has both style classes. Looked at with libadwaita 1.10.0, light: at 360 pixels there is a grey line of one pixel at the right edge, with a gradient of three beside it, from under the titles down; scrolled to the end it is at the left edge and gone from the right; at 890 there is none, to the pixel.
     It does not look wrong over a list. **It is faint** (233 of 255 on white), as libadwaita draws it everywhere, and somebody who does not look for it may miss it. So "Deferred" 3 is answered as far as the platform has an answer, and whether people notice is still to be seen in use. In the high contrast style the line has the colour of the text, by the style sheet; not looked at.
+
+### 2026-12-27: the word mends that went with M3.Z
+
+14. **Section 1, the small window for jobs** without a window of a document was 400 pixels wide by plan, and cannot be made smaller, so that on a screen of 360 its close button was over the edge. It is 360. The rule had no reason for 400.

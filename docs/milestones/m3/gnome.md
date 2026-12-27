@@ -281,6 +281,33 @@ That no column moves at 360, 460 and 890 pixels, when a doubt comes and when a d
 
 **Not checked:** a real GNOME session; a Flatpak, where the settings are in a file and their folder can be closed; the high contrast style and the dark one.
 
+## How a job ended, said first (M3.Z; 0057)
+
+2026-12-27, a build without debug information of the staged app. "By hand" is an archive with two files of 200 and 50 MB; its worker is stopped in the middle, and then let go on, cancelled with the row's button, or killed. The long name is `family-photos-2026-summer-in-portugal-original.zip`, 50 characters. The notifications are what a stand-in for the server was sent (`tools/headless/notification-server.py --persistence`), and no real shell showed one.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| a job that failed, in its row | by hand, long and short name | "Failed to Extract “family-photos-…”" in two lines, below it the reason and what can be done, "×" | `heading-failed.png` |
+| the three endings with no window, long name | by hand | titles "Failed to Extract “family-…”", "Finished Extracting “family-…”" and "Cancelled Extracting “family-…”", after "Extracting “family-…”" while it ran. **Of the last two the body is empty,** so the title is all there is | – |
+| a finished job in a window | by hand, long name | the toast "Extracting “family-photos-2026-summer-in-portugal-original.zip” has finished", whole at 890 pixels. Not looked at in a narrow window (0057, Deferred 1) | – |
+| a refusal over its window, by itself, and of forty | in `verify` | "Failed to Extract “…”" and "Failed to Extract" | `refused-heading.png` |
+| Properties, over a list (a word mend of the same day) | in `verify` | "Properties", and under it "papers.zip" | `properties-of-which.png` |
+
+## A share that is not 0 % or 100 % (M3.X; 0055)
+
+2026-12-27, the staged app, by hand. The motion's three files: 288 MiB that take 1.3 MiB. The other archive has a file for each case; `locked.bin` is stored and encrypted, and so 12 bytes larger than its file.
+
+| What | Seen | Capture `gnome-…` |
+|---|---|---|
+| the motion's files: the column, the pane, Properties | "0.5%" in all three | `share-in-properties.png` |
+| 0.45 %, nothing at all, exactly the whole, 100.001 %, 0.097 %, 99.64 %, 32 % | "0.4%", an empty cell, "100%", ">100%", "0.1%", "99.6%", "32%"; whichever is selected, the pane says the same. No text is cut, and the title of the column is wider than all of them | `shares.png` |
+| an archive with that encrypted file alone | ">100%" in the column, the pane and Properties | – |
+| one that claims 4.3 GB for 2 bytes | "<0.1%" in Properties | – |
+
+What Orca makes of the signs is in `docs/research/shares-that-round.md`.
+
+`cargo xtask verify gnome` ran whole at the end of both packages, of the word mends that went with them and of M3.Y: 207 pass, none differs. Four were not checked, GNOME's own file dialogs: the check looked for them in the plan under a name that they no longer had. With that mended those four pass.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `cargo xtask verify gnome` ran whole on 2026-12-27: 162 pass, none differs, none is unchecked.

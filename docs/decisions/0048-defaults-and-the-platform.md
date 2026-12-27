@@ -297,4 +297,8 @@ Nothing ruled is changed. Neither vendor documents a default, and both citations
 
 Items 18 and 19 were called 13 and 14 until then, which M3.E and M3.F had taken. A "13" or "14" that is cited anywhere means M3.E's and M3.F's.
 
-20. **Amendment 3, the examples.** The programs have passed their plan's defaults since M3.D and M3.E, and the four examples (`apps/archiver/{gnome,kde}/examples/`) still pass what is declared. The two are the same today. If the owner says yes to the first question of section 6, the examples would show another default than the plan that `verify` holds them to. To be mended before that. Not done yet.
+20. **Amendment 3, the examples.** The programs have passed their plan's defaults since M3.D and M3.E, and the four examples (`apps/archiver/{gnome,kde}/examples/`) still pass what is declared. The two are the same today. If the owner says yes to the first question of section 6, the examples would show another default than the plan that `verify` holds them to. To be mended before that. (Done: amendment 21.)
+
+### 2026-12-27: the word mends that went with M3.Z
+
+21. **Amendment 20 is mended.** The four examples begin with the defaults of the plan, and GNOME's two with its order of names, as the programs do. A test beside each program holds its examples to that.
