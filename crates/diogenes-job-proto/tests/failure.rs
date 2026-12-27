@@ -341,6 +341,9 @@ fn a_job_that_would_make_too_much_says_the_numbers_and_what_to_do() {
     assert_eq!((bytes.to, bytes.remedy.as_deref()), (label("/mnt/Backup"), Some("Free some space, or choose another disk.")));
     let end = room("/", Some(5), Some(262_000), Some(5));
     assert_eq!(failure_of(&end).what, "Extracting this makes 380,200 files and folders, and “/” has room for 262,000 more. Nothing was extracted.");
+    let one = JobMakes { entries: 1, files: 1, folders: 0, unlisted_folders: 0, bytes: Some(5) };
+    let one = failure_of(&failed(JobError::NotEnoughRoom { destination: path("/mnt/Backup"), makes: one, free_files: Some(0), free_bytes: Some(5) }));
+    assert_eq!(one.what, "Extracting this makes a file or folder, and “Backup” has room for no more. Nothing was extracted.");
     let diagnosis = end.diagnosis().unwrap();
     assert!(diagnosis.contains("380000 folders") && diagnosis.contains("262000 files"), "{diagnosis}");
 

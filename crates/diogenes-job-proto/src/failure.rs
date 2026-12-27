@@ -243,6 +243,8 @@ fn of_error(error: &JobError) -> JobFailure {
                     Some(JobRoomLacking::Bytes { needed, free }) => {
                         format!("Extracting this takes {}, and “{name}” has {} free. Nothing was extracted.", size_in_words(needed), size_in_words(free))
                     }
+                    // One is lacked only where there is room for none.
+                    Some(JobRoomLacking::Files { needed: 1, free: _ }) => format!("Extracting this makes a file or folder, and “{name}” has room for no more. Nothing was extracted."),
                     Some(JobRoomLacking::Files { needed, free }) => {
                         format!("Extracting this makes {} files and folders, and “{name}” has room for {} more. Nothing was extracted.", grouped(needed), grouped(free))
                     }
