@@ -72,7 +72,6 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeFileFilter::Documents.all_files_label", &["menu item"], Presence::Perhaps("the second filter is in a list that is closed")),
     shown("GnomeSettingsPagePlan.title", &["panel"], Presence::Always),
     shown("GnomeSettingRowPlan.title", &["switch", "combo box"], Presence::Always),
-    shown("GnomeSettingRowPlan.subtitle", LABEL, Presence::Always),
     shown("GnomeSettingsGroupPlan.description", LABEL, Presence::Always),
     shown("GnomeSettingChoicePlan.label", LABEL, Presence::Perhaps("a row shows the choice that holds, and the others in a list that is closed. `settings` compares which one it is")),
     shown("GnomeSettingsPlan.locked", LABEL, Presence::When("a row says that an administrator has set it only if one has (GnomeSettingsPlan::locked)", |_| false)),
