@@ -26,13 +26,17 @@ use diogenes_plan::gnome::{
     GnomeMenuSection, GnomeNameOrder, GnomeNameOrderPlan, GnomeNameTakenPlan,
     GnomeNothingFoundPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
     GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan,
-    GnomeSelectionIdiom, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
-    GnomeStatusPageButton, GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled,
-    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeSelectionIdiom, GnomeSettingChoicePlan, GnomeSettingControl,
+    GnomeSettingRowPlan, GnomeSettingsGroupPlan, GnomeSettingsPagePlan,
+    GnomeSettingsPlan, GnomeSettingsTaken, GnomeShortcutsDialogPlan,
+    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan,
+    GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
     OperationId, ParamConstant, ParamId, PartId, PhraseKey, SceneId, SettingId,
+    SettingsPageId,
 };
 
 /// What Diogenes is on GNOME.
@@ -188,6 +192,28 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.action.role-find"),
                     cites: "https://developer.gnome.org/hig/patterns/nav/search.html",
+                },
+            },
+            GnomeActionPlan {
+                name: GnomeActionName {
+                    group: GnomeActionGroup::App,
+                    id: ActionId("preferences"),
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Preferences"),
+                    },
+                    ellipsis: false,
+                    access_key: Some('p'),
+                },
+                icon: None,
+                accelerators: Cow::Borrowed(
+                    &[GnomeAccelerator(Cow::Borrowed("<Control>comma"))],
+                ),
+                effect: GnomeActionEffect::PresentPreferencesDialog,
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.action.role-preferences"),
+                    cites: "https://developer.gnome.org/hig/reference/keyboard.html",
                 },
             },
             GnomeActionPlan {
@@ -530,6 +556,17 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 label: None,
                                 items: Cow::Borrowed(
                                     &[
+                                        GnomeMenuItem {
+                                            command: GnomeCommand::Action(GnomeActionName {
+                                                group: GnomeActionGroup::App,
+                                                id: ActionId("preferences"),
+                                            }),
+                                            when_disabled: GnomeWhenDisabled::Insensitive,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.menu.standard-tail"),
+                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                            },
+                                        },
                                         GnomeMenuItem {
                                             command: GnomeCommand::Catalog(
                                                 GnomeCatalogAction::KeyboardShortcuts,
@@ -1042,6 +1079,10 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 id: ActionId("open"),
                             }),
                             GnomeCommand::Catalog(GnomeCatalogAction::NewWindow),
+                            GnomeCommand::Action(GnomeActionName {
+                                group: GnomeActionGroup::App,
+                                id: ActionId("preferences"),
+                            }),
                             GnomeCommand::Action(GnomeActionName {
                                 group: GnomeActionGroup::App,
                                 id: ActionId("quit"),
@@ -2077,6 +2118,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             ellipsis: false,
             access_key: None,
         },
+        setting_not_written: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "the system did not store it. The disk may be full, or your settings folder may be read-only.",
+                ),
+            },
+            shows_final_full_stop: false,
+        },
         other: PlanLabel {
             text: PlanLabelText::Platform {
                 text: Cow::Borrowed("This Was Not Done"),
@@ -2146,7 +2195,165 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
         ],
     ),
-    settings: None,
+    settings: Some(GnomeSettingsPlan {
+        taken: GnomeSettingsTaken::AtOnce,
+        searchable: false,
+        pages: Cow::Borrowed(
+            &[
+                GnomeSettingsPagePlan {
+                    page: SettingsPageId("general"),
+                    title: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("general"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    icon: GnomeIconName(Cow::Borrowed("preferences-system-symbolic")),
+                    groups: Cow::Borrowed(
+                        &[
+                            GnomeSettingsGroupPlan {
+                                title: None,
+                                rows: Cow::Borrowed(
+                                    &[
+                                        GnomeSettingRowPlan {
+                                            setting: SettingId("group-folders-first"),
+                                            control: GnomeSettingControl::SwitchRow,
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("group-folders-first"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('f'),
+                                            },
+                                            subtitle: None,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.settings.row-by-type"),
+                                                cites: "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html (\"Predefined List Rows\")",
+                                            },
+                                        },
+                                        GnomeSettingRowPlan {
+                                            setting: SettingId("order-of-names"),
+                                            control: GnomeSettingControl::ComboRow {
+                                                choices: Cow::Borrowed(
+                                                    &[
+                                                        GnomeSettingChoicePlan {
+                                                            choice: ChoiceId("numbers-by-value"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("numbers-by-value"),
+                                                                    casing: PlanCasing::Title,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        GnomeSettingChoicePlan {
+                                                            choice: ChoiceId("digit-by-digit"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("digit-by-digit"),
+                                                                    casing: PlanCasing::Title,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("order-of-names"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('o'),
+                                            },
+                                            subtitle: None,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.settings.row-by-type"),
+                                                cites: "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html (\"Predefined List Rows\")",
+                                            },
+                                        },
+                                        GnomeSettingRowPlan {
+                                            setting: SettingId("when-a-file-manager-opens"),
+                                            control: GnomeSettingControl::ComboRow {
+                                                choices: Cow::Borrowed(
+                                                    &[
+                                                        GnomeSettingChoicePlan {
+                                                            choice: ChoiceId("show"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("show-its-files"),
+                                                                    casing: PlanCasing::Title,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                        GnomeSettingChoicePlan {
+                                                            choice: ChoiceId("extract-here"),
+                                                            label: PlanLabel {
+                                                                text: PlanLabelText::Phrase {
+                                                                    key: PhraseKey("extract-it-here"),
+                                                                    casing: PlanCasing::Title,
+                                                                },
+                                                                ellipsis: false,
+                                                                access_key: None,
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("when-a-file-manager-opens"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: Some('a'),
+                                            },
+                                            subtitle: Some(PlanMessage {
+                                                text: PlanMessageText::Declared(
+                                                    MessageKey("when-a-file-manager-opens"),
+                                                ),
+                                                shows_final_full_stop: false,
+                                            }),
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.settings.row-by-type"),
+                                                cites: "https://developer.gnome.org/hig/patterns/containers/boxed-lists.html (\"Predefined List Rows\")",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                        ],
+                    ),
+                },
+            ],
+        ),
+        locked: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("The administrator of this computer has set this."),
+            },
+            shows_final_full_stop: false,
+        },
+        no_storage: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "Settings cannot be changed, because a part of this app is missing or out of date. Install the app again.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("gnome.settings.preferences-dialog"),
+            cites: "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.PreferencesDialog.html; that a change holds at once and how a row is written, as in Files: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-preferences-dialog.blp, as read on 2026-12-27",
+        },
+    }),
     row_in_doubt: GnomeRowInDoubtPlan {
         icon: GnomeIconName(Cow::Borrowed("dialog-warning-symbolic")),
         description: PlanMessage {

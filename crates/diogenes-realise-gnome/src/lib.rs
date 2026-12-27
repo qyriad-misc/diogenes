@@ -21,6 +21,8 @@
 //! | `prompt`, `gather` | what asks |
 //! | `refusal` | what was not done, told to whoever asked for it |
 //! | `dialogs` | what only shows |
+//! | `settings` | the dialog in which settings are changed |
+//! | [`setting_storage`](GnomeSettingStorage) | where they are remembered |
 //! | [`name_order`](gnome_name_collations) | by what names are compared |
 //! | `unwritten` | what the plan has and no code here does yet |
 //! | [`waker`](GnomeUiThreadWaker) | how a worker's thread has the loop run a turn |
@@ -45,6 +47,8 @@ mod name_order;
 mod prompt;
 mod refusal;
 mod search;
+mod setting_storage;
+mod settings;
 mod shell;
 mod unwritten;
 mod waker;
@@ -66,6 +70,7 @@ use diogenes_ui_model::AppDefinition;
 use gtk::glib;
 
 pub use name_order::gnome_name_collations;
+pub use setting_storage::GnomeSettingStorage;
 pub use waker::GnomeUiThreadWaker;
 
 use shell::{GnomeChangeSink, GnomeShell};

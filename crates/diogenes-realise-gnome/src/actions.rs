@@ -5,8 +5,8 @@ use std::cell::Cell;
 
 use diogenes_plan::gnome::{GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeCatalogAction, GnomeCatalogActionPlan, GnomeCommand, GnomePlan};
 use diogenes_plan::PlanLabel;
-use diogenes_store::{ActionContext, ChangeSet, DocumentId, Intent, RequestAttendance, StoreView};
-use diogenes_ui_model::{ActionAvailability, ActionId, AppDefinition, Observable};
+use diogenes_store::{ActionContext, DocumentId, Intent, RequestAttendance, SettingValue, StoreTurn, StoreView};
+use diogenes_ui_model::{ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, Observable, Setting};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
@@ -15,8 +15,8 @@ use crate::wording::warn_not_written;
 
 /// The declared actions of one group, exported in one place: the application, or a window.
 ///
-/// Its only task is their sensitivity, which is what the store says of each and of the
-/// document shown there (0025 item 3), through `set_enabled` and nothing else; what shows an
+/// Its only task is their sensitivity and their ticks, which are what the store says of each and of the
+/// document shown there (0025 item 3), through `set_enabled` and `set_state` and nothing else; what shows an
 /// action follows the action (0010 D2.1).
 #[derive(Debug)]
 pub(crate) struct GnomeExportedActions {
@@ -25,13 +25,46 @@ pub(crate) struct GnomeExportedActions {
     read_of: Cell<Option<DocumentId>>,
 }
 
-/// An action that cannot always be used.
+/// An action that cannot always be used, or that has a tick.
 #[derive(Debug)]
 struct GnomeConditionalAction {
     action: gio::SimpleAction,
     id: ActionId,
     /// What it waits for beside a document; if that is all, `None`.
     follows: Option<Observable<bool>>,
+    tick: Option<GnomeActionTick>,
+}
+
+/// What an action flips, and so shows.
+#[derive(Debug, Clone, Copy)]
+enum GnomeActionTick {
+    Observable(Observable<bool>),
+    /// The action also waits for the setting to be changeable.
+    Setting(Setting<bool>),
+}
+
+impl GnomeActionTick {
+    fn of(declared: &ActionDeclaration) -> Option<Self> {
+        match declared.effect {
+            ActionEffect::Toggles(observable) => Some(Self::Observable(observable)),
+            ActionEffect::TogglesSetting(setting) => Some(Self::Setting(setting)),
+            ActionEffect::Performs { .. } | ActionEffect::Presents(_) | ActionEffect::RoleDefined => None,
+        }
+    }
+
+    fn is_on(self, view: StoreView<'_>, shown: Option<DocumentId>) -> bool {
+        match self {
+            Self::Observable(observable) => view.get(observable, shown),
+            Self::Setting(setting) => matches!(view.setting_state(setting.id()).map(|state| state.in_force()), Some(SettingValue::Flag(true))),
+        }
+    }
+
+    fn is_another_after(self, turn: &StoreTurn, shown: Option<DocumentId>) -> bool {
+        match self {
+            Self::Observable(observable) => turn.changed.contains(observable, shown),
+            Self::Setting(setting) => turn.settings_changed.contains(&setting.id()),
+        }
+    }
 }
 
 impl GnomeExportedActions {
@@ -48,7 +81,12 @@ impl GnomeExportedActions {
         let shown = None;
         let mut conditional = Vec::new();
         for planned in shell.plan.actions.iter().filter(|planned| planned.name.group == group) {
-            let action = gio::SimpleAction::new(planned.name.id.0, None);
+            let declared = declared(shell.definition, planned.name.id);
+            let tick = declared.and_then(GnomeActionTick::of);
+            let action = match tick {
+                Some(tick) => gio::SimpleAction::new_stateful(planned.name.id.0, None, &tick.is_on(view, shown).to_variant()),
+                None => gio::SimpleAction::new(planned.name.id.0, None),
+            };
             let (shell_then, document, id) = (shell.weak(), document.clone(), planned.name.id);
             // The gesture only dispatches. What the toolkit has to do besides comes back in
             // the turn, once the store has agreed (0017 item 4).
@@ -59,35 +97,39 @@ impl GnomeExportedActions {
                 }
             });
             map.add_action(&action);
-            let follows = match availability(shell.definition, id) {
-                Some(ActionAvailability::Always) | None => continue,
-                Some(ActionAvailability::InADocument) => None,
+            let follows = match declared.map(|declared| declared.enabled) {
+                Some(ActionAvailability::Always) | None if tick.is_none() => continue,
+                Some(ActionAvailability::Always | ActionAvailability::InADocument) | None => None,
                 Some(ActionAvailability::When(condition)) => Some(condition),
             };
             action.set_enabled(view.is_available(id, shown));
-            conditional.push(GnomeConditionalAction { action, id, follows });
+            conditional.push(GnomeConditionalAction { action, id, follows, tick });
         }
         Self { conditional, read_of: Cell::new(shown) }
     }
 
     /// `shown` is the document they would act on. If that is another than it was, all are read
     /// again, whatever has changed in the store.
-    pub(crate) fn apply(&self, view: StoreView<'_>, shown: Option<DocumentId>, changed: &ChangeSet) {
+    pub(crate) fn apply(&self, view: StoreView<'_>, shown: Option<DocumentId>, turn: &StoreTurn) {
         let is_another = self.read_of.replace(shown) != shown;
-        for GnomeConditionalAction { action, id, follows } in &self.conditional {
-            if is_another || follows.is_some_and(|condition| changed.contains(condition, shown)) {
+        for GnomeConditionalAction { action, id, follows, tick } in &self.conditional {
+            let ticks = tick.filter(|tick| is_another || tick.is_another_after(turn, shown));
+            if is_another || ticks.is_some() || follows.is_some_and(|condition| turn.changed.contains(condition, shown)) {
                 action.set_enabled(view.is_available(*id, shown));
+            }
+            if let Some(tick) = ticks {
+                action.set_state(&tick.is_on(view, shown).to_variant());
             }
         }
     }
 }
 
-fn availability(definition: &AppDefinition, action: ActionId) -> Option<ActionAvailability> {
+fn declared(definition: &'static AppDefinition, action: ActionId) -> Option<&'static ActionDeclaration> {
     let declared = definition.actions.iter().find(|declared| declared.id == action);
     if declared.is_none() {
         glib::g_critical!("diogenes", "the plan has an action `{}` that the definition does not declare. Regenerate the plan.", action.0);
     }
-    declared.map(|declared| declared.enabled)
+    declared
 }
 
 /// Exports the catalog's actions of `group` in `map`. They are the toolkit's own business from
@@ -167,8 +209,8 @@ pub(crate) fn carry_out(shell: &GnomeShell, action: ActionId, document: Option<D
                 window.search();
             }
         }
-        GnomeActionEffect::PresentPreferencesDialog
-        | GnomeActionEffect::PresentWindow(_)
+        GnomeActionEffect::PresentPreferencesDialog => shell.settings.present(shell, shell.window_for(document)),
+        GnomeActionEffect::PresentWindow(_)
         | GnomeActionEffect::OfferRecentDocuments
         | GnomeActionEffect::SelectAll(_) => warn_not_written(format_args!("{:?} of the action `{}`", planned.effect, action.0)),
     }

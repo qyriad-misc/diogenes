@@ -18,11 +18,11 @@ fn main() -> ExitCode {
 
     use archiver_core::ArchiverComposition;
     use archiver_definition::ARCHIVER;
-    use archiver_plans::GNOME_PLAN;
+    use archiver_plans::{GNOME_GSETTINGS_SCHEMA_DIGEST, GNOME_PLAN};
     use arranged::Arranged;
     use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
-    use diogenes_realise_gnome::{GnomeUiThreadWaker, realise_gnome};
-    use diogenes_store::{NoSettingStorage, SettingDefaults};
+    use diogenes_realise_gnome::{GnomeSettingStorage, GnomeUiThreadWaker, realise_gnome};
+    use diogenes_store::SettingDefaults;
     use diogenes_ui_model::Platform;
     use gtk::glib;
 
@@ -34,7 +34,7 @@ fn main() -> ExitCode {
         }
     };
     let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Gnome);
-    let mut composition = ArchiverComposition::new(Platform::Gnome, defaults, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(JobHostConfig::default())), Box::new(NoSettingStorage::new("this is an example of something else")));
+    let mut composition = ArchiverComposition::new(Platform::Gnome, defaults, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(JobHostConfig::default())), Box::new(GnomeSettingStorage::new(&GNOME_PLAN, GNOME_GSETTINGS_SCHEMA_DIGEST)));
     arranged.arrange(&mut composition);
     let store = composition.start();
     let watched = store.clone();

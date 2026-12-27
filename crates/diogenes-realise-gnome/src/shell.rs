@@ -17,6 +17,7 @@ use crate::actions::{GnomeExportedActions, carry_out, export_catalog_actions, se
 use crate::job::GnomeJobPresence;
 use crate::prompt::GnomePrompts;
 use crate::refusal::GnomeToldRefusals;
+use crate::settings::GnomeSettingsSurface;
 use crate::window::GnomeSceneWindow;
 use crate::wording::{GnomeWording, warn_not_written};
 
@@ -38,6 +39,7 @@ pub(crate) struct GnomeShell {
     windows: RefCell<Vec<Rc<GnomeSceneWindow>>>,
     prompts: GnomePrompts,
     refusals: GnomeToldRefusals,
+    pub(crate) settings: GnomeSettingsSurface,
     jobs: GnomeJobPresence,
     /// An app without a window ends. This keeps it until the next turn, in which a document
     /// that was asked for gets its window. What keeps it for a job is in `jobs`, and for what is
@@ -62,6 +64,7 @@ impl GnomeShell {
             windows: RefCell::default(),
             prompts: GnomePrompts::default(),
             refusals: GnomeToldRefusals::default(),
+            settings: GnomeSettingsSurface::default(),
             opening: RefCell::default(),
             diagnostics_logged: Cell::new(0),
         });
@@ -246,6 +249,7 @@ impl GnomeShell {
     fn forget(&self, window: &adw::ApplicationWindow, view: StoreView<'_>) {
         self.prompts.leave(self, window, view);
         self.refusals.leave(window);
+        self.settings.leave(window);
         let gone = {
             let mut windows = self.windows.borrow_mut();
             let at = windows.iter().position(|known| known.widget == *window);
@@ -270,6 +274,7 @@ impl GnomeShell {
         });
         self.jobs.close_window();
         self.refusals.close_all();
+        self.settings.close();
     }
 
     /// To be called whenever a window has come or gone, with every window up to date.
@@ -365,7 +370,7 @@ impl ChangeSink for GnomeChangeSink {
         }
         if let Some(actions) = shell.app_actions.get() {
             // Of no document: what waits for one is not among them (0025 item 1, C14).
-            actions.apply(view, None, &turn.changed);
+            actions.apply(view, None, turn);
         }
 
         let untold: BTreeSet<_> = shell.jobs.untold();
@@ -375,6 +380,7 @@ impl ChangeSink for GnomeChangeSink {
         for window in took_documents {
             window.widget.present();
         }
+        shell.settings.apply(view, &turn.settings_changed);
         shell.prompts.show(shell, view);
         shell.refusals.tell(shell, turn);
 

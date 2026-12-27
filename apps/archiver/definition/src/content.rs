@@ -62,7 +62,7 @@ pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration
     ..CollectionDeclaration::new(ENTRIES)
 }];
 
-// The next two are no difference between platforms. All four plans have a node for each of
+// The next is no difference between platforms. All four plans have a node for each of
 // these. The realisers of GNOME and KDE lack what they need for it, and there a command would be on the screen that does
 // nothing, so it is held back. The other two have no realiser, and nobody can press what is only planned. Whoever
 // writes one for a platform adds that platform here, and the last one takes the constant away. That the rules
@@ -70,8 +70,6 @@ pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration
 
 /// The facts beside the list, the window of properties, and what opens that. M3.G and M3.H.
 pub(crate) const WHERE_FACTS_ARE_SHOWN: PlatformSet = NO_REALISER_YET;
-/// What brings up the settings. M3.G, with a storage for them.
-pub(crate) const WHERE_SETTINGS_HAVE_A_PAGE: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows, Platform::Kde]);
 
 const NO_REALISER_YET: PlatformSet = PlatformSet::of(&[Platform::Macos, Platform::Windows]);
 

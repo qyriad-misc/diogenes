@@ -1648,6 +1648,8 @@ pub struct GnomeRefusalsPlan {
     /// (`SettingRefusalReason::NotKept`): that something was not done would be false. It goes by the *reason*, and not by there
     /// being no operation (0047 item 3).
     pub settings_not_saved: PlanLabel,
+    /// Why a setting could not be saved, which GLib does not say: a clause for a person, after "could not be saved: ".
+    pub setting_not_written: PlanMessage,
     /// Otherwise. It says no more than that something was not done.
     pub other: PlanLabel,
     /// If there are several, the line for each: the `{archive}` and the `{message}`. Without a name, the message alone. Of

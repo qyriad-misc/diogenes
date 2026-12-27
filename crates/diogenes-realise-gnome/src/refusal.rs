@@ -47,8 +47,13 @@ impl GnomeToldRefusals {
             dialog.set_default_response(Some(CLOSE));
             dialog.set_close_response(CLOSE);
 
-            // On no other window than that of the gesture, which may have closed by now.
-            let window = refused.beside.and_then(|document| shell.window_of(document));
+            // On no other window than that of the gesture, which may have closed by now. A setting is changed in no document, and
+            // where it is changed is where it has to be said (0045 section 2, rule 4).
+            let over_settings = is_about_settings(refused).then(|| shell.settings.shown()).flatten();
+            let window = match &over_settings {
+                Some((_, window)) => window.clone(),
+                None => refused.beside.and_then(|document| shell.window_of(document)),
+            };
             let number = self.count.get();
             self.count.set(number + 1);
             let told = Rc::downgrade(&self.told);
@@ -59,8 +64,9 @@ impl GnomeToldRefusals {
                 }
             });
             let held = window.is_none().then(|| shell.app.hold());
+            let parent: Option<gtk::Widget> = over_settings.map(|(settings, _)| settings.upcast()).or_else(|| window.clone().map(Cast::upcast));
             self.told.borrow_mut().push(GnomeToldRefusal { number, dialog: dialog.clone(), window: window.clone(), held });
-            dialog.present(window.as_ref());
+            dialog.present(parent.as_ref());
         }
     }
 
@@ -86,6 +92,14 @@ fn take(told: &RefCell<Vec<GnomeToldRefusal>>, is_meant: impl Fn(&GnomeToldRefus
     told.borrow_mut().extract_if(.., |told| is_meant(told)).collect()
 }
 
+fn is_about_settings(report: &StoreRefusalReport) -> bool {
+    report.refused.iter().all(|thing| matches!(thing.refusal.reason, OperationRefusalReason::Setting { .. }))
+}
+
+fn is_in_force_and_not_kept(thing: &StoreRefusedThing) -> bool {
+    matches!(thing.refusal.reason, OperationRefusalReason::Setting { because: SettingRefusalReason::NotKept, .. })
+}
+
 /// What an alert says.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct GnomeRefusalWords {
@@ -94,7 +108,8 @@ struct GnomeRefusalWords {
 }
 
 impl GnomeRefusalWords {
-    fn of(plan: &'static GnomePlan, wording: GnomeWording, StoreRefusalReport { beside: _, refused }: &StoreRefusalReport) -> Self {
+    fn of(plan: &'static GnomePlan, wording: GnomeWording, report: &StoreRefusalReport) -> Self {
+        let refused = &report.refused;
         let words = &plan.refusals;
         let operation = refused.first().map(|first| first.refusal.operation).filter(|operation| refused.iter().all(|thing| thing.refusal.operation == *operation));
         let job = operation.and_then(|operation| plan.jobs.iter().find(|planned| planned.operation == operation));
@@ -102,6 +117,8 @@ impl GnomeRefusalWords {
         let name = |thing: &StoreRefusedThing| thing.about.as_ref().and_then(name_of);
 
         let heading = match (&activity, &refused[..]) {
+            // What is said of it is that it holds, so that "not done" would be false (0047 item 3).
+            _ if is_about_settings(report) && refused.iter().any(is_in_force_and_not_kept) => wording.plain(&words.settings_not_saved),
             (None, _) => wording.plain(&words.other),
             (Some(activity), [only]) if let Some(archive) = name(only) => fill(&wording.plain(&words.one), &[("activity", activity), ("archive", &archive)]),
             (Some(activity), _) => fill(&wording.plain(&words.same_operation), &[("activity", activity)]),
@@ -135,7 +152,7 @@ const BETWEEN_LINES: &str = "\n\n";
 #[cfg(test)]
 mod tests {
     use diogenes_store::{DocumentLocation, OperationRefusal};
-    use diogenes_ui_model::{OperationId, ParamId};
+    use diogenes_ui_model::{OperationId, ParamId, SettingId};
 
     use super::*;
     use crate::toy_plans::written::GNOME_PLAN as PLAN;
@@ -191,6 +208,19 @@ mod tests {
         let mixed = vec![thing(file("a.zip"), operation, OperationRefusalReason::NotNow), thing(None, nothing, OperationRefusalReason::NotNow)];
         let GnomeRefusalWords { heading, body } = told(mixed);
         assert_eq!((heading, body.split(BETWEEN_LINES).last()), (other, Some("Not now.⏎Try <b>later</b>.")));
+    }
+
+    /// 0047 item 3: by the reason, and not by there being no operation.
+    #[test]
+    fn of_a_setting_that_holds_and_is_not_saved_it_is_not_said_that_nothing_was_done() {
+        let about = |because| thing(None, OperationId(""), OperationRefusalReason::Setting { setting: SettingId("folders-first"), because });
+        let (kept_not, locked) = (SettingRefusalReason::NotKept, SettingRefusalReason::LockedByAdministrator);
+        let [not_saved, other] = [&PLAN.refusals.settings_not_saved, &PLAN.refusals.other].map(|label| WORDING.plain(label));
+        assert_eq!(told(vec![about(kept_not)]).heading, not_saved);
+        assert_eq!(told(vec![about(locked), about(kept_not)]).heading, not_saved);
+        assert_eq!(told(vec![about(locked)]).heading, other);
+        assert_eq!(told(vec![about(kept_not), thing(None, OperationId(""), OperationRefusalReason::NotNow)]).heading, other);
+        assert_eq!(told(vec![about(kept_not)]).body, "Not now.⏎Try <b>later</b>.");
     }
 
     #[test]

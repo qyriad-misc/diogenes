@@ -14,14 +14,14 @@ fn main() -> ExitCode {
 
     use archiver_core::ArchiverComposition;
     use archiver_definition::ARCHIVER;
-    use archiver_plans::GNOME_PLAN;
+    use archiver_plans::{GNOME_GSETTINGS_SCHEMA_DIGEST, GNOME_PLAN};
     use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
-    use diogenes_realise_gnome::{GnomeUiThreadWaker, realise_gnome};
-    use diogenes_store::{NoSettingStorage, SettingDefaults};
+    use diogenes_realise_gnome::{GnomeSettingStorage, GnomeUiThreadWaker, realise_gnome};
+    use diogenes_store::SettingDefaults;
     use diogenes_ui_model::Platform;
 
     let jobs = JobHostConfig { believe_fast_devices: false, ..JobHostConfig::default() };
-    let settings = NoSettingStorage::new("this is an example of something else");
+    let settings = GnomeSettingStorage::new(&GNOME_PLAN, GNOME_GSETTINGS_SCHEMA_DIGEST);
     let defaults = SettingDefaults::as_declared(&ARCHIVER, Platform::Gnome);
     let store = ArchiverComposition::new(Platform::Gnome, defaults, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(jobs)), Box::new(settings)).start();
     realise_gnome(&GNOME_PLAN, &ARCHIVER, store).run()

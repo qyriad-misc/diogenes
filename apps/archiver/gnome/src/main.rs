@@ -18,15 +18,14 @@ fn main() -> ExitCode {
 
     use archiver_core::{ArchiverComposition, sweep_into};
     use archiver_definition::ARCHIVER;
-    use archiver_plans::GNOME_PLAN;
+    use archiver_plans::{GNOME_GSETTINGS_SCHEMA_DIGEST, GNOME_PLAN};
     use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
-    use diogenes_realise_gnome::{GnomeUiThreadWaker, gnome_name_collations, realise_gnome};
-    use diogenes_store::{NoSettingStorage, SettingDefaults};
+    use diogenes_realise_gnome::{GnomeSettingStorage, GnomeUiThreadWaker, gnome_name_collations, realise_gnome};
+    use diogenes_store::SettingDefaults;
     use diogenes_ui_model::Platform;
 
     let jobs = JobHostConfig::default();
-    // Until roadmap package M3.G writes the storage: every setting is at its default, and the log says so.
-    let settings = NoSettingStorage::new("this version of the app cannot remember them on GNOME yet");
+    let settings = GnomeSettingStorage::new(&GNOME_PLAN, GNOME_GSETTINGS_SCHEMA_DIGEST);
     // The plan's, and not the definition's: GNOME may have a habit of its own (0048 section 3). They hold as well where the
     // schema of the settings is not installed.
     let planned = GNOME_PLAN.setting_defaults.iter().map(|default| (default.setting, default.value));

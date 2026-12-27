@@ -12,6 +12,7 @@ actions:
   - name: win.extract-here, label: “Extract Here” (access key h), icon: folder-download-symbolic, accelerators: none, effect: StoreOnly  [gnome.action.named]
   - name: win.extract-to, label: “Extract To…” (access key t), icon: folder-download-symbolic, accelerators: none, effect: StoreOnly  [gnome.action.named]
   - name: win.find, label: “Search” (access key s), icon: edit-find-symbolic, accelerators: [<Control>f], effect: RevealSearch filter  [gnome.action.role-find]
+  - name: app.preferences, label: “Preferences” (access key p), icon: none, accelerators: [<Control>comma], effect: PresentPreferencesDialog  [gnome.action.role-preferences]
   - name: app.about, label: “About Diogenes” (access key a), icon: none, accelerators: none, effect: PresentAboutDialog  [gnome.action.role-about]
   - name: app.quit, label: “Quit”, icon: none, accelerators: [<Control>q], effect: CloseEveryWindow  [gnome.action.quit-closes-every-window]
 
@@ -44,6 +45,7 @@ windows:
             - command: Action win.find, when_disabled: Insensitive  [gnome.menu.by-group]
         - label: none
           items:
+            - command: Action app.preferences, when_disabled: Insensitive  [gnome.menu.standard-tail]
             - command: Catalog KeyboardShortcuts, when_disabled: Insensitive  [gnome.menu.standard-tail]
             - command: Action app.about, when_disabled: Insensitive  [gnome.menu.standard-tail]
     parts:
@@ -86,7 +88,7 @@ windows:
 
 empty_start: window: browser  [gnome.start.browser-with-placeholder]
 
-shortcuts_dialog: sections: [{ title: “General”, items: [Action app.open, Catalog NewWindow, Action app.quit, Catalog KeyboardShortcuts, Catalog CloseWindow] }, { title: “Archive”, items: [Action win.extract-all, Action win.find] }, { title: “View”, items: [Catalog GoUp] }]  [gnome.shortcuts.by-group]
+shortcuts_dialog: sections: [{ title: “General”, items: [Action app.open, Catalog NewWindow, Action app.preferences, Action app.quit, Catalog KeyboardShortcuts, Catalog CloseWindow] }, { title: “Archive”, items: [Action win.extract-all, Action win.find] }, { title: “View”, items: [Catalog GoUp] }]  [gnome.shortcuts.by-group]
 
 gathering:
   - action: open, steps: [FileDialog { param: archive, mode: OpenMultiple, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All Files” }, title: “Open”, accept_label: “Open” (access key o) }]  [gnome.gather.file-dialog]
@@ -120,14 +122,22 @@ job_questions:
 
 quit_with_jobs: none
 
-refusals: one: “{activity} “{archive}” Has Failed”, same_operation: “{activity} Has Failed”, settings_not_saved: “Settings Not Saved”, other: “This Was Not Done”, line: ““{archive}”: {message}”, lines: 3, more: “And {count} more.”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”, close: “Close”  [gnome.refusal.alert]
+refusals: one: “{activity} “{archive}” Has Failed”, same_operation: “{activity} Has Failed”, settings_not_saved: “Settings Not Saved”, setting_not_written: “the system did not store it. The disk may be full, or your settings folder may be read-only”, other: “This Was Not Done”, line: ““{archive}”: {message}”, lines: 3, more: “And {count} more.”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”, close: “Close”  [gnome.refusal.alert]
 
 setting_defaults:
   - setting: group-folders-first, value: Flag false  [gnome.setting.default-as-declared]
   - setting: order-of-names, value: Choice numbers-by-value  [gnome.setting.default-as-declared]
   - setting: when-a-file-manager-opens, value: Choice show  [gnome.setting.default-as-declared]
 
-settings: none
+settings: taken: AtOnce, searchable: false, locked: “The administrator of this computer has set this”, no_storage: “Settings cannot be changed, because a part of this app is missing or out of date. Install the app again.”  [gnome.settings.preferences-dialog]
+  pages:
+    - page: general, title: “General”, icon: preferences-system-symbolic
+      groups:
+        - title: none
+          rows:
+            - setting: group-folders-first, control: SwitchRow, title: “Group Folders First” (access key f), subtitle: none  [gnome.settings.row-by-type]
+            - setting: order-of-names, control: ComboRow { choices: [{ choice: numbers-by-value, label: “2 Before 10” }, { choice: digit-by-digit, label: “10 Before 2” }] }, title: “Order of Names” (access key o), subtitle: none  [gnome.settings.row-by-type]
+            - setting: when-a-file-manager-opens, control: ComboRow { choices: [{ choice: show, label: “Show Its Files” }, { choice: extract-here, label: “Extract It to Its Folder” }] }, title: “Opening From a File Manager” (access key a), subtitle: “An archive that is already open is shown in any case”  [gnome.settings.row-by-type]
 
 row_in_doubt: icon: dialog-warning-symbolic, description: “This archive says two different things about this item”  [gnome.collection.emblem-if-in-doubt]
 

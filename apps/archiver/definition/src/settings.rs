@@ -1,4 +1,4 @@
-//! What a person can set (0045). No plan has a page for it yet: roadmap packages M3.D to M3.F.
+//! What a person can set (0045).
 
 use diogenes_ui_model::{
     ChoiceDeclaration, ParamConstant, PlatformSet, SettingDeclaration, SettingType, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration,

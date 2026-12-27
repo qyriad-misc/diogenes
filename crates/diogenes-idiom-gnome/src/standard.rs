@@ -625,6 +625,8 @@ impl GnomeIdiomRules {
             one: PlanLabel::platform("{activity} “{archive}” Has Failed"),
             same_operation: PlanLabel::platform("{activity} Has Failed"),
             settings_not_saved: PlanLabel::platform("Settings Not Saved"),
+            // All that is known is that it is not there. The commonest reason is one that somebody can do something about.
+            setting_not_written: one_sentence("the system did not store it. The disk may be full, or your settings folder may be read-only."),
             other: PlanLabel::platform("This Was Not Done"),
             line: PlanLabel::platform("“{archive}”: {message}"),
             lines: 3,
@@ -639,7 +641,8 @@ impl GnomeIdiomRules {
             // number: it is about what fits in the dialog without scrolling.
             searchable_from: 10,
             locked: one_sentence("The administrator of this computer has set this."),
-            no_storage: one_sentence("Settings cannot be changed, because a part of this app is not installed."),
+            // It is not there, or of another version. The log says which file, and where it was looked for.
+            no_storage: sentences("Settings cannot be changed, because a part of this app is missing or out of date. Install the app again."),
             // The guidelines want sentence capitals for a combo box. Files writes both alike, in one list, where a mixture
             // would look like a mistake.
             casing: PlanCasing::Title,

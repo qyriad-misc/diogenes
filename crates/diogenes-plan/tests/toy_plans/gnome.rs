@@ -790,6 +790,7 @@
             one: words("{activity} “{archive}” Has Failed"),
             same_operation: words("{activity} Has Failed"),
             settings_not_saved: words("Settings Not Saved"),
+            setting_not_written: PlanMessage { text: PlanMessageText::Platform { text: text!("the disk may be full.") }, shows_final_full_stop: false },
             other: words("This Was Not Done"),
             line: words("“{archive}”: {message}"),
             lines: 3,

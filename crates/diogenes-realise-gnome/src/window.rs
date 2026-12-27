@@ -123,6 +123,19 @@ impl GnomeSceneWindow {
             }
         });
 
+        // libadwaita gives the keyboard back to the widget that had it before a dialog. If that was a row, and the list has been arranged anew
+        // behind the dialog, the widget is gone, and Return would press the first button of the window.
+        let weak_shell = shell.weak();
+        widget.connect_visible_dialog_notify(move |window| {
+            if window.visible_dialog().is_none()
+                // Still in the dialog that is going.
+                && gtk::prelude::RootExt::focus(window).is_none_or(|focus| focus.ancestor(adw::Dialog::static_type()).is_some())
+                && let Some(ours) = weak_shell.upgrade().and_then(|shell| shell.scene_window(window))
+            {
+                ours.focus_what_is_shown();
+            }
+        });
+
         let placeholders = plan.parts.iter().filter_map(|part| match &part.realised_as {
             GnomePartRealisation::StatusPage(page) => Some((page.shown_when, status_page(shell, page))),
             GnomePartRealisation::ColumnView(_)
@@ -236,7 +249,7 @@ impl GnomeSceneWindow {
         {
             collection.adapter.apply(store, turn);
         }
-        self.actions.apply(store.view(), self.document.get(), &turn.changed);
+        self.actions.apply(store.view(), self.document.get(), turn);
     }
 
     /// Reveals what narrows the list.
@@ -343,6 +356,11 @@ impl GnomeSceneWindow {
     fn banners_shown(&self) -> Vec<bool> {
         let banners = self.unreadable.iter().map(|unreadable| &unreadable.banner).chain(self.in_doubt.iter().map(|in_doubt| &in_doubt.banner));
         banners.chain(self.notices.iter().map(|(_, banner)| banner)).map(adw::Banner::is_revealed).collect()
+    }
+
+    fn focus_what_is_shown(&self) {
+        let list = self.collection.borrow().as_ref().map(|collection| collection.adapter.column_view().clone());
+        self.focus_content(self.content.content().as_ref(), list.as_ref());
     }
 
     /// What has just come to be shown has the focus, and in it the list or the page's button.

@@ -2575,6 +2575,12 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             ellipsis: false,
             access_key: None,
         },
+        setting_not_written: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed("the disk may be full."),
+            },
+            shows_final_full_stop: false,
+        },
         other: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
                 text: alloc::borrow::Cow::Borrowed("This Was Not Done"),

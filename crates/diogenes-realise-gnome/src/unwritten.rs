@@ -32,9 +32,9 @@ pub(crate) fn warn_what_is_not_written(plan: &GnomePlan) {
 const fn is_written(effect: GnomeActionEffect) -> bool {
     match effect {
         GnomeActionEffect::StoreOnly | GnomeActionEffect::PresentAboutDialog | GnomeActionEffect::CloseWindow | GnomeActionEffect::CloseEveryWindow | GnomeActionEffect::QuitApplication
-        | GnomeActionEffect::RevealSearch(_) => true,
-        GnomeActionEffect::PresentPreferencesDialog
-        | GnomeActionEffect::PresentWindow(_)
+        | GnomeActionEffect::RevealSearch(_)
+        | GnomeActionEffect::PresentPreferencesDialog => true,
+        GnomeActionEffect::PresentWindow(_)
         | GnomeActionEffect::OfferRecentDocuments
         | GnomeActionEffect::SelectAll(_) => false,
     }

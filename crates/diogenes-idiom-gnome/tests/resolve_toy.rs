@@ -11,7 +11,7 @@ use diogenes_idiom_gnome::{
     GnomeAuthoredFragment, GnomeIdiomRules, GnomeOverride, GnomeOverrideChange, GnomeSurface, gnome_conformance, resolve_gnome,
 };
 use diogenes_plan::gnome::*;
-use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanLabel, render_label};
+use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessage, PlanMessageText, render_label};
 use diogenes_ui_model::*;
 use toy::HERBARIUM_APP;
 use toy::ids::*;
@@ -975,6 +975,7 @@ fn a_setting_that_was_not_saved_is_not_called_not_done() {
     assert_eq!(render_label(&plan().refusals.settings_not_saved, &[]), "Settings Not Saved");
     assert_fails("C16", "could not be saved", |plan| plan.refusals.settings_not_saved = plan.refusals.other.clone());
     assert_fails("C16", "tells and does not ask", |plan| plan.refusals.settings_not_saved = PlanLabel::platform("Save Settings?"));
+    assert_fails("C16", "why it says that a setting was not saved", |plan| plan.refusals.setting_not_written = PlanMessage { text: PlanMessageText::Platform { text: "Is the disk full?".into() }, shows_final_full_stop: false });
 }
 
 /// 0033 sections 4 and 5.

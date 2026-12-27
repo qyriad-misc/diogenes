@@ -187,7 +187,6 @@ impl ArchiverAction {
                 naming: ActionNaming::Standard(StandardActionRole::Preferences),
                 group: GROUP_APPLICATION,
                 effect: ActionEffect::Presents(Presentable::Settings),
-                offered_on: crate::content::WHERE_SETTINGS_HAVE_A_PAGE,
                 ..ActionDeclaration::new(self.id())
             },
             Self::About => ActionDeclaration {

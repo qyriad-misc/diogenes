@@ -1,0 +1,670 @@
+//! Where settings are remembered on GNOME: `GSettings` (0010 D6), on a thread of its own (0045 sections 3 and 4).
+//!
+//! What GLib makes hard, and what is done about it (`docs/research/gnome.md` §15):
+//!
+//! - It ends the process for a schema that is not installed, and for a key that a schema lacks. So the schema is looked up first, and
+//!   is used only if it is the one that this program was built with.
+//! - Whether a value was written is known to be so only after `g_settings_sync`, which waits. Hence the thread.
+//! - `g_settings_reset` does not say that it could not write.
+//! - What could not be written may stay in GLib's memory, where a later reading finds it.
+
+use std::cell::Cell;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, channel, sync_channel};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+
+use diogenes_plan::PlanDigest;
+use diogenes_plan::gnome::GnomePlan;
+use diogenes_store::{
+    Message, NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingNotKept, SettingNotSaved, SettingStorage, SettingTarget, SettingValue, SettingsWrite,
+    SettingsWriteNumber, StoreInbox, StoredSetting, judge_stored_setting,
+};
+use diogenes_ui_model::{AppDefinition, Platform, SettingDeclaration, SettingId};
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+use crate::wording::GnomeWording;
+
+/// How long somebody who has quit waits for a setting (0045 section 1).
+const PATIENCE_AT_THE_END: Duration = Duration::from_secs(10);
+
+/// The settings of a person as the desktop keeps them: in dconf, or inside a Flatpak in a file.
+///
+/// Without the schema that was built with the program, or with that of another version, it remembers nothing and says so: every setting is
+/// what the plan says until then, and nobody can change one.
+#[derive(Debug)]
+pub struct GnomeSettingStorage {
+    place: GnomeSettingsPlace,
+    /// Of the schema that belongs to this program.
+    schema: PlanDigest,
+    plan: &'static GnomePlan,
+    /// `None` until it is started, and for as long as there is nothing to store in.
+    thread: Option<GnomeStorageThread>,
+}
+
+/// From where, and to where.
+#[derive(Debug, Clone, Default)]
+struct GnomeSettingsPlace {
+    /// Where the compiled schema is. `None`: wherever GLib looks.
+    schemas: Option<PathBuf>,
+    /// The file to keep values in. `None`: what the desktop has.
+    keyfile: Option<PathBuf>,
+}
+
+/// Its half on the UI thread, where nothing waits before the end.
+#[derive(Debug)]
+struct GnomeStorageThread {
+    tasks: Sender<GnomeStorageTask>,
+    context: glib::MainContext,
+    /// Nothing is ever sent: it is closed when the thread has ended.
+    ended: Receiver<()>,
+    owed: Arc<GnomeOwedSettings>,
+    inbox: StoreInbox,
+}
+
+#[derive(Debug)]
+enum GnomeStorageTask {
+    Keep(SettingsWrite),
+    ReadAgain,
+}
+
+/// What somebody has set and is not known to be stored, by the latest write of each setting.
+#[derive(Debug, Default)]
+struct GnomeOwedSettings(Mutex<BTreeMap<SettingId, (SettingsWriteNumber, SettingNotSaved)>>);
+
+impl GnomeOwedSettings {
+    fn owed(&self) -> MutexGuard<'_, BTreeMap<SettingId, (SettingsWriteNumber, SettingNotSaved)>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn is_asked(&self, write: &SettingsWrite) {
+        let because = || "the system had not answered when this app ended".to_owned();
+        self.owed().extend(write.changes.iter().map(|SettingChange { setting, to }| (*setting, (write.write, SettingNotSaved { setting: *setting, to: to.clone(), because: because() }))));
+    }
+
+    /// `why`: `None` if there is nothing left to do for it.
+    fn is_answered(&self, write: SettingsWriteNumber, setting: SettingId, why: Option<&str>) {
+        let mut owed = self.owed();
+        // Another value may have been asked for since, and that one counts.
+        let Some((latest, unsaved)) = owed.get_mut(&setting).filter(|(latest, _)| *latest == write) else { return };
+        debug_assert_eq!(*latest, write);
+        match why {
+            Some(because) => unsaved.because = because.to_owned(),
+            None => {
+                owed.remove(&setting);
+            }
+        }
+    }
+}
+
+impl GnomeSettingStorage {
+    /// `schema` is the digest of the schema that was made with `plan` (`GNOME_GSETTINGS_SCHEMA_DIGEST` of the crate that has the plan).
+    pub fn new(plan: &'static GnomePlan, schema: PlanDigest) -> Self {
+        Self { place: GnomeSettingsPlace::default(), schema, plan, thread: None }
+    }
+}
+
+impl SettingStorage for GnomeSettingStorage {
+    fn start(&mut self, declared: &'static AppDefinition, inbox: StoreInbox) -> Vec<(SettingId, ObservedSetting)> {
+        let context = glib::MainContext::new();
+        let (tasks, to_do) = channel();
+        let (says_what_is_there, first) = sync_channel(1);
+        let (is_alive, ended) = channel::<()>();
+        let owed = Arc::<GnomeOwedSettings>::default();
+
+        let work = {
+            let (context, inbox, owed, place, schema) = (context.clone(), inbox.clone(), Arc::clone(&owed), self.place.clone(), self.schema.clone());
+            // A clause after "could not be saved: ".
+            let not_written = GnomeWording::of(declared).message(&self.plan.refusals.setting_not_written);
+            move || {
+                let _is_alive = is_alive;
+                let begun = context.with_thread_default(|| match GnomeStoredSettings::open(&place, &schema, declared) {
+                    Ok(settings) => settings.serve(&context, &to_do, &says_what_is_there, &GnomeStorageAnswers { inbox, owed, not_written }),
+                    Err(because) => {
+                        let _ = says_what_is_there.send(Err(because));
+                    }
+                });
+                begun.expect("nobody else has the context of this thread");
+            }
+        };
+        let begun = std::thread::Builder::new().name("gnome-settings".to_owned()).spawn(work);
+        // A program that starts waits for this, and reading is quick: dconf maps a file, and the other place is one.
+        let because = match begun {
+            Ok(_) => match first.recv() {
+                Ok(Ok(held)) => {
+                    self.thread = Some(GnomeStorageThread { tasks, context, ended, owed, inbox });
+                    return held;
+                }
+                Ok(Err(because)) => because,
+                Err(_) => "what reads them has failed, which is a mistake in this app; the log has its last words".to_owned(),
+            },
+            Err(error) => format!("the system did not let this app begin to read them ({error})"),
+        };
+        NoSettingStorage::new(because).start(declared, inbox)
+    }
+
+    fn keep(&self, write: SettingsWrite) {
+        let Some(thread) = &self.thread else {
+            debug_assert!(false, "{write:?} was handed to a storage that has said it cannot remember anything");
+            return;
+        };
+        thread.owed.is_asked(&write);
+        let failed = write.failed("the part of this app that writes them has failed");
+        match thread.tasks.send(GnomeStorageTask::Keep(write)) {
+            Ok(()) => thread.context.wakeup(),
+            Err(_) => thread.inbox.post(failed),
+        }
+    }
+
+    fn read_again(&self) {
+        if let Some(thread) = &self.thread
+            && thread.tasks.send(GnomeStorageTask::ReadAgain).is_ok()
+        {
+            thread.context.wakeup();
+        }
+    }
+
+    fn finish(self: Box<Self>) -> Vec<SettingNotSaved> {
+        let Some(GnomeStorageThread { tasks, context, ended, owed, inbox: _ }) = self.thread else { return Vec::new() };
+        // With the last of what is to be done, the thread ends.
+        drop(tasks);
+        context.wakeup();
+        match ended.recv_timeout(PATIENCE_AT_THE_END) {
+            Ok(()) | Err(RecvTimeoutError::Disconnected | RecvTimeoutError::Timeout) => {}
+        }
+        std::mem::take(&mut *owed.owed()).into_values().map(|(_, unsaved)| unsaved).collect()
+    }
+}
+
+/// To whom the thread answers.
+#[derive(Debug)]
+struct GnomeStorageAnswers {
+    inbox: StoreInbox,
+    owed: Arc<GnomeOwedSettings>,
+    not_written: String,
+}
+
+/// The settings on their thread, which is the only one that has them.
+#[derive(Debug)]
+struct GnomeStoredSettings {
+    settings: gio::Settings,
+    declared: Vec<&'static SettingDeclaration>,
+    /// What the store was told last.
+    told: BTreeMap<SettingId, ObservedSetting>,
+    /// GLib has said something since that was read. What it said is not used: everything is read again (0045 section 3, item 3).
+    has_news: Rc<Cell<bool>>,
+}
+
+impl GnomeStoredSettings {
+    /// `Err`: why there is nothing to store in, as the end of a sentence.
+    fn open(place: &GnomeSettingsPlace, digest: &PlanDigest, definition: &'static AppDefinition) -> Result<Self, String> {
+        let id = definition.identity.id;
+        let file = format!("{id}.gschema.xml");
+        let source = match &place.schemas {
+            Some(directory) => gio::SettingsSchemaSource::from_directory(directory, None, false).ok(),
+            None => gio::SettingsSchemaSource::default(),
+        };
+        let schema = source.and_then(|source| source.lookup(id, true)).ok_or_else(|| {
+            let looked_in = place.schemas.clone().map_or_else(where_schemas_are_installed, |directory| vec![directory]);
+            let looked_in: Vec<_> = looked_in.iter().map(|directory| directory.display().to_string()).collect();
+            format!("the file `{file}` of this app is not installed, or was not compiled, in any of {}; install the app again", looked_in.join(", "))
+        })?;
+        let declared: Vec<_> = definition.settings.offered_on(Platform::Gnome).collect();
+        let found = schema.has_key(PlanDigest::GSETTINGS_KEY).then(|| schema.key(PlanDigest::GSETTINGS_KEY).default_value().get::<String>()).flatten();
+        // By the digest no key can be missing; and GLib ends the process for one that is.
+        if found.as_deref() != Some(&*digest.0) || declared.iter().any(|setting| !schema.has_key(setting.id.0)) {
+            return Err(format!(
+                "the file `{file}` that is installed belongs to another version of this app (it says {}, and this version needs {}); install the app again",
+                found.as_deref().unwrap_or("nothing"),
+                digest.0,
+            ));
+        }
+
+        let keyfile = place.keyfile.as_ref().map(|file| gio::functions::keyfile_settings_backend_new(&file.to_string_lossy(), "/", None));
+        let settings = gio::Settings::new_full(&schema, keyfile.as_ref(), None);
+        let has_news = Rc::new(Cell::new(false));
+        // Before the first reading: GLib tells of a key only once it has been read with somebody listening.
+        let heard = Rc::clone(&has_news);
+        settings.connect_changed(None, move |_, _| heard.set(true));
+        let heard = Rc::clone(&has_news);
+        settings.connect_writable_changed(None, move |_, _| heard.set(true));
+        let mut this = Self { settings, declared, told: BTreeMap::new(), has_news };
+        this.told = this.read_all().collect();
+        Ok(this)
+    }
+
+    /// Until there is nobody left to ask for anything.
+    fn serve(mut self, context: &glib::MainContext, to_do: &Receiver<GnomeStorageTask>, first: &SyncSender<Result<Vec<(SettingId, ObservedSetting)>, String>>, answers: &GnomeStorageAnswers) {
+        let _ = first.send(Ok(self.told.clone().into_iter().collect()));
+        loop {
+            match to_do.try_recv() {
+                Ok(GnomeStorageTask::Keep(write)) => {
+                    let write = self.keep(write, context, answers);
+                    answers.inbox.post(write);
+                }
+                Ok(GnomeStorageTask::ReadAgain) => {
+                    self.told = self.read_all().collect();
+                    answers.inbox.post(Message::SettingsObserved { observed: self.told.clone().into_iter().collect() });
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => return,
+                // Until GLib has something, or `wakeup`, which is not lost if it comes before this.
+                Err(std::sync::mpsc::TryRecvError::Empty) => {
+                    context.iteration(true);
+                }
+            }
+            if self.has_news.take() {
+                self.tell_what_is_new(&answers.inbox);
+            }
+        }
+    }
+
+    fn read_all(&self) -> impl Iterator<Item = (SettingId, ObservedSetting)> {
+        self.declared.iter().map(|declared| (declared.id, self.read(declared)))
+    }
+
+    fn read(&self, declared: &'static SettingDeclaration) -> ObservedSetting {
+        let key = declared.id.0;
+        let judged = |value: glib::Variant| judge_stored_setting(declared, Platform::Gnome, raw(&value));
+        let is_locked = !self.settings.is_writable(key);
+        // An administrator's value, forced or as a default, or that of the schema, which a distribution may have changed.
+        let beneath = if is_locked { Some(self.settings.value(key)) } else { self.settings.default_value(key) };
+        ObservedSetting {
+            stored: self.settings.user_value(key).map_or(StoredSetting::Nothing, judged),
+            beneath: beneath.map_or(StoredSetting::Nothing, judged),
+            changeable: if is_locked { SettingChangeable::LockedByAdministrator } else { SettingChangeable::Yes },
+        }
+    }
+
+    fn tell_what_is_new(&mut self, inbox: &StoreInbox) {
+        let observed: Vec<_> = self.read_all().filter(|(setting, now)| self.told.get(setting) != Some(now)).collect();
+        if !observed.is_empty() {
+            self.told.extend(observed.iter().cloned());
+            inbox.post(Message::SettingsObserved { observed });
+        }
+    }
+
+    /// Writes, waits, and reads what it has written. Only that is an answer (0045 section 3, item 2).
+    fn keep(&mut self, SettingsWrite { write, changes }: SettingsWrite, context: &glib::MainContext, answers: &GnomeStorageAnswers) -> Message {
+        let begun: Vec<_> = changes
+            .into_iter()
+            .map(|change| {
+                let declared = self.declared.iter().copied().find(|declared| declared.id == change.setting);
+                let written = declared.map(|declared| {
+                    let before = self.read(declared).stored;
+                    GnomeWrittenSetting { declared, was_taken: self.write(declared, &change.to), before }
+                });
+                (change, written)
+            })
+            .collect();
+        gio::Settings::sync();
+        self.hear_out(context);
+
+        let mut outcomes = Vec::with_capacity(begun.len());
+        let mut has_put_back = false;
+        for (SettingChange { setting, to }, written) in begun {
+            let outcome = match written {
+                Some(GnomeWrittenSetting { declared, was_taken, before }) => {
+                    let now = self.read(declared);
+                    let is_held = holds(&now.stored, &to);
+                    if now.changeable == SettingChangeable::LockedByAdministrator {
+                        Err(SettingNotKept::LockedMeanwhile(now))
+                    } else if was_taken && (is_held || now.stored != before) {
+                        // The latter: somebody else was quicker.
+                        Ok(now)
+                    } else {
+                        if now.stored != before {
+                            // It is in memory alone, and would be taken for stored when it is read again.
+                            self.put_back(declared, &before);
+                            has_put_back = true;
+                        }
+                        Err(SettingNotKept::Failed { because: answers.not_written.clone() })
+                    }
+                }
+                None => Err(SettingNotKept::Failed { because: "there is no such setting on GNOME".to_owned() }),
+            };
+            let still_owed = match &outcome {
+                Err(SettingNotKept::Failed { because }) => Some(because.as_str()),
+                Ok(_) | Err(SettingNotKept::LockedMeanwhile(_)) => None,
+            };
+            answers.owed.is_answered(write, setting, still_owed);
+            outcomes.push((setting, outcome));
+        }
+        if has_put_back {
+            gio::Settings::sync();
+            self.hear_out(context);
+        }
+        // Of what was written the answer says it, and of a failure nothing more is to be said (0045 section 3, item 4).
+        let written: Vec<_> = self.read_all().filter(|(setting, _)| outcomes.iter().any(|(written, _)| written == setting)).collect();
+        self.told.extend(written);
+        // Others may have been changed meanwhile.
+        self.has_news.set(true);
+        Message::SettingsKept { write, outcomes }
+    }
+
+    /// `true`: GLib has not said that it failed, which is not to say that it has not.
+    fn write(&self, declared: &SettingDeclaration, to: &SettingTarget) -> bool {
+        let key = declared.id.0;
+        match to {
+            SettingTarget::Value(value) => variant(value).is_some_and(|value| self.settings.set_value(key, &value).is_ok()),
+            // `reset` says nothing. So what the setting will come to is written first, which can fail.
+            SettingTarget::Default => {
+                let can_write = self.settings.default_value(key).is_some_and(|value| self.settings.set_value(key, &value).is_ok());
+                if can_write {
+                    self.settings.reset(key);
+                }
+                can_write
+            }
+        }
+    }
+
+    /// Has GLib forget what it could not write. That fails as well, and there is nobody to tell.
+    fn put_back(&self, declared: &SettingDeclaration, before: &StoredSetting) {
+        match before {
+            StoredSetting::Value(value) => {
+                if let Some(value) = variant(value) {
+                    let _ = self.settings.set_value(declared.id.0, &value);
+                }
+            }
+            StoredSetting::Nothing | StoredSetting::DoesNotFit { .. } => self.settings.reset(declared.id.0),
+        }
+    }
+
+    /// What our own write has set off, of which nobody is told.
+    fn hear_out(&self, context: &glib::MainContext) {
+        while context.pending() {
+            context.iteration(false);
+        }
+    }
+}
+
+#[derive(Debug)]
+struct GnomeWrittenSetting {
+    declared: &'static SettingDeclaration,
+    was_taken: bool,
+    before: StoredSetting,
+}
+
+fn holds(stored: &StoredSetting, wanted: &SettingTarget) -> bool {
+    match (stored, wanted) {
+        (StoredSetting::Value(stored), SettingTarget::Value(wanted)) => stored == wanted,
+        (StoredSetting::Nothing, SettingTarget::Default) => true,
+        _ => false,
+    }
+}
+
+/// In the types that the schema has: `emit_gnome_gsettings_schema` of the idiom crate. `None`: a folder that no text can name.
+fn variant(value: &SettingValue) -> Option<glib::Variant> {
+    Some(match value {
+        SettingValue::Flag(flag) => flag.to_variant(),
+        SettingValue::Number(number) => number.to_variant(),
+        SettingValue::Choice(_) | SettingValue::Directory(_) | SettingValue::Text(_) => value.as_text()?.to_variant(),
+    })
+}
+
+fn raw(value: &glib::Variant) -> RawSetting {
+    if let Some(flag) = value.get::<bool>() {
+        RawSetting::Flag(flag)
+    } else if let Some(number) = value.get::<i64>() {
+        RawSetting::Number(number)
+    } else if let Some(text) = value.get::<String>() {
+        RawSetting::Text(text)
+    } else {
+        RawSetting::Other(value.print(true).into())
+    }
+}
+
+/// Where GLib looks (`g_settings_schema_source_get_default`), for whoever has to put something there.
+fn where_schemas_are_installed() -> Vec<PathBuf> {
+    let asked_for = std::env::var_os("GSETTINGS_SCHEMA_DIR").map(|directories| std::env::split_paths(&directories).collect::<Vec<_>>()).unwrap_or_default();
+    let data = std::iter::once(glib::user_data_dir()).chain(glib::system_data_dirs());
+    asked_for.into_iter().chain(data.map(|directory| directory.join("glib-2.0/schemas"))).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::process::Command;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::time::Instant;
+
+    use diogenes_store::testing::{
+        CountingWaker, RecordingApplication, RecordingExecutor, RecordingSink, SETTING_COPIES, SETTING_FOLDER, SETTING_FOLDERS_FIRST, SETTING_NOTE, SETTING_OPENS_AS, SYNTHETIC_APP,
+    };
+    use diogenes_store::{
+        AppState, Intent, OperationRefusalReason, SettingChanger, SettingKeeping, SettingRefusalReason, SettingState, Store, StoreHandle, StoreInstanceNonce, StoreState, StoreTuning,
+    };
+    use diogenes_ui_model::ChoiceId;
+
+    use super::*;
+    use crate::toy_plans::written::GNOME_PLAN as PLAN;
+
+    /// A folder with a schema for [`SYNTHETIC_APP`] in it, and what is stored by it.
+    #[derive(Debug)]
+    struct Scratch(PathBuf);
+
+    const DIGEST: &str = "0123456789abcdef";
+
+    impl Scratch {
+        fn new() -> Self {
+            static COUNT: AtomicU32 = AtomicU32::new(0);
+            let directory = std::env::temp_dir().join(format!("diogenes-gnome-settings-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
+            let this = Self(directory);
+            std::fs::create_dir_all(this.0.join("schemas")).unwrap();
+            let id = SYNTHETIC_APP.identity.id;
+            let text = format!(
+                r#"<schemalist><schema id="{id}" path="/{}/">
+                    <key name="folders-first" type="b"><default>false</default></key>
+                    <key name="copies" type="x"><range min="1" max="9"/><default>1</default></key>
+                    <key name="opens-as" type="s"><choices><choice value="show"/><choice value="extract"/></choices><default>'show'</default></key>
+                    <key name="folder" type="s"><default>''</default></key>
+                    <key name="note" type="s"><default>'none'</default></key>
+                    <key name="plan-digest" type="s"><default>'{DIGEST}'</default></key>
+                </schema></schemalist>"#,
+                id.replace('.', "/")
+            );
+            std::fs::write(this.0.join("schemas").join(format!("{id}.gschema.xml")), text).unwrap();
+            let compiled = Command::new("glib-compile-schemas").arg("--strict").arg(this.0.join("schemas")).status();
+            assert!(compiled.expect("the dev shell has it").success());
+            this
+        }
+
+        fn place(&self) -> GnomeSettingsPlace {
+            GnomeSettingsPlace { schemas: Some(self.0.join("schemas")), keyfile: Some(self.keyfile()) }
+        }
+
+        fn keyfile(&self) -> PathBuf {
+            self.0.join("kept/keyfile")
+        }
+
+        fn stored(&self) -> String {
+            std::fs::read_to_string(self.keyfile()).unwrap_or_default()
+        }
+
+        /// Somebody else, such as `gsettings set`.
+        fn set_from_outside(&self, key: &str, value: &str) {
+            let group = SYNTHETIC_APP.identity.id.replace('.', "/");
+            // As GLib writes it: another file is put in its place.
+            let new = self.0.join("kept/new");
+            std::fs::write(&new, format!("[{group}]\n{key}={value}\n")).unwrap();
+            std::fs::rename(new, self.keyfile()).unwrap();
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// A store over a real `GSettings`, as an app has it.
+    #[derive(Debug)]
+    struct Running {
+        store: StoreHandle,
+        sink: RecordingSink,
+    }
+
+    impl Running {
+        fn start(place: GnomeSettingsPlace, digest: &'static str) -> Self {
+            let state = AppState { store: StoreState::new(&SYNTHETIC_APP, Platform::Gnome, StoreInstanceNonce(0)), application: RecordingApplication::default() };
+            let storage = GnomeSettingStorage { place, ..GnomeSettingStorage::new(&PLAN, PlanDigest(digest.into())) };
+            let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
+            let store = StoreHandle::new(Store::new(state, Box::new(RecordingExecutor::default()), Box::new(storage), inbox, StoreTuning::default()));
+            Self { store, sink: RecordingSink::default() }
+        }
+
+        fn ask(&mut self, setting: SettingId, to: SettingTarget) {
+            self.store.dispatch(Intent::SettingsChangeRequested { changes: vec![SettingChange { setting, to }], by: SettingChanger::SettingsPage });
+        }
+
+        fn state(&self, setting: SettingId) -> SettingState {
+            self.store.with(|store| store.view().setting_state(setting).cloned()).unwrap()
+        }
+
+        fn wait(&mut self, what: &str, is_so: impl Fn(&Self) -> bool) {
+            let deadline = Instant::now() + Duration::from_secs(10);
+            while !is_so(self) {
+                assert!(Instant::now() < deadline, "{what}: it did not come about");
+                std::thread::sleep(Duration::from_millis(5));
+                self.store.run_turn(&mut self.sink);
+            }
+        }
+
+        fn wait_for_answer(&mut self, setting: SettingId) -> SettingState {
+            self.wait("an answer", |this| !matches!(this.state(setting).keeping(), SettingKeeping::Underway { .. }));
+            self.state(setting)
+        }
+
+        fn refused(&self) -> Vec<(OperationRefusalReason, String)> {
+            self.sink.turns.iter().flat_map(|turn| &turn.refusals).flat_map(|report| &report.refused).map(|thing| (thing.refusal.reason, thing.refusal.message.clone())).collect()
+        }
+    }
+
+    fn one_of_each() -> Vec<(SettingId, SettingValue)> {
+        vec![
+            (SETTING_FOLDERS_FIRST.id(), SettingValue::Flag(true)),
+            (SETTING_COPIES.id(), SettingValue::Number(7)),
+            (SETTING_OPENS_AS.id(), SettingValue::Choice(ChoiceId("extract"))),
+            (SETTING_FOLDER.id(), SettingValue::Directory(Some("/a folder/ü \"’".into()))),
+            (SETTING_NOTE.id(), SettingValue::Text("two\nlines, 'quoted'".to_owned())),
+        ]
+    }
+
+    #[test]
+    fn what_is_set_is_there_when_the_app_starts_again_until_it_is_put_back() {
+        let scratch = Scratch::new();
+        let mut app = Running::start(scratch.place(), DIGEST);
+        for (setting, value) in one_of_each() {
+            app.ask(setting, SettingTarget::Value(value));
+        }
+        assert_eq!(app.store.finish_settings(), []);
+
+        let mut again = Running::start(scratch.place(), DIGEST);
+        for (setting, value) in one_of_each() {
+            assert_eq!((again.state(setting).in_force(), &again.state(setting).seen().stored), (&value, &StoredSetting::Value(value.clone())));
+            again.ask(setting, SettingTarget::Default);
+            assert_eq!(again.wait_for_answer(setting).seen().stored, StoredSetting::Nothing);
+        }
+        assert!(!scratch.stored().contains('='), "nothing is left behind: {}", scratch.stored());
+        assert_eq!(again.refused(), []);
+    }
+
+    #[test]
+    fn what_somebody_else_sets_holds_at_once_and_our_own_is_no_news() {
+        let scratch = Scratch::new();
+        let mut app = Running::start(scratch.place(), DIGEST);
+        app.ask(SETTING_COPIES.id(), SettingTarget::Value(SettingValue::Number(3)));
+        app.wait_for_answer(SETTING_COPIES.id());
+
+        scratch.set_from_outside("copies", "8");
+        app.wait("what somebody else set", |app| *app.state(SETTING_COPIES.id()).in_force() == SettingValue::Number(8));
+
+        // GLib hides what the schema does not allow, and nobody can know (0045 section 7).
+        scratch.set_from_outside("copies", "99");
+        app.wait("the default", |app| *app.state(SETTING_COPIES.id()).in_force() == SettingValue::Number(1));
+        assert_eq!(app.state(SETTING_COPIES.id()).seen().stored, StoredSetting::Nothing);
+        assert_eq!(app.refused(), []);
+    }
+
+    /// The file cannot be replaced, because a folder is in its place: that stops whoever runs the tests as root too.
+    #[test]
+    fn what_cannot_be_written_holds_until_the_app_ends_and_is_said() {
+        let scratch = Scratch::new();
+        let mut app = Running::start(scratch.place(), DIGEST);
+        let folders_first = SETTING_FOLDERS_FIRST.id();
+        std::fs::create_dir(scratch.keyfile()).unwrap();
+        std::fs::write(scratch.keyfile().join("something"), "").unwrap();
+
+        app.ask(folders_first, SettingTarget::Value(SettingValue::Flag(true)));
+        let state = app.wait_for_answer(folders_first);
+        assert!(matches!(state.keeping(), SettingKeeping::NotKept { .. }), "{state:?}");
+        assert_eq!((state.in_force(), &state.seen().stored), (&SettingValue::Flag(true), &StoredSetting::Nothing));
+        app.wait("being told", |app| !app.refused().is_empty());
+        let [(OperationRefusalReason::Setting { because: SettingRefusalReason::NotKept, .. }, message)] = &app.refused()[..] else { panic!("{:?}", app.refused()) };
+        assert!(message.contains("until you close this app"), "{message}");
+
+        // GLib had it in memory. That is not to be taken for stored by whoever reads again, such as a dialog that opens.
+        app.store.read_settings_again();
+        std::thread::sleep(Duration::from_millis(200));
+        app.store.run_turn(&mut app.sink);
+        assert!(matches!(app.state(folders_first).keeping(), SettingKeeping::NotKept { .. }), "{:?}", app.state(folders_first));
+
+        // The way back to the default says nothing in GLib when it fails.
+        app.ask(folders_first, SettingTarget::Default);
+        assert!(matches!(app.wait_for_answer(folders_first).keeping(), SettingKeeping::NotKept { to: SettingTarget::Default, .. }));
+
+        app.ask(folders_first, SettingTarget::Value(SettingValue::Flag(true)));
+        let unsaved = app.store.finish_settings();
+        assert!(matches!(&unsaved[..], [SettingNotSaved { setting, .. }] if *setting == folders_first), "{unsaved:?}");
+    }
+
+    #[test]
+    fn what_was_not_written_goes_with_the_next_write_that_can_be() {
+        let scratch = Scratch::new();
+        let mut app = Running::start(scratch.place(), DIGEST);
+        std::fs::create_dir(scratch.keyfile()).unwrap();
+        app.ask(SETTING_COPIES.id(), SettingTarget::Value(SettingValue::Number(5)));
+        app.wait_for_answer(SETTING_COPIES.id());
+
+        std::fs::remove_dir(scratch.keyfile()).unwrap();
+        app.ask(SETTING_FOLDERS_FIRST.id(), SettingTarget::Value(SettingValue::Flag(true)));
+        assert_eq!(app.store.finish_settings(), []);
+        let again = Running::start(scratch.place(), DIGEST);
+        assert_eq!((again.state(SETTING_COPIES.id()).in_force(), again.state(SETTING_FOLDERS_FIRST.id()).in_force()), (&SettingValue::Number(5), &SettingValue::Flag(true)));
+    }
+
+    /// Without its folder GLib calls the whole of it "not writable", which is how it tells of an administrator's lock.
+    #[test]
+    fn a_lock_is_heard_of_while_the_app_runs() {
+        let scratch = Scratch::new();
+        let mut app = Running::start(scratch.place(), DIGEST);
+        assert!(app.state(SETTING_COPIES.id()).can_be_changed());
+        std::fs::remove_dir_all(scratch.0.join("kept")).unwrap();
+        app.wait("the lock", |app| app.state(SETTING_COPIES.id()).seen().changeable == SettingChangeable::LockedByAdministrator);
+        app.ask(SETTING_COPIES.id(), SettingTarget::Value(SettingValue::Number(5)));
+        app.store.run_turn(&mut app.sink);
+        assert_eq!((app.state(SETTING_COPIES.id()).in_force(), app.refused().len()), (&SettingValue::Number(1), 1));
+    }
+
+    #[test]
+    fn without_the_schema_that_belongs_to_it_the_app_remembers_nothing_and_says_what_is_missing() {
+        let scratch = Scratch::new();
+        let elsewhere = GnomeSettingsPlace { schemas: Some(scratch.0.join("kept")), ..scratch.place() };
+        let file = format!("{}.gschema.xml", SYNTHETIC_APP.identity.id);
+        for (place, digest, says) in [(elsewhere, DIGEST, "is not installed"), (scratch.place(), "fedcba9876543210", "belongs to another version")] {
+            let mut app = Running::start(place, digest);
+            for (setting, value) in one_of_each() {
+                let SettingChangeable::NoStorage { because } = app.state(setting).seen().changeable.clone() else { panic!("{:?}", app.state(setting)) };
+                assert!(because.contains(says) && because.contains(&file) && because.contains("install the app again"), "{because}");
+                let before = app.state(setting);
+                app.ask(setting, SettingTarget::Value(value));
+                app.store.run_turn(&mut app.sink);
+                assert_eq!(app.state(setting), before);
+            }
+            assert!(app.refused().iter().all(|(reason, _)| matches!(reason, OperationRefusalReason::Setting { because: SettingRefusalReason::NoStorage, .. })));
+            assert_eq!((app.refused().len(), app.store.finish_settings()), (5, vec![]));
+        }
+        assert_eq!(scratch.stored(), "");
+    }
+}
