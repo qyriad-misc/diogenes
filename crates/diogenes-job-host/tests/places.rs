@@ -434,11 +434,15 @@ fn an_archive_opens_beside_others_whose_headers_are_still_compared() {
     under_both_with(&example("scripted_worker"), scripted::run, change, |host, folder| {
         let archive = folder.join(scripted::COMPARES_SLOWLY);
         fs::copy(corpus().join(PLAIN), &archive).unwrap();
+        // It runs before that too, and whoever resumes it then has told it nothing: it would compare for ever.
+        let compares = |job: &Started| {
+            job.until_it_says("that it is stalled", |state| matches!(state, JobState::Stalled { .. }));
+            job.runs();
+        };
         let comparing: Vec<Started> = (0..3)
             .map(|_| {
                 let job = Started::on(host, listing(&archive));
-                job.until_it_says("that it is stalled", |state| matches!(state, JobState::Stalled { .. }));
-                job.runs();
+                compares(&job);
                 job
             })
             .collect();
@@ -447,7 +451,7 @@ fn an_archive_opens_beside_others_whose_headers_are_still_compared() {
         fourth.waits_for(JobQueueReason::JobsUnfinished { limit: 3 });
         comparing[0].handle.resume();
         comparing[0].completes();
-        fourth.runs();
+        compares(&fourth);
         for job in comparing[1..].iter().chain([&fourth]) {
             job.handle.resume();
             job.completes();
