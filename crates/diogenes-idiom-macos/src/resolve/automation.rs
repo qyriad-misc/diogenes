@@ -52,7 +52,7 @@ impl MacosResolver<'_> {
             return (name, self.rules.scripting_command);
         }
         let kind = match operation.target {
-            OperationTarget::Document(kind) => self.document_noun(Some(kind)),
+            OperationTarget::Document(kind) | OperationTarget::DocumentOrFiles(kind) => self.document_noun(Some(kind)),
             OperationTarget::Application => self.document_noun(None),
         };
         let object = kind.map_or_else(

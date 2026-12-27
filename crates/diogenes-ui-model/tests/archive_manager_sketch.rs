@@ -133,6 +133,8 @@ const APPLICATION: ActionGroupId = ActionGroupId("application");
 const BENIGN: OperationConsequence = OperationConsequence::Benign;
 const IRREVERSIBLE: OperationConsequence = OperationConsequence::Destructive { reversal: OperationReversal::Irreversible };
 const OF_ARCHIVE: OperationTarget = OperationTarget::Document(ARCHIVE);
+/// It needs nothing that only a listing or a window can give (0044 section 7).
+const OF_ARCHIVE_OR_FILES: OperationTarget = OperationTarget::DocumentOrFiles(ARCHIVE);
 
 const ARCHIVE_KIND: DocumentKindDeclaration = DocumentKindDeclaration {
     noun: NounPhrase { one: PhraseKey("archive"), many: PhraseKey("archives") },
@@ -537,7 +539,7 @@ const OPERATIONS: &[OperationDeclaration] = &[
         "extract",
         "extracting",
         ThePerson,
-        OF_ARCHIVE,
+        OF_ARCHIVE_OR_FILES,
         BENIGN,
         b"Extr",
         &[
@@ -553,7 +555,7 @@ const OPERATIONS: &[OperationDeclaration] = &[
         "add",
         "adding",
         ThePerson,
-        OF_ARCHIVE,
+        OF_ARCHIVE_OR_FILES,
         BENIGN,
         b"AddF",
         &[param("sources", ParamType::ExistingFiles { many: true }, ParamDefault::Required), BACKEND],
@@ -568,7 +570,7 @@ const OPERATIONS: &[OperationDeclaration] = &[
         b"Renm",
         &[ENTRIES_PARAM, param("name", ParamType::Text(TextRule::EntryName), ParamDefault::Required)],
     ),
-    job("test", "testing", ThePerson, OF_ARCHIVE, BENIGN, b"Test", &[PASSWORD, BACKEND]),
+    job("test", "testing", ThePerson, OF_ARCHIVE_OR_FILES, BENIGN, b"Test", &[PASSWORD, BACKEND]),
     // To a temporary copy, from the user's point of view in place.
     job("open-entry", "opening", TheDocument, OF_ARCHIVE, BENIGN, b"OpEn", &[ENTRIES_PARAM]),
     job("compress", "compressing", ThePerson, OperationTarget::Application, BENIGN, b"Cmpr", COMPRESS_PARAMS),

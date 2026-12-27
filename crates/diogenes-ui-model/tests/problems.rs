@@ -285,6 +285,11 @@ fn a_dangling_reference_from_every_field_of_operations() {
         "document kind `missing`",
     );
     assert_dangles(
+        with_operation(HerbariumOperation::AddSpecimens, |add| add.target = OperationTarget::DocumentOrFiles(DocumentKindId("missing"))),
+        "`target` of operation `add-specimens`",
+        "document kind `missing`",
+    );
+    assert_dangles(
         with_operation(HerbariumOperation::Discard, |discard| discard.runs = OperationRuns::AsJob { activity: missing, serves: OperationJobServes::ThePerson }),
         "`runs.activity` of operation `discard`",
         "phrase `missing`",
@@ -1080,6 +1085,46 @@ fn an_answer_for_each_of_what_is_no_list_of_files() {
 }
 
 /// The form of an answer is the same wherever the operation is.
+/// 0044 section 1. Whatever else is wrong with it is said apart.
+#[test]
+fn what_can_be_done_to_files_answers_for_each_of_them_and_for_nothing_else() {
+    let of_files = |add: &mut OperationDeclaration| {
+        add.target = OperationTarget::DocumentOrFiles(HERBARIUM);
+        add.answers = OperationAnswers::ForEach { param: PARAM_SOURCES };
+    };
+    assert_only_problem(
+        with_operation(HerbariumOperation::AddSpecimens, of_files),
+        "operation `add-specimens` can be done to files, each of which is answered for by itself, and it answers for each value of a \
+         parameter too: an answer for each of both has no form. Say `OperationAnswers::AsOne`, or `OperationTarget::Document`.",
+    );
+    // Either alone is well-formed, and so is an action for it that waits for a document.
+    with_operation(HerbariumOperation::AddSpecimens, |add| add.target = OperationTarget::DocumentOrFiles(HERBARIUM)).assert_well_formed();
+    with_operation(HerbariumOperation::AddSpecimens, |add| add.answers = OperationAnswers::ForEach { param: PARAM_SOURCES }).assert_well_formed();
+}
+
+/// 0044 section 1.
+#[test]
+fn nothing_is_destroyed_in_files_that_nobody_has_listed() {
+    assert_only_problem(
+        with_operation(HerbariumOperation::Discard, |discard| discard.target = OperationTarget::DocumentOrFiles(HERBARIUM)),
+        "operation `discard` is destructive and can be done to files that are not open: nobody could be told how much would be lost in \
+         them, and a script is never asked. Say `OperationTarget::Document`, or, if it destroys nothing, that it is `Benign`.",
+    );
+}
+
+/// An action for it is one in a document all the same: in a window of ours there is nothing else.
+#[test]
+fn an_action_for_what_can_be_done_to_files_still_waits_for_a_document() {
+    let toy = with_operation(HerbariumOperation::AddSpecimens, |add| add.target = OperationTarget::DocumentOrFiles(HERBARIUM));
+    let actions = with_action(HerbariumAction::AddSpecimens, |add| add.enabled = ActionAvailability::Always).actions;
+    assert_only_problem(
+        AppDefinition { actions, ..toy },
+        "action `add-specimens` does something to a document, and its `enabled` holds where there is none. Say \
+         `ActionAvailability::InADocument`, or `When` with an observable that is declared `OfADocument`. An observable of the app's that \
+         says \"a document is open\" would light the action in an empty window.",
+    );
+}
+
 #[test]
 fn an_answer_for_each_of_files_that_are_not_taken_everywhere() {
     let definition = with_operation(HerbariumOperation::AddSpecimens, |add| {

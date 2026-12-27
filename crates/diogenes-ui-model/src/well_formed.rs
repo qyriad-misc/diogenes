@@ -612,8 +612,18 @@ impl ProblemSearch<'_> {
     const fn check_operation(&mut self, operation: &OperationDeclaration) {
         let name = declared(WireIdFamily::Operation, operation.id.0);
         self.optional_phrase_resolves(operation.verb, at(name, "verb"));
-        if let OperationTarget::Document(kind) = operation.target {
-            self.document_resolves(kind, at(name, "target"));
+        match operation.target {
+            OperationTarget::Application => {}
+            OperationTarget::Document(kind) => self.document_resolves(kind, at(name, "target")),
+            OperationTarget::DocumentOrFiles(kind) => {
+                self.document_resolves(kind, at(name, "target"));
+                if matches!(operation.answers, OperationAnswers::ForEach { .. }) {
+                    self.report(DefinitionProblem::AnswersForEachOfFiles { operation: operation.id });
+                }
+                if operation.is_destructive() {
+                    self.report(DefinitionProblem::DestroysInFiles { operation: operation.id });
+                }
+            }
         }
         if let OperationRuns::AsJob { activity, serves: _ } = operation.runs {
             self.phrase_resolves(activity, at(name, "runs.activity"));
@@ -873,7 +883,7 @@ impl ProblemSearch<'_> {
     const fn acts_on_a_document(&self, action: &ActionDeclaration) -> bool {
         match action.effect {
             ActionEffect::Performs { operation, .. } => {
-                matches!(self.find_operation(operation), Some(operation) if matches!(operation.target, OperationTarget::Document(_)))
+                matches!(self.find_operation(operation), Some(operation) if matches!(operation.target, OperationTarget::Document(_) | OperationTarget::DocumentOrFiles(_)))
             }
             ActionEffect::Presents(Presentable::Scene(shown)) => {
                 for_each!(scene in self.definition.scenes => {

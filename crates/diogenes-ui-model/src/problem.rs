@@ -182,6 +182,20 @@ pub enum DefinitionProblem {
         /// The parameter that takes the files.
         param: DeclaredName,
     },
+    /// An operation that can be done to files answers for each value of a parameter. Of files each
+    /// is answered for by itself already, and an answer for each file *and* each value has no form
+    /// (0044 section 1).
+    AnswersForEachOfFiles {
+        /// The operation.
+        operation: OperationId,
+    },
+    /// An operation that can be done to files is destructive. A script is never asked, and a
+    /// person could not be told how much is lost in an archive that nobody has listed (0044
+    /// section 1).
+    DestroysInFiles {
+        /// The operation.
+        operation: OperationId,
+    },
     /// An action that has a name of its own asks for something, and its operation has no
     /// [`verb`](crate::OperationDeclaration::verb) for the button that finishes the asking
     /// (0042 section 3).
@@ -787,6 +801,21 @@ impl DefinitionProblem {
                 text.say(
                     ", which does not take several files. Name a parameter of type `ExistingFiles` with `many: true`, or say \
                      `OperationAnswers::AsOne`.",
+                );
+            }
+            Self::AnswersForEachOfFiles { operation } => {
+                text.say_id("operation", operation.0);
+                text.say(
+                    " can be done to files, each of which is answered for by itself, and it answers for each value of a parameter \
+                     too: an answer for each of both has no form. Say `OperationAnswers::AsOne`, or `OperationTarget::Document`.",
+                );
+            }
+            Self::DestroysInFiles { operation } => {
+                text.say_id("operation", operation.0);
+                text.say(
+                    " is destructive and can be done to files that are not open: nobody could be told how much would be lost in \
+                     them, and a script is never asked. Say `OperationTarget::Document`, or, if it destroys nothing, that it is \
+                     `Benign`.",
                 );
             }
             Self::OpensSeveralAndAnswersAsOne { action, param } => {

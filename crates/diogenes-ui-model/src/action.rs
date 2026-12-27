@@ -165,7 +165,8 @@ pub enum ParamBinding {
 pub enum ActionAvailability {
     /// Whenever it is relevant.
     Always,
-    /// Wherever there is a document to do it to (0025 item 1). No observable says
+    /// Wherever there is a document to do it to (0025 item 1), or files, if the operation is done
+    /// to those as well (0044 section 4). No observable says
     /// this: whether a window holds a document is not the app's to know.
     InADocument,
     /// While this holds, of the document the action would act on if it is a

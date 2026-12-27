@@ -462,7 +462,7 @@ impl<'a> KdeResolver<'a> {
     fn worked_on(&self, operation: &OperationDeclaration) -> PlanLabel {
         let mut kinds = self.definition.documents.iter().filter(|kind| is_offered(kind.offered_on));
         let kind = match operation.target {
-            OperationTarget::Document(id) => kinds.find(|kind| kind.id == id),
+            OperationTarget::Document(id) | OperationTarget::DocumentOrFiles(id) => kinds.find(|kind| kind.id == id),
             OperationTarget::Application => kinds.next().filter(|_| kinds.next().is_none()),
         };
         kind.map_or_else(|| wording::words(self.rules.jobs.about), |kind| self.plain_title(kind.noun.one))

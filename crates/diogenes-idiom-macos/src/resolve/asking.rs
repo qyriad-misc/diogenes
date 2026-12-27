@@ -122,7 +122,7 @@ impl<'a> MacosResolver<'a> {
     /// A sheet is on the window of the document it is about.
     fn presentation(&self, operation: Option<&OperationDeclaration>) -> MacosPresentation {
         match operation.map(|operation| operation.target) {
-            Some(OperationTarget::Document(_)) => MacosPresentation::Sheet,
+            Some(OperationTarget::Document(_) | OperationTarget::DocumentOrFiles(_)) => MacosPresentation::Sheet,
             Some(OperationTarget::Application) | None => MacosPresentation::ApplicationModal,
         }
     }

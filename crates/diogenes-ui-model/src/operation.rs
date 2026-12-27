@@ -83,6 +83,14 @@ pub enum OperationTarget {
     Application,
     /// An open document of this kind.
     Document(DocumentKindId),
+    /// A document of this kind, open or not. Whoever has only files names them, and nothing is
+    /// opened for it. Of files, each is answered for by itself; of an open document, the call is
+    /// (0044).
+    ///
+    /// For an operation that is `Benign` and needs nothing that only a listing, or a window, can
+    /// give. It declares [`OperationAnswers::AsOne`]: one thing, one answer. One that is
+    /// `Destructive` does not compile.
+    DocumentOrFiles(DocumentKindId),
 }
 
 /// Whether an operation is over when the input that caused it is handled
@@ -119,7 +127,8 @@ pub enum OperationJobServes {
 /// library and an sdef state the form of an answer once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OperationAnswers {
-    /// The call as a whole: it has one result.
+    /// The call as a whole: it has one result. Of a
+    /// [`DocumentOrFiles`](OperationTarget::DocumentOrFiles) that is given files: each of them has.
     AsOne,
     /// Each value of this parameter by itself, in the order given. Also if one is given.
     ///
@@ -327,6 +336,7 @@ pub enum ParamDefault {
 /// cannot, since none is known when the app is compiled. The exception is all
 /// the items there are, which means the same whatever they turn out to be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_ui_model))]
 pub enum ParamConstant {
     /// For a `Flag`.
     Flag(bool),
