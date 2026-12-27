@@ -68,6 +68,7 @@ pub trait TextCollation: Send + Sync + fmt::Debug {
 /// - **Accents**, and other marks on a letter, count only if nothing else differs: `é` stands with
 ///   `e`, however the archive writes it, and `cafe`, `café`, `cafes` is the order. In Cyrillic
 ///   a letter with a mark is a letter of its own (`й` after `и`), but for `ё`, which stands with `е`.
+///   A mark that is a vowel, as in Thai, or that joins two consonants, as in Hindi, is a letter.
 /// - **Everything else** goes by code point: ASCII punctuation as in ASCII, and
 ///   all of it, and all Latin letters that are one of ASCII's with a mark, before any other character. So `ø` comes
 ///   after `z`; what a language does otherwise (Swedish has `ä` after `z`) it does not do; and Chinese
@@ -138,7 +139,7 @@ fn push_key(text: &str, numbers_count: bool, key: &mut Vec<u8>) {
                 let Some(character) = text[at..].chars().next() else { return };
                 at += character.len_utf8();
                 parts_of(character, |part| {
-                    if canonical_combining_class(part) == 0 {
+                    if !is_an_accent(part) {
                         case_folded(part).for_each(|letter| push_letter(letter, key));
                         without_mark += 1;
                     } else {
@@ -162,6 +163,17 @@ fn parts_of(character: char, part: impl FnMut(char)) {
         '\u{400}' | '\u{402}'..='\u{450}' | '\u{452}'..='\u{52f}' | '\u{ac00}'..='\u{d7a3}' => [character].into_iter().for_each(part),
         _ => decompose_canonical(character, part),
     }
+}
+
+/// Is it a mark that its script writes on a letter, and not one that carries the word (0047, on 0003 no. 64)?
+///
+/// By the class that Unicode gives a mark. Marks of 200 and more stand somewhere around their letter. The others are
+/// each script's own: 7 and 8 are the dot below of India's scripts and the voicing marks of Japanese, 10 to 36 the
+/// points of Hebrew, Arabic and Syriac, 107 and 122 the tones of Thai and Lao. What is left out are letters
+/// in all but name: the vowels *u* and *uu* of Thai (103) and Lao (118), those of Tibetan (129 to 132), and the
+/// sign that joins consonants (9).
+fn is_an_accent(character: char) -> bool {
+    matches!(canonical_combining_class(character), 7 | 8 | 10..=36 | 107 | 122 | 200..)
 }
 
 /// UTF-8 compares as the code points do. The control characters below 2 make way for the separator.
@@ -215,6 +227,26 @@ mod tests {
         assert!(key("cote") < key("coté") && key("coté") < key("côte") && key("côte") < key("côté"));
         // Nothing for a mark to be on, and more of them than anybody writes.
         assert!(key("\u{301}") < key("a") && key(&format!("a{}", "\u{301}".repeat(10_000))) < key("b"));
+    }
+
+    /// 0047, on 0003 no. 64. The first six are as Unicode's default table has them: two of them have a vowel
+    /// that Unicode counts among the marks. Then a Lao name, a Tibetan and a Devanagari one, whose vowel or whose
+    /// joining sign is one too, and what stays a mark: tones, and the points that mostly go unwritten.
+    #[test]
+    fn a_vowel_and_a_joining_sign_are_letters_and_a_tone_is_none() {
+        for in_order in [
+            &["กบ", "กลม", "กาด", "กิน", "กุ้ง", "กุด"][..],
+            &["ກບ", "ກຸ", "ກຸ່", "ກຸດ"],
+            &["\u{f40}\u{f42}", "\u{f40}\u{f72}", "\u{f40}\u{f72}\u{f42}", "\u{f40}\u{f74}"],
+            &["\u{915}\u{937}", "\u{915}\u{93f}", "\u{915}\u{94d}\u{937}"],
+            &["กา", "ก่า", "ก้า", "กาก"],
+            &["שלום", "שָׁלוֹם", "שלומא"],
+            &["محمد", "مُحَمَّد", "محمدا"],
+        ] {
+            for pair in in_order.windows(2) {
+                assert!(key(pair[0]) < key(pair[1]), "{pair:?}");
+            }
+        }
     }
 
     #[test]
