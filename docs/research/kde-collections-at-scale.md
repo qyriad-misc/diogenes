@@ -103,6 +103,9 @@ asked for first now.
 | offscreen | 11–13 ms | 14–17 ms |
 | KWin | 42–67 ms, once 160 ms | 14–21 ms |
 
+**A type without any picture (2026-12-27, M3.AB).** Breeze 6.33.0 has none for `application-vnd.efi.img`, the type of a raw disk image by shared-mime-info 2.5.1; it has one under the type's old name, `application-x-raw-disk-image`. The generic name is `application-x-generic`, and it has none of that either. Seen: the row was blank there and its name stood to the left of the others.
+Dolphin ends in "unknown" ([kstandarditemlistwidget.cpp, 26.12.0](https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/kstandarditemlistwidget.cpp#L1760)), and so do we (`crates/diogenes-kde-toolkit/src/theme_icon.rs`), which remembers what was not found, by the reason above. To falsify: a zip with a file `a.img` under `tools/headless-run --desktop kde`.
+
 What is left over 16 ms is the very first scroll, or one that comes when other work has the
 machine. **Any picture that a theme lacks costs those 40 ms, once**, or again after five seconds
 (`KIconLoader` then checks anew: `shouldCheckForUnknownIcons`, 5000 ms; read, not measured). A file whose type has no

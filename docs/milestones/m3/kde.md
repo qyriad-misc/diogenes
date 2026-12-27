@@ -3,6 +3,11 @@
 Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `cargo xtask verify kde`, under `tools/headless-run --desktop kde`. Every picture named here was opened and looked at.
 "In `verify`" is done by that command every time, "by hand" was done once. What M2 has is in `../m2/kde.md` and not repeated.
 
+**What the app says otherwise since.** A picture and a line here are what was seen on their day, and are not made again when a word changes (0057 section 5). Written on 2026-12-27:
+the question about room and about folders has other words, and says which job asks (0051): `asks-about-bytes`, `-files`, `-folders` and `asks-without-a-window` have the old ones, the `doubt-…` pictures those of today. "Size:" in the panel is "Unpacked size:" (0025, amendment 53), and a share has no space before its sign and is "0%" only if it is nothing (0055):
+`facts`, `facts-several`, `facts-long-name`, `facts-properties`, `found-and-sorted`, `job-ended`, `leftover`, `question-in-front`, `names-like-markup`, `tool-tip-like-markup`, `waits-for-those-that-are-paused`, `worker-gone`. `settings-not-stored` asks to make sure that a folder can be written to; the app says now that what stores the settings could not be started, and to open it again (0045, amendment 55).
+In `gallery-job-asks-name` the source of a file in a cabinet of shells begins with `archive:/`; since `c209887` only that of an archive does (0052, section 5).
+
 ## Jobs that wait, and an archive beside them (M3.L; 0034)
 
 2026-12-26. `gnome.md` says what a slow job is here and what the disk has to do with it. In `verify` it is `apps/archiver/kde/examples/seeking_kde.rs`, by hand the staged app. `tools/headless/job-view-server.py` stands in for Plasma's list of jobs, and its buttons were pressed over the bus.
@@ -324,7 +329,7 @@ The pictures of M3.R above show the words as they were before.
 | a file for each case | "0.4%", an empty cell, "100%", ">100%", "0.1%", "99.6%", "32%"; the panel says the same as the column. The column is 100 pixels wide and has room for all | `shares.png` |
 | an archive with the encrypted file alone | ">100%" in all three | – |
 
-A "Raw disk image" has no icon in Breeze, in the list and in the panel, and in the list its name moves to the left by the icon's width. That is not new, and was not mended here.
+A "Raw disk image" has no icon in Breeze, in the list and in the panel, and in the list its name moves to the left by the icon's width. That is not new, and was not mended here. **Mended by M3.AB the same evening:** a type without a picture has the theme's "unknown", as in Dolphin. Both pictures were taken again then, also for the words of the panel, which says "Unpacked size".
 
 `cargo xtask verify kde` ran whole at the end of M3.X, M3.Z and the word mends that went with them: 215 pass, none differs, none is unchecked. With M3.Y's and M3.AA's work beside it (`ab10ee7`) it was 228 pass and 3 that differ, none of them about these words: what the check looks for in the dialog for shortcuts, and twice a question to KIO that came before the stand-in for Plasma answered. Both checks were changed after that run (`6ae070a`, `c8550b9`).
 

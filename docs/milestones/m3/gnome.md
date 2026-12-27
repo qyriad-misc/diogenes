@@ -5,6 +5,10 @@ GTK 4.24.1, libadwaita 1.10.0, sway 1.12, a debug build staged by `cargo xtask v
 
 **A slow job** is a real extraction whose worker is stopped with `SIGSTOP` once it has begun to write (`xtask/src/verify/jobs.py hold`). To the host such a job is at work.
 
+**What the app says otherwise since.** A picture and a line here are what was seen on their day, and are not made again when a word changes (0057 section 5). Written on 2026-12-27:
+the question about room and about folders has other words, and says which job asks (0051): `asks-about-bytes`, `-files`, `-folders` and `asks-without-a-window` have the old ones, the `doubt-…` pictures those of today. "Extracting “…” Has Failed" is "Failed to Extract “…”", and "… Has Finished" is "Finished Extracting “…”" (0057): `no-folder-beside`, `job-of-two-archives`, `job-row`, `job-row-360`.
+"Size" in the pane is "Unpacked Size", and Properties say of which archive they are (0025, amendments 53 and 54): `all-parts`, `pane`, `pane-360`, `pane-682`, `pane-several`, `properties`. In the settings the explanation of a choice has a title over it (0045, amendment 62): `settings`, `settings-360`, `settings-folder-closed-360`; `settings-locked` and `settings-not-saved` are from before a choice had its value under its title.
+
 ## Jobs that wait, and an archive beside them (M3.L; 0034)
 
 2026-12-26. Which limit an extraction meets depends on what its disk says of itself (`docs/research/device-facts.md`), and that differs between machines: `/tmp` here does not say whether it seeks, and that of a CI runner said on the same day that
@@ -277,7 +281,7 @@ That no column moves at 360, 460 and 890 pixels, when a doubt comes and when a d
 | the same, scrolled to the end | by hand | the line is at the left edge, and gone from the right | `date-cut-360-scrolled.png` |
 | 890 wide | by hand | no line anywhere | `date-whole-890.png` |
 
-**Seen and not mended:** at 360 the popover of the jobs cuts off the last ten pixels of a leftover whose path takes five lines, and scrolls to them; the button in them can be pressed (GTK measures a popover before it is made narrower).
+**Seen and not mended:** at 360 the popover of the jobs cuts off the last ten pixels of a leftover whose path takes five lines, and scrolls to them; the button in them can be pressed (GTK measures a popover before it is made narrower). **Mended by M3.AB,** below.
 
 **Not checked:** a real GNOME session; a Flatpak, where the settings are in a file and their folder can be closed; the high contrast style and the dark one.
 
@@ -304,6 +308,8 @@ That no column moves at 360, 460 and 890 pixels, when a doubt comes and when a d
 | an archive with that encrypted file alone | ">100%" in the column, the pane and Properties | – |
 | one that claims 4.3 GB for 2 bytes | "<0.1%" in Properties | – |
 
+Both pictures, and `told-to-quit-unread.png` above, were taken again on the evening of that day (M3.AB), for the words that had changed since the afternoon: the pane says "Unpacked Size", and Properties say of which archive.
+
 What Orca makes of the signs is in `docs/research/shares-that-round.md`.
 
 `cargo xtask verify gnome` ran whole at the end of both packages, of the word mends that went with them and of M3.Y: 207 pass, none differs. Four were not checked, GNOME's own file dialogs: the check looked for them in the plan under a name that they no longer had. With that mended those four pass.
@@ -328,6 +334,16 @@ What Orca makes of the signs is in `docs/research/shares-that-round.md`.
 `cargo xtask verify gnome` ran whole at `6ae070a`: 211 pass, none differs, none is unchecked.
 
 **Not checked:** a screen reader; a session with GNOME Shell; a font of another size in the dialog.
+
+## What the short second reading had mended (M3.AB)
+
+2026-12-27, a debug build without debug information, by hand with the staged app. The locks are in a file of the system's folder for GLib's file backend.
+
+| What | Seen | Capture `gnome-…` |
+|---|---|---|
+| a leftover on a path of five lines, at 360 | all of the row, "Open Folder" included; before, 18 pixels of it were cut off | `leftover-360.png` |
+| the settings at 890, and at 360 | the explanation of the third setting under a title, which is the setting's name | `settings-titled.png` |
+| two settings locked, at 360 | "Order of Names", under it "2 Before 10" and under that "The administrator of this computer has set this", whole; of the third the sentence is over the row and its value in it | `settings-locked-360.png` |
 
 ## What M3 is to be run and looked at for
 
