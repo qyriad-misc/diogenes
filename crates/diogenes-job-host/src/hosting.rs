@@ -229,8 +229,12 @@ fn run_somewhere(
 ) -> JobRan {
     let not_started = |error| JobRan { end: ArchiveJobEnd::not_started(error), may_still_write: false };
 
+    // Before it runs: what it is about is an app that does not live to say it.
+    let tell_what_is_weaker = |told: &mut JobTelling| journal.into_iter().flat_map(JobJournal::is_weaker).for_each(|because| told.tell_in_the_log(because.clone()));
+
     if isolation == JobIsolation::InProcess {
         told.tell_hosted(isolation, reason);
+        tell_what_is_weaker(told);
         if spec.isolation == Some(JobIsolation::WorkerProcess) {
             let because = "a process of its own was asked for, and this host runs jobs inside the app: a crash in a backend is the app's".to_owned();
             told.tell_diagnostic(JobDiagnostic::GuaranteeDegraded { because });
@@ -241,6 +245,7 @@ fn run_somewhere(
     // `Hosted` is told when there is a worker: until then it might have to say otherwise.
     match run_in_worker(spec, hosting.config(), journal, told, |told| {
         told.tell_hosted(isolation, reason);
+        tell_what_is_weaker(told);
         if spec.on_supervisor_loss == JobOnSupervisorLoss::FinishHeadless {
             let because = "going on without the app is not written yet: if the app ends, the job is stopped and cleans up".to_owned();
             told.tell_diagnostic(JobDiagnostic::GuaranteeDegraded { because });
@@ -255,6 +260,7 @@ fn run_somewhere(
             JobWorkerUnavailablePolicy::InProcessWithDiagnostic => {
                 told.tell_hosted(JobIsolation::InProcess, JobIsolationReason::WorkerUnavailable { error: error.clone() });
                 told.tell_diagnostic(JobDiagnostic::RanInProcess { error });
+                tell_what_is_weaker(told);
                 run_in_process(spec, hosting, told)
             }
         },

@@ -23,6 +23,7 @@
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use diogenes_job_model::{JobId, JobLeftBecause, JobLeftPlace, JobSweepFinding, JobWireOsString, JobWirePath};
@@ -73,11 +74,17 @@ pub(crate) struct JobJournal {
     /// Has the lock.
     #[expect(dead_code, reason = "to be held")]
     file: File,
+    /// What it cannot be relied on for, in whole sentences for the log.
+    is_weaker: Vec<String>,
 }
 
 impl JobJournal {
     /// Writes down what `job` may leave, and has it on the disk before it returns.
     pub(crate) fn write(state_directory: &Path, job: JobId, staging: &JobStagingPlan, build_id: &str) -> Result<Self, (PathBuf, io::Error)> {
+        Self::write_locking(state_directory, job, staging, build_id, File::lock_shared)
+    }
+
+    fn write_locking(state_directory: &Path, job: JobId, staging: &JobStagingPlan, build_id: &str, lock: impl FnOnce(&File) -> io::Result<()>) -> Result<Self, (PathBuf, io::Error)> {
         let folder = journals_in(state_directory);
         let hex = format!("{:032x}", job.0);
         let path = folder.join(format!("{hex}.{ENDING}"));
@@ -95,17 +102,32 @@ impl JobJournal {
         // Written before it is locked: Windows lets nobody write to what is locked, not even
         // who locked it.
         file.write_all(&text).and_then(|()| file.sync_all()).map_err(failed)?;
+        let mut is_weaker = Vec::new();
         // Without locks nobody will sweep it either, so the job may go ahead.
-        let _ = file.lock_shared();
+        if let Err(error) = lock(&file) {
+            is_weaker.push(format!(
+                "“{}”, which says where this job keeps unfinished files, could not be locked: {error}. If the app is ended by force, the next one may leave them where they are; then they can be deleted by hand",
+                path.display()
+            ));
+        }
         std::fs::rename(&unfinished, &path).map_err(failed)?;
         // That it is there, too. Only a Unix can say that of a folder.
         #[cfg(unix)]
-        let _ = File::open(&folder).and_then(|folder| folder.sync_all());
-        Ok(Self { path, file })
+        if let Err(error) = File::open(&folder).and_then(|folder| folder.sync_all()) {
+            is_weaker.push(format!(
+                "that “{}” is there, which says where this job keeps unfinished files, may not be on the disk yet: {error}. If the power fails, nobody will remove them",
+                path.display()
+            ));
+        }
+        Ok(Self { path, file, is_weaker })
     }
 
     pub(crate) fn path(&self) -> &Path {
         &self.path
+    }
+
+    pub(crate) fn is_weaker(&self) -> &[String] {
+        &self.is_weaker
     }
 
     /// Nothing is left that it names.
@@ -132,17 +154,31 @@ fn make_private_folder(folder: &Path) -> io::Result<()> {
 
 /// Removes what jobs of earlier runs left behind, on a thread of its own, and has each
 /// finding told there as soon as it is known (0008 §5 G2). To be called once when an app
-/// starts.
+/// starts. If the system gives no thread, that is told on the calling one, and nothing is swept this time.
 ///
 /// Any number of instances may do this at any time, also while jobs run in all of them:
 /// see [`JobSweepFinding::InUse`].
 ///
 /// One journal is done after another. If one names a device that does not answer, those
 /// after it wait for the next launch.
-pub fn sweep_in_background(config: &JobHostConfig, mut told: impl FnMut(JobSweepFinding) + Send + 'static) {
+pub fn sweep_in_background(config: &JobHostConfig, told: impl FnMut(JobSweepFinding) + Send + 'static) {
     let Some(state_directory) = config.state_directory.clone() else { return };
-    // Without a thread nothing is swept this time.
-    let _ = std::thread::Builder::new().name("job-sweep".to_owned()).spawn(move || sweep(&state_directory, &mut told));
+    sweep_on(|sweeping| std::thread::Builder::new().name("job-sweep".to_owned()).spawn(sweeping).map(drop), state_directory, told);
+}
+
+fn sweep_on(thread: impl FnOnce(Box<dyn FnOnce() + Send>) -> io::Result<()>, state_directory: PathBuf, told: impl FnMut(JobSweepFinding) + Send + 'static) {
+    let folder = journals_in(&state_directory);
+    // Nobody else has it for as long as there is a thread that sweeps.
+    let told = Arc::new(Mutex::new(told));
+    let tells = told.clone();
+    let started = thread(Box::new(move || {
+        let mut told = tells.lock().unwrap_or_else(PoisonError::into_inner);
+        sweep(&state_directory, &mut *told);
+    }));
+    if let Err(error) = started {
+        let mut told = told.lock().unwrap_or_else(PoisonError::into_inner);
+        told(JobSweepFinding::NotUnderstood { journal: wire(&folder), error: format!("the system gave no thread to look through it: {error}") });
+    }
 }
 
 /// The same on the calling thread, until it is done. For a command that is asked to.
@@ -165,7 +201,11 @@ pub fn sweep(state_directory: &Path, told: &mut dyn FnMut(JobSweepFinding)) {
                     told(finding);
                 }
             }
-            Some(ENDING_WHILE_WRITTEN) => drop_unfinished(&path),
+            Some(ENDING_WHILE_WRITTEN) => {
+                if let Err(error) = drop_unfinished(&path) {
+                    told(JobSweepFinding::NotUnderstood { journal: wire(&path), error: format!("it was never finished, and could not be deleted: {error}") });
+                }
+            }
             _ => {}
         }
     }
@@ -237,11 +277,13 @@ fn its_folder_is_there(place: &JobWirePath) -> bool {
 
 /// One that was never finished, so that no job was started. After a while: its writer may
 /// be about to lock it.
-fn drop_unfinished(path: &Path) {
+fn drop_unfinished(path: &Path) -> io::Result<()> {
     let age = path.metadata().and_then(|metadata| metadata.modified()).ok().and_then(|written| written.elapsed().ok());
     if age.is_some_and(|age| age >= Duration::from_secs(60 * 60)) {
-        let _ = std::fs::remove_file(path);
+        // Another instance may have been here first.
+        return std::fs::remove_file(path).or_else(|error| if error.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(error) });
     }
+    Ok(())
 }
 
 fn wire(path: &Path) -> JobWirePath {
@@ -416,6 +458,38 @@ mod tests {
         folder.age(&unfinished, Duration::from_secs(60 * 60));
         assert_eq!(folder.sweep(), []);
         assert!(!unfinished.exists());
+    }
+
+    /// The job goes on, and the log has what cannot be relied on.
+    #[test]
+    fn a_journal_that_cannot_be_locked_says_so() {
+        let folder = Folder::new("unlocked");
+        let plan = JobStagingPlan { directories: vec![wire(&folder.0.join("destination").join(staging_name(JOB)))] };
+        let journal = JobJournal::write_locking(&folder.0, JOB, &plan, "a build", |_| Err(io::Error::other("no locks here"))).unwrap();
+        let [weaker] = journal.is_weaker() else { panic!("{journal:?}") };
+        assert!(weaker.contains(&folder.journal().display().to_string()) && weaker.contains("no locks here"), "{weaker}");
+        assert!(JobJournal::write(&folder.0, JOB, &plan, "a build").unwrap().is_weaker().is_empty());
+    }
+
+    #[test]
+    fn a_sweep_without_a_thread_says_so_and_touches_nothing() {
+        let folder = Folder::new("threadless");
+        let staging = folder.abandoned();
+        let (tell, told) = std::sync::mpsc::channel();
+        sweep_on(|_| Err(io::Error::other("no more threads")), folder.0.clone(), move |finding| tell.send(finding).unwrap());
+        assert!(matches!(told.try_recv(), Ok(JobSweepFinding::NotUnderstood { journal, error }) if journal == wire(&folder.0.join("jobs")) && error.contains("no more threads")));
+        assert!(staging.exists());
+    }
+
+    /// A folder has the name of one, and that is not removed as a file.
+    #[cfg(unix)]
+    #[test]
+    fn an_unfinished_journal_that_stays_is_told_of() {
+        let folder = Folder::new("stays");
+        let unfinished = folder.0.join("jobs").join(format!("{:032x}.{ENDING_WHILE_WRITTEN}", JOB.0));
+        std::fs::create_dir_all(&unfinished).unwrap();
+        File::open(&unfinished).unwrap().set_modified(std::time::SystemTime::now() - Duration::from_secs(60 * 60)).unwrap();
+        assert!(matches!(&folder.sweep()[..], [JobSweepFinding::NotUnderstood { journal, .. }] if *journal == wire(&unfinished)), "{:?}", folder.sweep());
     }
 
     /// As an app does it when it starts.
