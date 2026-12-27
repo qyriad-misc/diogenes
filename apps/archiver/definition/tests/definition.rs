@@ -103,14 +103,11 @@ fn what_is_read_goes_with_the_document_and_what_is_made_does_not() {
     }
 }
 
-/// The platforms are peers, and this app is the same thing on each. One command waits for
-/// two of the realisers (`content.rs`): whoever brings the last of those takes its action out of here.
+/// The platforms are peers, and this app is the same thing on each.
 #[test]
 fn everything_is_offered_everywhere() {
-    let waiting = [ArchiverAction::Properties].map(ArchiverAction::id);
     for action in ARCHIVER.actions {
-        assert_eq!(action.offered_on == PlatformSet::ALL, !waiting.contains(&action.id), "{:?}", action.id);
-        assert!(!action.offered_on.is_empty(), "{:?}", action.id);
+        assert_eq!(action.offered_on, PlatformSet::ALL, "{:?}", action.id);
     }
     assert!(ARCHIVER.operations.iter().all(|operation| operation.offered_on == PlatformSet::ALL));
     // And what is declared is about an archive: whether one is open is not declared (0025 item 1).
