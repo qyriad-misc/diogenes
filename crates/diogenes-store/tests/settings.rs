@@ -418,6 +418,27 @@ fn a_lock_that_is_heard_of_before_the_write_fails_wins_too() {
     assert_eq!(kept.told().len(), 1);
 }
 
+/// 0047, on 0045 no. 2. A storage that has gone is a broken installation and no decision of an administrator's: the
+/// value holds until the end, as after any failure, and what a person or a script hears is why.
+#[test]
+fn a_storage_that_goes_away_before_the_write_fails_is_not_blamed_on_the_administrator() {
+    let gone = SettingChangeable::NoStorage { because: "the settings service has stopped".to_owned() };
+    let gone = ObservedSetting { changeable: gone, ..ObservedSetting::NEVER_SET };
+    let mut kept = Kept::new();
+    kept.page(vec![folders(true)]);
+    kept.changed_outside(FOLDERS, gone.clone());
+    kept.fails();
+    assert!(kept.folders_first(), "it is what they asked for");
+    assert_eq!(kept.keeping(FOLDERS), SettingKeeping::NotKept { to: folders(true).to, because: "the disk is full".to_owned() });
+    assert_eq!(kept.told(), ["“folders-first” is on until you close this app. It could not be saved: the disk is full."]);
+
+    let mut kept = Kept::new();
+    let answer = kept.script(vec![folders(true)]);
+    kept.changed_outside(FOLDERS, gone);
+    kept.fails();
+    refused(SettingRefusalReason::NotKept, FOLDERS, &answer);
+}
+
 // ---- Rule 3: somebody else ----
 
 #[test]

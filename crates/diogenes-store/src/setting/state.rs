@@ -331,8 +331,9 @@ impl SettingStates {
                         }
                         not_kept(SettingNotKept::LockedMeanwhile(state.seen.clone()), latest)
                     }
-                    // A lock has been heard of while it was underway, and that is why, or as good as.
-                    Err(SettingNotKept::Failed { .. }) if latest.is_some() && !state.can_be_changed() => {
+                    // A lock has been heard of while it was underway, and that is why, or as good as. Not so a storage
+                    // that has gone meanwhile, which is nobody's decision.
+                    Err(SettingNotKept::Failed { .. }) if latest.is_some() && state.seen.changeable == SettingChangeable::LockedByAdministrator => {
                         state.adopt_what_is_seen();
                         not_kept(SettingNotKept::LockedMeanwhile(state.seen.clone()), latest)
                     }
