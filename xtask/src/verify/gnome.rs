@@ -695,7 +695,7 @@ mod tests {
     /// As `menu-items.py` printed it on 2026-12-27 with GTK 4.24.1.
     const MENU: &str = r#"[{"role": "menu item", "name": "", "keys": "Control+N Alt+n"}, {"role": "menu item", "name": "", "keys": "Control+O Alt+o"}, {"role": "separator", "name": "", "keys": ""},
         {"role": "menu item", "name": "", "keys": "Control+E Alt+e"}, {"role": "menu item", "name": "", "keys": "Control+F Alt+s"}, {"role": "separator", "name": "", "keys": ""},
-        {"role": "menu item", "name": "", "keys": "Control+? Alt+k"}, {"role": "menu item", "name": "", "keys": "Alt+a"}]"#;
+        {"role": "menu item", "name": "", "keys": "Control+, Alt+p"}, {"role": "menu item", "name": "", "keys": "Control+? Alt+k"}, {"role": "menu item", "name": "", "keys": "Alt+a"}]"#;
 
     fn compare_with(rows: &[GtkMenuRow]) -> Result<ComparisonOutcome, String> {
         let checks = GnomeChecks::new();
@@ -714,15 +714,15 @@ mod tests {
     fn the_items_of_a_menu_are_known_by_their_keys_while_gtk_names_none() {
         let mut rows: Vec<GtkMenuRow> = serde_json::from_str(MENU).unwrap();
         let agreed = compare_with(&rows).unwrap();
-        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.new-window app.open | win.extract-all win.find | app.shortcuts app.about (known by their keys")), "{agreed:?}");
+        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.new-window app.open | win.extract-all win.find | app.preferences app.shortcuts app.about (known by their keys")), "{agreed:?}");
 
         // Should GTK name them one day, the name counts.
-        rows[7].name = "Credits".to_owned();
+        rows[8].name = "Credits".to_owned();
         assert!(format!("{:?}", compare_with(&rows)).contains("calls it “About Diogenes”; there is “Credits”"));
 
-        rows[7].name.clear();
-        rows.swap(6, 7);
-        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 7"));
+        rows[8].name.clear();
+        rows.swap(7, 8);
+        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 8"));
         rows.pop();
         assert!(format!("{:?}", compare_with(&rows)).contains("the open menu has"));
     }

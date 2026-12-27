@@ -21,6 +21,7 @@
 //! | `gnome`, `kde` | where a plan's nodes are in what that toolkit shows |
 //! | `gnome_jobs` | runs with a job in them, with windows and without |
 //! | `gnome_list` | runs in which somebody finds their way in a list |
+//! | `gnome_settings` | runs in which settings are changed, found again, not saved, and not there |
 //! | `gnome_waits`, `kde_waits` | runs with more jobs than may be at work, and an archive opened beside them |
 //! | `doubt` | runs with archives that contradict themselves, or are called damaged |
 //! | `refusals` | runs in which something is refused to whoever asked for it |
@@ -42,6 +43,7 @@ mod doubt;
 mod gnome;
 mod gnome_jobs;
 mod gnome_list;
+mod gnome_settings;
 mod gnome_waits;
 mod going_ahead;
 mod job_runs;
@@ -335,7 +337,7 @@ const NOISE_OF_EITHER: &[SessionNoise] = &[
     },
     SessionNoise {
         holds: "no settings are remembered, because this is an example of something else",
-        because: "the examples that refuse things and that take every disk for one that seeks have no storage for settings, and say so. The app itself has one",
+        because: "the examples of KDE that refuse things and that take every disk for one that seeks have no storage for settings, and say so. The app itself has one",
     },
 ];
 

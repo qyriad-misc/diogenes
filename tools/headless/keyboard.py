@@ -26,7 +26,7 @@ from wayland_client import Connection
 # linux/input-event-codes.h
 KEYS = {
 	"escape": 1, "tab": 15, "return": 28, "ctrl": 29, "shift": 42, "alt": 56, "space": 57, "home": 102, "up": 103, "pgup": 104, "left": 105,
-	"right": 106, "end": 107, "down": 108, "pgdown": 109, "del": 111, "menu": 127, "[": 26, "]": 27, "-": 12, ".": 52, "/": 53,
+	"right": 106, "end": 107, "down": 108, "pgdown": 109, "del": 111, "menu": 127, "[": 26, "]": 27, "-": 12, ",": 51, ".": 52, "/": 53,
 	**{digit: 2 + nth for nth, digit in enumerate("1234567890")},
 	**{letter: 16 + nth for nth, letter in enumerate("qwertyuiop")},
 	**{letter: 30 + nth for nth, letter in enumerate("asdfghjkl")},

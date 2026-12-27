@@ -66,7 +66,12 @@ def describe(node, all_states):
 
 	action = node.get_action_iface()
 	if action is not None:
-		names = [action.get_action_name(i) for i in range(action.get_n_actions())]
+		names = []
+		for i in range(action.get_n_actions()):
+			try:
+				names.append(action.get_action_name(i))
+			except Exception:  # GTK counts the actions of a widget that is insensitive, and then has none
+				pass
 		if names:
 			parts.append("(" + ",".join(names) + ")")
 

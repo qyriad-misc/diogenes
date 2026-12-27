@@ -47,6 +47,7 @@ pub(super) fn compare_lists(checks: &GnomeChecks, staged: &StagedProduct, captur
         report.compared(scenario, "quitting", quit(session, checks));
     });
 
+    super::gnome_settings::compare_settings(checks, staged, captures, settle_seconds, report);
     compare_late_notice(checks, staged, &captures.join("notice-comes-late"), settle_seconds, &scratch, report);
     let _ = std::fs::remove_dir_all(&scratch);
 }
@@ -62,7 +63,7 @@ fn planned_page(checks: &GnomeChecks) -> Result<&GnomeNothingFoundPlan, String> 
 }
 
 /// The rows of the list that is shown, in their order.
-fn rows(shown: &[AccessibleNode]) -> Vec<String> {
+pub(super) fn rows(shown: &[AccessibleNode]) -> Vec<String> {
     let table = shown.iter().find_map(|window| window.find(|node| node.role == "tree table" && node.is_showing()));
     let list = table.and_then(|table| table.children.iter().find(|child| child.role == "list"));
     list.into_iter().flat_map(|list| &list.children).filter(|row| row.role == "table row").map(|row| row.name.clone()).collect()
