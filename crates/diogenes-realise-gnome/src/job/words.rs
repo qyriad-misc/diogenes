@@ -2,7 +2,7 @@
 
 use diogenes_plan::PlanLabel;
 use diogenes_plan::gnome::{GnomeJobPlan, GnomeJobQueuedWords, GnomeJobSurface, GnomePlan};
-use diogenes_store::job::{JobAmount, JobControl, JobProgressSnapshot, JobQueueReason, JobState, JobTotal};
+use diogenes_store::job::{JobAmount, JobControl, JobEndStanding, JobProgressSnapshot, JobQueueReason, JobState, JobTotal};
 use diogenes_store::{CellValue, StoreJobEnding, StoreJobState, legible_text};
 use gtk::glib;
 
@@ -25,6 +25,8 @@ pub(super) struct GnomeJobEnded {
     /// What there is to tell besides. `None` of a plain success, and of a cancelled job that
     /// left nothing.
     pub(super) more: Option<String>,
+    /// Whether it has a row until somebody closes that. What is only as somebody chose has none (0033 section 5).
+    pub(super) has_a_row: bool,
 }
 
 /// Why a job that has not ended can no longer be cancelled.
@@ -66,18 +68,18 @@ impl GnomeJobWords {
     pub(super) fn ended(&self, job: &StoreJobState) -> Option<GnomeJobEnded> {
         let words = &self.plan.job_presentation.ended;
         let (sentence, more) = match job.ending.as_ref()? {
-            StoreJobEnding::Completed { entries_left_out, .. } => (
-                &words.completed,
-                match entries_left_out {
-                    0 => None,
-                    1 => Some(self.wording.message(&words.left_out_one)),
-                    many => Some(fill(&self.wording.message(&words.left_out_many), &[("count", &count(*many))])),
-                },
-            ),
+            StoreJobEnding::Completed { account, .. } => (&words.completed, self.in_sentences(*account)),
             StoreJobEnding::Cancelled { left_behind } => (&words.cancelled, left_behind.as_deref().map(|left| legible_text(left).into_owned())),
             StoreJobEnding::Failed(failure) => (&words.failed, Some(failure_in_words(failure))),
         };
-        Some(GnomeJobEnded { sentence: self.of(sentence, job), more })
+        let has_a_row = more.is_some() && standing_of(job).is_none_or(|standing| standing == JobEndStanding::NeedsAttention);
+        Some(GnomeJobEnded { sentence: self.of(sentence, job), more, has_a_row })
+    }
+
+    /// What a toast says of a job that is done. `None`: it is not.
+    pub(super) fn toast(&self, job: &StoreJobState) -> Option<String> {
+        let Some(StoreJobEnding::Completed { account, .. }) = &job.ending else { return None };
+        Some(self.in_sentences(*account).unwrap_or_else(|| self.of(&self.plan.job_presentation.toast.completed, job)))
     }
 
     /// `None`: it is at work, or waits.
@@ -137,6 +139,14 @@ impl GnomeJobWords {
     }
 }
 
+/// How loud the end of a job is that is done. `None`: it is not done.
+pub(super) fn standing_of(job: &StoreJobState) -> Option<JobEndStanding> {
+    match &job.ending {
+        Some(StoreJobEnding::Completed { account, .. }) => Some(account.standing()),
+        Some(StoreJobEnding::Cancelled { .. } | StoreJobEnding::Failed(_)) | None => None,
+    }
+}
+
 /// As the locale writes a number.
 pub(crate) fn count(of: u64) -> String {
     GnomeCellFormat { clock: GnomeClockFormat::TwentyFourHours }.text(CellValue::Count(of))
@@ -179,15 +189,31 @@ mod tests {
     #[test]
     fn only_a_plain_success_has_nothing_to_tell() {
         let ended = |ending| WORDS.ended(&StoreJobState { ending: Some(ending), ..job("a.zip") }).unwrap();
+        let done = |account: JobAccountCounts| StoreJobEnding::Completed { entries_left_out: account.entries_left_out(), account };
+        const NONE: JobAccountCounts = JobAccountCounts::NONE;
         assert_eq!(WORDS.ended(&job("a.zip")), None);
-        assert_eq!(ended(StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }).more, None);
+        assert_eq!(ended(done(NONE)).more, None);
         assert_eq!(ended(StoreJobEnding::Cancelled { left_behind: None }).more, None);
-
-        let (one, many) = (ended(StoreJobEnding::Completed { entries_left_out: 1, account: JobAccountCounts { left_out: 1, ..JobAccountCounts::NONE } }).more.unwrap(), ended(StoreJobEnding::Completed { entries_left_out: 23, account: JobAccountCounts { left_out: 23, ..JobAccountCounts::NONE } }).more.unwrap());
-        assert!(many.contains("23") && !one.contains("{count}"), "{one} / {many}");
         assert_eq!(ended(StoreJobEnding::Cancelled { left_behind: Some("a\0b".to_owned()) }).more.unwrap(), "a\u{FFFD}b");
         let failure = JobFailure { what: "It broke.".to_owned(), to: None, remedy: Some("Mend it.".to_owned()), way_past: None };
-        assert_eq!(ended(StoreJobEnding::Failed(failure)).more.unwrap(), "It broke.\n\nMend it.");
+        assert_eq!(ended(StoreJobEnding::Failed(failure.clone())).more.unwrap(), "It broke.\n\nMend it.");
+
+        // Whose row stays, and who has a toast.
+        let rows = [
+            (done(NONE), false, true),
+            (done(JobAccountCounts { kept_as_chosen: 2, ..NONE }), false, true),
+            (done(JobAccountCounts { called_otherwise: 1, ..NONE }), true, true),
+            (done(JobAccountCounts { left_out: 1, kept_as_chosen: 2, ..NONE }), true, true),
+            (StoreJobEnding::Cancelled { left_behind: None }, false, false),
+            (StoreJobEnding::Cancelled { left_behind: Some("a".to_owned()) }, true, false),
+            (StoreJobEnding::Failed(failure), true, false),
+        ];
+        for (ending, has_a_row, has_a_toast) in rows {
+            let job = StoreJobState { ending: Some(ending), ..job("a.zip") };
+            assert_eq!((WORDS.ended(&job).unwrap().has_a_row, WORDS.toast(&job).is_some()), (has_a_row, has_a_toast), "{:?}", job.ending);
+        }
+        let plain = WORDS.toast(&StoreJobState { ending: Some(done(NONE)), ..job("a.zip") }).unwrap();
+        assert!(plain.contains("a.zip") && !plain.contains("{activity}"), "{plain}");
     }
 
     /// What a person has just asked for says more than what the job waits for, and that more than how far it is.

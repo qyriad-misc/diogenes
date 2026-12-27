@@ -132,6 +132,12 @@ impl GnomeAlert {
     }
 }
 
+impl GnomeShownAlert {
+    pub(super) fn is(&self, dialog: &adw::Dialog) -> bool {
+        self.dialog.upcast_ref::<adw::Dialog>() == dialog
+    }
+}
+
 impl Drop for GnomeShownAlert {
     fn drop(&mut self) {
         if let Some(response) = self.response.take() {

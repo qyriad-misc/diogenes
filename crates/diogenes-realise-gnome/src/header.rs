@@ -8,7 +8,7 @@ use diogenes_store::StoreHandle;
 use gtk::{gio, glib};
 
 use crate::actions::resolve_command;
-use crate::job::GnomeJobsButton;
+use crate::job::{GnomeJobReports, GnomeJobWords, GnomeJobsButton};
 use crate::width::GnomeWindowWidth;
 use crate::wording::GnomeWording;
 
@@ -25,18 +25,18 @@ pub(crate) struct GnomeHeaderBar {
 }
 
 impl GnomeHeaderBar {
-    pub(crate) fn new(plan: &'static GnomePlan, window: &GnomeWindowPlan, wording: GnomeWording, store: &StoreHandle, width: &GnomeWindowWidth) -> Self {
+    pub(crate) fn new(plan: &'static GnomePlan, window: &GnomeWindowPlan, wording: GnomeWording, store: &StoreHandle, reports: &GnomeJobReports, width: &GnomeWindowWidth) -> Self {
         let mut header = Self { widget: adw::HeaderBar::new(), title: adw::WindowTitle::new("", ""), jobs: None, search: None };
         header.widget.set_title_widget(Some(&header.title));
 
         // Both ends are planned outermost first, which is how both are packed.
         for item in &*window.header_bar.start {
-            if let Some(control) = header.control(plan, window, item, wording, store, width) {
+            if let Some(control) = header.control(plan, window, item, wording, store, reports, width) {
                 header.widget.pack_start(&control);
             }
         }
         for item in &*window.header_bar.end {
-            if let Some(control) = header.control(plan, window, item, wording, store, width) {
+            if let Some(control) = header.control(plan, window, item, wording, store, reports, width) {
                 header.widget.pack_end(&control);
             }
         }
@@ -51,7 +51,8 @@ impl GnomeHeaderBar {
         }
     }
 
-    fn control(&mut self, plan: &'static GnomePlan, window: &GnomeWindowPlan, item: &GnomeHeaderItem, wording: GnomeWording, store: &StoreHandle, width: &GnomeWindowWidth) -> Option<gtk::Widget> {
+    #[expect(clippy::too_many_arguments, reason = "what a window has, handed through")]
+    fn control(&mut self, plan: &'static GnomePlan, window: &GnomeWindowPlan, item: &GnomeHeaderItem, wording: GnomeWording, store: &StoreHandle, reports: &GnomeJobReports, width: &GnomeWindowWidth) -> Option<gtk::Widget> {
         let words = wording.plain(&item.tooltip);
         let control: gtk::Widget = match item.control {
             GnomeHeaderControl::ActionButton(action) => {
@@ -72,7 +73,7 @@ impl GnomeHeaderBar {
                 button.upcast()
             }
             GnomeHeaderControl::JobsButton => {
-                let jobs = GnomeJobsButton::new(menu_button(item, &words), plan, wording, store.clone());
+                let jobs = GnomeJobsButton::new(menu_button(item, &words), GnomeJobWords { plan, wording }, store, reports);
                 let button = jobs.widget().clone();
                 self.jobs = Some(jobs);
                 button.upcast()

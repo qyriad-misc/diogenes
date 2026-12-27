@@ -1382,7 +1382,7 @@ named, it was read too.
   either works. And if the widget with the focus becomes insensitive the focus is nowhere: no access key works until Tab is pressed.
 - **Three responses stand below each other unless `prefer-wide-layout` is on** (since 1.6), however short their words, once they are wider than about 300 pixels together. In a window of 550 pixels what
   was above them then had to scroll.
-- **Closing a window that has a dialog closes the dialog**, and not the window (`adw-dialog-host.c`, `close_request_cb`, connected before any handler of ours). For a job's question it is what Escape is. And while a dialog is open the
+- **Closing a window that has a dialog closes the dialog**, and not the window (`adw-dialog-host.c`, `close_request_cb`, connected before any handler of ours). For a job's question it was what Escape is, until §17. And while a dialog is open the
   application's keys do nothing: Ctrl+W and Ctrl+Q were pressed. Destroying the window takes the dialog with it; a handler still connected might take that for a response, so ours is disconnected first.
 - **An `AdwWindow` asks for 360×200** unless `width-request` and `height-request` are set, resizable or not. With a height request of 1 one that is not resizable is as tall as its content. `deletable` off takes the close button out of the header bar.
 - **GTK complains of libadwaita's own alert dialogs**: "Widget reports min height of 21 for width of 372, but overall min height of 25", or "Trying to measure GtkLabel…". It does so of one with a heading, a body and three responses, made in ten lines of Python. Nothing
@@ -1477,3 +1477,20 @@ As of 2026-12-27, libadwaita 1.10.0, GTK 4.24.1. By experiment in `crates/diogen
 - **The style class `property`** has the name small and the value large, as in Files' properties. `subtitle-selectable` makes the value reachable by Tab.
 
 To falsify: `cargo xtask verify gnome --only facts`, and `in_a_narrow_window_a_pane_goes_and_comes_back_with_the_room`.
+
+## 17. The end of a job: toasts, a popover that is used twice, and a window that closes
+
+As of 2026-12-27, libadwaita 1.10.0, GTK 4.24.1. By experiment in `crates/diogenes-realise-gnome/src/{closing.rs,job/}` and in the staged app under `tools/headless-run`; what is read is named.
+
+- **A handler of ours for `close-request` comes too late when a dialog is open**: `AdwDialogHost` connects its own when the window is made, closes the dialog and stops the signal (`close_request_cb`). `g_signal_add_emission_hook` is called before all handlers. A dialog that is closed in the hook is no longer counted
+  (`adw_dialog_force_close` takes it off the host's list at once, though it still fades), so the same request then reaches the window. No binding in `glib` 0.22: it takes some `unsafe`.
+- **A `GtkPopover` does not get the keyboard each time that it opens.** It asks whether one of its widgets is the "focus child" (`gtk_popover_show`), and that stays so if the widget was taken out while it had the focus, as the row is that somebody closes. And it chooses by position, which a row that has come while the popover was closed does not
+  have: then the last row has the keyboard, and Return presses its "Close". Giving it to the first row in an idle callback after `map` mends both.
+- **A popover that is made narrower than it wants to be does not become taller.** Its labels wrap into more lines, and the last are below its edge. What is in one has to fit the narrowest screen by itself.
+- **`adw_dialog_set_focus` with a `GtkListView`** gives the focus to the list and to none of its rows, since there are none before it is laid out, and then no arrow key does anything. `grab_focus` a frame later leaves it as it is; `scroll_to(0, FOCUS)` gives it to the row.
+- **A dialog over a window that cannot be resized is a window of its own**, modal over it (`adw_dialog_present`). It does not keep the app.
+- **Toasts wait for each other**, five seconds each, in the order in which they came. The title of one is a single line, cut off at its end if there is no room.
+- **After a popover closes, its button has the keyboard**; after a dialog that was opened from the popover closes, too.
+- **`GtkFileLauncher`** on a folder starts whatever is set for `inode/directory`. Seen with a stand-in, that wrote down the folder it was given; with none, or a folder that is not there, it gives an error and shows nothing.
+
+To falsify: `cargo xtask verify gnome --only job-`, `a_popover_has_the_keyboard_each_time_that_it_opens`, `the_first_row_has_the_keyboard_when_the_report_opens` and `a_question_that_makes_way_does_not_keep_its_window`.

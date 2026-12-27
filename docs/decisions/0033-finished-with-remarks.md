@@ -364,3 +364,16 @@ All fill gaps but the last, which is a doubt about ruled words, which are built 
 34. **Section 5, a message that is just being closed** belongs to its job until KDE has moved it out of sight. A job that ends in that quarter of a second is told after it; else the close button would have put away the wrong one.
 35. **Section 6, a leftover** is told in one window. If that closes, it goes to another.
 36. **Section 2, the log:** a `QLoggingCategory` that is made in the usual way writes debug messages unless a rule forbids them, so it is made with `QtInfoMsg` as its least (S9 of the supplement). A `.categories` file is installed for KDebugSettings.
+
+### 2026-12-27: sections 4 to 6 on GNOME, as built (M3.G)
+
+All fill gaps.
+
+37. **Section 5, a job that ends in the turn in which its window closes** is told by what is there after that: a toast in another window that is active, else a notification. A toast in a window that goes says nothing to anybody.
+38. **Section 5, `AsChosen` without a window:** it is in the notification, and has no row anywhere, also not in the small window for jobs. If there is no server for notifications nobody hears of it. It is what somebody chose.
+39. **Section 5, a toast that offers "Details"** is taken back when the row is put away, or the names had to go.
+40. **Section 5, several ends at once** are several toasts, one after the other, five seconds each. Rows of those that need attention are there at once.
+41. **Section 5, the report** says what was so when the job ended. So it stays open if the row is put away meanwhile, in another window. Over the small window for jobs, which cannot be resized, libadwaita makes it a window of its own.
+42. **Section 5, the row:** "Details" stands below the text and not beside it, and so do "Answer…" and "Open Folder". Beside it there is no room for the text at 360 pixels: the popover cut off how many were left out.
+43. **Section 6, a leftover** is told in one window, and goes to the next if that closes, as on KDE (35). "Open Folder" opens the first of its places itself.
+44. **Deferred 1 is still open.** Nobody has made the prototype: it needs the numbers of the entries in `JobAccountPart` and `FilterSpec::among`, which are the engine's and the store's.

@@ -435,3 +435,8 @@ Appended after both were decided. Not built: roadmap M3.M and M3.D to M3.H; M8.M
 38. **Amendment 11, how long a row of an ended job stays.** One that needs attention has a close button, and goes by it or with its window. One of which only choices are to be told goes when another job of the document begins, too (0033 section 5).
 39. **Amendment 22** is closed, and **item 4.5** stands for all four platforms: on macOS the question is an `NSWindow` of ours, titled, not modal, without a parent, which does not take the keyboard (0039 items 1 to 3).
 40. **Items 5 and 6 on macOS.** The window of every sheet of a job's question, and of a refusal, has `preventsApplicationTerminationWhenModal = false`. Else a Quit ends there and nobody is asked (0039 item 5).
+
+### 2026-12-27: by M3.G, on GNOME
+
+41. **Amendment 25 no longer holds for a question of a job.** The window closes with the first request, and item 2.3 applies (0028, amendment 24, with its reason; it wants a second reading). It does hold for every other dialog. How it is done: `crates/diogenes-realise-gnome/src/closing.rs`.
+42. **Item 4.6 and amendment 24, "no window is in front":** no window *of an archive or an empty one*. The small window for jobs, or a question by itself, has no place for a toast, so that a job that ends while one of these is in front is notified of.

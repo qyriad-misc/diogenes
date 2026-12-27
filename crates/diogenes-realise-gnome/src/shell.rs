@@ -14,6 +14,7 @@ use diogenes_ui_model::{AppDefinition, SceneDeclaration, SceneId};
 use gtk::{gio, glib};
 
 use crate::actions::{GnomeExportedActions, carry_out, export_catalog_actions, set_accelerators};
+use crate::closing::before_a_window_closes;
 use crate::facts::GnomeFactDialogs;
 use crate::job::GnomeJobPresence;
 use crate::prompt::GnomePrompts;
@@ -44,7 +45,7 @@ pub(crate) struct GnomeShell {
     pub(crate) settings: GnomeSettingsSurface,
     pub(crate) facts: GnomeFactDialogs,
     pub(crate) memory: GnomeWindowMemory,
-    jobs: GnomeJobPresence,
+    pub(crate) jobs: GnomeJobPresence,
     /// An app without a window ends. This keeps it until the next turn, in which a document
     /// that was asked for gets its window. What keeps it for a job is in `jobs`, and for what is
     /// told by itself in `refusals`.
@@ -110,6 +111,14 @@ impl GnomeShell {
         self.app_actions.set(actions).expect("GApplication starts up once");
         let _never_disabled = export_catalog_actions(&self.app, GnomeActionGroup::App, self, |shell, action| shell.carry_out_catalog(action, shell.window_for(None).as_ref()));
         set_accelerators(&self.app, self.plan);
+        let weak = self.weak();
+        before_a_window_closes(move |window| match weak.upgrade() {
+            Some(shell) => {
+                shell.asked_to_close(window);
+                glib::ControlFlow::Continue
+            }
+            None => glib::ControlFlow::Break,
+        });
         let weak = self.weak();
         self.jobs.begin(move || {
             if let Some(shell) = weak.upgrade() {
@@ -242,6 +251,19 @@ impl GnomeShell {
         window
     }
 
+    /// Somebody wants `window` to close, and libadwaita has not heard of it yet. A question of a job in front of it makes way: closing a window is no answer to
+    /// that, and it is put again when the window has gone (0027 item 2.3).
+    fn asked_to_close(&self, window: &gtk::Window) {
+        let Some(ours) = self.windows().into_iter().find(|ours| ours.widget.upcast_ref::<gtk::Window>() == window) else { return };
+        if let Some(document) = ours.document()
+            && self.prompts.make_way(&ours.widget)
+            // Else our own handler is reached, and does this.
+            && ours.widget.visible_dialog().is_some()
+        {
+            self.store.dispatch(Intent::CloseRequested { documents: vec![document] });
+        }
+    }
+
     /// `window`, which has no document, is closing of itself.
     pub(crate) fn closing(&self, window: &adw::ApplicationWindow) {
         self.store.with(|store| {
@@ -257,6 +279,7 @@ impl GnomeShell {
         self.refusals.leave(window);
         self.settings.leave(window);
         self.facts.leave(window);
+        self.jobs.reports.leave(window.upcast_ref());
         let gone = {
             let mut windows = self.windows.borrow_mut();
             let at = windows.iter().position(|known| known.widget == *window);
@@ -286,6 +309,9 @@ impl GnomeShell {
 
     /// To be called whenever a window has come or gone, with every window up to date.
     fn show_jobs(&self, view: StoreView<'_>) {
+        for (at, window) in self.windows().iter().enumerate() {
+            window.show_leftovers(if at == 0 { view.leftovers() } else { &[] });
+        }
         self.jobs.show(view, !self.windows.borrow().is_empty());
     }
 
@@ -366,7 +392,7 @@ impl ChangeSink for GnomeChangeSink {
     fn apply(&mut self, store: &Store, turn: &StoreTurn) {
         let (shell, view) = (&*self.0, store.view());
         shell.log_diagnostics(store);
-        shell.jobs.hear_of_ends(view);
+        let ends = shell.jobs.hear_of_ends(view);
 
         let took_documents = shell.place_new_documents(view);
         shell.close_windows_of_closed_documents(view);
@@ -385,6 +411,7 @@ impl ChangeSink for GnomeChangeSink {
             window.show(view, shell.definition.identity.display_name, &untold);
             window.show_facts(view, turn);
         }
+        shell.jobs.tell_ends(view, &ends, &shell.windows());
         for window in took_documents {
             window.widget.present();
         }

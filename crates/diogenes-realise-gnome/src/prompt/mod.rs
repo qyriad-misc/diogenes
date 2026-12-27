@@ -12,6 +12,7 @@ mod job;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence};
 use diogenes_store::job::JobControl;
 use diogenes_store::{Intent, PhraseArguments, PromptAnswer, PromptId, PromptQuestion, StoreView, legible_text};
@@ -34,18 +35,20 @@ pub(crate) struct GnomePrompts {
 /// A question that has been put.
 #[derive(Debug)]
 struct GnomeAskedPrompt {
-    #[expect(dead_code, reason = "what asks is taken down by being dropped")]
+    /// Taken down by being dropped.
     asks: GnomeAsking,
     /// The window it is asked in, which is not to be given a document meanwhile. The store does
     /// not know it: a question that is about no document is put in the window in front.
     window: Option<adw::ApplicationWindow>,
+    /// Whether it is a job that asks. Such a question outlives the window.
+    is_a_jobs: bool,
 }
 
 /// What asks. Dropped, it takes itself down and answers nothing.
 #[derive(Debug)]
 enum GnomeAsking {
     Steps(#[expect(dead_code, reason = "held for its end")] GnomeAskingTask),
-    Alert(#[expect(dead_code, reason = "held for its end")] GnomeShownAlert),
+    Alert(GnomeShownAlert),
     /// It is answered already.
     Nothing,
 }
@@ -82,6 +85,20 @@ impl GnomePrompts {
     pub(crate) fn is_asking_in(&self, window: &adw::ApplicationWindow, view: StoreView<'_>) -> bool {
         let asked = self.asked.borrow();
         view.prompts().filter_map(|(prompt, _)| asked.get(&prompt)).any(|asked| asked.window.as_ref() == Some(window))
+    }
+
+    /// If what is in front in `window` is a question of a job, takes down all that jobs ask there, unanswered, and says so. The next [`show`](Self::show) puts it
+    /// again, wherever there is a place for it then.
+    pub(crate) fn make_way(&self, window: &adw::ApplicationWindow) -> bool {
+        let Some(front) = window.visible_dialog() else { return false };
+        let is_of_a_job = |asked: &GnomeAskedPrompt| asked.is_a_jobs && asked.window.as_ref() == Some(window);
+        let is_in_front = |asked: &GnomeAskedPrompt| matches!(&asked.asks, GnomeAsking::Alert(alert) if alert.is(&front));
+        if !self.asked.borrow().values().any(|asked| is_of_a_job(asked) && is_in_front(asked)) {
+            return false;
+        }
+        let down: Vec<_> = self.asked.borrow_mut().extract_if(.., |_, asked| is_of_a_job(asked)).collect();
+        drop(down);
+        true
     }
 
     /// `window` is about to go. A job's question that was put in it is not answered by that, and
@@ -122,13 +139,13 @@ fn ask(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion, view: St
                 initial: initial.clone(),
             };
             // Begins from the loop, when this turn is over.
-            GnomeAskedPrompt { asks: GnomeAsking::Steps(GnomeAskingTask(glib::spawn_future_local(gathering.ask()))), window }
+            GnomeAskedPrompt { asks: GnomeAsking::Steps(GnomeAskingTask(glib::spawn_future_local(gathering.ask()))), window, is_a_jobs: false }
         }
         PromptQuestion::Consequence { action, .. } => match plan.consequences.iter().find(|planned| planned.action == *action).map(|planned| &planned.before) {
             Some(GnomeBeforeConsequence::Ask(dialog)) => put(shell, prompt, dialog, &PhraseArguments::NONE, view),
             Some(GnomeBeforeConsequence::ProceedWithoutAsking) => {
                 shell.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
-                GnomeAskedPrompt { asks: GnomeAsking::Nothing, window: None }
+                GnomeAskedPrompt { asks: GnomeAsking::Nothing, window: None, is_a_jobs: false }
             }
             None => not_planned(shell, prompt, question),
         },
@@ -161,7 +178,7 @@ fn ask(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion, view: St
                     GnomeJobReply::SetAside => Intent::JobQuestionSetAside { prompt },
                 });
             });
-            GnomeAskedPrompt { asks: GnomeAsking::Alert(shown), window }
+            GnomeAskedPrompt { asks: GnomeAsking::Alert(shown), window, is_a_jobs: true }
         }
     }
 }
@@ -191,7 +208,7 @@ fn put(shell: &GnomeShell, prompt: PromptId, plan: &'static GnomeAlertDialogPlan
         };
         store.dispatch(Intent::PromptAnswered { prompt, answer });
     });
-    GnomeAskedPrompt { asks: GnomeAsking::Alert(shown), window }
+    GnomeAskedPrompt { asks: GnomeAsking::Alert(shown), window, is_a_jobs: false }
 }
 
 /// Left alone it would wait for ever, and dismissing is the least destructive of its answers (0002 D7.3).
@@ -202,5 +219,5 @@ fn not_planned(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion) 
 
 fn dismissed(shell: &GnomeShell, prompt: PromptId) -> GnomeAskedPrompt {
     shell.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Dismissed });
-    GnomeAskedPrompt { asks: GnomeAsking::Nothing, window: None }
+    GnomeAskedPrompt { asks: GnomeAsking::Nothing, window: None, is_a_jobs: false }
 }

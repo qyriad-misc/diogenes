@@ -13,6 +13,7 @@
 //! |---|---|
 //! | `shell` | the application; what happens in a turn; which document is in which window |
 //! | `window`, `header` | one window, from its `GnomeWindowPlan` |
+//! | `closing` | a window that closes with a job's question in it |
 //! | `width` | which of a window's parts wait for how much room |
 //! | `location`, `search` | the way out of a folder, and what narrows a list |
 //! | `facts` | what is known of a document: the pane beside its list, and its properties |
@@ -37,6 +38,7 @@
 #![cfg(target_os = "linux")]
 
 mod actions;
+mod closing;
 pub mod collection;
 mod context_menu;
 mod dialogs;

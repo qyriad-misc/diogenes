@@ -7,6 +7,7 @@ use adw::prelude::*;
 use diogenes_store::{StoreHandle, StoreView};
 use gtk::glib;
 
+use super::report::GnomeJobReports;
 use super::row::GnomeJobList;
 use super::{GnomeJobWords, ShownJob};
 
@@ -25,9 +26,9 @@ pub(super) struct GnomeJobsWindow {
 
 impl GnomeJobsWindow {
     /// `closed` is called when a person closes it, which they can only once every job has ended.
-    pub(super) fn new(app: &adw::Application, words: GnomeJobWords, store: &StoreHandle, closed: impl Fn() + 'static) -> Self {
+    pub(super) fn new(app: &adw::Application, words: GnomeJobWords, store: &StoreHandle, reports: &GnomeJobReports, closed: impl Fn() + 'static) -> Self {
         let plan = &words.plan.job_presentation.window;
-        let list = GnomeJobList::new(words, store);
+        let list = GnomeJobList::new(words, store, reports);
         let content = adw::ToolbarView::new();
         content.add_top_bar(&adw::HeaderBar::new());
         content.set_content(Some(list.widget()));

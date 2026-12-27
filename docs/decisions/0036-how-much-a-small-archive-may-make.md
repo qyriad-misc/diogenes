@@ -361,3 +361,7 @@ Mended after `folders_that_come_by_are_counted_as_they_come` failed on the hoste
 ### 2026-12-27: by M3.F, on macOS and Windows
 
 41. **Item 38 is done for these two:** the plans have the second texts, and C12 asks for them. Neither has a realiser that could show the old ones.
+
+### 2026-12-27: by M3.G, on GNOME
+
+42. **Item 38 is built:** each of the texts that counts by 1 has its other form in the dialog.

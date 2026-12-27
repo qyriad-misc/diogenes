@@ -344,3 +344,10 @@ Appended after both were decided. Not built: roadmap M3.R; M8.Mac-g and M8.Mac-d
 ### 2026-12-26: by M3.R
 
 23. **Amendment 20 is built**: the question is in all four plans, and in both realisers. As with a taken name (17), closing the window on GNOME that has it closes the question first, and so stops the job. Quitting the app is no such thing: the question is put again in a window of its own.
+
+### 2026-12-27: by M3.G, on GNOME
+
+24. **Amendments 17 and 23 are replaced: closing a window on GNOME is no answer to the question in it,** and the job goes on. **This changes what was ruled**, by item 1's words ("a title bar's close button") as 17 read them and as 0041 confirmed them, and wants a second reading.
+    The close button of item 1 is that of the *dialog*, and no question of a job has one on GNOME. What is closed is the window of the archive, and for that 0027 item 2.3 has the rule: "A window that closes with such a question in it does **not** answer it". The question is put again in a window without a parent, as after Quit, and as on KDE.
+    That libadwaita closes the dialog in place of the window is how it is built, and says nothing of what the person wants: who closes an archive while it is extracted has not asked for the extraction to stop.
+    Escape presses "Cancel" as before. Any other dialog over a window (Properties, Preferences, a report, a question of ours that is no job's) still goes first, and the window with the next request, as everywhere on GNOME.

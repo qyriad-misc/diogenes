@@ -213,7 +213,17 @@ impl GnomeJobQuestion<'_> {
         arguments.extend(self.archive.as_deref().map(|archive| ("archive", archive)));
         arguments.extend(self.destination.as_deref().map(|destination| ("destination", destination)));
 
-        let body = instead.map(|words| &words.body).or(plan.dialog.body.as_ref()).map(|body| fill(&self.wording.message(body), &arguments));
+        // The number that the text counts by: of items, or of files and folders.
+        let is_one = match doubt {
+            JobDoubt::ManyUnlistedFolders { entries, .. } => entries == 1,
+            JobDoubt::NotEnoughRoom { files, folders, bytes, free_files, free_bytes } => matches!(JobRoomLacking::of(files, folders, bytes, free_files, free_bytes), Some(JobRoomLacking::Files { needed: 1, .. })),
+        };
+        let body = match instead {
+            Some(words) => words.body_of_one.as_ref().filter(|_| is_one).or(Some(&words.body)),
+            None if is_one => Some(&plan.body_of_one),
+            None => plan.dialog.body.as_ref(),
+        };
+        let body = body.map(|body| fill(&self.wording.message(body), &arguments));
         let alert = GnomeAlert::new(&plan.dialog, self.wording, &arguments, body.as_deref());
         if let Some(words) = instead {
             alert.dialog.set_heading(Some(&fill(&self.wording.plain(&words.heading), &arguments)));
@@ -467,6 +477,30 @@ mod tests {
             let asked = Asked::new(&JobPromptQuestion::GoAhead { doubt });
             asked.button("Extract Anyway").emit_clicked();
             assert_eq!(asked.replies.take(), [GnomeJobReply::Answer(JobPromptAnswer::GoAhead)]);
+        }
+    }
+
+    /// Where the text counts by 1 it is another text, and nowhere else (0036, amendment 38).
+    #[gtk::test]
+    fn one_item_is_not_asked_about_as_several() {
+        let folders = |entries, is_all| JobDoubt::ManyUnlistedFolders { entries, folders: 380, is_all };
+        // Of files and folders together.
+        let room = |files| JobDoubt::NotEnoughRoom { files, folders: 0, bytes: None, free_files: Some(0), free_bytes: None };
+        let words = GnomeWording { phrases: &[], messages: &[] };
+        let plan = &PLAN.go_ahead;
+        for (doubt, planned) in [
+            (folders(1, true), &plan.body_of_one),
+            (folders(2, true), plan.dialog.body.as_ref().unwrap()),
+            (folders(1, false), plan.so_far.body_of_one.as_ref().unwrap()),
+            (folders(2, false), &plan.so_far.body),
+            (room(1), plan.lacks_files.body_of_one.as_ref().unwrap()),
+            (room(2), &plan.lacks_files.body),
+        ] {
+            let asked = Asked::new(&JobPromptQuestion::GoAhead { doubt });
+            let body = asked.texts().into_iter().find(|text| text.contains("“a.zip”")).unwrap();
+            let expected = [("archive", "a.zip"), ("destination", "Backup {free}"), ("entries", "2"), ("folders", "380"), ("needed", "2"), ("free", "0")];
+            assert_eq!(body, fill(&words.message(planned), &expected), "{doubt:?}");
+            assert!(!body.contains(" 1 "), "{body}");
         }
     }
 

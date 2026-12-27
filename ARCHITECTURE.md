@@ -392,7 +392,7 @@ Ruled by 0027, and built in the store and on GNOME and KDE. macOS and Windows ha
 - **A call over several things is answered thing by thing**, once, when all are over (`OperationDeclaration::answers`, `OperationCompletion::ForEach`; 0029). `Refused` means that nothing was done.
 - **A refusal is heard in one place**, `Flow::hear`: by the caller if one waits, by the person if a gesture led to it, and by the log always (`RefusalHearer`; 0030; how the job *began* decides, 0040 item 3). The person gets one alert for each gesture,
   by the plan's node `refusals`. Nothing in the shipped app refuses a person anything yet.
-- **How a job ended** is a row, a notification or a box, by the plan. That an extraction left something out is told by a number. Which, and why, the engine keeps an account of, by cause, and the store holds it (`StoreView::job_account`, `JobAccountCounts::standing`); no surface shows it yet (0033).
+- **How a job ended** is a toast, a row, a notification, a message or a box, by the plan. What did not come out as asked is told by number and class. Which, and why, the engine keeps an account of, by cause, and the store holds it (`StoreView::job_account`, `JobAccountCounts::standing`); a report shows it on GNOME and KDE (0033).
 - **A job that stops** cleans up first, for as long as that takes, and says so where there are rows (0036 section 5; 0041 item 13). What it made it takes back, unless each file goes to its place by itself: those stay.
 
 - **A job says how much it will make** before it makes anything (`JobEvent::Planned { makes }`), and asks whether to go ahead in two cases: if folders that no entry stands for are more than `max(10,000, 4 × entries)`, and if all of it is new at the
@@ -438,7 +438,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | Decision | What it will change | Package |
 |---|---|---|
 | 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, which all four do; on GNOME names may stand as in Files. Both wait for the owner's word. Every plan carries the default of every setting, and GNOME's whose order names have, which its realiser follows | the owner's word |
-| 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. It is planned on all four, and built on KDE | M3.G, M8 |
+| 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. It is planned on all four, and built on GNOME and KDE | M8 |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
 | 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on macOS and Windows, where they are planned. GNOME and KDE have both | M8 |

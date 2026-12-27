@@ -11,7 +11,7 @@ use diogenes_plan::gnome::{
 };
 use diogenes_plan::PlanPlaceholderCondition;
 use diogenes_store::job::JobId;
-use diogenes_store::{DocumentId, DocumentListing, Intent, Store, StoreTurn, StoreView};
+use diogenes_store::{DocumentId, DocumentListing, Intent, Store, StoreLeftover, StoreTurn, StoreView};
 use diogenes_ui_model::{CollectionId, ColumnId, ContentsDoubt, Observable};
 use gtk::{gio, glib};
 
@@ -26,7 +26,7 @@ use crate::shell::GnomeShell;
 use crate::width::GnomeWindowWidth;
 use crate::wording::{GnomeWording, name_of, warn_not_written};
 
-/// An `AdwApplicationWindow`: an `AdwToolbarView` with the header bar on top, and as its
+/// An `AdwApplicationWindow`: in an `AdwToastOverlay` an `AdwToolbarView` with the header bar on top, and as its
 /// content the document's list or what stands in for it.
 ///
 /// Its top bars are, in this order: the header bar, the search bar, and a banner for each condition that is told.
@@ -39,6 +39,8 @@ pub(crate) struct GnomeSceneWindow {
     plan: &'static GnomeWindowPlan,
     wording: GnomeWording,
     header: GnomeHeaderBar,
+    /// Around all of it. What is said here of a job that is done.
+    pub(crate) toasts: adw::ToastOverlay,
     content: adw::ToolbarView,
     actions: GnomeExportedActions,
     /// The way out of a folder, if the plan has one: enabled while there is a folder to come out of.
@@ -83,15 +85,17 @@ impl GnomeSceneWindow {
         }
         let document = Rc::new(Cell::new(None));
         let content = adw::ToolbarView::new();
+        let toasts = adw::ToastOverlay::new();
+        toasts.set_child(Some(&content));
         let widget = adw::ApplicationWindow::builder()
             .application(&shell.app)
             .default_width(i32::try_from(plan.default_width).unwrap_or(i32::MAX))
             .default_height(i32::try_from(plan.default_height).unwrap_or(i32::MAX))
-            .content(&content)
+            .content(&toasts)
             .build();
         let conditions = plan.header_bar.start.iter().chain(&*plan.header_bar.end).map(|item| item.shown_when);
         let width = GnomeWindowWidth::of(&widget, conditions.chain(pane_conditions(plan)));
-        let header = GnomeHeaderBar::new(shell.plan, plan, shell.wording, &shell.store, &width);
+        let header = GnomeHeaderBar::new(shell.plan, plan, shell.wording, &shell.store, &shell.jobs.reports, &width);
         content.add_top_bar(&header.widget);
 
         let of_window = Rc::clone(&document);
@@ -136,8 +140,8 @@ impl GnomeSceneWindow {
         let weak_shell = shell.weak();
         widget.connect_visible_dialog_notify(move |window| {
             if window.visible_dialog().is_none()
-                // Still in the dialog that is going.
-                && gtk::prelude::RootExt::focus(window).is_none_or(|focus| focus.ancestor(adw::Dialog::static_type()).is_some())
+                // Still in the dialog that is going; or back in the popover from which that was opened, and which has gone.
+                && gtk::prelude::RootExt::focus(window).is_none_or(|focus| focus.ancestor(adw::Dialog::static_type()).is_some() || !focus.is_mapped())
                 && let Some(ours) = weak_shell.upgrade().and_then(|shell| shell.scene_window(window))
             {
                 ours.focus_what_is_shown();
@@ -208,6 +212,7 @@ impl GnomeSceneWindow {
             plan,
             wording: shell.wording,
             header,
+            toasts,
             content,
             actions,
             go_up,
@@ -331,8 +336,15 @@ impl GnomeSceneWindow {
             self.focus_content(content.as_ref(), list.as_ref());
         }
 
-        if let Some(jobs) = &self.header.jobs {
-            jobs.show(view, self.document.get(), untold);
+        if self.header.jobs.as_ref().is_some_and(|jobs| jobs.show(view, self.document.get(), untold)) {
+            self.focus_what_is_shown();
+        }
+    }
+
+    /// What an earlier run has left behind; nothing in a window that is not the one to tell of it.
+    pub(crate) fn show_leftovers(&self, leftovers: &[StoreLeftover]) {
+        if self.header.jobs.as_ref().is_some_and(|jobs| jobs.show_leftovers(leftovers)) {
+            self.focus_what_is_shown();
         }
     }
 }

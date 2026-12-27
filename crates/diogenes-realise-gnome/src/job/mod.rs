@@ -3,7 +3,10 @@
 //! | Module | What it has |
 //! |---|---|
 //! | `words` | what a job is called, and how it is said that it has ended |
+//! | `ending` | what is told of one that is done: a sentence for each class, and the lines of the report |
 //! | `row` | the rows, which the popover and the window have in common |
+//! | `toast`, `report` | how a window says that one is done, and which things are not as asked |
+//! | `folder` | "Open Folder" |
 //! | `popover` | the button in a header bar |
 //! | `window` | the small window for when there is no other and notifications do not last |
 //! | `notification` | what is sent, and whether the session's notifications last |
@@ -12,9 +15,13 @@
 //! Each is a view of `StoreJobState` and holds nothing about a job that it could not read there
 //! again (0012 C8). None decides anything: which places there are, and when, is the plan's.
 
+mod ending;
+mod folder;
 mod notification;
 mod popover;
+mod report;
 mod row;
+mod toast;
 mod window;
 mod words;
 
@@ -29,12 +36,15 @@ use diogenes_store::{StoreHandle, StoreJobState, StoreView};
 use diogenes_ui_model::{AppDefinition, OperationJobServes, OperationRuns};
 use gtk::{gio, glib};
 
+use crate::window::GnomeSceneWindow;
 use crate::wording::{GnomeWording, warn_not_written};
 
 use notification::{GnomeNotificationServer, GnomeRunningNotification};
+use toast::GnomeJobToasts;
 use window::GnomeJobsWindow;
 
 pub(crate) use popover::GnomeJobsButton;
+pub(crate) use report::GnomeJobReports;
 pub(crate) use words::{GnomeJobWords, count};
 
 /// A job and what the store says of it.
@@ -50,10 +60,12 @@ pub(crate) struct GnomeJobPresence {
     definition: &'static AppDefinition,
     store: StoreHandle,
     words: GnomeJobWords,
+    pub(crate) reports: GnomeJobReports,
+    toasts: GnomeJobToasts,
     server: GnomeNotificationServer,
     /// The jobs whose end has been seen, of those that the store still knows.
     ends_seen: RefCell<BTreeSet<JobId>>,
-    /// Those that ended with something to tell, and that no window has shown since.
+    /// Those whose end has a row, and that no window has shown since.
     untold: Rc<RefCell<BTreeSet<JobId>>>,
     running: RefCell<Option<GnomeRunningNotification>>,
     window: Rc<RefCell<Option<GnomeJobsWindow>>>,
@@ -67,12 +79,15 @@ pub(crate) struct GnomeJobPresence {
 
 impl GnomeJobPresence {
     pub(crate) fn new(app: &adw::Application, plan: &'static GnomePlan, definition: &'static AppDefinition, store: &StoreHandle) -> Self {
+        let words = GnomeJobWords { plan, wording: GnomeWording::of(definition) };
         Self {
             app: app.clone(),
             plan,
             definition,
             store: store.clone(),
-            words: GnomeJobWords { plan, wording: GnomeWording::of(definition) },
+            words,
+            reports: GnomeJobReports::new(words, store),
+            toasts: GnomeJobToasts::default(),
             server: GnomeNotificationServer::default(),
             ends_seen: RefCell::default(),
             untold: Rc::default(),
@@ -104,29 +119,36 @@ impl GnomeJobPresence {
         self.untold.borrow().clone()
     }
 
-    /// The first thing in a turn: takes note of the jobs that have ended since the last. Each is in
-    /// the store for at least one turn after its end. Says so in a notification, if no window of
-    /// ours is active.
-    pub(crate) fn hear_of_ends(&self, view: StoreView<'_>) {
+    /// The first thing in a turn: takes note of the jobs that have ended since the last, and answers with them. Each is in
+    /// the store for at least one turn after its end.
+    pub(crate) fn hear_of_ends(&self, view: StoreView<'_>) -> Vec<JobId> {
         let new: Vec<_> = {
             let mut seen = self.ends_seen.borrow_mut();
             seen.retain(|job| view.job(*job).is_some());
-            view.jobs().filter(|(id, job)| job.ending.is_some() && seen.insert(*id)).collect()
+            view.jobs().filter(|(id, job)| job.ending.is_some() && seen.insert(*id)).filter(|(_, job)| self.serves_the_person(job)).collect()
         };
-        let is_active = self.app.windows().iter().any(gtk::Window::is_active);
-        let mut untold = self.untold.borrow().clone();
-        untold.retain(|job| view.job(*job).is_some());
-        for (id, job) in new.into_iter().filter(|(_, job)| self.serves_the_person(job)) {
-            let Some(ended) = self.words.ended(job) else { continue };
-            // An open document's window speaks for it.
-            if ended.more.is_some() && is_without_a_document(view, job) {
-                untold.insert(id);
-            }
-            if !is_active && self.words.is_planned_without_window(job, |surface| surface == GnomeJobSurface::Notification) {
+        let mut untold = self.untold.borrow_mut();
+        untold.retain(|job| view.job(*job).is_some_and(|job| !job.put_away));
+        // An open document's window speaks for it.
+        untold.extend(new.iter().filter(|(_, job)| self.words.ended(job).is_some_and(|ended| ended.has_a_row) && is_without_a_document(view, job)).map(|(id, _)| *id));
+        new.into_iter().map(|(id, _)| id).collect()
+    }
+
+    /// Says how these have ended: in a toast, if a window with a place for one is active, else in a notification. To be called when every window that
+    /// closes in the turn has gone, since one that goes says nothing to anybody.
+    pub(crate) fn tell_ends(&self, view: StoreView<'_>, ends: &[JobId], windows: &[Rc<GnomeSceneWindow>]) {
+        self.toasts.take_back(view);
+        let active: Vec<_> = windows.iter().filter(|window| window.widget.is_active()).collect();
+        for (id, job) in ends.iter().filter_map(|id| Some((*id, view.job(*id)?))) {
+            let own = active.iter().find(|window| job.document.is_some() && window.document() == job.document);
+            if let Some(window) = own.or(active.first()) {
+                self.toasts.tell(view, id, job, self.words, &self.reports, window);
+            } else if let Some(ended) = self.words.ended(job)
+                && self.words.is_planned_without_window(job, |surface| surface == GnomeJobSurface::Notification)
+            {
                 notification::say_ended(&self.app, &self.server, id, &ended);
             }
         }
-        self.untold.replace(untold);
     }
 
     /// Brings everything here up to date. The last thing in a turn, and besides whenever a window
@@ -214,16 +236,20 @@ impl GnomeJobPresence {
         if rows.is_empty() {
             let gone = self.window.take();
             if let Some(gone) = gone {
+                self.reports.leave(gone.widget().upcast_ref());
                 gone.destroy();
             }
             return;
         }
         if !is_open {
             // Whoever closes it has read what it had to tell.
-            let (untold, slot) = (Rc::clone(&self.untold), Rc::downgrade(&self.window));
-            let window = GnomeJobsWindow::new(&self.app, self.words, &self.store, move || {
+            let (untold, slot, reports) = (Rc::clone(&self.untold), Rc::downgrade(&self.window), self.reports.clone());
+            let window = GnomeJobsWindow::new(&self.app, self.words, &self.store, &self.reports, move || {
                 untold.take();
                 let gone = slot.upgrade().and_then(|slot| slot.take());
+                if let Some(gone) = &gone {
+                    reports.leave(gone.widget().upcast_ref());
+                }
                 drop(gone);
             });
             self.window.replace(Some(window));

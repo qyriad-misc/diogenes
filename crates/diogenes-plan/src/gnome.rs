@@ -1229,8 +1229,9 @@ pub struct GnomeJobQueuedWords {
 }
 
 /// The row of one job, in the popover and in the window alike: its name, a `GtkProgressBar`, a
-/// dimmed line under that, and at the end a button that cancels it. Before that button there is
-/// one with the words [`answer`](Self::answer) while a question of the job is set aside.
+/// dimmed line under that, and at the end a button that cancels it. Below the line there is
+/// one with the words [`answer`](Self::answer) while a question of the job is set aside. It is there and not beside the text, so that the row has room
+/// in a window of 360 pixels.
 ///
 /// Once it has ended with something to tell, the sentence of [`GnomeJobEndingWords`] stands in place
 /// of the name and the rest in the line, and there is no bar. In place of the other buttons there is one with the words

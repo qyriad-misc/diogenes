@@ -1,37 +1,42 @@
-//! The rows of jobs, in a header bar's popover and in the window for jobs alike.
+//! The rows of jobs, in a header bar's popover and in the window for jobs alike, and those of what an earlier run has left behind.
 
 use std::cell::RefCell;
 
 use diogenes_plan::gnome::GnomeJobRowPlan;
-use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobState, JobTotal};
-use diogenes_store::{Intent, StoreHandle, StoreJobState, StoreView};
+use diogenes_store::job::{JobAmount, JobControl, JobEndStanding, JobId, JobProgressSnapshot, JobState, JobTotal};
+use diogenes_store::{Intent, StoreHandle, StoreJobState, StoreLeftover, StoreLeftoverId, StoreLeftoverStanding, StoreView, legible_text};
 use gtk::pango;
 use gtk::prelude::*;
 
-use super::words::GnomeJobStopping;
+use super::folder::show_folder;
+use super::report::GnomeJobReports;
+use super::words::{GnomeJobStopping, standing_of};
 use super::{GnomeJobWords, ShownJob};
 
 /// The space between and around rows. The plan says that there is a row and not what
 /// room it has; these are the steps GNOME's own spacing goes in.
 const ROW_SPACING: i32 = 12;
 const LINE_SPACING: i32 = 6;
-/// Where the words wrap, in characters.
-const WRAP_AT: i32 = 40;
+/// Where the words wrap, in characters. With the round button beside them they fit on a screen of 360 pixels: a popover that has to be made
+/// narrower than it wants to be does not become taller for it, and cuts off the last lines (GTK 4.24.1).
+const WRAP_AT: i32 = 34;
 /// Beyond this many pixels the rows scroll, so that a hundred of them are not taller than the screen.
 const TALLEST: i32 = 480;
 
-/// A row for each of some jobs.
+/// A row for each of some jobs, and below them one for each of some leftovers.
 #[derive(Debug)]
 pub(super) struct GnomeJobList {
     widget: gtk::ScrolledWindow,
     rows_box: gtk::Box,
     words: GnomeJobWords,
     store: StoreHandle,
+    reports: GnomeJobReports,
     rows: RefCell<Vec<(JobId, GnomeJobRow)>>,
+    leftovers: RefCell<Vec<(StoreLeftoverId, gtk::Box)>>,
 }
 
 impl GnomeJobList {
-    pub(super) fn new(words: GnomeJobWords, store: &StoreHandle) -> Self {
+    pub(super) fn new(words: GnomeJobWords, store: &StoreHandle, reports: &GnomeJobReports) -> Self {
         let rows_box = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .spacing(ROW_SPACING)
@@ -47,41 +52,90 @@ impl GnomeJobList {
             .propagate_natural_width(true)
             .max_content_height(TALLEST)
             .build();
-        Self { widget, rows_box, words, store: store.clone(), rows: RefCell::default() }
+        Self { widget, rows_box, words, store: store.clone(), reports: reports.clone(), rows: RefCell::default(), leftovers: RefCell::default() }
     }
 
     pub(super) fn widget(&self) -> &gtk::ScrolledWindow {
         &self.widget
     }
 
+    /// What has the rows in it, the oldest first.
+    pub(super) fn rows_box(&self) -> &gtk::Box {
+        &self.rows_box
+    }
+
     pub(super) fn has(&self, job: JobId) -> bool {
         self.rows.borrow().iter().any(|(known, _)| *known == job)
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.rows.borrow().is_empty() && self.leftovers.borrow().is_empty()
     }
 
     /// Compares what the store has with what is shown, as nothing announces a change in a job.
     /// `jobs` are oldest first.
     pub(super) fn show(&self, jobs: &[ShownJob<'_>], view: StoreView<'_>) {
         let mut rows = self.rows.take();
+        let mut lost_the_keyboard = false;
         rows.retain(|(id, row)| {
             let stays = jobs.iter().any(|(job, _)| job == id);
             if !stays {
-                self.rows_box.remove(&row.widget);
+                lost_the_keyboard |= self.remove(&row.widget);
             }
             stays
         });
         let mut before: Option<gtk::Box> = None;
         for (at, (id, job)) in jobs.iter().enumerate() {
             if rows.get(at).is_none_or(|(known, _)| known != id) {
-                let row = GnomeJobRow::new(*id, &self.words.plan.job_presentation.row, self.words, &self.store);
+                let row = GnomeJobRow::new(*id, &self.words.plan.job_presentation.row, self.words, &self.store, &self.reports);
                 self.rows_box.insert_child_after(&row.widget, before.as_ref());
                 rows.insert(at, (*id, row));
             }
             let row = &rows[at].1;
             row.show(job, view.is_waiting_for_an_answer(*id), self.words);
-            row.answer.set_visible(view.has_questions_set_aside(*id));
+            row.answer.set_visible(job.ending.is_none() && view.has_questions_set_aside(*id));
+            row.details.set_visible(standing_of(job) == Some(JobEndStanding::NeedsAttention) && view.job_account(*id).is_some());
             before = Some(row.widget.clone());
         }
         self.rows.replace(rows);
+        self.give_the_keyboard_back(lost_the_keyboard);
+    }
+
+    /// What an earlier run has left behind, which does not change while it is told.
+    pub(super) fn show_leftovers(&self, leftovers: &[StoreLeftover]) {
+        let mut rows = self.leftovers.take();
+        let mut lost_the_keyboard = false;
+        rows.retain(|(id, row)| {
+            let stays = leftovers.iter().any(|leftover| leftover.id == *id);
+            if !stays {
+                lost_the_keyboard |= self.remove(row);
+            }
+            stays
+        });
+        for leftover in leftovers {
+            if !rows.iter().any(|(id, _)| *id == leftover.id) {
+                let row = leftover_row(leftover, self.words, &self.store);
+                self.rows_box.append(&row);
+                rows.push((leftover.id, row));
+            }
+        }
+        self.leftovers.replace(rows);
+        self.give_the_keyboard_back(lost_the_keyboard);
+    }
+
+    /// Whether the row had the keyboard.
+    fn remove(&self, row: &gtk::Box) -> bool {
+        let had_it = row.focus_child().is_some();
+        self.rows_box.remove(row);
+        had_it
+    }
+
+    /// Whoever closes one row with a key can close the next. If there is none, the place for rows goes, and whoever takes it away says who
+    /// has the keyboard then.
+    fn give_the_keyboard_back(&self, it_is_lost: bool) {
+        if it_is_lost {
+            self.rows_box.child_focus(gtk::DirectionType::TabForward);
+        }
     }
 }
 
@@ -97,43 +151,56 @@ struct GnomeJobRow {
     /// While a question of the job is set aside.
     answer: gtk::Button,
     cancel: gtk::Button,
+    /// Once it has ended and there are names of what was not done as asked.
+    details: gtk::Button,
+    /// Once it has ended.
+    close: gtk::Button,
 }
 
 impl GnomeJobRow {
-    fn new(job: JobId, plan: &GnomeJobRowPlan, words: GnomeJobWords, store: &StoreHandle) -> Self {
-        let line = || gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(pango::WrapMode::WordChar).max_width_chars(WRAP_AT).build();
-        let (name, line, progress) = (line(), line(), gtk::ProgressBar::new());
+    fn new(job: JobId, plan: &'static GnomeJobRowPlan, words: GnomeJobWords, store: &StoreHandle, reports: &GnomeJobReports) -> Self {
+        let (name, line, progress) = (row_label(), row_label(), gtk::ProgressBar::new());
         line.add_css_class("dim-label");
         line.add_css_class("numeric");
 
-        let cancel_words = words.wording.plain(&plan.cancel);
-        let cancel = gtk::Button::builder().icon_name(&*plan.cancel_icon.0).tooltip_text(&cancel_words).valign(gtk::Align::Center).css_classes(["circular"]).build();
-        cancel.update_property(&[gtk::accessible::Property::Label(&cancel_words)]);
+        let cancel = round_button(&plan.cancel_icon.0, &words.wording.plain(&plan.cancel));
         let told = store.clone();
         cancel.connect_clicked(move |_| told.dispatch(Intent::JobControlRequested { job, control: JobControl::Cancel }));
-        let answer = gtk::Button::builder().label(words.wording.with_mnemonic(&plan.answer)).use_underline(true).valign(gtk::Align::Center).visible(false).build();
+        let answer = worded_button(&words.wording.with_mnemonic(&plan.answer));
+        answer.set_visible(false);
         let told = store.clone();
         answer.connect_clicked(move |button| {
-            if let Some(popover) = button.ancestor(gtk::Popover::static_type()).and_downcast::<gtk::Popover>() {
-                popover.popdown();
-            }
+            close_popover_of(button);
             told.dispatch(Intent::JobQuestionsBroughtBack { job });
         });
+        let details = worded_button(&words.wording.with_mnemonic(&plan.details));
+        details.set_visible(false);
+        let reports = reports.clone();
+        details.connect_clicked(move |button| {
+            // It would keep the keyboard from the report, and lie over it.
+            close_popover_of(button);
+            if let Some(window) = button.root().and_downcast::<gtk::Window>() {
+                reports.present(job, &window);
+            }
+        });
+        let close = round_button(&plan.close_icon.0, &words.wording.plain(&plan.close));
+        close.set_visible(false);
+        let told = store.clone();
+        close.connect_clicked(move |_| told.dispatch(Intent::EndedJobPutAway { job }));
 
-        let lines = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(LINE_SPACING).hexpand(true).build();
-        lines.append(&name);
-        lines.append(&progress);
-        lines.append(&line);
-        let widget = gtk::Box::new(gtk::Orientation::Horizontal, ROW_SPACING);
-        widget.append(&lines);
-        widget.append(&answer);
-        widget.append(&cancel);
-        Self { widget, name, progress, line, answer, cancel }
+        let widget = row_of(&[name.upcast_ref(), progress.upcast_ref(), line.upcast_ref(), answer.upcast_ref(), details.upcast_ref()], &[&cancel, &close]);
+        Self { widget, name, progress, line, answer, cancel, details, close }
     }
 
     fn show(&self, job: &StoreJobState, is_waiting: bool, words: GnomeJobWords) {
         let ended = words.ended(job);
+        // The button that a person was about to press is another one from now on, and has the keyboard if that one had it.
+        let had_the_keyboard = ended.is_some() && self.close.get_visible() != ended.is_some() && [&self.cancel, &self.answer].iter().any(|button| button.has_focus());
         self.progress.set_visible(ended.is_none());
+        self.close.set_visible(ended.is_some());
+        if had_the_keyboard {
+            self.close.grab_focus();
+        }
         self.cancel.set_visible(ended.is_none());
         let (name, line) = match ended {
             Some(ended) => (ended.sentence, ended.more),
@@ -144,7 +211,7 @@ impl GnomeJobRow {
         self.line.set_label(&line.unwrap_or_default());
         // With several rows, a person who hears "Cancel" has to hear of what.
         self.progress.update_property(&[gtk::accessible::Property::Label(&name)]);
-        for button in [&self.answer, &self.cancel] {
+        for button in [&self.answer, &self.cancel, &self.details, &self.close] {
             button.update_property(&[gtk::accessible::Property::Description(&name)]);
         }
         let stopping = GnomeJobWords::stopping(job);
@@ -158,6 +225,69 @@ impl GnomeJobRow {
             None => self.progress.pulse(),
         }
     }
+}
+
+fn row_label() -> gtk::Label {
+    gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(pango::WrapMode::WordChar).max_width_chars(WRAP_AT).build()
+}
+
+fn round_button(icon: &str, words: &str) -> gtk::Button {
+    let button = gtk::Button::builder().icon_name(icon).tooltip_text(words).valign(gtk::Align::Center).css_classes(["circular"]).build();
+    button.update_property(&[gtk::accessible::Property::Label(words)]);
+    button
+}
+
+/// Below the text, so that it takes no room from that.
+fn worded_button(words: &str) -> gtk::Button {
+    gtk::Button::builder().label(words).use_underline(true).halign(gtk::Align::Start).build()
+}
+
+/// The round buttons are at the end, and one of them shows.
+fn row_of(lines: &[&gtk::Widget], buttons: &[&gtk::Button]) -> gtk::Box {
+    let lines_box = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(LINE_SPACING).hexpand(true).build();
+    lines.iter().for_each(|line| lines_box.append(*line));
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, ROW_SPACING);
+    row.append(&lines_box);
+    buttons.iter().for_each(|button| row.append(*button));
+    row
+}
+
+fn close_popover_of(button: &gtk::Button) {
+    if let Some(popover) = button.ancestor(gtk::Popover::static_type()).and_downcast::<gtk::Popover>() {
+        popover.popdown();
+    }
+}
+
+/// `GnomeLeftoverRowPlan`.
+fn leftover_row(leftover: &StoreLeftover, words: GnomeJobWords, store: &StoreHandle) -> gtk::Box {
+    let (plan, row) = (&words.plan.job_presentation.leftover, &words.plan.job_presentation.row);
+    let heading = words.wording.plain(&plan.heading);
+    let becomes = words.wording.message(match leftover.standing {
+        StoreLeftoverStanding::WillTryAgain => &plan.will_try_again,
+        StoreLeftoverStanding::GivenUp => &plan.given_up,
+    });
+    let places = leftover.places.iter().map(|place| legible_text(&place.os.to_string_lossy()).into_owned());
+    let (name, line) = (row_label(), row_label());
+    name.set_label(&heading);
+    line.set_label(&places.chain([becomes]).collect::<Vec<_>>().join("\n"));
+    line.add_css_class("dim-label");
+
+    let open = worded_button(&words.wording.with_mnemonic(&plan.open_folder));
+    match leftover.places.first().cloned() {
+        Some(folder) => {
+            open.connect_clicked(move |button| {
+                show_folder(&folder, button.root().and_downcast::<gtk::Window>().as_ref());
+            });
+        }
+        None => open.set_visible(false),
+    }
+    let close = round_button(&row.close_icon.0, &words.wording.plain(&row.close));
+    let (told, id) = (store.clone(), leftover.id);
+    close.connect_clicked(move |_| told.dispatch(Intent::LeftoverPutAway { leftover: id }));
+    for button in [&open, &close] {
+        button.update_property(&[gtk::accessible::Property::Description(&heading)]);
+    }
+    row_of(&[name.upcast_ref(), line.upcast_ref(), open.upcast_ref()], &[&close])
 }
 
 /// The folders, while they are all that is being done, as the line below the bar says; else the bytes, or
