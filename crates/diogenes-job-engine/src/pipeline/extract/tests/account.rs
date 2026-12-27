@@ -304,6 +304,30 @@ fn the_second_entry_of_a_name_waits_for_the_first() {
     });
 }
 
+/// 0047 item 6: whoever reads `caf�.txt` in the list finds `caf�.txt` on the disk, and the report has nothing to say.
+/// The log has it. What the rules changed besides is told, and so is the second of two that have become one name.
+#[test]
+fn a_name_that_lost_something_in_decoding_is_told_only_if_it_reads_otherwise() {
+    let lost = |ran: &Ran| {
+        let lost = |said: &&JobDiagnostic| matches!(said, JobDiagnostic::DestinationNameChanged { changes, .. } if changes.contains(&diogenes_job_proto::DestinationNameChange::InvalidUtf8Replaced));
+        ran.diagnostics().into_iter().filter(lost).count()
+    };
+    let fill = |archive: ToyArchive| archive.file(b"caf\xe9.txt", "1").file(b"\xe9/a", "2").folder(b"\xe8b").link(b"to\xe9", "a").file("good", "3");
+    by_every_route(fill, |setting, route| {
+        let ran = setting.with_names_as_on_windows().run();
+        assert_eq!((ran.told(), lost(&ran)), (vec![], 4), "{route}");
+        assert_eq!(ran.tree()["caf\u{fffd}.txt"], "1", "{route}");
+    });
+    by_every_route(|archive| archive.file(b"caf\xe9?", "1").file(b"\xe9:/a", "2").file("good", "3"), |setting, route| {
+        let ran = setting.with_names_as_on_windows().run();
+        assert_eq!(ran.told(), [told(RenamedByRule, [("caf\u{fffd}?", "caf\u{fffd}_"), ("\u{fffd}:", "\u{fffd}_")])], "{route}");
+    });
+    by_every_route(|archive| archive.file(b"a\xe9", "1").file(b"a\xe8", "2").file("good", "3"), |setting, route| {
+        let ran = setting.with_names_as_on_windows().run_replying(always(conflict(KeepBoth, ThisOne)));
+        assert_eq!(ran.told(), [told(RenamedByRule, [("a\u{fffd}", "a\u{fffd} (2)")])], "{route}");
+    });
+}
+
 // ---- folders -----------------------------------------------------------------------------------
 
 /// Once for each folder that is not where the archive has it, for its own name alone.

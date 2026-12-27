@@ -5,6 +5,9 @@
 //! And each file and folder once, for its own name: twenty files in a folder that had to be
 //! renamed are one renamed folder.
 //!
+//! A name is another one if it reads otherwise than in the list. One that lost something in decoding
+//! mostly does not, and nobody misses the file: only the log has it (0047 item 6).
+//!
 //! What is merged is known from the names, by the destination's rules, and between folders of the
 //! archive. A folder that was there before and differs from the archive's by case is not
 //! noticed: the disk is not asked what each folder is really called.
@@ -116,10 +119,13 @@ impl NamesTold {
         self.go_to_file(&mut place, file);
         self.is_not_there_any_more(place.key, stage);
 
-        let was_changed = self.as_listed(path, wanted).last().is_some_and(|(_, was_changed)| *was_changed);
+        let (as_listed, was_changed) = self.as_listed(path, wanted).last().copied().unwrap_or_default();
+        // One that lost something in decoding reads here as it does in the list (0047 item 6), but if it had to
+        // make way: two of them can be one name.
+        let lost_something = wanted.changes.contains(&DestinationNameChange::InvalidUtf8Replaced) && as_listed.contains(char::REPLACEMENT_CHARACTER);
         let cause = match by {
             // What the rules changed the archive never had, whatever became of it after that.
-            _ if was_changed => JobAccountCause::RenamedByRule,
+            _ if was_changed || (lost_something && !is_as_wanted) => JobAccountCause::RenamedByRule,
             NameChosenBy::TheJob if !is_as_wanted => JobAccountCause::RenamedBecauseTaken,
             NameChosenBy::TheJob | NameChosenBy::TheCaller => return,
         };
@@ -265,14 +271,12 @@ impl NamesTold {
 
     // ---- what the archive says -----------------------------------------------------------------
 
-    /// What the archive calls each component of `name`, and whether a rule made another of it.
+    /// What the archive calls each component of `name`, as somebody reads it in the list, and whether a rule
+    /// made another of it.
     fn as_listed<'p>(&self, path: &'p EntryPath, name: &DestinationName) -> Vec<(&'p str, bool)> {
-        let has = |change| name.changes.contains(&change);
-        let (is_verbatim, lost_something) = (has(DestinationNameChange::StoredBytesUsedVerbatim), has(DestinationNameChange::InvalidUtf8Replaced));
-        let was_changed = |(listed, here): (&'p str, &OsString)| {
-            let differs = listed.as_bytes() != here.as_encoded_bytes() || (lost_something && listed.contains('\u{fffd}'));
-            (listed, differs && !is_verbatim)
-        };
+        // Then the bytes differ, and it reads the same.
+        let is_verbatim = name.changes.contains(&DestinationNameChange::StoredBytesUsedVerbatim);
+        let was_changed = |(listed, here): (&'p str, &OsString)| (listed, listed.as_bytes() != here.as_encoded_bytes() && !is_verbatim);
         self.listed_components(path).zip(&name.components).map(was_changed).collect()
     }
 
