@@ -57,7 +57,7 @@ pub(super) fn compare_facts(checks: &KdeChecks, staged: &StagedProduct, captures
 }
 
 /// The panel's title and its rows, as planned.
-fn planned_panel(checks: &KdeChecks) -> Result<(String, &[KdeFactPlan], String), String> {
+pub(super) fn planned_panel(checks: &KdeChecks) -> Result<(String, &[KdeFactPlan], String), String> {
     let mut parts = checks.plan().windows.iter().flat_map(|window| window.parts.iter());
     parts
         .find_map(|part| match &part.realised_as {
@@ -72,7 +72,7 @@ fn toggle(checks: &KdeChecks) -> Result<&KdeActionName, String> {
     actions.iter().find(|action| action.effect == KdeActionEffect::ToggleInfoPanel).map(|action| &action.name).ok_or_else(|| "the plan has no action that shows the panel".to_owned())
 }
 
-fn panel<'a>(shown: &'a [AccessibleNode], title: &str) -> Option<&'a AccessibleNode> {
+pub(super) fn panel<'a>(shown: &'a [AccessibleNode], title: &str) -> Option<&'a AccessibleNode> {
     shown.iter().find_map(|window| window.find(|node| node.role == "panel" && node.name == title && node.is_showing()))
 }
 

@@ -71,6 +71,7 @@ mod kde_gallery;
 mod kde_list;
 mod kde_selection;
 mod kde_settings;
+mod kde_tabs;
 mod kde_waits;
 mod refusals;
 mod report;

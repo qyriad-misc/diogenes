@@ -120,6 +120,13 @@ fn searched(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
     if let ComparisonOutcome::Differs(said) = says(session, "nothing-found", &nothing_found) {
         differences.extend(said);
     }
+    // The first page of a window is there before its list and the toolbar.
+    for (key, capture) in [("Tab", "tab-from-the-line"), ("Down", "down-from-the-line")] {
+        session.press_keys(&[KEYS_OF_FIND, "wait:300", key, "wait:300"])?;
+        if !has_the_keyboard(&windows(session, capture)?, "tree") {
+            differences.push(format!("{key} does not lead from the line to the list ({capture}.png)"));
+        }
+    }
     session.press_keys(&["Escape", "wait:500"])?;
     expect(&mut differences, session, "after-escape", "the list after Escape", AT_FIRST, rows)?;
     if !has_the_keyboard(&windows(session, "after-escape")?, "tree") {
@@ -129,7 +136,7 @@ fn searched(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
     session.press_keys(&[KEYS_OF_FIND, "wait:300", "r", "e", "p", "l", "y", "wait:500", "Return", "wait:200", "Down", "Down", "Down", "wait:200", "Escape", "wait:500"])?;
     expect(&mut differences, session, "where-it-is", "the list around what was found and chosen", &["nothing", "readme.txt", "Work", "draft 2.txt", "draft 10.txt", "Letters", "reply.txt"], rows)?;
     Ok(ComparisonOutcome::of(differences, || {
-        format!("“DRA” opens “Work” and finds two files in it, “DRAzz” says “{nothing_found}”, Escape gives the list back; what was found and chosen stays in sight")
+        format!("“DRA” opens “Work” and finds two files in it, “DRAzz” says “{nothing_found}”, Tab and Down lead from the line to the list, Escape gives the list back; what was found and chosen stays in sight")
     }))
 }
 

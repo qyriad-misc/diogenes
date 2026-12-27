@@ -11,6 +11,8 @@ Usage:
 	                                         of each that it is of 4 GB
 	jobs.py archive-with FILE NAME...        writes one with these files, of a few bytes each, and folders
 	                                         if a name ends in "/"
+	jobs.py archive-with-a-comment FILE NAME COMMENT
+	                                         writes one with this file, of which it says this
 	jobs.py archive-in-doubt FILE COUNT      writes one with so many files of nothing, the last of which
 	                                         has another name in its own header
 	jobs.py archive-damaged FILE NAME:MEGABYTES...
@@ -92,6 +94,13 @@ def archive_with(path, *names):
 	with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as written:
 		for number, name in enumerate(names):
 			written.writestr(zipfile.ZipInfo(name, (2026, 12, 27, 12, 0, 0)), b"" if name.endswith("/") else b"text " * (number + 1))
+
+
+def archive_with_a_comment(path, name, comment):
+	entry = zipfile.ZipInfo(name, (2026, 12, 27, 0, 0, 0))
+	entry.comment = comment.encode()
+	with zipfile.ZipFile(path, "w") as written:
+		written.writestr(entry, b"text")
 
 
 def archive_in_doubt(path, count):
@@ -333,7 +342,7 @@ def feed(*workers):
 
 DOES = {
 	"archive": archive, "archive-of-folders": archive_of_folders, "archive-of-folders-for-nothing": archive_of_folders_for_nothing, "archive-that-claims": archive_that_claims,
-	"archive-with": archive_with, "archive-in-doubt": archive_in_doubt, "archive-damaged": archive_damaged, "archive-packed-otherwise": archive_packed_otherwise, "press-showing": press_showing, "text-of": text_of, "hold-now": hold_now, "step": step,
+	"archive-with": archive_with, "archive-with-a-comment": archive_with_a_comment, "archive-in-doubt": archive_in_doubt, "archive-damaged": archive_damaged, "archive-packed-otherwise": archive_packed_otherwise, "press-showing": press_showing, "text-of": text_of, "hold-now": hold_now, "step": step,
 	"act": act, "select-all": select_all, "hold": hold, "hold-with": hold_with, "hold-when-fewer": hold_when_fewer, "go": go, "starve": starve, "feed": feed, "press-and-escape": press_and_escape,
 }
 DOES[sys.argv[1]](*sys.argv[2:])

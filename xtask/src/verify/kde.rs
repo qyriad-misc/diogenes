@@ -559,6 +559,7 @@ impl DesktopChecks for KdeChecks {
         super::kde_columns::compare_columns(self, staged, captures, settle_seconds, report);
         super::kde_settings::compare_settings(self, staged, captures, settle_seconds, report);
         super::kde_facts::compare_facts(self, staged, captures, settle_seconds, report);
+        super::kde_tabs::compare_tabs(self, staged, captures, settle_seconds, report);
         super::kde_gallery::compare_gallery(self, staged, captures, settle_seconds, report);
     }
 
