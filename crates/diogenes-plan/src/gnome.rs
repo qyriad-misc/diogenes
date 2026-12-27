@@ -1954,7 +1954,7 @@ pub struct GnomeSettingsPlan {
     /// Its pages, in order. With one only, libadwaita shows no switcher and the dialog has its own title.
     pub pages: Cow<'static, [GnomeSettingsPagePlan]>,
     /// The subtitle of a row whose setting an administrator has set, in place of its own; or the description of its group, if the row is alone
-    /// there and has its value for a subtitle. A combo box among other rows has this as its subtitle, and its value at its end meanwhile. The row is insensitive.
+    /// there and has its value for a subtitle. A combo box among other rows has it in a second line of its subtitle, below its value. The row is insensitive.
     pub locked: PlanMessage,
     /// What the page's `AdwBanner` says while nothing can be stored (`SettingChangeable::NoStorage`), above rows that are all insensitive: `{because}` is
     /// the reason that the store has ([`GnomeNoStorageWords`]). No single row says it, and no administrator is blamed.

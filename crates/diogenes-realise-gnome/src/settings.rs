@@ -263,12 +263,11 @@ impl GnomeSettingRow {
                     show_the_value_below(row);
                 }
             }
-            // It gives that up while there is something else to say, and has its value at its end.
+            // Below that, what else there is to say: a row that nobody can change is there to be read.
             (GnomeSettingWidget::Combo { row, .. }, None) => {
-                row.set_use_subtitle(instead.is_none());
-                match instead {
-                    Some(_) => row.set_subtitle(&says(instead)),
-                    None => show_the_value_below(row),
+                show_the_value_below(row);
+                if let (Some(_), Some(value)) = (instead, row.subtitle()) {
+                    row.set_subtitle(&format!("{value}\n{}", says(instead)));
                 }
             }
             _ => self.control.explain(&says(instead.or(self.plan.subtitle.as_ref()))),
@@ -535,9 +534,15 @@ mod tests {
         row.control.show(&SettingValue::Choice(ChoiceId("show")));
         row.explain(None, wording);
         assert_eq!((combo.uses_subtitle(), combo.subtitle().as_deref()), (true, Some("show")));
-        // Among others it has no other place for it than its own.
+        // Among others it has no other place for that than its own, and its value stays above it: at the end of the row three letters are left
+        // of one at 360 pixels.
         row.explain(Some(&locked), wording);
-        assert_eq!((combo.uses_subtitle(), combo.subtitle().as_deref()), (false, Some("Somebody else has set this")));
+        assert_eq!((combo.uses_subtitle(), combo.subtitle().as_deref()), (true, Some("show\nSomebody else has set this")));
+        assert_eq!(combo.subtitle_lines(), 0, "it has as many lines as it needs");
+        row.control.show(&SettingValue::Choice(ChoiceId("extract")));
+        row.explain(Some(&locked), wording);
+        assert_eq!(combo.subtitle().as_deref(), Some("extract\nSomebody else has set this"), "an administrator can think again");
+        row.control.show(&SettingValue::Choice(ChoiceId("show")));
         row.explain(None, wording);
         assert_eq!((combo.uses_subtitle(), combo.subtitle().as_deref()), (true, Some("show")));
 
