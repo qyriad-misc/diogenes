@@ -37,17 +37,17 @@ fn its_window_holds_what_an_archive_managers_does() {
     assert_eq!(browser.placeholders[0].shown_when, PlaceholderCondition::NoDocument);
 }
 
-/// Asked for by their ids, so they are spelt out: which columns a person sees at first, on a platform that shows
-/// all that are offered to it.
+/// Asked for by their ids, so they are spelt out: which columns a person sees at first, unless a platform's rule knows better.
+/// GNOME's hides the last, which it is offered as every other is (`gnome.column.kind-said-by-icon`; 0043 section 2).
 #[test]
 fn three_columns_and_the_type_are_there_at_first() {
     let shown = |platform| {
         let columns = ARCHIVER.collections[0].columns.iter().filter(move |column| column.offered_on.contains(platform));
         columns.filter(|column| column.standing != ColumnStanding::AvailableOnRequest).map(|column| column.id.0).collect::<Vec<_>>()
     };
-    assert_eq!(shown(Platform::Kde), ["name", "size", "modified", "kind"]);
-    // Until its rule is there that hides the last (0043 section 2; roadmap package M3.D).
-    assert_eq!(shown(Platform::Gnome), ["name", "size", "modified"]);
+    for platform in Platform::ALL {
+        assert_eq!(shown(*platform), ["name", "size", "modified", "kind"], "{platform:?}");
+    }
     // What a summary of the selection adds up is the first that can be added up.
     assert_eq!(ARCHIVER.collections[0].columns.iter().find(|column| column.summable).map(|column| column.id.0), Some("size"));
 }
