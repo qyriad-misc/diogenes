@@ -7,7 +7,7 @@ use diogenes_archive::ArchiveCandidateSet;
 use diogenes_archive_candidates::linked_archive_candidates;
 use diogenes_archive_model::{BackendCandidate, BackendChoice, BackendRefusal};
 use diogenes_job_model::{JobCommand, JobWirePath};
-use diogenes_job_proto::{ArchiveJobOutcome, JobError, JobEvent, JobKind, JobSpec};
+use diogenes_job_proto::{ArchiveJobOutcome, JobArchiveHold, JobError, JobEvent, JobKind, JobSpec};
 
 use crate::pipeline::control::{JobSupervision, failed, finish, nothing_done, supervise};
 use crate::JobDestination;
@@ -89,7 +89,7 @@ pub fn run_job_among(spec: JobSpec, link: &mut dyn JobLink, candidates: &Archive
             let request = ListingRequest { archive, options, backend, isolation, plan_overrides, candidates: candidates.clone() };
             supervise(job, link, move |stage| list_archive(request, stage))
         }
-        JobKind::Extract { archive, fingerprint, held_to: _, selection, destination } => {
+        JobKind::Extract { archive, fingerprint, held_to, selection, destination } => {
             let places = match JobDestination::new(&destination, &staging) {
                 Ok(places) => Arc::new(places),
                 Err(error) => return finish(link, nothing_done(), failed(*error)),
@@ -97,6 +97,7 @@ pub fn run_job_among(spec: JobSpec, link: &mut dyn JobLink, candidates: &Archive
             let request = ExtractionRequest {
                 archive: archive.clone(),
                 fingerprint,
+                held_to,
                 selection,
                 backend,
                 isolation,
@@ -115,6 +116,7 @@ pub fn run_job_among(spec: JobSpec, link: &mut dyn JobLink, candidates: &Archive
             let request = ExtractionRequest {
                 archive: archive.clone(),
                 fingerprint,
+                held_to: JobArchiveHold::NoDocument,
                 selection,
                 backend,
                 isolation,

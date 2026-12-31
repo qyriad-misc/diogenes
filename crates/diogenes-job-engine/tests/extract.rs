@@ -16,11 +16,11 @@ use std::path::Path;
 use std::time::Duration;
 
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend};
-use diogenes_archive_model::{ArchiveOwnHeaders, BackendChoice, EntryPredicate, EntryRef, EntrySelection, OwnHeaderComparisonEnd};
-use diogenes_job_engine::{run_job, run_job_among};
+use diogenes_archive_model::{ArchiveOwnHeaders, BackendChoice, EntryPredicate, EntryRef, EntrySelection, JobArchiveFingerprint, OwnHeaderComparisonEnd};
+use diogenes_job_engine::{resolved_place, run_job, run_job_among};
 use diogenes_job_model::{
     JobCommand, JobCommitReport, JobConflictChoice, JobOutcome, JobPrompt, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope,
-    JobState,
+    JobState, JobWireOsString,
 };
 use diogenes_job_proto::{ArchiveJobOutcome, JobArchiveHold, JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobKind, JobPipelineShape, JobSpec, JobStagingPlan};
 
@@ -244,6 +244,95 @@ fn an_archive_that_only_looks_like_the_one_that_was_listed_is_not_extracted() {
     assert!(!out.exists());
     put(20, 0);
     assert_eq!(committed(&extract_it()), 1);
+}
+
+/// 0068 section 5. The window shows one archive, and by the time the job begins the name that it was asked for by leads to another.
+/// Without a seal nothing else would notice; with one, the archive would be said to have been changed, which it has not been.
+#[test]
+fn a_job_whose_archive_leads_elsewhere_by_now_reads_nothing_of_it() {
+    let scratch = Scratch::new();
+    let (shown, other, latest, out) = (scratch.0.join("old.zip"), scratch.0.join("new.zip"), scratch.0.join("latest.zip"), scratch.0.join("out"));
+    std::fs::write(&shown, zip::Zip::of([zip::Entry::file("a", "shown")]).bytes()).unwrap();
+    std::fs::write(&other, zip::Zip::of([zip::Entry::file("a", "not what was shown")]).bytes()).unwrap();
+    let point_to = |file: &Path| {
+        let _ = std::fs::remove_file(&latest);
+        link(file, &latest)
+    };
+    if !point_to(&shown) {
+        return;
+    }
+
+    let mut link = RecordingLink::replying(|_: &JobEvent| vec![]);
+    run_job(list_spec(&latest, chain([backend("rust-zip")], vec![])), &mut link);
+    let seal = listed(&link.events).unwrap().seal.clone();
+    let place = JobArchiveHold::To(JobWireOsString::from_os_str(resolved_place(&latest).unwrap().as_os_str()));
+
+    let extract_it = |archive: &Path, fingerprint: Option<JobArchiveFingerprint>, held_to: JobArchiveHold| {
+        let _ = std::fs::remove_dir_all(&out);
+        let spec = JobSpec {
+            kind: JobKind::Extract { archive: wire(archive), fingerprint, held_to, selection: EntrySelection::All, destination: wire(&out) },
+            staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
+            ..list_spec(archive, chain([backend("rust-zip")], vec![]))
+        };
+        run_job(spec, &mut RecordingLink::replying(|_: &JobEvent| vec![]))
+    };
+    let degraded = |outcome: &ArchiveJobOutcome| -> Vec<String> {
+        let said = outcome.archive.diagnostics.iter();
+        said.filter_map(|said| if let JobDiagnostic::GuaranteeDegraded { because } = said { Some(because.clone()) } else { None }).filter(|because| because.contains("still the one")).collect()
+    };
+
+    // It has not moved: by either name, the archive that is shown.
+    for archive in [&latest, &shown] {
+        let outcome = extract_it(archive, Some(seal.archive.clone()), place.clone());
+        assert_eq!((committed(&outcome), &files_in(&out)["a"][..], degraded(&outcome)), (1, "shown", vec![]));
+    }
+
+    point_to(&other);
+    for fingerprint in [None, Some(seal.archive.clone())] {
+        let outcome = extract_it(&latest, fingerprint, place.clone());
+        let Some(JobError::ArchiveLeadsElsewhere { archive, held_to, found }) = &outcome.archive.error else { panic!("{outcome:?}") };
+        assert_eq!((archive, JobArchiveHold::To(held_to.clone())), (&wire(&latest), place.clone()));
+        assert_eq!(*found, JobWireOsString::from_os_str(resolved_place(&other).unwrap().as_os_str()));
+        assert!(!out.exists(), "nothing is in the destination, nor is that made");
+    }
+
+    // Of a job that belongs to no document, the link is followed, and nobody is told of a promise that was not made.
+    let outcome = extract_it(&latest, None, JobArchiveHold::NoDocument);
+    assert_eq!((committed(&outcome), &files_in(&out)["a"][..], degraded(&outcome)), (1, "not what was shown", vec![]));
+
+    // It belongs to one, and where that is could not be found out: it goes on, and says so once.
+    let outcome = extract_it(&latest, None, JobArchiveHold::PlaceNotFound { because: "the disk did not say in time".to_owned() });
+    assert_eq!(committed(&outcome), 1);
+    assert_eq!(degraded(&outcome), ["whether the archive is still the one that is open could not be found out: the disk did not say in time"]);
+    // What was listed is the guard then.
+    let outcome = extract_it(&latest, Some(seal.archive.clone()), JobArchiveHold::PlaceNotFound { because: "as above".to_owned() });
+    assert!(matches!(outcome.archive.error, Some(JobError::ArchiveChangedSinceListed { .. })), "{outcome:?}");
+
+    // Another file at the same place is the archive, changed.
+    point_to(&shown);
+    std::fs::rename(&other, &shown).unwrap();
+    let outcome = extract_it(&latest, Some(seal.archive.clone()), place.clone());
+    assert!(matches!(outcome.archive.error, Some(JobError::ArchiveChangedSinceListed { .. })), "{outcome:?}");
+    assert!(!out.exists());
+
+    // And one that is gone is what it was before anybody was held to anything.
+    std::fs::remove_file(&latest).unwrap();
+    let outcome = extract_it(&latest, None, place);
+    assert!(matches!(outcome.archive.error, Some(JobError::ArchiveNotOpened { .. })), "{outcome:?}");
+}
+
+/// `false`: this Windows lets nobody but an administrator make one.
+fn link(to: &Path, at: &Path) -> bool {
+    match disk::link_to(to, at, false) {
+        Err(error) if cfg!(windows) && error.raw_os_error() == Some(1314) => {
+            disk::observed(&format!("no link could be made here, so no job was held to where one led: {error}"));
+            false
+        }
+        made => {
+            made.unwrap();
+            true
+        }
+    }
 }
 
 /// 0037 "Identity never needed the header": each way to change an archive that keeps its size and

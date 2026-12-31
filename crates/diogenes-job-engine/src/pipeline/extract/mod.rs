@@ -49,8 +49,10 @@ use diogenes_archive_model::{
     ArchiveOpenOptions, ArchiveOwnHeaders, ArchiveVerb, BackendChoice, BackendResolution, EntryDisagreementCounts, EntryPath, EntryRecord, EntryRef, EntrySelection,
     JobArchiveFingerprint, OwnHeaderComparisonEnd,
 };
-use diogenes_job_model::{JobCommitReport, JobConflictChoice, JobConflictPolicy, JobFileKind, JobIsolation, JobPromptRoute, JobState, JobSyscall, JobSyscallSite, JobWirePath};
-use diogenes_job_proto::{JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides, JobStagedLimit};
+use diogenes_job_model::{
+    JobCommitReport, JobConflictChoice, JobConflictPolicy, JobFileKind, JobIsolation, JobPromptRoute, JobState, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath,
+};
+use diogenes_job_proto::{JobArchiveHold, JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides, JobStagedLimit};
 
 use self::entry::{Closers, EntryToWrite, Extraction, ExtractionOutput, ExtractionTicket, StagedEntry, aside, is_left_out, wire};
 use self::intake::{EntryTask, ExtractionIntake, GatheredEntries, GatheredFolder, LinkToMake, RepeatedName, TopFolder};
@@ -76,13 +78,14 @@ use crate::plan::{
 };
 use crate::resolve::{ArchiveToOpen, open_archive};
 use crate::sniff::sniff_format;
-use crate::{DestinationAccess, DestinationError, DestinationName, JobDestinationEnding, destination_link_target, destination_name, device_report};
+use crate::{DestinationAccess, DestinationError, DestinationName, JobDestinationEnding, destination_link_target, destination_name, device_report, resolved_place};
 
 /// An `Extract` or `Test` job's own part of its specification.
 #[derive(Debug)]
 pub(crate) struct ExtractionRequest {
     pub(crate) archive: JobWirePath,
     pub(crate) fingerprint: Option<JobArchiveFingerprint>,
+    pub(crate) held_to: JobArchiveHold,
     pub(crate) selection: EntrySelection,
     pub(crate) backend: BackendChoice,
     pub(crate) isolation: Option<JobIsolation>,
@@ -136,11 +139,13 @@ pub(crate) fn extract_archive(request: ExtractionRequest, stage: &JobStage) -> R
 /// `begun`: something may have been made that has to be removed.
 fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Result<(), JobStop> {
     let ExtractionRequest {
-        archive, fingerprint, selection, backend, isolation, plan_overrides, candidates, conflicts, prompts, max_staged_uncommitted, limits, output, machine,
+        archive, fingerprint, held_to, selection, backend, isolation, plan_overrides, candidates, conflicts, prompts, max_staged_uncommitted, limits, output, machine,
     } = request;
     let source_trouble = |error: ArchiveError| stop_for(error, &archive, None);
 
     let source = LocalArchive::open(&archive, &stage.cx).map_err(|error| not_opened(error, &archive))?;
+    // First where it is, and then whether it is as it was: of another file nobody would say that it has been changed.
+    leads_to_its_document(&archive, held_to, stage)?;
     let found = JobArchiveFingerprint { size: source.len(), modified: source.modified(), zip_central_directory: None };
     is_as_listed(&archive, fingerprint.as_ref(), found)?;
     let format = sniff_format(&source).map_err(source_trouble)?;
@@ -279,6 +284,36 @@ fn options_of(choice: &BackendChoice) -> ArchiveOpenOptions {
         BackendChoice::Delegate { otherwise, .. } => options_of(otherwise),
         BackendChoice::Chain { .. } => ArchiveOpenOptions::default(),
     }
+}
+
+/// 0068 section 2: a job that belongs to an open document reads only what is at that document's place.
+///
+/// To be asked when the archive has been opened. If its path is made to lead elsewhere between the two, what was opened is
+/// the document's still, and the job stops all the same: nobody can tell.
+fn leads_to_its_document(archive: &JobWirePath, held_to: JobArchiveHold, stage: &JobStage) -> Result<(), JobStop> {
+    let not_known = |because: &str| {
+        let because = format!("whether the archive is still the one that is open could not be found out: {because}");
+        stage.cx.note(JobDiagnostic::GuaranteeDegraded { because });
+    };
+    let held_to = match held_to {
+        JobArchiveHold::NoDocument => return Ok(()),
+        JobArchiveHold::PlaceNotFound { because } => {
+            not_known(&because);
+            return Ok(());
+        }
+        JobArchiveHold::To(place) => place,
+    };
+    // It has been opened, so it is a path of this system's.
+    let Some(path) = archive.os.to_os_string() else { return Ok(()) };
+    let marked = stage.cx.entering(JobSyscallSite { call: JobSyscall::ReadMetadata, path: archive.clone() });
+    let found = resolved_place(path.as_ref());
+    drop(marked);
+    match found.map(|place| JobWireOsString::from_os_str(place.as_os_str())) {
+        Ok(found) if found == held_to => {}
+        Ok(found) => return Err(JobError::ArchiveLeadsElsewhere { archive: archive.clone(), held_to, found }.into()),
+        Err(error) => not_known(&error.to_string()),
+    }
+    Ok(())
 }
 
 /// `found` without a directory's place: nobody has looked for it yet.

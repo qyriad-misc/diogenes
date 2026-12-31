@@ -26,11 +26,15 @@ const MAKES: [&str; 31] = [
     "NtCreateFile", "CopyFileExW", "asm",
 ];
 
-/// Opens a volume and no file, for no access at all: to ask which disk it is on.
-const ASKS: [(&str, &str); 3] = [
+/// Opens a volume and no file, for no access at all: to ask which disk it is on. And on macOS a file for reading, without waiting
+/// for whoever would write to it: to ask what it is called.
+const ASKS: [(&str, &str); 6] = [
     ("device/linux.rs", "use rustix::fs::{AtFlags, CWD, StatVfs, StatxFlags, major, minor};"),
     ("device/windows.rs", "use std::os::windows::fs::OpenOptionsExt as _;"),
     ("device/windows.rs", "std::fs::OpenOptions::new().access_mode(0).share_mode("),
+    ("resolved_place.rs", "use std::os::unix::fs::OpenOptionsExt as _;"),
+    ("resolved_place.rs", "File::options().read(true).custom_flags(libc::O_NONBLOCK).open(path)?;"),
+    ("resolved_place.rs", "rustix::fs::getpath(&file)?;"),
 ];
 
 /// `File::` and what may follow it.

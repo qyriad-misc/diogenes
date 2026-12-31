@@ -25,7 +25,7 @@ use diogenes_job_model::{
     JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountPart, JobCommand, JobId, JobOutcome, JobProgressSnapshot, JobPrompt,
     JobPromptAnswer, JobPromptId,
 };
-use diogenes_job_proto::{ArchiveJobOutcome, ArchiveJobReport, JobMakes, JobStagingPlan, JobTuning};
+use diogenes_job_proto::{ArchiveJobOutcome, ArchiveJobReport, JobArchiveHold, JobMakes, JobStagingPlan, JobTuning};
 
 use super::super::*;
 use crate::pipeline::control::{JobSupervision, supervise};
@@ -536,6 +536,7 @@ impl Setting {
         let request = ExtractionRequest {
             archive: wire(&path),
             fingerprint: None,
+            held_to: JobArchiveHold::NoDocument,
             selection: EntrySelection::All,
             backend: chain(),
             isolation: None,

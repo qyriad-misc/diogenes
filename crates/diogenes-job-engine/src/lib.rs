@@ -25,6 +25,7 @@ mod local_archive;
 mod pipeline;
 mod plan;
 mod resolve;
+mod resolved_place;
 mod run;
 mod sniff;
 
@@ -41,4 +42,5 @@ pub use plan::{
     DefaultJobExecutionPlanner, JobDeviceAnswer, JobDeviceFacts, JobEntrySizeHistogram, JobExecutionPlanner, JobMachineFacts, JobOpenedArchiveFacts, JobOutputFacts,
     JobOutputKind, JobPlanFacts,
 };
+pub use resolved_place::resolved_place;
 pub use run::{JobLink, run_job, run_job_among};
