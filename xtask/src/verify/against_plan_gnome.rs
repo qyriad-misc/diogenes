@@ -38,6 +38,7 @@ const BY_THE_DOUBT: Presence = Presence::Perhaps("which of the texts for going a
 
 /// The case is data. That each has its own field is not said in a plan, but by a `match` beside it.
 const BY_THE_ROWS: &str = "what stands in place of the rows goes by why there are none (GnomeWindowPlan::page_without_rows; StoreView::empty_list_case)";
+const DIVIDED: &str = "a heading stands over each part of what a search found that has rows, and over none at the top of a document (GnomeFoundRowsPlan)";
 
 /// What GTK 4.24 and libadwaita 1.10 make of each kind of thing that the plan has.
 const SHOWN_AS: &[ShownAs] = &[
@@ -56,6 +57,8 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("PlannedColumnMemory.reset", BUTTON, Presence::Always),
     shown("GnomePartRealisation::PathBar.name", &["filler"], Presence::Always),
     shown("GnomePartRealisation::SearchBar.placeholder", &["entry", "text"], Presence::Always),
+    shown("GnomeFoundHeadings.near", LABEL, Presence::When(DIVIDED, |now| now.found.contains(&"near"))),
+    shown("GnomeFoundHeadings.elsewhere", LABEL, Presence::When(DIVIDED, |now| now.found.contains(&"elsewhere"))),
     shown("GnomeNothingFoundPlan.title", LABEL, Presence::Always),
     shown("GnomeNothingFoundPlan.description", LABEL, Presence::Always),
     shown("GnomePartRealisation::UtilityPane.several_selected", LABEL, Presence::When("the heading of the pane is for several selected things", |now| now.selected > 1)),

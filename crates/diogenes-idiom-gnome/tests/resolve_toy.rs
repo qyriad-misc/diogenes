@@ -116,7 +116,7 @@ fn the_primary_menu_is_by_group_with_the_standard_items_last() {
 fn the_context_menu_begins_with_opening_and_ends_with_destroying() {
     let plan = plan();
     let context_menu = list(&plan).context_menu.as_ref().expect("the list has a context menu");
-    assert_eq!(menu(&plan, context_menu), [vec!["View"], vec!["Export To…", "Export Here", "Copy"], vec!["Delete…"]]);
+    assert_eq!(menu(&plan, context_menu), [vec!["View", "Open Item Location"], vec!["Export To…", "Export Here", "Copy"], vec!["Delete…"]]);
 }
 
 #[test]
@@ -1183,6 +1183,36 @@ fn a_filter_ignores_case_and_says_so_if_it_finds_nothing() {
     let exact = resolve_gnome(&HERBARIUM_APP, &rules, &[]).plan;
     let mut parts = exact.windows.iter().flat_map(|window| window.parts.iter());
     assert!(parts.any(|part| matches!(part.realised_as, GnomePartRealisation::SearchBar { ignoring_case: false, .. })), "it is the rule that says it");
+}
+
+/// 0061 section 6.
+#[test]
+fn what_a_search_finds_is_from_the_whole_document_and_can_be_shown_where_it_is() {
+    let plan = plan();
+    let bar = plan.windows.iter().flat_map(|window| window.parts.iter()).find(|part| part.part == PART_FILTER).expect("the toy has a filter");
+    let GnomePartRealisation::SearchBar { found, .. } = &bar.realised_as else { panic!("{bar:?}") };
+    assert!(found.nearest_first);
+    assert_eq!([&found.headings.near, &found.headings.elsewhere].map(|heading| render_message(heading, &[])), ["In “{folder}”", "Elsewhere in “{document}”"]);
+
+    let location = plan.catalog_actions.iter().find(|action| action.action == GnomeCatalogAction::OpenItemLocation).expect("folders are searched");
+    assert_eq!(location.accelerators.iter().map(|keys| &*keys.0).collect::<Vec<_>>(), ["<Control><Alt>o"]);
+    // It is hidden without a search, unlike everything else in a menu, which is greyed out.
+    let menu = plan.windows.iter().flat_map(|window| window.parts.iter()).find_map(|part| if let GnomePartRealisation::ColumnView(view) = &part.realised_as { view.context_menu.as_ref() } else { None }).unwrap();
+    let hidden: Vec<_> = menu.sections.iter().flat_map(|section| section.items.iter()).filter_map(|entry| if let GnomeMenuEntry::Item(item) = entry { Some(item) } else { None }).filter(|item| item.when_disabled == GnomeWhenDisabled::Hidden).map(|item| item.command).collect();
+    assert_eq!(hidden, [GnomeCommand::Catalog(GnomeCatalogAction::OpenItemLocation)]);
+
+    assert_fails("GNOME", "does not have {folder} in it", |plan| {
+        let mut parts = plan.windows.to_mut().iter_mut().flat_map(|window| window.parts.to_mut().iter_mut());
+        let near = parts.find_map(|part| if let GnomePartRealisation::SearchBar { found, .. } = &mut part.realised_as { Some(&mut found.headings.near) } else { None });
+        near.unwrap().text = PlanMessageText::Platform { text: Cow::Borrowed("In This Folder") };
+    });
+    assert_fails("GNOME", "nothing shows where in the document it is", |plan| {
+        let mut parts = plan.windows.to_mut().iter_mut().flat_map(|window| window.parts.to_mut().iter_mut());
+        let menu = parts.find_map(|part| if let GnomePartRealisation::ColumnView(view) = &mut part.realised_as { view.context_menu.as_mut() } else { None });
+        for section in menu.unwrap().sections.to_mut() {
+            section.items.to_mut().retain(|entry| !matches!(entry, GnomeMenuEntry::Item(GnomeMenuItem { when_disabled: GnomeWhenDisabled::Hidden, .. })));
+        }
+    });
 }
 
 /// 0047 item 3: the setting is in force, and only could not be saved.

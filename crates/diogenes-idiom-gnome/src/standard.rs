@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeListTab, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
-    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotDonePlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
+    GnomeFoundHeadings, GnomeFoundPlace, GnomeFoundRowsPlan, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotDonePlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
     GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSearchEscape, GnomeSearchEscapePlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
@@ -90,7 +90,7 @@ impl GnomeIdiomRules {
         },
         no_alt_shortcuts: GnomeRule::new(
             "gnome.action.no-alt-shortcuts",
-            "No shortcut that an app names uses Alt, because Alt with a letter is for access keys; the desktop's own do, such as Alt+Return.",
+            "No shortcut that an app names uses Alt, because Alt with a letter is for access keys; the desktop's own do, such as Alt+Return, and Ctrl+Alt+O of Files.",
             KEYBOARD,
         ),
         wording: GnomeWordingRules {
@@ -410,11 +410,16 @@ impl GnomeIdiomRules {
                 because: NOTHING_FOUND_IN_PART.because(),
             }) },
             escape: GnomeNodeRule { rule: ESCAPE_ENDS_THE_SEARCH, node: GnomeSearchEscapePlan { from: GnomeSearchEscape::AnywhereInTheWindow, because: ESCAPE_ENDS_THE_SEARCH.because() } },
+            found: GnomeNodeRule { rule: FOUND_ANYWHERE, node: GnomeFoundRowsPlan {
+                nearest_first: true,
+                place: GnomeFoundPlace::UnderTheName,
+                headings: GnomeFoundHeadings { near: one_sentence("In “{folder}”"), elsewhere: one_sentence("Elsewhere in “{document}”") },
+                because: FOUND_ANYWHERE.because(),
+            } },
             rule: GnomeRule::new(
                 "gnome.part.filter",
                 "A list is narrowed in a search bar that slides out from under the header bar.",
-                "https://developer.gnome.org/hig/patterns/nav/search.html, for the bar alone. The page also says that a search should be global, and this one is of the \
-                 folder that is shown: what it should cover is open, docs/decisions/motions/55-what-a-search-shows-on-gnome.md",
+                "https://developer.gnome.org/hig/patterns/nav/search.html, for the bar; what it covers is gnome.filter.whole-archive-nearest-first",
             ),
         },
         detail_in_browser: GnomeUtilityPaneRule {
@@ -896,6 +901,13 @@ const NOTHING_FOUND_IN_PART: GnomeRule = GnomeRule::new(
     "gnome.filter.says-so-though-not-all-was-read",
     "A search that finds nothing in what was read of an archive says so as any other does, so that nobody waits for rows that never come.",
     "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
+);
+const FOUND_ANYWHERE: GnomeRule = GnomeRule::new(
+    "gnome.filter.whole-archive-nearest-first",
+    "A search finds things in the whole document, wherever one is in it, and what is below the folder one is in comes first.",
+    "https://developer.gnome.org/hig/patterns/nav/search.html (a search is global, and the most relevant comes first); \
+     https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/resources/ui/nautilus-name-cell.blp (where the place stands, and that it is cut at its start); \
+     docs/decisions/0061-what-a-search-shows-and-what-its-rows-stand-for.md section 6 (the two headings, which no app of GNOME's has)",
 );
 const ROW_IN_DOUBT: GnomeRule = GnomeRule::new(
     "gnome.collection.mark-if-in-doubt",
@@ -1549,6 +1561,23 @@ const CATALOG: &[GnomeCatalogRule] = &[
             "gnome.catalog.go-up",
             "Where folders can be gone into, Alt+Up leads out of one, as in Files.",
             "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c (\"slot.up\", \"<alt>Up\"), as read on 2026-12-27",
+        ),
+    },
+    GnomeCatalogRule {
+        action: GnomeCatalogAction::OpenItemLocation,
+        supplied: GnomeCatalogOccasion::WhereFoldersAreSearched,
+        group: GnomeActionGroup::Win,
+        name: "open-item-location",
+        words: "Open Item Location",
+        access_key: 'l',
+        accelerators: &["<Control><Alt>o"],
+        keys_are_for: None,
+        about: ActionGroupAbout::Selection,
+        rule: GnomeRule::new(
+            "gnome.catalog.open-item-location",
+            "What a search found can be shown in its folder, with Ctrl+Alt+O, and has a menu item for it that is not there otherwise.",
+            "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-files-view.c (\"view.open-item-location\", Ctrl+Alt+O) and \
+             https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/resources/menu/nautilus-files-view-context-menus.ui (after what opens; `hidden-when`), as read on 2026-12-31",
         ),
     },
 ];

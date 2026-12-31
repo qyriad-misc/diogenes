@@ -1339,6 +1339,32 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                         cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c",
                                     },
                                 },
+                                found: diogenes_plan::gnome::GnomeFoundRowsPlan {
+                                    nearest_first: true,
+                                    place: diogenes_plan::gnome::GnomeFoundPlace::UnderTheName,
+                                    headings: diogenes_plan::gnome::GnomeFoundHeadings {
+                                        near: diogenes_plan::PlanMessage {
+                                            text: diogenes_plan::PlanMessageText::Platform {
+                                                text: alloc::borrow::Cow::Borrowed("In “{folder}”"),
+                                            },
+                                            shows_final_full_stop: true,
+                                        },
+                                        elsewhere: diogenes_plan::PlanMessage {
+                                            text: diogenes_plan::PlanMessageText::Platform {
+                                                text: alloc::borrow::Cow::Borrowed(
+                                                    "Elsewhere in “{document}”",
+                                                ),
+                                            },
+                                            shows_final_full_stop: true,
+                                        },
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.filter.whole-archive-nearest-first",
+                                        ),
+                                        cites: "https://developer.gnome.org/hig/patterns/nav/search.html",
+                                    },
+                                },
                             },
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("gnome.part.filter"),

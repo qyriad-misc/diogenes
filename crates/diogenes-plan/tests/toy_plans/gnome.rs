@@ -477,6 +477,12 @@
                                 because: rule("gnome.filter.says-so-though-not-all-was-read", "https://developer.gnome.org/hig/patterns/feedback/placeholders.html"),
                             }),
                             escape: GnomeSearchEscapePlan { from: GnomeSearchEscape::AnywhereInTheWindow, because: rule("gnome.filter.escape-ends-it", "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c") },
+                            found: GnomeFoundRowsPlan {
+                                nearest_first: true,
+                                place: GnomeFoundPlace::UnderTheName,
+                                headings: GnomeFoundHeadings { near: platform_says("In “{folder}”"), elsewhere: platform_says("Elsewhere in “{document}”") },
+                                because: rule("gnome.filter.whole-archive-nearest-first", "https://developer.gnome.org/hig/patterns/nav/search.html"),
+                            },
                         },
                         because: rule("gnome.part.filter", "https://developer.gnome.org/hig/patterns/nav/search.html"),
                     },

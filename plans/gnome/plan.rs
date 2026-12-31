@@ -18,27 +18,27 @@ use diogenes_plan::gnome::{
     GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeCommand,
     GnomeDbusMethod, GnomeEmptyListPlan, GnomeEmptyStartPlan, GnomeEntryFailedPlan,
     GnomeFactRowPlan, GnomeFileDialogMode, GnomeFileDialogPlan, GnomeFileFilter,
-    GnomeGatheringPlan, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
-    GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem,
-    GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeInhibitFlag, GnomeJobAnswer,
-    GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotDonePlan,
-    GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobPlan,
-    GnomeJobPresentationPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan,
-    GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface,
-    GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
-    GnomeLeftoverRowPlan, GnomeListTab, GnomeListTabPlan, GnomeMenuEntry, GnomeMenuItem,
-    GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder, GnomeNameOrderPlan,
-    GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords,
-    GnomeNothingFoundPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
-    GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan,
-    GnomeRowMarkPlace, GnomeSearchEscape, GnomeSearchEscapePlan, GnomeSelectionIdiom,
-    GnomeSettingChoicePlan, GnomeSettingControl, GnomeSettingRowPlan,
-    GnomeSettingsGroupPlan, GnomeSettingsPagePlan, GnomeSettingsPlan, GnomeSettingsTaken,
-    GnomeShortcutKeys, GnomeShortcutsDialogPlan, GnomeShortcutsItem,
-    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan, GnomeSubmenuPlan,
-    GnomeSubmenuSection, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowAskedToClose,
-    GnomeWindowAskedToClosePlan, GnomeWindowHousingPlan, GnomeWindowPlan,
-    GnomeWindowShape, GnomeWindowTitle,
+    GnomeFoundHeadings, GnomeFoundPlace, GnomeFoundRowsPlan, GnomeGatheringPlan,
+    GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeHeaderBarPlan,
+    GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeHousing, GnomeIconName,
+    GnomeInDoubtPlan, GnomeInhibitFlag, GnomeJobAnswer, GnomeJobEndingWords,
+    GnomeJobInhibitPlan, GnomeJobNotDonePlan, GnomeJobNotificationPlan,
+    GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionLeft,
+    GnomeJobQuestionsPlan, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan,
+    GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown,
+    GnomeKeepBothPlan, GnomeLeftoverRowPlan, GnomeListTab, GnomeListTabPlan,
+    GnomeMenuEntry, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomeNameOrder,
+    GnomeNameOrderPlan, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan,
+    GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePartPlan, GnomePartRealisation,
+    GnomePlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance,
+    GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSearchEscape, GnomeSearchEscapePlan,
+    GnomeSelectionIdiom, GnomeSettingChoicePlan, GnomeSettingControl,
+    GnomeSettingRowPlan, GnomeSettingsGroupPlan, GnomeSettingsPagePlan,
+    GnomeSettingsPlan, GnomeSettingsTaken, GnomeShortcutKeys, GnomeShortcutsDialogPlan,
+    GnomeShortcutsItem, GnomeShortcutsSection, GnomeStatusPageButton,
+    GnomeStatusPagePlan, GnomeSubmenuPlan, GnomeSubmenuSection, GnomeUnreadablePlan,
+    GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
+    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
@@ -399,6 +399,25 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.catalog.go-up"),
                     cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c (\"slot.up\", \"<alt>Up\"), as read on 2026-12-27",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::OpenItemLocation,
+                group: GnomeActionGroup::Win,
+                name: Cow::Borrowed("open-item-location"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Open Item Location"),
+                    },
+                    ellipsis: false,
+                    access_key: Some('l'),
+                },
+                accelerators: Cow::Borrowed(
+                    &[GnomeAccelerator(Cow::Borrowed("<Control><Alt>o"))],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.catalog.open-item-location"),
+                    cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-files-view.c (\"view.open-item-location\", Ctrl+Alt+O) and https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/resources/menu/nautilus-files-view-context-menus.ui (after what opens; `hidden-when`), as read on 2026-12-31",
                 },
             },
             GnomeCatalogActionPlan {
@@ -1310,6 +1329,16 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                 cites: "no source found; follows File Roller, whose \"Open\" heads both its context menus, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/ui/menus.ui",
                                                             },
                                                         }),
+                                                        GnomeMenuEntry::Item(GnomeMenuItem {
+                                                            command: GnomeCommand::Catalog(
+                                                                GnomeCatalogAction::OpenItemLocation,
+                                                            ),
+                                                            when_disabled: GnomeWhenDisabled::Hidden,
+                                                            because: Because::Rule {
+                                                                rule: IdiomRuleId("gnome.catalog.open-item-location"),
+                                                                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-files-view.c (\"view.open-item-location\", Ctrl+Alt+O) and https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/resources/menu/nautilus-files-view-context-menus.ui (after what opens; `hidden-when`), as read on 2026-12-31",
+                                                            },
+                                                        }),
                                                     ],
                                                 ),
                                             },
@@ -1502,10 +1531,34 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                         cites: "no source found; the guidelines do not say. Follows Files (`nautilus_window_slot_handle_event`) and File Roller, as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-window-slot.c and https://gitlab.gnome.org/GNOME/file-roller/-/blob/44.8/src/fr-window.c",
                                     },
                                 },
+                                found: GnomeFoundRowsPlan {
+                                    nearest_first: true,
+                                    place: GnomeFoundPlace::UnderTheName,
+                                    headings: GnomeFoundHeadings {
+                                        near: PlanMessage {
+                                            text: PlanMessageText::Platform {
+                                                text: Cow::Borrowed("In “{folder}”"),
+                                            },
+                                            shows_final_full_stop: false,
+                                        },
+                                        elsewhere: PlanMessage {
+                                            text: PlanMessageText::Platform {
+                                                text: Cow::Borrowed("Elsewhere in “{document}”"),
+                                            },
+                                            shows_final_full_stop: false,
+                                        },
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "gnome.filter.whole-archive-nearest-first",
+                                        ),
+                                        cites: "https://developer.gnome.org/hig/patterns/nav/search.html (a search is global, and the most relevant comes first); https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/resources/ui/nautilus-name-cell.blp (where the place stands, and that it is cut at its start); docs/decisions/0061-what-a-search-shows-and-what-its-rows-stand-for.md section 6 (the two headings, which no app of GNOME's has)",
+                                    },
+                                },
                             },
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.filter"),
-                                cites: "https://developer.gnome.org/hig/patterns/nav/search.html, for the bar alone. The page also says that a search should be global, and this one is of the folder that is shown: what it should cover is open, docs/decisions/motions/55-what-a-search-shows-on-gnome.md",
+                                cites: "https://developer.gnome.org/hig/patterns/nav/search.html, for the bar; what it covers is gnome.filter.whole-archive-nearest-first",
                             },
                         },
                         GnomePartPlan {
@@ -2231,6 +2284,18 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     },
                     items: Cow::Borrowed(
                         &[
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Open Item Location"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Catalog(GnomeCatalogAction::OpenItemLocation),
+                                ),
+                            },
                             GnomeShortcutsItem {
                                 title: PlanLabel {
                                     text: PlanLabelText::Phrase {

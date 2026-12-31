@@ -24,6 +24,7 @@ catalog_actions:
   - action: CloseWindow, group: Win, name: "close", label: “Close Window”, accelerators: [<Control>w]  [gnome.catalog.every-window-closes]
   - action: ToggleUtilityPane, group: Win, name: "side-pane", label: “Side Pane” (access key d), accelerators: [F9]  [gnome.catalog.side-pane]
   - action: GoUp, group: Win, name: "go-up", label: “Go Up”, accelerators: [<Alt>Up]  [gnome.catalog.go-up]
+  - action: OpenItemLocation, group: Win, name: "open-item-location", label: “Open Item Location” (access key l), accelerators: [<Control><Alt>o]  [gnome.catalog.open-item-location]
   - action: SortBy entries, name, group: Win, name: "sort-by-name", label: “Name” (access key n), accelerators: none  [gnome.collection.sort-by-command]
   - action: SortBy entries, size, group: Win, name: "sort-by-size", label: “Size” (access key s), accelerators: none  [gnome.collection.sort-by-command]
   - action: SortBy entries, modified, group: Win, name: "sort-by-modified", label: “Modified” (access key m), accelerators: none  [gnome.collection.sort-by-command]
@@ -105,6 +106,7 @@ windows:
               - label: none
                 items:
                   - Item, command: Action win.open-entry, when_disabled: Insensitive  [gnome.context-menu.activation-first]
+                  - Item, command: Catalog OpenItemLocation, when_disabled: Hidden  [gnome.catalog.open-item-location]
               - label: none
                 items:
                   - Item, command: Action win.extract-here, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
@@ -119,6 +121,7 @@ windows:
           nothing_found: icon: edit-find-symbolic, title: “No Results Found”, description: “Try a different search”  [gnome.filter.page-if-nothing-found]
           nothing_found_in_what_was_read: Told, icon: edit-find-symbolic, title: “No Results Found”, description: “Try a different search”  [gnome.filter.says-so-though-not-all-was-read]
           escape: from: AnywhereInTheWindow  [gnome.filter.escape-ends-it]
+          found: nearest_first: true, place: UnderTheName, headings: { near: “In “{folder}””, elsewhere: “Elsewhere in “{document}”” }  [gnome.filter.whole-archive-nearest-first]
       - part: details, realised_as: UtilityPane { rows: [{ fact: name, title: “Name” }, { fact: kind, title: “Type” }, { fact: format, title: “Format” }, { fact: contents, title: “Contents” }, { fact: archive-size, title: “Archive Size” }, { fact: files, title: “Files” }, { fact: folders, title: “Folders” }, { fact: size, title: “Unpacked Size” }, { fact: packed-size, title: “Packed Size” }, { fact: ratio, title: “Packed To” }, { fact: modified, title: “Modified” }, { fact: created, title: “Created” }, { fact: encrypted, title: “Encrypted” }, { fact: comment, title: “Comment” }], shown_at_first: false, remembered_as: "side-pane-shown", several_selected: “{count} Items Selected”, beside_content_when: WindowAtLeast { sp: 682 } }  [gnome.part.detail-in-browser]
       - part: nothing-open  [gnome.part.placeholder]
         realised_as: StatusPage, shown_when: NoDocument, icon: package-x-generic-symbolic, title: “No Archive Open”, description: “Open an archive to see what is in it”
@@ -143,6 +146,7 @@ shortcuts_dialog:  [gnome.shortcuts.by-group]
     - { title: “Archive”, items: [{ title: “Extract All”, keys: OfCommand Action win.extract-all }, { title: “Search”, keys: OfCommand Action win.find }, { title: “Properties”, keys: OfCommand Action win.properties }] }
     - title: “File”
       items:
+        - { title: “Open Item Location”, keys: OfCommand Catalog OpenItemLocation }
         - title: “Open”
           keys: OfTheList, accelerators: [Return]  [gnome.shortcuts.keys-of-a-list]
         - title: “Select All”

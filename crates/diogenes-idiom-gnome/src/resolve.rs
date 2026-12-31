@@ -345,6 +345,7 @@ impl<'a> GnomeResolver<'a> {
                 GnomeCatalogOccasion::WhereItemsCanBeTakenOut => has_collection_with_drag,
                 GnomeCatalogOccasion::WhereAUtilityPane => has_detail,
                 GnomeCatalogOccasion::WhereThereAreFolders => has_folders,
+                GnomeCatalogOccasion::WhereFoldersAreSearched => self.browsers().any(|browser| self.finds_elsewhere(browser)),
                 GnomeCatalogOccasion::WhereAWindowCanBeEmpty => self.browsers().next().is_some(),
                 GnomeCatalogOccasion::WhereAJobOutlivesWindows => has_lasting_job,
             })

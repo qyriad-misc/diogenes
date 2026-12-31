@@ -240,8 +240,8 @@ impl<'a> GnomeResolver<'a> {
     }
 
     /// Opening by itself, whether or not the definition names it among what is done to the
-    /// selection; then the rest in the definition's order, then what destroys something.
-    fn context_menu(&mut self, part: &CollectionPart, actions: &[GnomeActionPlan], copies: Option<&GnomeCatalogActionPlan>) -> Option<GnomeMenuPlan> {
+    /// selection; then where a find is, as in Files' menu; then the rest in the definition's order, then what destroys something.
+    fn context_menu(&mut self, part: &CollectionPart, actions: &[GnomeActionPlan], copies: Option<&GnomeCatalogActionPlan>, shows_where: Option<&GnomeCatalogActionPlan>) -> Option<GnomeMenuPlan> {
         let (mut opening, mut middle, mut destroying) = (Vec::new(), Vec::new(), Vec::new());
         let is_listed = lists(part.selection_actions, part.activation);
         let unlisted = (!is_listed).then_some(part.activation);
@@ -259,6 +259,10 @@ impl<'a> GnomeResolver<'a> {
             section.push(self.menu_item(GnomeCommand::Action(planned.name), rule.because()));
             self.record(DeclaredRef::Action(declared.id), &rule);
         }
+        opening.extend(shows_where.map(|location| GnomeMenuItem {
+            when_disabled: GnomeWhenDisabled::Hidden,
+            ..self.menu_item(GnomeCommand::Catalog(location.action), location.because)
+        }));
         middle.extend(copies.map(|copy| self.menu_item(GnomeCommand::Catalog(copy.action), copy.because)));
 
         let mut sections = Vec::new();
@@ -304,8 +308,8 @@ impl<'a> GnomeResolver<'a> {
             let items = collection.map(|collection| self.heading_text(collection.item.many)).unwrap_or_default();
             let placeholder = wording::words(format!("Search {items}"));
             let rules = &self.rules.filter;
-            let bar = GnomePartRealisation::SearchBar { placeholder, ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone(), nothing_found_in_what_was_read: rules.nothing_found_in_what_was_read.node.clone(), escape: rules.escape.node.clone() };
-            for rule in [rules.case, rules.escape.rule] {
+            let bar = GnomePartRealisation::SearchBar { placeholder, ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone(), nothing_found_in_what_was_read: rules.nothing_found_in_what_was_read.node.clone(), escape: rules.escape.node.clone(), found: rules.found.node.clone() };
+            for rule in [rules.case, rules.escape.rule, rules.found.rule] {
                 self.record(DeclaredRef::Part(filter.id), &rule);
             }
             parts.push(self.part(filter.id, bar, rules.rule));
@@ -393,6 +397,11 @@ impl<'a> GnomeResolver<'a> {
         scene.location.is_some_and(|location| is_offered(location.offered_on)) && collection.is_some_and(|collection| self.extent(collection) == GnomeCollectionExtent::OneFolder)
     }
 
+    /// Whether a search shows what is not in the folder that is shown.
+    pub(crate) fn finds_elsewhere(&self, scene: &BrowserSceneDeclaration) -> bool {
+        self.goes_into_folders(scene) && scene.filter.is_some_and(|filter| is_offered(filter.offered_on))
+    }
+
     fn extent(&self, collection: &CollectionDeclaration) -> GnomeCollectionExtent {
         match collection.shape {
             CollectionShape::Flat => GnomeCollectionExtent::Whole,
@@ -422,6 +431,7 @@ impl<'a> GnomeResolver<'a> {
         if entry_transfer.is_some() {
             self.record(subject, &transfer.rule);
         }
+        let shows_where = catalog.iter().find(|action| action.action == GnomeCatalogAction::OpenItemLocation).filter(|_| self.finds_elsewhere(scene));
         let copies = catalog.iter().find(|action| action.action == GnomeCatalogAction::CopyEntries).filter(|_| entry_transfer.is_some());
 
         let columns: Vec<_> =
@@ -449,7 +459,7 @@ impl<'a> GnomeResolver<'a> {
             activation_gesture: self.rules.activation.gesture,
             selection: self.rules.selection.idiom,
             tab: GnomeListTabPlan { leads: self.rules.list_tab.leads, because: self.rules.list_tab.rule.because() },
-            context_menu: self.context_menu(part, actions, copies),
+            context_menu: self.context_menu(part, actions, copies, shows_where),
             entry_transfer,
             empty: GnomeEmptyListPlan {
                 icon: GnomeIconName(Cow::Borrowed(empty.icon)),

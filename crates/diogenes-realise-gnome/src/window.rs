@@ -709,7 +709,7 @@ impl GnomeShell {
                     window.choose_columns(self);
                 }
             }
-            GnomeCatalogAction::CopyEntries => {
+            GnomeCatalogAction::CopyEntries | GnomeCatalogAction::OpenItemLocation => {
                 warn_not_written(format_args!("the command {action:?}"));
             }
         }

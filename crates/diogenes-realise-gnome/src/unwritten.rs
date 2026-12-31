@@ -17,7 +17,7 @@ pub(crate) fn warn_what_is_not_written(plan: &GnomePlan) {
         match planned.action {
             GnomeCatalogAction::KeyboardShortcuts | GnomeCatalogAction::CloseWindow | GnomeCatalogAction::NewWindow | GnomeCatalogAction::ShowOperations | GnomeCatalogAction::GoUp | GnomeCatalogAction::ToggleUtilityPane
             | GnomeCatalogAction::SortBy(..) | GnomeCatalogAction::SortDirection(..) | GnomeCatalogAction::ChooseColumns(_) => {}
-            GnomeCatalogAction::CopyEntries => warn_not_written(format_args!("the command {:?}", planned.action)),
+            GnomeCatalogAction::CopyEntries | GnomeCatalogAction::OpenItemLocation => warn_not_written(format_args!("the command {:?}", planned.action)),
         }
     }
     if !plan.automation.methods.is_empty() {

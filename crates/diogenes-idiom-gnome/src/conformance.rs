@@ -69,6 +69,7 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.gnome_every_setting_on_a_page_has_a_row();
     check.gnome_what_a_window_remembers_has_a_name_of_its_own();
     check.gnome_nothing_is_without_words();
+    check.gnome_what_a_search_found_says_where_it_is();
     check.failures
 }
 
@@ -881,6 +882,29 @@ impl<'a> Check<'a> {
             + messages.into_iter().filter(|message| render_message(message, self.definition.messages).is_empty()).count();
         if wordless > 0 {
             self.fail("GNOME", format!("{wordless} labels or messages of the plan say nothing"));
+        }
+    }
+
+    /// 0061 section 6. A heading that does not name the folder says nothing, and a find that cannot be shown where it is leaves its
+    /// reader to go there by hand.
+    fn gnome_what_a_search_found_says_where_it_is(&mut self) {
+        for window in self.plan.windows.iter() {
+            let parts = || window.parts.iter().map(|part| &part.realised_as);
+            let Some(found) = parts().find_map(|part| if let GnomePartRealisation::SearchBar { found, .. } = part { Some(found) } else { None }) else { continue };
+            for (heading, names) in [(&found.headings.near, "{folder}"), (&found.headings.elsewhere, "{document}")] {
+                let says = render_message(heading, self.definition.messages);
+                if !says.contains(names) {
+                    self.fail("GNOME", format!("the heading “{says}” over what a search found does not have {names} in it, so it does not say where that is"));
+                }
+            }
+            let shown = GnomeCommand::Catalog(GnomeCatalogAction::OpenItemLocation);
+            let goes_into_folders = parts().any(|part| matches!(part, GnomePartRealisation::PathBar { .. }));
+            let lists = parts().filter_map(|part| if let GnomePartRealisation::ColumnView(view) = part { Some(view) } else { None });
+            for view in lists.filter(|_| goes_into_folders) {
+                if !view.context_menu.as_ref().is_some_and(|menu| commands_in(menu).contains(&shown)) {
+                    self.fail("GNOME", format!("nothing shows where in the document it is what a search found in the list of `{}`: its menu has no command for that", view.collection.0));
+                }
+            }
         }
     }
 

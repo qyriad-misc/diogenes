@@ -94,7 +94,8 @@ impl GnomeChecks {
         let own = self.plan.actions.iter().filter(|action| action.name.group == group).map(|action| PlannedAction::declared(action.name.id.0.to_owned(), action.name.id, has_document));
         let catalog = self.plan.catalog_actions.iter().filter(|action| action.group == group).map(|action| match action.action {
             // A document opens at its top, and there is no way up from there.
-            GnomeCatalogAction::GoUp => PlannedAction { name: action.name.to_string(), is_enabled: Some(false) },
+            // And only what a search has found is anywhere else.
+            GnomeCatalogAction::GoUp | GnomeCatalogAction::OpenItemLocation => PlannedAction { name: action.name.to_string(), is_enabled: Some(false) },
             // Of no document there is nothing to tell.
             GnomeCatalogAction::ToggleUtilityPane => PlannedAction { name: action.name.to_string(), is_enabled: Some(has_document) },
             // About a list, and by a column only while that is there.

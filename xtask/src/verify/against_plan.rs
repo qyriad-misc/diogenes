@@ -545,6 +545,8 @@ pub(super) struct Situation {
     /// How many rows are selected.
     pub selected: usize,
     pub searches: bool,
+    /// Which parts of a divided list of finds have rows: `near`, `elsewhere`. Empty where it is not divided.
+    pub found: &'static [&'static str],
     /// Why the list has no rows, if it has none: what the scenario has brought about, and never what the app says.
     pub empty: Option<EmptyListCase>,
     /// What is true of the job whose row is looked at, likewise: "queued, then told to stop". Empty where there is no such row.

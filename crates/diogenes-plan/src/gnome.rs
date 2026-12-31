@@ -258,6 +258,10 @@ pub enum GnomeCatalogAction {
     /// Goes to the folder that the one shown is in: `Intent::LocationRequested`. Insensitive where there is none. The way out of a
     /// folder for whoever does not use a pointer, beside the [`PathBar`](GnomePartRealisation::PathBar); in no menu, as in Files.
     GoUp,
+    /// Shows something that a search found where it is: `Intent::FoundEntryShownInFolder`, which ends the search. Enabled only while a
+    /// search shows its finds in one list ([`GnomeFoundRowsPlan`]) and exactly one of them is selected; otherwise its item in the row's
+    /// menu is hidden, because without a search everything is where it is.
+    OpenItemLocation,
     /// Sorts the list by this column: `Intent::SortRequested`, in the direction that is in force. If it is sorted by it already, nothing
     /// happens. Like the other two about a list, disabled while there is none to do it to (`StoreView::has_a_list`). A `GAction` of its own for each column, disabled while its column is not there, because an action with a target cannot
     /// hide a single one of its items. The state of each is the wire id of the column that the list is sorted by, and its
@@ -278,7 +282,7 @@ impl GnomeCatalogAction {
             Self::SortBy(_, column) => Some(column.0),
             Self::SortDirection(_, SortDirection::Ascending) => Some("ascending"),
             Self::SortDirection(_, SortDirection::Descending) => Some("descending"),
-            Self::KeyboardShortcuts | Self::NewWindow | Self::ShowOperations | Self::CopyEntries | Self::CloseWindow | Self::ToggleUtilityPane | Self::GoUp
+            Self::KeyboardShortcuts | Self::NewWindow | Self::ShowOperations | Self::CopyEntries | Self::CloseWindow | Self::ToggleUtilityPane | Self::GoUp | Self::OpenItemLocation
             | Self::ChooseColumns(_) => None,
         }
     }
@@ -529,6 +533,44 @@ pub struct GnomeSearchEscapePlan {
     pub because: Because,
 }
 
+/// What a search shows in the place of a folder's rows: everything in the document that was found itself, side by side, wherever it is,
+/// and nothing that is only on the way to it (0061). The realiser makes the store's
+/// `FoundRowsLayout::InOneList { nearest_first }` of it, which this crate does not know.
+///
+/// To open a folder there, to press a button of the path bar and to go up all end the search and go there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeFoundRowsPlan {
+    /// Whether what is below the folder that one is in comes before the rest.
+    pub nearest_first: bool,
+    /// Where a row says in which folder it is.
+    pub place: GnomeFoundPlace,
+    /// What stands over the two parts of the list. Shown only while it is divided, which it is not at the top of the document.
+    pub headings: GnomeFoundHeadings,
+    /// Why.
+    pub because: Because,
+}
+
+/// Where the place of something found stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeFoundPlace {
+    /// A second line in the cell of the name, in the style classes `caption` and `dim-label`, cut at its start, so that the nearest
+    /// folder stays. It is the whole way from the top, "docs/deep/", and for what is at the top the document's name, so that all rows
+    /// are equally high. A screen reader says it with the row. Without a search the line is not there.
+    UnderTheName,
+}
+
+/// Headings of the `GtkColumnView`, from its `header-factory`. A part without rows has none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeFoundHeadings {
+    /// Over what is in the folder that one is in, at any depth: "{folder}" is its name.
+    pub near: PlanMessage,
+    /// Over what is not: "{document}" is what the open document is called.
+    pub elsewhere: PlanMessage,
+}
+
 /// The two places. A dialog, a menu or a pane that is over the list closes first, and the search stays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
@@ -729,6 +771,8 @@ pub enum GnomePartRealisation {
         nothing_found_in_what_was_read: PlanTold<GnomeNothingFoundPlan>,
         /// From where Escape ends the search.
         escape: GnomeSearchEscapePlan,
+        /// How what is found is laid out in a list that shows one folder at a time.
+        found: GnomeFoundRowsPlan,
     },
     /// A sidebar at the window's end holding rows of facts:
     /// `AdwOverlaySplitView` with `sidebar-position` `end`.
