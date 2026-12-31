@@ -12,6 +12,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use super::cell::{GnomeCollectionCell, GnomeColumnCells, GnomeColumnRoom, GnomeDoubtMark};
+use super::found::place_of;
 use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings};
 use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel, GnomeRowObject};
 
@@ -163,7 +164,8 @@ pub(super) fn columns_of(view: &gtk::ColumnView) -> Vec<gtk::ColumnViewColumn> {
 }
 
 /// Names each row after its entry for a screen reader, which otherwise hears of a row
-/// without a name. Files does it the same way (`setup_row`, nautilus-list-view.c).
+/// without a name. Files does it the same way (`setup_row`, nautilus-list-view.c). What there is to say besides describes it: first where a search has
+/// found it, for two of one name are told apart by that, and then that it is in doubt.
 ///
 /// A row is named by the column that has its icon. Which column identifies an entry is a
 /// hint, which a realiser cannot read; the icon is what the plan made of it.
@@ -182,12 +184,16 @@ pub(super) fn row_factory(model: &GnomeCollectionModel, plan: &GnomeColumnViewPl
         };
         let (weak, model, entry, in_doubt) = (view_row.downgrade(), model.clone(), row.entry(), Rc::clone(&in_doubt));
         let name = move || {
-            let snapshot = model.upgrade().and_then(|model| model.shown_snapshot());
-            if let (Some(view_row), Some(snapshot), Some(column)) = (weak.upgrade(), snapshot, named_by)
+            let model = model.upgrade();
+            let snapshot = model.as_ref().and_then(|model| model.shown_snapshot());
+            if let (Some(view_row), Some(model), Some(snapshot), Some(column)) = (weak.upgrade(), model, snapshot, named_by)
                 && let CellValue::Text(name) = snapshot.cell(entry, column)
             {
                 view_row.set_accessible_label(&legible_text(name));
-                view_row.set_accessible_description(if snapshot.is_in_doubt(entry) { &in_doubt } else { "" });
+                let place = place_of(&snapshot, entry, column, &model.document_name());
+                let doubt = snapshot.is_in_doubt(entry).then_some(&*in_doubt);
+                let said: Vec<&str> = place.as_deref().into_iter().chain(doubt).collect();
+                view_row.set_accessible_description(&said.join(". "));
             }
         };
         name();

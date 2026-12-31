@@ -226,6 +226,9 @@ const UNPLANNED: &[UnplannedWords] = &[
         (seen.node.role == "frame" && seen.text.ends_with(".zip")) || seen.is_in_named("filler", "Location") || (seen.text.ends_with(".zip") && (seen.is_in_named("dialog", "Details") || seen.is_in_named("dialog", "Properties")))
     }),
     case("cells", SpecialCaseKind::WordsOfTheData, "what the entries of the archive are called, their sizes and times", |seen| (seen.node.role == "table cell" || seen.is_in("table cell")) && seen.is_in("tree table")),
+    case("where a find is", SpecialCaseKind::WordsOfTheData, "a row of a search is described by the second line under its name, the folders that it is in or the archive (GnomeFoundPlace::UnderTheName)", |seen| {
+        seen.is_description && seen.node.role == "table row" && seen.node.walk().any(|inside| inside.role == "label" && inside.name == seen.text)
+    }),
     case("values of facts", SpecialCaseKind::WordsOfTheData, "a fact's value stands under its title, and comes from the archive", |seen| seen.node.role == "label" && seen.ancestors.iter().any(|row| row.role == "list item" && !row.name.is_empty())),
     case("a folder on the disk", SpecialCaseKind::WordsOfTheData, "a leftover is told with the places it is in (GnomeLeftoverRowPlan)", |seen| seen.node.role == "label" && seen.text.starts_with('/')),
     case("rows and cells are named by what is in them", SpecialCaseKind::ToolkitChangesIt, "GTK computes the name of a container from its content, one after the other", |seen| {
@@ -702,6 +705,15 @@ impl WholePlanRun<'_> {
         if self.done(report, "searching for what is not there", self.keys(&["type:qqq", "wait:800"])) {
             self.compare(report, "nothing-found", self.of_the_window(), the_window, &Situation { searches: true, empty: Some(EmptyListCase::NothingFound), ..now.clone() });
             self.done(report, "leaving the search", self.keys(&["Escape", "wait:300", "Escape", "wait:300"]));
+        }
+        // In a folder, the second, what is found there comes first, and its menu has the way to where it is.
+        let found = Situation { searches: true, found: &["near", "elsewhere"], ..now.clone() };
+        if self.done(report, "searching in a folder", self.keys(&["Home", "wait:200", "Down", "wait:200", "Return", "wait:500", "type:t", "wait:800"])) {
+            self.compare(report, "found-in-parts", self.of_the_window(), the_window, &found);
+            if self.done(report, "selecting what was found first", self.keys(&["Return", "wait:300"])) {
+                context_menu(report, "menu-of-a-find", &Situation { selected: 1, ..found.clone() });
+            }
+            self.done(report, "leaving the search and the folder", self.keys(&["Escape", "wait:500", "Alt+Up", "wait:500"]));
         }
         if self.done(report, "asking for the dialog for columns", self.checks.activate_named(self.session, GnomeActionGroup::Win, &self.catalog_of(|action| matches!(action, GnomeCatalogAction::ChooseColumns(_))))) {
             let within: Vec<PlannedText> = self.of_the_window().into_iter().filter(|text| text.at.contains("realised_as.chooser") || text.at.contains("realised_as.column_memory")).collect();

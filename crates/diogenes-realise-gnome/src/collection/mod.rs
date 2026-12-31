@@ -4,7 +4,7 @@
 //! | Type | What it is |
 //! |---|---|
 //! | [`GnomeCollectionAdapter`] | Owns the view and the model; replays the store's transitions; the only thing that makes the model signal |
-//! | [`GnomeCollectionModel`] | The one GObject that is both `GListModel` and `GtkSelectionModel` |
+//! | [`GnomeCollectionModel`] | The one GObject that is `GListModel`, `GtkSelectionModel` and `GtkSectionModel` |
 //! | [`GnomeRowObject`] | What GTK is given for a row: who the entry is, and nothing about it |
 //! | [`GnomeListColumns`] | Which columns there are and in what order; the only place that hears of a change |
 //! | [`GnomeCellFormat`] | How a typed value reads on GNOME |
@@ -33,6 +33,7 @@ mod arrangement;
 mod cell;
 mod columns;
 mod format;
+mod found;
 mod model;
 mod row;
 mod steady;

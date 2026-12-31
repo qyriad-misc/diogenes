@@ -11,6 +11,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
 use super::format;
+use super::found::place_of;
 use super::{GnomeCellFormat, GnomeCollectionModel, GnomeRowObject};
 
 /// What all cells of one column have in common.
@@ -157,6 +158,7 @@ const NO_REQUEST: i32 = -1;
 const WITHOUT_A_WIDEST: i32 = 16;
 /// As Files' other columns (nautilus-label-cell.c).
 const VALUE_CLASSES: [&str; 2] = ["dim-label", "numeric"];
+const PLACE_CLASSES: [&str; 2] = ["caption", "dim-label"];
 
 mod imp {
     use std::cell::{OnceCell, RefCell};
@@ -173,6 +175,8 @@ mod imp {
         /// Seen while the row is in doubt.
         pub(super) mark: OnceCell<gtk::Image>,
         pub(super) label: OnceCell<gtk::Label>,
+        /// Under the name, while a search shows what is in other folders.
+        pub(super) place: OnceCell<gtk::Label>,
         /// What it shows, while GTK has it show something, and what is to be
         /// disconnected when it no longer does.
         pub(super) bound: RefCell<Option<(GnomeRowObject, glib::SignalHandlerId)>>,
@@ -191,7 +195,7 @@ mod imp {
 }
 
 glib::wrapper! {
-    /// A label; or an icon and a box with the name, and the mark of a row in doubt in that box or before it. A type of its own only so that it knows which
+    /// A label; or an icon and a box with the name, and the mark of a row in doubt in that box or before it, and under the two where the entry is. A type of its own only so that it knows which
     /// entry it shows: from that the adapter learns which one has the focus.
     pub struct GnomeCollectionCell(ObjectSubclass<imp::GnomeCollectionCell>)
         @extends gtk::Box, gtk::Widget,
@@ -217,8 +221,15 @@ impl GnomeCollectionCell {
                 GnomeRowMarkPlace::AfterName => named.append(&mark),
                 GnomeRowMarkPlace::InPlaceOfTypeIcon => cell.append(&mark),
             }
-            cell.append(&named);
-            column.room.join(named.upcast_ref());
+            // `GnomeFoundPlace::UnderTheName`. Files has it so, and cuts it at its start (`nautilus-name-cell.blp`).
+            let place = gtk::Label::builder().xalign(if trailing { 1.0 } else { 0.0 }).single_line_mode(true).ellipsize(gtk::pango::EllipsizeMode::Start).css_classes(PLACE_CLASSES).visible(false).build();
+            shows_all_of_itself_if_cut(&place);
+            let lines = gtk::Box::builder().orientation(gtk::Orientation::Vertical).valign(gtk::Align::Center).hexpand(true).build();
+            lines.append(&named);
+            lines.append(&place);
+            cell.append(&lines);
+            column.room.join(lines.upcast_ref());
+            cell.imp().place.set(place).expect("the cell is new");
             cell.imp().icon.set(icon).expect("the cell is new");
             cell.imp().mark.set(mark).expect("the cell is new");
         } else {
@@ -261,7 +272,13 @@ impl GnomeCollectionCell {
         let imp = self.imp();
         let (Some(column), Some(label), Some(entry)) = (imp.column.get(), imp.label.get(), self.entry()) else { return };
         // No snapshot: the list is between two, and this cell is about to be unbound.
-        let Some(snapshot) = column.model.upgrade().and_then(|model| model.shown_snapshot()) else { return };
+        let Some(model) = column.model.upgrade() else { return };
+        let Some(snapshot) = model.shown_snapshot() else { return };
+        if let Some(place) = imp.place.get() {
+            let way = place_of(&snapshot, entry, column.column.id, &model.document_name());
+            place.set_visible(way.is_some());
+            place.set_text(&way.unwrap_or_default());
+        }
         label.set_text(&column.format.get().text(snapshot.cell(entry, column.column.id)));
         if let Some(icon) = imp.icon.get() {
             // It is in the snapshot shown, being a row of it; or the snapshot is of a later listing,

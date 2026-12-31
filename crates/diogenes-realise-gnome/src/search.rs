@@ -3,7 +3,8 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use diogenes_store::{DocumentId, FilterSpec, Intent, StoreHandle};
+use diogenes_plan::gnome::GnomeFoundRowsPlan;
+use diogenes_store::{DocumentId, FilterSpec, FoundRowsLayout, Intent, StoreHandle};
 use diogenes_ui_model::CollectionId;
 use adw::prelude::*;
 use gtk::{gdk, glib};
@@ -25,7 +26,7 @@ struct GnomeSearched {
 }
 
 impl GnomeSearch {
-    pub(crate) fn new(placeholder: &str, ignoring_case: bool, collection: CollectionId, store: StoreHandle) -> Self {
+    pub(crate) fn new(placeholder: &str, ignoring_case: bool, found: &GnomeFoundRowsPlan, collection: CollectionId, store: StoreHandle) -> Self {
         let entry = gtk::SearchEntry::builder().placeholder_text(placeholder).hexpand(true).build();
         entry.update_property(&[gtk::accessible::Property::Label(placeholder)]);
         let room = adw::Clamp::builder().maximum_size(WIDEST).child(&entry).build();
@@ -34,10 +35,11 @@ impl GnomeSearch {
 
         let looks_through = Rc::<GnomeSearched>::default();
         let through = Rc::clone(&looks_through);
+        let found_rows = FoundRowsLayout::InOneList { nearest_first: found.nearest_first };
         // And not `search-changed`, which waits: the store has its own patience.
         entry.connect_changed(move |entry| {
             if let Some(document) = through.document.get() {
-                let filter = FilterSpec { text: entry.text().into(), ignoring_case, ..FilterSpec::default() };
+                let filter = FilterSpec { text: entry.text().into(), ignoring_case, found_rows };
                 store.dispatch(Intent::FilterEdited { document, collection, filter });
             }
         });
@@ -58,11 +60,23 @@ impl GnomeSearch {
     pub(crate) fn look_through(&self, document: DocumentId, list: &gtk::ColumnView, around: &impl IsA<gtk::Widget>) {
         // The one before has gone, and its filter with it.
         self.looks_through.document.set(None);
+        self.put_away();
         self.bar.set_search_mode(false);
-        self.entry.set_text("");
         self.looks_through.document.set(Some(document));
         self.looks_through.list.replace(list.downgrade());
         self.bar.set_key_capture_widget(Some(around));
+    }
+
+    /// The store has ended the search: somebody went into a folder that was found, or up, or to where a find is. If the bar still has what was
+    /// typed, it closes, and says nothing to the store, which knows.
+    pub(crate) fn put_away(&self) {
+        if self.entry.text().is_empty() {
+            return;
+        }
+        let document = self.looks_through.document.take();
+        self.entry.set_text("");
+        self.bar.set_search_mode(false);
+        self.looks_through.document.set(document);
     }
 
     /// Escape in `window` closes the bar, wherever the keyboard is there. Whatever is over the list hears of the key first, but for a dialog
@@ -143,9 +157,21 @@ mod tests {
 
     use diogenes_store::testing::{COLLECTION, CountingWaker, RecordingApplication, RecordingExecutor, RecordingSettingStorage, SYNTHETIC_APP};
     use diogenes_store::{AppState, DocumentLocation, RequestOrigin, Store, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning};
+    use diogenes_plan::gnome::{GnomeFoundHeadings, GnomeFoundPlace};
+    use diogenes_plan::{Because, PlanMessage, PlanMessageText};
     use diogenes_ui_model::Platform;
 
     use super::*;
+
+    const FOUND: GnomeFoundRowsPlan = {
+        const HEADING: PlanMessage = PlanMessage { text: PlanMessageText::Platform { text: std::borrow::Cow::Borrowed("Found") }, shows_final_full_stop: false };
+        GnomeFoundRowsPlan {
+            nearest_first: true,
+            place: GnomeFoundPlace::UnderTheName,
+            headings: GnomeFoundHeadings { near: HEADING, elsewhere: HEADING },
+            because: Because::Authored { reason: "a test has no definition a plan could be resolved from" },
+        }
+    };
 
     fn store_with_two_documents() -> (StoreHandle, Vec<DocumentId>) {
         let state = AppState { store: StoreState::new(&SYNTHETIC_APP, Platform::Gnome, StoreInstanceNonce(0)), application: RecordingApplication::default() };
@@ -165,13 +191,13 @@ mod tests {
         let filter = |document| store.with(|store| store.view().filter_requested(document, COLLECTION).cloned()).unwrap();
 
         for ignoring_case in [true, false] {
-            let search = GnomeSearch::new("Search", ignoring_case, COLLECTION, store.clone());
+            let search = GnomeSearch::new("Search", ignoring_case, &FOUND, COLLECTION, store.clone());
             let list = gtk::ColumnView::builder().build();
             search.look_through(first, &list, &list);
             search.reveal();
             for typed in ["R", "RE", "REA"] {
                 search.entry.set_text(typed);
-                assert_eq!(filter(first), FilterSpec { text: typed.to_owned(), ignoring_case, ..FilterSpec::default() });
+                assert_eq!(filter(first), FilterSpec { text: typed.to_owned(), ignoring_case, found_rows: FoundRowsLayout::InOneList { nearest_first: true } });
             }
 
             // The window has another document now. Its list is whole, and the bar is closed.
@@ -185,11 +211,33 @@ mod tests {
         }
     }
 
+    /// Somebody has gone into a folder that was found. The store has no filter any more, and is not asked for another one: that would take back where they go.
+    #[gtk::test]
+    fn a_search_that_the_store_has_ended_is_put_away_and_nothing_is_asked_for() {
+        let (store, documents) = store_with_two_documents();
+        let filter = |document| store.with(|store| store.view().filter_requested(document, COLLECTION).unwrap().clone());
+        let search = GnomeSearch::new("Search", true, &FOUND, COLLECTION, store.clone());
+        let list = gtk::ColumnView::builder().build();
+        search.look_through(documents[0], &list, &list);
+        search.reveal();
+        search.put_away();
+        assert!(search.bar.is_search_mode(), "who has only opened it has not looked for anything yet");
+
+        search.entry.set_text("X");
+        let asked = filter(documents[0]);
+        search.put_away();
+        assert_eq!((search.entry.text().as_str(), search.bar.is_search_mode()), ("", false));
+        assert_eq!(filter(documents[0]), asked, "here the store has not ended it, and hears of nothing");
+        search.reveal();
+        search.entry.set_text("Y");
+        assert_eq!(filter(documents[0]).text, "Y", "it goes on with the same document");
+    }
+
     /// The keyboard is in the list after Return, and `GtkSearchBar` hears of Escape in its entry alone.
     #[gtk::test]
     fn escape_anywhere_in_the_window_ends_the_search_and_with_another_key_it_does_not() {
         let (store, documents) = store_with_two_documents();
-        let search = GnomeSearch::new("Search", true, COLLECTION, store.clone());
+        let search = GnomeSearch::new("Search", true, &FOUND, COLLECTION, store.clone());
         let (window, list) = (adw::ApplicationWindow::builder().build(), gtk::ColumnView::builder().build());
         let before: Vec<_> = window.observe_controllers().iter::<glib::Object>().filter_map(Result::ok).collect();
         search.end_by_escape_in(&window);

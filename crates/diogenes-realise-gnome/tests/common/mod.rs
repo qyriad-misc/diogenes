@@ -3,13 +3,15 @@
 
 #![allow(dead_code, reason = "each binary that includes this uses a part of it")]
 
+pub mod listed;
+
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use diogenes_plan::gnome::{
-    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeIconName, GnomeListTab, GnomeListTabPlan, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
+    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeFoundHeadings, GnomeFoundPlace, GnomeFoundRowsPlan, GnomeIconName, GnomeListTab, GnomeListTabPlan, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
 };
 use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlanTold};
 use diogenes_realise_gnome::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, GnomeRowObject};
@@ -63,6 +65,18 @@ pub fn row_in_doubt() -> GnomeRowInDoubtPlan {
     }
 }
 
+pub const fn found() -> GnomeFoundRowsPlan {
+    const fn heading(text: &'static str) -> PlanMessage {
+        PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed(text) }, shows_final_full_stop: false }
+    }
+    GnomeFoundRowsPlan {
+        nearest_first: true,
+        place: GnomeFoundPlace::UnderTheName,
+        headings: GnomeFoundHeadings { near: heading("In {folder}"), elsewhere: heading("Elsewhere in {document}") },
+        because: BECAUSE,
+    }
+}
+
 pub const IN_DOUBT: &str = "In doubt.";
 
 /// As much of a change sink as a collection needs.
@@ -102,6 +116,7 @@ impl Stage {
             plan: &plan(),
             phrases: SYNTHETIC_APP.phrases,
             row_in_doubt: &row_in_doubt(),
+            found: Some(&found()),
             messages: SYNTHETIC_APP.messages,
         });
         let stage = Self { store, document, adapter: Rc::new(adapter), executor };

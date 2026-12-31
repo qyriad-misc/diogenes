@@ -19,22 +19,32 @@ pub(super) struct GnomeCollectionSource {
     pub collection: CollectionId,
 }
 
-/// The children of one folder in one snapshot: what a position means. In a view of
+/// The children of one folder in one snapshot, or what a search found wherever one is: what a position means. In a view of
 /// one folder a position *is* a [`SnapshotRow`] (0010 D4.2).
 #[derive(Debug, Clone)]
 pub(super) struct GnomeShownFolder {
     pub snapshot: Arc<CollectionSnapshot>,
+    /// Where one is, also while a search shows what is elsewhere.
     pub folder: Option<EntryId>,
 }
 
 impl GnomeShownFolder {
-    pub fn count(&self) -> u32 {
-        self.snapshot.child_count(self.folder)
+    /// Whose children the rows are.
+    pub fn parent(&self) -> Option<EntryId> {
+        self.snapshot.parent_shown(self.folder)
     }
 
-    /// Where an entry is, if it is in this folder.
+    pub fn is_one_list(&self) -> bool {
+        self.snapshot.filter().is_one_list()
+    }
+
+    pub fn count(&self) -> u32 {
+        self.snapshot.child_count(self.parent())
+    }
+
+    /// Where an entry is, if it is one of the rows.
     pub fn position_of(&self, entry: EntryId) -> Option<u32> {
-        self.snapshot.locate(entry).filter(|(parent, _)| *parent == self.folder).map(|(_, row)| row.get())
+        self.snapshot.locate(entry).filter(|(parent, _)| *parent == self.parent()).map(|(_, row)| row.get())
     }
 }
 
@@ -114,13 +124,15 @@ mod imp {
         pub(super) replaying: Cell<bool>,
         /// The state of the selection GTK was last told to read.
         pub(super) told: Cell<Option<SelectionRevision>>,
+        /// What the open document is called where something of it is said to be at its top.
+        pub(super) document_name: RefCell<String>,
     }
 
     #[glib::object_subclass]
     impl ObjectSubclass for GnomeCollectionModel {
         const NAME: &'static str = "DiogenesGnomeCollectionModel";
         type Type = super::GnomeCollectionModel;
-        type Interfaces = (gio::ListModel, gtk::SelectionModel);
+        type Interfaces = (gio::ListModel, gtk::SelectionModel, gtk::SectionModel);
     }
 
     impl ObjectImpl for GnomeCollectionModel {
@@ -159,9 +171,23 @@ mod imp {
             let entry = {
                 let shown = self.shown.borrow();
                 let shown = shown.as_ref().filter(|shown| position < shown.count())?;
-                shown.snapshot.child_at(shown.folder, SnapshotRow::new(position))
+                shown.snapshot.child_at(shown.parent(), SnapshotRow::new(position))
             };
             Some(self.rows.borrow_mut().get(entry).upcast())
+        }
+    }
+
+    /// Two parts while a search has put what is near first, and otherwise one. GTK asks only while there are headings.
+    impl SectionModelImpl for GnomeCollectionModel {
+        fn section(&self, position: u32) -> (u32, u32) {
+            let shown = self.shown.borrow();
+            let (rows, near) = shown.as_ref().map_or((0, 0), |shown| (shown.count(), shown.snapshot.nearest_rows().unwrap_or(0)));
+            match position {
+                // As the interface has it for a position where nothing is.
+                past if past >= rows => (rows, u32::MAX),
+                near_by if near_by < near => (0, near),
+                _ => (near, rows),
+            }
         }
     }
 
@@ -248,8 +274,8 @@ mod imp {
 }
 
 glib::wrapper! {
-    /// What a `GtkColumnView` shows of a collection: `GListModel` and
-    /// `GtkSelectionModel` in one object (0010 D4.1).
+    /// What a `GtkColumnView` shows of a collection: `GListModel`,
+    /// `GtkSelectionModel` and `GtkSectionModel` in one object (0010 D4.1; 0061 section 6).
     ///
     /// It answers from the snapshot it shows and, about the selection, from the
     /// store. Only its [`GnomeCollectionAdapter`](super::GnomeCollectionAdapter)
@@ -262,7 +288,7 @@ glib::wrapper! {
     /// So what is shown is changed in two methods here and nowhere else, each of
     /// which changes it, ends its borrows, and signals.
     pub struct GnomeCollectionModel(ObjectSubclass<imp::GnomeCollectionModel>)
-        @implements gtk::gio::ListModel, gtk::SelectionModel;
+        @implements gtk::gio::ListModel, gtk::SelectionModel, gtk::SectionModel;
 }
 
 impl GnomeCollectionModel {
@@ -278,9 +304,27 @@ impl GnomeCollectionModel {
         self.imp().shown.borrow().as_ref().map(|shown| Arc::clone(&shown.snapshot))
     }
 
-    /// The folder being shown; `None` is the root.
+    /// The folder one is in; `None` is the root. While a search shows what it found in one list, the rows are from everywhere.
     pub fn shown_folder(&self) -> Option<EntryId> {
         self.imp().shown.borrow().as_ref().and_then(|shown| shown.folder)
+    }
+
+    /// Whose children the rows are, for whoever says which of them are selected.
+    fn shown_parent(&self) -> Option<EntryId> {
+        self.imp().shown.borrow().as_ref().and_then(GnomeShownFolder::parent)
+    }
+
+    /// `true`: it is another name.
+    pub(super) fn call_document(&self, name: &str) -> bool {
+        let is_another = *self.imp().document_name.borrow() != name;
+        if is_another {
+            self.imp().document_name.replace(name.to_owned());
+        }
+        is_another
+    }
+
+    pub(super) fn document_name(&self) -> String {
+        self.imp().document_name.borrow().clone()
     }
 
     pub(super) fn shown(&self) -> Option<GnomeShownFolder> {
@@ -295,14 +339,15 @@ impl GnomeCollectionModel {
 
     /// Shows something else entirely, in the two signals of 0010 D4.4: first the
     /// list is empty, then it is full. With one signal GTK would look for the
-    /// focused row among all the new ones and fetch every one of them.
-    pub(super) fn replace(&self, next: GnomeShownFolder) {
+    /// focused row among all the new ones and fetch every one of them. `between` is done while it is empty.
+    pub(super) fn replace(&self, next: GnomeShownFolder, between: impl FnOnce()) {
         self.while_replaying(|| {
             let removed = self.imp().shown.take().map_or(0, |shown| shown.count());
             if removed > 0 {
                 self.items_changed(0, removed, 0);
                 self.notify("n-items");
             }
+            between();
             let added = next.count();
             self.imp().shown.replace(Some(next));
             if added > 0 {
@@ -366,7 +411,7 @@ impl GnomeCollectionModel {
         let (generation, folder) = {
             let shown = self.imp().shown.borrow();
             let shown = shown.as_ref()?;
-            (shown.snapshot.generation(), shown.folder)
+            (shown.snapshot.generation(), shown.parent())
         };
         let source = self.imp().source();
         source.store.with(|store| {
@@ -384,15 +429,15 @@ impl GnomeCollectionModel {
             return false;
         }
         let rows = diogenes_store::RowRanges::from_ranges(rows.into_iter().map(snapshot_rows));
-        let folder = self.shown_folder();
-        self.imp().dispatch(SelectionEdit::ReplaceAll([(folder, rows)].into_iter().collect()));
+        let parent = self.shown_parent();
+        self.imp().dispatch(SelectionEdit::ReplaceAll([(parent, rows)].into_iter().collect()));
         self.tell_own_edit(0..end);
         true
     }
 
     /// Selects (`true`) and unselects these rows, and leaves the others.
     fn edit(&self, edits: impl IntoIterator<Item = (bool, Range<u32>)>) -> bool {
-        let (parent, end) = (self.shown_folder(), self.n_items());
+        let (parent, end) = (self.shown_parent(), self.n_items());
         let edits: Vec<_> = edits.into_iter().filter(|(_, run)| !run.is_empty()).collect();
         if self.imp().replaying.get() || edits.iter().any(|(_, run)| run.end > end) {
             return false;

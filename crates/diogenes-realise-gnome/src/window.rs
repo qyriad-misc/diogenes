@@ -6,12 +6,12 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{
-    GnomeActionGroup, GnomeActionName, GnomeBannerPlan, GnomeCatalogAction, GnomeColumnViewPlan, GnomeInDoubtPlan, GnomePartRealisation, GnomeSearchEscape, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeActionGroup, GnomeActionName, GnomeBannerPlan, GnomeCatalogAction, GnomeColumnViewPlan, GnomeFoundRowsPlan, GnomeInDoubtPlan, GnomePartRealisation, GnomeSearchEscape, GnomeStatusPageButton, GnomeStatusPagePlan,
     GnomeUnreadablePlan, GnomeWindowPlan, GnomeWindowShape,
 };
 use diogenes_plan::PlanPlaceholderCondition;
 use diogenes_store::job::JobId;
-use diogenes_store::{DocumentId, DocumentListing, Intent, Store, StoreLeftover, StoreTurn, StoreView};
+use diogenes_store::{DocumentId, DocumentListing, EntryId, FilterSpec, Intent, Store, StoreLeftover, StoreTurn, StoreView};
 use diogenes_ui_model::{EmptyListCase, CollectionId, ColumnId, ContentsDoubt, Observable};
 use gtk::{gio, glib};
 
@@ -51,6 +51,8 @@ pub(crate) struct GnomeSceneWindow {
     chooser: glib::WeakRef<adw::Dialog>,
     /// The way out of a folder, if the plan has one: enabled while there is a folder to come out of.
     go_up: Option<gio::SimpleAction>,
+    /// There is something to go to only while one thing is selected that a search has found.
+    show_find: Option<gio::SimpleAction>,
     /// Where in the document's folders one is, in place of the title.
     path: Option<GnomePathBar>,
     search: Option<GnomeSearch>,
@@ -134,6 +136,10 @@ impl GnomeSceneWindow {
         if let Some(go_up) = &go_up {
             go_up.set_enabled(false);
         }
+        let show_find = of_the_catalog(GnomeCatalogAction::OpenItemLocation);
+        if let Some(show_find) = &show_find {
+            show_find.set_enabled(false);
+        }
 
         // However it is asked for (the button, the key, the compositor), closing goes one way: the store
         // is asked to close the document, and the window goes in the turn that finds it
@@ -191,8 +197,8 @@ impl GnomeSceneWindow {
             for part in &*plan.parts {
                 match &part.realised_as {
                     GnomePartRealisation::PathBar { name } => path = Some(GnomePathBar::new(&shell.wording.plain(name), shell.store.clone(), list.collection)),
-                    GnomePartRealisation::SearchBar { placeholder, ignoring_case, escape, .. } => {
-                        search = Some(GnomeSearch::new(&shell.wording.plain(placeholder), *ignoring_case, list.collection, shell.store.clone()));
+                    GnomePartRealisation::SearchBar { placeholder, ignoring_case, escape, found, .. } => {
+                        search = Some(GnomeSearch::new(&shell.wording.plain(placeholder), *ignoring_case, found, list.collection, shell.store.clone()));
                         ends_by_escape = escape.from == GnomeSearchEscape::AnywhereInTheWindow;
                     }
                     _ => {}
@@ -239,6 +245,7 @@ impl GnomeSceneWindow {
             column_commands,
             chooser: glib::WeakRef::new(),
             go_up,
+            show_find,
             path,
             search,
             empty,
@@ -266,7 +273,7 @@ impl GnomeSceneWindow {
         }
 
         let collection = planned_list(self.plan).and_then(|plan| {
-            let adapter = Rc::new(collection_adapter(shell, document, plan)?);
+            let adapter = Rc::new(collection_adapter(shell, document, plan, planned_search(self.plan))?);
             let columns = adapter.columns();
             if let Some(kept) = &plan.column_memory {
                 shell.memory.begin_columns(columns, kept);
@@ -301,6 +308,35 @@ impl GnomeSceneWindow {
         }
         self.actions.apply(store.view(), self.document.get(), turn);
         self.column_commands.show(store.view(), self.document.get());
+        if let Some(show_find) = &self.show_find {
+            show_find.set_enabled(self.the_find_selected(store.view()).is_some());
+        }
+        // Somebody has gone somewhere out of a search, and what they went to is there now.
+        if let Some(search) = &self.search
+            && let Some((document, list)) = self.document.get().zip(planned_list(self.plan))
+            && !store.view().filter_requested(document, list.collection).is_some_and(FilterSpec::narrows)
+            && !store.view().snapshot(document, list.collection).is_some_and(|snapshot| snapshot.filter().narrows())
+        {
+            search.put_away();
+        }
+    }
+
+    /// If a search shows what it found in one list, and one of it is selected alone: that.
+    fn the_find_selected(&self, view: StoreView<'_>) -> Option<(DocumentId, CollectionId, EntryId)> {
+        let (document, collection) = (self.document.get()?, planned_list(self.plan)?.collection);
+        // Whoever is on the way out of it already has asked for something else.
+        view.filter_requested(document, collection).filter(|filter| filter.is_one_list())?;
+        let snapshot = view.snapshot(document, collection).filter(|snapshot| snapshot.filter().is_one_list())?;
+        let selection = view.collection_selection(document, collection).filter(|selection| selection.summary.rows == 1)?;
+        let row = selection.by_parent.get(&None)?.iter().next()?.start;
+        Some((document, collection, snapshot.child_at(None, row)))
+    }
+
+    /// `GnomeCatalogAction::OpenItemLocation`.
+    pub(crate) fn show_find(&self, shell: &GnomeShell) {
+        if let Some((document, collection, entry)) = shell.store.with(|store| self.the_find_selected(store.view())) {
+            shell.store.dispatch(Intent::FoundEntryShownInFolder { document, collection, entry });
+        }
     }
 
     /// `GnomeCatalogAction::SortBy` and `SortDirection`.
@@ -600,7 +636,7 @@ fn reveal(banner: &adw::Banner, is_so: bool) {
     banner.set_visible(is_so);
 }
 
-fn collection_adapter(shell: &GnomeShell, document: DocumentId, plan: &'static GnomeColumnViewPlan) -> Option<GnomeCollectionAdapter> {
+fn collection_adapter(shell: &GnomeShell, document: DocumentId, plan: &'static GnomeColumnViewPlan, found: Option<&'static GnomeFoundRowsPlan>) -> Option<GnomeCollectionAdapter> {
     let declaration = shell.definition.collections.iter().find(|declared| declared.id == plan.collection);
     if declaration.is_none() {
         glib::g_critical!("diogenes", "the plan lists the collection `{}`, which is not declared; nothing is listed. Regenerate the plan.", plan.collection.0);
@@ -612,6 +648,7 @@ fn collection_adapter(shell: &GnomeShell, document: DocumentId, plan: &'static G
         plan,
         phrases: shell.wording.phrases,
         row_in_doubt: &shell.plan.row_in_doubt,
+        found,
         messages: shell.wording.messages,
     };
     declaration.map(|declaration| GnomeCollectionAdapter::new(parts(declaration)))
@@ -622,6 +659,11 @@ fn planned_list(plan: &'static GnomeWindowPlan) -> Option<&'static GnomeColumnVi
         GnomePartRealisation::ColumnView(plan) => Some(plan),
         _ => None,
     })
+}
+
+/// How what is found by the search of this window is shown.
+fn planned_search(plan: &'static GnomeWindowPlan) -> Option<&'static GnomeFoundRowsPlan> {
+    plan.parts.iter().find_map(|part| if let GnomePartRealisation::SearchBar { found, .. } = &part.realised_as { Some(found) } else { None })
 }
 
 /// The column that a row is known by: the one with its icon.
@@ -709,7 +751,12 @@ impl GnomeShell {
                     window.choose_columns(self);
                 }
             }
-            GnomeCatalogAction::CopyEntries | GnomeCatalogAction::OpenItemLocation => {
+            GnomeCatalogAction::OpenItemLocation => {
+                if let Some(window) = window.and_then(|window| self.scene_window(window)) {
+                    window.show_find(self);
+                }
+            }
+            GnomeCatalogAction::CopyEntries => {
                 warn_not_written(format_args!("the command {action:?}"));
             }
         }

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
-use diogenes_plan::gnome::{GnomeActionEffect, GnomeCatalogAction, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomeColumnViewPlan, GnomeNothingFoundPlan};
+use diogenes_plan::gnome::{GnomeActionEffect, GnomeCatalogAction, GnomeFoundRowsPlan, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomeColumnViewPlan, GnomeNothingFoundPlan};
 use diogenes_plan::render_message;
 use diogenes_ui_model::EmptyListCase;
 
@@ -42,6 +42,8 @@ pub(super) fn compare_lists(checks: &GnomeChecks, staged: &StagedProduct, captur
         report.compared(scenario, "out of a folder through the path", through_the_path(session));
         report.compared(scenario, "typing a capital narrows the list", narrowed(checks, session));
         report.compared(scenario, "a header sorts what is left", sorted(checks, session));
+        report.compared(scenario, "a search shows the whole archive, what is near first", from_everywhere(checks, session));
+        report.compared(scenario, "out of a search to where something is", to_a_find(checks, session));
         report.compared(scenario, "a column is put away", a_column_goes(checks, session));
         report.compared(scenario, "quitting", quit(session, checks));
     });
@@ -90,6 +92,20 @@ pub(super) fn rows(shown: &[AccessibleNode]) -> Vec<String> {
     let table = shown.iter().find_map(|window| window.find(|node| node.role == "tree table" && node.is_showing()));
     let list = table.and_then(|table| table.children.iter().find(|child| child.role == "list"));
     list.into_iter().flat_map(|list| &list.children).filter(|row| row.role == "table row").map(|row| row.name.clone()).collect()
+}
+
+/// The rows as a screen reader has them: "draft 2.txt: Work/".
+fn described_rows(shown: &[AccessibleNode]) -> Vec<String> {
+    let table = shown.iter().find_map(|window| window.find(|node| node.role == "tree table" && node.is_showing()));
+    let list = table.and_then(|table| table.children.iter().find(|child| child.role == "list"));
+    list.into_iter().flat_map(|list| &list.children).filter(|row| row.role == "table row").map(|row| format!("{}: {}", row.name, row.description)).collect()
+}
+
+/// What stands over the parts of the list.
+fn headings(shown: &[AccessibleNode]) -> Vec<String> {
+    let table = shown.iter().find_map(|window| window.find(|node| node.role == "tree table" && node.is_showing()));
+    let list = table.and_then(|table| table.children.iter().find(|child| child.role == "list"));
+    list.into_iter().flat_map(|list| &list.children).filter(|row| row.role == "row header" && row.is_showing()).map(|row| row.name.clone()).collect()
 }
 
 /// The titles of its columns.
@@ -174,9 +190,11 @@ fn narrowed(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutc
         differences.push("of “draftz”, typed at once, not every letter is in the entry (typed-at-once.png)".to_owned());
     }
     session.press_keys(&["Escape", "wait:500"])?;
+    // Wherever it is: "Work" does not stand for what is in it (0061 section 2).
     session.press_keys(&["Shift+D", "Shift+R", "Shift+A", "wait:500"])?;
-    expect(&mut differences, session, "typed", "what “DRA” finds", &["Work"], rows)?;
-    session.press_keys(&["Return", "wait:200", "Home", "wait:200", "Return", "wait:500"])?;
+    expect(&mut differences, session, "typed", "what “DRA” finds", &["draft 2.txt", "draft 10.txt"], rows)?;
+    expect(&mut differences, session, "typed", "the headings at the top of the archive", &[], headings)?;
+    session.press_keys(&["Escape", "wait:500", "Home", "Down", "wait:200", "Return", "wait:500", "Shift+D", "Shift+R", "Shift+A", "wait:500"])?;
     expect(&mut differences, session, "found-in-a-folder", "what it finds in “Work”", &["draft 2.txt", "draft 10.txt"], rows)?;
 
     session.press_keys(&["Ctrl+f", "wait:300", "End", "z", "z", "wait:500"])?;
@@ -209,6 +227,79 @@ fn sorted(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcom
     expect(&mut differences, session, "sorted-again", "what is left after another click", &["draft 2.txt", "draft 10.txt"], rows)?;
     session.press_keys(&["Escape"])?;
     Ok(ComparisonOutcome::of(differences, || format!("a click on “{name}” turns them round, and another one back")))
+}
+
+fn planned_finds(checks: &GnomeChecks) -> Result<&GnomeFoundRowsPlan, String> {
+    let parts = checks.window().parts.iter();
+    parts.filter_map(|part| if let GnomePartRealisation::SearchBar { found, .. } = &part.realised_as { Some(found) } else { None }).next().ok_or_else(|| "the plan has no search bar".to_owned())
+}
+
+/// The name of what goes from something found to where it is. That a row's menu has it, `against_plan_gnome` compares.
+fn find_action(checks: &GnomeChecks) -> Result<String, String> {
+    let planned = checks.plan().catalog_actions.iter().find(|action| action.action == GnomeCatalogAction::OpenItemLocation).ok_or("the plan has no way from a find to where it is")?;
+    Ok(planned.name.to_string())
+}
+
+/// In "Work", without a search.
+fn from_everywhere(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let mut differences = Vec::new();
+    let found = planned_finds(checks)?;
+    let worded = |message: &diogenes_plan::PlanMessage| render_message(message, ARCHIVER.messages).replace("{folder}", "Work").replace("{document}", "papers.zip");
+    let (near, elsewhere) = (worded(&found.headings.near), worded(&found.headings.elsewhere));
+    let location = find_action(checks)?;
+
+    session.press_keys(&["r", "wait:700"])?;
+    // A folder is found by its own name. What is at the top says so with the archive's name.
+    let wanted = ["draft 2.txt: Work/", "draft 10.txt: Work/", "Letters: Work/", "reply.txt: Work/Letters/", "readme.txt: papers.zip", "Work: papers.zip"];
+    expect(&mut differences, session, "from-everywhere", "what “r” finds in “Work”", &wanted, described_rows)?;
+    expect(&mut differences, session, "from-everywhere", "the headings", &[&near, &elsewhere], headings)?;
+    session.press_keys(&["e", "wait:700"])?;
+    expect(&mut differences, session, "with-another-letter", "what “re” finds there", &["reply.txt: Work/Letters/", "readme.txt: papers.zip"], described_rows)?;
+    session.press_keys(&["a", "wait:700"])?;
+    expect(&mut differences, session, "only-elsewhere", "the headings of “rea”", &[&elsewhere], headings)?;
+
+    // Of several nobody can say where they are.
+    session.press_keys(&["Escape", "wait:500", "r", "wait:700", "Return", "wait:200", "Ctrl+a", "wait:300"])?;
+    if checks.can_be_used(session)?.get(&location) != Some(&false) {
+        differences.push(format!("with everything selected `win.{location}` can be used"));
+    }
+    session.press_keys(&["Home", "wait:300"])?;
+    if checks.can_be_used(session)?.get(&location) != Some(&true) {
+        differences.push(format!("with one row selected `win.{location}` cannot be used"));
+    }
+    session.press_keys(&["Escape", "wait:500"])?;
+    expect(&mut differences, session, "in-one-folder-again", "the list after Escape", IN_WORK, rows)?;
+    Ok(ComparisonOutcome::of(differences, || format!("“r” finds four in “Work” and below it, “{near}”, and then two, “{elsewhere}”, and each says where it is")))
+}
+
+/// In "Work" again. Whoever goes somewhere has ended the search, and its bar is closed.
+fn to_a_find(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let bar = location(checks)?;
+    let action = find_action(checks)?;
+    let mut differences = Vec::new();
+    let is_searching = |shown: &[AccessibleNode]| shown.iter().any(|window| window.find(|node| matches!(node.role.as_str(), "entry" | "text") && node.is_showing()).is_some());
+    let mut arrives = |capture: &str, how: &str, list: &[&str], way: &[&str]| -> Result<(), String> {
+        expect(&mut differences, session, capture, &format!("the list {how}"), list, rows)?;
+        expect(&mut differences, session, capture, &format!("the path {how}"), way, |shown| path(shown, &bar))?;
+        if is_searching(&windows(session, capture)?) {
+            differences.push(format!("{how} the search is still open ({capture}.png)"));
+        }
+        Ok(())
+    };
+    session.press_keys(&["type:reply", "wait:700", "Return", "wait:300", "Home", "wait:300", "Ctrl+Alt+O", "wait:700"])?;
+    arrives("where-it-is", "after the way to “reply.txt”", &["reply.txt"], &["papers.zip", "Work", "Letters"])?;
+    session.press_keys(&["type:work", "wait:700", "Return", "wait:300", "Return", "wait:700"])?;
+    arrives("into-a-find", "after Return on “Work”", IN_WORK, &["papers.zip", "Work"])?;
+    session.press_keys(&["type:read", "wait:700"])?;
+    // The last button is of the folder that one is in, and what is shown is not that folder.
+    session.press("button", "Work")?;
+    arrives("here-again", "after the last button of the path", IN_WORK, &["papers.zip", "Work"])?;
+    session.press_keys(&["type:read", "wait:700", "Alt+Up", "wait:700"])?;
+    arrives("up-from-a-search", "after Alt+Up", AT_FIRST, &["papers.zip"])?;
+    if checks.can_be_used(session)?.get(&action) != Some(&false) {
+        differences.push(format!("without a search `win.{action}` can be used"));
+    }
+    Ok(ComparisonOutcome::of(differences, || "a file leads to its folder, a folder that was found into itself, and the path and Alt+Up out of the search, whose bar is closed each time".to_owned()))
 }
 
 /// By the action that the header's menu has for it, as a person's click there comes to.

@@ -9,7 +9,9 @@
 //!
 //! With `--measure` it goes through every kind of change once, checks after each that
 //! the list model says what the snapshot does, prints what each cost, and exits.
-//! Without it the window stays, and its `win.` actions (`ACTIONS`, below) can be invoked
+//! With `--search` it types into a search of as many entries, letter by letter, in one of their folders and laid out by
+//! the store's own threads, prints how long each letter waited for its rows and what these cost, and exits.
+//! Without either the window stays, and its `win.` actions (`ACTIONS`, below) can be invoked
 //! over D-Bus with `org.gtk.Actions`.
 
 #[cfg(not(target_os = "linux"))]
@@ -36,9 +38,10 @@ mod probe {
 
     use adw::prelude::*;
     use diogenes_store::testing::{SyntheticCollection, SyntheticStep};
-    use diogenes_store::{EntryId, SnapshotRow, Splice, UiThreadWaker};
+    use diogenes_store::{EntryId, Intent, SnapshotRow, Splice, StoreTuning, UiThreadWaker};
     use gtk::{gio, glib};
 
+    use crate::common::listed::ListedArchive;
     use crate::common::{DECLARATION, Stage};
 
     const APP_ID: &str = "org.example.DiogenesCollectionAtScale";
@@ -48,6 +51,7 @@ mod probe {
         rows: u32,
         folder_every: Option<u32>,
         measure: bool,
+        search: bool,
     }
 
     thread_local! {
@@ -73,7 +77,7 @@ mod probe {
     }
 
     pub fn main() -> glib::ExitCode {
-        let mut options = Options { rows: 1_000_000, folder_every: None, measure: false };
+        let mut options = Options { rows: 1_000_000, folder_every: None, measure: false, search: false };
         let mut arguments = std::env::args().skip(1);
         while let Some(argument) = arguments.next() {
             let mut number = || arguments.next().and_then(|text| text.parse().ok()).unwrap_or_else(|| panic!("{argument} takes a number"));
@@ -81,7 +85,8 @@ mod probe {
                 "--rows" => options.rows = number(),
                 "--folder-every" => options.folder_every = Some(number()),
                 "--measure" => options.measure = true,
-                _ => panic!("{argument}? There are --rows N, --folder-every N and --measure"),
+                "--search" => options.search = true,
+                _ => panic!("{argument}? There are --rows N, --folder-every N, --measure and --search"),
             }
         }
 
@@ -107,6 +112,9 @@ mod probe {
             adw::minor_version(),
             adw::micro_version(),
         );
+        if options.search {
+            return open_and_search(app, options);
+        }
         let stage = Stage::new(Arc::new(ProbeWaker));
         STAGE.with(|slot| slot.set(stage.clone()).expect("activated once"));
 
@@ -136,6 +144,66 @@ mod probe {
                 println!("probe: ready");
             }
         });
+    }
+
+    fn open_and_search(app: &adw::Application, options: Options) {
+        let archive = ListedArchive::new(StoreTuning::default());
+        let content = adw::ToolbarView::builder().content(archive.adapter.widget()).build();
+        content.add_top_bar(&adw::HeaderBar::new());
+        let window = adw::ApplicationWindow::builder().application(app).title("Search at Scale").default_width(900).default_height(600).content(&content).build();
+        window.present();
+        glib::spawn_future_local(async move {
+            painted(&window).await;
+            archive.send_many(u64::from(options.rows));
+            let folder = |archive: &ListedArchive, inside: Option<EntryId>| (archive.shown().child_count(inside) > 0).then(|| archive.shown().child_at(inside, SnapshotRow::new(0)));
+            // One folder with all the others in it, and in the last of them the last entries.
+            let folders = options.rows.div_ceil(1000);
+            let is_listed = |archive: &ListedArchive| {
+                let shown = archive.shown();
+                folder(archive, None).is_some_and(|all| shown.child_count(Some(all)) == folders && {
+                    let last = shown.child_at(Some(all), SnapshotRow::new(folders - 1));
+                    shown.child_count(Some(last)) == options.rows - (folders - 1) * 1000
+                })
+            };
+            wait(&archive, &window, "the listing", is_listed).await;
+            let inside = folder(&archive, folder(&archive, None)).expect("a folder in the folder");
+            archive.store.dispatch(Intent::LocationRequested { document: archive.document, collection: DECLARATION.id, parent: Some(inside) });
+            wait(&archive, &window, "into a folder of 1000", |archive| archive.folder() == Some(inside)).await;
+
+            let typed = |text: &str| {
+                let filter = archive.ask_for(text);
+                move |archive: &ListedArchive| *archive.shown().filter() == filter
+            };
+            for text in ["s", "so", "som", "some", "some file 0", "some file 00", "some file 000", "some file 00000", "some file 000001", "some file 00000", "some file", "e", "folder", "folder/", "nothing is called this", "some"] {
+                wait(&archive, &window, &format!("{text:?}"), typed(text)).await;
+                let shown = archive.shown();
+                println!("probe:   {} rows, near: {:?}", shown.child_count(None), shown.nearest_rows());
+            }
+            let model = archive.adapter.model();
+            assert!(model.select_all());
+            wait(&archive, &window, "\"e\", with everything selected", typed("e")).await;
+            archive.ask_for("");
+            wait(&archive, &window, "\"\", out of the search", |archive| !archive.shown().filter().narrows()).await;
+            window.close();
+        });
+    }
+
+    /// Takes turns until this holds. Says how long it waited, and of the turn that brought it how long that kept the interface, by itself and until
+    /// it was painted.
+    async fn wait(archive: &ListedArchive, window: &adw::ApplicationWindow, what: &str, holds: impl Fn(&ListedArchive) -> bool) {
+        let asked = Instant::now();
+        loop {
+            let began = Instant::now();
+            archive.turn();
+            let turn = began.elapsed();
+            if holds(archive) {
+                painted(window).await;
+                let (arrived, shown) = (began - asked, began.elapsed());
+                println!("probe: {what}: came after {:.0} ms; {:.1} ms, painted after {:.1} ms", milliseconds(arrived), milliseconds(turn), milliseconds(shown));
+                return;
+            }
+            glib::timeout_future(Duration::from_millis(1)).await;
+        }
     }
 
     /// Done to the stage, or to the button outside the list.
@@ -330,14 +398,8 @@ mod probe {
             self.stage.check_against_snapshot();
         }
 
-        /// Until a frame that was asked for now has been painted.
         async fn painted(&self) {
-            let (send, painted) = futures_channel();
-            self.window.queue_draw();
-            let clock = self.window.frame_clock().expect("a presented window has a clock");
-            let handler = clock.connect_after_paint(move |_| send());
-            painted.await;
-            clock.disconnect(handler);
+            painted(&self.window).await;
         }
 
         fn selected_ranges(&self) -> usize {
@@ -362,6 +424,16 @@ mod probe {
                 bounds.y() >= 0.0 && bounds.y() + bounds.height() <= viewport.height() as f32
             })
         }
+    }
+
+    /// Until a frame that was asked for now has been painted.
+    async fn painted(window: &adw::ApplicationWindow) {
+        let (send, painted) = futures_channel();
+        window.queue_draw();
+        let clock = window.frame_clock().expect("a presented window has a clock");
+        let handler = clock.connect_after_paint(move |_| send());
+        painted.await;
+        clock.disconnect(handler);
     }
 
     fn find_label(under: &gtk::Widget, text: &str) -> Option<gtk::Label> {

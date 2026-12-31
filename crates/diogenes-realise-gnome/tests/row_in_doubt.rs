@@ -98,6 +98,7 @@ impl Archive {
             plan: &common::plan(),
             phrases: SYNTHETIC_APP.phrases,
             row_in_doubt: &row_in_doubt,
+            found: Some(&common::found()),
             messages: SYNTHETIC_APP.messages,
         }));
         let window = gtk::Window::builder().default_width(width).default_height(400).child(adapter.widget()).build();

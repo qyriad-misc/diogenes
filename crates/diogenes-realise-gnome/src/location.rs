@@ -114,7 +114,8 @@ impl GnomePathBar {
         had_focus
     }
 
-    /// `is_here`: it is the folder that is shown, and there is nowhere to go.
+    /// `is_here`: it is the folder that one is in. To go there does nothing, but for ending a search that shows what is elsewhere, and the store knows whether
+    /// there is one.
     fn button(&self, step: &GnomePathStep, is_here: bool) -> gtk::Button {
         let label = gtk::Label::builder().label(&step.name).single_line_mode(true).build();
         // A label that may be cut can become a single "…". Files gives it no less than this, and leaves alone what is shorter.
@@ -125,10 +126,8 @@ impl GnomePathBar {
         label.add_css_class(if is_here { "heading" } else { "dim-label" });
         let button = gtk::Button::builder().child(&label).css_classes(["flat"]).tooltip_text(&step.name).build();
         button.update_property(&[gtk::accessible::Property::Label(&step.name)]);
-        if !is_here {
-            let (store, collection, GnomePathStep { document, folder, .. }) = (self.store.clone(), self.collection, step.clone());
-            button.connect_clicked(move |_| store.dispatch(Intent::LocationRequested { document, collection, parent: folder }));
-        }
+        let (store, collection, GnomePathStep { document, folder, .. }) = (self.store.clone(), self.collection, step.clone());
+        button.connect_clicked(move |_| store.dispatch(Intent::LocationRequested { document, collection, parent: folder }));
         button
     }
 }
