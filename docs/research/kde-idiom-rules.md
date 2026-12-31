@@ -526,6 +526,8 @@ KJobWidgets and KWidgetsAddons 6.33.0, Ark 26.12.0. **Read, nothing run.**
 - **Ark has a list of what was left out,** of archives and not of entries: `BatchExtract::showFailedFiles`, a `KMessageBox::informationList`.
 - **The guidelines on dialog titles:** "If the dialog was opened from a button or menu item, echo its label in the dialog title", with "Properties for [file name]" as an example ([text and labels](https://develop.kde.org/hig/text_and_labels/)).
 
+- **Breeze cuts a title in its middle** (`Qt::ElideMiddle`), so what comes first survives. As of 2026-12-31, Qt 6.12.1, KWin nested in sway, seen: a box 418 pixels wide with a title of 79 characters shows the first 25 and the last 25, "Could Not Extract photogr…er 2025-26.zip — Diogenes" (`docs/milestones/m3/kde-title-long-name.png`).
+
 *To falsify:* extract with Ark into a folder that may not be written to, and look at the title.
 
 ## Run on 2026-12-27: Ark's search, deep trees in Dolphin and Ark, and Dolphin's hidden sort (motions 55, 57, 59)

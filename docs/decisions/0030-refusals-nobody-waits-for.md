@@ -352,7 +352,7 @@ Both correct section 3, from its own argument ("Why not `attendance()`") and fro
 22. **Section 4, GNOME's words.** `one` is "Failed to {act} “{archive}”", `same_operation` "Failed to {act}", and `other` "Action Not Performed". `{act}` is what the operation does as a bare verb, which it declares beside its `activity`. The
     principle stands: one cause has one name, and `one` is `GnomeJobEndingWords::failed`. The examples with "Has Failed" in section 4 are read with these words on GNOME. macOS and Windows keep theirs.
 
-### 2026-12-27: by 0059 (not built: roadmap M3.AH)
+### 2026-12-27: by 0059 (built by M3.AH)
 
 23. **Section 4, `KdeRefusalsPlan`'s `title`** is no longer the operation's activity. If all that was refused is of one operation that is a job, it is "Could Not {act} {archive}", or "Could Not {act}" for several, from the plan's `not_done`; otherwise KDE's own "Error". The old text stands as history.
 

@@ -6,6 +6,7 @@ Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `
 **What the app says otherwise since.** A picture and a line here are what was seen on their day, and are not made again when a word changes (0057 section 5). Written on 2026-12-27:
 the question about room and about folders has other words, and says which job asks (0051): `asks-about-bytes`, `-files`, `-folders` and `asks-without-a-window` have the old ones, the `doubt-…` pictures those of today. "Size:" in the panel is "Unpacked size:" (0025, amendment 53), and a share has no space before its sign and is "0%" only if it is nothing (0055):
 `facts`, `facts-several`, `facts-long-name`, `facts-properties`, `found-and-sorted`, `job-ended`, `leftover`, `question-in-front`, `names-like-markup`, `tool-tip-like-markup`, `waits-for-those-that-are-paused`, `worker-gone`. `settings-not-stored` asks to make sure that a folder can be written to; the app says now that what stores the settings could not be started, and to open it again (0045, amendment 55).
+Since 2026-12-31 a box about a job has another title (0059): `worker-gone` was "Error", `job-report`, `job-report-by-itself` and M2's `refused-…` "Extracting" or "Opening". The `title-…` pictures have those of today.
 In `gallery-job-asks-name` the source of a file in a cabinet of shells begins with `archive:/`; since `c209887` only that of an archive does (0052, section 5).
 
 ## Jobs that wait, and an archive beside them (M3.L; 0034)
@@ -358,6 +359,27 @@ A "Raw disk image" has no icon in Breeze, in the list and in the panel, and in t
 `cargo xtask verify kde` ran whole at `d342392`: 229 pass on Qt 6.12.1, none differs, none is unchecked; and in `nix develop .#kde-floor` (Qt 6.11.3) at `6ae070a`, 231 pass, none differs. There were two lines more then, about the stand-in for Plasma, which `c8550b9` says only where something differs.
 
 **Not checked:** a screen reader; a Plasma session.
+
+## What a box about a job is called (M3.AH; 0059)
+
+2026-12-31, Qt 6.12.1 and KDE Frameworks 6.33.0, the titles as KWin draws them with Breeze. By hand it was the staged app, with a zip of 200 MB whose worker was stopped (`jobs.py hold`) and then killed or told to go on.
+
+| What | Run | Title | Capture `kde-…` |
+|---|---|---|---|
+| a worker is killed during an extraction, over its window | in `verify` | "Could Not Extract backup.zip — Diogenes" | `title-failed.png` |
+| the same, with the window closed before | by hand; in the tests | the same, and three that failed so are told apart by it | `title-failed-by-itself.png` |
+| the same, of an archive whose name has 50 characters | by hand | Breeze cuts the middle: "Could Not Extract photogr…er 2025-26.zip — Diogenes". The text in the box has the whole name | `title-long-name.png` |
+| "Extract Here" is refused | in `verify` | "Could Not Extract photos-01.zip — Diogenes" | `title-refused.png` |
+| forty are refused at once | in `verify` | "Could Not Extract — Diogenes", over the list | `title-refused-several.png` |
+| what is refused was dropped and has no name to show | in `verify` | "Could Not Open — Diogenes" | – |
+| settings could not be saved | in `verify` | KDE's own, "Error — Diogenes" | – |
+| the report, by "Details" | in `verify` | "Details for torn.zip — Diogenes" | `title-report.png` |
+| the report by itself | in `verify` | the same | `title-report-by-itself.png` |
+| an extraction is cancelled, and its folder of unfinished files cannot be removed (`chattr +i`) | by hand; in the tests | "Unfinished Files from backup.zip — Diogenes" | `title-left-behind.png` |
+
+`verify` holds every dialog that comes in any run to a title that the plan or KDE has, and what a job is called while it runs is none of them any more.
+
+**Not checked:** a task bar, since the session has none, and so how Plasma's cuts a long title; an archive inside another, which the app cannot open yet (M5.C): its titles are tested without a window.
 
 ## What M3 is to be run and looked at for
 

@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2026-12-27; litigated (motion 58; briefs `briefs/58-for.md`, `briefs/58-against.md`). A synthesis. The brief against wins the failure, the refusal and what a cancelled job left behind; the brief for wins the report, which has one title however it comes. The case of an archive without a name, and the one place for the failure's title, are the judge's.
-Amends `0033` amendment 24, `0030` section 4 (the clause on `KdeRefusalsPlan::title`) and `0057` section 3 (the last item, for KDE). Not built yet.
+Amends `0033` amendment 24, `0030` section 4 (the clause on `KdeRefusalsPlan::title`) and `0057` section 3 (the last item, for KDE). Built on 2026-12-31 with roadmap M3.AH.
 
 | Point of the motion | Ruling |
 |---|---|
