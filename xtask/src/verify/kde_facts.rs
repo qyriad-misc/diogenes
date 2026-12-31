@@ -113,7 +113,8 @@ fn beside_the_list(checks: &KdeChecks, session: &AppSession) -> Result<Compariso
         return Ok(ComparisonOutcome::Differs(vec![format!("no panel “{title}” is there when the app is started for the first time (panel.png)")]));
     }
     expect(&mut differences, session, "panel", |shown| panel(shown, &title), facts, &[(FACT_NAME, Some("papers.zip")), (FACT_FORMAT, Some("ZIP")), (FACT_FILES, Some("3")), (FACT_SIZE, Some(ALL_OF_THEM)), (FACT_KIND, None)])?;
-    session.press_keys(&["Down", "Home", "wait:400"])?;
+    // "readme.txt", behind the folder.
+    session.press_keys(&["Home", "Down", "wait:400"])?;
     expect(&mut differences, session, "panel-of-one", |shown| panel(shown, &title), facts, &[(FACT_NAME, Some("readme.txt")), (FACT_KIND, Some("Plain text document")), (FACT_SIZE, Some("5 B")), (FACT_FORMAT, None), (FACT_FILES, None)])?;
     differences.extend(long_name(session, &title, facts)?);
     session.press_keys(&["Ctrl+a", "wait:400"])?;

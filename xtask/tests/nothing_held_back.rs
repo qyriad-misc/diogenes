@@ -129,57 +129,26 @@ fn kde_has_a_control_for_every_setting() {
     assert_eq!(shipped.setting_defaults, plan.setting_defaults);
 }
 
-/// What the owner's yes to the first question of 0048 section 6 comes to on KDE: one line in the definition, and nothing in the rules.
+/// 0019 D17: the setting stands for a habit, and each platform's own rule says what that is. No app's override has a hand in it.
 #[test]
-fn folders_stand_first_on_kde_once_the_definition_names_the_habit() {
+fn folders_stand_first_until_somebody_sets_it_but_on_macos() {
     use archiver_definition::ids::GROUP_FOLDERS_FIRST;
-    use diogenes_ui_hints::StandardSettingRole;
-    use diogenes_ui_model::{ParamConstant, SettingDeclaration, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration};
+    use diogenes_plan::{Because, SettingDefaultPlan};
+    use diogenes_ui_model::ParamConstant;
 
-    let with_the_role = |setting: &SettingDeclaration| match setting.id == GROUP_FOLDERS_FIRST.id() {
-        true => SettingDeclaration { role: Some(StandardSettingRole::FoldersBeforeFiles), ..*setting },
-        false => *setting,
-    };
-    let groups = |page: &SettingsPageDeclaration| -> &'static [SettingsGroupDeclaration] {
-        page.groups.iter().map(|group| SettingsGroupDeclaration { settings: group.settings.iter().map(with_the_role).collect::<Vec<_>>().leak(), ..*group }).collect::<Vec<_>>().leak()
-    };
-    let pages = ARCHIVER.settings.pages.iter().map(|page| SettingsPageDeclaration { groups: groups(page), ..*page }).collect::<Vec<_>>();
-    let agreed: &'static AppDefinition = Box::leak(Box::new(AppDefinition { settings: SettingsDeclaration { pages: pages.leak(), ..ARCHIVER.settings }, ..ARCHIVER }));
-    let default = |definition| {
-        let resolution = resolve_kde(definition, &KdeIdiomRules::STANDARD, KDE_OVERRIDES);
-        assert!(resolution.diagnostics.is_empty() && kde_conformance(&resolution.plan, definition).is_empty());
-        resolution.plan.setting_defaults.iter().find(|default| default.setting == GROUP_FOLDERS_FIRST.id()).expect("it has one").value
-    };
-    assert_eq!((default(&ARCHIVER), default(agreed)), (ParamConstant::Flag(false), ParamConstant::Flag(true)));
-}
-
-/// 0048 section 6: if the owner says yes, the setting gets its role in the definition, and no rule of macOS or Windows changes. Each says
-/// already what people there are used to.
-#[test]
-fn a_yes_to_the_platforms_habit_needs_no_rule_of_macos_or_windows() {
-    use archiver_definition::ids::GROUP_FOLDERS_FIRST;
-    use diogenes_ui_hints::StandardSettingRole;
-    use diogenes_ui_model::{ParamConstant, SettingDeclaration, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration};
-
-    let with_its_role = |setting: &SettingDeclaration| match setting.id == GROUP_FOLDERS_FIRST.id() {
-        true => SettingDeclaration { role: Some(StandardSettingRole::FoldersBeforeFiles), ..*setting },
-        false => *setting,
-    };
-    let pages = ARCHIVER.settings.pages.iter().map(|page| {
-        let groups = page.groups.iter().map(|group| SettingsGroupDeclaration { settings: group.settings.iter().map(with_its_role).collect::<Vec<_>>().leak(), ..*group });
-        SettingsPageDeclaration { groups: groups.collect::<Vec<_>>().leak(), ..*page }
-    });
-    let agreed = AppDefinition { settings: SettingsDeclaration { pages: pages.collect::<Vec<_>>().leak(), ..ARCHIVER.settings }, ..ARCHIVER };
-    assert_eq!(agreed.problems().count(), 0);
-
-    for (definition, on_windows) in [(&ARCHIVER, false), (&agreed, true)] {
-        let macos = resolve_macos(definition, &MacosIdiomRules::STANDARD, MACOS_OVERRIDES);
-        let windows = resolve_windows(definition, &WindowsIdiomRules::STANDARD, WINDOWS_OVERRIDES);
-        assert!(macos.diagnostics.is_empty() && windows.diagnostics.is_empty(), "{:?} {:?}", macos.diagnostics, windows.diagnostics);
-        assert!(macos_conformance(&macos.plan, definition).is_empty() && windows_conformance(&windows.plan, definition).is_empty());
-        for (platform, defaults, starts_on) in [("macOS", &macos.plan.setting_defaults, false), ("Windows", &windows.plan.setting_defaults, on_windows)] {
-            let default = defaults.iter().find(|default| default.setting == GROUP_FOLDERS_FIRST.id()).expect("it is offered everywhere");
-            assert_eq!(default.value, ParamConstant::Flag(starts_on), "{platform}: {}", default.because);
-        }
+    let gnome = resolve_gnome(&ARCHIVER, &GnomeIdiomRules::STANDARD, GNOME_OVERRIDES).plan.setting_defaults;
+    let kde = resolve_kde(&ARCHIVER, &KdeIdiomRules::STANDARD, KDE_OVERRIDES).plan.setting_defaults;
+    let macos = resolve_macos(&ARCHIVER, &MacosIdiomRules::STANDARD, MACOS_OVERRIDES).plan.setting_defaults;
+    let windows = resolve_windows(&ARCHIVER, &WindowsIdiomRules::STANDARD, WINDOWS_OVERRIDES).plan.setting_defaults;
+    for (wanted_rule, defaults, starts_on) in [
+        ("gnome.setting.folders-before-files", &gnome, true),
+        ("kde.setting.folders-before-files", &kde, true),
+        ("macos.setting.folders-before-files", &macos, false),
+        ("windows.setting.folders-before-files", &windows, true),
+    ] {
+        let default: &SettingDefaultPlan = defaults.iter().find(|default| default.setting == GROUP_FOLDERS_FIRST.id()).expect("it is offered everywhere");
+        assert_eq!(default.value, ParamConstant::Flag(starts_on), "{wanted_rule}");
+        let Because::Rule { rule, cites } = &default.because else { panic!("{wanted_rule}: {}", default.because) };
+        assert!(rule.0 == wanted_rule && cites.contains("0019-owner-directions-2026-12-25.md D17"), "{}", default.because);
     }
 }

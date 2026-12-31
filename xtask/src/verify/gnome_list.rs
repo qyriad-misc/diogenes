@@ -22,7 +22,9 @@ use crate::stage::{StagedProduct, repository_root};
 
 /// `Work/` is a folder that no entry stands for, and "nothing/" one with nothing in it.
 const FILES: &[&str] = &["nothing/", "readme.txt", "Work/draft 2.txt", "Work/draft 10.txt", "Work/Letters/reply.txt"];
-const IN_WORK: &[&str] = &["draft 2.txt", "draft 10.txt", "Letters"];
+/// Folders stand first until somebody sets it (0019 D17).
+const AT_FIRST: &[&str] = &["nothing", "Work", "readme.txt"];
+const IN_WORK: &[&str] = &["Letters", "draft 2.txt", "draft 10.txt"];
 
 pub(super) fn compare_lists(checks: &GnomeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
     let scratch = std::env::temp_dir().join(format!("diogenes-verify-lists-{}", std::process::id()));
@@ -128,9 +130,9 @@ pub(super) fn expect(differences: &mut Vec<String>, session: &AppSession, captur
 fn in_and_out(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let (list, bar) = (planned_list(checks)?, location(checks)?);
     let mut differences = Vec::new();
-    expect(&mut differences, session, "at-first", "the list", &["nothing", "readme.txt", "Work"], rows)?;
+    expect(&mut differences, session, "at-first", "the list", AT_FIRST, rows)?;
 
-    session.press_keys(&["End", "wait:200", "Return"])?;
+    session.press_keys(&["Home", "Down", "wait:200", "Return"])?;
     expect(&mut differences, session, "in-a-folder", "the list in “Work”", IN_WORK, rows)?;
     expect(&mut differences, session, "in-a-folder", "the path", &["papers.zip", "Work"], |shown| path(shown, &bar))?;
 
@@ -150,10 +152,10 @@ fn in_and_out(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOu
 
 fn through_the_path(session: &AppSession) -> Result<ComparisonOutcome, String> {
     let mut differences = Vec::new();
-    session.press_keys(&["End", "wait:200", "Return", "wait:500", "End", "wait:200", "Return", "wait:500"])?;
+    session.press_keys(&["Home", "Down", "wait:200", "Return", "wait:500", "Home", "wait:200", "Return", "wait:500"])?;
     expect(&mut differences, session, "two-folders-down", "the list", &["reply.txt"], rows)?;
     session.press("button", "papers.zip")?;
-    expect(&mut differences, session, "back-at-the-top", "the list", &["nothing", "readme.txt", "Work"], rows)?;
+    expect(&mut differences, session, "back-at-the-top", "the list", AT_FIRST, rows)?;
     // The button that was pressed is another one now, and the keyboard is where one came from.
     session.press_keys(&["Return", "wait:500"])?;
     expect(&mut differences, session, "by-return-again", "the list", IN_WORK, rows)?;

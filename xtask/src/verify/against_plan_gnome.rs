@@ -670,7 +670,8 @@ impl WholePlanRun<'_> {
                 self.done(report, "closing the list's menu", self.keys(&["Escape", "wait:300"]));
             }
         };
-        if self.done(report, "selecting a row", self.keys(&["Home", "Down", "wait:300"])) {
+        // A file: the folders stand before it.
+        if self.done(report, "selecting a row", self.keys(&["End", "wait:300"])) {
             let now = Situation { selected: 1, ..now.clone() };
             context_menu(report, "menu-of-a-row", &now);
             self.what_is_asked(report, &now);

@@ -1563,3 +1563,13 @@ Read on 2026-12-27 and 2026-12-31 at Dolphin and Ark v26.12.0, KDE Frameworks v6
 **Where the keyboard is, in a `QScrollArea`:** Qt has Tab stop at every one, whether or not there is anything to scroll. Breeze draws no frame for one in a dock (`pixelMetric`, `PM_DefaultFrameWidth`: 0 in a `QDockWidgetLayout`) and shows the keyboard on the handle of its scroll bar (`drawScrollBarSliderControl`), which is blue then. (Seen.) So one without a scroll bar shows nothing. Another style may show nothing in either case.
 
 To falsify: put "Sort By" on Dolphin's toolbar and click; then look for "Size" in its "Configure Toolbars…".
+
+## What a tree tells the accessibility tree when a folder closes
+
+As of 2026-12-31. Qt 6.12.1, its sources and headless.
+
+**Nothing.** `QTreeViewPrivate::collapse` takes the rows away without an event ([qtreeview.cpp 3221](https://github.com/qt/qtbase/blob/v6.12.1/src/widgets/itemviews/qtreeview.cpp#L3221)), where expanding goes through `layout`, which has the accessible cells forgotten (`pendingAccessibilityUpdate`, 3431, and `updateAccessibility`, 3392). A `QAccessibleTree` keeps the cell that it gave out for each position (`childToId`, [itemviews.cpp 839](https://github.com/qt/qtbase/blob/v6.12.1/src/widgets/accessible/itemviews.cpp#L839)). So once something has read the tree, the rows behind a closed folder have the names, and no place, of what was in it. Seen with `cargo xtask verify kde`: "nothing", "Work" (closed) and "readme.txt" are on the screen, and the third row is told as "Letters", `not-showing`, `0x0`. How many rows there are is right, and opening a folder mends it.
+
+Every `QTreeView` should have it, Dolphin's details excepted, which are no `QTreeView`. What a screen reader then says of the next row was not tried, and whether Qt's authors know was not looked up. An app could send the `ModelReset` of `updateAccessibility` itself on `collapsed`. Ours does not yet.
+
+To falsify: read the tree of any app with a `QTreeView` (Ark's) with a folder open that is not its last, close it, and read it again.

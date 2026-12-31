@@ -20,7 +20,8 @@ use crate::stage::{StagedProduct, repository_root};
 
 /// `Work/` is a folder that no entry stands for, and "nothing/" one with nothing in it.
 const FILES: &[&str] = &["nothing/", "readme.txt", "Work/draft 2.txt", "Work/draft 10.txt", "Work/Letters/reply.txt"];
-const AT_FIRST: &[&str] = &["nothing", "readme.txt", "Work"];
+/// Folders stand first until somebody sets it (0019 D17).
+const AT_FIRST: &[&str] = &["nothing", "Work", "readme.txt"];
 /// `KStandardAction::Find`, unless the person has others.
 const KEYS_OF_FIND: &str = "Ctrl+f";
 
@@ -134,7 +135,7 @@ fn searched(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
     }
     // From the line into the list with Return, which keeps what was typed; one chosen there is still in sight when the search is over.
     session.press_keys(&[KEYS_OF_FIND, "wait:300", "r", "e", "p", "l", "y", "wait:500", "Return", "wait:200", "Down", "Down", "Down", "wait:200", "Escape", "wait:500"])?;
-    expect(&mut differences, session, "where-it-is", "the list around what was found and chosen", &["nothing", "readme.txt", "Work", "draft 2.txt", "draft 10.txt", "Letters", "reply.txt"], rows)?;
+    expect(&mut differences, session, "where-it-is", "the list around what was found and chosen", &["nothing", "Work", "Letters", "reply.txt", "draft 2.txt", "draft 10.txt", "readme.txt"], rows)?;
     Ok(ComparisonOutcome::of(differences, || {
         format!("“DRA” opens “Work” and finds two files in it, “DRAzz” says “{nothing_found}”, Tab and Down lead from the line to the list, Escape gives the list back; what was found and chosen stays in sight")
     }))
@@ -144,9 +145,17 @@ fn searched(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
 fn folders(session: &AppSession) -> Result<ComparisonOutcome, String> {
     let mut differences = Vec::new();
     session.press_keys(&["Left", "Left", "wait:100", "Left", "Left", "wait:400"])?;
-    expect(&mut differences, session, "closed", "the list with its folders closed", AT_FIRST, rows)?;
-    session.press_keys(&["Right", "wait:400"])?;
-    expect(&mut differences, session, "opened", "the list with “Work” open", &["nothing", "readme.txt", "Work", "draft 2.txt", "draft 10.txt", "Letters"], rows)?;
+    // Qt keeps the cells that it told of before a folder was closed (`docs/research/kde.md`, "What a tree tells"), so what is behind "Work" has an old name in the
+    // tree. How many rows there are is right, and the pane beside the list says what is truly in the next one.
+    let without_old_names = |shown: &[AccessibleNode]| rows(shown).into_iter().enumerate().map(|(row, name)| if row < 2 { name } else { "…".to_owned() }).collect();
+    expect(&mut differences, session, "closed", "the list with its folders closed", &["nothing", "Work", "…"], without_old_names)?;
+    session.press_keys(&["Down", "wait:400"])?;
+    expect(&mut differences, session, "closed-and-next", "what is chosen behind the closed “Work”", &["readme.txt"], |shown| {
+        let names = shown.iter().filter_map(|window| window.find(|node| node.role == "label" && node.is_showing() && node.name == "readme.txt"));
+        names.map(|label| label.name.clone()).collect()
+    })?;
+    session.press_keys(&["Up", "Right", "wait:400"])?;
+    expect(&mut differences, session, "opened", "the list with “Work” open", &["nothing", "Work", "Letters", "draft 2.txt", "draft 10.txt", "readme.txt"], rows)?;
     Ok(ComparisonOutcome::of(differences, || "Left closes “Letters” and then “Work”, and Right opens it".to_owned()))
 }
 

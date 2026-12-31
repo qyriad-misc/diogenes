@@ -168,7 +168,7 @@ quit_with_jobs: none
 refusals: one: “{activity} “{archive}” has failed”, same_operation: “{activity} has failed”, settings_not_saved: “Settings not saved”, other: “This was not done”, line: ““{archive}”: {message}”, lines: 3, more: “And {count} more.”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”, close: “Close”  [windows.refusal.prompt-frame]
 
 setting_defaults:
-  - setting: group-folders-first, value: Flag false  [windows.setting.default-as-declared]
+  - setting: group-folders-first, value: Flag true  [windows.setting.folders-before-files]
   - setting: order-of-names, value: Choice numbers-by-value  [windows.setting.default-as-declared]
   - setting: when-a-file-manager-opens, value: Choice show  [windows.setting.default-as-declared]
 

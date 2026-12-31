@@ -209,8 +209,8 @@ impl Shown<'_> {
             differences.push("the command for the pane has no tick while it is there".to_owned());
         }
 
-        // "readme.txt", the second.
-        self.session.press_keys(&["Home", "Down", "wait:400"])?;
+        // "readme.txt", behind the folders.
+        self.session.press_keys(&["End", "wait:400"])?;
         let of_a_file = [(FACT_NAME, Some("readme.txt")), (FACT_KIND, None), (FACT_SIZE, Some("10 bytes")), (FACT_PACKED_SIZE, Some("10 bytes")), (FACT_RATIO, Some("100%")), (FACT_MODIFIED, None)];
         differences.extend(self.expect("pane-of-a-file", true, &of_a_file, None)?);
 
@@ -221,7 +221,7 @@ impl Shown<'_> {
         differences.extend(self.expect("pane-of-all", true, OF_ALL, Some(&heading))?);
 
         // The keyboard has stayed in the list. Nothing is selected in the folder.
-        self.session.press_keys(&["End", "wait:200", "Return", "wait:600"])?;
+        self.session.press_keys(&["Home", "Down", "wait:200", "Return", "wait:600"])?;
         differences.extend(self.expect("pane-in-a-folder", true, &of_the_archive, None)?);
         self.session.press_keys(&["Alt+Up", "wait:400"])?;
         Ok(ComparisonOutcome::of(differences, || format!("F9 shows it, with its tick: the archive, then the file that is selected, then “{heading}” and what they come to; and Return still leads into a folder")))

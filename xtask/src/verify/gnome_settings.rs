@@ -22,8 +22,9 @@ use crate::stage::StagedProduct;
 
 /// "Work" has names with numbers in them, and a folder of its own.
 const FILES: &[&str] = &["nothing/", "readme.txt", "Work/draft 2.txt", "Work/draft 10.txt"];
-const AS_BEFORE: &[&str] = &["nothing", "readme.txt", "Work"];
+/// As it is until somebody sets it (0019 D17).
 const FOLDERS_FIRST: &[&str] = &["nothing", "Work", "readme.txt"];
+const AMONG_THE_FILES: &[&str] = &["nothing", "readme.txt", "Work"];
 
 /// Every run is one session, which is what remembers. Its name is also what `--only` goes by.
 const SESSION: &str = "settings";
@@ -193,7 +194,7 @@ impl SettingsRuns<'_> {
     /// Both that these runs change.
     fn as_changed(&self, setting: SettingId) -> SettingShown {
         match setting {
-            _ if setting == GROUP_FOLDERS_FIRST.id() => SettingShown::Flag(true),
+            _ if setting == GROUP_FOLDERS_FIRST.id() => SettingShown::Flag(false),
             _ if setting == ORDER_OF_NAMES.id() => SettingShown::Choice(CHOICE_DIGIT_BY_DIGIT),
             other => self.by_default(other),
         }
@@ -217,27 +218,27 @@ impl SettingsRuns<'_> {
         // The first row has the keyboard as the dialog opens.
         session.press_keys(&["space", "wait:400"])?;
         let mut differences = Vec::new();
-        expect_list(&mut differences, session, "folders-first", FOLDERS_FIRST)?;
+        expect_list(&mut differences, session, "among-the-files", AMONG_THE_FILES)?;
         session.press_keys(&["Down", "wait:200", "space", "wait:400", "Down", "wait:200", "Return", "wait:400"])?;
         differences.extend(self.expect_rows(session, "changed", |setting| self.as_changed(setting), true)?);
-        Ok(ComparisonOutcome::of(differences, || format!("with Space, Down and Return; the list behind it is {} at once", quoted_list(&owned(FOLDERS_FIRST)))))
+        Ok(ComparisonOutcome::of(differences, || format!("with Space, Down and Return; the list behind it is {} at once", quoted_list(&owned(AMONG_THE_FILES)))))
     }
 
     fn by_somebody_else(&self, session: &AppSession) -> Result<ComparisonOutcome, String> {
         let schemas = self.staged.root.join("share/glib-2.0/schemas");
         let set = |value: &str| session.ask(&["gsettings", "--schemadir", &schemas.to_string_lossy(), "set", ARCHIVER.identity.id, GROUP_FOLDERS_FIRST.id().0, value]);
-        set("false")?;
-        let theirs = |setting: SettingId| if setting == GROUP_FOLDERS_FIRST.id() { SettingShown::Flag(false) } else { self.as_changed(setting) };
-        let mut differences = self.expect_rows(session, "set-from-outside", theirs, true)?;
-        expect_list(&mut differences, session, "set-from-outside", AS_BEFORE)?;
         set("true")?;
+        let theirs = |setting: SettingId| if setting == GROUP_FOLDERS_FIRST.id() { SettingShown::Flag(true) } else { self.as_changed(setting) };
+        let mut differences = self.expect_rows(session, "set-from-outside", theirs, true)?;
+        expect_list(&mut differences, session, "set-from-outside", FOLDERS_FIRST)?;
+        set("false")?;
         differences.extend(self.expect_rows(session, "set-back-from-outside", |setting| self.as_changed(setting), true)?);
         Ok(ComparisonOutcome::of(differences, || "`gsettings set` turns the switch in the open dialog, and the list behind it".to_owned()))
     }
 
     fn leaves(&self, session: &AppSession) -> Result<ComparisonOutcome, String> {
-        // Onto "Work", which is the second now, and into it: the list has the keyboard again.
-        session.press_keys(&["Escape", "wait:600", "Home", "Down", "wait:200", "Return", "wait:500"])?;
+        // Onto "Work", which is the last now, and into it: the list has the keyboard again.
+        session.press_keys(&["Escape", "wait:600", "End", "wait:200", "Return", "wait:500"])?;
         let mut differences = Vec::new();
         expect_list(&mut differences, session, "in-work", &["draft 10.txt", "draft 2.txt"])?;
         session.press_keys(&["Alt+Up", "wait:500"])?;
@@ -246,7 +247,7 @@ impl SettingsRuns<'_> {
 
     fn found_again(&self, session: &AppSession) -> Result<ComparisonOutcome, String> {
         let mut differences = Vec::new();
-        expect_list(&mut differences, session, "started-again", FOLDERS_FIRST)?;
+        expect_list(&mut differences, session, "started-again", AMONG_THE_FILES)?;
         self.open_dialog(session)?;
         differences.extend(self.expect_rows(session, "started-again", |setting| self.as_changed(setting), true)?);
         Ok(ComparisonOutcome::of(differences, || "in the next process of the same session the dialog shows what was set, and the list is in that order".to_owned()))
@@ -273,9 +274,9 @@ impl SettingsRuns<'_> {
             differences.push(format!("it does not say that it holds until the app is closed, and why: {because} (not-saved.png)"));
         }
         session.press_keys(&["Escape", "wait:600"])?;
-        let not_kept = |setting: SettingId| if setting == GROUP_FOLDERS_FIRST.id() { SettingShown::Flag(true) } else { self.by_default(setting) };
+        let not_kept = |setting: SettingId| if setting == GROUP_FOLDERS_FIRST.id() { SettingShown::Flag(false) } else { self.by_default(setting) };
         differences.extend(self.expect_rows(session, "after-not-saved", not_kept, true)?);
-        expect_list(&mut differences, session, "after-not-saved", FOLDERS_FIRST)?;
+        expect_list(&mut differences, session, "after-not-saved", AMONG_THE_FILES)?;
 
         std::fs::remove_dir(&keyfile).and_then(|()| std::fs::rename(&aside, &keyfile)).map_err(failed)?;
         Ok(ComparisonOutcome::of(differences, || format!("“{heading}” over the dialog, which Escape leaves open; the switch stays as it was set")))
@@ -302,7 +303,7 @@ impl SettingsRuns<'_> {
     fn nothing_is_remembered(&self, session: &AppSession, says: &str) -> Result<ComparisonOutcome, String> {
         self.open_dialog(session)?;
         let mut differences = self.expect_rows(session, "nothing-can-be-set", |setting| self.by_default(setting), false)?;
-        expect_list(&mut differences, session, "nothing-can-be-set", AS_BEFORE)?;
+        expect_list(&mut differences, session, "nothing-can-be-set", FOLDERS_FIRST)?;
         let because = render_message(&self.checks.plan().refusals.no_storage.app_is_incomplete, ARCHIVER.messages);
         let banner = render_message(&self.plan.no_storage, ARCHIVER.messages).replace("{because}", &because);
         if !is_shown(&windows(session, "nothing-can-be-set")?, &banner) {

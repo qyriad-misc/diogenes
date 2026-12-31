@@ -1818,13 +1818,16 @@ const fn setting_row(kind: MacosSettingKind, row: MacosSettingRow) -> MacosSetti
 
 /// Nobody of Apple's says what the default is. That it is off is by two accounts: the second of those cited read the key `_FXSortFoldersFirst` on
 /// Big Sur to Sonoma. Apple's page is that of macOS 27, as read on 2026-12-27.
+///
+/// The owner would like it to start as Finder's own preference has it (`_FXSortFoldersFirst` of `com.apple.finder`), "if that can be done" (0019 D17). Whether an app
+/// in the sandbox may read that, and whether it means the same as ours, has to be found out on a Mac before M8's settings are built. Until then, and if it cannot be read, it starts off.
 const SETTING_ROLES: &[MacosSettingRoleRule] = &[MacosSettingRoleRule {
     role: StandardSettingRole::FoldersBeforeFiles,
     default: Some(ParamConstant::Flag(false)),
     rule: MacosRule::new(
         "macos.setting.folders-before-files",
         "Folders stand among the files, unless somebody has asked to keep them on top.",
-        "https://support.apple.com/guide/mac-help/mchlp1745/mac has the option (\"Keep folders on top\", since macOS 10.12), and Apple does not say what the \
+        "docs/decisions/0019-owner-directions-2026-12-25.md D17; https://support.apple.com/guide/mac-help/mchlp1745/mac has the option (\"Keep folders on top\", since macOS 10.12), and Apple does not say what the \
          default is; that it is off is by users' accounts: https://osxdaily.com/2018/02/26/keep-folders-on-top-sorting-name-mac-finder/ and \
          https://macos-defaults.com/finder/_fxsortfoldersfirst.html",
     ),

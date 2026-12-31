@@ -1182,7 +1182,8 @@ const SETTING_ROLES: &[KdeSettingRoleRule] = &[KdeSettingRoleRule {
     rule: KdeRule::new(
         "kde.setting.folders-before-files",
         "Folders stand before files until somebody wants it otherwise, as in Dolphin and in Ark.",
-        "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/dolphin_directoryviewpropertysettings.kcfg#L67 (`SortFoldersFirst`, \
+        "docs/decisions/0019-owner-directions-2026-12-25.md D17; \
+         https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/dolphin_directoryviewpropertysettings.kcfg#L67 (`SortFoldersFirst`, \
          which is on); Ark asks nobody: https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archivesortfiltermodel.cpp#L70",
     ),
 }];

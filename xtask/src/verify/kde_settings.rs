@@ -20,9 +20,11 @@ use super::{DesktopChecks, compare_printed, quit};
 use crate::stage::StagedProduct;
 
 const FILES: &[&str] = &["a 2.txt", "a 10.txt", "work/draft.txt"];
-const AS_DECLARED: &[&str] = &["a 2.txt", "a 10.txt", "work"];
+/// As it is until somebody sets it (0019 D17).
 const FOLDERS_FIRST: &[&str] = &["work", "a 2.txt", "a 10.txt"];
-const DIGIT_BY_DIGIT: &[&str] = &["work", "a 10.txt", "a 2.txt"];
+const AMONG_THE_FILES: &[&str] = &["a 2.txt", "a 10.txt", "work"];
+/// Among the files, too.
+const DIGIT_BY_DIGIT: &[&str] = &["a 10.txt", "a 2.txt", "work"];
 
 pub(super) fn compare_settings(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
     let scratch = super::files_of_the_runs().join(format!("diogenes-verify-settings-{}", std::process::id()));
@@ -131,14 +133,14 @@ fn what_it_has(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOut
 
 fn applied(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let mut differences = Vec::new();
-    expect(&mut differences, session, "before", "the list", AS_DECLARED, rows)?;
+    expect(&mut differences, session, "before", "the list", FOLDERS_FIRST, rows)?;
     let (role, name) = words_of(checks, GROUP_FOLDERS_FIRST.id(), None)?;
     session.press(role, &name)?;
-    expect(&mut differences, session, "checked", "the list before “Apply”", AS_DECLARED, rows)?;
+    expect(&mut differences, session, "unchecked", "the list before “Apply”", FOLDERS_FIRST, rows)?;
     session.press("button", "Apply")?;
-    expect(&mut differences, session, "applied", "the list after “Apply”", FOLDERS_FIRST, rows)?;
+    expect(&mut differences, session, "applied", "the list after “Apply”", AMONG_THE_FILES, rows)?;
     let file = settings_file(session);
-    let line = format!("{}=true", GROUP_FOLDERS_FIRST.id().0);
+    let line = format!("{}=false", GROUP_FOLDERS_FIRST.id().0);
     if !wait_until(|| std::fs::read_to_string(&file).is_ok_and(|holds| holds.lines().any(|held| held == line))) {
         differences.push(format!("{} should have the line `{line}`, and holds {:?}", file.display(), std::fs::read_to_string(&file)));
     }

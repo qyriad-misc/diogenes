@@ -198,7 +198,7 @@ quit_with_jobs: none
 refusals: one: “Failed to {act} “{archive}””, same_operation: “Failed to {act}”, settings_not_saved: “Settings Not Saved”, setting_not_written: “the system did not store it. The disk may be full, or your settings folder may be read-only”, no_storage: { app_is_incomplete: “a part of this app is missing or out of date. Install the app again”, not_begun: “the part of this app that stores them did not start. Quit the app and open it again”, folder_is_closed: “the folder that they are kept in is not there, or cannot be written to: “{folder}”” }, other: “Action Not Performed”, line: ““{archive}”: {message}”, lines: 3, more: “And {count} more.”, mistake: “This app was asked for something that it cannot do. That is a mistake in the app and not in what you did. Its log says more.”, not_in_a_folder: “This app can only open what is in a folder on this computer. Copy it to one first.”, no_such_destination: ““{folder}” is not a folder on this computer, and this app can only put files into one that is. Choose another folder.”, close: “Close”  [gnome.refusal.alert]
 
 setting_defaults:
-  - setting: group-folders-first, value: Flag false  [gnome.setting.default-as-declared]
+  - setting: group-folders-first, value: Flag true  [gnome.setting.folders-before-files]
   - setting: order-of-names, value: Choice numbers-by-value  [gnome.setting.default-as-declared]
   - setting: when-a-file-manager-opens, value: Choice show  [gnome.setting.default-as-declared]
 

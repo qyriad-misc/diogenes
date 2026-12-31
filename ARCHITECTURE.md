@@ -441,7 +441,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 
 | Decision | What it will change | Package |
 |---|---|---|
-| 0048, sections 2, 3, 5 and 6 | each platform's rules say what folders first is there until somebody sets it, which all four do; on GNOME names may stand as in Files. Both wait for the owner's word. Every plan carries the default of every setting, and GNOME's whose order names have, which its realiser follows | the owner's word |
+| 0048, sections 5 and 6; 0019 D18 | on GNOME names stand as in Files. The rule has our own order until then, and the realiser follows whichever the plan says | with M3.AG |
 | 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. It is planned on all four, and built on GNOME and KDE | M8 |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |

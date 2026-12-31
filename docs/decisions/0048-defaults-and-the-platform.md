@@ -309,3 +309,8 @@ Items 18 and 19 were called 13 and 14 until then, which M3.E and M3.F had taken.
 23. **Amendment 15, "One difference stays",** is closed: Windows' plan says `GoLast`, with words of its own for the setting ("Keep folders together"), in the same commit (0069 section 4), unless the look at Explorer finds otherwise (section 5).
 24. **Deferred 3** is answered for this one row on one platform. The rest of it stands.
 
+### 2026-12-31: the owner's answer to section 6
+
+25. **Question 1: yes** (0019 D17), so "until the owner agrees" and Deferred 1 are history for folders first. `group-folders-first` has its role, and starts on for KDE, GNOME and Windows and off for macOS. It is the one line of items 12, 13 and 16; besides that the four rules cite D17.
+    **On macOS the owner asks for more:** the setting should start as Finder's own preference has it, if an app of ours can read that. Nobody has looked on a Mac yet, so nothing is built for it, and `SETTING_ROLES` in `crates/diogenes-idiom-macos/src/standard.rs` says what is to be found out before M8's settings are.
+    `verify` and `xtask/tests/nothing_held_back.rs` held the old default and hold this one. Where folders stand when an order is turned round is as it was, on top, and is ruled by 0069.

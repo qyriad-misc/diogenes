@@ -237,7 +237,7 @@ row_in_doubt: emblem: emblem-warning, description: “This item is described in 
 log: category: "me.qyriad.Diogenes"  [kde.log.a-category-of-its-own]
 
 setting_defaults:
-  - setting: group-folders-first, value: Flag false  [kde.setting.default-as-declared]
+  - setting: group-folders-first, value: Flag true  [kde.setting.folders-before-files]
   - setting: order-of-names, value: Choice numbers-by-value  [kde.setting.default-as-declared]
   - setting: when-a-file-manager-opens, value: Choice show  [kde.setting.default-as-declared]
 

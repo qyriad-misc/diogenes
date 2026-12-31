@@ -4073,10 +4073,10 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         &[
             SettingDefaultPlan {
                 setting: SettingId("group-folders-first"),
-                value: ParamConstant::Flag(false),
+                value: ParamConstant::Flag(true),
                 because: Because::Rule {
-                    rule: IdiomRuleId("kde.setting.default-as-declared"),
-                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                    rule: IdiomRuleId("kde.setting.folders-before-files"),
+                    cites: "docs/decisions/0019-owner-directions-2026-12-25.md D17; https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/settings/dolphin_directoryviewpropertysettings.kcfg#L67 (`SortFoldersFirst`, which is on); Ark asks nobody: https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archivesortfiltermodel.cpp#L70",
                 },
             },
             SettingDefaultPlan {

@@ -3654,10 +3654,10 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         &[
             SettingDefaultPlan {
                 setting: SettingId("group-folders-first"),
-                value: ParamConstant::Flag(false),
+                value: ParamConstant::Flag(true),
                 because: Because::Rule {
-                    rule: IdiomRuleId("gnome.setting.default-as-declared"),
-                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                    rule: IdiomRuleId("gnome.setting.folders-before-files"),
+                    cites: "docs/decisions/0019-owner-directions-2026-12-25.md D17; https://gitlab.gnome.org/GNOME/gtk/-/blob/4.22.0/gtk/org.gtk.gtk4.Settings.FileChooser.gschema.xml (`sort-directories-first`, which is on, and which Files reads); File Roller asks nobody: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c, as read on 2026-12-27",
                 },
             },
             SettingDefaultPlan {
@@ -3896,5 +3896,5 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
 
 /// The digest in `me.qyriad.Diogenes.gschema.xml`: of the file, not of the plan.
 pub const GNOME_GSETTINGS_SCHEMA_DIGEST: PlanDigest = PlanDigest(
-    Cow::Borrowed("8027685b2620925d"),
+    Cow::Borrowed("f44d72ab3a2c9d76"),
 );

@@ -3102,10 +3102,10 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
         &[
             SettingDefaultPlan {
                 setting: SettingId("group-folders-first"),
-                value: ParamConstant::Flag(false),
+                value: ParamConstant::Flag(true),
                 because: Because::Rule {
-                    rule: IdiomRuleId("windows.setting.default-as-declared"),
-                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                    rule: IdiomRuleId("windows.setting.folders-before-files"),
+                    cites: "docs/decisions/0019-owner-directions-2026-12-25.md D17; https://windhawk.net/mods/mix-files-and-folders-sorting (\"hardcoded shell behavior\"): Microsoft documents no default and no setting for it. That it is so is by users' accounts, this one and https://techcommunity.microsoft.com/discussions/windows11/sorting-folders-and-files-but-not-separating-folders-from-files/4232853, and by a shell developer's of 2008, https://devblogs.microsoft.com/oldnewthing/20080804-00/?p=21383",
                 },
             },
             SettingDefaultPlan {

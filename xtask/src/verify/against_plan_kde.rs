@@ -624,7 +624,8 @@ impl WholePlanRun<'_> {
         self.compare(report, "window", self.of_the_window(), the_window, &now);
         self.menus(report, &now);
 
-        if self.done(report, "selecting a row", self.keys(&["Home", "Down", "wait:300"])) {
+        // A file: the folders stand before it.
+        if self.done(report, "selecting a row", self.keys(&["End", "wait:300"])) {
             let now = Situation { selected: 1, ..now.clone() };
             self.compare(report, "one-selected", self.of_the_window(), the_window, &now);
             self.menus(report, &now);

@@ -1212,7 +1212,8 @@ const SETTING_ROLES: &[GnomeSettingRoleRule] = &[GnomeSettingRoleRule {
     rule: GnomeRule::new(
         "gnome.setting.folders-before-files",
         "Folders stand before files until somebody wants it otherwise, as in Files and in File Roller.",
-        "https://gitlab.gnome.org/GNOME/gtk/-/blob/4.22.0/gtk/org.gtk.gtk4.Settings.FileChooser.gschema.xml (`sort-directories-first`, \
+        "docs/decisions/0019-owner-directions-2026-12-25.md D17; \
+         https://gitlab.gnome.org/GNOME/gtk/-/blob/4.22.0/gtk/org.gtk.gtk4.Settings.FileChooser.gschema.xml (`sort-directories-first`, \
          which is on, and which Files reads); File Roller asks nobody: \
          https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c, as read on 2026-12-27",
     ),

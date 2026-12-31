@@ -3444,8 +3444,8 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 setting: SettingId("group-folders-first"),
                 value: ParamConstant::Flag(false),
                 because: Because::Rule {
-                    rule: IdiomRuleId("macos.setting.default-as-declared"),
-                    cites: "docs/decisions/0048-defaults-and-the-platform.md section 3",
+                    rule: IdiomRuleId("macos.setting.folders-before-files"),
+                    cites: "docs/decisions/0019-owner-directions-2026-12-25.md D17; https://support.apple.com/guide/mac-help/mchlp1745/mac has the option (\"Keep folders on top\", since macOS 10.12), and Apple does not say what the default is; that it is off is by users' accounts: https://osxdaily.com/2018/02/26/keep-folders-on-top-sorting-name-mac-finder/ and https://macos-defaults.com/finder/_fxsortfoldersfirst.html",
                 },
             },
             SettingDefaultPlan {
