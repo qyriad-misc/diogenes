@@ -206,6 +206,19 @@ fn each_find_says_where_it_is_and_a_heading_stands_over_each_part() {
     walk(archive.adapter.column_view().upcast_ref(), &mut |widget| assert!(!(widget.has_css_class("caption") && widget.is_mapped()), "a line for the place of what is where one looks"));
 }
 
+/// An archive can put a file into any number of folders. What is said of the way is its end, and as much for each row whatever the depth.
+#[gtk::test]
+fn of_a_very_long_way_the_end_is_said() {
+    let deep = "folder/".repeat(5000) + "last/x.txt";
+    let archive = Archive::new(&[&deep]);
+    archive.search("x.txt");
+    archive.settle();
+    let seen = archive.seen();
+    let place = seen[0].strip_prefix("x.txt < ").expect("a name and its place");
+    assert!(place.starts_with("…/folder/") && place.ends_with("/folder/last/"), "{place}");
+    assert!(place.len() < 1100, "{}", place.len());
+}
+
 /// The first row is where the keyboard goes on from, and the heading over it is there as well: also of a list that is much longer than the window,
 /// with each letter, and when it had been scrolled.
 #[gtk::test]
