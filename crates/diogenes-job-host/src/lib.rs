@@ -13,6 +13,10 @@
 //! end, `in_process` or `worker_process` (with `worker_child`) carries what is said, and
 //! `journal` remembers what it may leave. No module assumes that the app has a window
 //! (0027).
+//!
+//! And [`FilePlaces`], which no job needs: it asks off the UI thread where a file is, so that
+//! a file which is opened by two paths is one document (0066). It is here because asking a
+//! disk that may never answer is this crate's trade.
 
 mod config;
 mod device;
@@ -20,6 +24,7 @@ mod handle;
 mod hosting;
 mod in_process;
 mod journal;
+mod places;
 mod scheduling;
 mod shared;
 mod worker_child;
@@ -34,6 +39,7 @@ pub use config::{JobClassLimits, JobHostConfig, JobIsolationPolicy, JobWorkerLoc
 pub use handle::JobHandle;
 pub use in_process::InProcessJobHost;
 pub use journal::{sweep, sweep_in_background};
+pub use places::{FilePlaceNotFound, FilePlaces};
 pub use worker_process::WorkerProcessJobHost;
 
 /// What starts and supervises jobs (0008 §3).
