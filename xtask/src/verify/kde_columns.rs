@@ -328,9 +328,10 @@ fn found_again(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOu
     if width != was {
         differences.push(format!("“{}” was left {was} wide, and is {width} (found-again.png)", run.title(run.second)));
     }
-    // It has its place, though it was not there when the app ended.
+    // It has its place, though it was not there when the app ended: behind the other, and behind the one that was asked for, which was not there yet when
+    // it was dragged and stays behind the column that it is behind in the plan.
     run.choose(session, KdeActionEffect::ShowColumn(run.list.collection, run.first))?;
-    run.expect_columns(&mut differences, session, "back-in-the-next-run", &[run.second, run.first, run.asked_for])?;
+    run.expect_columns(&mut differences, session, "back-in-the-next-run", &[run.second, run.asked_for, run.first])?;
     let titles = run.titles(&left)?;
     Ok(ComparisonOutcome::of(differences, || format!("the next window has {} in that order, “{}” {was} wide, and is sorted as an archive is at first; “{}” comes back to its place", quoted_list(&titles), run.title(run.second), run.title(run.first))))
 }
