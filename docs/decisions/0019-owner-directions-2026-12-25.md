@@ -491,3 +491,25 @@ search as without one; the row still says "1 of 2 files" (`0061` section 7),
 which now tells that more will come out than is shown. Nothing was asked or
 answered about macOS, which stays as `0061` left it until M8 has looked at
 Finder (`0061` Deferred 2).
+
+## What was left open in D19 and D20 (2026-12-31, after decisions 0070 and 0071)
+
+Appended; nothing above was changed. Both were motions, and are decided. Neither
+is built (roadmap M3.AN and M3.AO).
+
+### To D19: decision 0070
+
+"Left behind" is read as both, what was finished and what is unfinished, and in
+the types the two stay apart. A job that was cancelled, or failed, says how many
+finished things it left in place, if it left any or if nobody can know. It is
+said in the quiet place, it never interrupts, and it stays until somebody closes
+it or its window. What is unfinished is told as `0033`, `0058` and `0059` have it.
+
+### To D20: decision 0071
+
+As in the owner's sketch: the list shows the name as it is, and the side pane or
+panel, the tool tip and what a screen reader hears spell out what is hidden in
+it, `report.pdf␣`. Which characters count, and when, is in `0071` section 2.
+"Properties" in D20 gets nothing: ours is about the archive and has no name on
+it. Whether the owner wants a sign in the list too, for a name with nothing to
+see, is asked again when they can be shown screenshots (`0071` Deferred 1).

@@ -274,3 +274,10 @@ Nothing above this heading was changed.
 ### 2026-12-27: by 0060 (not built: roadmap M8.Both-f)
 
 4. **Section 3:** the `JobFailure` in a record is the one of 0060 section 2, the English text and its values. The record keeps its shape. `ToldText` and `ToldValue` are a file format from the first record on, so M8.Both-b waits for that package.
+
+### 2026-12-31: by 0070 (not built: roadmap M8.Both-b)
+
+5. **Section 2, condition 2, "It failed, or it completed with `JobAccountCounts::standing() == NeedsAttention`":** or it was cancelled and its `in_place` is not nothing (0070 sections 2 and 5).
+6. **Section 2, "Not written down: `Cancelled { left_behind }`",** is true only of what is unfinished: that stays out of the record, since the journal has it. What was finished is written down. The old text stands as history.
+7. **Section 3, `JobUntoldEndWhat`** has a third variant, `CancelledLeaving(JobInPlace)`, from the first record on.
+8. **Section 7** holds for it: the next window says the sentence, with "This was on {date}.", and without "Open Folder", since a record holds no path.

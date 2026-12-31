@@ -290,3 +290,8 @@ Appended after 0024 (contradictory archives) was decided. Nothing above was chan
 ### 2026-12-27: by M3.F
 
 12. **Item 1.1 on macOS and Windows** has a node on each now (0024, amendments 46 and 47).
+
+### 2026-12-31: by 0071 (not built: roadmap M3.AO)
+
+13. **Item 6** stands, and so does what `legible_text` does. Beside it there is `spelled_text`, which takes the true name and says what is hidden in it, for the side pane, the tool tip and the screen reader. Whoever wants to show something hidden adds to that and not to `legible_text`.
+    One sentence of the function's *documentation* gives way: that "two names that differ must not look the same". They still can: "by a blank at the end, by the two forms of "é", by letters of another script" (0071 section 5).

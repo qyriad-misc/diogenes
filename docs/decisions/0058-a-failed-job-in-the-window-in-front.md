@@ -183,3 +183,12 @@ Nothing above this heading was changed.
 ### 2026-12-27: by 0065 (not built: roadmap M3.AL)
 
 1. `{archive}` in this record is `{worked_on}` since 0065. The old text stands as history.
+
+### 2026-12-31: by 0070 (not built: roadmap M3.AN)
+
+M3.AG is built as this record has it; what follows comes after it.
+
+2. **Section 1, the row of `Cancelled { left_behind: None }`,** "nothing: whoever cancelled it knows", holds only if the job left nothing finished either. One that did, or of which nobody can know, is told in a toast with "Open Folder", and its row stays until it is closed. No alert. The old text stands as history.
+3. **Sections 1 and 2, a cancelled job that left something unfinished:** the alert and the row stay. The sentence about what was finished, if there is one, comes before that about the unfinished files; and a failure has it after its remedy.
+4. **Section 4, `KnownToWhoeverDidIt`,** "It was cancelled and left nothing. Nothing else may be this", reads: "It was cancelled and left nothing, finished or not." It is the answer to `Cancelled` with the standing `Plain`, and to nothing else.
+5. **Section 5, the table test,** "`KnownToWhoeverDidIt` is the answer to `Cancelled { left_behind: None }` alone", goes by 4. That whatever `has_a_row` is told by a toast or an alert stands.
