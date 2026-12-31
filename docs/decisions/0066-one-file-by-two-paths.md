@@ -234,3 +234,12 @@ Nothing above this heading was changed.
 3. **Section 5, one more bullet:** "The job is called by the link and opens the link: `JobWork::archive` is the path that was named. It is held to the document's place, and stops if the link leads elsewhere by then (0068)."
 4. **Section 7** has the tests of 0068 section 5 as well: in the archiver's core, of the names, and in the engine.
 5. **"Consequences", M5.A,** "A link that was changed since the open is caught by `JobArchiveFingerprint`", is true only of an archive that was listed to its end. Adding and deleting take `held_to` too (0068, "Consequences"). The old text stands as history.
+
+### 2026-12-31: by motion 70 (a mend, not litigated; not built: roadmap M4.L)
+
+`0068` holds a job to its document's place and did not say what happens when that place is not known. Motion 70 found that this record and `0068` decide it between them. It was not litigated; whoever disagrees takes the motion up.
+
+6. **Section 3, item 3, one more sentence:** "An action about an open document that starts a job which is held to its place (0068) waits for *that* document's place, if it is still being asked for, when it is about to be performed. It has the limit of item 4 and waits for no other. The question that "Extract To…" asks first does not wait."
+7. **Section 3, item 8, one more sentence:** "It says as well that the jobs of that document cannot be held to its place."
+8. **Left as it is, and named so that nobody takes it for decided:** item 7, "only after `MovedTo`". Asking for a place once more when a job needs it would be a change and not a mend (motion 70, "Things the advocates should weigh").
+

@@ -197,3 +197,31 @@ None of the three has our case: an open window and a job by another name. Finder
 - `GuaranteeDegraded` for this is common on some system: there the check does nothing.
 - Somebody takes an alert to be about another archive than the one it is about.
 - An app that is not an archiver has jobs on a document that are *meant* to follow a link.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-31: by motion 70 (a mend, not litigated; not built: roadmap M4.L)
+
+Section 2 states its rule for "*every* extraction with a document" and gives `held_to: None` to a document whose place is not known, so that such a job would run unheld and nobody would hear of it. Motion 70 found that `0066` section 3 and this record's own sentence about a path that the system does not resolve decide the case. It was not litigated; whoever disagrees takes the motion up.
+
+1. **Section 2, in place of `held_to: Option<JobWireOsString>`:**
+
+   ```rust
+   /// What `archive` has to lead to when the job opens it (0068).
+   pub enum JobArchiveHold {
+       /// It belongs to no open document.
+       NoDocument,
+       /// Where the document is, as the system resolves it. Compared, never opened.
+       To(JobWireOsString),
+       /// It belongs to a document whose place could not be found out, and why. The job goes on and says so.
+       PlaceNotFound { because: String },
+   }
+   ```
+
+   With `PlaceNotFound` the engine goes on after it has opened the archive, with the diagnostic `GuaranteeDegraded` that it has for a path that the system does not resolve, and the reason after it. `StoreView::place` gives which of the three it is, *still being asked for* among them, and not an `Option`. A specification is never made while the place is still being asked for (`0066` amendment 6).
+2. **Section 2, "if M8.Both-g was first, in `0060`'s form":** the form of `JobFailure` is M8.Both-f's (`0060` section 6). Read "M8.Both-f".
+3. **Section 5, more tests:** in the store, with `PlacesFound` given by hand: an extraction from the window while the place is asked for starts when it is in, and is held; with no answer it starts and has `PlaceNotFound`; a second request, for another document whose place is known, does not wait. In the engine: `PlaceNotFound` leaves one diagnostic, `NoDocument` none.
+4. **Not decided here:** whether a person, and not the log alone, is told that a job was not held. The log is what `0068` gives the like case in its engine, and this mend goes no further.
+
