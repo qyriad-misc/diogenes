@@ -379,6 +379,8 @@ A "Raw disk image" has no icon in Breeze, in the list and in the panel, and in t
 
 `verify` holds every dialog that comes in any run to a title that the plan or KDE has, and what a job is called while it runs is none of them any more.
 
+`cargo xtask verify kde` ran whole with these titles: 255 pass on Qt 6.12.1, and 255 on the floor, Qt 6.11.3 (`0d7d4c4`). None differs, none is unchecked. With a failure titled "Extracting", the report without its archive and forty refusals with the name of the first, five of them differ.
+
 **Not checked:** a task bar, since the session has none, and so how Plasma's cuts a long title; an archive inside another, which the app cannot open yet (M5.C): its titles are tested without a window.
 
 ## What M3 is to be run and looked at for
