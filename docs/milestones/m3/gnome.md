@@ -358,6 +358,31 @@ What Orca makes of the signs is in `docs/research/shares-that-round.md`.
 | a name with `<b>`, `&`, U+202E and 160 letters without a space, at 360 | by hand | nothing is markup, the mark that would turn the text round is U+FFFD, and the name breaks within the alert | `gnome-job-failed-odd-name-360.png` |
 | Quit while the alert is there, and while an end waits behind a dialog | by hand | the app ends at once, with status 0 | – |
 
+## What a search shows (M3.AF; 0061)
+
+2026-12-31, `tools/headless-run --desktop gnome`, by hand with `tools/headless/keyboard.py`, but for what is "in `verify`" (`list-in-folders`, `whole-plan-of-an-archive`). The archive has `readme.txt`, `docs/a.txt`, `docs/deep/b.txt` and `other/c.txt`; the large one has 100,000 files in 2000 folders.
+
+| What was done | Seen | Capture |
+|---|---|---|
+| "txt" in `docs`, 900 wide | "In “docs”" over `a.txt` and `b.txt`, "Elsewhere in “motion.zip”" over `c.txt` and `readme.txt`; under each name where it is | `gnome-search-900.png` |
+| the same at 360 | the same, in one list. The date is cut and scrolled to, as without a search | `gnome-search-360.png` |
+| the same at 360, in an archive with a long name | the second heading begins with "Elsewhere in “Holiday phot…" and goes on beyond the edge; the place of `readme.txt` is the end of the name | `gnome-search-long-name-360.png` |
+| "read" in `docs` | the first line is "Elsewhere in “motion.zip”", and then `readme.txt` | `gnome-search-nothing-near-360.png` |
+| "b.txt", "docs" and "docs/" in `docs`, and at the top | `b.txt`; the folder `docs` alone, which from inside is elsewhere; `a.txt` and `deep` | – |
+| the menu of a find | "Open Item Location", with Ctrl+Alt+O, under "Open". It leads to the folder, the file is selected there and the search is closed. With several selected, or without a search, it is not there (in `verify`) | `gnome-search-menu-360.png` |
+| "note 00004" three folders down in the large archive, 900 and 360 wide | at 360 a place is cut at its start: "…ect/part 000/section 0/" | `gnome-search-of-100000-900.png`, `gnome-search-of-100000-360.png` |
+| Return on a folder that was found, the last button of the path, Alt+Up | out of the search and there, the bar closed | in `verify` |
+
+**On the disk,** each with "Select All" and "Extract Here", from the top of the archive:
+
+| Typed | GNOME | KDE, the same day |
+|---|---|---|
+| "b.txt" | `docs/deep/b.txt` | the same (until M3.AK, which takes the whole of `docs`) |
+| "docs" | `docs/a.txt`, `docs/deep/b.txt` | the same |
+| "txt" | all four | the same |
+
+**Rough, and left:** a heading begins 4 pixels to the left of the titles of the columns, which is how the theme has it. After Return in the entry the keyboard is on the first find, which is not selected yet, so Ctrl+Alt+O does nothing until an arrow, Home or Space has selected it.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `cargo xtask verify gnome` ran whole on 2026-12-27: 162 pass, none differs, none is unchecked.

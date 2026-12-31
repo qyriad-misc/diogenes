@@ -1686,3 +1686,60 @@ As of 2026-12-31. GTK 4.24.1, libadwaita 1.10.0, headless. The two apps were rea
 To falsify: show an `AdwAlertDialog` from a timer while typing into a `GtkSearchEntry`, with its response disabled for a second and without that, and type on.
 
 **Not looked at:** what a screen reader says of an alert that comes in mid-word, and whether a real GNOME Shell shows an app's notification while another window of that app is active.
+
+## 26. A search in one list with two headings
+
+As of 2026-12-31. GTK 4.24.1, libadwaita 1.10.0, headless (sway, software rendering). The source was read and the behaviour seen in our app, unless it says otherwise.
+
+### Sections of a list
+
+- **A list model says where its parts begin, by `GtkSectionModel`,** and a `GtkColumnView` asks only while it has a `header-factory`. Without that a list in one piece has no heading; with it, it has one.
+- **What a change has to cover.** Of `sections-changed` GTK says that it "must cover all positions that used to be a section start or that are now a section start" ([GtkSectionModel](https://docs.gtk.org/gtk4/method.SectionModel.sections_changed.html)). The same is true of `items-changed`: `gtk_list_item_manager_model_items_changed_cb` looks at the headings around the rows that it was told of and at no others.
+  GTK recommends the larger range in `items-changed` over a second signal.
+  Of the rows that stay only the one right after the splice can come to begin a part, or stop. Our model then says one row more. `whatever_is_typed_while_a_listing_arrives_gtk_has_the_parts_right` in `tests/found.rs` holds it.
+- **`scroll_to` hides the heading of the row it goes to.** It puts the *row* at the edge, and the list is scrolled by the heading's height (`gtk_list_base_scroll_to_item`, `gtk_list_base_set_anchor`). The first heading has no other way to be seen than scrolling up by hand. How high it is nobody knows before the layout.
+  Ours holds the adjustment at 0 until the list has been laid out, and then has it emit `value-changed`, from which GTK takes the row that stays where it is.
+- **When the list becomes higher or lower,** GTK keeps the row at the same *part* of the height (`anchor_align_along`). Under a heading that is not 0, and a window 20 pixels lower pushes 6 pixels of the heading out (seen). With value 0 again *and* `value-changed` emitted it stays.
+- **A `GtkColumnView` has another adjustment once it is in a `GtkScrolledWindow`.** Whoever listens to the one before hears nothing more.
+- **A heading is as wide as the list and not as the window.** Where the columns do not fit, at 360 pixels, a long one is cut in its middle beyond the edge, and scrolled to with the columns.
+- **To a screen reader a heading is a `row header`** between the rows, with its text for a name (seen in the AT-SPI dump).
+
+To falsify: type "txt" in a folder of an archive that has one more elsewhere, `cargo xtask verify gnome`, `list-in-folders/from-everywhere.png`; and take `with_the_border` out of `collection/adapter.rs` and run `tests/found.rs`.
+
+### What it costs
+
+Release build, 4-vCPU sandbox without a GPU, the entries in folders of 1000, one of which one is in. Three runs of
+
+```sh
+nix develop -c cargo build --release -p diogenes-realise-gnome --example gnome_collection_at_scale
+tools/headless-run --desktop gnome -- target/release/examples/gnome_collection_at_scale --rows 1000000 --search
+```
+
+"Waits" is from the letter to the turn that has the rows, while the interface goes on; "held" is that turn; "painted" is from its start.
+
+| Typed | Rows | Waits | Held | Painted |
+|---|---|---|---|---|
+| "s", the first letter | 10⁶, 1000 of them near | 257–282 ms | 80–90 ms, once 120 | 163–206 ms |
+| "so", "som", "some": the same rows | 10⁶ | 82–91 ms | 0.2–0.3 ms | 7–17 ms |
+| "some file 00000", of 10,000 rows | 100, all near | 65–71 ms | 14–16 ms | 18–20 ms |
+| "folder", after "e" | 1000, none near | 59–65 ms | 82–87 ms | 143–152 ms |
+| "", out of the search | the folder's 1000 | 61 ms | 87 ms | 157 ms |
+
+- **The same machine takes 83–95 ms for `Rebuilt`** in the commit before the search was built, and 91–100 ms with it (`--measure`, three runs each, by turns). Section 8 has 75–82 ms, of 2026-12-25. So a search holds the interface as long as a list that is rebuilt, and the second line in each cell, which is there and hidden without a search, costs little that can be told from the noise.
+- At 10⁵ entries the first letter waits 25 ms and the others 5 to 11; the interface is held as long as at 10⁶.
+- "folder" was held for 109–115 ms while GTK was told of it in one signal, 10⁶ rows less and 1000 others.
+
+### What a screen reader is given
+
+The motion's archive, in `docs`, "txt" typed; `tools/headless-run --a11y-dump`, abridged:
+
+```
+row header "In “docs”"
+table row "a.txt" desc='docs/'
+table row "b.txt" desc='docs/deep/'
+row header "Elsewhere in “motion.zip”"
+table row "c.txt" desc='other/'
+table row "readme.txt" desc='motion.zip'
+```
+
+**Not looked at:** what Orca makes of that, by ear; and anything in a real GNOME Shell.

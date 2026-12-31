@@ -450,7 +450,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0010 D5 | dragging out of a window and copying to the clipboard, on GNOME | M5.F |
 | 0053, sections 2 to 7 | an end that nobody has read is written down when it comes, so a quit closes what tells of it and the next window says it | M8.Both-b |
 | 0060 | a failure crosses as an English text with its values still typed, and whoever shows it formats them; a refusal says whether its words are its own or the plan's, which three about settings are | M8.Both-f, M8.Both-g |
-| 0061 | a search covers the whole archive everywhere. On GNOME it lists what was found and no folder on the way, the nearest first, and a folder in that list is the whole folder; on KDE a folder on the way is the whole folder too, as in Ark (0019 D22), and says how much of it is shown | M3.AF, M3.AK |
+| 0061, section 7 and amendments 1 to 7 | on KDE a folder on the way to what a search found is the whole folder, as in Ark (0019 D22), and says how much of it is shown | M3.AK |
 | 0062 | on KDE the name's column is as wide as the names, measured when the rows change and not while one scrolls, and no width of a list is planned in pixels | M3.AI |
 | 0063 | putting a column away does not change the order, and the menu for sorting always has the column that is sorted by | M3.AJ |
 | 0064 | a measure that something else determines is planned as that relation, and one that is only a choice as a number with its own reason; a realiser has neither, and `plan --check` looks. Rows of jobs on GNOME wrap in what the narrowest screen leaves, at every text size | M3.AM |

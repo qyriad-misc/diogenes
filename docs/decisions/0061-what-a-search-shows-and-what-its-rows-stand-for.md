@@ -2,7 +2,7 @@
 
 ## Status
 
-Decided 2026-12-27; litigated (motion 55; briefs `briefs/55-for.md`, `briefs/55-against.md`). A synthesis. The two briefs, written apart, agree on most of it. Not built.
+Decided 2026-12-27; litigated (motion 55; briefs `briefs/55-for.md`, `briefs/55-against.md`). A synthesis. The two briefs, written apart, agree on most of it. Sections 1 to 6 are built on GNOME (M3.AF, amendments 8 to 18); section 7 is not (M3.AK).
 Answers W1, W2 and N1 of `docs/research/m3-gnome-looked-at.md`. Amends `0003` amendments 63 and 65 (sections 2 and 5 here). `0003` D6.3 stands.
 
 | Question of the motion | Ruling | From |
@@ -252,3 +252,21 @@ Deferred 1 is settled. The owner was shown both results and chose "Whole folder 
 5. **"What the losing side got right", first bullet,** was about getting a part and hearing "finished". On KDE that cannot happen any more. The opposite can: more comes out than the list showed. "Revisit if", second bullet, reads for KDE: somebody is surprised by files they did not see.
 6. **"Consequences", actions that destroy:** holds on KDE for a folder on the way as for a found folder: the question gives the number of everything that `everything_selected` returns.
 7. **Deferred 2** now carries macOS's half of this question too: whether a folder on the way is whole there.
+
+### 2026-12-31: while sections 1 to 6 were built (roadmap M3.AF)
+
+Built: steps 1 and 2 of section 8, with `nearest_first: true`. Section 7 and amendments 1 to 7 are M3.AK's; where `FolderOnTheWay` goes is said above `FoundRowsLayout`. Each of these **fills a gap**, unless it says that it departs.
+
+8. **`CollectionSnapshot::parent_shown(folder)`** says whose children a view of one folder at a time shows: nobody's, the root, while the finds are in one list, and otherwise `folder`. Every place that had the current folder for a parent asks it.
+9. **`FoundEntryShownInFolder` works without a search and out of a tree too:** it goes to the entry's folder and selects it. An entry that the listing does not have is `StoreDiagnostic::NoSuchEntry`, and nothing else happens.
+10. **What is selected after a search that ended by going somewhere:** in the folder that one was in, what stays after Escape (section 5); in any other, nothing. To ask for the filter that is already asked for is no "other letter" and does not drop where one is going.
+11. **The last button of the path bar**, the folder one is in, does something now: it ends the search, which section 5 asks of "a button of the path bar". Without a search the store ignores it.
+12. **`OpenItemLocation` is planned for an occasion of its own**, `GnomeCatalogOccasion::WhereFoldersAreSearched`: a list side by side has no folders to go to. It stands after "Open" in the row's menu, where Files has it (`nautilus-files-view-context-menus.ui`, 51.2).
+13. **A new check of a plan, `gnome_what_a_search_found_says_where_it_is`:** the near heading names the folder and the other one the document, and whoever has the list in folders has the way to a find.
+14. **The place of an entry in ten thousand folders** is cut after some 1,000 letters from its near end, before it is cut on the screen. Each row in view would else go up all of them. A document that is in another archive has no name of its own yet (`M4.L`), and is "/" for a place.
+15. **The first heading is kept in view by the realiser.** `gtk_column_view_scroll_to` brings the row to the edge and leaves its heading above it (`docs/research/gnome.md`, section 26). So after each change of the text the list is held at 0 until it has been laid out. The first row is where the keyboard goes on from.
+16. **Where one stands after a search:** at what is selected there, which is what one went to; after Escape at the row one was at, if it is in this folder.
+17. **"The scale session with `InOneList`" also holds how long the job takes to know what 20,000 found folders have in them:** a second at most, and it is some milliseconds. That is no `update`, and nothing noticed it when it was done for each folder.
+18. **Deferred 4 is settled: the two headings read as one search at 360 pixels**, so `nearest_first` stays `true`. They stand in one list under one entry, both fit, and the second begins with "Elsewhere". Looked at in `docs/milestones/m3/gnome-search-360.png`, and with a long name for the archive in `gnome-search-long-name-360.png`. In the accessibility tree a heading is a `row header` between the rows. Nobody has *heard* it.
+19. **When the window changes its height the first heading stays whole.** GTK keeps the first row at the same part of the height and pushes some of the heading out; the realiser puts it back.
+20. **Deferred 3 is settled for now:** at 10⁶ entries the first letter waits 260 ms on the worker and each one after it 60 to 100 ms (`docs/research/gnome.md`, section 26). Accents are not in that (motion 49).

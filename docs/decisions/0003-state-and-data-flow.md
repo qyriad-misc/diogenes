@@ -919,7 +919,7 @@ Each fills a gap, but for 64, which changes the default order for names that are
 72. **Amendment 71 is built** (`is_an_accent` in `order.rs`). By its letter a stroke or a slash *through* a character (class 1, as in `≠`) is a letter in its place too, so `≠` comes after `=` and all that begins with it. No letter that people write is composed so in Unicode, and nothing else was found that it moves.
 73. **D8.1.** A publication has `archive_file` (0025 no. 26).
 
-### 2026-12-27: by 0061 (not built: roadmap M3.AF)
+### 2026-12-27: by 0061 (built: roadmap M3.AF)
 
 74. **Amendment 63** holds, except where a search is shown in one list. There (`FoundRowsLayout::InOneList`, for GNOME, and Windows when it is built) only what was found itself has a row, and a folder there is whole: selecting it selects everything in it in the table. D6.3 stands. The old text stands as history.
 75. **Amendment 65** holds, except that going to a folder (`Intent::LocationRequested`) ends a search in one list, also when it is the folder one is in (0061 section 5). The old text stands as history.
