@@ -359,3 +359,113 @@ What Ark does, with its lines, is in `docs/research/kde.md`, "Ctrl+E in Ark".
    conformance checks (C2 and C3) and a place in the menus of its own.
 7. **Later on that day, by 0042 section 5:** in item 3 the button of both
    dialogs says "Extract", as Ark's does. The title says which it is, as before.
+
+## Six answers (2026-12-31)
+
+Six questions had gathered: two from decision `0048` section 6, one from
+`0061`, two from the review at the end of M3, and one about writing to other
+projects. They were put to the owner in one list, as short as they are quoted
+here, and the owner answered by number.
+
+### D17. Folders first, where the platform has them first
+
+Asked: "Folders first by default on KDE, GNOME and Windows, and off on macOS?"
+(`0048` section 6, question 1, where the full question stands.)
+
+> For Finder, can you initialize from the Finder `defaults` preference for it?
+> No strong opinion though — those sound fine
+
+So `group-folders-first` gets its role, `StandardSettingRole::FoldersBeforeFiles`,
+and starts on for KDE, GNOME and Windows, as `0048` rules.
+
+For macOS the owner asks for more than "off": the setting should start as
+**Finder's own preference** has it, if that can be done. Finder keeps
+"Keep folders on top: In windows when sorting by name" as the Boolean
+`_FXSortFoldersFirst` in the domain `com.apple.finder` (since macOS 10.12;
+the key is from community sources, not from Apple's documentation:
+<https://gist.github.com/mixn/782901488fe15ac4394168cec4a571db>,
+<https://osxdaily.com/2018/02/26/keep-folders-on-top-sorting-name-mac-finder/>;
+the setting itself is Apple's:
+<https://support.apple.com/guide/mac-help/mchlp2803/mac>).
+Not known, and to be found out on a Mac before M8's settings are built:
+whether an app in the App Sandbox may read that domain (the entitlement
+`com.apple.security.temporary-exception.shared-preference.read-only` exists
+for it, and reports of it working for another app's domain are old and mixed),
+and whether Finder's setting means the same as ours (Finder applies it only
+while sorting by name). "No strong opinion" is the owner's: if it cannot be
+read, or only by an entitlement that App Review would refuse, macOS starts off,
+as `0048` has it, and that is reported and not decided again.
+
+This is a new kind of default, one that is read from the system when the
+setting has never been set. `0048` section 2 has a rule give a value; here a
+rule would give a place to read. Whoever builds macOS' settings says in the
+plan which it is, with its `Because`; if that needs more than a field, it is a
+motion.
+
+Motion 50 (where folders go when an order is turned round) was held for this
+answer and can now be litigated.
+
+### D18. On GNOME, names stand as in Files
+
+Asked: "On GNOME, names sorted as in Files?" (`0048` section 6, question 2.)
+
+> Sure
+
+So the rule `gnome.collection.order-of-names` says `AsInFiles`, for both
+choices of the setting, as `0048` rules. The other three platforms keep the
+portable order.
+
+### D19. A cancelled job says what it left behind
+
+Asked: "Should a cancelled job say what it left behind?" The reviewer of GNOME
+had cancelled an extraction, found 169 folders that it had already made, and
+nothing that said so (`docs/research/m3-gnome-looked-at.md`).
+
+> Sure
+
+What it says, where, and whether "left behind" counts what was finished before
+the cancel or only what is unfinished, is not answered by this and has no
+ruling: `0033` tells of unfinished files, and `0058` of a cancelled job "that
+left something behind" in that sense. It is a motion.
+
+### D20. A name that is only blanks is made visible
+
+Asked: "Should a name that is only blanks be made visible?"
+
+> Definitely in some way. Possibly display as-is in the main contents list, but
+> hover text or inspector windows show an escaped version, or something
+
+So it is to be visible; how is the owner's sketch and not their ruling ("or
+something"): the list shows the name as it is, and the places that tell more
+of one thing (a tool tip, the side pane or panel, Properties, the inspector on
+macOS) show a form in which the blanks can be seen. Which characters this
+covers beside the space (other blank and invisible ones, a trailing space, a
+line break), what the escaped form is on each platform, and what a screen
+reader hears, is a motion.
+
+### D21. Reports to other projects are drafted for the owner first
+
+Asked: "May I report the KIO name-taken dialog fault to KDE, and file the
+libqt6c `QString&` issue upstream?"
+
+> Can you draft the reports to me?
+
+Nothing is sent to another project by an agent. A report is drafted in
+`docs/upstream/`, with what was run and where it can be read in that project's
+source, and the owner reads it and decides whether, where and under whose name
+it goes.
+
+### Asked and not answered
+
+"On KDE, should extracting a folder that a search shows on the way extract the
+whole folder, as Ark does?" (`0061`, Deferred 1.) The owner asked what was
+meant. Until it has been explained and answered, `0061` stands: the folder
+stands for what is shown of it.
+
+### How many agents at once
+
+Told that the evening of 2026-12-27 had used a whole allowance with up to nine
+agents at a time, and asked whether fewer should run in parallel:
+
+> And yeah, don't stop any agents now, but in general try to keep a few fewer
+> running in parallel for extended periods of time.
