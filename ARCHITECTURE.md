@@ -450,7 +450,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0010 D3; 0004 D5.5 | the designed D-Bus interface for scripts, on GNOME and on KDE: its names are planned, and nothing serves it | M4.E |
 | 0010 D5 | dragging out of a window and copying to the clipboard, on GNOME | M5.F |
 | 0053, sections 2 to 7 | an end that nobody has read is written down when it comes, so a quit closes what tells of it and the next window says it | M8.Both-b |
-| 0058 | on GNOME a job that failed, or was cancelled and left something behind, is told in an alert over its archive's window. Today it is a row behind the "•••" button, and nothing in front | M3.AG |
+| 0058 | on GNOME a job that failed, or was cancelled and left something unfinished behind, is told in an alert over its archive's window. Today it is a row behind the "•••" button, and nothing in front | M3.AG |
 | 0059 | on KDE a box about a job is titled with what came of it ("Could Not Extract a.zip"), and the report "Details for a.zip" | M3.AH |
 | 0060 | a failure crosses as an English text with its values still typed, and whoever shows it formats them; a refusal says whether its words are its own or the plan's, which three about settings are | M8.Both-f, M8.Both-g |
 | 0061 | a search covers the whole archive everywhere. On GNOME it lists what was found and no folder on the way, the nearest first, and a folder in that list is the whole folder; on KDE a folder on the way is the whole folder too, as in Ark (0019 D22), and says how much of it is shown | M3.AF, M3.AK |
@@ -462,6 +462,8 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0067 | a plan that asks for the widest text of a value that has none is refused by C22, and a realiser has no number of its own for it: such a column is as wide as its title. How many rows KDE looks at for the names is Qt's default, by its name. On macOS and Windows sizes, dates, shares and flags are as wide as their format's widest text, and the other widths are called estimates until M8 has looked | M3.AI, M3.AM |
 | 0068 | a job is called by the path that the request named, and opens that one; if it belongs to an open document it is held to that document's place, and stops if the path leads elsewhere by then. Today nothing stops it where the archive was not listed to its end | M4.L |
 | 0069 | folders stay on top of a list that is turned round on GNOME, KDE and macOS and go below the files on Windows, if a look at Explorer bears the accounts out; the plan says it, and Windows' setting has words of its own | M8.Win-i |
+| 0070 | a job that was cancelled, or failed, says how many finished things it left in place, if there are any or if nobody can know: a toast and a row on GNOME, a message in the page on KDE, and it stays until somebody closes it. Without a window it is written down as in 0053. Today whole files that a stopped job leaves are told by nobody | M3.AN; the record, M8.Both-b |
+| 0071 | a name in which something is hidden, such as a blank at its end, is spelled out in the side pane, the tool tip and what a screen reader hears, by the store's `spelled_text`; the list goes on showing `legible_text`. Today a blank too many, or a character without a width, can be seen nowhere | M3.AO |
 
 ## The life of a definition change
 

@@ -14,11 +14,9 @@ Nothing has to happen first. A motion leaves this list when its decision is writ
 
 | Motion | Question | Due before |
 |---|---|---|
-| [67](67-what-a-cancelled-job-leaves.md) | What a cancelled job says of what it left on the disk, above all of what it had finished ([0019](../0019-owner-directions-2026-12-25.md), D19) | M3 closes |
-| [68](68-a-name-that-cannot-be-seen.md) | How a name is shown that is blank, or has something in it that cannot be seen ([0019](../0019-owner-directions-2026-12-25.md), D20) | M3 closes; the hostile names of the review |
 | [69](69-a-dragged-width-on-macos-and-windows.md) | What becomes of a width that somebody dragged, on macOS and Windows. Its finding is "mend, no litigation". It is to be litigated all the same, for macOS: leaving AppKit's own memory of columns is a choice about the platform and not a consequence of a text | M8.Win-c and M8.Mac-b |
 
-What became of the eleven that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 65 and 66 on 2026-12-31. The review at the end of M3 had raised 55 to 59, 61 to 64 were held, and 65 and 66 came of reading the new rulings together:
+What became of the fourteen that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 50 and 65 to 68 on 2026-12-31. The review at the end of M3 had raised 55 to 59, 50 and 61 to 64 were held, 65 and 66 came of reading the new rulings together, and 67 and 68 of the owner's answers of 2026-12-31:
 
 | Motion | Decided by |
 |---|---|
@@ -34,6 +32,8 @@ What became of the eleven that were decided last: 55 to 59 and 61 to 64 on 2026-
 | [65](65-where-measures-meet-columns.md) | [0067](../0067-where-measures-meet-columns.md) |
 | [66](66-the-name-a-job-says.md) | [0068](../0068-the-name-a-job-says.md) |
 | [50](50-folders-when-the-order-is-turned-round.md) | [0069](../0069-folders-when-the-order-is-turned-round.md) (held since 2026-12-27; decided 2026-12-31) |
+| [67](67-what-a-cancelled-job-leaves.md) | [0070](../0070-what-a-cancelled-job-leaves.md) |
+| [68](68-a-name-that-cannot-be-seen.md) | [0071](../0071-a-name-that-cannot-be-seen.md) |
 
 Of most older ones, the "Status" of the decision names the motion.
 
@@ -51,7 +51,7 @@ A motion leaves this list when its decision is written.
 | Motion | Question | Due before |
 |---|---|---|
 | [31](31-a-way-to-stop-in-macos-alert.md) | "Cancel" or "Stop" in macOS' alert for a taken name | M8.Mac-d |
-| [32](32-cancel-or-stop-on-windows.md) | "Cancel" or "Stop" for a running extraction on Windows | M8.Win-e |
+| [32](32-cancel-or-stop-on-windows.md) | "Cancel" or "Stop" for a running extraction on Windows. Read [0070](../0070-what-a-cancelled-job-leaves.md) first: it leaves the word on the button to this motion, and quotes Microsoft on a label that changes in the middle of the operation | M8.Win-e |
 | [33](33-taken-names-and-dates.md) | May a taken name be answered by which file is older | M4.B. (It also names M3.E, for KDE; that package is done, without it) |
 | [47](47-what-a-stalled-job-says.md) | What a job says that makes no progress | M7.E |
 | [48](48-column-titles-by-platform.md) | Whether a well-known column has its platform's title. Read [0063](../0063-sorted-by-a-column-that-is-put-away.md) first: a menu shows such a title also while the column is put away | M8.Mac-b and M8.Win-c |
