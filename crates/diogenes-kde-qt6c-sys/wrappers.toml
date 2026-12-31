@@ -558,7 +558,8 @@ because = "that it is dimmed, as in Dolphin"
 unit    = "libqaccessible"
 links   = ["Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "the event by which a screen reader is told of it"
+because = "the events by which a screen reader is told of it, and that the rows of a list are others"
+enums   = ["QAccessibleTableModelChangeEvent__ModelChangeType"]
 
 [[wrapper]]
 unit    = "libqaccessible_base"

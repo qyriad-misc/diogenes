@@ -136,6 +136,20 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
+    /// `QAccessible::updateAccessibility` with a `QAccessibleTableModelChangeEvent`, `ModelReset`: whoever reads the rows for a screen reader is to
+    /// forget those that it has. Qt says so itself whenever it lays the rows out, but not when a folder is closed.
+    fn say_that_the_rows_are_others(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        let object: *mut sys::QObject = self.raw(ui)?.as_ptr().cast();
+        // SAFETY: alive, on its thread, and starts with its QObject (upcasts.rs). The event is a value for us to delete, is read before the call returns,
+        // and starts with its QAccessibleEvent (upcasts.rs).
+        unsafe {
+            let reset = sys::QACCESSIBLETABLEMODELCHANGEEVENT_MODELCHANGETYPE_MODELRESET;
+            let event: KdeQtOwned<sys::QAccessibleTableModelChangeEvent> = KdeQtOwned::from_raw(sys::QAccessibleTableModelChangeEvent_New(object, reset as c_int));
+            sys::QAccessible_UpdateAccessibility(event.as_ptr().cast());
+        }
+        Ok(())
+    }
+
     /// `setTextElideMode`
     fn set_text_elide(&self, ui: KdeUiThread, elide: KdeTextElideMode) -> Result<(), KdeQtObjectGone> {
         // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractItemView (upcasts.rs).

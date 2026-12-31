@@ -354,7 +354,11 @@ impl KdeAdapterState {
         })?;
 
         let weak = Rc::downgrade(self);
-        self.view.on_expansion_changed(ui, move |_ui, row, expanded| {
+        self.view.on_expansion_changed(ui, move |ui, row, expanded| {
+            if !expanded && let Some(state) = weak.upgrade() {
+                // Whoever closed it. A screen reader would read what was in it for the rows behind it (`docs/research/kde.md`).
+                let _ = state.view.say_that_the_rows_are_others(ui); // Gone: with the window, which was closed.
+            }
             if let Some(state) = weak.upgrade().filter(|state| !state.replaying.get())
                 && let Some(entry) = entry_of(row)
             {

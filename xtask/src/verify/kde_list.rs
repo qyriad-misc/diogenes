@@ -145,10 +145,8 @@ fn searched(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
 fn folders(session: &AppSession) -> Result<ComparisonOutcome, String> {
     let mut differences = Vec::new();
     session.press_keys(&["Left", "Left", "wait:100", "Left", "Left", "wait:400"])?;
-    // Qt keeps the cells that it told of before a folder was closed (`docs/research/kde.md`, "What a tree tells"), so what is behind "Work" has an old name in the
-    // tree. How many rows there are is right, and the pane beside the list says what is truly in the next one.
-    let without_old_names = |shown: &[AccessibleNode]| rows(shown).into_iter().enumerate().map(|(row, name)| if row < 2 { name } else { "…".to_owned() }).collect();
-    expect(&mut differences, session, "closed", "the list with its folders closed", &["nothing", "Work", "…"], without_old_names)?;
+    // The last is the one that Qt by itself has an old name for (`docs/research/kde.md`, "What a tree tells").
+    expect(&mut differences, session, "closed", "the list with its folders closed", AT_FIRST, rows)?;
     session.press_keys(&["Down", "wait:400"])?;
     expect(&mut differences, session, "closed-and-next", "what is chosen behind the closed “Work”", &["readme.txt"], |shown| {
         let names = shown.iter().filter_map(|window| window.find(|node| node.role == "label" && node.is_showing() && node.name == "readme.txt"));

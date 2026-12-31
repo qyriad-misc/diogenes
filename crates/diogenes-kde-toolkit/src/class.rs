@@ -142,6 +142,7 @@ qt_classes! {
     QFontMetricsF, delete_value QFontMetricsF_Delete;
     QAccessibleEvent;
     QAccessibleAnnouncementEvent, delete_value QAccessibleAnnouncementEvent_Delete;
+    QAccessibleTableModelChangeEvent, delete_value QAccessibleTableModelChangeEvent_Delete;
     QDialog;
     QFileDialog;
     KMessageDialog;

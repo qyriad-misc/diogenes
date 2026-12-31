@@ -112,7 +112,8 @@ primary_base_chains! {
     QTimer => QObject;
     KDBusService => QObject;
 
-    // A value, and no QObject.
+    // Values, and no QObjects.
     QAccessibleAnnouncementEvent => QAccessibleEvent;
+    QAccessibleTableModelChangeEvent => QAccessibleEvent;
     KConfig => KConfigBase;
 }

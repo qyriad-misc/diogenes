@@ -11042,6 +11042,13 @@ const _: () = {
         "Offset of field: pair_qaccessibleinterface_int32_t::second",
     ][::std::mem::offset_of!(pair_qaccessibleinterface_int32_t, second) - 8usize];
 };
+pub const QACCESSIBLETABLEMODELCHANGEEVENT_MODELCHANGETYPE_MODELRESET: QAccessibleTableModelChangeEvent__ModelChangeType = 0;
+pub const QACCESSIBLETABLEMODELCHANGEEVENT_MODELCHANGETYPE_DATACHANGED: QAccessibleTableModelChangeEvent__ModelChangeType = 1;
+pub const QACCESSIBLETABLEMODELCHANGEEVENT_MODELCHANGETYPE_ROWSINSERTED: QAccessibleTableModelChangeEvent__ModelChangeType = 2;
+pub const QACCESSIBLETABLEMODELCHANGEEVENT_MODELCHANGETYPE_COLUMNSINSERTED: QAccessibleTableModelChangeEvent__ModelChangeType = 3;
+pub const QACCESSIBLETABLEMODELCHANGEEVENT_MODELCHANGETYPE_ROWSREMOVED: QAccessibleTableModelChangeEvent__ModelChangeType = 4;
+pub const QACCESSIBLETABLEMODELCHANGEEVENT_MODELCHANGETYPE_COLUMNSREMOVED: QAccessibleTableModelChangeEvent__ModelChangeType = 5;
+pub type QAccessibleTableModelChangeEvent__ModelChangeType = ::std::os::raw::c_uint;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct pair_int_int {
