@@ -233,3 +233,8 @@ Built with roadmap M3.V.
 ### 2026-12-27: by 0063 (not built: roadmap M3.AJ)
 
 18. **Section 5, its last paragraph,** no longer holds: putting a column away does not change the order, and "no list is sorted by a column that is hidden" is not promised any more. Amendments 7 and 16 are true of `PlannedSortOffer::ShownColumns` alone, which no platform's own rule has. The old text stands as history.
+
+### 2026-12-31: by 0067 (not built: roadmap M3.AI, M3.AM)
+
+19. **Section 3, the documentation of `widest_samples`:** "A plan that asks for it is reported with `g_critical`, and the column is given `Characters(16)`" gives way to: "`None`: there is no such text. C22 refuses a plan that asks for it. If one is run all the same, it is reported and the column is as wide as its title. A realiser has no number of its own (`0064`, `0067`)."
+    The 16 of section 2, for `Kind` and `Text` and for the least of a name, stand: they are in the plan. The old text stands as history.

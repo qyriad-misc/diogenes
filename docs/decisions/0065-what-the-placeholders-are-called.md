@@ -232,3 +232,11 @@ The patch is `/tmp/claude-0/s/696068242576/scratchpad/litigation/62judge-slots.p
 - An author of a rule asks what `{worked_on}` is, or uses `{document}` for it repeatedly and C21 has to say so.
 - Slots are filled in by copying whatever makes C21 quiet, and a person still sees braces: then the slot belongs in the plan's type, so that a realiser cannot fill one text with another's arguments.
 - A second kind of text is given arguments (Deferred 1) and the enum does not fit it.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-31: by 0068 (not built: roadmap M4.L)
+
+1. **Section 1, the row of `{worked_on}`,** says whose name it is where a document is open by one path and was named by another: "It is the name of the path that the request named, and the document's own if it named none (0066, `named`; 0068). So is `{name}` in the `line` of a refusal that is about a file. `{document}` is the document's own. The two may differ in one window."

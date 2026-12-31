@@ -208,3 +208,16 @@ On 2026-12-27.
 - One measurement cannot be kept under 16 ms with at least 200 rows looked at.
 - Ark or Dolphin change how wide their names are, or Qt when it measures.
 - M8 finds that AppKit's rule reads better in the same archives: then the proposition's is tried on KDE as well.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-31: by 0067 (not built: roadmap M3.AI; 5 is M3.AM's)
+
+1. **Section 1, `KdeColumnWidth::Contents`:** `rows_looked_at: u32` is `rows_looked_at: KdeRowsLookedAt`, which is `ToolkitsDefault` or `AtMost { rows }` (0067 section 3). It stays in the plan, since it decides which names out of sight are whole, and an app may set it. The old text stands as history.
+2. **Section 2, the rule for the identifying column:** "`Contents { rows_looked_at: 1000, least_characters: 16 }`" is `Contents { rows_looked_at: KdeRowsLookedAt::ToolkitsDefault, least_characters: 16 }`. "1000 is Qt's default, and so Ark's" stays true, and the realiser sets nothing. The `Characters(16)` that the resolver gives where the table of widths has no row stands.
+3. **Section 3, `widest_samples`:** "The others: `None`, and a plan that asks for one is reported and gets `Characters(16)`" gives way to: "`None`: there is no such text. C22 refuses a plan that asks for it. If one is run all the same, it is reported and the column is as wide as its title. A realiser has no number of its own (`0064`, `0067`)." That width is the header's `sectionSizeHint` alone.
+4. **Section 6, the gate:** "If it does, `rows_looked_at` is lowered in the rule table until it does not" reads: the rule becomes `AtMost { rows }`, with the reason and the time that was measured, and not less than 200. Below 200 the line under "Revisit if" holds. It is never a marked number in the realiser.
+5. **"Consequences", M8, is overruled in one sentence.** "Until then their numbers stay, in points and effective pixels, and are called estimates", with the question before it whether dates are whole, is replaced by: "The four kinds with a widest text are `WidestOfFormat` (`0067`). M8.Win-c and M8.Mac-b look whether that is right with the control's own margins, and replace every `Estimated…` by what holds there, `Characters(n)` or what the toolkit does by itself. Neither is done while the variant exists."
+   So "3. macOS and Windows: unchanged now" in the table under "Status" no longer holds either. The question about `autoresizesOutlineColumn` stands. The old text stands as history.

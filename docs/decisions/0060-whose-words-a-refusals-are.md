@@ -268,3 +268,7 @@ Nothing above this heading was changed.
 ### 2026-12-27: by 0065 (not built: roadmap M3.AL)
 
 1. **Section 4 item 2,** the renaming of `{archive}` to `{name}` in the `line` of the four refusals plans, is built by M3.AL and not by M8.Both-g. It amends 0051 section 6, last bullet, which 0065 supersedes.
+
+### 2026-12-31: by 0068 (not built: roadmap M3.AL)
+
+2. **"Consequences", `0045`,** "Conformance checks C16 ask for the four new messages, and that `{name}` is in `line`": that `{name}` is in `line` is asked by C21 since 0065, as what its slot needs. C16 goes on asking for the four messages and for what they say. No plan is judged differently (0068 section 4).

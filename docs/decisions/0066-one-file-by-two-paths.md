@@ -222,3 +222,15 @@ What it does better is the bind mount. That is one rare second window.
 - Deferred 1 fails both ways. Then macOS compares `fileResourceIdentifierKey` inside `places`, for paths with the prefix.
 - A second view of one document is wanted.
 - Diagnostics of `NoAnswerInTime` are common on disks that are well.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-31: by 0068 (not built: roadmap M4.L)
+
+1. **Section 2, `DocumentPlace`,** "For comparing only. Never opened, never shown, never written down": it is also given to a job, to be compared there, and is in the log if it differs (0068 section 2). For that it has `as_path`, and `StoreView` has `place`. It is still never opened and never shown.
+2. **Section 4, who finds out:** the resolving function itself, with macOS' `/.nofollow` and its fallback, is in `diogenes-job-engine` and is public (0068 section 2). `FilePlaces` in `diogenes-job-host` calls it, with its threads and its patience as ruled. App and worker must resolve alike, so Deferred 1 and 2 are now also about the two of them.
+3. **Section 5, one more bullet:** "The job is called by the link and opens the link: `JobWork::archive` is the path that was named. It is held to the document's place, and stops if the link leads elsewhere by then (0068)."
+4. **Section 7** has the tests of 0068 section 5 as well: in the archiver's core, of the names, and in the engine.
+5. **"Consequences", M5.A,** "A link that was changed since the open is caught by `JobArchiveFingerprint`", is true only of an archive that was listed to its end. Adding and deleting take `held_to` too (0068, "Consequences"). The old text stands as history.

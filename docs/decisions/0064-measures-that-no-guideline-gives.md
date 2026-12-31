@@ -241,3 +241,15 @@ Whoever writes a choice looks first at what the platform's own app has. If it is
 - `GnomeSpacingPlan` needs a fourth step, or one row needs its own: then the steps were the wrong abstraction.
 - Somebody asks for wider rows, or an app on this library does not suit a phone and wants its popover wider: then a variant of `GnomeJobListWidth`.
 - GNOME's guidelines begin to give spacing, or another smallest screen.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-31: by 0067 (not built: roadmap M3.AM)
+
+1. **Section 2, the row of `_px`, `_pt` and `_epx`,** "Never how wide text runs", gets: "`EstimatedPt` and `EstimatedEpx` of a column are the one exception. They go with M8.Mac-b and M8.Win-c. No other is added."
+2. **Section 2, `GnomePlan::narrowest_screen`:** "The smallest screen that everything has to fit" gives way to: "The smallest screen we measure by. What says that it fits it (`FitsNarrowestScreen`, the window for jobs) does so whole. The list of a document is usable there and may scroll sideways (0043). Of the rest nothing is promised." The old text stands as history.
+3. **Section 3, what its table left out,** is classified by the table in [motion 65](motions/65-where-measures-meet-columns.md), point 5, with the answers of 0067 section 5. M3.AM goes through every number in both realisers, and no list of them is appended to a record: `plan --report` prints the marks.
+4. **Section 5, its last item,** "A realiser crate without a list fails the check", gives way to: "A realiser crate that has an item of code and no list fails. One without an item is printed as having nothing to look at yet." And `property("spacing", …)`, with every other name in the list, counts as that call. 0 and −1 stay the only numbers allowed. The old text stands as history.
+5. **"Consequences", "`0043`, `0062`: unchanged",** is no longer true: 0043 has amendment 19, and 0062 has 1 to 5. That `0062`'s 150 ms gets its mark stands.
