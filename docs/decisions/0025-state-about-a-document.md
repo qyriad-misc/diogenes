@@ -532,3 +532,8 @@ Items 46 and 47 confirm amendments that change what was ruled. Item 48 is about 
 58. **Item 5, sums.** What an archive says of its sizes can come to more than 2^64. No sum that was cut is told as one: a fact says "More than any disk can hold", the share is left out, and `SelectionSummary::bytes` and `RangeSummary::bytes` are `None`. Not a wider sum: every platform's formatter takes 64 bits, and nobody has that many bytes,
     so the number would be exact and of no use. Not "more than 18.4 EB" either: the core would have to write a size, which is the platform's to write.
 59. **`contents`** of a file that no backend has opened says "Not known: this file could not be read as an archive". That it was not read to its end is said of one that was opened.
+
+### 2026-12-31: by M3.AE, KDE's panel
+
+60. **The panel breaks the lines of what it says, but for the name** (rule `kde.detail.values-in-lines-and-a-name-in-one`). One line cut in its middle was chosen for every value because a name has no place where a line could end; it also cut dates, types and comments, which have. A name is the fact that is called as the list's identifying column is. The rows of the panel and of Properties are in a `QGridLayout` now, as in Dolphin's panel, and not in a `QFormLayout`.
+61. **Tab goes past the panel and Properties while there is nothing to scroll in them,** and stops once where there is. The realiser does it and no plan says it: a stop at which no key does anything is nobody's choice.

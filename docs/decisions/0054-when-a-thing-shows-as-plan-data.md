@@ -284,3 +284,8 @@ What was built and seen is in `docs/milestones/m8/when-a-thing-shows.md`. 1 to 9
 9. **Section 8, KDE.** The rule for facts by themselves is a rule with a value now (`KdeFactFormRule`), so that whoever alters the tables can change how their lines break.
 10. **Deferred 3, whether a person can stop a listing and keep the document: they can, on both desktops,** by "Cancel" in the popover for jobs and by "Stop" in the row under the list. The rows that came stay, and nothing over them says that there are more (`verify`'s run `listing-is-stopped`). If none had come, the list is empty without a
     word on both (`listing-is-stopped-at-once`). By that entry `incomplete` should then cover it. It is not built: the words would be new on the screen, "Some Files Are Not Listed" was written for a failure whose reason is in the job's row, and here there is no such row.
+
+### 2026-12-31: by M3.AE
+
+11. **Section 8, KDE: a fact may say otherwise than its part** how its lines break (`KdeFactPlan::value: Option<KdeFactValueLines>`). `values` on the part stays as ruled and holds for every fact that says nothing. It was needed because the panel has values of both kinds (0025 no. 60). It adds to the section and replaces nothing.
+12. **Section 2, KDE: two reasons were not true.** The rules for a pause and for a stall said that KDE's tracker tells of them. Its word for both, "Stalled", takes the place of the bar, and our row asks for the bar, so nobody reads it until they click on that. The rules are `kde.job.has-no-line-for-a-pause-yet` and `kde.job.has-no-line-for-a-stall-yet` now, and say so. What a row should say is motion 47's; what it says is the same as before.

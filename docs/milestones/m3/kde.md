@@ -112,7 +112,7 @@ In `gallery-job-asks-name` the source of a file in a cabinet of shells begins wi
 **Beside Ark and Dolphin.** Ark has the same line in the same place, and its button has no word for a screen reader; ours says "Hide Search Bar". Ark opens every folder however many there are; we do up to 50,000 rows, since `QTreeView` holds the window up for 1.6 µs a row (`docs/research/kde-collections-at-scale.md`).
 When Ark's search is closed, what was found is in a closed folder again. Ark has no menu on its header; Dolphin's has more in it (automatic widths, side padding). Ark cuts a long name at its end, Dolphin in the middle.
 
-**By keys alone:** Ctrl+F, Return from the line into the list, Escape from either, Tab from the line to the list, the arrows in the tree. **The columns cannot be chosen by keys**: Qt gives a header no focus. Dolphin has a submenu of View for it, "Show Additional Information", which our plan does not have. (Since M3.Y it has: "Sorting and columns by keys" below.)
+**By keys alone:** Ctrl+F, Return from the line into the list, Escape from either, Tab from the line to the list, the arrows in the tree. **The columns cannot be chosen by keys**: Qt gives a header no focus. Dolphin has a submenu of View for it, "Show Additional Information", which our plan does not have. (Since M3.Y it has: "Sorting and columns by keys" below.) *2026-12-31:* Tab from the line to the list was not true of a window's first archive, where it led to the toolbar; since M3.AE it is, and Down does it too (`review-mends.md`).
 
 **Found and mended:**
 
@@ -195,6 +195,8 @@ on all platforms.
 **Not looked at:** what Plasma makes of the last `infoMessage` of a job without a window whose end is as somebody chose. The list of a report cannot be copied: KDE's class does not let it (0033, no. 23).
 
 **Not built:** dragging a tab out of its window or into another (0021 Deferred 2). "Detach Tab" and "Merge All Windows" are there.
+
+*2026-12-31, corrected (M3.AE, read in Ark v26.12.0):* two things under "Beside Ark and Dolphin" are wrong of Ark. A failed extraction is told in a box, `KMessageBox::error` with the job's reason ([part.cpp 1257](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L1257), `slotExtractionDone`); the `KMessageWidget` over the list tells of an archive that cannot be opened, and of a wrong name or place. And Ark has one list: when several archives are extracted at once, "The following files could not be extracted:" names those *archives* that were not there any more ([batchextract.cpp 114](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/batchextract.cpp#L114), `showFailedFiles`). Of the entries of an archive that were left out it has none.
 
 ## The gallery: an application that is no archiver (M3.I; 0004 D7, 0012 C5.5, 0033 section 7)
 

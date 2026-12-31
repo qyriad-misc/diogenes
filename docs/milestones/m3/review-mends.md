@@ -66,3 +66,32 @@ What was tried first did not help, and is there as well.
 "Search" waits for a list on all four platforms, because the definition says so.
 
 **Not checked:** a real GNOME session, and in it a share that GVfs has mounted; a screen reader; Backspace and the arrows within that quarter of a second, which are still lost. Whether the alert about one of several chosen files can lie behind a window that opens for the others, if the asking window had an archive already.
+
+## KDE (M3.AE, 2026-12-27 and 2026-12-31)
+
+Looked at with Qt 6.12.1, KDE Frameworks 6.33.0 and Breeze, KWin nested in sway, by `tools/headless-run --desktop kde`; by keys, except where a pointer is named. "What would notice" was tried: the mend was undone on purpose, and that went red.
+
+| Found | Now | What would notice | Capture `kde-…` |
+|---|---|---|---|
+| closing a search in a large archive holds the window up: 5.3 s with 100,000 files and 13.6 s with a million, in release (K-W1) | 0.02 s for both. The whole table, and what was run, is in `docs/research/kde.md`, "Closing a search in a large archive" | `many_splices_cost_no_more_than_a_list_made_anew` counts what Qt goes through | `large-search-closed.png`: the million after Escape, all folders closed again |
+| Properties of a file that is no archive end in "Not known: the" (K-W3) | the sentence has the width of the window | `verify`, "Properties of a file that is no archive" | `properties-of-no-archive.png` |
+| "Sort By" and "Show Additional Information" on an edited toolbar do nothing when clicked (K-W5) | the menu opens on a click | the test of the commands for columns | `toolbar-sort-by-a-click.png`: the menu open under the button, after one click with a pointer |
+| a long name makes its tab wider than the window; tabs have keys, Alt and a letter (K-N1) | 40 characters and "…"; no keys. The plan says both | the test of tabs, and `verify`, "names on tabs" | `long-name-on-a-tab.png` |
+| changing to the tab of a file that is no archive puts a text cursor into the message (K-N2) | "Open" beside the message has the keyboard | `verify`, "changing to a file that is no archive" | `tab-of-no-archive.png`: after Ctrl+PgUp |
+| the panel cuts dates, types and comments (K-N3) | they take the lines they need; a name has one | the resolver's test and the panel's; and in the toolkit "a value has room for all of its lines", for the first mend lost the second line in one start of three | `panel-lines-and-scroll.png` |
+| Tab from the search line leads to the toolbar in a window's first archive (K-R1) | to the list | `verify`, "a search by keys alone" | – |
+| Tab stops in the panel where nothing shows it (K-R4) | it goes past, unless there is something to scroll; then the handle of the scroll bar is blue | `verify`, "the panel as a stop of the Tab key" | `panel-lines-and-scroll.png`: a long comment, and the panel has the keyboard |
+| a tool tip is read out as markup if the name of the archive has some (K-R7) | as it is written | the test of three tabs | – |
+| Down in the search line does nothing (K-R9) | leads to the list | `verify`, "a search by keys alone" | – |
+| two reasons in the plan say that KDE's tracker tells of a pause and of a stall (S-W3) | they say that the row tells of neither yet, and that this is motion 47's | – (words; the ids are in `plans/kde/outline.txt`) | – |
+
+**Not as found.** Tab stops *once* in the panel (K-R4): the script that walks through a window told of a cell twice, whose state was an old one.
+
+**Left as it is, because KDE's apps have it so** (`docs/research/kde.md`, "What Dolphin and Ark do at the edges"): "Configure Toolbars…" lists "Size" and others twice (K-R5), and Dolphin's does too; Escape while the toolbar has the keyboard closes no search (K-R1, second half), nor does it in Dolphin or Ark.
+
+**Seen and not mended:** if an archive cannot be read while its tab is already in front, the keyboard stays in the empty list, and Shift+Tab leads to "Open". If somebody has the keyboard in the panel and what is selected changes so that nothing is left to scroll, it stays there until the next Tab.
+
+**Not looked at:** a screen reader (what it is told was read in the tree); a Plasma session; a right-to-left language; another style than Breeze.
+
+
+`cargo xtask verify kde` ran whole with these mends and those of M3.AC beside them: 255 pass on Qt 6.12.1, none differs, none is unchecked.

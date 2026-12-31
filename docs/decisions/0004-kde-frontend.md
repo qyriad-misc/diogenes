@@ -826,3 +826,7 @@ Appended because 0038 item 2 wants the figures here from every package that adds
 
 46. **D1.5, three things of the plan that the realiser did not read** (`docs/research/m3-rules-and-seams-read.md` W6, R13). `KdeMessageBoxPlan::dangerous` decides now which button Return presses, and the kind is the picture and the sound; `KdeSettingsPlan::face` is given to `KPageDialog`; `KdePartRealisation::InfoPanel` has no `host` any more, since nobody could make a
     splitter of it. `cargo xtask plan --check` fails for a field that no realiser reads (`xtask/src/plan/fields_read.rs`, which says what it cannot see).
+
+### 2026-12-31: by M3.AE
+
+47. **For the mends that the review of M3 asked for:** `KAcceleratorManager::setNoAccel`, `QTabWidget::setElideMode`, `KActionMenu::setPopupMode`, `QWidget::setTabOrder`, `focusWidget` and `hasFocus`, the signal `QAbstractSlider::rangeChanged`, and the enum of `QToolButton`'s ways to open a menu; all of units that were there. One unit is new, `QGridLayout`: a `QFormLayout` loses lines of a value (`docs/research/kde.md`, "What Dolphin and Ark do at the edges"). `kde-check` prints 562 functions of the C interface, 102 generated units (a comparison is due above 150), 5,226 lines of code, 2,159 of comments, 430 `unsafe` blocks. The supplement is the same, 177 lines of 300.

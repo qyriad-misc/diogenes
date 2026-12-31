@@ -561,3 +561,7 @@ Appended by the package that built KDE's job surface and dialogs. It settles an 
 ### 2026-12-27: by M3.F, New Window on Windows
 
 38. **Item 5 is done:** "New window" is first in the overflow of the command bar and first in the classic File menu, with Ctrl+N as in File Explorer, unless an action has the role New (item 5.1). An app without a browser has none.
+
+### 2026-12-31: by M3.AE, names on KDE's tabs
+
+39. **How much of a name a tab has is in KDE's plan** (`KdeTabsPlan::names`, rule `kde.window.tab-names-cut-and-without-keys`): 40 characters at most, less where there is no room, cut at the end, and no letter of it is a key. All of it as in Dolphin. The record had said nothing of it, and a long name made its tab wider than the window. The whole name and its place are in the tab's tool tip, as before.

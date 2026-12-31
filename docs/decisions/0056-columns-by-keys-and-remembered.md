@@ -296,3 +296,8 @@ Item 8 confirms an amendment that changes what was ruled.
 ### 2026-12-31: by M3.AD, as built on GNOME
 
 12. **Section 1, "All … are disabled without a document",** says too little: on GNOME they are disabled without a *list*. A document whose reading failed before anything of it was known has none (`StoreView::has_a_list`). One that is being read, or is empty, has one. No ruling is departed from; without a document there is no list either.
+
+### 2026-12-31: by M3.AE
+
+13. **Section 3, KDE: a menu's button opens on a click** (`KdeCatalogActionMaker::ActionMenu` has `button: OpensOnAClick`). The section has "Sort By" and "Show Additional Information" as in Dolphin, and by KDE's default a click on such a button on a toolbar does nothing. This fills a gap.
+14. **"Configure Toolbars…" lists "Size", "Modified" and the others twice, and so does Dolphin,** with nothing to tell them apart (`docs/research/kde.md`, "What Dolphin and Ark do at the edges"). Nothing was changed.

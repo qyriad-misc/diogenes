@@ -927,3 +927,7 @@ Each fills a gap, but for 64, which changes the default order for names that are
 ### 2026-12-31: by the owner (0019 D22, 0061 "Amendments"; not built: roadmap M3.AK)
 
 76. **D6.3, "what cannot be seen is not selected",** gives way on KDE for one case: a folder that a search shows because a find is in it stands for the whole folder, as in Ark (`FolderOnTheWay::IsTheWholeFolder`). Its row says how much of it is shown. Everywhere else D6.3 stands: a row that the search hides is not selected by "Select All", and macOS's tree keeps `IsWhatIsShownOfIt` until M8. Amendments 63 and 74 stand with that exception. The old text stands as history.
+
+### 2026-12-31: by M3.AE
+
+77. **D9, `Spliced` on KDE.** Many splices at once are shown as `Rebuilt` is: if their number times the persistent indexes that views hold is over 50,000 (`MOST_INDEXES_CARRIED_THROUGH_SPLICES`). Qt goes through all of those for every run of rows that comes or goes, and `expandAll` makes one for each row, so that closing a search among 100,000 files held the window up for 5 s, and among a million for 14 s. What a view remembers comes back from the store either way (62). So KDE's cell in the row `Spliced` holds up to that size, which the table did not consider. What the store claims is as it was. It departs from no reason given there: the smaller signals are for keeping what the toolkit has, and here that is what costs.
