@@ -459,6 +459,8 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0064 | a measure that something else determines is planned as that relation, and one that is only a choice as a number with its own reason; a realiser has neither, and `plan --check` looks. Rows of jobs on GNOME wrap in what the narrowest screen leaves, at every text size | M3.AM |
 | 0065 | in a plan's words, what a job works on is `{worked_on}` and an open document `{document}`, and no longer `{archive}`; each text says which arguments it takes, and C21 holds it to that | M3.AL |
 | 0066 | two paths that the system resolves to one place are one open document, which is found out off the UI thread; today the paths are compared as they were given | M4.L |
+| 0067 | a plan that asks for the widest text of a value that has none is refused by C22, and a realiser has no number of its own for it: such a column is as wide as its title. How many rows KDE looks at for the names is Qt's default, by its name. On macOS and Windows sizes, dates, shares and flags are as wide as their format's widest text, and the other widths are called estimates until M8 has looked | M3.AI, M3.AM |
+| 0068 | a job is called by the path that the request named, and opens that one; if it belongs to an open document it is held to that document's place, and stops if the path leads elsewhere by then. Today nothing stops it where the archive was not listed to its end | M4.L |
 
 ## The life of a definition change
 

@@ -12,12 +12,7 @@ advocates something concrete to attack. They carry no authority.
 
 Nothing has to happen first. A motion leaves this list when its decision is written.
 
-| Motion | Question | Due before |
-|---|---|---|
-| [65](65-where-measures-meet-columns.md) | Which record gives way where the ruling on measures ([0064](../0064-measures-that-no-guideline-gives.md)) meets those on columns ([0043](../0043-a-narrow-window-on-gnome.md), [0062](../0062-kdes-name-column-in-a-deep-tree.md)). Only its points 2 and 3 have a real alternative; the others are mends whose words a judge can confirm | M3.AI and M3.AM |
-| [66](66-the-name-a-job-says.md) | Whose name a job says that was begun by a link to an open archive ([0065](../0065-what-the-placeholders-are-called.md), [0066](../0066-one-file-by-two-paths.md)), and which check asks for `{name}` ([0060](../0060-whose-words-a-refusals-are.md)). **Mend, no litigation, for both parts:** the rulings decide it when read together, and the motion has the words of the amendments | M3.AL and M4.L |
-
-What became of the nine that were decided last, on 2026-12-27; the review at the end of M3 had raised 55 to 59, and 61 to 64 were held:
+None at present. What became of the eleven that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 65 and 66 on 2026-12-31. The review at the end of M3 had raised 55 to 59, 61 to 64 were held, and 65 and 66 came of reading the new rulings together:
 
 | Motion | Decided by |
 |---|---|
@@ -30,6 +25,8 @@ What became of the nine that were decided last, on 2026-12-27; the review at the
 | [62](62-what-the-placeholders-are-called.md) | [0065](../0065-what-the-placeholders-are-called.md) |
 | [63](63-whose-words-a-refusals-are.md) | [0060](../0060-whose-words-a-refusals-are.md) |
 | [64](64-one-file-by-two-paths.md) | [0066](../0066-one-file-by-two-paths.md) |
+| [65](65-where-measures-meet-columns.md) | [0067](../0067-where-measures-meet-columns.md) |
+| [66](66-the-name-a-job-says.md) | [0068](../0068-the-name-a-job-says.md) |
 
 Of most older ones, the "Status" of the decision names the motion.
 
@@ -51,4 +48,4 @@ A motion leaves this list when its decision is written.
 | [52](52-copying-out-of-a-report.md) | Whether a job's report can be copied | M7 |
 | [53](53-the-order-a-screen-reader-hears-kdes-columns-in.md) | Whether a screen reader hears KDE's columns in the order that somebody gave them | M7.B, and not before somebody has heard Orca on KDE |
 | [54](54-the-address-of-a-file-under-a-document-on-kde.md) | How KDE's dialog for a taken name is told where a file comes from that is in no archive: a `file:` address loses its size, and "The files are different" can be said without a comparison ([0052](../0052-a-second-app-and-the-store.md), amendment 7) | the first app other than the archiver ships on KDE |
-| [60](60-how-a-value-reads-in-a-cell.md) | Who says how a value reads in a cell: "Yes" or "✓", a special file, nothing known. Read [0061](../0061-what-a-search-shows-and-what-its-rows-stand-for.md) section 7 and [0062](../0062-kdes-name-column-in-a-deep-tree.md) section 3 first: words of the plan's in a cell, and samples that the format writes; and [0065](../0065-what-the-placeholders-are-called.md) sections 2 and 3: a plan's text with an argument needs a slot | M8.Mac-b and M8.Win-c |
+| [60](60-how-a-value-reads-in-a-cell.md) | Who says how a value reads in a cell: "Yes" or "✓", a special file, nothing known. Read [0061](../0061-what-a-search-shows-and-what-its-rows-stand-for.md) section 7 and [0062](../0062-kdes-name-column-in-a-deep-tree.md) section 3 first: words of the plan's in a cell, and samples that the format writes; and [0065](../0065-what-the-placeholders-are-called.md) sections 2 and 3: a plan's text with an argument needs a slot; and [0067](../0067-where-measures-meet-columns.md) section 1: which values have a widest text, a flag among them | M8.Mac-b and M8.Win-c |
