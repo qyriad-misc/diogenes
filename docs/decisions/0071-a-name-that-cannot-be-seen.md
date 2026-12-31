@@ -1,0 +1,215 @@
+# Decision 0071: The list shows a name as it is, and the pane, the tool tip and the screen reader spell out what is hidden in it
+
+## Status
+
+Decided 2026-12-31; litigated (motion 68; briefs `briefs/68-for.md`, `briefs/68-against.md`). A synthesis, nearer to the brief for.
+From the brief for: the list stays, the spelling is a fact, it is made of parts, numbers and not abbreviations, no neighbours. From the brief against: a character counts only where it hides something, runs with a count, the two sentences of a description are joined. The judge's: which gaps are ordinary, word breaks in Thai, Lao, Burmese and Khmer, no quotation marks, and a limit on cost.
+Fills in `0019` D20. Leaves `0020` item 6 as it is, and corrects one sentence in `legible.rs`. Not built.
+
+| The motion asks | Ruling |
+|---|---|
+| 1. (a) to (d) | (b), with no exception in the list for a name of blanks |
+| 2. Which characters | by property, plus U+2800, and only where one hides something: section 2 |
+| 3. Signs | `␣` for U+0020, `⟨U+200B⟩` for all others, the same on all platforms. `␣` and `⟨` of the name's own are given by number |
+| 4. Where | a row of its own in the pane, and the tool tip. No Properties for an entry on this account |
+| 5. Screen reader | the row's description; its *name* only if nothing in the name can be seen |
+| 6. Normal forms | nothing |
+| 7. Questions, reports, errors, titles | as today: `legible_text` |
+| 8. "Two names that differ must not look the same" | taken back |
+| 9. Search | nothing |
+
+## Decision
+
+### 1. The function
+
+```rust
+// crates/diogenes-store/src/spelled.rs, exported beside `legible_text`
+
+/// A name in which something is hidden, taken apart. `Display` is the form for the eye. The one for the ear is
+/// made from the parts, with the words of the plan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpelledText<'a> { parts: Vec<SpelledPart<'a>> }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpelledPart<'a> {
+    /// Shows what it is. What is at work in it (section 2) is still in it.
+    Text(&'a str),
+    /// One character that cannot be seen, so many times in a row.
+    Unseen { character: char, count: NonZeroUsize },
+    /// `␣` or `⟨`, which the name has itself. Given by number, so that a sign in a spelled form is always a sign.
+    OwnSign(char),
+}
+
+impl<'a> SpelledText<'a> {
+    pub fn parts(&self) -> &[SpelledPart<'a>];
+    /// Every part is `Unseen`: the row shows no name at all.
+    pub fn nothing_is_seen(&self) -> bool;
+}
+
+/// `None`: nothing is hidden. That is nearly every name.
+pub fn spelled_text(name: &str) -> Option<SpelledText<'_>>;
+```
+
+`Display`:
+
+| Part | Form |
+|---|---|
+| `Text` | itself |
+| `Unseen`, U+0020 | `␣`, once for each |
+| `Unseen`, any other | `⟨U+200B⟩`; several in a row `⟨U+200B×3⟩`. At least four digits, capitals |
+| `OwnSign` | `⟨U+2423⟩`, `⟨U+27E8⟩` |
+
+There are no quotation marks: the signs show where the name ends, and a fixed pair would be English.
+It takes the true name, never the output of `legible_text`.
+
+**It takes time linear in the name's length,** whatever is in it. A name can have 65,535 bytes and the caller is the UI thread. So whether the name has a right-to-left letter is found once, and what stands before and after is carried along and not searched for again. A test holds this with 21,845 × U+200F.
+
+### 2. When a character is hidden
+
+**It cannot be seen** if it is `White_Space` (`char::is_whitespace`), a control character (`char::is_control`), `Default_Ignorable_Code_Point` (one table of 17 ranges, with the version of the character database in its comment), or U+2800.
+
+**It is then hidden, unless it is at work:**
+
+| Character | At work if |
+|---|---|
+| the ordinary gaps U+0020, U+00A0, U+202F, U+3000 | one alone stands between two characters that can be seen. Neighbours that are at work by the rows below are skipped |
+| U+200C, U+200D, U+180E | the nearest character before it that is no variation selector can be seen and is at or above U+0590 (below are Latin, Greek, Cyrillic, Armenian, which do not join) |
+| variation selectors: U+180B–180D, 180F, FE00–FE0F, E0100–E01EF | the character just before can be seen and is no ASCII letter |
+| U+200E, U+200F, U+061C | the name has a right-to-left letter (alphabetic, in 0590–08FF, FB1D–FDFF, FE70–FEFC, 10800–10FFF, 1E800–1EFFF) |
+| U+200B | the characters on both sides are Thai or Lao (0E00–0EFF), Burmese (1000–109F) or Khmer (1780–17FF), which put it between words |
+| tag characters U+E0020–E007F | they follow U+1F3F4 directly or through other tag characters: the flags of England, Scotland, Wales |
+
+Everything else that cannot be seen is always hidden: the other spaces (U+200A is hardly a gap), U+00AD, U+2060, U+FEFF, the fillers, all control characters and overrides.
+One hidden character makes `spelled_text` give `Some`. Those at work stay in `Text`.
+
+These cases are the tests:
+
+| Name | Spelled |
+|---|---|
+| three blanks | `␣␣␣` |
+| `report.pdf ` | `report.pdf␣` |
+| `two  blanks` | `two␣␣blanks` |
+| three U+3000 | `⟨U+3000×3⟩` |
+| `line<LF>break` | `line⟨U+000A⟩break` |
+| `over<U+202E>txt.exe` | `over⟨U+202E⟩txt.exe` |
+| `<U+FEFF>first`, `zero<U+200B>width`, `Up<U+200C>date`, `mark<U+200F>` | each by number |
+| `a ␣ ` | `a ⟨U+2423⟩␣` |
+| `a b.txt`; `a<U+00A0>b`; a macOS screenshot with U+202F; `報告書<U+3000>最終.pdf`; `é` in both forms; joined emoji, a keycap, England's flag; Persian with U+200C; Sinhala with U+200D; Arabic and Hebrew with marks; Thai and Khmer with U+200B; `␣␣␣`; `bad-�.txt` | `None` |
+
+Another test decodes every spelled form of short names over an alphabet of awkward characters back to its name.
+
+### 3. The pane: a fact
+
+- `FACT_NAME_SPELLED = FactId("name-spelled")` and `PHRASE_NAME_SPELLED`, "Name, Spelled Out" / "Name, spelled out", in `SHEET_DETAILS` directly after `FACT_NAME`. Not in `SHEET_ARCHIVE`, which has no name.
+- `apps/archiver/core/src/facts.rs`: `spelled_text(name).map(|spelled| StoredCellValue::Text(spelled.to_string()))`, for an entry and, from its file name, for the archive. Absent otherwise, and an absent fact has no row.
+- The row "Name" keeps the name as today, and what is copied from it is as today.
+- No realiser needs code for it. The four plans are generated again.
+
+### 4. The tool tip and the screen reader: the plan and the realisers
+
+One struct in `diogenes-plan` for each platform, `GnomeSpelledNamePlan`, `KdeSpelledNamePlan`, `MacosSpelledNamePlan`, `WindowsSpelledNamePlan`, in a field `spelled_name` beside `row_in_doubt`:
+
+```rust
+pub struct GnomeSpelledNamePlan {
+    /// "Spelled out: {parts}"
+    pub spoken: PlanLabel,
+    /// "1 space"
+    pub one_space: PlanLabel,
+    /// "{count} spaces"
+    pub several_spaces: PlanLabel,
+    /// "character {number}": U+200B
+    pub one_character: PlanLabel,
+    /// "{count} times character {number}"
+    pub several_characters: PlanLabel,
+    pub because: Because,
+}
+```
+
+`{parts}` is the parts in order with ", " between them, `Text` as itself and `OwnSign` as `one_character`: "Spelled out: report.pdf, 1 space".
+
+**Only the column that names the row** has any of this. A realiser asks when a row is bound or a role is read, never for the whole list. The snapshot does not have it.
+
+- **Tool tip:** lines, each only if it applies: the whole name if it is cut (where the platform does that today); the sentence of a row in doubt (where that is the row's tool tip and not the sign's); the spelled form by `Display`.
+- **Accessible description:** the sentence of a row in doubt, then `spoken`. Between them is a space if the sentence's plan shows its final full stop, and ". " if not (`shows_final_full_stop`).
+- **Accessible name:** as today, except if `nothing_is_seen()`. Then it is the parts alone, "3 spaces", and `spoken` is left out of the description.
+
+| | Tool tip | Accessible name and description |
+|---|---|---|
+| **GNOME** | `query-tooltip` moves from the label to the cell (`GnomeCollectionCell`), since a label of three blanks is a few pixels wide. The sign of a row in doubt keeps its own, and GTK asks it first | the row, in `row_factory` |
+| **KDE** | `ToolTipRole` of the cell with the icon | `AccessibleTextRole`, only if `nothing_is_seen()`; `AccessibleDescriptionRole` |
+| **macOS** | the cell's `toolTip` | the cell's accessibility label, where the plan has the sentence on doubt |
+| **Windows** | `LVN_GETINFOTIP`, item 0 | UI Automation, where the plan has the sentence on doubt |
+
+### 5. `legible_text`
+
+Its behaviour and its tests stay. In its documentation, "The sign is there and not nothing: … must not look the same." becomes:
+
+> The sign is there and not nothing: that something odd is in a name is worth seeing. What it is, `spelled_text` says. Two names that differ can still look the same here: by a blank at the end, by the two forms of "é", by letters of another script.
+
+### 6. How it is seen to be done
+
+GNOME and KDE, with the research file's archive of 19 names: the pane for three blanks, `report.pdf `, U+FEFF first and U+202E; the tool tip with a real pointer; the accessibility tree for three blanks, for `report.pdf `, and for a row that is also in doubt. The screenshots go beside those of M3. If `␣` or `⟨⟩` is a box or too small in KDE's font, that comes back here.
+
+## Why
+
+**The list.** The owner was asked about a name of blanks and nothing else, and sketched the list as it is. The brief against is right that this is a "possibly". But a departure from the only sketch we have needs a stronger reason than there is: `␣␣␣` in the list is what a file called `␣␣␣` looks like, and the row still has an icon, a size and a date. Adding a sign later is one condition; taking one away again is a change that people see.
+
+**Hiding, and not membership.** A fact on every row tells nothing. Screenshots of a Mac with a 12-hour clock have U+202F each, and a screen reader would say so 200 times. The brief for accepted that price, and it is too high: one sees a gap there, and there is one. The same holds for U+00A0, which French text puts before a colon. It does not hold for every `White_Space`, as the brief against had it: a hair space looks like none.
+Latin letters do not join, so U+200C in `Up<U+200C>date` hides. The brief against would have been silent there; UTS #55 has it as an example of what to show.
+
+**Parts, and not a string.** `␣` is for the eye. Nobody knows what Orca makes of it, so it gets words, and those cannot be had from a finished string. Parts say more than four sentences on "starts", "contains", "ends": the order says where, and only one list has to be right.
+
+**Numbers.** UTS #55 calls them "not a very readable representation" where it speaks of the nine explicit directional characters in running code, and recommends abbreviations for those. Here it is one line that somebody reads who wants to know what the thing is. U+3000, U+3164 and U+2800 have no abbreviation, so there would be two systems and one more table, and a number can be looked up.
+
+**A fact, and not a line that each realiser draws.** The definition says what is known of a thing. Both built realisers hide an absent fact, so the pane costs no platform code.
+
+## What was checked
+
+- **Unicode 18.0.0**, [DerivedCoreProperties](https://www.unicode.org/Public/18.0.0/ucd/DerivedCoreProperties.txt), [PropList](https://www.unicode.org/Public/18.0.0/ucd/PropList.txt), [NameAliases](https://www.unicode.org/Public/18.0.0/ucd/NameAliases.txt): the table of 17 ranges equals `Default_Ignorable_Code_Point` exactly (4,174 code points, compared by script). U+2800 is in neither set. U+3000, U+3164 and U+2800 have no abbreviation.
+- **[UTS #55](https://www.unicode.org/reports/tr55/) 4.2–4.3:** both briefs quote it rightly. The sentence on numbers is in 4.2.2, on the explicit directional characters; the motion makes it general. But 4.2 also prefers "⋅ for space, rather than [U+0020]", which is why the space has a sign.
+- **U+200B is ordinary in some scripts:** "intended to be used in languages that have no visible word spacing …, such as Thai, Myanmar, Khmer" ([core specification, chapter 23](https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-23/)). Neither brief had this. Lao is added by its likeness and not from that sentence.
+- **Run:** the rule of section 2 as a throwaway program (`litigation/68judge/spell2.rs`, rustc, release). Hidden names come out as in section 2, and 24 ordinary names are left alone. All 3,257,436 names of one to six characters over twelve awkward ones: 3,054,958 are spelled and each decodes to its name. A million ordinary names take 0.42 s.
+- **Run: the cost of a hostile name.** The judge's first version, built as the brief for has it, needed 17.9 s for one name of 21,845 × U+200F, and the brief's own prototype 0.76 s. In one pass it is 1.4 ms. Hence the limit in section 1.
+- **macOS' screenshots** have U+202F before AM/PM: [WordPress #62995](https://core.trac.wordpress.org/ticket/62995), and [an account with the bytes](https://leighm.cc/posts/macos-screenshot-filenames-narrow-no-break-space/). Users' reports and not Apple's.
+- **GTK** asks the innermost widget for a tool tip and goes to its parent if that has none (`gtk_tooltip_run_requery`, [gtktooltip.c](https://github.com/GNOME/gtk/blob/4.20.0/gtk/gtktooltip.c), read at 4.20.0). So the sign keeps its own, and the cell answers for the rest.
+- **Windows:** the info tip is asked for only for subitem 0 ([LVN_GETINFOTIP](https://learn.microsoft.com/windows/win32/controls/lvn-getinfotip)). That page speaks of "a large icon view", so whether it comes in the details view has to be seen.
+- **Our code:** the accessible name on GNOME is `legible_text(name)`, and the description is taken by the sentence on doubt. KDE has a tool tip only for a row in doubt. An absent fact is hidden by both. The pane is hidden at first on GNOME, macOS and Windows, and on Windows not there below 800 epx.
+
+**Claims found wrong**
+
+- *The brief against:* that a spelled form "cannot be spoken" and that U+3000, Arabic marks and England's flag would be called odd holds for the motion's strawman. The brief for had repaired each; of the four names only the screenshot was left.
+- *The brief for:* its cost "about 100 ns each" is of ordinary names. It did not try a hostile one.
+- *The motion:* that the pane is hidden at first on macOS and Windows alone. It is so on GNOME too, as the brief for says.
+
+**Not checked:** our app in this form; a pointer; Orca, VoiceOver, Narrator; the signs in the fonts of KDE, macOS and Windows. The brief for has a replica of GNOME's pane in which they can be read.
+
+## What the losing side got right
+
+- **The empty row stays empty.** Somebody with a keyboard and a Windows window below 800 epx has no way to see what the name is. The screen reader says it and the pointer shows it, and they have neither. **This is the first thing to revisit.** The repair is small: `legible_text` gives `␣` for the characters of a name that is nothing but unseen, and every surface has it at once.
+- **We are not consistent.** Three line feeds show as `⏎⏎⏎` in the list and three blanks as nothing.
+- **It must be looked for.** Who does not wonder is not told.
+- (Against the ruling, from the brief for:) **`a b` and `a<U+00A0>b` side by side are not told apart** anywhere, nor is a screenshot's U+202F, over which uploads have broken.
+
+## Consequences for other areas
+
+- **`0019` D20** is filled in; "Properties" in it gets nothing, as ours is about the archive and has no name on it.
+- **`0020` item 6:** unchanged. Whoever wants to show something hidden adds to `spelled_text` and not to `legible_text`.
+- **`0024` item 3 and `0050`:** the row's description can have two sentences now. The sign keeps its tool tip. On GNOME the tool tip of a cut name is the cell's.
+- **One package** for GNOME and KDE: store, definition, core, four plans with their idiom crates and rules, two realisers. **M8.Mac and M8.Win** read `spelled_name` when they build their lists.
+- **Scripts:** whatever hands out the facts of `SHEET_DETAILS` hands out `name-spelled` too. `name` stays the true name, and nothing takes a spelled form as input.
+- **The research file** gets the U+200B of Thai, Burmese and Khmer, and the cost of a hostile name.
+
+## Deferred / open
+
+1. **Whether the owner wants a sign in the list for a name with nothing to see.** *Settled by* showing them the GNOME and KDE screenshots of section 6. *Until then:* the list is as it is.
+2. **What the screen readers say** of "character U+202E" and of a description this long. *Settled by* Orca on both desktops, and by VoiceOver and Narrator when those front ends run. *Until then:* the words of section 4.
+3. **Whether the info tip comes in the details view, and from the keyboard.** *Settled by* a run on a hosted Windows runner in M8. *Until then:* the pane and UI Automation are the ways there.
+4. **A check for names in one folder that look the same,** with normal forms and letters of other scripts. It is about two names and belongs to a check of the archive. *Settled by* a motion of its own, if somebody asks. *Until then:* nothing.
+
+## Revisit if
+
+- The owner, or anybody, takes a row without a name for a fault.
+- A name that is right in its language is spelled out, or whole folders are: then a row is missing in the table of section 2.
+- A name is reported that hides something and is not spelled.
+- Files, Dolphin, Finder or Explorer begins to show such names in its list.
+- The pane comes to be shown at first everywhere, or can no longer be had on some platform.
