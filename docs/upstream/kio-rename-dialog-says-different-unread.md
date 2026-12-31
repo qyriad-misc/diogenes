@@ -42,11 +42,19 @@ it is written to be cut (see "A second thing").
   dialog did not need. On a real desktop the steps are the same without
   either. *Doing them once on your Plasma before sending would cost a minute
   and remove both.*
-- *Not checked:* whether it is already reported. A search found
-  [bug 515997](https://bugs.kde.org/show_bug.cgi?id=515997), "Overwrite dialog
-  doesn't any comparisons between both files", still open, which may be near or
-  may be another matter; I could not read it from here. Look at it first. The
-  comparison itself came with [bug 412662](https://bugs.kde.org/show_bug.cgi?id=412662).
+- *Looked for, on 2026-12-31, through the tracker's public interface
+  (`bugs.kde.org/rest`), and not found:* an earlier report of this.
+  [Bug 515997](https://bugs.kde.org/show_bug.cgi?id=515997), "Overwrite dialog
+  doesn't any comparisons between both files", which I had named as possibly
+  the same, is another matter: it is about the file picker's question when
+  saving over a file, which shows no details at all (KIO 6.22.0, unconfirmed
+  since February 2026). Searches in the product `frameworks-kio` for "files
+  are different", "compareFiles" and "identical" found nothing nearer than
+  [bug 412662](https://bugs.kde.org/show_bug.cgi?id=412662), with which the
+  comparison came, and [bug 337277](https://bugs.kde.org/show_bug.cgi?id=337277),
+  a wish for checksums. One search, for the log's sentence, timed out. That is
+  four searches of one product and not proof that nobody has reported it; a
+  merge request's reviewers would know.
 
 **What we do meanwhile.** Nothing depends on an answer: the archive manager
 never passes a `file:` source that is not there. A motion of ours is held on
