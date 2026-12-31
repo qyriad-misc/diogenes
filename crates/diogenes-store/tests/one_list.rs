@@ -297,6 +297,18 @@ fn a_folder_of_another_listing_is_near_nothing() {
     assert_eq!(window.diagnostics(), []);
 }
 
+/// The names of a listing are kept in order for the next letter. Those of another listing are other names, also if there are as many.
+#[test]
+fn the_names_of_another_listing_are_put_in_order_anew() {
+    let mut window = listing(&["c1", "b1", "a1"]);
+    search(&mut window, "1", TOGETHER);
+    assert_eq!(finds(&window), ["a1", "b1", "c1"]);
+    window.read_again();
+    window.send(records(&["x1", "y1", "z1"]));
+    window.until("the other listing", |_, shown| children(shown, None).iter().any(|entry| name(shown, *entry) == "z1"));
+    assert_eq!(finds(&window), ["x1", "y1", "z1"]);
+}
+
 /// Everything at once, with whatever the threads make of it, against somebody who looks at every path: what is found itself, in
 /// which order, how many are near, and that with what is in them they are what the text finds.
 #[test]

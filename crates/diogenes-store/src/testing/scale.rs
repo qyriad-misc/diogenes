@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use diogenes_archive_model::EntryRecord;
 use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome};
@@ -29,6 +29,9 @@ use crate::{
 const ENTRIES: u32 = 1_000_000;
 /// Of the session in folders: so many that a copy of something for each, in one `update`, is over the budget.
 const FOLDERS: u32 = 20_000;
+/// What everything in all those folders may take to be named, off the interface's thread. It is some milliseconds, and many times this if the
+/// listing is gone through for each folder.
+const LONGEST_LOOK_INTO_FOLDERS: Duration = Duration::from_secs(1);
 /// Of a listing's batch, at most (0008).
 const BATCH: u32 = 4096;
 /// The session has no clock. A listing of this size takes about a second
@@ -789,7 +792,11 @@ impl Session {
             self.select(|rows| rows_of(std::iter::once(0..rows)));
             // For a job this is done on a thread of its own, and once for all of them: for each by itself it would never end.
             let selection = self.store.with(|store| store.view().selection(document, collection)).expect("the document is open");
-            let taken = self.elsewhere.run(move |_| everything_selected(&selection.snapshot, &selection.by_parent).len());
+            let (taken, took) = self.elsewhere.run(move |_| {
+                let began = Instant::now();
+                (everything_selected(&selection.snapshot, &selection.by_parent).len(), began.elapsed())
+            });
+            assert!(took < LONGEST_LOOK_INTO_FOLDERS, "to say what is in {FOLDERS} folders took {took:?}");
             assert_eq!(taken, (ENTRIES + FOLDERS) as usize, "each folder, and everything in it");
 
             let some = shown.child_at(None, SnapshotRow::new(FOLDERS / 3));
