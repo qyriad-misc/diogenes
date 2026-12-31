@@ -151,7 +151,8 @@ mod linux {
             value.break_lines(ui).unwrap();
         }
         place.show(ui).unwrap();
-        for words in 1..40 {
+        // No more than the window has room for in the font of a KDE session, which is larger than the one without.
+        for words in 1..20 {
             let text = vec!["shore"; words].join(" ");
             for (value, text) in values.iter().zip([&*text, "one"]) {
                 value.set_label_text(ui, text).unwrap();
