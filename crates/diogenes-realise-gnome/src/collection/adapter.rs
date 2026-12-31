@@ -30,6 +30,9 @@ use crate::wording::name_of;
 /// is cheaper, and it keeps the widgets and the focus.
 pub const LONGEST_SPLICE_IN_ONE_SIGNAL: u32 = 100_000;
 
+/// About as many rows as GTK has widgets for, in view and around that (docs/research/gnome.md §8).
+const ROWS_KEPT_READY: u32 = 200;
+
 /// What an adapter is made from.
 #[derive(Debug)]
 pub struct GnomeCollectionAdapterParts<'a> {
@@ -60,7 +63,7 @@ pub struct GnomeCollectionAdapterParts<'a> {
 /// |---|---|
 /// | another folder than before, or from a folder's rows to what a search found, or back | as `Rebuilt`, whatever the change claims |
 /// | `CellsChanged` | `values-changed` of the row objects concerned |
-/// | `Spliced` | one `items-changed`, of this folder's splice if it has one; as `Rebuilt` if that puts more than [`LONGEST_SPLICE_IN_ONE_SIGNAL`] rows in the place of others |
+/// | `Spliced` | one `items-changed`, of this folder's splice if it has one; as `Rebuilt` if that puts more than [`LONGEST_SPLICE_IN_ONE_SIGNAL`] rows in the place of others, or if another text finds other rows than fit into the window |
 /// | `Permuted`, `Rebuilt` | `items-changed` to empty, then `items-changed` to full; then focus and scroll position are restored |
 ///
 /// The place that is restored is one that a person has chosen: a selected row, or one that they moved the
@@ -415,10 +418,11 @@ impl GnomeAdapterState {
                 let (removed, inserted) = splice.map_or((0, 0), |splice| (splice.removed, splice.inserted));
                 let is_told_all = u64::from(self.model.n_items()) + u64::from(inserted) == u64::from(next.count()) + u64::from(removed);
                 if !is_told_all || (removed > 0 && inserted > LONGEST_SPLICE_IN_ONE_SIGNAL) {
-                    if answers_anew {
-                        return self.replace(next, None);
-                    }
-                    return self.replace_keeping_place(next);
+                    return if answers_anew { self.replace(next, None) } else { self.replace_keeping_place(next) };
+                }
+                // Nothing of what is in view stays there, and to have GTK find that out takes longer than to begin anew.
+                if answers_anew && removed.min(inserted) > ROWS_KEPT_READY {
+                    return self.replace(next, None);
                 }
                 // GTK would keep the row in view that has been first so far, and go down with it.
                 let shows_its_beginning = !self.has_a_place() && self.scrolled() == 0.0;
