@@ -94,6 +94,6 @@ Looked at with Qt 6.12.1, KDE Frameworks 6.33.0 and Breeze, KWin nested in sway,
 **Seen and not mended:** if an archive cannot be read while its tab is already in front, the keyboard stays in the empty list, and Shift+Tab leads to "Open". If somebody has the keyboard in the panel and what is selected changes so that nothing is left to scroll, it stays there until the next Tab.
 
 **Not looked at:** a screen reader (what it is told was read in the tree); a Plasma session; a right-to-left language; another style than Breeze.
-
+`cargo xtask verify kde` ran whole with these mends, those of M3.AC and those of M3.AD: 255 pass on Qt 6.12.1 (`ecaf3e3`), and 255 on the floor, Qt 6.11.3 (`286f8cb`). None differs, none is unchecked.
 
 `cargo xtask verify kde` ran whole with these mends and those of M3.AC beside them: 255 pass on Qt 6.12.1, none differs, none is unchecked.
