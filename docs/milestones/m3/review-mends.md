@@ -1,0 +1,44 @@
+# What the review at the end of M3 had mended
+
+As of 2026-12-31. Three reviewers read or used M3 at commit `4e49793`: `docs/research/m3-rules-and-seams-read.md` (S), `m3-gnome-looked-at.md` (G) and `m3-kde-looked-at.md` (K). Their findings are named here as there: "G-W3" is W3 of the second.
+Below is what became of those that needed no ruling, by the package that did it. What waited for a ruling is in the motions 47 and 55 to 64.
+
+## The shared code (M3.AC)
+
+| Finding | What was done | What fails without it |
+|---|---|---|
+| G-W3, K-W4, G-N4: "Replace" for a folder, and a question that does not say where | `JobFileFacts::kind`; a dialog for the case in each plan, without "Replace"; in the other the folder and, but on KDE, which job asks (0028, amendments 28 and 29) | the engine's `a_question_says_which_of_the_two_is_a_folder`; `nothing_offers_to_replace_a_folder` in three idiom crates; a test of GNOME's realiser and one of KDE's toolkit; the run `job-asks-about-a-folder` of `verify` on both |
+| S-W9: failures of the journal | told by the job before it runs, or by the sweep (0008, amendment 104). A fourth beside the three: that the folder of the journals could not be brought to the disk | three tests in `journal.rs`. The fourth has none: no way was found to have it fail |
+| S-R19: what a disk would not say | `JobDeviceReport::not_read` and `JobDiagnostic::DeviceNotKnown`, on all three systems (0008, amendment 103) | `what_a_disk_would_not_say_is_told`, and the tests of `device/` |
+| S-R17: `Debug` | four types have it | nothing: rustc's lint sees public types alone |
+| S-R14, S-R15 | `StoreView::serves_the_person`, `JobAccountClass::ALL` | two tests of the store; the compiler |
+| S-R6: "?" for a number | the log says it, and whose mistake it is | nothing: nobody can bring it about |
+| G-R3, K-R3: sums that stop at 2^64 | "More than any disk can hold", and no share; `None` in the store (0025, amendment 58) | a test in the store and one in `archiver-core` |
+| G-R2: "not read to its end" of what is no archive | "this file could not be read as an archive" (0025, amendment 59) | two tests of `archiver-core` |
+| G-R5, first half | "The archive could not be opened: …" | tests of `diogenes-job-proto` and of the engine's `list` |
+| S-W4, S-W5, S-R7, S-R8, S-R9, G-R7, and the reason of `gnome.part.filter` | eleven reasons say what is so | nothing: a reason is prose |
+| S-W7 | ARCHITECTURE.md says what is not built; both logs say that nothing serves the interface for scripts | `verify` would report the line, and has it as known until M4 |
+| S-W8 | the documentation of `KdeJobEndingsPlan` | nothing. The titles are 0059's |
+| S-W6, S-R13: fields that nobody reads | `cargo xtask plan --check` finds them; `dangerous` and `face` are read, `host` is gone (0004, amendment 46) | `every_field_of_a_plan_is_read_by_its_realiser_or_says_that_it_is_not` |
+| S-W10, S-R20, S-R21, S-R23, S-R24: what `verify` passed over | each is NOT CHECKED or a difference now | a test for each in `xtask/src/verify/` |
+| S-R18: short aliases | nine are written out | nothing |
+
+Three tests that failed once each in CI were mended as well; none of them had found anything wrong with the code. `a_job_that_is_busy_cleaning_up_…` took it for granted that a call of 50 ms takes less than 400; a hosted Windows machine took 420.
+`folders_that_come_by_are_counted_as_they_come` took it for granted that the first of two files in a folder is there if the second is; it failed here too, under load.
+`an_archive_opens_beside_others_whose_headers_are_still_compared` told a job to resume while it was still listing. The job was right to take that for nothing, and then compared headers until somebody told it again, which nobody did. With the listing made slower the old test fails each time, with the same states as in CI.
+
+### What was seen
+
+- **GNOME**, `gnome-name-taken-by-a-folder.png`: "“one.bin” Is a Folder", below it "Extracting “backup.zip”" and that a folder of this name is already in "job-asks-about-a-folder" and stays as it is; both dates, and the size of the file alone; "Choose a Name", closed; "Cancel", "Skip", "Keep Both", none of them red. "Keep Both" put `one (2).bin` beside the folder, and what was in that was there.
+- **KDE**, `kde-name-taken-by-a-folder.png`: KDE's own window, "Already Exists as Folder — Diogenes", with the path of the folder in its sentence, a line for another name, "Apply to All", "Skip", "Rename" and "Cancel". There is no "Overwrite". The sentence is KDE's: it calls the folder "a more recent item", and nothing says which job asks.
+- **What `verify` had passed over.** On KDE no run had ever brought up the question before a window with several tabs closes, and the line about dialogs passed. There is a run for it now. On GNOME no run asks for a password (roadmap M6); that is in a table with its reason.
+
+### How far the check of the plan's fields goes
+
+It reads the sources of the two realisers. For the fields of an enum's variant it is exact. A struct's field is taken for read if `.name` stands behind something that this does not know, and another struct has a field of that name too: that is so of 94 of 316 fields on GNOME and 66 of 302 on KDE, and one of them may be read by nobody. `plan --check` prints the two numbers.
+It found 31 fields beside the three that were known. Two were small and are read now (when a change of a setting is taken). The others say in their documentation why nobody reads them: 16 are of forms, folders and lists of choices that no action or setting asks for yet, of dragging, and of the interface for scripts; most others are what KXmlGui reads from the `.rc` file.
+
+### Not mended here
+
+- S-R22, that every string of a source file counts as a planned word, goes with `told!` (0060 section 7).
+- S-D1, S-R4, S-R11, S-R16, K-N4, K-N5, K-R10 and G-R9 are in the rows of the roadmap: M8.Win-c, M8.Both-b, M8.Both-h, M5.D, M5.G and M7.C.
