@@ -203,6 +203,7 @@ fn each_find_says_where_it_is_and_a_heading_stands_over_each_part() {
     archive.search("");
     archive.settle();
     assert_eq!(archive.seen(), ["a.txt", "deep"]);
+    walk(archive.adapter.column_view().upcast_ref(), &mut |widget| assert!(!(widget.has_css_class("caption") && widget.is_mapped()), "a line for the place of what is where one looks"));
 }
 
 /// The first row is where the keyboard goes on from, and the heading over it is there as well: also of a list that is much longer than the window,
