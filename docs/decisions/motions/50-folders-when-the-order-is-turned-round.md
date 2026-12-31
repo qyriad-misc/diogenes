@@ -62,3 +62,10 @@ First in either direction, on all four.
 
 ## Not checked
 No file manager was run. The owner's answer was not known, and nothing here supposes it.
+
+## 2026-12-31: the owner has answered, and this is no longer held
+
+`0019` D17, to the question whether folders are first by default on KDE, GNOME and Windows and not on macOS: "For Finder, can you initialize from the Finder `defaults` preference for it? No strong opinion though — those sound fine". So the column **yes** of the table above is the one that holds: everybody on three platforms meets this question as soon as they turn a list round, and on macOS whoever has folders on top (by the setting, or, once it can be read, by Finder's own preference). The owner did not speak of the direction.
+
+Nothing else above was looked at again on this day. The advocates do that: "No file manager was run" still stands, Explorer is still known by accounts only, and Ark, Dolphin and Files are installed here and can be run (`tools/headless-run`).
+
