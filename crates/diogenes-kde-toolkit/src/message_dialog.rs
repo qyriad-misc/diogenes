@@ -120,7 +120,10 @@ pub fn new_message_dialog(
             if let Some(buttons) = KdeQtParented::<sys::QObject>::from_raw(ui, *child).downcast::<sys::QDialogButtonBox>(ui)? {
                 let button = sys::QDialogButtonBox_Button(buttons.as_ptr_now(ui)?, pressed);
                 if !button.is_null() {
+                    // Both, as KDE does it (`kmessagebox.cpp`, 6.33.0, 353 to 362): `setButtons` has given the first button the keyboard,
+                    // and a button that gets that is the default from then on. With Qt 6.11 the first was so as the dialog came, whatever was said here.
                     sys::QPushButton_SetDefault(button, true);
+                    sys::QWidget_SetFocus(button.cast());
                 }
             }
         }
