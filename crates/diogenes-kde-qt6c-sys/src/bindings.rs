@@ -1027,6 +1027,10 @@ pub const QT_TOOLBUTTONSTYLE_TOOLBUTTONTEXTBESIDEICON: Qt__ToolButtonStyle = 2;
 pub const QT_TOOLBUTTONSTYLE_TOOLBUTTONTEXTUNDERICON: Qt__ToolButtonStyle = 3;
 pub const QT_TOOLBUTTONSTYLE_TOOLBUTTONFOLLOWSTYLE: Qt__ToolButtonStyle = 4;
 pub type Qt__ToolButtonStyle = ::std::os::raw::c_uint;
+pub const QT_LAYOUTDIRECTION_LEFTTORIGHT: Qt__LayoutDirection = 0;
+pub const QT_LAYOUTDIRECTION_RIGHTTOLEFT: Qt__LayoutDirection = 1;
+pub const QT_LAYOUTDIRECTION_LAYOUTDIRECTIONAUTO: Qt__LayoutDirection = 2;
+pub type Qt__LayoutDirection = ::std::os::raw::c_uint;
 pub const QT_CHECKSTATE_UNCHECKED: Qt__CheckState = 0;
 pub const QT_CHECKSTATE_PARTIALLYCHECKED: Qt__CheckState = 1;
 pub const QT_CHECKSTATE_CHECKED: Qt__CheckState = 2;
@@ -10247,6 +10251,11 @@ pub struct QFontMetrics {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QFontMetricsF {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QFont__Tag {
     _unused: [u8; 0],
 }
@@ -10522,12 +10531,27 @@ pub struct QStyle {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QStyleHintReturn {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QStyleHints {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QStyleOption {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QStyleOptionButton {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionComplex {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -10593,6 +10617,11 @@ pub struct QTabletEvent {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QTextCursor {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTextOption {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -10898,6 +10927,100 @@ pub const KIO_RENAMEDIALOG_RESULT_RESULT_OVERWRITEWHENOLDER: KIO__RenameDialog_R
 pub const KIO_RENAMEDIALOG_RESULT_RESULT_REPLACEINVALIDCHARS: KIO__RenameDialog_Result = 11;
 pub const KIO_RENAMEDIALOG_RESULT_RESULT_REPLACEALLINVALIDCHARS: KIO__RenameDialog_Result = 12;
 pub type KIO__RenameDialog_Result = ::std::os::raw::c_uint;
+pub const QSTYLE_PIXELMETRIC_PM_BUTTONMARGIN: QStyle__PixelMetric = 0;
+pub const QSTYLE_PIXELMETRIC_PM_BUTTONDEFAULTINDICATOR: QStyle__PixelMetric = 1;
+pub const QSTYLE_PIXELMETRIC_PM_MENUBUTTONINDICATOR: QStyle__PixelMetric = 2;
+pub const QSTYLE_PIXELMETRIC_PM_BUTTONSHIFTHORIZONTAL: QStyle__PixelMetric = 3;
+pub const QSTYLE_PIXELMETRIC_PM_BUTTONSHIFTVERTICAL: QStyle__PixelMetric = 4;
+pub const QSTYLE_PIXELMETRIC_PM_DEFAULTFRAMEWIDTH: QStyle__PixelMetric = 5;
+pub const QSTYLE_PIXELMETRIC_PM_SPINBOXFRAMEWIDTH: QStyle__PixelMetric = 6;
+pub const QSTYLE_PIXELMETRIC_PM_COMBOBOXFRAMEWIDTH: QStyle__PixelMetric = 7;
+pub const QSTYLE_PIXELMETRIC_PM_MAXIMUMDRAGDISTANCE: QStyle__PixelMetric = 8;
+pub const QSTYLE_PIXELMETRIC_PM_SCROLLBAREXTENT: QStyle__PixelMetric = 9;
+pub const QSTYLE_PIXELMETRIC_PM_SCROLLBARSLIDERMIN: QStyle__PixelMetric = 10;
+pub const QSTYLE_PIXELMETRIC_PM_SLIDERTHICKNESS: QStyle__PixelMetric = 11;
+pub const QSTYLE_PIXELMETRIC_PM_SLIDERCONTROLTHICKNESS: QStyle__PixelMetric = 12;
+pub const QSTYLE_PIXELMETRIC_PM_SLIDERLENGTH: QStyle__PixelMetric = 13;
+pub const QSTYLE_PIXELMETRIC_PM_SLIDERTICKMARKOFFSET: QStyle__PixelMetric = 14;
+pub const QSTYLE_PIXELMETRIC_PM_SLIDERSPACEAVAILABLE: QStyle__PixelMetric = 15;
+pub const QSTYLE_PIXELMETRIC_PM_DOCKWIDGETSEPARATOREXTENT: QStyle__PixelMetric = 16;
+pub const QSTYLE_PIXELMETRIC_PM_DOCKWIDGETHANDLEEXTENT: QStyle__PixelMetric = 17;
+pub const QSTYLE_PIXELMETRIC_PM_DOCKWIDGETFRAMEWIDTH: QStyle__PixelMetric = 18;
+pub const QSTYLE_PIXELMETRIC_PM_TABBARTABOVERLAP: QStyle__PixelMetric = 19;
+pub const QSTYLE_PIXELMETRIC_PM_TABBARTABHSPACE: QStyle__PixelMetric = 20;
+pub const QSTYLE_PIXELMETRIC_PM_TABBARTABVSPACE: QStyle__PixelMetric = 21;
+pub const QSTYLE_PIXELMETRIC_PM_TABBARBASEHEIGHT: QStyle__PixelMetric = 22;
+pub const QSTYLE_PIXELMETRIC_PM_TABBARBASEOVERLAP: QStyle__PixelMetric = 23;
+pub const QSTYLE_PIXELMETRIC_PM_PROGRESSBARCHUNKWIDTH: QStyle__PixelMetric = 24;
+pub const QSTYLE_PIXELMETRIC_PM_SPLITTERWIDTH: QStyle__PixelMetric = 25;
+pub const QSTYLE_PIXELMETRIC_PM_TITLEBARHEIGHT: QStyle__PixelMetric = 26;
+pub const QSTYLE_PIXELMETRIC_PM_MENUSCROLLERHEIGHT: QStyle__PixelMetric = 27;
+pub const QSTYLE_PIXELMETRIC_PM_MENUHMARGIN: QStyle__PixelMetric = 28;
+pub const QSTYLE_PIXELMETRIC_PM_MENUVMARGIN: QStyle__PixelMetric = 29;
+pub const QSTYLE_PIXELMETRIC_PM_MENUPANELWIDTH: QStyle__PixelMetric = 30;
+pub const QSTYLE_PIXELMETRIC_PM_MENUTEAROFFHEIGHT: QStyle__PixelMetric = 31;
+pub const QSTYLE_PIXELMETRIC_PM_MENUDESKTOPFRAMEWIDTH: QStyle__PixelMetric = 32;
+pub const QSTYLE_PIXELMETRIC_PM_MENUBARPANELWIDTH: QStyle__PixelMetric = 33;
+pub const QSTYLE_PIXELMETRIC_PM_MENUBARITEMSPACING: QStyle__PixelMetric = 34;
+pub const QSTYLE_PIXELMETRIC_PM_MENUBARVMARGIN: QStyle__PixelMetric = 35;
+pub const QSTYLE_PIXELMETRIC_PM_MENUBARHMARGIN: QStyle__PixelMetric = 36;
+pub const QSTYLE_PIXELMETRIC_PM_INDICATORWIDTH: QStyle__PixelMetric = 37;
+pub const QSTYLE_PIXELMETRIC_PM_INDICATORHEIGHT: QStyle__PixelMetric = 38;
+pub const QSTYLE_PIXELMETRIC_PM_EXCLUSIVEINDICATORWIDTH: QStyle__PixelMetric = 39;
+pub const QSTYLE_PIXELMETRIC_PM_EXCLUSIVEINDICATORHEIGHT: QStyle__PixelMetric = 40;
+pub const QSTYLE_PIXELMETRIC_PM_MDISUBWINDOWFRAMEWIDTH: QStyle__PixelMetric = 44;
+pub const QSTYLE_PIXELMETRIC_PM_MDISUBWINDOWMINIMIZEDWIDTH: QStyle__PixelMetric = 45;
+pub const QSTYLE_PIXELMETRIC_PM_HEADERMARGIN: QStyle__PixelMetric = 46;
+pub const QSTYLE_PIXELMETRIC_PM_HEADERMARKSIZE: QStyle__PixelMetric = 47;
+pub const QSTYLE_PIXELMETRIC_PM_HEADERGRIPMARGIN: QStyle__PixelMetric = 48;
+pub const QSTYLE_PIXELMETRIC_PM_TABBARTABSHIFTHORIZONTAL: QStyle__PixelMetric = 49;
+pub const QSTYLE_PIXELMETRIC_PM_TABBARTABSHIFTVERTICAL: QStyle__PixelMetric = 50;
+pub const QSTYLE_PIXELMETRIC_PM_TABBARSCROLLBUTTONWIDTH: QStyle__PixelMetric = 51;
+pub const QSTYLE_PIXELMETRIC_PM_TOOLBARFRAMEWIDTH: QStyle__PixelMetric = 52;
+pub const QSTYLE_PIXELMETRIC_PM_TOOLBARHANDLEEXTENT: QStyle__PixelMetric = 53;
+pub const QSTYLE_PIXELMETRIC_PM_TOOLBARITEMSPACING: QStyle__PixelMetric = 54;
+pub const QSTYLE_PIXELMETRIC_PM_TOOLBARITEMMARGIN: QStyle__PixelMetric = 55;
+pub const QSTYLE_PIXELMETRIC_PM_TOOLBARSEPARATOREXTENT: QStyle__PixelMetric = 56;
+pub const QSTYLE_PIXELMETRIC_PM_TOOLBAREXTENSIONEXTENT: QStyle__PixelMetric = 57;
+pub const QSTYLE_PIXELMETRIC_PM_SPINBOXSLIDERHEIGHT: QStyle__PixelMetric = 58;
+pub const QSTYLE_PIXELMETRIC_PM_TOOLBARICONSIZE: QStyle__PixelMetric = 59;
+pub const QSTYLE_PIXELMETRIC_PM_LISTVIEWICONSIZE: QStyle__PixelMetric = 60;
+pub const QSTYLE_PIXELMETRIC_PM_ICONVIEWICONSIZE: QStyle__PixelMetric = 61;
+pub const QSTYLE_PIXELMETRIC_PM_SMALLICONSIZE: QStyle__PixelMetric = 62;
+pub const QSTYLE_PIXELMETRIC_PM_LARGEICONSIZE: QStyle__PixelMetric = 63;
+pub const QSTYLE_PIXELMETRIC_PM_FOCUSFRAMEVMARGIN: QStyle__PixelMetric = 64;
+pub const QSTYLE_PIXELMETRIC_PM_FOCUSFRAMEHMARGIN: QStyle__PixelMetric = 65;
+pub const QSTYLE_PIXELMETRIC_PM_TOOLTIPLABELFRAMEWIDTH: QStyle__PixelMetric = 66;
+pub const QSTYLE_PIXELMETRIC_PM_CHECKBOXLABELSPACING: QStyle__PixelMetric = 67;
+pub const QSTYLE_PIXELMETRIC_PM_TABBARICONSIZE: QStyle__PixelMetric = 68;
+pub const QSTYLE_PIXELMETRIC_PM_SIZEGRIPSIZE: QStyle__PixelMetric = 69;
+pub const QSTYLE_PIXELMETRIC_PM_DOCKWIDGETTITLEMARGIN: QStyle__PixelMetric = 70;
+pub const QSTYLE_PIXELMETRIC_PM_MESSAGEBOXICONSIZE: QStyle__PixelMetric = 71;
+pub const QSTYLE_PIXELMETRIC_PM_BUTTONICONSIZE: QStyle__PixelMetric = 72;
+pub const QSTYLE_PIXELMETRIC_PM_DOCKWIDGETTITLEBARBUTTONMARGIN: QStyle__PixelMetric = 73;
+pub const QSTYLE_PIXELMETRIC_PM_RADIOBUTTONLABELSPACING: QStyle__PixelMetric = 74;
+pub const QSTYLE_PIXELMETRIC_PM_LAYOUTLEFTMARGIN: QStyle__PixelMetric = 75;
+pub const QSTYLE_PIXELMETRIC_PM_LAYOUTTOPMARGIN: QStyle__PixelMetric = 76;
+pub const QSTYLE_PIXELMETRIC_PM_LAYOUTRIGHTMARGIN: QStyle__PixelMetric = 77;
+pub const QSTYLE_PIXELMETRIC_PM_LAYOUTBOTTOMMARGIN: QStyle__PixelMetric = 78;
+pub const QSTYLE_PIXELMETRIC_PM_LAYOUTHORIZONTALSPACING: QStyle__PixelMetric = 79;
+pub const QSTYLE_PIXELMETRIC_PM_LAYOUTVERTICALSPACING: QStyle__PixelMetric = 80;
+pub const QSTYLE_PIXELMETRIC_PM_TABBAR_SCROLLBUTTONOVERLAP: QStyle__PixelMetric = 81;
+pub const QSTYLE_PIXELMETRIC_PM_TEXTCURSORWIDTH: QStyle__PixelMetric = 82;
+pub const QSTYLE_PIXELMETRIC_PM_TABCLOSEINDICATORWIDTH: QStyle__PixelMetric = 83;
+pub const QSTYLE_PIXELMETRIC_PM_TABCLOSEINDICATORHEIGHT: QStyle__PixelMetric = 84;
+pub const QSTYLE_PIXELMETRIC_PM_SCROLLVIEW_SCROLLBARSPACING: QStyle__PixelMetric = 85;
+pub const QSTYLE_PIXELMETRIC_PM_SCROLLVIEW_SCROLLBAROVERLAP: QStyle__PixelMetric = 86;
+pub const QSTYLE_PIXELMETRIC_PM_SUBMENUOVERLAP: QStyle__PixelMetric = 87;
+pub const QSTYLE_PIXELMETRIC_PM_TREEVIEWINDENTATION: QStyle__PixelMetric = 88;
+pub const QSTYLE_PIXELMETRIC_PM_HEADERDEFAULTSECTIONSIZEHORIZONTAL: QStyle__PixelMetric = 89;
+pub const QSTYLE_PIXELMETRIC_PM_HEADERDEFAULTSECTIONSIZEVERTICAL: QStyle__PixelMetric = 90;
+pub const QSTYLE_PIXELMETRIC_PM_TITLEBARBUTTONICONSIZE: QStyle__PixelMetric = 91;
+pub const QSTYLE_PIXELMETRIC_PM_TITLEBARBUTTONSIZE: QStyle__PixelMetric = 92;
+pub const QSTYLE_PIXELMETRIC_PM_LINEEDITICONSIZE: QStyle__PixelMetric = 93;
+pub const QSTYLE_PIXELMETRIC_PM_LINEEDITICONMARGIN: QStyle__PixelMetric = 94;
+pub const QSTYLE_PIXELMETRIC_PM_CUSTOMBASE: QStyle__PixelMetric = -268435456;
+pub type QStyle__PixelMetric = ::std::os::raw::c_int;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct pair_qaccessibleinterface_int32_t {
@@ -28325,6 +28448,619 @@ unsafe extern "C" {
     pub fn QFont__Tag_FromString(view: *const ::std::os::raw::c_char) -> *mut QFont__Tag;
     pub fn QFont__Tag_OperatorAssign(self_: *mut QFont__Tag, param1: *const QFont__Tag);
     pub fn QFont__Tag_Delete(self_: *mut QFont__Tag);
+    pub fn QFontMetrics_New(param1: *const QFont) -> *mut QFontMetrics;
+    pub fn QFontMetrics_New2(
+        font: *const QFont,
+        pd: *const QPaintDevice,
+    ) -> *mut QFontMetrics;
+    pub fn QFontMetrics_New3(param1: *const QFontMetrics) -> *mut QFontMetrics;
+    pub fn QFontMetrics_OperatorAssign(
+        self_: *mut QFontMetrics,
+        param1: *const QFontMetrics,
+    );
+    pub fn QFontMetrics_Swap(self_: *mut QFontMetrics, other: *mut QFontMetrics);
+    pub fn QFontMetrics_Ascent(self_: *const QFontMetrics) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_CapHeight(self_: *const QFontMetrics) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_Descent(self_: *const QFontMetrics) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_Height(self_: *const QFontMetrics) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_Leading(self_: *const QFontMetrics) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_LineSpacing(self_: *const QFontMetrics) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_MinLeftBearing(
+        self_: *const QFontMetrics,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_MinRightBearing(
+        self_: *const QFontMetrics,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_MaxWidth(self_: *const QFontMetrics) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_XHeight(self_: *const QFontMetrics) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_AverageCharWidth(
+        self_: *const QFontMetrics,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_InFont(self_: *const QFontMetrics, param1: *mut QChar) -> bool;
+    pub fn QFontMetrics_InFontUcs4(
+        self_: *const QFontMetrics,
+        ucs4: ::std::os::raw::c_uint,
+    ) -> bool;
+    pub fn QFontMetrics_LeftBearing(
+        self_: *const QFontMetrics,
+        param1: *mut QChar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_RightBearing(
+        self_: *const QFontMetrics,
+        param1: *mut QChar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_HorizontalAdvance(
+        self_: *const QFontMetrics,
+        param1: libqt_string,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_HorizontalAdvance2(
+        self_: *const QFontMetrics,
+        param1: libqt_string,
+        textOption: *const QTextOption,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_HorizontalAdvance3(
+        self_: *const QFontMetrics,
+        param1: *mut QChar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_BoundingRect(
+        self_: *const QFontMetrics,
+        param1: *mut QChar,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_BoundingRect2(
+        self_: *const QFontMetrics,
+        text: libqt_string,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_BoundingRect3(
+        self_: *const QFontMetrics,
+        text: libqt_string,
+        textOption: *const QTextOption,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_BoundingRect4(
+        self_: *const QFontMetrics,
+        r: *const QRect,
+        flags: ::std::os::raw::c_int,
+        text: libqt_string,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_BoundingRect5(
+        self_: *const QFontMetrics,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        flags: ::std::os::raw::c_int,
+        text: libqt_string,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_Size(
+        self_: *const QFontMetrics,
+        flags: ::std::os::raw::c_int,
+        str_: libqt_string,
+    ) -> *mut QSize;
+    pub fn QFontMetrics_TightBoundingRect(
+        self_: *const QFontMetrics,
+        text: libqt_string,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_TightBoundingRect2(
+        self_: *const QFontMetrics,
+        text: libqt_string,
+        textOption: *const QTextOption,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_ElidedText(
+        self_: *const QFontMetrics,
+        text: libqt_string,
+        mode: ::std::os::raw::c_int,
+        width: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QFontMetrics_UnderlinePos(
+        self_: *const QFontMetrics,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_OverlinePos(self_: *const QFontMetrics) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_StrikeOutPos(
+        self_: *const QFontMetrics,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_LineWidth(self_: *const QFontMetrics) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_FontDpi(self_: *const QFontMetrics) -> f64;
+    pub fn QFontMetrics_OperatorEqual(
+        self_: *const QFontMetrics,
+        other: *const QFontMetrics,
+    ) -> bool;
+    pub fn QFontMetrics_OperatorNotEqual(
+        self_: *const QFontMetrics,
+        other: *const QFontMetrics,
+    ) -> bool;
+    pub fn QFontMetrics_HorizontalAdvance22(
+        self_: *const QFontMetrics,
+        param1: libqt_string,
+        len: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFontMetrics_BoundingRect42(
+        self_: *const QFontMetrics,
+        r: *const QRect,
+        flags: ::std::os::raw::c_int,
+        text: libqt_string,
+        tabstops: ::std::os::raw::c_int,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_BoundingRect52(
+        self_: *const QFontMetrics,
+        r: *const QRect,
+        flags: ::std::os::raw::c_int,
+        text: libqt_string,
+        tabstops: ::std::os::raw::c_int,
+        tabarray: *mut ::std::os::raw::c_int,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_BoundingRect7(
+        self_: *const QFontMetrics,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        flags: ::std::os::raw::c_int,
+        text: libqt_string,
+        tabstops: ::std::os::raw::c_int,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_BoundingRect8(
+        self_: *const QFontMetrics,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        flags: ::std::os::raw::c_int,
+        text: libqt_string,
+        tabstops: ::std::os::raw::c_int,
+        tabarray: *mut ::std::os::raw::c_int,
+    ) -> *mut QRect;
+    pub fn QFontMetrics_Size3(
+        self_: *const QFontMetrics,
+        flags: ::std::os::raw::c_int,
+        str_: libqt_string,
+        tabstops: ::std::os::raw::c_int,
+    ) -> *mut QSize;
+    pub fn QFontMetrics_Size4(
+        self_: *const QFontMetrics,
+        flags: ::std::os::raw::c_int,
+        str_: libqt_string,
+        tabstops: ::std::os::raw::c_int,
+        tabarray: *mut ::std::os::raw::c_int,
+    ) -> *mut QSize;
+    pub fn QFontMetrics_ElidedText4(
+        self_: *const QFontMetrics,
+        text: libqt_string,
+        mode: ::std::os::raw::c_int,
+        width: ::std::os::raw::c_int,
+        flags: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QFontMetrics_Delete(self_: *mut QFontMetrics);
+    pub fn QFontMetricsF_New(font: *const QFont) -> *mut QFontMetricsF;
+    pub fn QFontMetricsF_New2(
+        font: *const QFont,
+        pd: *const QPaintDevice,
+    ) -> *mut QFontMetricsF;
+    pub fn QFontMetricsF_New3(param1: *const QFontMetrics) -> *mut QFontMetricsF;
+    pub fn QFontMetricsF_New4(param1: *const QFontMetricsF) -> *mut QFontMetricsF;
+    pub fn QFontMetricsF_OperatorAssign(
+        self_: *mut QFontMetricsF,
+        param1: *const QFontMetricsF,
+    );
+    pub fn QFontMetricsF_OperatorAssign2(
+        self_: *mut QFontMetricsF,
+        param1: *const QFontMetrics,
+    );
+    pub fn QFontMetricsF_Swap(self_: *mut QFontMetricsF, other: *mut QFontMetricsF);
+    pub fn QFontMetricsF_Ascent(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_CapHeight(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_Descent(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_Height(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_Leading(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_LineSpacing(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_MinLeftBearing(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_MinRightBearing(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_MaxWidth(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_XHeight(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_AverageCharWidth(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_InFont(self_: *const QFontMetricsF, param1: *mut QChar) -> bool;
+    pub fn QFontMetricsF_InFontUcs4(
+        self_: *const QFontMetricsF,
+        ucs4: ::std::os::raw::c_uint,
+    ) -> bool;
+    pub fn QFontMetricsF_LeftBearing(
+        self_: *const QFontMetricsF,
+        param1: *mut QChar,
+    ) -> f64;
+    pub fn QFontMetricsF_RightBearing(
+        self_: *const QFontMetricsF,
+        param1: *mut QChar,
+    ) -> f64;
+    pub fn QFontMetricsF_HorizontalAdvance(
+        self_: *const QFontMetricsF,
+        string: libqt_string,
+    ) -> f64;
+    pub fn QFontMetricsF_HorizontalAdvance2(
+        self_: *const QFontMetricsF,
+        param1: *mut QChar,
+    ) -> f64;
+    pub fn QFontMetricsF_HorizontalAdvance3(
+        self_: *const QFontMetricsF,
+        string: libqt_string,
+        textOption: *const QTextOption,
+    ) -> f64;
+    pub fn QFontMetricsF_BoundingRect(
+        self_: *const QFontMetricsF,
+        string: libqt_string,
+    ) -> *mut QRectF;
+    pub fn QFontMetricsF_BoundingRect2(
+        self_: *const QFontMetricsF,
+        text: libqt_string,
+        textOption: *const QTextOption,
+    ) -> *mut QRectF;
+    pub fn QFontMetricsF_BoundingRect3(
+        self_: *const QFontMetricsF,
+        param1: *mut QChar,
+    ) -> *mut QRectF;
+    pub fn QFontMetricsF_BoundingRect4(
+        self_: *const QFontMetricsF,
+        r: *const QRectF,
+        flags: ::std::os::raw::c_int,
+        string: libqt_string,
+    ) -> *mut QRectF;
+    pub fn QFontMetricsF_Size(
+        self_: *const QFontMetricsF,
+        flags: ::std::os::raw::c_int,
+        str_: libqt_string,
+    ) -> *mut QSizeF;
+    pub fn QFontMetricsF_TightBoundingRect(
+        self_: *const QFontMetricsF,
+        text: libqt_string,
+    ) -> *mut QRectF;
+    pub fn QFontMetricsF_TightBoundingRect2(
+        self_: *const QFontMetricsF,
+        text: libqt_string,
+        textOption: *const QTextOption,
+    ) -> *mut QRectF;
+    pub fn QFontMetricsF_ElidedText(
+        self_: *const QFontMetricsF,
+        text: libqt_string,
+        mode: ::std::os::raw::c_int,
+        width: f64,
+    ) -> libqt_string;
+    pub fn QFontMetricsF_UnderlinePos(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_OverlinePos(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_StrikeOutPos(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_LineWidth(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_FontDpi(self_: *const QFontMetricsF) -> f64;
+    pub fn QFontMetricsF_OperatorEqual(
+        self_: *const QFontMetricsF,
+        other: *const QFontMetricsF,
+    ) -> bool;
+    pub fn QFontMetricsF_OperatorNotEqual(
+        self_: *const QFontMetricsF,
+        other: *const QFontMetricsF,
+    ) -> bool;
+    pub fn QFontMetricsF_HorizontalAdvance22(
+        self_: *const QFontMetricsF,
+        string: libqt_string,
+        length: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QFontMetricsF_BoundingRect42(
+        self_: *const QFontMetricsF,
+        r: *const QRectF,
+        flags: ::std::os::raw::c_int,
+        string: libqt_string,
+        tabstops: ::std::os::raw::c_int,
+    ) -> *mut QRectF;
+    pub fn QFontMetricsF_BoundingRect5(
+        self_: *const QFontMetricsF,
+        r: *const QRectF,
+        flags: ::std::os::raw::c_int,
+        string: libqt_string,
+        tabstops: ::std::os::raw::c_int,
+        tabarray: *mut ::std::os::raw::c_int,
+    ) -> *mut QRectF;
+    pub fn QFontMetricsF_Size3(
+        self_: *const QFontMetricsF,
+        flags: ::std::os::raw::c_int,
+        str_: libqt_string,
+        tabstops: ::std::os::raw::c_int,
+    ) -> *mut QSizeF;
+    pub fn QFontMetricsF_Size4(
+        self_: *const QFontMetricsF,
+        flags: ::std::os::raw::c_int,
+        str_: libqt_string,
+        tabstops: ::std::os::raw::c_int,
+        tabarray: *mut ::std::os::raw::c_int,
+    ) -> *mut QSizeF;
+    pub fn QFontMetricsF_ElidedText4(
+        self_: *const QFontMetricsF,
+        text: libqt_string,
+        mode: ::std::os::raw::c_int,
+        width: f64,
+        flags: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QFontMetricsF_Delete(self_: *mut QFontMetricsF);
+    pub fn QStyle_New() -> *mut QStyle;
+    pub fn QStyle_MetaObject(self_: *const QStyle) -> *mut QMetaObject;
+    pub fn QStyle_Metacast(
+        self_: *mut QStyle,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QStyle_Metacall(
+        self_: *mut QStyle,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_Name(self_: *const QStyle) -> libqt_string;
+    pub fn QStyle_Polish(self_: *mut QStyle, widget: *mut QWidget);
+    pub fn QStyle_Unpolish(self_: *mut QStyle, widget: *mut QWidget);
+    pub fn QStyle_Polish2(self_: *mut QStyle, application: *mut QApplication);
+    pub fn QStyle_Unpolish2(self_: *mut QStyle, application: *mut QApplication);
+    pub fn QStyle_Polish3(self_: *mut QStyle, palette: *mut QPalette);
+    pub fn QStyle_ItemTextRect(
+        self_: *const QStyle,
+        fm: *const QFontMetrics,
+        r: *const QRect,
+        flags: ::std::os::raw::c_int,
+        enabled: bool,
+        text: libqt_string,
+    ) -> *mut QRect;
+    pub fn QStyle_ItemPixmapRect(
+        self_: *const QStyle,
+        r: *const QRect,
+        flags: ::std::os::raw::c_int,
+        pixmap: *const QPixmap,
+    ) -> *mut QRect;
+    pub fn QStyle_DrawItemText(
+        self_: *const QStyle,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        flags: ::std::os::raw::c_int,
+        pal: *const QPalette,
+        enabled: bool,
+        text: libqt_string,
+        textRole: ::std::os::raw::c_int,
+    );
+    pub fn QStyle_DrawItemPixmap(
+        self_: *const QStyle,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        alignment: ::std::os::raw::c_int,
+        pixmap: *const QPixmap,
+    );
+    pub fn QStyle_StandardPalette(self_: *const QStyle) -> *mut QPalette;
+    pub fn QStyle_DrawPrimitive(
+        self_: *const QStyle,
+        pe: ::std::os::raw::c_int,
+        opt: *const QStyleOption,
+        p: *mut QPainter,
+        w: *const QWidget,
+    );
+    pub fn QStyle_DrawControl(
+        self_: *const QStyle,
+        element: ::std::os::raw::c_int,
+        opt: *const QStyleOption,
+        p: *mut QPainter,
+        w: *const QWidget,
+    );
+    pub fn QStyle_SubElementRect(
+        self_: *const QStyle,
+        subElement: ::std::os::raw::c_int,
+        option: *const QStyleOption,
+        widget: *const QWidget,
+    ) -> *mut QRect;
+    pub fn QStyle_DrawComplexControl(
+        self_: *const QStyle,
+        cc: ::std::os::raw::c_int,
+        opt: *const QStyleOptionComplex,
+        p: *mut QPainter,
+        widget: *const QWidget,
+    );
+    pub fn QStyle_HitTestComplexControl(
+        self_: *const QStyle,
+        cc: ::std::os::raw::c_int,
+        opt: *const QStyleOptionComplex,
+        pt: *const QPoint,
+        widget: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_SubControlRect(
+        self_: *const QStyle,
+        cc: ::std::os::raw::c_int,
+        opt: *const QStyleOptionComplex,
+        sc: ::std::os::raw::c_int,
+        widget: *const QWidget,
+    ) -> *mut QRect;
+    pub fn QStyle_PixelMetric(
+        self_: *const QStyle,
+        metric: ::std::os::raw::c_int,
+        option: *const QStyleOption,
+        widget: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_SizeFromContents(
+        self_: *const QStyle,
+        ct: ::std::os::raw::c_int,
+        opt: *const QStyleOption,
+        contentsSize: *const QSize,
+        w: *const QWidget,
+    ) -> *mut QSize;
+    pub fn QStyle_StyleHint(
+        self_: *const QStyle,
+        stylehint: ::std::os::raw::c_int,
+        opt: *const QStyleOption,
+        widget: *const QWidget,
+        returnData: *mut QStyleHintReturn,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_StandardPixmap(
+        self_: *const QStyle,
+        standardPixmap: ::std::os::raw::c_int,
+        opt: *const QStyleOption,
+        widget: *const QWidget,
+    ) -> *mut QPixmap;
+    pub fn QStyle_StandardIcon(
+        self_: *const QStyle,
+        standardIcon: ::std::os::raw::c_int,
+        option: *const QStyleOption,
+        widget: *const QWidget,
+    ) -> *mut QIcon;
+    pub fn QStyle_GeneratedIconPixmap(
+        self_: *const QStyle,
+        iconMode: ::std::os::raw::c_int,
+        pixmap: *const QPixmap,
+        opt: *const QStyleOption,
+    ) -> *mut QPixmap;
+    pub fn QStyle_VisualRect(
+        direction: ::std::os::raw::c_int,
+        boundingRect: *const QRect,
+        logicalRect: *const QRect,
+    ) -> *mut QRect;
+    pub fn QStyle_VisualPos(
+        direction: ::std::os::raw::c_int,
+        boundingRect: *const QRect,
+        logicalPos: *const QPoint,
+    ) -> *mut QPoint;
+    pub fn QStyle_SliderPositionFromValue(
+        min: ::std::os::raw::c_int,
+        max: ::std::os::raw::c_int,
+        val: ::std::os::raw::c_int,
+        space: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_SliderValueFromPosition(
+        min: ::std::os::raw::c_int,
+        max: ::std::os::raw::c_int,
+        pos: ::std::os::raw::c_int,
+        space: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_VisualAlignment(
+        direction: ::std::os::raw::c_int,
+        alignment: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_AlignedRect(
+        direction: ::std::os::raw::c_int,
+        alignment: ::std::os::raw::c_int,
+        size: *const QSize,
+        rectangle: *const QRect,
+    ) -> *mut QRect;
+    pub fn QStyle_LayoutSpacing(
+        self_: *const QStyle,
+        control1: ::std::os::raw::c_int,
+        control2: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        option: *const QStyleOption,
+        widget: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_CombinedLayoutSpacing(
+        self_: *const QStyle,
+        controls1: ::std::os::raw::c_int,
+        controls2: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_Proxy(self_: *const QStyle) -> *mut QStyle;
+    pub fn QStyle_SliderPositionFromValue5(
+        min: ::std::os::raw::c_int,
+        max: ::std::os::raw::c_int,
+        val: ::std::os::raw::c_int,
+        space: ::std::os::raw::c_int,
+        upsideDown: bool,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_SliderValueFromPosition5(
+        min: ::std::os::raw::c_int,
+        max: ::std::os::raw::c_int,
+        pos: ::std::os::raw::c_int,
+        space: ::std::os::raw::c_int,
+        upsideDown: bool,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_CombinedLayoutSpacing4(
+        self_: *const QStyle,
+        controls1: ::std::os::raw::c_int,
+        controls2: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        option: *mut QStyleOption,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_CombinedLayoutSpacing5(
+        self_: *const QStyle,
+        controls1: ::std::os::raw::c_int,
+        controls2: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        option: *mut QStyleOption,
+        widget: *mut QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_SuperMetaObject(self_: *const QStyle) -> *mut QMetaObject;
+    pub fn QStyle_SuperMetacast(
+        self_: *mut QStyle,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QStyle_SuperMetacall(
+        self_: *mut QStyle,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_SuperPolish(self_: *mut QStyle, widget: *mut QWidget);
+    pub fn QStyle_SuperUnpolish(self_: *mut QStyle, widget: *mut QWidget);
+    pub fn QStyle_SuperPolish2(self_: *mut QStyle, application: *mut QApplication);
+    pub fn QStyle_SuperUnpolish2(self_: *mut QStyle, application: *mut QApplication);
+    pub fn QStyle_SuperPolish3(self_: *mut QStyle, palette: *mut QPalette);
+    pub fn QStyle_SuperItemTextRect(
+        self_: *const QStyle,
+        fm: *const QFontMetrics,
+        r: *const QRect,
+        flags: ::std::os::raw::c_int,
+        enabled: bool,
+        text: libqt_string,
+    ) -> *mut QRect;
+    pub fn QStyle_SuperItemPixmapRect(
+        self_: *const QStyle,
+        r: *const QRect,
+        flags: ::std::os::raw::c_int,
+        pixmap: *const QPixmap,
+    ) -> *mut QRect;
+    pub fn QStyle_SuperDrawItemText(
+        self_: *const QStyle,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        flags: ::std::os::raw::c_int,
+        pal: *const QPalette,
+        enabled: bool,
+        text: libqt_string,
+        textRole: ::std::os::raw::c_int,
+    );
+    pub fn QStyle_SuperDrawItemPixmap(
+        self_: *const QStyle,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        alignment: ::std::os::raw::c_int,
+        pixmap: *const QPixmap,
+    );
+    pub fn QStyle_SuperStandardPalette(self_: *const QStyle) -> *mut QPalette;
+    pub fn QStyle_Event(self_: *mut QStyle, event: *mut QEvent) -> bool;
+    pub fn QStyle_SuperEvent(self_: *mut QStyle, event: *mut QEvent) -> bool;
+    pub fn QStyle_EventFilter(
+        self_: *mut QStyle,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QStyle_SuperEventFilter(
+        self_: *mut QStyle,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QStyle_TimerEvent(self_: *mut QStyle, event: *mut QTimerEvent);
+    pub fn QStyle_SuperTimerEvent(self_: *mut QStyle, event: *mut QTimerEvent);
+    pub fn QStyle_ChildEvent(self_: *mut QStyle, event: *mut QChildEvent);
+    pub fn QStyle_SuperChildEvent(self_: *mut QStyle, event: *mut QChildEvent);
+    pub fn QStyle_CustomEvent(self_: *mut QStyle, event: *mut QEvent);
+    pub fn QStyle_SuperCustomEvent(self_: *mut QStyle, event: *mut QEvent);
+    pub fn QStyle_ConnectNotify(self_: *mut QStyle, signal: *const QMetaMethod);
+    pub fn QStyle_SuperConnectNotify(self_: *mut QStyle, signal: *const QMetaMethod);
+    pub fn QStyle_DisconnectNotify(self_: *mut QStyle, signal: *const QMetaMethod);
+    pub fn QStyle_SuperDisconnectNotify(self_: *mut QStyle, signal: *const QMetaMethod);
+    pub fn QStyle_Sender(self_: *const QStyle) -> *mut QObject;
+    pub fn QStyle_SenderSignalIndex(self_: *const QStyle) -> ::std::os::raw::c_int;
+    pub fn QStyle_Receivers(
+        self_: *const QStyle,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStyle_IsSignalConnected(
+        self_: *const QStyle,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QStyle_Delete(self_: *mut QStyle);
     pub fn QGraphicsEffect_New() -> *mut QGraphicsEffect;
     pub fn QGraphicsEffect_New2(parent: *mut QObject) -> *mut QGraphicsEffect;
     pub fn QGraphicsEffect_MetaObject(self_: *const QGraphicsEffect) -> *mut QMetaObject;

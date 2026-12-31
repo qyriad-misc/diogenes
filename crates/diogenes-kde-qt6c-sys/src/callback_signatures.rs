@@ -108,6 +108,13 @@ unsafe extern "C" {
     pub fn QItemSelectionModel_Connect_SelectionChanged(self_: *mut QItemSelectionModel, slot: QItemSelectionModel_Connect_SelectionChanged_Callback);
 }
 
+/// `void (*)(QItemSelectionModel*, QModelIndex*, QModelIndex*)`
+pub type QItemSelectionModel_Connect_CurrentChanged_Callback = unsafe extern "C" fn(*mut QItemSelectionModel, *mut QModelIndex, *mut QModelIndex);
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QItemSelectionModel*, QModelIndex*, QModelIndex*)`.
+    pub fn QItemSelectionModel_Connect_CurrentChanged(self_: *mut QItemSelectionModel, slot: QItemSelectionModel_Connect_CurrentChanged_Callback);
+}
+
 /// `void (*)(QAbstractItemView*, QModelIndex*)`
 #[cfg(feature = "gui")]
 pub type QAbstractItemView_Connect_Activated_Callback = unsafe extern "C" fn(*mut QAbstractItemView, *mut QModelIndex);
@@ -133,6 +140,15 @@ pub type QTreeView_ResizeEvent_Callback = unsafe extern "C" fn(*mut QTreeView, *
 unsafe extern "C" {
     /// Casts its slot to `void (*)(QTreeView*, QResizeEvent*)`.
     pub fn QTreeView_OnResizeEvent(self_: *mut QTreeView, slot: QTreeView_ResizeEvent_Callback);
+}
+
+/// `void (*)(QTreeView*, QEvent*)`
+#[cfg(feature = "gui")]
+pub type QTreeView_ChangeEvent_Callback = unsafe extern "C" fn(*mut QTreeView, *mut QEvent);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QTreeView*, QEvent*)`.
+    pub fn QTreeView_OnChangeEvent(self_: *mut QTreeView, slot: QTreeView_ChangeEvent_Callback);
 }
 
 /// `void (*)(QTreeView*, QModelIndex*)`
@@ -178,6 +194,15 @@ pub type QHeaderView_Connect_SectionMoved_Callback = unsafe extern "C" fn(*mut Q
 unsafe extern "C" {
     /// Casts its slot to `void (*)(QHeaderView*, int, int, int)`.
     pub fn QHeaderView_Connect_SectionMoved(self_: *mut QHeaderView, slot: QHeaderView_Connect_SectionMoved_Callback);
+}
+
+/// `void (*)(QHeaderView*, int)`
+#[cfg(feature = "gui")]
+pub type QHeaderView_Connect_SectionHandleDoubleClicked_Callback = unsafe extern "C" fn(*mut QHeaderView, c_int);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QHeaderView*, int)`.
+    pub fn QHeaderView_Connect_SectionHandleDoubleClicked(self_: *mut QHeaderView, slot: QHeaderView_Connect_SectionHandleDoubleClicked_Callback);
 }
 
 /// `void (*)(KHamburgerMenu*)`
@@ -296,6 +321,15 @@ unsafe extern "C" {
     pub fn QAbstractSlider_Connect_RangeChanged(self_: *mut QAbstractSlider, slot: QAbstractSlider_Connect_RangeChanged_Callback);
 }
 
+/// `void (*)(QAbstractSlider*, int)`
+#[cfg(feature = "gui")]
+pub type QAbstractSlider_Connect_ValueChanged_Callback = unsafe extern "C" fn(*mut QAbstractSlider, c_int);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QAbstractSlider*, int)`.
+    pub fn QAbstractSlider_Connect_ValueChanged(self_: *mut QAbstractSlider, slot: QAbstractSlider_Connect_ValueChanged_Callback);
+}
+
 /// `void (*)(KConfigDialog*, const char*)`
 #[cfg(feature = "gui")]
 pub type KConfigDialog_Connect_SettingsChanged_Callback = unsafe extern "C" fn(*mut KConfigDialog, *const c_char);
@@ -312,4 +346,13 @@ pub type QDockWidget_Connect_VisibilityChanged_Callback = unsafe extern "C" fn(*
 unsafe extern "C" {
     /// Casts its slot to `void (*)(QDockWidget*, bool)`.
     pub fn QDockWidget_Connect_VisibilityChanged(self_: *mut QDockWidget, slot: QDockWidget_Connect_VisibilityChanged_Callback);
+}
+
+/// `void (*)(QDockWidget*, QEvent*)`
+#[cfg(feature = "gui")]
+pub type QDockWidget_ChangeEvent_Callback = unsafe extern "C" fn(*mut QDockWidget, *mut QEvent);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QDockWidget*, QEvent*)`.
+    pub fn QDockWidget_OnChangeEvent(self_: *mut QDockWidget, slot: QDockWidget_ChangeEvent_Callback);
 }

@@ -166,7 +166,7 @@ unit    = "libqnamespace"
 links   = ["Qt6Core"]
 feature = "core"
 because = "the enums of namespace Qt that the item model and its view speak in"
-enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy", "Qt__WidgetAttribute", "Qt__TextElideMode", "Qt__ShortcutContext", "Qt__Corner", "Qt__DockWidgetArea", "Qt__TextInteractionFlag", "Qt__FocusPolicy"]
+enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy", "Qt__WidgetAttribute", "Qt__TextElideMode", "Qt__ShortcutContext", "Qt__Corner", "Qt__DockWidgetArea", "Qt__TextInteractionFlag", "Qt__FocusPolicy", "Qt__LayoutDirection"]
 
 [[wrapper]]
 unit    = "libqvariant"
@@ -195,7 +195,7 @@ links     = ["Qt6Core"]
 feature   = "core"
 because   = "what is selected, read as ranges through the supplement's S2 (0004 D5.2)"
 enums     = ["QItemSelectionModel__SelectionFlag"]
-callbacks = ["QItemSelectionModel_Connect_SelectionChanged"]
+callbacks = ["QItemSelectionModel_Connect_SelectionChanged", "QItemSelectionModel_Connect_CurrentChanged"]
 
 [[wrapper]]
 unit    = "libqabstractitemview"
@@ -210,7 +210,7 @@ unit      = "libqtreeview"
 links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature   = "gui"
 because   = "the entry list; a table is one without children (0004 D5.2)"
-callbacks = ["QTreeView_OnResizeEvent", "QTreeView_Connect_Expanded", "QTreeView_Connect_Collapsed"]
+callbacks = ["QTreeView_OnResizeEvent", "QTreeView_OnChangeEvent", "QTreeView_Connect_Expanded", "QTreeView_Connect_Collapsed"]
 
 [[wrapper]]
 unit    = "libqabstractscrollarea"
@@ -224,7 +224,7 @@ links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature   = "gui"
 because   = "column widths, the order of columns, and the click that asks for another order of rows (0003 D7.2; 0056 section 4)"
 enums     = ["QHeaderView__ResizeMode"]
-callbacks = ["QHeaderView_Connect_SortIndicatorChanged", "QHeaderView_Connect_SectionResized", "QHeaderView_Connect_SectionMoved"]
+callbacks = ["QHeaderView_Connect_SortIndicatorChanged", "QHeaderView_Connect_SectionResized", "QHeaderView_Connect_SectionMoved", "QHeaderView_Connect_SectionHandleDoubleClicked"]
 
 [[wrapper]]
 unit    = "libqrect"
@@ -520,8 +520,8 @@ callbacks = ["QLineEdit_Connect_TextChanged", "QLineEdit_Connect_ReturnPressed"]
 unit    = "libqabstractslider"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "how far a list is scrolled: a list that loses height at its top goes on by as much (0047 item 1); and whether there is anything to scroll in facts"
-callbacks = ["QAbstractSlider_Connect_RangeChanged"]
+because = "how far a list is scrolled: a list that loses height at its top goes on by as much (0047 item 1); whether there is anything to scroll in facts; and that somebody scrolls a list (0062 section 3)"
+callbacks = ["QAbstractSlider_Connect_RangeChanged", "QAbstractSlider_Connect_ValueChanged"]
 
 [[wrapper]]
 unit    = "extras-kguiaddons/libkiconutils"
@@ -534,6 +534,19 @@ unit    = "libqfont"
 links   = ["Qt6Gui", "Qt6Core"]
 feature = "gui"
 because = "the larger letters of what is said in an empty view: `KdeViewPlaceholderPlan`"
+
+[[wrapper]]
+unit    = "libqfontmetrics"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "how wide a text is in the font of a list, and a character: what a column has is planned in those (0062 section 3)"
+
+[[wrapper]]
+unit    = "libqstyle"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the margins that the style puts beside the text of a cell (0062 section 3)"
+enums   = ["QStyle__PixelMetric"]
 
 [[wrapper]]
 unit    = "libqgraphicseffect"
@@ -642,7 +655,7 @@ links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature   = "gui"
 because   = "the panel with facts beside the list: `KdePanelHost::DockWidget`"
 enums     = ["QDockWidget__DockWidgetFeature"]
-callbacks = ["QDockWidget_Connect_VisibilityChanged"]
+callbacks = ["QDockWidget_Connect_VisibilityChanged", "QDockWidget_OnChangeEvent"]
 
 [[wrapper]]
 unit    = "libqframe"
