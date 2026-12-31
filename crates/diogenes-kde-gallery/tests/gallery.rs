@@ -484,6 +484,7 @@ mod linux {
                 let told = rig.gallery.app.told();
                 if what.starts_with("failed") {
                     let [box_of_kde] = &told[..] else { panic!("a failure is told in one box: {told:?}") };
+                    assert_eq!(box_of_kde.window_title(rig.ui).unwrap(), "Could Not Lend north.csv");
                     box_of_kde.close(rig.ui).unwrap();
                     rig.settle();
                 } else {
@@ -503,7 +504,7 @@ mod linux {
         assert!(rig.gallery.app.windows().is_empty());
         rig.play_to_the_end();
         let [report] = &rig.gallery.app.told()[..] else { panic!("one report says it") };
-        assert_eq!(report.window_title(rig.ui).unwrap(), "Lending");
+        assert_eq!(report.window_title(rig.ui).unwrap(), "Details for north.csv");
         rig.quit()
     }
 
