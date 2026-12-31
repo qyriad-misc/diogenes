@@ -37,7 +37,7 @@ impl GnomeSearch {
         // And not `search-changed`, which waits: the store has its own patience.
         entry.connect_changed(move |entry| {
             if let Some(document) = through.document.get() {
-                let filter = FilterSpec { text: entry.text().into(), ignoring_case };
+                let filter = FilterSpec { text: entry.text().into(), ignoring_case, ..FilterSpec::default() };
                 store.dispatch(Intent::FilterEdited { document, collection, filter });
             }
         });
@@ -171,7 +171,7 @@ mod tests {
             search.reveal();
             for typed in ["R", "RE", "REA"] {
                 search.entry.set_text(typed);
-                assert_eq!(filter(first), FilterSpec { text: typed.to_owned(), ignoring_case });
+                assert_eq!(filter(first), FilterSpec { text: typed.to_owned(), ignoring_case, ..FilterSpec::default() });
             }
 
             // The window has another document now. Its list is whole, and the bar is closed.

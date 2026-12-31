@@ -88,12 +88,19 @@ pub struct SortSpec {
 }
 
 /// What narrows a collection (0003 D3; "a text narrowing", 0002 D5). The
-/// default narrows nothing. No ruling fixes this shape.
+/// default narrows nothing.
 ///
 /// **An entry is found if its path contains the text**: `docs/a` finds `docs/a.txt`, and `docs` finds
-/// everything in that folder. A folder on the way to what is found is shown as well, and holds nothing
-/// else, so whoever selects it selects what they see. The same entries are found whether
-/// they are shown in folders or side by side.
+/// everything in that folder. The whole document is searched, wherever a view is in it. What has a row, and what a folder's row
+/// stands for, is for [`found_rows`](Self::found_rows) to say:
+///
+/// - [`InTheirFolders`](FoundRowsLayout::InTheirFolders): everything that is found has a row. A folder on the way to it is shown as
+///   well, and holds nothing else, so whoever selects it selects what they see. The same entries are found whether
+///   they are shown in folders or side by side.
+/// - [`InOneList`](FoundRowsLayout::InOneList): only what was found *itself* has one, which is what a match ends in the own part of
+///   the path of, the "/" before its name included. `docs` gives the folder and not each thing in it, and `docs/` what stands
+///   directly in it. **A folder is then the whole folder,** also what does not have the text. With what is in them these are the
+///   same entries (0061 sections 2 to 4).
 ///
 /// It is a language of its own, with no special characters. Letters are compared as a selection by
 /// name compares them (0035 section 4), so that what one finds the other finds.
@@ -104,6 +111,37 @@ pub struct FilterSpec {
     /// Take a capital and its small letter for one. Exactly as written, unless this is asked for:
     /// a surface where people expect otherwise asks for it.
     pub ignoring_case: bool,
+    /// How what is found is laid out. Does nothing while `text` is empty. From the plan, as `ignoring_case` is.
+    pub found_rows: FoundRowsLayout,
+}
+
+impl FilterSpec {
+    /// Is anything looked for? Ask this and do not compare with the default: how the finds would be laid out is no search.
+    pub fn narrows(&self) -> bool {
+        !self.text.is_empty()
+    }
+
+    /// Whether what it shows is one list of finds, side by side under the root.
+    pub fn is_one_list(&self) -> bool {
+        self.narrows() && matches!(self.found_rows, FoundRowsLayout::InOneList { .. })
+    }
+}
+
+/// How a search lays out what it found (0061 section 1).
+///
+/// A view that shows one folder at a time must not use [`InTheirFolders`](Self::InTheirFolders): it would show a folder that is
+/// only on the way to a find, and nobody could see how little of it that row stands for.
+// What a folder on the way to a find stands for is going to be a choice within `InTheirFolders` (0061 amendment 1, roadmap M3.AK).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum FoundRowsLayout {
+    /// Where they are, with the folders on the way to them. For trees.
+    #[default]
+    InTheirFolders,
+    /// Every entry that was found itself, side by side under the root. No folder on the way.
+    InOneList {
+        /// What is below the folder one is in stands before the rest. At the top of the document it does nothing.
+        nearest_first: bool,
+    },
 }
 
 /// What a run of rows amounts to (0003 D5). Counts the rows themselves and not
@@ -167,6 +205,8 @@ pub struct CollectionSnapshot {
     sort: SortSpec,
     filter: FilterSpec,
     arrangement: CollectionArrangement,
+    /// Of one list of finds that is divided: which folder's come first, and how many they are.
+    nearest: Option<NearestRows>,
     /// Shared by snapshots that differ only in what is known of their entries.
     rows: Arc<SnapshotRows>,
 }
@@ -187,6 +227,14 @@ struct SnapshotRows {
 
 const NOWHERE: u32 = u32::MAX;
 
+/// Where a list of finds is divided.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct NearestRows {
+    /// What is in it, at any depth, is near.
+    pub folder: EntryId,
+    pub rows: u32,
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 struct ChildSpan {
     start: u32,
@@ -198,7 +246,8 @@ pub(crate) type ChildOrder = BTreeMap<Option<EntryId>, Vec<EntryId>>;
 
 impl CollectionSnapshot {
     /// O(n). For workers and for the empty snapshot of a new document. What
-    /// `children` lists under a parent that is itself not shown is not shown.
+    /// `children` lists under a parent that is itself not shown is not shown. Of one list of finds, everything is listed under
+    /// `None`, and nothing under anything else.
     pub(crate) fn build(
         generation: SnapshotGeneration,
         table: Arc<EntryTable>,
@@ -212,10 +261,11 @@ impl CollectionSnapshot {
         let mut spans = vec![ChildSpan::default(); entries];
         let mut places = vec![NOWHERE; entries];
 
+        let is_one_list = filter.is_one_list();
         let mut append_children_of = |parent: Option<EntryId>, order: &mut Vec<EntryId>| {
             let start = order.len() as u32;
             for child in children.get(&parent).into_iter().flatten() {
-                debug_assert_eq!(table.parent(*child), parent, "{child:?} is listed under a parent that is not its own");
+                debug_assert!(is_one_list && parent.is_none() || table.parent(*child) == parent, "{child:?} is listed under a parent that is not its own");
                 if let Some(index) = table.index_of(*child) {
                     places[index] = order.len() as u32;
                 }
@@ -225,7 +275,8 @@ impl CollectionSnapshot {
         };
 
         let root = append_children_of(None, &mut order);
-        let mut next = 0;
+        // Of one list what a find has in it is not looked for: there is no such row.
+        let mut next = if is_one_list { order.len() } else { 0 };
         while next < order.len() {
             let entry = order[next];
             if let Some(index) = table.index_of(entry).filter(|_| table.can_contain(entry)) {
@@ -248,14 +299,31 @@ impl CollectionSnapshot {
         }
 
         let rows = SnapshotRows { order, root, children: spans, places, directories_before, bytes_before };
-        Self { generation, table, sort, filter, arrangement, rows: Arc::new(rows) }
+        Self { generation, table, sort, filter, arrangement, nearest: None, rows: Arc::new(rows) }
+    }
+
+    /// The same, where the first rows of its one list are those near to somebody.
+    pub(crate) fn divided(self, nearest: Option<NearestRows>) -> Self {
+        debug_assert!(nearest.is_none_or(|nearest| self.filter.is_one_list() && nearest.rows <= self.child_count(None)));
+        Self { nearest, ..self }
+    }
+
+    pub(crate) fn nearest(&self) -> Option<NearestRows> {
+        self.nearest
+    }
+
+    /// Of a search that is laid out in one list with what is nearest first: how many of the rows are near, that is in the folder
+    /// that the view is in, at any depth. They are the first, and the rest are from elsewhere. `None`: the list is not divided, because
+    /// nothing is looked for, or the rows are laid out otherwise, or the view is at the top, where everything is near (0061 section 3).
+    pub fn nearest_rows(&self) -> Option<u32> {
+        self.nearest.map(|nearest| nearest.rows)
     }
 
     /// The same rows of a table that has the same entries and knows more of them, though nothing that
     /// they are sorted, narrowed or added up by; and an arrangement that moves none of them. O(1).
     pub(crate) fn of_the_same_rows(&self, generation: SnapshotGeneration, table: Arc<EntryTable>, arrangement: CollectionArrangement) -> Self {
         debug_assert!(table.continues(&self.table) && table.entry_count() == self.table.entry_count());
-        Self { generation, table, sort: self.sort, filter: self.filter.clone(), arrangement, rows: Arc::clone(&self.rows) }
+        Self { generation, table, sort: self.sort, filter: self.filter.clone(), arrangement, nearest: self.nearest, rows: Arc::clone(&self.rows) }
     }
 
     /// Which snapshot this is.
@@ -306,11 +374,18 @@ impl CollectionSnapshot {
     }
 
     /// Where an entry is: its parent, and its row there. `None`: the entry is
-    /// not in this snapshot (filtered out, or removed).
+    /// not in this snapshot (filtered out, or removed). In one list of finds every row is under the root, whatever folder the entry
+    /// is in, and what is in a found folder has none unless it was found itself.
     pub fn locate(&self, entry: EntryId) -> Option<(Option<EntryId>, SnapshotRow)> {
         let place = self.rows.places.get(self.table.index_of(entry)?).copied().filter(|place| *place != NOWHERE)?;
-        let parent = self.table.parent(entry);
+        let parent = if self.filter.is_one_list() { None } else { self.table.parent(entry) };
         Some((parent, SnapshotRow::new(place - self.span(parent).start)))
+    }
+
+    /// Whose children a view of one folder at a time shows while it is in `folder`: that folder's, or the root's, where a search
+    /// has laid out what it found in one list.
+    pub fn parent_shown(&self, folder: Option<EntryId>) -> Option<EntryId> {
+        folder.filter(|_| !self.filter.is_one_list())
     }
 
     /// Can it be opened up, or gone into? True for every folder, an empty one
@@ -385,7 +460,7 @@ impl CollectionSnapshot {
     /// Is it a folder that a view of one at a time can be in? Also one that the filter hides: whoever types in
     /// it is not thrown out by a letter that nothing in it has, and can go up from it all the same.
     pub(crate) fn can_be_in(&self, folder: EntryId) -> bool {
-        self.is_expandable(folder) || (self.filter != FilterSpec::default() && self.table.index_of(folder).is_some() && self.table.can_contain(folder))
+        self.is_expandable(folder) || (self.filter.narrows() && self.table.index_of(folder).is_some() && self.table.can_contain(folder))
     }
 
     /// Every entry that is in this snapshot, siblings side by side. For workers. Equal for two

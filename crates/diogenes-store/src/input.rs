@@ -131,6 +131,10 @@ pub enum Intent {
     /// (0002 D5.6). Nothing is selected there, or anywhere any more: the turn
     /// names the collection in `selections_set_by_store` (0020 item 3). A view
     /// that shows a whole tree does not send this.
+    ///
+    /// **It ends a search that is laid out in one list** (0061 section 5), also if the folder is the one that the view is in: a find that is
+    /// a folder is gone into, and what is in it is then all there. The finds stay until the first snapshot without the search, and
+    /// that and the folder are shown in one step. Another edit of the filter before then takes it back.
     LocationRequested {
         /// Of which document.
         document: DocumentId,
@@ -138,6 +142,17 @@ pub enum Intent {
         collection: CollectionId,
         /// The folder; `None` is the root. Under a filter also one that it hides, for the way up.
         parent: Option<EntryId>,
+    },
+    /// The user wants to see where something that a search found is: "Open Item Location". Ends the search, goes to the folder that
+    /// the entry is in, and selects it alone; shown in one step, as [`LocationRequested`](Self::LocationRequested) is (0061 section 5).
+    /// Without a search it goes there at once.
+    FoundEntryShownInFolder {
+        /// Of which document.
+        document: DocumentId,
+        /// The declared collection.
+        collection: CollectionId,
+        /// What was found. It may be a folder, which is then selected and not gone into.
+        entry: EntryId,
     },
     /// A part that shows facts has come into view for a document, or has gone: a pane that is opened, a tab
     /// that comes to the front, the window of properties (0025 item 5.2). It means the same on every
@@ -270,6 +285,7 @@ impl Intent {
             Self::SelectionEdited { .. } => "Intent::SelectionEdited",
             Self::ExpansionChanged { .. } => "Intent::ExpansionChanged",
             Self::LocationRequested { .. } => "Intent::LocationRequested",
+            Self::FoundEntryShownInFolder { .. } => "Intent::FoundEntryShownInFolder",
             Self::FactsWatched { .. } => "Intent::FactsWatched",
             Self::OperationRequested { .. } => "Intent::OperationRequested",
             Self::OpenRequested { .. } => "Intent::OpenRequested",

@@ -357,6 +357,22 @@ impl EntryTable {
         inside
     }
 
+    /// Of every entry, in order, whether it is in one of these folders, at any depth. Not the folders themselves, unless one is
+    /// in another. Goes once through the table, however many folders there are: workers only.
+    pub(crate) fn is_in_one_of(&self, folders: &[EntryId]) -> Vec<bool> {
+        if self.passes_folders_over {
+            return self.is_led_through(folders);
+        }
+        let mut is_chosen = vec![false; self.entries as usize];
+        folders.iter().filter(|folder| self.can_contain(**folder)).filter_map(|folder| self.index_of(*folder)).for_each(|index| is_chosen[index] = true);
+        // What an entry is in comes before it.
+        let mut is_in = Vec::with_capacity(self.entries as usize);
+        for entry in self.ids() {
+            is_in.push(self.parent(entry).and_then(|parent| self.index_of(parent)).is_some_and(|parent| is_chosen[parent] || is_in[parent]));
+        }
+        is_in
+    }
+
     /// Of every entry, in order, whether its path leads through one of these folders, wherever its row is: past the
     /// limit on rows for unlisted folders, a folder may be listed after something in it, which then keeps
     /// the row it has (0047 item 5). Not the folders themselves. Goes once through all names: workers only.

@@ -795,7 +795,8 @@ impl<'a> StoreView<'a> {
         self.collection(document, collection).map(|state| &state.sort)
     }
 
-    /// The filter the user last asked for. The snapshot follows.
+    /// The filter the user last asked for. The snapshot follows. It becomes empty by itself when somebody goes out of a search
+    /// ([`LocationRequested`](crate::Intent::LocationRequested)): the entry that it was typed in is then to be closed.
     pub fn filter_requested(&self, document: DocumentId, collection: CollectionId) -> Option<&'a FilterSpec> {
         self.collection(document, collection).map(|state| &state.filter)
     }
@@ -863,10 +864,10 @@ impl<'a> StoreView<'a> {
     /// `shown` is the snapshot that the view has installed, and `folder` the one that is open in it: `None` at the top, and in a tree.
     #[deny(clippy::wildcard_enum_match_arm)]
     pub fn empty_list_case(&self, document: DocumentId, shown: &CollectionSnapshot, folder: Option<EntryId>) -> Option<EmptyListCase> {
-        if shown.child_count(folder) > 0 {
+        if shown.child_count(shown.parent_shown(folder)) > 0 {
             return None;
         }
-        let is_searched = !shown.filter().text.is_empty();
+        let is_searched = shown.filter().narrows();
         match self.listing(document) {
             Some(DocumentListing::Complete) if self.has_every_row(document) => Some(match (is_searched, folder) {
                 (true, _) => EmptyListCase::NothingFound,

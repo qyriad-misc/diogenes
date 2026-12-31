@@ -60,6 +60,7 @@ pub(crate) fn is_a_gesture(intent: &Intent) -> bool {
         | Intent::SelectionEdited { .. }
         | Intent::ExpansionChanged { .. }
         | Intent::LocationRequested { .. }
+        | Intent::FoundEntryShownInFolder { .. }
         | Intent::CloseRequested { .. }
         | Intent::JobControlRequested { .. }
         | Intent::JobQuestionSetAside { .. }

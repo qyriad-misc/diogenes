@@ -11,8 +11,8 @@ use diogenes_ui_model::SortDirection;
 
 use super::filter::FilterMatches;
 use super::{
-    CellSpan, ChildOrder, CollectionArrangement, CollectionChange, CollectionSnapshot, ColumnSet, DerivationBasis, DerivationEpoch, DerivedSnapshot, EntryId, EntryRowKind, EntryTable, FilterSpec,
-    NameCollations, NameOrder, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
+    CellSpan, ChildOrder, CollectionArrangement, CollectionChange, CollectionSnapshot, ColumnSet, DerivationBasis, DerivationEpoch, DerivedSnapshot, EntryId, EntryRowKind, EntryTable, FilterSpec, FoundRowsLayout,
+    NameCollations, NameOrder, NearestRows, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
 };
 use crate::CellValue;
 
@@ -56,7 +56,8 @@ impl CollectionPresenter {
     /// The table as `basis` wants it. O(n), on a worker.
     ///
     /// What it claims is the least that is true: that some cells differ, that rows came and went, that
-    /// they are in another order, or, if both the order and the filter are new, nothing.
+    /// they are in another order, or, if both the order and the filter are new, nothing. Nothing either from folders to one list of
+    /// finds or back: a row of the one is under another parent in the other.
     pub fn present(&mut self, table: &EntryTable, basis: &DerivationBasis, is_overtaken: IsOvertaken<'_>) -> Result<Presented, Overtaken> {
         // The store installs an epoch's snapshots in the order they are made. Of
         // an older epoch it installs none that it had not when it made this
@@ -67,12 +68,17 @@ impl CollectionPresenter {
         };
         let continues = table.continues(from.table());
         let has_rows = !from.order().is_empty();
+        let is_one_list = basis.filter.is_one_list();
         // Side by side no folder comes first, whoever asks for it, and to ask moves nothing.
-        let moves_folders = table.folders_contain() && basis.arrangement.folders_first != from.arrangement().folders_first;
+        let moves_folders = table.folders_contain() && !is_one_list && basis.arrangement.folders_first != from.arrangement().folders_first;
         let is_another_order = basis.sort != *from.sort() || basis.arrangement.names != from.arrangement().names || moves_folders;
         let is_new_order = has_rows && is_another_order;
         let is_new_filter = basis.filter != *from.filter();
-        let is_same_presentation = !is_another_order && !is_new_filter;
+        // A listing begun anew has none of the folders of the last.
+        let near = basis.folder.filter(|folder| {
+            basis.filter.found_rows == FoundRowsLayout::InOneList { nearest_first: true } && is_one_list && table.index_of(*folder).is_some()
+        });
+        let is_same_presentation = !is_another_order && !is_new_filter && from.nearest().map(|nearest| nearest.folder) == near;
 
         // More is known of the entries, and there are no others: a comparison of a million headers
         // says so four times in a second, and nothing need be sorted for it.
@@ -99,8 +105,14 @@ impl CollectionPresenter {
             }
         };
 
-        let children = self.names.sorted(&table, basis.sort, basis.arrangement, is_shown, is_overtaken)?;
+        let (children, nearest) = if is_one_list {
+            let (finds, nearest) = self.names.found(&table, basis.sort, near, is_shown, is_overtaken)?;
+            (ChildOrder::from([(None, finds)]), nearest)
+        } else {
+            (self.names.sorted(&table, basis.sort, basis.arrangement, is_shown, is_overtaken)?, None)
+        };
         let to = CollectionSnapshot::build(SnapshotGeneration::next_derived(), Arc::clone(&table), basis.sort, basis.filter.clone(), basis.arrangement, &children);
+        let to = to.divided(nearest);
         drop(children);
         if is_overtaken() {
             return Err(Overtaken);
@@ -110,7 +122,8 @@ impl CollectionPresenter {
 
     fn made(&mut self, basis: &DerivationBasis, to: Arc<CollectionSnapshot>, from: &CollectionSnapshot, continues: bool, is_new_order: bool) -> Presented {
         let is_new_filter = to.filter() != from.filter();
-        let change = match (continues, is_new_order, is_new_filter) {
+        let has_same_layout = to.filter().is_one_list() == from.filter().is_one_list();
+        let change = match (continues && has_same_layout, is_new_order, is_new_filter) {
             (true, false, _) => difference(from, &to),
             (true, true, false) => CollectionChange::Permuted,
             (true, true, true) | (false, _, _) => CollectionChange::Rebuilt,
@@ -197,6 +210,9 @@ struct ChildrenByName {
     children: ChildOrder,
     /// Parents that have gained children and are not in order yet.
     unsorted: BTreeSet<Option<EntryId>>,
+    /// All of them together, whichever parent they have, and how many of the first entries that is. Only since a search in one list
+    /// found many.
+    together: Vec<EntryId>,
 }
 
 /// How many steps go by between two looks at whether it is still wanted.
@@ -204,7 +220,7 @@ pub(super) const STEPS_BETWEEN_LOOKS: usize = 8192;
 
 impl ChildrenByName {
     fn new(collation: Arc<dyn TextCollation>) -> Self {
-        Self { collation, covers: None, children: ChildOrder::new(), unsorted: BTreeSet::new() }
+        Self { collation, covers: None, children: ChildOrder::new(), unsorted: BTreeSet::new(), together: Vec::new() }
     }
 
     fn has_more_than(&self, table: &EntryTable) -> bool {
@@ -219,6 +235,7 @@ impl ChildrenByName {
             _ => {
                 self.children.clear();
                 self.unsorted.clear();
+                self.together.clear();
                 0
             }
         };
@@ -257,13 +274,7 @@ impl ChildrenByName {
             if children.is_empty() {
                 continue;
             }
-            if table.is_name(sort.column) {
-                if sort.direction == SortDirection::Descending {
-                    children.reverse();
-                }
-            } else {
-                sort_by_value(&mut children, table, sort, &*self.collation, is_overtaken)?;
-            }
+            self.put_in_order(&mut children, table, sort, is_overtaken)?;
             // Where every row has its whole path, that would tear each folder from what is in it (0048 section 7).
             if folders_first && table.folders_contain() {
                 let (mut folders, others): (Vec<_>, Vec<_>) = children.into_iter().partition(|entry| table.kind(*entry) == EntryRowKind::Directory);
@@ -273,6 +284,57 @@ impl ChildrenByName {
             sorted.insert(*parent, children);
         }
         Ok(sorted)
+    }
+
+    /// Of all of `table`, which this covers, what is to be shown, in this order and in one list; what is in `near` first.
+    /// Folders do not come first: they stand among what is found elsewhere too (0061 section 3).
+    fn found(
+        &mut self,
+        table: &EntryTable,
+        sort: SortSpec,
+        near: Option<EntryId>,
+        is_shown: &dyn Fn(EntryId) -> bool,
+        is_overtaken: IsOvertaken<'_>,
+    ) -> Result<(Vec<EntryId>, Option<NearestRows>), Overtaken> {
+        let mut finds: Vec<_> = table.ids().filter(|entry| is_shown(*entry)).collect();
+        if finds.len() > table.entry_count() as usize / 4 {
+            // The first letters of a search find nearly everything, and each of them would sort nearly everything again.
+            self.sort_together(is_overtaken)?;
+            finds.clear();
+            finds.extend(self.together.iter().copied().filter(|entry| is_shown(*entry)));
+        } else {
+            sort_by_text(&mut finds, |entry| table.name(entry), &*self.collation, is_overtaken)?;
+        }
+        self.put_in_order(&mut finds, table, sort, is_overtaken)?;
+        let Some(folder) = near else { return Ok((finds, None)) };
+
+        let is_near = table.is_in_one_of(&[folder]);
+        let (mut finds, elsewhere): (Vec<_>, Vec<_>) = finds.into_iter().partition(|entry| table.index_of(*entry).is_some_and(|index| is_near[index]));
+        let nearest = NearestRows { folder, rows: finds.len() as u32 };
+        finds.extend(elsewhere);
+        Ok((finds, Some(nearest)))
+    }
+
+    /// All names that there are, in one order, kept for the next search. Those that are new are put to those that were there.
+    fn sort_together(&mut self, is_overtaken: IsOvertaken<'_>) -> Result<(), Overtaken> {
+        let Some(covers) = self.covers.as_ref().filter(|covers| covers.entry_count() as usize > self.together.len()) else { return Ok(()) };
+        let mut together = self.together.clone();
+        together.extend(covers.ids().skip(together.len()));
+        sort_by_text(&mut together, |entry| covers.name(entry), &*self.collation, is_overtaken)?;
+        // Only now: if it is given up, what was in order still is.
+        self.together = together;
+        Ok(())
+    }
+
+    /// What is by name, ascending, by this instead.
+    fn put_in_order(&self, by_name: &mut [EntryId], table: &EntryTable, sort: SortSpec, is_overtaken: IsOvertaken<'_>) -> Result<(), Overtaken> {
+        if !table.is_name(sort.column) {
+            return sort_by_value(by_name, table, sort, &*self.collation, is_overtaken);
+        }
+        if sort.direction == SortDirection::Descending {
+            by_name.reverse();
+        }
+        Ok(())
     }
 }
 
@@ -486,8 +548,9 @@ mod tests {
                 collection: COLLECTION,
                 epoch: DerivationEpoch(epoch),
                 sort: SortSpec { column: COLUMN_NAME, direction },
-                filter: FilterSpec { text: text.to_owned(), ignoring_case: false },
+                filter: FilterSpec { text: text.to_owned(), ..FilterSpec::default() },
                 arrangement: CollectionArrangement::default(),
+                folder: None,
                 selection: CollectionSelection::none_of(from),
                 from: Arc::clone(from),
             };
@@ -537,6 +600,7 @@ mod tests {
                 sort: SortSpec { column: COLUMN_NAME, direction },
                 filter: FilterSpec::default(),
                 arrangement: CollectionArrangement::default(),
+                folder: None,
                 selection: CollectionSelection::none_of(from),
                 from: Arc::clone(from),
             }

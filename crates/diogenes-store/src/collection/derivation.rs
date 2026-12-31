@@ -7,7 +7,7 @@ use std::sync::Arc;
 use diogenes_job_proto::{EntryOwnHeaderRemark, JobEntryBatch};
 use diogenes_ui_model::{CollectionId, PartId};
 
-use super::{CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, FilterSpec, SelectionRevision, SortSpec};
+use super::{CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, EntryId, FilterSpec, SelectionRevision, SortSpec};
 use crate::DocumentId;
 use crate::job::JobId;
 
@@ -96,6 +96,9 @@ pub struct DerivationBasis {
     pub filter: FilterSpec,
     /// How the rows are to compare.
     pub arrangement: CollectionArrangement,
+    /// The folder that a view of one at a time is in: what is in it is near, where a search puts that first (0061 section 3). Of this
+    /// document, unlike `arrangement`, which is the same in every open one.
+    pub folder: Option<EntryId>,
     /// What the store shows now. The worker's own last snapshot may be ahead of
     /// it.
     pub from: Arc<CollectionSnapshot>,
@@ -113,6 +116,7 @@ impl fmt::Debug for DerivationBasis {
             .field("sort", &self.sort)
             .field("filter", &self.filter)
             .field("arrangement", &self.arrangement)
+            .field("folder", &self.folder)
             .field("from", &self.from.generation())
             .field("selected", &self.selection.summary)
             .finish()

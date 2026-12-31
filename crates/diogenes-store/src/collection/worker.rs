@@ -151,7 +151,9 @@ impl DerivationWorkers {
     /// A selected folder stands for everything in it that is in the snapshot, itself
     /// included if the archive has an entry for it, and also if its row is not under
     /// the folder's because that was listed later (0047 item 5); what a filter hides is not in
-    /// the snapshot (0003 D6.3). Where entries are shown side by side, a folder's
+    /// the snapshot (0003 D6.3). In one list of finds
+    /// ([`FoundRowsLayout::InOneList`](super::FoundRowsLayout::InOneList)) it stands for everything in it that the archive has: nothing
+    /// there says that something is hidden (0061 section 4). Where entries are shown side by side, a folder's
     /// row is that entry and no more. Each entry comes once.
     ///
     /// There is no such call on [`SelectionRef`], which an application holds inside
@@ -175,8 +177,10 @@ fn entries_of(selection: &SelectionRef) -> Vec<EntryRef> {
     refs
 }
 
-/// These rows, and whatever of the snapshot is in them if they are folders, wherever its row is. Each once.
-/// O(selected); of a listing with more unlisted folders than get a row, O(n).
+/// These rows, and whatever of the snapshot is in them if they are folders, wherever its row is; of one list of finds,
+/// whatever of the table is in them, which its rows do not show. Each once.
+/// O(selected); of a listing with more unlisted folders than get a row, and of one list with a folder selected, O(n), however many
+/// the folders are.
 pub(crate) fn everything_selected(snapshot: &CollectionSnapshot, rows: &SelectedRows) -> Vec<EntryId> {
     let table = snapshot.table();
     let mut entries = Vec::new();
@@ -195,12 +199,13 @@ pub(crate) fn everything_selected(snapshot: &CollectionSnapshot, rows: &Selected
             siblings[range.start.get() as usize..range.end.get() as usize].iter().for_each(|entry| take(*entry, &mut entries));
         }
     }
-    if table.passes_folders_over() {
+    let is_one_list = snapshot.filter().is_one_list();
+    if is_one_list || table.passes_folders_over() {
         let folders: Vec<_> = entries.iter().copied().filter(|entry| table.can_contain(*entry)).collect();
         if !folders.is_empty() {
-            let inside = table.is_led_through(&folders).into_iter().enumerate().filter(|(_, is_inside)| *is_inside);
-            // What a filter hides stays out here too.
-            inside.map(|(index, _)| table.id_at(index)).filter(|entry| snapshot.locate(*entry).is_some()).for_each(|entry| take(entry, &mut entries));
+            let inside = table.is_in_one_of(&folders).into_iter().enumerate().filter(|(_, is_inside)| *is_inside);
+            // What a filter hides stays out of a tree here too.
+            inside.map(|(index, _)| table.id_at(index)).filter(|entry| is_one_list || snapshot.locate(*entry).is_some()).for_each(|entry| take(entry, &mut entries));
         }
         return entries;
     }
@@ -414,7 +419,7 @@ fn present(mut presenter: CollectionPresenter, store: &Correspondent, exchange: 
 mod tests {
     use super::*;
     use crate::testing::{COLLECTION, COLUMN_NAME, CountingWaker, SYNTHETIC_APP, entry_records};
-    use crate::{CollectionSelection, CollectionSnapshot, EntryArrangement, EntryFact, FilterSpec, SnapshotGeneration, SortSpec, StoreInput};
+    use crate::{CollectionSelection, CollectionSnapshot, EntryArrangement, EntryFact, FilterSpec, FoundRowsLayout, RowRanges, SnapshotGeneration, SnapshotRow, SortSpec, StoreInput};
     use diogenes_ui_model::SortDirection;
 
     fn listing() -> EntryListing {
@@ -434,6 +439,7 @@ mod tests {
             sort,
             filter: FilterSpec::default(),
             arrangement: Default::default(),
+            folder: None,
             selection: CollectionSelection::none_of(&from),
             from,
         }
@@ -499,6 +505,16 @@ mod tests {
                 assert_eq!(ordinals(everything_selected(&everything, &SelectedRows::one(parent, row))), expected, "{path} of {paths:?}");
                 assert_eq!(ordinals(table.everything_in(entry)), expected, "{path} of {paths:?}, hidden");
                 late += usize::from(table.passes_folders_over());
+            }
+
+            // Everything selected in one list of finds: each folder there is whole, by the same reading.
+            for text in ["a", "b/", "/b", "a/b"] {
+                let filter = FilterSpec { text: text.to_owned(), found_rows: FoundRowsLayout::InOneList { nearest_first: true }, ..FilterSpec::default() };
+                let basis = DerivationBasis { filter, ..basis_of(&listing, 2) };
+                let list = CollectionPresenter::new(NameCollations::portable()).present(table, &basis, &|| false).unwrap().derived.snapshot;
+                let rows = RowRanges::from_ranges([SnapshotRow::new(0)..SnapshotRow::new(list.child_count(None))]);
+                let expected: Vec<u64> = paths.iter().zip(0..).filter(|(path, _)| path.strip_suffix('/').unwrap_or(path).contains(text)).map(|(_, at)| at).collect();
+                assert_eq!(ordinals(everything_selected(&list, &SelectedRows::from(BTreeMap::from([(None, rows)])))), expected, "{text:?} in {paths:?}");
             }
         }
         assert!(late > 1_000, "{late}");

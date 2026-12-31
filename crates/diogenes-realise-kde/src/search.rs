@@ -140,7 +140,7 @@ impl KdeSearchBar {
 
 impl KdeSearchBarState {
     fn narrow(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
-        let filter = FilterSpec { text: self.line.line_text(ui)?, ignoring_case: self.ignoring_case };
+        let filter = FilterSpec { text: self.line.line_text(ui)?, ignoring_case: self.ignoring_case, ..FilterSpec::default() };
         if let Some(document) = self.document.get() {
             self.store.dispatch(Intent::FilterEdited { document, collection: self.collection, filter });
         }

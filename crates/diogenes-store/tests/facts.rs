@@ -267,7 +267,7 @@ fn a_filter_hides_nothing_of_the_document_and_what_it_hides_of_a_folder_is_not_c
     let mut pane = Pane::new(records(PATHS));
     pane.watch(PROPERTIES, true);
     pane.watch(PANE, true);
-    let filter = FilterSpec { text: "c".into(), ignoring_case: false };
+    let filter = FilterSpec { text: "c".into(), ignoring_case: false, ..FilterSpec::default() };
     pane.store.dispatch(Intent::FilterEdited { document: pane.document, collection: COLLECTION, filter: filter.clone() });
     let document = pane.document;
     pane.until("the filter", |view| *view.snapshot(document, COLLECTION).unwrap().filter() == filter);

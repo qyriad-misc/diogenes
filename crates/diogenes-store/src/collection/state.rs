@@ -9,7 +9,7 @@ use diogenes_ui_model::CollectionDeclaration;
 use super::selection::RowsNotThere;
 use super::{
     ChildOrder, CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, DerivationEpoch, DerivedSnapshot, EntryId, EntryTable, FilterSpec,
-    SelectionEdit, SelectionRef, SnapshotGeneration, SortSpec,
+    RowRanges, SelectionEdit, SelectionRef, SnapshotGeneration, SnapshotRow, SortSpec,
 };
 
 #[derive(Debug)]
@@ -24,12 +24,36 @@ pub(crate) struct CollectionState {
     pub expanded: BTreeSet<EntryId>,
     /// The folder a folder-at-a-time view is in.
     pub folder: Option<EntryId>,
+    /// Where somebody went out of a search, until the first snapshot without it is there. The finds stay until then, and then folder
+    /// and selection are what they are to be, in one step (0061 section 5).
+    pending: Option<PendingPlace>,
     /// A snapshot that is ready and not shown, because its selection is being
     /// projected anew (0003 D6.4).
     held: Option<HeldSnapshot>,
     /// Up to this one, a snapshot that comes back from the worker has been
     /// overtaken by one derived from it, and that is as it should be.
     overtaken: Option<SnapshotGeneration>,
+}
+
+/// A place that a view goes to once a search has ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct PendingPlace {
+    folder: Option<EntryId>,
+    /// Alone, if there is one.
+    selected: Option<EntryId>,
+}
+
+/// What came of asking to go somewhere.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Going {
+    /// One is there already.
+    IsThere,
+    /// One is there now, and the selection is another.
+    HasGone,
+    /// One will be, with the snapshot that is asked for already.
+    OnTheWay,
+    /// One will be. The search has been ended, and nobody has asked for a snapshot without it yet.
+    AfterTheSearch,
 }
 
 /// The snapshot itself is with the worker that projects the selection.
@@ -44,8 +68,8 @@ struct HeldSnapshot {
 #[derive(Debug)]
 pub(crate) enum Installation {
     /// It is shown, in place of the one with this generation, to which it relates
-    /// so.
-    Shown { from: SnapshotGeneration, change: CollectionChange },
+    /// so. `is_selection_set`: what is selected is not simply what was, but what the store made of it.
+    Shown { from: SnapshotGeneration, change: CollectionChange, is_selection_set: bool },
     /// The user has edited a large selection meanwhile. The old snapshot stays
     /// until a worker has projected the newer selection onto this one.
     Held(DerivedSnapshot),
@@ -85,6 +109,7 @@ impl CollectionState {
             epoch,
             expanded: BTreeSet::new(),
             folder: None,
+            pending: None,
             held: None,
             overtaken: None,
         }
@@ -138,23 +163,87 @@ impl CollectionState {
             return Ok(Installation::Held(DerivedSnapshot { snapshot, change, selection, from_revision }));
         };
 
+        let was_one_list = self.snapshot.filter().is_one_list();
         self.selection = selection;
         self.snapshot = snapshot;
         // The folder that was shown may have gone. One that the filter hides has not: nothing is in it for now.
         self.folder = self.folder.filter(|folder| self.snapshot.can_be_in(*folder));
-        Ok(Installation::Shown { from, change })
+        let is_selection_set = if let Some(place) = self.pending.take_if(|_| !self.snapshot.filter().narrows()) {
+            self.arrive_at(place, was_one_list);
+            true
+        } else if was_one_list && !self.snapshot.filter().is_one_list() {
+            self.keep_selected_what_is_in_the_folder();
+            true
+        } else {
+            false
+        };
+        Ok(Installation::Shown { from, change, is_selection_set })
     }
 
-    /// Goes to another folder, and answers whether it is another. Nothing is selected in it, and
+    /// Goes to a folder. Nothing is selected in another one, and
     /// what was selected in the last one no longer is: a view of one folder does not show it, and
     /// what cannot be seen is not selected (0003 D6.3; 0020 item 3).
-    pub fn go_to(&mut self, folder: Option<EntryId>) -> bool {
-        if self.folder == folder {
-            return false;
+    ///
+    /// A search in one list ends with it, also if the folder is the one that one is in: nobody ever stands in a folder that is
+    /// narrowed without a sign of it (0061 section 5).
+    pub fn go_to(&mut self, folder: Option<EntryId>) -> Going {
+        if self.pending.is_some() || self.filter.is_one_list() || self.snapshot.filter().is_one_list() {
+            return self.go_after_the_search(PendingPlace { folder, selected: None });
         }
-        self.folder = folder;
-        self.selection.edit(SelectionEdit::ReplaceAll(Default::default()), &self.snapshot).expect("no rows are always there");
-        true
+        if self.folder == folder {
+            return Going::IsThere;
+        }
+        self.arrive_at(PendingPlace { folder, selected: None }, false);
+        Going::HasGone
+    }
+
+    /// Goes to the folder that an entry of the snapshot's table is in, with the entry selected alone. Ends a search, however it is laid out.
+    pub fn show_in_its_folder(&mut self, entry: EntryId) -> Going {
+        let place = PendingPlace { folder: self.snapshot.folder_of(entry), selected: Some(entry) };
+        if self.pending.is_some() || self.filter.narrows() || self.snapshot.filter().narrows() {
+            return self.go_after_the_search(place);
+        }
+        self.arrive_at(place, false);
+        Going::HasGone
+    }
+
+    /// Something else is looked for, or nothing. Whoever types another letter is not taken elsewhere by what they asked for before it;
+    /// to say again what is wanted already changes nothing.
+    pub fn look_for(&mut self, filter: FilterSpec) {
+        if self.filter != filter {
+            self.pending = None;
+            self.filter = filter;
+        }
+    }
+
+    fn go_after_the_search(&mut self, place: PendingPlace) -> Going {
+        self.pending = Some(place);
+        if !self.filter.narrows() {
+            return Going::OnTheWay;
+        }
+        self.filter.text.clear();
+        Going::AfterTheSearch
+    }
+
+    fn arrive_at(&mut self, PendingPlace { folder, selected }: PendingPlace, out_of_one_list: bool) {
+        let was_in = std::mem::replace(&mut self.folder, folder.filter(|folder| self.snapshot.can_be_in(*folder)));
+        // Out of a search and to where one was: as if one had only ended it.
+        if out_of_one_list && selected.is_none() && was_in == self.folder {
+            return self.keep_selected_what_is_in_the_folder();
+        }
+        let row = selected.and_then(|entry| self.snapshot.locate(entry));
+        self.select_only(row.map(|(parent, row)| (parent, RowRanges::from_ranges([row..SnapshotRow::new(row.get() + 1)]))));
+    }
+
+    /// Of what a search found and somebody selected, that which can still be seen (0061 section 5).
+    fn keep_selected_what_is_in_the_folder(&mut self) {
+        let there = self.selection.by_parent.get(&self.folder).cloned();
+        self.select_only(there.map(|rows| (self.folder, rows)));
+    }
+
+    fn select_only(&mut self, rows: Option<(Option<EntryId>, RowRanges)>) {
+        let edit = SelectionEdit::ReplaceAll(rows.into_iter().collect());
+        self.selection.edit(edit, &self.snapshot).expect("these are rows of this snapshot");
     }
 
     /// Another order or filter is wanted, and nothing derived for the last one will
@@ -168,7 +257,6 @@ impl CollectionState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::SnapshotRow;
     use crate::testing::{SYNTHETIC_APP, SyntheticStep, SyntheticCollection};
 
     const ROWS: u32 = 100;
@@ -211,7 +299,7 @@ mod tests {
 
         let selection = state.selection.projected(&state.snapshot, &held.snapshot);
         let back = DerivedSnapshot { selection, from_revision: state.selection.revision, ..held };
-        let Ok(Installation::Shown { from, change }) = state.install(back, 0) else { panic!() };
+        let Ok(Installation::Shown { from, change, .. }) = state.install(back, 0) else { panic!() };
         assert_eq!((from, change), (shown, CollectionChange::Permuted));
         assert_eq!(state.selection.summary.rows, u64::from(ROWS) - 1);
         assert!(!state.selection.contains(None, SnapshotRow::new(ROWS - 1)), "the first row is now the last");
@@ -236,7 +324,7 @@ mod tests {
             let Ok(Installation::Held(held)) = state.install(first, 0) else { panic!() };
 
             let second = derived(&state, &held.snapshot, &step);
-            let Ok(Installation::Shown { from, change }) = state.install(second, 0) else { panic!() };
+            let Ok(Installation::Shown { from, change, .. }) = state.install(second, 0) else { panic!() };
             assert_eq!((from, change), (shown, expected), "from what is shown, not from what was held");
 
             // The first comes back all the same, and is no mistake of anybody's.

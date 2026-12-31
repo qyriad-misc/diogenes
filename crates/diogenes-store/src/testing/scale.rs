@@ -16,11 +16,11 @@ use diogenes_ui_model::{
 };
 
 use super::{CountingWaker, RecordingExecutor, RecordingSettingStorage, RecordingSink, entry_record, entry_records, job_ended, job_has_compared, job_has_listed};
-use crate::collection::{CollectionPresenter, EntryArrangement, EntryFact, EntryListing, EntryPresentation, carried_over};
+use crate::collection::{CollectionPresenter, EntryArrangement, EntryFact, EntryListing, EntryPresentation, carried_over, everything_selected};
 use crate::job::JobId;
 use crate::store::{MeasuredUpdate, MeasuredUpdates, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
 use crate::{
-    ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, DocumentReach, Effect, EntryId, FilterSpec, Intent, JobWorkEntries,
+    ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, DocumentReach, Effect, EntryId, FilterSpec, FoundRowsLayout, Intent, JobWorkEntries,
     JobWorkKind, Message, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, RowRanges, SelectionEdit, SettingChange, SettingChanger, SettingTarget, SettingValue, SnapshotGeneration,
     SnapshotRow, SortSpec, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
 };
@@ -72,8 +72,10 @@ pub struct ScaleSessionReport {
 /// change what is selected while a filter is under way;
 /// invoke every action that performs something, and answer what it asks; close.
 ///
-/// Twice: with the entries side by side, whatever the definition says, and with each in its folder, of which there are
-/// 20,000. There something is selected in every folder, one folder at a time, as in an outline.
+/// Three times: with the entries side by side, whatever the definition says; with each in its folder, of which there are
+/// 20,000, where something is selected in every folder, one folder at a time, as in an outline; and once more in folders, by
+/// somebody who is in one of them and whose searches lay out in one list what they find, nearest first (0061): with everything
+/// that was found selected, all 20,000 folders among it, they go into a folder, close the search, and have a find shown where it is.
 ///
 /// # What counts against the budget
 ///
@@ -160,7 +162,18 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
         session.close()
     };
     let in_folders = none_over_budget(tuning.update_budget, &format!("{ENTRIES} entries in {FOLDERS} folders"), run);
-    let measured = if in_folders.slowest().its_own() > side_by_side.slowest().its_own() { &in_folders } else { &side_by_side };
+    let run = || {
+        let mut session = Session::new(definition, application(), tuning.clone(), clock, EntryArrangement::InFolders);
+        session.found_rows = FoundRowsLayout::InOneList { nearest_first: true };
+        session.open_and_list();
+        session.go_into_a_folder();
+        session.filter_as_it_is_typed();
+        session.leave_a_search_with_every_folder_selected();
+        session.close()
+    };
+    let in_one_list = none_over_budget(tuning.update_budget, &format!("{ENTRIES} entries in {FOLDERS} folders, found in one list"), run);
+    let all = [&side_by_side, &in_folders, &in_one_list];
+    let measured = all.into_iter().max_by_key(|measured| measured.slowest().its_own()).expect("there are three");
 
     let slowest = measured.slowest();
     ScaleSessionReport {
@@ -168,8 +181,8 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
         took: slowest.its_own(),
         taken_away: slowest.taken_away,
         application: slowest.application,
-        updates: side_by_side.updates + in_folders.updates,
-        excused: side_by_side.over_budget.len() + in_folders.over_budget.len(),
+        updates: all.iter().map(|measured| measured.updates).sum(),
+        excused: all.iter().map(|measured| measured.over_budget.len()).sum(),
         knows_what_is_taken_away: clock.is_some(),
         table_bytes_per_entry: bytes.0,
         snapshot_bytes_per_entry: bytes.1,
@@ -490,6 +503,8 @@ struct Session {
     definition: &'static AppDefinition,
     collection: &'static CollectionDeclaration,
     arrangement: EntryArrangement,
+    /// Of a search.
+    found_rows: FoundRowsLayout,
     store: StoreHandle,
     effects: RecordingExecutor,
     document: DocumentId,
@@ -613,7 +628,7 @@ impl Session {
         let document = store.with(|store| store.view().document_at(&location)).expect("the application's policy shows what is opened");
         let presenter = CollectionPresenter::new(presentation.collations.clone());
         let elsewhere = Elsewhere::new(Derivations { listing: EntryListing::new(collection, presentation, unlisted_folder_rows), presenter });
-        Self { definition, collection, arrangement, store, effects, document, elsewhere }
+        Self { definition, collection, arrangement, found_rows: FoundRowsLayout::default(), store, effects, document, elsewhere }
     }
 
     fn dispatch(&self, intent: Intent) {
@@ -737,7 +752,8 @@ impl Session {
             self.select(|rows| rows_of(std::iter::once(0..rows)));
         }
         let (document, collection) = (self.document, self.collection.id);
-        let filter = |text: &str| Intent::FilterEdited { document, collection, filter: FilterSpec { text: text.to_owned(), ignoring_case: true } };
+        let found_rows = self.found_rows;
+        let filter = |text: &str| Intent::FilterEdited { document, collection, filter: FilterSpec { text: text.to_owned(), ignoring_case: true, found_rows } };
         for typed in ["f", "fi", "fil", "file 00"] {
             self.dispatch(filter(typed));
         }
@@ -751,6 +767,43 @@ impl Session {
         self.dispatch(filter(""));
         self.select(|rows| rows_of(std::iter::once(0..rows / 2)));
         self.settle();
+    }
+
+    fn go_into_a_folder(&mut self) {
+        let (document, collection) = (self.document, self.collection.id);
+        let folder = self.store.with(|store| store.view().snapshot(document, collection).map(|shown| shown.child_at(None, SnapshotRow::new(FOLDERS / 2))));
+        self.dispatch(Intent::LocationRequested { document, collection, parent: folder });
+        self.settle();
+    }
+
+    /// Finds each folder and nothing in one, selects them all, and goes; four times, each another way.
+    fn leave_a_search_with_every_folder_selected(&mut self) {
+        let (document, collection, found_rows) = (self.document, self.collection.id, self.found_rows);
+        let filter = |text: &str| Intent::FilterEdited { document, collection, filter: FilterSpec { text: text.to_owned(), ignoring_case: true, found_rows } };
+        for way_out in 0..4 {
+            self.dispatch(filter("folder"));
+            self.settle();
+            let shown = self.store.with(|store| store.view().shared_snapshot(document, collection)).expect("the document is open");
+            let is_in_a_folder = self.store.with(|store| store.view().current_folder(document, collection)).is_some();
+            assert_eq!((shown.child_count(None), shown.nearest_rows()), (FOLDERS, is_in_a_folder.then_some(0)));
+            self.select(|rows| rows_of(std::iter::once(0..rows)));
+            // For a job this is done on a thread of its own, and once for all of them: for each by itself it would never end.
+            let selection = self.store.with(|store| store.view().selection(document, collection)).expect("the document is open");
+            let taken = self.elsewhere.run(move |_| everything_selected(&selection.snapshot, &selection.by_parent).len());
+            assert_eq!(taken, (ENTRIES + FOLDERS) as usize, "each folder, and everything in it");
+
+            let some = shown.child_at(None, SnapshotRow::new(FOLDERS / 3));
+            self.dispatch(match way_out {
+                0 => Intent::LocationRequested { document, collection, parent: Some(some) },
+                1 => Intent::LocationRequested { document, collection, parent: None },
+                2 => filter(""),
+                _ => Intent::FoundEntryShownInFolder { document, collection, entry: some },
+            });
+            self.settle();
+            let selected = self.store.with(|store| store.view().collection_selection(document, collection).map(|selection| selection.summary.rows));
+            // The third is in the root, where the second has gone, and every folder is there.
+            assert_eq!(selected, Some([0, 0, u64::from(FOLDERS), 1][way_out]));
+        }
     }
 
     fn close(&mut self) -> MeasuredUpdates {

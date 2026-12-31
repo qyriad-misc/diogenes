@@ -43,7 +43,7 @@ fn an_entry_is_found_if_its_path_contains_the_text_and_the_way_to_it_is_shown() 
 
     let mut window = Window::new(in_folders(), Duration::ZERO);
     window.list(records(PATHS));
-    let filter = FilterSpec { text: "CAFÉ/M".to_owned(), ignoring_case: true };
+    let filter = FilterSpec { text: "CAFÉ/M".to_owned(), ignoring_case: true, ..FilterSpec::default() };
     window.store.dispatch(Intent::FilterEdited { document: window.document, collection: COLLECTION, filter: filter.clone() });
     window.until("the filter", |_, shown| *shown.filter() == filter);
     assert_eq!(tree(&window.shown(), None), "Café[menu.txt]", "where it is asked for, case does not count");

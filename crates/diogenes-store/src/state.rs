@@ -14,7 +14,7 @@ use diogenes_ui_model::{
 
 use crate::answering::{AskedItem, Audience, IntentOutcome, ParkedReplies, answer_lost, is_a_gesture};
 use crate::application::OpenAsked;
-use crate::collection::{CollectionState, EditRefusal, InstallRefusal, Installation};
+use crate::collection::{CollectionState, EditRefusal, Going, InstallRefusal, Installation};
 use crate::diagnostic::DiagnosticLog;
 use crate::document::{DocumentState, OpenLocations};
 use crate::job::{JobControl, JobEndStanding, JobId};
@@ -405,6 +405,7 @@ impl StoreState {
             sort: state.sort,
             arrangement: state.arrangement,
             filter: state.filter.clone(),
+            folder: state.folder,
             from: Arc::clone(&state.snapshot),
             selection: state.selection.clone(),
         })
@@ -455,7 +456,12 @@ impl StoreState {
             },
         })?;
         let (from, change) = match installed {
-            Installation::Shown { from, change } => (from, change),
+            Installation::Shown { from, change, is_selection_set } => {
+                if is_selection_set {
+                    self.outbox.selections_set_by_store.insert((document, collection));
+                }
+                (from, change)
+            }
             Installation::Held(derived) => {
                 let basis = self.basis_of(document, collection);
                 effects.extend(basis.map(|basis| Effect::Derive(DerivationRequest::ProjectSelection { basis, derived })));
@@ -595,7 +601,7 @@ impl Flow<'_> {
                 self.store.present_anew(document, collection, self.effects);
             }
             Intent::FilterEdited { document, collection, filter } => {
-                self.store.collection_of("Intent::FilterEdited", document, collection)?.filter = filter;
+                self.store.collection_of("Intent::FilterEdited", document, collection)?.look_for(filter);
                 self.store.present_anew(document, collection, self.effects);
             }
             Intent::SelectionEdited { document, collection, generation, edit } => {
@@ -616,10 +622,16 @@ impl Flow<'_> {
                 if let Some(entry) = parent.filter(|entry| !state.snapshot.can_be_in(*entry)) {
                     return Err(StoreDiagnostic::NotAFolderHere { input: "Intent::LocationRequested", entry });
                 }
-                if state.go_to(parent) {
-                    self.store.outbox.selections_set_by_store.insert((document, collection));
-                    self.store.outbox.publish.insert(document);
+                let going = state.go_to(parent);
+                self.goes(document, collection, going);
+            }
+            Intent::FoundEntryShownInFolder { document, collection, entry } => {
+                let state = self.store.collection_of("Intent::FoundEntryShownInFolder", document, collection)?;
+                if state.snapshot.table().index_of(entry).is_none() {
+                    return Err(StoreDiagnostic::NoSuchEntry { input: "Intent::FoundEntryShownInFolder", entry });
                 }
+                let going = state.show_in_its_folder(entry);
+                self.goes(document, collection, going);
             }
             Intent::FactsWatched { document, part, watched } => {
                 let effect = self.store.watch_facts(document, part, watched)?;
@@ -658,6 +670,18 @@ impl Flow<'_> {
             Intent::SettingsChangeRequested { changes, by: _ } => return Ok(self.change_settings(changes)),
         }
         Ok(IntentOutcome::Completed)
+    }
+
+    /// What has to follow from going somewhere.
+    fn goes(&mut self, document: DocumentId, collection: CollectionId, going: Going) {
+        match going {
+            Going::IsThere | Going::OnTheWay => {}
+            Going::HasGone => {
+                self.store.outbox.selections_set_by_store.insert((document, collection));
+                self.store.outbox.publish.insert(document);
+            }
+            Going::AfterTheSearch => self.store.present_anew(document, collection, self.effects),
+        }
     }
 
     fn message(&mut self, message: Message) -> Result<(), StoreDiagnostic> {

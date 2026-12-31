@@ -147,6 +147,13 @@ pub enum StoreDiagnostic {
         /// The entry.
         entry: EntryId,
     },
+    /// An intent names an entry that the document has not, or no longer: its archive may have been listed again since.
+    NoSuchEntry {
+        /// The input.
+        input: &'static str,
+        /// The entry.
+        entry: EntryId,
+    },
     /// The toolkit reported a selection in a snapshot that is no longer shown
     /// (0003 D6.5). It is given the store's back.
     SelectionOfAnotherSnapshot {
@@ -561,6 +568,9 @@ impl fmt::Display for StoreDiagnostic {
             }
             Self::NotAFolderHere { input, entry } => {
                 write!(f, "{input} names {entry:?}, which is not a folder in the snapshot shown; it was dropped")
+            }
+            Self::NoSuchEntry { input, entry } => {
+                write!(f, "{input} names {entry:?}, which is not in the archive as it was last listed; it was dropped")
             }
             Self::SelectionOfAnotherSnapshot { document, collection, generation } => write!(
                 f,

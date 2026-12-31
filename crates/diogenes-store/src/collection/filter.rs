@@ -13,6 +13,9 @@ use super::{EntryId, EntryTable, FilterSpec};
 /// **An entry is found if its path contains the text**, and what is on the way to one that is found is
 /// shown too. So everything in a folder whose name is found is there, and the same entries are found
 /// whether they are shown in folders or side by side.
+///
+/// In one list only what was found *itself* is shown: a match ends in its own part of the path, and the "/" before its name
+/// is a letter of that part (0061 section 2).
 #[derive(Debug)]
 pub(super) struct FilterMatches {
     pattern: FilterPattern,
@@ -25,7 +28,7 @@ pub(super) struct FilterMatches {
 }
 
 /// How many of the text's letters, from its first, have just been read. All: it has been found, and
-/// stays so whatever comes after.
+/// stays so whatever comes after, unless [`FilterPattern::goes_on`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct MatchedLetters(u32);
 
@@ -53,14 +56,15 @@ impl FilterMatches {
             }
             let parent = table.parent(entry).and_then(|parent| table.index_of(parent));
             let above = parent.map_or(MatchedLetters(0), |parent| self.pattern.read('/', self.path_ends_with[parent]));
-            let ends_with = self.pattern.read_name(table.name(entry), above);
-            let is_found = self.pattern.is_all(ends_with);
+            let ends_after_the_slash = self.pattern.is_all(above);
+            let (ends_with, ends_in_the_name) = self.pattern.read_name(table.name(entry), above);
+            let is_found = ends_after_the_slash || ends_in_the_name;
             self.shown.push(is_found);
             if table.folders_contain() {
                 self.path_ends_with.push(ends_with);
             }
             // The way to it. Whoever is shown has theirs already.
-            let mut above = parent.filter(|_| is_found);
+            let mut above = parent.filter(|_| is_found && !self.pattern.goes_on);
             while let Some(folder) = above.filter(|folder| !self.shown[*folder]) {
                 self.shown[folder] = true;
                 above = table.parent(table.id_at(folder)).and_then(|parent| table.index_of(parent));
@@ -84,10 +88,13 @@ struct FilterPattern {
     /// Of each number of letters read, how many of the first ones the last of them are as well.
     falls_back_to: Vec<u32>,
     ignoring_case: bool,
+    /// Whether what comes after a whole match may end another. Where the finds are in one list, that something was found further up is
+    /// no reason to show what is in it.
+    goes_on: bool,
 }
 
 impl FilterPattern {
-    fn new(FilterSpec { text, ignoring_case }: &FilterSpec) -> Option<Self> {
+    fn new(filter @ FilterSpec { text, ignoring_case, found_rows: _ }: &FilterSpec) -> Option<Self> {
         let as_compared = |letter| if *ignoring_case { letter_ignoring_case(letter) } else { letter };
         let letters: Vec<char> = text.nfc().map(as_compared).collect();
         if letters.is_empty() {
@@ -102,7 +109,7 @@ impl FilterPattern {
             }
             falls_back_to.push(if letters[also] == letters[read] { also as u32 + 1 } else { 0 });
         }
-        Some(Self { letters, falls_back_to, ignoring_case: *ignoring_case })
+        Some(Self { letters, falls_back_to, ignoring_case: *ignoring_case, goes_on: filter.is_one_list() })
     }
 
     fn is_all(&self, MatchedLetters(read): MatchedLetters) -> bool {
@@ -112,7 +119,10 @@ impl FilterPattern {
     /// One more letter, as it is compared.
     fn read(&self, letter: char, MatchedLetters(mut read): MatchedLetters) -> MatchedLetters {
         if self.is_all(MatchedLetters(read)) {
-            return MatchedLetters(read);
+            if !self.goes_on {
+                return MatchedLetters(read);
+            }
+            read = self.falls_back_to[read as usize];
         }
         while read > 0 && self.letters[read as usize] != letter {
             read = self.falls_back_to[read as usize];
@@ -120,7 +130,8 @@ impl FilterPattern {
         MatchedLetters(read + u32::from(self.letters[read as usize] == letter))
     }
 
-    fn read_name(&self, name: &str, before: MatchedLetters) -> MatchedLetters {
+    /// And whether the text has been read to its end anywhere in the name, or before it if that is not gone on from.
+    fn read_name(&self, name: &str, before: MatchedLetters) -> (MatchedLetters, bool) {
         // Nearly every name. Has to come out as it would below.
         if name.is_ascii() {
             let bytes = name.bytes().map(char::from);
@@ -134,14 +145,16 @@ impl FilterPattern {
         }
     }
 
-    fn read_all(&self, letters: impl Iterator<Item = char>, mut matched: MatchedLetters) -> MatchedLetters {
+    fn read_all(&self, letters: impl Iterator<Item = char>, mut matched: MatchedLetters) -> (MatchedLetters, bool) {
+        let mut is_found = !self.goes_on && self.is_all(matched);
         for letter in letters {
-            if self.is_all(matched) {
+            if is_found && !self.goes_on {
                 break;
             }
             matched = self.read(letter, matched);
+            is_found |= self.is_all(matched);
         }
-        matched
+        (matched, is_found)
     }
 }
 
@@ -150,8 +163,8 @@ mod tests {
     use super::*;
 
     fn finds(text: &str, ignoring_case: bool, name: &str) -> bool {
-        let pattern = FilterPattern::new(&FilterSpec { text: text.to_owned(), ignoring_case }).expect("a text");
-        pattern.is_all(pattern.read_name(name, MatchedLetters(0)))
+        let pattern = FilterPattern::new(&FilterSpec { text: text.to_owned(), ignoring_case, ..FilterSpec::default() }).expect("a text");
+        pattern.read_name(name, MatchedLetters(0)).1
     }
 
     #[test]

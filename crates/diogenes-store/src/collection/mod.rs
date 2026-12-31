@@ -65,6 +65,13 @@
 //! empty for now). The same folder:
 //! splices and cells of other parents are none of its business.
 //!
+//! *Such a view lays out a search in one list*
+//! ([`FoundRowsLayout::InOneList`]): while [`filter`](CollectionSnapshot::filter) of the snapshot it shows
+//! [`is_one_list`](FilterSpec::is_one_list), it shows the children of the root, wherever `current_folder` is, which stays what it
+//! was. Going anywhere ends the search, and so does
+//! [`FoundEntryShownInFolder`](crate::Intent::FoundEntryShownInFolder); both arrive as one transition, with the folder and the
+//! selection as they then are (0061 section 5).
+//!
 //! Sorting and filtering are requested (`SortRequested`, `FilterEdited`) and come
 //! back as transitions; the control sorts nothing itself.
 //!
@@ -102,7 +109,7 @@ pub use ranges::RowRanges;
 pub use selected_rows::SelectedRows;
 pub use selection::{CollectionSelection, SelectionEdit, SelectionRef, SelectionRevision, SelectionSummary};
 pub use snapshot::{
-    CollectionSnapshot, EntryId, FilterSpec, PrefixSearch, PrefixSearchUnavailable, RangeSummary, SnapshotGeneration, SnapshotRow, SortSpec,
+    CollectionSnapshot, EntryId, FilterSpec, FoundRowsLayout, PrefixSearch, PrefixSearchUnavailable, RangeSummary, SnapshotGeneration, SnapshotRow, SortSpec,
 };
 pub use table::EntryTable;
 pub use transition::{CellSpan, CollectionChange, CollectionTransition, ColumnSet, Splice};
@@ -113,6 +120,6 @@ pub(crate) use free::{free_accounts, free_records};
 pub(crate) use worker::everything_selected;
 pub(crate) use listing::{EntryListing, UnlistedFolderLimitPassed};
 pub(crate) use present::{CollectionPresenter, carried_over};
-pub(crate) use snapshot::ChildOrder;
-pub(crate) use state::{CollectionState, EditRefusal, InstallRefusal, Installation};
+pub(crate) use snapshot::{ChildOrder, NearestRows};
+pub(crate) use state::{CollectionState, EditRefusal, Going, InstallRefusal, Installation};
 pub(crate) use table::{EntryRow, EntryRowKind};

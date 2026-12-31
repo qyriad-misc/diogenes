@@ -117,7 +117,7 @@ impl Window {
 
     /// Asks for this, and does not wait.
     pub fn ask_for(&self, text: &str) -> FilterSpec {
-        let filter = FilterSpec { text: text.to_owned(), ignoring_case: false };
+        let filter = FilterSpec { text: text.to_owned(), ignoring_case: false, ..FilterSpec::default() };
         self.store.dispatch(Intent::FilterEdited { document: self.document, collection: COLLECTION, filter: filter.clone() });
         filter
     }

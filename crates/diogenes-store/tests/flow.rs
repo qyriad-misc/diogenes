@@ -635,7 +635,7 @@ fn sorting_and_filtering_are_recorded_at_once_and_a_late_answer_is_dropped() {
     assert_eq!(bench.view().sort_requested(document, COLLECTION), Some(&sort));
     assert_eq!(bench.view().snapshot(document, COLLECTION).unwrap().sort().column, COLUMN_NAME, "the old one goes on answering");
 
-    let filter = FilterSpec { text: "rs".into(), ignoring_case: false };
+    let filter = FilterSpec { text: "rs".into(), ignoring_case: false, ..FilterSpec::default() };
     let effects = bench.intent(Intent::FilterEdited { document, collection: COLLECTION, filter: filter.clone() });
     let [Effect::Derive(DerivationRequest::Present(DerivationBasis { sort: asked, filter: text, .. }))] = &effects[..] else { panic!("{effects:?}") };
     assert_eq!((*asked, text), (sort, &filter), "a request states everything that is wanted");
@@ -703,7 +703,7 @@ fn an_input_about_one_document_leaves_the_other_alone() {
     let second = bench.open("/b.zip");
     let at_first = *bench.view().sort_requested(second, COLLECTION).unwrap();
     let sort = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Descending };
-    let filter = FilterSpec { text: "rs".into(), ignoring_case: false };
+    let filter = FilterSpec { text: "rs".into(), ignoring_case: false, ..FilterSpec::default() };
     let folder = bench.view().snapshot(first, COLLECTION).unwrap().child_at(None, SnapshotRow::new(0));
 
     let message = derived(bench.view(), first, COLLECTION, &SyntheticStep::Reverse);
