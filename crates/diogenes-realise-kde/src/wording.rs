@@ -115,7 +115,9 @@ pub(crate) fn report(what: impl fmt::Display) {
     // No app has been started: a part is used by itself, as by a test.
     let whose = COMPONENT.get().copied().unwrap_or(env!("CARGO_PKG_NAME"));
     // May quote a name out of an archive, and a terminal obeys control characters.
-    eprintln!("{whose}: {}", legible_text(&what.to_string()));
+    let line = format!("{whose}: {}\n", legible_text(&what.to_string()));
+    // In one piece: `eprintln!` writes each part of a line by itself, and KDE and Qt write to the same place from threads of their own.
+    eprint!("{line}");
 }
 
 /// The plan asks for something that no roadmap package has written here yet. Said and not
