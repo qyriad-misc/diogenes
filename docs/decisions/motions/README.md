@@ -14,7 +14,6 @@ Nothing has to happen first. A motion leaves this list when its decision is writ
 
 | Motion | Question | Due before |
 |---|---|---|
-| [69](69-a-dragged-width-on-macos-and-windows.md) | What becomes of a width that somebody dragged, on macOS and Windows. Its finding is "mend, no litigation". It is to be litigated all the same, for macOS: leaving AppKit's own memory of columns is a choice about the platform and not a consequence of a text | M8.Win-c and M8.Mac-b |
 
 What became of the fourteen that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 50 and 65 to 68 on 2026-12-31. The review at the end of M3 had raised 55 to 59, 50 and 61 to 64 were held, 65 and 66 came of reading the new rulings together, and 67 and 68 of the owner's answers of 2026-12-31:
 
@@ -60,4 +59,5 @@ A motion leaves this list when its decision is written.
 | [52](52-copying-out-of-a-report.md) | Whether a job's report can be copied | M7 |
 | [53](53-the-order-a-screen-reader-hears-kdes-columns-in.md) | Whether a screen reader hears KDE's columns in the order that somebody gave them | M7.B, and not before somebody has heard Orca on KDE |
 | [54](54-the-address-of-a-file-under-a-document-on-kde.md) | How KDE's dialog for a taken name is told where a file comes from that is in no archive: a `file:` address loses its size, and "The files are different" can be said without a comparison ([0052](../0052-a-second-app-and-the-store.md), amendment 7) | the first app other than the archiver ships on KDE |
+| [69](69-a-dragged-width-on-macos-and-windows.md) | What becomes of a width that somebody dragged, on macOS and Windows. Its finding is "mend, no litigation"; it is held for litigation all the same, because for macOS it gives up AppKit's own memory of columns, which is a choice about the platform. Before it is litigated, its "Not checked" is looked at on the hosted runners: whether AppKit writes every width at the first drag, and whether a drag can be told from a width that the app set | M8.Mac-b and M8.Win-c |
 | [60](60-how-a-value-reads-in-a-cell.md) | Who says how a value reads in a cell: "Yes" or "✓", a special file, nothing known. Read [0061](../0061-what-a-search-shows-and-what-its-rows-stand-for.md) section 7 and [0062](../0062-kdes-name-column-in-a-deep-tree.md) section 3 first: words of the plan's in a cell, and samples that the format writes; and [0065](../0065-what-the-placeholders-are-called.md) sections 2 and 3: a plan's text with an argument needs a slot; and [0067](../0067-where-measures-meet-columns.md) section 1: which values have a widest text, a flag among them | M8.Mac-b and M8.Win-c |
