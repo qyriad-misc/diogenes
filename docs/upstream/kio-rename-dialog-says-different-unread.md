@@ -21,11 +21,27 @@ it is written to be cut (see "A second thing").
   That is our own program calling `KIO::RenameDialog`, not a KDE app.
 - *Read, not run:* the source below, at tag `v6.33.0`, and compared byte for
   byte with `master` on 2026-12-31 (the file is the same).
-- **Not run: the steps in the report itself.** They use only Dolphin and two
-  files, and follow from the source, but nobody here has done them. *Do them, or
-  ask for them to be done, before this is sent*: a report whose steps fail is
-  worse than none. If they do not show it, the first fault can still be reported
-  as "read in the source", and should say so.
+- *Run, by us, on 2026-12-31:* **the steps in the report itself,** in Dolphin
+  26.12.0 with KIO 6.33.0 and Qt 6.12.1 (nixpkgs, from the binary cache), in
+  our headless session (KWin nested in sway), keys and pointer sent by our
+  helpers. Two files of the same 22 bytes, made in the same second;
+  `chmod 000` on the one in `b`; `dolphin --select a/report.txt`, Ctrl+C, the
+  folder `b` typed into the location bar, Ctrl+V. The dialog said "The files
+  are **different**." and the log had
+  `kf.kio.widgets: Could not open file for comparison: "…/b/report.txt"`
+  (`kio-rename-dialog-unreadable-destination.png`, beside this file). Then
+  Cancel, `chmod 644`, Ctrl+V again: "The files are **identical**." and no
+  second line in the log (`kio-rename-dialog-readable-destination.png`).
+  Two things about how it was run, which a reader of the report need not
+  know but you should: this machine has only root, so Dolphin ran as user
+  1000 in a user namespace (`unshare --user --map-user=1000
+  --map-group=1000`), where it owns the file and has no capabilities, and
+  `cat` of the file fails with "Permission denied" as it does for an
+  ordinary user; and inside that namespace Dolphin could not reach the
+  session bus ("Not connected to D-Bus server"), which the copy and the
+  dialog did not need. On a real desktop the steps are the same without
+  either. *Doing them once on your Plasma before sending would cost a minute
+  and remove both.*
 - *Not checked:* whether it is already reported. A search found
   [bug 515997](https://bugs.kde.org/show_bug.cgi?id=515997), "Overwrite dialog
   doesn't any comparisons between both files", still open, which may be near or
@@ -67,6 +83,12 @@ when they may be the same.
 
 The dialog "File Already Exists" says "The files are **different**." The log has
 `Could not open file for comparison: "…/b/report.txt"`.
+
+With the right to read given back (`chmod 644 b/report.txt`) and the same copy
+made again, it says "The files are **identical**."
+
+(Two screenshots can be attached: `kio-rename-dialog-unreadable-destination.png`
+and `kio-rename-dialog-readable-destination.png`.)
 
 ### What should happen
 
