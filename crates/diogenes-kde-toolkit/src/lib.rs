@@ -98,7 +98,7 @@ pub use log::KdeLogCategory;
 pub use list::{KdeReturnedList, KdeReturnedValues};
 pub use menu::{KdeHamburgerMenuMethods, KdeMenuMethods, KdeWindowMenuMethods, new_menu};
 pub use message_dialog::{
-    KdeGuiItemOf, KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeNoticeKind, is_still_to_be_asked,
+    KdeGuiItemOf, KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeNoticeKind, KdeNoticeTitle, is_still_to_be_asked,
     never_ask_again, new_message_dialog, new_notice_dialog,
 };
 pub use ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};

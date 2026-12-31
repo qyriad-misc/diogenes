@@ -7,7 +7,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
-use diogenes_kde_toolkit::{KdeDialogMethods, KdeNoticeKind, KdeQtParented, KdeUiThread, KdeWidgetMethods, new_notice_dialog, qt};
+use diogenes_kde_toolkit::{KdeDialogMethods, KdeNoticeKind, KdeNoticeTitle, KdeQtParented, KdeUiThread, KdeWidgetMethods, new_notice_dialog, qt};
 use diogenes_plan::kde::KdePlan;
 use diogenes_store::{OperationRefusalReason, SettingRefusalReason, StoreRefusalReport, StoreRefusedThing, StoreTurn, legible_text};
 
@@ -80,7 +80,7 @@ impl KdeShell {
                     shell.refusals.has_been_read(number);
                 }
             };
-            let told = new_notice_dialog(ui, parent.as_ref(), KdeNoticeKind::Error, &title, &text, &list, read).and_then(|dialog| {
+            let told = new_notice_dialog(ui, parent.as_ref(), KdeNoticeKind::Error, title.as_deref().map_or(KdeNoticeTitle::OfItsKind, KdeNoticeTitle::Ours), &text, &list, read).and_then(|dialog| {
                 let window = window.as_ref().map(Rc::downgrade).unwrap_or_default();
                 self.refusals.told.borrow_mut().push(KdeToldRefusal { number, dialog: dialog.clone(), window });
                 // By itself as well: somebody has just done something and waits to see what comes of it.
@@ -88,7 +88,7 @@ impl KdeShell {
             });
             if let Err(gone) = told {
                 self.refusals.has_been_read(number);
-                report(format_args!("nobody could be told what was not done ({title}: {text} {list:?}): {gone}"));
+                report(format_args!("nobody could be told what was not done ({title:?}: {text} {list:?}): {gone}"));
             }
         }
     }
@@ -97,8 +97,8 @@ impl KdeShell {
 /// What a box says.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct KdeRefusalWords {
-    /// Empty where KDE has the title.
-    title: String,
+    /// `None`: KDE's own for an error.
+    title: Option<String>,
     text: String,
     /// Empty if there is one thing, which the text says.
     list: Vec<String>,
@@ -107,7 +107,9 @@ struct KdeRefusalWords {
 impl KdeRefusalWords {
     fn of(plan: &'static KdePlan, wording: KdeWording, StoreRefusalReport { beside: _, refused }: &StoreRefusalReport) -> Self {
         let operation = refused.first().map(|first| first.refusal.operation).filter(|operation| refused.iter().all(|thing| thing.refusal.operation == *operation));
-        let job = operation.and_then(|operation| plan.jobs.iter().find(|planned| planned.operation == operation));
+        // Several are about no one archive.
+        let archive = if let [only] = &refused[..] { name_of(only) } else { String::new() };
+        let title = operation.and_then(|operation| wording.title_of_what_was_not_done(plan, operation, &archive));
         let line = |thing| line_of(plan, wording, thing);
         let (text, list) = match &refused[..] {
             [only] => (line(only), Vec::new()),
@@ -117,7 +119,7 @@ impl KdeRefusalWords {
             }
             several => (wording.message(&plan.refusals.several), several.iter().map(line).collect()),
         };
-        Self { title: job.map(|job| wording.plain(&job.activity)).unwrap_or_default(), text, list }
+        Self { title, text, list }
     }
 }
 
@@ -125,7 +127,13 @@ const fn is_of_a_setting(thing: &StoreRefusedThing) -> bool {
     matches!(thing.refusal.reason, OperationRefusalReason::Setting { .. })
 }
 
-fn line_of(plan: &'static KdePlan, wording: KdeWording, StoreRefusedThing { about, refusal }: &StoreRefusedThing) -> String {
+/// Empty if it has none that may be shown.
+fn name_of(StoreRefusedThing { about, .. }: &StoreRefusedThing) -> String {
+    about.as_ref().map(|location| KdePageTitle::of(location).name).unwrap_or_default()
+}
+
+fn line_of(plan: &'static KdePlan, wording: KdeWording, thing: &StoreRefusedThing) -> String {
+    let refusal = &thing.refusal;
     let message = match refusal.reason {
         OperationRefusalReason::Undeclared
         | OperationRefusalReason::BadArgument { .. }
@@ -133,8 +141,7 @@ fn line_of(plan: &'static KdePlan, wording: KdeWording, StoreRefusedThing { abou
         | OperationRefusalReason::Setting { because: SettingRefusalReason::Undeclared, .. } => wording.message(&plan.refusals.mistake),
         OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost | OperationRefusalReason::Setting { .. } => legible_text(&refusal.message).into_owned(),
     };
-    let archive = about.as_ref().map(|location| KdePageTitle::of(location).name).unwrap_or_default();
-    wording.about_an_archive(&plan.refusals.line, &archive, message)
+    wording.about_an_archive(&plan.refusals.line, &name_of(thing), message)
 }
 
 #[cfg(test)]
@@ -163,15 +170,19 @@ mod tests {
     fn one_thing_is_named_in_the_text() {
         let job = &PLAN.jobs[0];
         let KdeRefusalWords { title, text, list } = told(vec![thing(file("{message}\n.zip"), job.operation, OperationRefusalReason::NotNow)]);
-        assert_eq!((title, text.as_str()), (WORDING.plain(&job.activity), "“{message}⏎.zip”: Not now.⏎Try <b>later</b>."));
+        let act = WORDING.plain(&job.act);
+        assert_eq!((title, text.as_str()), (Some(format!("Could Not {act} {{message}}⏎.zip")), "“{message}⏎.zip”: Not now.⏎Try <b>later</b>."));
         assert_eq!(list, [""; 0]);
+        // One that is called as a hole in the title is.
+        assert_eq!(told(vec![thing(file("{act}.zip"), job.operation, OperationRefusalReason::NotNow)]).title, Some(format!("Could Not {act} {{act}}.zip")));
     }
 
     #[test]
     fn many_things_are_a_list_of_all() {
         let operation = PLAN.jobs[0].operation;
         let many = (0..40).map(|at| thing(file(&format!("{at}.zip")), operation, OperationRefusalReason::NotNow)).collect();
-        let KdeRefusalWords { text, list, .. } = told(many);
+        let KdeRefusalWords { title, text, list } = told(many);
+        assert_eq!(title, Some(format!("Could Not {}", WORDING.plain(&PLAN.jobs[0].act))), "it names none of them");
         assert_eq!((text, list.len()), (WORDING.message(&PLAN.refusals.several), 40));
         assert!(list[39].starts_with("“39.zip”: "), "{}", list[39]);
     }
@@ -194,9 +205,11 @@ mod tests {
     #[test]
     fn what_has_no_name_is_not_given_one() {
         let nothing = OperationId("");
-        assert_eq!(told(vec![thing(None, nothing, OperationRefusalReason::NotNow)]), KdeRefusalWords { title: String::new(), text: "Not now.⏎Try <b>later</b>.".to_owned(), list: vec![] });
+        assert_eq!(told(vec![thing(None, nothing, OperationRefusalReason::NotNow)]), KdeRefusalWords { title: None, text: "Not now.⏎Try <b>later</b>.".to_owned(), list: vec![] });
         let mixed = vec![thing(file("a.zip"), PLAN.jobs[0].operation, OperationRefusalReason::NotNow), thing(file("b.zip"), nothing, OperationRefusalReason::NotNow)];
-        assert_eq!(told(mixed).title, "");
+        assert_eq!(told(mixed).title, None);
+        let of_a_job = told(vec![thing(None, PLAN.jobs[0].operation, OperationRefusalReason::NotNow)]);
+        assert_eq!(of_a_job.title, Some(format!("Could Not {}", WORDING.plain(&PLAN.jobs[0].act))), "it ends in no hole");
     }
 
     #[test]

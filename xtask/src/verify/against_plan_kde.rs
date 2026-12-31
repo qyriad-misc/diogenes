@@ -371,7 +371,7 @@ const KDE_S_OWN_DIALOGS: &[(&str, &str)] = &[
     ("About Diogenes", "KAboutApplicationDialog's, with the app's name in it"),
     ("Configure", "KConfigDialog's own title, for whatever is in it (KdeSettingsPlan)"),
     ("Configure Keyboard Shortcuts", "KShortcutsDialog's"),
-    ("Error", "KMessageBox's own title for an error: of a job that failed, for which the plan has no title"),
+    ("Error", "KMessageBox's own title for an error: of what was refused, if that is not all of one operation that is a job (KdeRefusalsPlan)"),
 ];
 
 // ---- the runs ------------------------------------------------------------------
@@ -460,11 +460,10 @@ fn sweep(against: &AgainstPlan<'_>, cases: &[EmptyListCase], captures: &Path, si
     report.never_caused = never_caused(against, cases, report);
 }
 
-/// Those that come by themselves are held against the plan, and any other has to be one that is known by its title: by the plan's, by what a job does, which is all that a
-/// box about a refusal or an end has, or as KDE's own.
+/// Those that come by themselves are held against the plan, and any other has to be one that is known by its title: by the plan's, or as KDE's own.
 fn dialogs_that_came(against: &AgainstPlan<'_>, captures: &Path, dumps: &[(PathBuf, String)]) -> Result<ComparisonOutcome, String> {
     let planned: Vec<(&'static str, Vec<PlannedText>, &[&str])> = DIALOGS.iter().map(|(at, known_by)| (*at, against.texts.under(at), *known_by)).collect();
-    let titles: Vec<PlannedText> = against.texts.all().into_iter().filter(|text| text.kind == "KdeJobPlan.activity" || against.tables.shown_as(text).is_some_and(|shown| shown.roles.contains(&"dialog"))).collect();
+    let titles: Vec<PlannedText> = against.texts.all().into_iter().filter(|text| against.tables.shown_as(text).is_some_and(|shown| shown.roles.contains(&"dialog"))).collect();
     let mut came = DialogsThatCame::default();
     for (path, text) in dumps {
         let capture = path.strip_prefix(captures).unwrap_or(path).with_extension("").display().to_string();
@@ -726,10 +725,13 @@ mod tests {
             let dump = format!("# application \"diogenes\" pid=1 toolkit=Qt\napplication \"diogenes\"\n  dialog \"{title}\" [showing] @0,0 10x10\n    label \"Anything\" @0,0 10x10\n");
             dialogs_that_came(&against, Path::new("/a"), &[(PathBuf::from("/a/box.txt"), dump)])
         };
-        let unknown = dialogs("A Rabbit — Diogenes");
-        assert!(matches!(&unknown, Ok(ComparisonOutcome::Differs(found)) if found[0].contains("neither the plan nor KDE")), "{unknown:?}");
+        // What a job is called while it runs is no title of a box (0059).
+        for title in ["A Rabbit — Diogenes", "Extracting — Diogenes", "Could Not Rabbit a.zip — Diogenes"] {
+            let unknown = dialogs(title);
+            assert!(matches!(&unknown, Ok(ComparisonOutcome::Differs(found)) if found[0].contains("neither the plan nor KDE")), "{title}: {unknown:?}");
+        }
         // Known, but none of those that come by themselves came.
-        for title in ["Extracting — Diogenes", "Error — Diogenes"] {
+        for title in ["Could Not Extract a.zip — Diogenes", "Could Not Open — Diogenes", "Unfinished Files from a.zip — Diogenes", "Details for a.zip — Diogenes", "Error — Diogenes"] {
             let known = dialogs(title);
             assert!(known.as_ref().is_err_and(|problem| problem.contains("`job_questions.name_taken`")), "{title}: {known:?}");
         }

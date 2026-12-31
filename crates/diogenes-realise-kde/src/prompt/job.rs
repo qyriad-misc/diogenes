@@ -6,7 +6,7 @@
 //! is asked with a message box, which KDE has no other dialog for: [`reply_to_go_ahead`].
 
 use diogenes_kde_toolkit::{
-    KdeDialogParent, KdeIncomingFile, KdeMimeDatabase, KdeNameHolder, KdeNoticeKind, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt, scheme_of_archives,
+    KdeDialogParent, KdeIncomingFile, KdeMimeDatabase, KdeNameHolder, KdeNoticeKind, KdeNoticeTitle, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt, scheme_of_archives,
 };
 use diogenes_plan::kde::{KdeGoAheadPlan, KdeGoAheadWords, KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeMessageBoxText, KdeNameTakenSource};
 use diogenes_store::job::{
@@ -101,7 +101,7 @@ impl KdeJobAsking<'_> {
     /// place for it. Not shown yet. `read` runs once.
     pub(super) fn refusal(&self, refused: &JobRefusedName, read: impl FnOnce(KdeUiThread) + 'static) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
         let title = self.wording.plain(&self.plan.name_taken.refused_title);
-        new_notice_dialog(self.ui, self.parent, KdeNoticeKind::Error, &title, &failure_in_words(&refused.because), &[], read)
+        new_notice_dialog(self.ui, self.parent, KdeNoticeKind::Error, KdeNoticeTitle::Ours(&title), &failure_in_words(&refused.because), &[], read)
     }
 
     /// The dialog, not shown yet. `replied` runs once. What is [refused](Self::refusal) it does not say.

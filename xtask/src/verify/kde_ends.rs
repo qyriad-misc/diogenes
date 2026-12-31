@@ -9,7 +9,7 @@ use diogenes_plan::render_message;
 
 use super::accessibility::AccessibleNode;
 use super::job_runs::{ARCHIVE, PATIENCE, SMALL, ask_helper, left_over, make_archive, make_with_helper, wait_until, windows, with_session, with_session_on};
-use super::kde::KdeChecks;
+use super::kde::{KdeChecks, title_about_an_archive, title_of_what_was_not_done};
 use super::kde_jobs::{close_window, events, extract, label, start_job_view_server};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::session::{AppSession, SessionRequest};
@@ -173,16 +173,21 @@ pub(super) fn missing_from_the_message(shown: &[AccessibleNode], text: &str, has
     missing
 }
 
-fn report_of(shown: &[AccessibleNode], text: &str) -> Option<Vec<String>> {
+/// Its title and the items of its list.
+fn report_of<'a>(shown: &'a [AccessibleNode], text: &str) -> Option<(&'a str, Vec<String>)> {
     let dialog = shown.iter().find(|window| window.role != "frame" && window.find(|node| node.role == "label" && node.name == text).is_some())?;
-    Some(dialog.walk().filter(|node| node.role == "list item").map(|item| item.name.clone()).collect())
+    Some((&dialog.name, dialog.walk().filter(|node| node.role == "list item").map(|item| item.name.clone()).collect()))
 }
 
 /// Each class' sentence, and below that each thing, whatever its name is like.
 fn differences_of_the_report(checks: &KdeChecks, shown: &[AccessibleNode], capture: &str) -> Vec<String> {
     let text = render_message(&checks.plan().job_endings.report.text, ARCHIVER.messages).replace("{archive}", "torn.zip");
-    let Some(lines) = report_of(shown, &text) else { return vec![format!("nothing says “{text}” ({capture}.png)")] };
+    let Some((title, lines)) = report_of(shown, &text) else { return vec![format!("nothing says “{text}” ({capture}.png)")] };
     let mut differences = Vec::new();
+    let planned = title_about_an_archive(&checks.plan().job_endings.report.title, Some("torn.zip"));
+    if title != planned {
+        differences.push(format!("the report should be titled “{planned}”, and is “{title}” ({capture}.png)"));
+    }
     if lines.first() != Some(&left_out(checks)) || lines.len() != 1 + TORN.len() {
         differences.push(format!("the report should have “{}” and {} things below; it has {} ({capture}.png)", left_out(checks), TORN.len(), quoted_list(&lines)));
     }
@@ -286,8 +291,12 @@ fn worker_is_killed(checks: &KdeChecks, session: &AppSession, folder: &Path) -> 
     }
     let shown = windows(session, "worker-gone")?;
     let mut differences = Vec::new();
-    // KDE takes its bar away whatever we do; the words beside that are ours.
     let id = archiver_definition::ArchiverOperation::Extract.id();
+    let title = title_of_what_was_not_done(checks.plan(), id, Some(ARCHIVE));
+    if !shown.iter().any(|window| window.name == title && window.find(says_it).is_some()) {
+        differences.push(format!("the box should be titled “{title}”; the windows are {} (worker-gone.png)", quoted_list(&shown.iter().map(|window| window.name.clone()).collect::<Vec<_>>())));
+    }
+    // KDE takes its bar away whatever we do; the words beside that are ours.
     let activity = checks.plan().jobs.iter().find(|job| job.operation == id).map(|job| label(&job.activity)).ok_or("the plan does not say where an extraction shows")?;
     if shown.iter().any(|window| window.role == "frame" && window.find(|node| node.is_showing() && (node.role == "progress bar" || node.name == activity)).is_some()) {
         differences.push("the job's row is still there (worker-gone.png)".to_owned());

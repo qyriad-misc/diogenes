@@ -3,7 +3,7 @@
 //! What a page of the job's document says is [`KdeJobEndMessage`](super::message::KdeJobEndMessage)'s to show. Here is what is said
 //! where there is no such page, and all the words.
 
-use diogenes_kde_toolkit::{KdeDialogMethods, KdeJobMethods, KdeLocaleFormat, KdeNoticeKind, KdeUiThread, new_notice_dialog};
+use diogenes_kde_toolkit::{KdeDialogMethods, KdeJobMethods, KdeLocaleFormat, KdeNoticeKind, KdeNoticeTitle, KdeUiThread, new_notice_dialog};
 use diogenes_plan::kde::{KdeJobEndingsPlan, KdeJobReportPlan};
 use diogenes_store::job::{JobAccount, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobEndStanding, JobId};
 use diogenes_store::{DocumentListing, StoreJobEnding, StoreJobState, StoreView, legible_text};
@@ -17,16 +17,24 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
     if !is_wanted(view, id, job) {
         return;
     }
+    let archive = KdePageTitle::of(&job.archive).name;
     let (kind, title, text) = match ending {
         StoreJobEnding::Completed { account, .. } => return tell_what_is_not_as_asked(ui, shell, view, id, job, *account),
         StoreJobEnding::Cancelled { left_behind: None } => return,
-        StoreJobEnding::Cancelled { left_behind: Some(left_behind) } => (KdeNoticeKind::Information, activity_of(shell, job), legible_text(left_behind).into_owned()),
-        // KDE's title for an error.
-        StoreJobEnding::Failed(failure) => (KdeNoticeKind::Error, String::new(), failure_in_words(failure)),
+        StoreJobEnding::Cancelled { left_behind: Some(left_behind) } => {
+            (KdeNoticeKind::Information, Some(shell.wording.title_about_an_archive(&shell.plan.job_endings.left_behind_title, &archive)), legible_text(left_behind).into_owned())
+        }
+        StoreJobEnding::Failed(failure) => {
+            let title = shell.wording.title_of_what_was_not_done(shell.plan, job.operation, &archive);
+            if title.is_none() {
+                report(format_args!("the plan has no job `{}`, so the box about one that failed cannot say what it was to do", job.operation.0));
+            }
+            (KdeNoticeKind::Error, title, failure_in_words(failure))
+        }
     };
     // Its window shows another archive by now, or there is none.
-    let text = shell.wording.about_an_archive(&shell.plan.job_endings.line, &KdePageTitle::of(&job.archive).name, text);
-    put(ui, shell, job, kind, &title, &text, &[]);
+    let text = shell.wording.about_an_archive(&shell.plan.job_endings.line, &archive, text);
+    put(ui, shell, job, kind, title.as_deref().map_or(KdeNoticeTitle::OfItsKind, KdeNoticeTitle::Ours), &text, &[]);
 }
 
 /// Of a job whose document has a window its page says it.
@@ -63,10 +71,11 @@ fn put_report(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>, id: JobId,
     let archive = KdePageTitle::of(&job.archive).name;
     let text = fill(&shell.wording.message(&endings.report.text), |name| (name == "archive").then(|| archive.clone()));
     let lines = lines_of_the_report(endings, shell.wording, account, view.job_account(id), in_the_locale(ui));
-    put(ui, shell, job, KdeNoticeKind::Information, &activity_of(shell, job), &text, &lines.iter().map(String::as_str).collect::<Vec<_>>());
+    let title = shell.wording.title_about_an_archive(&endings.report.title, &archive);
+    put(ui, shell, job, KdeNoticeKind::Information, KdeNoticeTitle::Ours(&title), &text, &lines.iter().map(String::as_str).collect::<Vec<_>>());
 }
 
-fn put(ui: KdeUiThread, shell: &KdeShell, job: &StoreJobState, kind: KdeNoticeKind, title: &str, text: &str, list: &[&str]) {
+fn put(ui: KdeUiThread, shell: &KdeShell, job: &StoreJobState, kind: KdeNoticeKind, title: KdeNoticeTitle<'_>, text: &str, list: &[&str]) {
     let window = job.document.and_then(|document| shell.window_of(document));
     let parent = window.map(|window| window.widget.upcast());
     let told = new_notice_dialog(ui, parent.as_ref(), kind, title, text, list, |_ui| {})
@@ -79,10 +88,6 @@ fn put(ui: KdeUiThread, shell: &KdeShell, job: &StoreJobState, kind: KdeNoticeKi
         }
         Err(gone) => report(format_args!("nobody could be told how a job ended ({text}): {gone}")),
     }
-}
-
-fn activity_of(shell: &KdeShell, job: &StoreJobState) -> String {
-    shell.plan.jobs.iter().find(|planned| planned.operation == job.operation).map(|planned| shell.wording.plain(&planned.activity)).unwrap_or_default()
 }
 
 pub(super) fn in_the_locale(ui: KdeUiThread) -> impl Fn(u64) -> String {

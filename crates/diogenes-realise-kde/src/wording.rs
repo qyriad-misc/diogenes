@@ -4,10 +4,11 @@
 use std::fmt;
 use std::sync::OnceLock;
 
+use diogenes_plan::kde::{KdePlan, KdeTitleOfAnArchive};
 use diogenes_plan::{PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
 use diogenes_store::job::JobFailure;
 use diogenes_store::legible_text;
-use diogenes_ui_model::{AppDefinition, MessageDeclaration, PhraseDeclaration};
+use diogenes_ui_model::{AppDefinition, MessageDeclaration, OperationId, PhraseDeclaration};
 
 /// Renders labels and messages with the app's catalogues.
 #[derive(Debug, Clone, Copy)]
@@ -39,6 +40,26 @@ impl KdeWording {
         fill(&self.plain(line), |name| match name {
             "archive" => Some(archive.to_owned()),
             "message" => Some(message.clone()),
+            _ => None,
+        })
+    }
+
+    /// The title of a box about this archive, which has been through `legible_text`; the nameless one if it has no name that may be shown.
+    pub(crate) fn title_about_an_archive(self, title: &KdeTitleOfAnArchive, archive: &str) -> String {
+        self.filled_title(title, archive, None)
+    }
+
+    /// What a box is called that says that this was not done to the archive, or to several if that is empty. `None` if the plan has no such job.
+    pub(crate) fn title_of_what_was_not_done(self, plan: &KdePlan, operation: OperationId, archive: &str) -> Option<String> {
+        let job = plan.jobs.iter().find(|planned| planned.operation == operation)?;
+        Some(self.filled_title(&plan.not_done.title, archive, Some(&self.plain(&job.act))))
+    }
+
+    fn filled_title(self, KdeTitleOfAnArchive { named, nameless }: &KdeTitleOfAnArchive, archive: &str, act: Option<&str>) -> String {
+        let title = if archive.is_empty() { nameless } else { named };
+        fill(&self.plain(title), |name| match name {
+            "archive" => Some(archive.to_owned()),
+            "act" => act.map(str::to_owned),
             _ => None,
         })
     }
@@ -117,6 +138,17 @@ mod tests {
         };
         assert_eq!(fill("“{entry}” in “{archive}”", value_of), "“{archive}{.txt” in “shore.zip”");
         assert_eq!(fill("{sand} of {archive}, {", value_of), "{sand} of shore.zip, {");
+    }
+
+    /// One inside another has no name to show, and a title must not end in "from ".
+    #[test]
+    fn a_title_has_a_name_or_no_place_for_one() {
+        use crate::toy_plans::written::KDE_PLAN as PLAN;
+        let wording = KdeWording { phrases: &[], messages: &[] };
+        let titles = [&PLAN.job_endings.left_behind_title, &PLAN.job_endings.report.title];
+        assert_eq!(titles.map(|title| wording.title_about_an_archive(title, "{act}{archive}.zip")), ["Unfinished Files from {act}{archive}.zip", "Details for {act}{archive}.zip"]);
+        assert_eq!(titles.map(|title| wording.title_about_an_archive(title, "")), ["Unfinished Files", "Details"]);
+        assert_eq!(wording.title_of_what_was_not_done(&PLAN, OperationId("nobody-planned-this"), "a.zip"), None);
     }
 
     #[test]

@@ -77,6 +77,7 @@ mod linux {
         ("a quit from outside closes a report with the window that it is over", a_quit_closes_a_report_over_its_window),
         ("a report without a window is read before a quit from outside ends the app", a_quit_and_a_report_without_a_window),
         ("a job that failed says so, and of which archive", a_job_that_failed_says_so),
+        ("jobs that failed without a window are told apart by their titles", a_job_that_failed_without_a_window_is_told_by_its_title),
         ("what an earlier run left is above the tabs, and goes to another window with its own", leftovers_are_told_once),
         ("a leftover that somebody has put away stays away, and the others stay", a_leftover_is_put_away),
         ("a leftover on a disk that is away offers no folder", a_leftover_on_a_disk_that_is_away_offers_no_folder),
@@ -577,7 +578,7 @@ mod linux {
         press_details();
         let of_the_second = (vec!["Not everything in first.zip:".to_owned()], vec!["One is missing.".to_owned(), "kelp\n“kelp”: NeedsPassword.\nTry again.".to_owned()]);
         assert_eq!(rig.boxes(), [of_the_second]);
-        assert_eq!(rig.app.told()[0].window_title(rig.ui).unwrap(), "Collecting");
+        assert_eq!(rig.app.told()[0].window_title(rig.ui).unwrap(), "More on first.zip");
         rig.app.told()[0].close(rig.ui).unwrap();
         assert!(!rig.is_put_away(second), "to read it is not to put it away");
 
@@ -635,7 +636,7 @@ mod linux {
         assert_eq!(rig.app.windows().len(), 0);
         rig.say(job_accounted_for(job, account_of_damaged(1, ["shell.txt".to_owned()])));
         let [report] = &rig.app.told()[..] else { panic!("one box says it") };
-        assert_eq!(report.window_title(rig.ui).unwrap(), "Collecting");
+        assert_eq!(report.window_title(rig.ui).unwrap(), "More on first.zip");
         let named = rig.boxes()[0].0.iter().any(|text| text == "Not everything in first.zip:");
         assert!(named && rig.app.windows().is_empty(), "nothing else says which archive it is about: {:?}", rig.boxes());
         ExitCode::SUCCESS
@@ -749,6 +750,8 @@ mod linux {
         rig.say(job_worker_died(job));
         let [(texts, items)] = &rig.boxes()[..] else { panic!("one box says it: {:?}", rig.boxes()) };
         assert!(texts[0].starts_with("first.zip: The part of the app that does this stopped unexpectedly") && texts[0].contains("\nTry again.") && items.is_empty(), "{texts:?}");
+        let title = |rig: &Rig| rig.app.told()[0].window_title(rig.ui).unwrap();
+        assert_eq!(title(&rig), "Cannot Collect first.zip");
         assert_eq!(rig.says(0), None, "it is said once");
         rig.app.told()[0].close(rig.ui).unwrap();
 
@@ -760,6 +763,21 @@ mod linux {
         rig.say(job_cancelled_leaving(job, vec![JobWirePath { os: JobWireOsString::Unix(b"/shore/<b>x".to_vec()), access_grant: None }]));
         let [(texts, _)] = &rig.boxes()[..] else { panic!("one box says it: {:?}", rig.boxes()) };
         assert!(texts[0].contains("first.zip: Unfinished files were left in “/shore/&lt;b&gt;x”"), "{texts:?}");
+        assert_eq!(title(&rig), "Remains of first.zip");
+        rig.quit()
+    }
+
+    /// Two of them can be told apart in a task bar, and nothing else says there which is which.
+    fn a_job_that_failed_without_a_window_is_told_by_its_title(rig: Rig) -> ExitCode {
+        // The names that look like markup are those of the last two.
+        let jobs: Vec<_> = (0..USUAL_JOBS + LOOK_LIKE_MARKUP.len()).map(|_| rig.extract(&["/shore/first.zip"])).collect();
+        rig.app.windows()[0].close(rig.ui).unwrap();
+        settle(rig.ui);
+        for job in &jobs[USUAL_JOBS - 1..] {
+            rig.say(job_worker_died(*job));
+        }
+        let titles: Vec<_> = rig.app.told().iter().map(|told| told.window_title(rig.ui).unwrap()).collect();
+        assert_eq!(titles, ["Cannot Collect first.zip", "Cannot Collect <b>x.zip", "Cannot Collect a&b.zip"]);
         rig.quit()
     }
 

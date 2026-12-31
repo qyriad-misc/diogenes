@@ -22,9 +22,9 @@ mod linux {
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
-        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeNameHolder, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError, KdeFactRowsMethods,
+        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeNameHolder, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeNoticeKind, KdeNoticeTitle, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError, KdeFactRowsMethods,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
-        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in, what_return_presses, lay_out_as_fact_rows,
+        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_notice_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in, what_return_presses, lay_out_as_fact_rows,
     };
 
     use diogenes_kde_qt6c_sys as sys;
@@ -68,6 +68,7 @@ mod linux {
             ("a page goes to another window as it is", a_page_goes_to_another_window_as_it_is),
             ("tabs say what was asked of them", tabs_say_what_was_asked_of_them),
             ("Return in a message dialog presses what is asked for", return_presses_what_is_asked_for),
+            ("a notice has our title, or KDE's for its kind", a_notice_has_a_title),
             ("a message dialog answers once, and KDE remembers what not to ask", a_message_dialog_answers_once),
             ("an action has the keys KDE has for changing tabs", an_action_has_kdes_keys_for_tabs),
             ("KDE's dialogs for a job's questions say what was pressed", dialogs_for_a_jobs_questions_say_what_was_pressed),
@@ -469,6 +470,13 @@ mod linux {
                 }
             }
         }
+    }
+
+    fn a_notice_has_a_title(ui: KdeUiThread) {
+        let titled = |kind, title| new_notice_dialog(ui, None, kind, title, "It is torn.", &[], |_ui| {}).unwrap().window_title(ui).unwrap();
+        assert_eq!(titled(KdeNoticeKind::Error, KdeNoticeTitle::OfItsKind), "Error");
+        assert_eq!(titled(KdeNoticeKind::Information, KdeNoticeTitle::OfItsKind), "Information");
+        assert_eq!(titled(KdeNoticeKind::Error, KdeNoticeTitle::Ours("Could Not Open a[*].zip")), "Could Not Open a[*].zip");
     }
 
     fn a_message_dialog_answers_once(ui: KdeUiThread) {

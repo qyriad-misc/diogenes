@@ -138,6 +138,14 @@ pub enum KdeNoticeKind {
     Error,
 }
 
+/// What stands in the title bar of a notice, before the app's name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeNoticeTitle<'a> {
+    /// KDE's own for the notice's kind, "Error" or "Information": `setCaption` with an empty text.
+    OfItsKind,
+    Ours(&'a str),
+}
+
 /// `new KMessageDialog(type, text, parent)` with KDE's own "OK", not shown yet; `read` runs once it
 /// has been read, and it deletes itself then. It shows `text` as it is, and never as markup, and
 /// `list`, unless that is empty, below it in a box that scrolls.
@@ -145,7 +153,7 @@ pub fn new_notice_dialog(
     ui: KdeUiThread,
     parent: KdeDialogParent<'_>,
     kind: KdeNoticeKind,
-    title: &str,
+    title: KdeNoticeTitle<'_>,
     text: &str,
     list: &[&str],
     read: impl FnOnce(KdeUiThread) + 'static,
@@ -162,7 +170,10 @@ pub fn new_notice_dialog(
         sys::KMessageDialog_SetButtons(raw);
         with_list(list, |list| sys::KMessageDialog_SetListWidgetItems(raw, list));
     }
-    dialog.set_message_caption(ui, title)?;
+    dialog.set_message_caption(ui, match title {
+        KdeNoticeTitle::OfItsKind => "",
+        KdeNoticeTitle::Ours(title) => title,
+    })?;
     let dialog = dialog.upcast();
     when_finished(ui, &dialog, move |ui, _| read(ui))?;
     Ok(dialog)
