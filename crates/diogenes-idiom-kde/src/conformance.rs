@@ -17,7 +17,7 @@ use diogenes_ui_model::{
 
 use crate::resolve::is_offered;
 use crate::rules::{KdeIdiomRules, standard_action_name};
-use crate::undeclared::{Said, sentences_of};
+use crate::undeclared::{Said, sentences_of, titles_of_boxes_about_jobs};
 
 /// Something every plan has to satisfy and this one does not.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -375,7 +375,7 @@ impl<'a> Check<'a> {
         render_message(message, self.definition.messages)
     }
 
-    /// 0033 sections 4 and 5.
+    /// 0033 sections 4 and 5; 0059 section 4.
     fn kde_every_end_of_a_job_is_told(&mut self) {
         let endings = &self.plan.job_endings;
         let mut counted = sentences_of(endings).map(|(what, one, many)| (what, self.tells(one), self.tells(many))).to_vec();
@@ -393,6 +393,26 @@ impl<'a> Check<'a> {
         ] {
             if !text.contains(argument) {
                 self.fail("KDE", format!("the plan does not say {what}: “{text}” has no {argument}"));
+            }
+        }
+        for (about, title) in titles_of_boxes_about_jobs(self.plan) {
+            let [named, nameless] = [&title.named, &title.nameless].map(|label| render_label(label, self.definition.phrases));
+            if !named.contains("{archive}") {
+                self.fail("KDE", format!("the title of a box about {about} does not say of which archive: “{named}” has no {{archive}}"));
+            }
+            if nameless.contains("{archive}") {
+                self.fail("KDE", format!("the title of a box about {about}, of an archive that has no name to show, is “{nameless}”, which would have a hole in it"));
+            }
+            for text in [&named, &nameless] {
+                if text.contains("{activity}") {
+                    self.fail("KDE", format!("a box about a job that has ended is titled “{text}”, which is what the job was called while it ran"));
+                }
+            }
+        }
+        let not_done = &self.plan.not_done.title;
+        for text in [&not_done.named, &not_done.nameless].map(|label| render_label(label, self.definition.phrases)) {
+            if !text.contains("{act}") {
+                self.fail("KDE", format!("the title of a box about something that was not done does not say what: “{text}” has no {{act}}"));
             }
         }
     }

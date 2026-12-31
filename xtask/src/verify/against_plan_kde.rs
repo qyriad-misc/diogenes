@@ -36,6 +36,7 @@ const DIALOG: &[&str] = &["dialog"];
 
 const BY_THE_JOB: Presence = Presence::Perhaps("what KDE's window for a job says of it besides its line, and a row its activity while it has no line (KdeJobPlan, KdePlan::job_line)");
 const BY_THE_END: Presence = Presence::Perhaps("an end is told by a sentence for each class of things that there was one of (KdeJobEndingsPlan)");
+const BY_THE_NAME: Presence = Presence::Perhaps("a box about a job has one title for an archive with a name, and one for an archive without or for several (KdeTitleOfAnArchive)");
 const BY_THE_REFUSAL: Presence = Presence::Perhaps("which text a box has follows from what was refused (KdeRefusalsPlan)");
 const BY_THE_DOUBT: Presence = Presence::Perhaps("which of the texts for going ahead is put follows from the job's doubt and its numbers (KdeGoAheadPlan)");
 const BY_THE_LISTING: Presence = Presence::When("what is said of an archive that could not be read is there if it could not, which the store says (KdeUnreadablePlan)", |now| now.notices.contains(&"unreadable"));
@@ -107,6 +108,8 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeGoAheadWords.text_of_one", LABEL, BY_THE_DOUBT),
     // What a job says.
     shown("KdeJobPlan.activity", LABEL, BY_THE_JOB),
+    // The hole in the title of a box about something that was not done.
+    shown("KdeJobPlan.act", &[], Presence::InOtherWords),
     // The button that goes on with a doubt: `{go_on}` there, which `going_ahead` compares.
     shown("KdeJobPlan.go_on", &[], Presence::InOtherWords),
     shown("KdeJobPlan.about_label", LABEL, BY_THE_JOB),
@@ -127,6 +130,9 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeJobEndingsPlan.kept_as_chosen_one", &["label", "list item"], BY_THE_END),
     shown("KdeJobEndingsPlan.kept_as_chosen_many", &["label", "list item"], BY_THE_END),
     shown("KdeJobEndingsPlan.line", LABEL, BY_THE_END),
+    // Of what a cancelled job left behind, of the report, and of what was not done.
+    shown("KdeTitleOfAnArchive.named", DIALOG, BY_THE_NAME),
+    shown("KdeTitleOfAnArchive.nameless", DIALOG, BY_THE_NAME),
     shown("KdeJobEndMessagePlan.details", BUTTON, BY_THE_END),
     shown("KdeJobReportPlan.text", LABEL, Presence::Always),
     shown("KdeJobReportPlan.now_called", &["list item"], BY_THE_END),

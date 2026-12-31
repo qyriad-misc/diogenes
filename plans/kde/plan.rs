@@ -25,17 +25,17 @@ use diogenes_plan::kde::{
     KdeMenuButton, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMergePoint,
     KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan,
     KdeMessageBoxPosition, KdeMessageBoxText, KdeMessageType, KdeMessageWidgetPlan,
-    KdeNameTakenByAFolderPlan, KdeNameTakenPlan, KdeNameTakenSource, KdePageDialogFace,
-    KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan,
-    KdeRcFile, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeScrollStep, KdeSettingChoicePlan,
-    KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingRowPlan, KdeSettingsGroupPlan,
-    KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken, KdeSetupGuiOptions,
-    KdeSortWords, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem,
-    KdeTabNamesPlan, KdeTabsPlan, KdeTextElide, KdeToolBarEntry, KdeToolBarItem,
-    KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
-    KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
-    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
-    KdeWithoutASelectionPlan, KdeXmlGuiPlan,
+    KdeNameTakenByAFolderPlan, KdeNameTakenPlan, KdeNameTakenSource, KdeNotDonePlan,
+    KdePageDialogFace, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition,
+    KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeScrollStep,
+    KdeSettingChoicePlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingRowPlan,
+    KdeSettingsGroupPlan, KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken,
+    KdeSetupGuiOptions, KdeSortWords, KdeStandardAction, KdeStandardShortcut,
+    KdeTabCommand, KdeTabMenuItem, KdeTabNamesPlan, KdeTabsPlan, KdeTextElide,
+    KdeTitleOfAnArchive, KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan,
+    KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan,
+    KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan, KdeWelcomePagePlan, KdeWindowFrame,
+    KdeWindowHousingPlan, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
@@ -3041,6 +3041,14 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                act: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 go_on: None,
                 about_label: PlanLabel {
                     text: PlanLabelText::Phrase {
@@ -3072,6 +3080,14 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 activity: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("opening"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                act: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open"),
                         casing: PlanCasing::Title,
                     },
                     ellipsis: false,
@@ -3120,6 +3136,14 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                act: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 go_on: None,
                 about_label: PlanLabel {
                     text: PlanLabelText::Phrase {
@@ -3151,6 +3175,14 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 activity: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("extracting"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                act: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract"),
                         casing: PlanCasing::Title,
                     },
                     ellipsis: false,
@@ -3582,6 +3614,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             ellipsis: false,
             access_key: None,
         },
+        left_behind_title: KdeTitleOfAnArchive {
+            named: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Unfinished Files from {archive}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            nameless: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Unfinished Files"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+        },
         message: KdeJobEndMessagePlan {
             if_something_is_missing: KdeMessageType::Warning,
             if_only_names_differ: KdeMessageType::Information,
@@ -3600,6 +3648,22 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             },
         },
         report: KdeJobReportPlan {
+            title: KdeTitleOfAnArchive {
+                named: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Details for {archive}"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                nameless: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Details"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+            },
             text: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
@@ -3628,7 +3692,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             },
             because: Because::Rule {
                 rule: IdiomRuleId("kde.job.report-is-a-list-in-a-message-box"),
-                cites: "docs/decisions/0033-finished-with-remarks.md section 5",
+                cites: "docs/decisions/0033-finished-with-remarks.md section 5; https://develop.kde.org/hig/text_and_labels/#window-titles (\"echo its label\")",
             },
         },
         leftover: KdeLeftoverMessagePlan {
@@ -3678,6 +3742,28 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         because: Because::Rule {
             rule: IdiomRuleId("kde.job.says-how-it-ended"),
             cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+        },
+    },
+    not_done: KdeNotDonePlan {
+        title: KdeTitleOfAnArchive {
+            named: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Could Not {act} {archive}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            nameless: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Could Not {act}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("kde.job.box-says-what-came-of-it"),
+            cites: "docs/decisions/0059-the-title-of-kdes-report.md section 1; https://develop.kde.org/hig/text_and_labels/#window-titles",
         },
     },
     quit_with_jobs: None,

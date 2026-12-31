@@ -1430,6 +1430,59 @@ fn an_end_that_does_not_say_how_many_or_of_what_does_not_conform() {
     assert_eq!(failures(&|endings| endings.message.details = PlanLabel::platform("")), ["KDE"]);
 }
 
+/// 0059 section 4.
+#[test]
+fn a_box_about_a_job_says_in_its_title_what_came_of_it() {
+    let failures = |change: &dyn Fn(&mut KdePlan)| {
+        let mut plan = plan();
+        change(&mut plan);
+        kde_conformance(&plan, &HERBARIUM_APP).iter().map(ToString::to_string).collect::<Vec<_>>()
+    };
+    assert_eq!(failures(&|_| ()), [""; 0]);
+    let titles: [fn(&mut KdePlan) -> &mut KdeTitleOfAnArchive; 3] =
+        [|plan| &mut plan.not_done.title, |plan| &mut plan.job_endings.left_behind_title, |plan| &mut plan.job_endings.report.title];
+    for title in titles {
+        let one = |spoil: &dyn Fn(&mut KdeTitleOfAnArchive), says: &str| {
+            let failed = failures(&|plan| spoil(title(plan)));
+            assert!(matches!(&failed[..], [only] if only.contains(says)), "{says}: {failed:?}");
+        };
+        one(&|title| title.named = PlanLabel::platform("After {act}"), "does not say of which archive");
+        one(&|title| title.nameless = PlanLabel::platform("{act} from {archive}"), "would have a hole in it");
+        one(&|title| title.named = PlanLabel::platform("{activity} {act} {archive}"), "what the job was called while it ran");
+        one(&|title| title.nameless = PlanLabel::platform("{activity} {act}"), "what the job was called while it ran");
+    }
+    for spoil in [|title: &mut KdeTitleOfAnArchive| title.named = PlanLabel::platform("No {archive}"), |title: &mut KdeTitleOfAnArchive| title.nameless = PlanLabel::platform("No")] {
+        let failed = failures(&|plan| spoil(&mut plan.not_done.title));
+        assert!(matches!(&failed[..], [only] if only.contains("has no {act}")), "{failed:?}");
+    }
+    // Nor may it say nothing at all.
+    for spoil in [|plan: &mut KdePlan| plan.job_endings.left_behind_title.nameless = PlanLabel::platform(""), |plan: &mut KdePlan| plan.jobs.to_mut()[0].act = PlanLabel::platform("")] {
+        assert_eq!(failures(&spoil).len(), 1);
+    }
+}
+
+/// "Could Not Export", from "Exporting" beside the job while it runs.
+#[test]
+fn a_job_has_its_act_as_a_bare_verb() {
+    let plan = plan();
+    let job = plan.jobs.iter().find(|job| job.operation == HerbariumOperation::Export.id()).unwrap();
+    assert_eq!((said(&job.activity).as_str(), said(&job.act).as_str()), ("Exporting", "Export"));
+    assert!(plan.jobs.iter().all(|job| job.act.access_key.is_none()), "it is in a title, and on no button");
+}
+
+/// One word cannot stand in both places. Neither has an access key, for neither is on a button.
+#[test]
+fn a_job_is_relabelled_by_both_of_its_words() {
+    let of_a_job = |words| change(DeclaredRef::Operation(HerbariumOperation::Export.id()), "kde.job.both-trackers", words);
+    let [activity, act] = ["Pressing", "Press"].map(PlanLabel::platform);
+    let both = KdeOverrideChange::RelabelJob { activity: activity.clone(), act: act.clone().with_access_key('p') };
+    let plan = conformant(&[of_a_job(both)]);
+    let job = plan.jobs.iter().find(|job| job.operation == HerbariumOperation::Export.id()).unwrap();
+    assert_eq!((&job.activity, &job.act), (&activity, &act));
+    let resolution = resolved(&[of_a_job(KdeOverrideChange::Relabel(act))]);
+    assert!(matches!(&resolution.diagnostics[..], [IdiomDiagnostic::Unanswered { problem, .. }] if problem.contains("RelabelJob")), "{:?}", resolution.diagnostics);
+}
+
 /// "Extracting 1 items".
 #[test]
 fn one_thing_is_no_number_where_a_job_asks_whether_to_go_ahead() {

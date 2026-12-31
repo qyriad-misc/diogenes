@@ -55,6 +55,8 @@ pub struct KdePlan {
     pub cleaning_up: PlanLabel,
     /// What is said when a job has ended, whichever it was.
     pub job_endings: KdeJobEndingsPlan,
+    /// What a box is called that says that something was not done.
+    pub not_done: KdeNotDonePlan,
     /// What is asked if [`Quit`](KdeActionEffect::Quit) is invoked while a job runs that would
     /// outlive the windows: `PromptQuestion::JobsUnfinished`. `{app}` in its text is the app's
     /// name, and `{jobs}` what each of them is doing to what, with commas between:
@@ -1677,6 +1679,8 @@ pub struct KdeJobPlan {
     pub operation: OperationId,
     /// What it is called while it runs: `KJob::description`'s title.
     pub activity: PlanLabel,
+    /// The same act as `activity`, as a bare verb: "Extract". In a title, so without an access key.
+    pub act: PlanLabel,
     /// The button that goes on although it makes too much, if its job may ask: "Extract Anyway". With its access key. It takes
     /// the place of `{go_on}` in the question of [`KdeGoAheadPlan`].
     pub go_on: Option<PlanLabel>,
@@ -1959,6 +1963,28 @@ pub enum KdeJobQuestionCancel {
     Dismiss,
 }
 
+/// The title of a box that is about one archive. KDE adds the app's name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeTitleOfAnArchive {
+    /// With its `{archive}`.
+    pub named: PlanLabel,
+    /// For one that has no name to show, being inside another (0006 D1.2).
+    pub nameless: PlanLabel,
+}
+
+/// What a box is called that says that something was not done: a job that failed, or what was refused before it began.
+/// One cause has one name (0030 section 4), so both take it from here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeNotDonePlan {
+    /// "Could Not {act} {archive}", and "Could Not {act}", which is also for several things of one operation. `{act}` is
+    /// [`KdeJobPlan::act`].
+    pub title: KdeTitleOfAnArchive,
+    /// Why so.
+    pub because: Because,
+}
+
 /// What is said when a job has ended (0033 sections 4 to 6). A box here is shown as a question of the job would be:
 /// over the window of its document, or by itself, and never waited for.
 ///
@@ -1976,8 +2002,8 @@ pub enum KdeJobQuestionCancel {
 /// KDE's own window of a job shows an `infoMessage` only behind its arrow. So without Plasma nobody is told of what was kept as they chose,
 /// where there is no window; no surface calls that a plain success (0033 Deferred 3).
 ///
-/// Each box is titled with the job's activity, but for one about a job that has failed: that has no title of ours, and so KDE's own for an error, "Error".
-/// Other titles are ruled and not built (0059). The text of a box, but for the report's, is put into [`line`](Self::line), which names the archive: the box may be over a window that shows
+/// The box of a failure is titled by [`KdePlan::not_done`], that of what was left behind by [`left_behind_title`](Self::left_behind_title), and the report by its
+/// own [`title`](KdeJobReportPlan::title): what came of the job, and never its activity, which is what it was called while it ran (0059). The text of a box, but for the report's, is put into [`line`](Self::line), which names the archive: the box may be over a window that shows
 /// another by then, or over none.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
@@ -2000,6 +2026,8 @@ pub struct KdeJobEndingsPlan {
     pub kept_as_chosen_many: PlanMessage,
     /// Which `{archive}` it is about, and the `{message}`.
     pub line: PlanLabel,
+    /// The title of the box about what a cancelled job left behind.
+    pub left_behind_title: KdeTitleOfAnArchive,
     /// How it is said in the window of the job's document.
     pub message: KdeJobEndMessagePlan,
     /// Which things were not done as asked, and why.
@@ -2046,6 +2074,8 @@ pub struct KdeJobEndMessagePlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeJobReportPlan {
+    /// Its title, whether somebody asked for it or it came by itself.
+    pub title: KdeTitleOfAnArchive,
     /// What stands above the list: `{archive}`.
     pub text: PlanMessage,
     /// Where a thing is that has another name: `{name}` is its place, from the destination on.
@@ -2095,8 +2125,8 @@ pub struct KdeLeftoverMessagePlan {
 /// told to quit does not wait for it. It is shown and never `exec()`ed. It stays over the window in which the gesture was
 /// made, also if the tab goes to another meanwhile.
 ///
-/// Its title is the [`activity`](KdeJobPlan::activity) of the operation, if all are of one that has it. Otherwise it is
-/// KDE's own for an error, which it gives a box without a title. One refusal is said in the box's text. Several are its
+/// Its title is [`KdePlan::not_done`]'s, if all are of one operation that is a job. Otherwise it is KDE's own for an error,
+/// which it gives a box without a title. One refusal is said in the box's text. Several are its
 /// list, as in `KMessageBox::errorList`: all of them, for a list scrolls.
 ///
 /// It tells and does not ask: its one button is KDE's own "OK", which tells the store nothing, and Return and Escape both
@@ -2104,7 +2134,7 @@ pub struct KdeLeftoverMessagePlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeRefusalsPlan {
-    /// What is said of each: the `{archive}` and the `{message}`. Of one too, since the title does not name it. What it was to
+    /// What is said of each: the `{archive}` and the `{message}`. Of one too, since a title may be cut. What it was to
     /// be done to may have no name to show; then the message alone.
     pub line: PlanLabel,
     /// What stands above the list, if there are several.

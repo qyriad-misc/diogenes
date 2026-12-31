@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
-    KdePageDialogFace, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton,
+    KdePageDialogFace, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfAnArchive,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
@@ -44,8 +44,6 @@ const KIO_RENAMES: &str = "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/
      https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/queries.cpp";
 const DOLPHIN_RC: &str = "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc";
 const DOLPHIN_WINDOW: &str = "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp";
-/// The messages, the report and the leftovers of 0033, and what the guidelines say of messages.
-const ENDS_OF_JOBS: &str = "docs/decisions/0033-finished-with-remarks.md section 5";
 
 /// Something KDE says of its own accord. It keeps its full stop (0015 D2.3).
 const fn tells(text: &'static str) -> PlanMessage {
@@ -664,6 +662,7 @@ impl KdeIdiomRules {
                 kept_as_chosen_one: tells("One item that was there already was kept, as you chose."),
                 kept_as_chosen_many: tells("{count} items that were there already were kept, as you chose."),
                 line: PlanLabel::platform("“{archive}”: {message}"),
+                left_behind_title: KdeTitleOfAnArchive { named: PlanLabel::platform("Unfinished Files from {archive}"), nameless: PlanLabel::platform("Unfinished Files") },
                 message: KdeJobEndMessagePlan {
                     if_something_is_missing: KdeMessageType::Warning,
                     if_only_names_differ: KdeMessageType::Information,
@@ -674,6 +673,7 @@ impl KdeIdiomRules {
                     because: END_IN_THE_WINDOW.because(),
                 },
                 report: KdeJobReportPlan {
+                    title: KdeTitleOfAnArchive { named: PlanLabel::platform("Details for {archive}"), nameless: PlanLabel::platform("Details") },
                     text: tells("Not everything in “{archive}” is as you asked."),
                     now_called: tells("It is now “{name}”."),
                     not_named_one: tells("One more is not named here."),
@@ -696,6 +696,13 @@ impl KdeIdiomRules {
             message: END_IN_THE_WINDOW,
             report: JOB_REPORT,
             leftover: LEFTOVER,
+        },
+        not_done: KdeNodeRule {
+            node: KdeNotDonePlan {
+                title: KdeTitleOfAnArchive { named: PlanLabel::platform("Could Not {act} {archive}"), nameless: PlanLabel::platform("Could Not {act}") },
+                because: BOX_SAYS_WHAT_CAME_OF_IT.because(),
+            },
+            rule: BOX_SAYS_WHAT_CAME_OF_IT,
         },
         log: KdeRule::new(
             "kde.log.a-category-of-its-own",
@@ -873,10 +880,16 @@ const END_IN_THE_WINDOW: KdeRule = KdeRule::new(
     "What a job did not do as asked is a message at the top of its document's page, which stays until it is closed.",
     "https://develop.kde.org/hig/status_changes/#in-app-notifications; docs/decisions/0033-finished-with-remarks.md section 5",
 );
+/// "Give every window a distinctive title briefly describing its visible content." The app's name KDE adds.
+const BOX_SAYS_WHAT_CAME_OF_IT: KdeRule = KdeRule::new(
+    "kde.job.box-says-what-came-of-it",
+    "A box about a job says in its title what came of it and to which archive, and never what the job was called while it ran.",
+    "docs/decisions/0059-the-title-of-kdes-report.md section 1; https://develop.kde.org/hig/text_and_labels/#window-titles",
+);
 const JOB_REPORT: KdeRule = KdeRule::new(
     "kde.job.report-is-a-list-in-a-message-box",
     "Which things a job did not do as asked is a list in KDE's message box, grouped by what became of them, and says of each why.",
-    ENDS_OF_JOBS,
+    "docs/decisions/0033-finished-with-remarks.md section 5; https://develop.kde.org/hig/text_and_labels/#window-titles (\"echo its label\")",
 );
 const LEFTOVER: KdeRule = KdeRule::new(
     "kde.job.leftovers-are-a-message",

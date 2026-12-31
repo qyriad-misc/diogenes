@@ -125,7 +125,7 @@ impl std::fmt::Display for WordPattern {
 pub(super) struct KnownWords {
     /// `{activity}`: those of the plan's jobs.
     activities: Vec<String>,
-    /// `{act}`: the same jobs, as bare verbs. Only GNOME's plan has them (0057).
+    /// `{act}`: the same jobs, as bare verbs (0057, 0059).
     acts: Vec<String>,
     /// `{message}`: whatever the crates which do the work can say, and the application's own half of the store: the text of each literal in
     /// their sources, sentence by sentence. A realiser that makes something up is in none of them.

@@ -89,6 +89,14 @@ impl KdeResolver<'_> {
                 let action = action_in(plan, id)?.clone();
                 self.on_our_surfaces(plan, |surfaces| surfaces.give_priority(&action.name, *wanted, because))
             }
+            (KdeOverrideChange::RelabelJob { activity, act }, DeclaredRef::Operation(id)) => {
+                let job = plan.jobs.to_mut().iter_mut().find(|job| job.operation == id).ok_or(Refused::NothingToChange)?;
+                // Neither is on a button: one is beside a job that runs, the other in a title.
+                job.activity = PlanLabel { access_key: None, ..activity.clone() };
+                job.act = PlanLabel { access_key: None, ..act.clone() };
+                set(&mut job.because, because);
+                Ok(())
+            }
             (KdeOverrideChange::Relabel(label), subject) => relabel(plan, subject, label, because),
             (KdeOverrideChange::RelabelDialog(label), DeclaredRef::Action(id)) => {
                 let planned = plan.gathering.to_mut().iter_mut().find(|planned| planned.action == id).ok_or(Refused::NothingToChange)?;
@@ -488,9 +496,10 @@ fn relabel(plan: &mut KdePlan, subject: DeclaredRef, label: &PlanLabel, because:
             set(&mut question.because, because);
         }
         DeclaredRef::Operation(id) => {
-            let job = plan.jobs.to_mut().iter_mut().find(|job| job.operation == id).ok_or(Refused::NothingToChange)?;
-            job.activity = label.clone();
-            set(&mut job.because, because);
+            if !plan.jobs.iter().any(|job| job.operation == id) {
+                return Err(Refused::NothingToChange);
+            }
+            return Err(Refused::Impossible("a job is called by what it does and, if it fails, by what it could not do (0059): give both words, with `RelabelJob`"));
         }
         // A parameter's row is found by its id alone, and two operations may each
         // have such a one; the plan does not say whose it is.

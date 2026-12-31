@@ -57,8 +57,15 @@ pub enum KdeOverrideChange {
         /// Its title.
         title: PlanLabel,
     },
-    /// Call the subject this. Not a standard action: KDE names it.
+    /// Call the subject this. Not a standard action: KDE names it. A job is called by two words: [`RelabelJob`](Self::RelabelJob).
     Relabel(PlanLabel),
+    /// Call the job of an operation this, while it runs and if it has failed.
+    RelabelJob {
+        /// "Extracting".
+        activity: PlanLabel,
+        /// The same act as a bare verb: "Extract".
+        act: PlanLabel,
+    },
     /// Give the dialog in which an action asks for a file or a folder this title. Its button keeps
     /// what it says. For an action whose name does not say enough of what will happen.
     RelabelDialog(PlanLabel),

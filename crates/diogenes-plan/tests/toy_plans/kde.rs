@@ -103,10 +103,11 @@
         }
     }
     helper! {
-        fn job(operation: HerbariumOperation, activity: &'static str, go_on: Option<PlanLabel>) -> KdeJobPlan {
+        fn job(operation: HerbariumOperation, activity: &'static str, act: &'static str, go_on: Option<PlanLabel>) -> KdeJobPlan {
             KdeJobPlan {
                 operation: operation.id(),
                 activity: title(activity),
+                act: title(act),
                 go_on,
                 about_label: title("herbarium"),
                 destination_label: words("Destination"),
@@ -586,10 +587,10 @@
             because: rule("kde.question.button-roles", "https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/master/src/kmessagebox.h"),
         }],
         jobs: list![
-            job(HerbariumOperation::Open, "opening", None),
-            job(HerbariumOperation::AddSpecimens, "updating", Some(title("add-anyway").with_access_key('a'))),
-            job(HerbariumOperation::Export, "exporting", Some(title("export-anyway").with_access_key('e'))),
-            job(HerbariumOperation::Discard, "discarding", None),
+            job(HerbariumOperation::Open, "opening", "open", None),
+            job(HerbariumOperation::AddSpecimens, "updating", "update", Some(title("add-anyway").with_access_key('a'))),
+            job(HerbariumOperation::Export, "exporting", "export", Some(title("export-anyway").with_access_key('e'))),
+            job(HerbariumOperation::Discard, "discarding", "discard", None),
         ],
         job_questions: KdeJobQuestionsPlan {
             name_taken: KdeNameTakenPlan {
@@ -664,6 +665,7 @@
             kept_as_chosen_one: platform_says("One specimen was kept, as you chose."),
             kept_as_chosen_many: platform_says("{count} specimens were kept, as you chose."),
             line: words("“{archive}”: {message}"),
+            left_behind_title: KdeTitleOfAnArchive { named: words("Unfinished Files from {archive}"), nameless: words("Unfinished Files") },
             message: KdeJobEndMessagePlan {
                 if_something_is_missing: KdeMessageType::Warning,
                 if_only_names_differ: KdeMessageType::Information,
@@ -673,6 +675,7 @@
                 because: rule("kde.job.end-is-a-message-in-the-window", "docs/decisions/0033-finished-with-remarks.md section 5"),
             },
             report: KdeJobReportPlan {
+                title: KdeTitleOfAnArchive { named: words("Details for {archive}"), nameless: words("Details") },
                 text: platform_says("Not everything in “{archive}” is as you asked."),
                 now_called: platform_says("It is now “{name}”."),
                 not_named_one: platform_says("One more is not named here."),
@@ -690,6 +693,10 @@
                 because: rule("kde.job.leftovers-are-a-message", "docs/decisions/0033-finished-with-remarks.md section 6"),
             },
             because: rule("kde.job.says-how-it-ended", ARK_PART),
+        },
+        not_done: KdeNotDonePlan {
+            title: KdeTitleOfAnArchive { named: words("Could Not {act} {archive}"), nameless: words("Could Not {act}") },
+            because: rule("kde.job.box-says-what-came-of-it", "docs/decisions/0059-the-title-of-kdes-report.md"),
         },
         refusals: KdeRefusalsPlan {
             line: words("“{archive}”: {message}"),

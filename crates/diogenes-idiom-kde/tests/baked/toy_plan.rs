@@ -2122,6 +2122,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                act: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("open"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 go_on: None,
                 about_label: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
@@ -2158,6 +2166,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 activity: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
                         key: diogenes_ui_model::PhraseKey("updating"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                act: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("update"),
                         casing: diogenes_plan::PlanCasing::Title,
                     },
                     ellipsis: false,
@@ -2211,6 +2227,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                act: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("export"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 go_on: Some(diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
                         key: diogenes_ui_model::PhraseKey("export-anyway"),
@@ -2254,6 +2278,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 activity: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Phrase {
                         key: diogenes_ui_model::PhraseKey("discarding"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                act: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("discard"),
                         casing: diogenes_plan::PlanCasing::Title,
                     },
                     ellipsis: false,
@@ -2715,6 +2747,22 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             ellipsis: false,
             access_key: None,
         },
+        left_behind_title: diogenes_plan::kde::KdeTitleOfAnArchive {
+            named: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Unfinished Files from {archive}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            nameless: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Unfinished Files"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+        },
         message: diogenes_plan::kde::KdeJobEndMessagePlan {
             if_something_is_missing: diogenes_plan::kde::KdeMessageType::Warning,
             if_only_names_differ: diogenes_plan::kde::KdeMessageType::Information,
@@ -2737,6 +2785,22 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             },
         },
         report: diogenes_plan::kde::KdeJobReportPlan {
+            title: diogenes_plan::kde::KdeTitleOfAnArchive {
+                named: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Details for {archive}"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                nameless: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Details"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+            },
             text: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
@@ -2823,6 +2887,28 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
         because: diogenes_plan::Because::Rule {
             rule: diogenes_plan::IdiomRuleId("kde.job.says-how-it-ended"),
             cites: "https://invent.kde.org/utilities/ark/-/blob/master/part/ark_part.rc",
+        },
+    },
+    not_done: diogenes_plan::kde::KdeNotDonePlan {
+        title: diogenes_plan::kde::KdeTitleOfAnArchive {
+            named: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Could Not {act} {archive}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            nameless: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Could Not {act}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("kde.job.box-says-what-came-of-it"),
+            cites: "docs/decisions/0059-the-title-of-kdes-report.md",
         },
     },
     quit_with_jobs: None,

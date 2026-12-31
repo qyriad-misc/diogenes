@@ -2,7 +2,7 @@
 
 use diogenes_plan::kde::{
     KdeActionMaker, KdeBeforeClosingSeveral, KdeBeforeConsequence, KdeCatalogActionMaker, KdeHousing, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobEndingsPlan, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
-    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingsPlan, KdeWindowFrame, KdeViewWithoutRowsPlan,
+    KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingsPlan, KdeTitleOfAnArchive, KdeWindowFrame, KdeViewWithoutRowsPlan,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage, PlanTold};
 use diogenes_ui_model::AppDefinition;
@@ -36,13 +36,22 @@ pub(crate) fn sentences_of(endings: &KdeJobEndingsPlan) -> [(&'static str, &Plan
     let KdeJobEndingsPlan {
         left_out_one, left_out_many, left_incomplete_one, left_incomplete_many,
         called_otherwise_one, called_otherwise_many, kept_as_chosen_one, kept_as_chosen_many,
-        line: _, message: _, report: _, leftover: _, because: _,
+        line: _, left_behind_title: _, message: _, report: _, leftover: _, because: _,
     } = endings;
     [
         ("were left out", left_out_one, left_out_many),
         ("were left incomplete", left_incomplete_one, left_incomplete_many),
         ("have another name", called_otherwise_one, called_otherwise_many),
         ("were kept as chosen", kept_as_chosen_one, kept_as_chosen_many),
+    ]
+}
+
+/// What the boxes about a job are titled that has ended or never began (0059).
+pub(crate) fn titles_of_boxes_about_jobs(plan: &KdePlan) -> [(&'static str, &KdeTitleOfAnArchive); 3] {
+    [
+        ("something that was not done", &plan.not_done.title),
+        ("what a cancelled job left behind", &plan.job_endings.left_behind_title),
+        ("what a job did not do as asked", &plan.job_endings.report.title),
     ]
 }
 
@@ -64,13 +73,14 @@ impl<'a> Said<'a> {
             _ => None,
         }));
         self.labels.extend(plan.catalog_actions.iter().filter_map(|action| action.category.as_ref()));
-        self.labels.extend(plan.jobs.iter().flat_map(|job| [&job.activity, &job.about_label, &job.destination_label]));
+        self.labels.extend(plan.jobs.iter().flat_map(|job| [&job.activity, &job.act, &job.about_label, &job.destination_label]));
         self.labels.extend(plan.jobs.iter().filter_map(|job| job.go_on.as_ref()));
         let KdeJobQuestionsPlan { name_taken, name_taken_by_a_folder, password, entry_failed: _, go_ahead, while_unanswered } = &plan.job_questions;
         self.labels.extend([&name_taken.title, &name_taken.refused_title, &name_taken_by_a_folder.title, while_unanswered]);
         self.labels.extend([&plan.queued.at_once, &plan.queued.same_device, &plan.queued.unfinished, &plan.cleaning_up]);
         self.messages.extend([&password.prompt_for_entry, &password.prompt_for_archive, &password.after_a_wrong_one]);
         let KdeJobEndingsPlan { line, message, report, leftover, .. } = &plan.job_endings;
+        self.labels.extend(titles_of_boxes_about_jobs(plan).into_iter().flat_map(|(_, title)| [&title.named, &title.nameless]));
         self.messages.extend(sentences_of(&plan.job_endings).into_iter().flat_map(|(_, one, many)| [one, many]));
         self.labels.extend([line, &message.details, &leftover.heading, &leftover.open_folder]);
         self.messages.extend([&report.text, &report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.folder_not_there, &leftover.given_up]);

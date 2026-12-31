@@ -856,6 +856,7 @@ mod linux {
         let job = |operation| KdeJobPlan {
             operation,
             activity: PlanLabel::platform("Collecting"),
+            act: PlanLabel::platform("Collect"),
             go_on: (operation == OPERATION_EXTRACT).then(|| PlanLabel::platform("Collect Anyway").with_access_key('o')),
             about_label: PlanLabel::platform("Shore"),
             destination_label: PlanLabel::platform("Destination"),

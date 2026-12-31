@@ -93,6 +93,7 @@ impl<'a> KdeResolver<'a> {
             making_folders: self.rules.making_folders.node.clone(),
             cleaning_up: wording::words(self.rules.cleaning_up),
             job_endings: self.rules.job_endings.node.clone(),
+            not_done: self.rules.not_done.node.clone(),
             refusals: self.refusals(),
             settings: self.settings(),
             row_in_doubt: self.rules.row_in_doubt.node.clone(),
@@ -479,11 +480,12 @@ impl<'a> KdeResolver<'a> {
         let rules = &self.rules.jobs;
         let mut jobs = Vec::new();
         for operation in self.offered_operations() {
-            let OperationRuns::AsJob { activity, doubts, .. } = operation.runs else { continue };
+            let OperationRuns::AsJob { activity, act, doubts, .. } = operation.runs else { continue };
             self.record(DeclaredRef::Operation(operation.id), &rules.rule);
             jobs.push(KdeJobPlan {
                 operation: operation.id,
                 activity: self.plain_title(activity),
+                act: self.plain_title(act),
                 go_on: self.go_on(doubts),
                 about_label: self.worked_on(operation),
                 destination_label: wording::words(rules.destination),
