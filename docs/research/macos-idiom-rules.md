@@ -270,3 +270,13 @@ To be looked at on a real machine: what Finder says and offers when a copy does 
 To be looked at on a real machine:
 - whether ">99.9%" and "100.4%" fit into the column's 70 pixels in the platform's font;
 - what VoiceOver says for "<0.1%" and ">100%" at its default setting. If it leaves the sign out, the cell gets "less than" or "more than" as its accessible text. Orca does not (`docs/research/shares-that-round.md`).
+
+## 2026-12-31: a job that was cancelled (motion 67)
+
+**Read; no Mac was used.**
+
+- Apple: "If people can interrupt a process without causing negative side effects, include a Cancel button." "Let people know when halting a process has a negative consequence." "When canceling a process results in lost progress, it's helpful to provide an alert that includes an option to confirm the cancellation or resume the process." ([progress indicators](https://developer.apple.com/design/human-interface-guidelines/progress-indicators)). It says nothing of what to tell *afterwards*.
+- **Finder, since macOS 12:** if a copy is cancelled, "a ghosted version of the file or folder will remain in the destination location", and a click on it offers to finish copying or to keep the resumable copy ([MacRumors](https://www.macrumors.com/how-to/pause-copying-file-resume-it-later-monterey/); no page of Apple's was found). So Finder does tell what is unfinished, on the thing itself and not in a message.
+- **Archive Utility: not verified.** Nothing was found of what it leaves or says.
+
+To be looked at on a real machine: cancel the copy of a folder with thousands of files, and the expansion of a large ZIP; what is there, and what is said.

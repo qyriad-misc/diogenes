@@ -261,3 +261,13 @@ To be looked at on a real machine: what Explorer says and offers when a copy doe
 To be looked at on a real machine:
 - whether ">99.9%" and "100.4%" fit into the column's 80 pixels in the platform's font;
 - what Narrator says for "<0.1%" and ">100%" at its default setting. If it leaves the sign out, the cell gets "less than" or "more than" as its accessible text. Orca does not (`docs/research/shares-that-round.md`).
+
+## 2026-12-31: a job that was cancelled (motion 67)
+
+**Read; no Windows was used.**
+
+- Microsoft tells it *on the button, beforehand*: "Label the button Cancel if canceling returns the environment to its previous state (leaving no side effects), otherwise label the button Stop to indicate that it leaves the partially completed operation intact." Its example is a copy: "halting the copy leaves any copied files, so the command button is labeled Stop"
+  ([progress bars](https://learn.microsoft.com/en-us/windows/win32/uxguide/progress-bars), "created for Windows 7"). Nothing there about telling it afterwards. Motion 32 is about that button.
+- **What File Explorer says after a copy or an "Extract all" that was cancelled: not verified.** Searches found no page of Microsoft's on it.
+
+To be looked at on a real machine: both, with thousands of files; what is there, what is said, and what the button is called.

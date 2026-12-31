@@ -12,7 +12,11 @@ advocates something concrete to attack. They carry no authority.
 
 Nothing has to happen first. A motion leaves this list when its decision is written.
 
-None at present. What became of the eleven that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 65 and 66 on 2026-12-31. The review at the end of M3 had raised 55 to 59, 61 to 64 were held, and 65 and 66 came of reading the new rulings together:
+| Motion | Question | Due before |
+|---|---|---|
+| [67](67-what-a-cancelled-job-leaves.md) | What a cancelled job says of what it left on the disk, above all of what it had finished ([0019](../0019-owner-directions-2026-12-25.md), D19) | M3 closes |
+
+What became of the eleven that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 65 and 66 on 2026-12-31. The review at the end of M3 had raised 55 to 59, 61 to 64 were held, and 65 and 66 came of reading the new rulings together:
 
 | Motion | Decided by |
 |---|---|

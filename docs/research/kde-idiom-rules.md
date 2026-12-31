@@ -581,3 +581,21 @@ Six files whose orders by name, size and date differ. A click on "Size" (largest
 - Ticked again, "Size" is back with its arrow and the same order, but as the *last* column, after "Modified" (`dolphin-sorted-column-back.png`).
 
 *To falsify any of it:* the steps above; the archives are a few lines of Python's `zipfile`.
+
+## Run on 2026-12-31: what Ark and Dolphin say after a job that was cancelled (motion 67)
+
+Ark 26.12.0, Dolphin 26.12.0, KIO 6.33.0, KWin nested in sway, `tools/headless-run --desktop kde`, as root. `tools/headless/job-view-server.py` stood in for Plasma's list of jobs, and "cancel" was pressed there, 1.5 to 2 seconds after the job had shown itself.
+A ZIP of 120,000 files of 200 bytes in 200 folders; for Dolphin the same, unpacked.
+
+| | Left on the disk | Said |
+|---|---|---|
+| **Ark**, "Extract" into the folder of the archive | 34,787 files in 58 folders, each whole | **nothing**: the window is as before (`ark-cancelled-extraction.png`). The job ends with `error: 1` and an empty message |
+| **Dolphin**, a folder pasted into another | 7,168 files, whole, and all 200 folders, most of them empty | **nothing**. The same `error: 1` |
+
+*Read:*
+- 1 is `KJob::KilledJobError`, and `KIO::ERR_USER_CANCELED`. Plasma takes such a job off its list without a notice: "When user canceled job …, remove it without notice" (`JobPrivate::finish`, [job_p.cpp](https://invent.kde.org/plasma/plasma-workspace/-/blob/master/libnotificationmanager/job_p.cpp), `master`).
+- KDE's delegate shows no error for it (`KDialogJobUiDelegate::showErrorMessage`, [kdialogjobuidelegate.cpp](https://invent.kde.org/frameworks/kjobwidgets/-/blob/v6.33.0/src/kdialogjobuidelegate.cpp#L159)), and Ark leaves it out by hand in `Part::slotExtractionDone` and `BatchExtract::slotResult`
+  ([part.cpp](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L1254)). If "Open destination folder after extraction" is ticked, Ark opens that folder after a cancelled extraction too: the branch for success takes both. (Read, not tried.)
+- **So a `KJob` that ends as killed cannot tell anything in Plasma,** also not by an `infoMessage` sent before.
+
+*To falsify:* the steps above.

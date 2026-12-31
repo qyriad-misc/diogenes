@@ -1607,3 +1607,19 @@ Files, list view (Ctrl+1), six files whose orders by name, size and date differ.
 Not tried: whether the order outlives the window, and the same with "Modified".
 
 *To falsify:* the steps above.
+
+## 23. Run on 2026-12-31: what Files says after an extraction that was cancelled
+
+Files **51.1** (`--version`), `tools/headless-run --desktop gnome` in a user namespace as in section 22. For motion 67. A ZIP of 240,000 files of 200 bytes in 400 folders; "Extract" in the context menu, the button at the bottom of the sidebar, and the ✕ in its popover after some three seconds.
+
+- **The row in the popover says "Cancelled"** in the place of its details, under the heading that it had, "Extracting “more.zip”", with the bar where it stood (`files-cancelled-extraction.png`). The sidebar's button has a ✕ in place of its pie. Both were still there about two seconds later.
+- **96,288 files were left,** all whole, in the new folder `more`. Nothing says so. No toast came.
+- **Ctrl+Z offers to take them away:** "Permanently Delete “more”?", with "Delete" (`files-undo-of-a-cancelled-extraction.png`). The undo of an extraction is set up whether or not it was cancelled.
+
+*Read:* `on_canceled` in [nautilus-progress-info.c](https://github.com/GNOME/nautilus/blob/50.5/src/nautilus-progress-info.c#L381) (`set_details (info, _("Cancelled"))`); the end of `extract_task_thread_func` in [nautilus-file-operations.c](https://github.com/GNOME/nautilus/blob/50.5/src/nautilus-file-operations.c#L8127) for the undo. An extraction that *fails* deletes what it has made (`extract_job_on_error`); one that is cancelled does not.
+
+**Archive Manager 44.8, read and not run:** a cancelled operation is `FR_ERROR_STOPPED`, for which `_handle_archive_operation_error` has "nothing" ([fr-window.c](https://github.com/GNOME/file-roller/blob/44.8/src/fr-window.c#L2723)). Its loop over the entries stops and deletes nothing ([fr-archive-libarchive.c](https://github.com/GNOME/file-roller/blob/44.8/src/fr-archive-libarchive.c#L816)). A try to run it with 44.7 failed: the window had gone, and whether that was our session or the app was not found out.
+
+**The guidelines** say of cancelling only that a progress bar may have a button for it ([progress bars](https://developer.gnome.org/hig/patterns/feedback/progress-bars.html)). Toasts "can be used to show messages and actions in the context of using an app. Typically they are shown in response to a user action" ([toasts](https://developer.gnome.org/hig/patterns/feedback/toasts.html)).
+
+*To falsify:* the steps above.
