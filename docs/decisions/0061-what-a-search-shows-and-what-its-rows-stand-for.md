@@ -219,3 +219,36 @@ partly_shown: KdePartlyShownPlan { column: ColumnId /* size */, words: PlanMessa
 - Files or Archive Manager divide their results, or Files begins to search everywhere.
 - The guidelines on search change.
 - M8 finds that Windows' users expect the folder alone.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-31: by the owner (0019 D22; not built: roadmap M3.AK)
+
+Deferred 1 is settled. The owner was shown both results and chose "Whole folder like Ark" for KDE.
+
+1. **Section 4, `InTheirFolders`, "A folder stands for what the snapshot shows in it (D6.3)"** is no longer the one rule of a tree. What a folder on the way to a find stands for is a choice of the plan:
+
+   ```rust
+   // diogenes-store: FilterSpec::found_rows
+   pub enum FoundRowsLayout {
+       InTheirFolders { a_folder_on_the_way: FolderOnTheWay },
+       InOneList { nearest_first: bool },
+   }
+   /// What is acted on when a folder is selected that a search shows only because a find is in it.
+   pub enum FolderOnTheWay {
+       /// The folder and everything in it in the table, shown or not. Ark's way.
+       IsTheWholeFolder,
+       /// What the snapshot shows in it. D6.3 of 0003 as it was written.
+       IsWhatIsShownOfIt,
+   }
+   ```
+
+   KDE's plan says `IsTheWholeFolder`, and its `Because` names D22 and the run of Ark. macOS's says `IsWhatIsShownOfIt` until M8 has looked at Finder (Deferred 2); nobody has decided that for good. The names are the builder's to better; the two meanings are not.
+2. **`IsTheWholeFolder` is resolved as `InOneList` resolves a found folder:** one pass over the table for all selected folders together, each entry once. A file that the search hides and whose folder is not selected is not taken: Ark's "Select All" left `other/c.txt` where it was.
+3. **Section 4, "D6.3 holds: a found folder hides nothing that its row does not say"** is true on KDE only through section 7. A folder on the way now hides files that will be extracted, and the "Size" cell, the tool tip and the accessible description ("1 of 2 files") are what says so. Section 7 is therefore not an ornament on KDE: M3.AK builds the rule and the words together, never the rule alone.
+4. **Section 7, "No remark at the end of a job"** stands. The count at the end of a job is of what was extracted, which is now all of the folder.
+5. **"What the losing side got right", first bullet,** was about getting a part and hearing "finished". On KDE that cannot happen any more. The opposite can: more comes out than the list showed. "Revisit if", second bullet, reads for KDE: somebody is surprised by files they did not see.
+6. **"Consequences", actions that destroy:** holds on KDE for a folder on the way as for a found folder: the question gives the number of everything that `everything_selected` returns.
+7. **Deferred 2** now carries macOS's half of this question too: whether a folder on the way is whole there.

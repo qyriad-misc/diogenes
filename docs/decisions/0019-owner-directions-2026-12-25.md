@@ -469,3 +469,25 @@ agents at a time, and asked whether fewer should run in parallel:
 
 > And yeah, don't stop any agents now, but in general try to keep a few fewer
 > running in parallel for extended periods of time.
+
+## One more answer (2026-12-31, later)
+
+### D22. On KDE a folder in a search is the whole folder, as in Ark
+
+The question left under "Asked and not answered" was explained with an archive
+of `docs/a.txt` and `docs/deep/b.txt` and a search for "b.txt": the tree shows
+`docs`, `deep` and `b.txt`; with the row `docs` selected, Ark 26.12.0 extracts
+`docs/a.txt` too (run: `docs/research/kde-idiom-rules.md`, "What Ark extracts of
+a folder that a search shows"), and ours would have extracted `docs/deep/b.txt`
+alone. Asked "On KDE, should extracting a folder shown by a search take the
+whole folder, as Ark does?", with the answers "Whole folder like Ark" and "Only
+what is shown" to choose from, the owner chose:
+
+> Whole folder like Ark
+
+What follows is in `0061` under "Amendments" and in `0003` amendment 76. In
+short: on KDE a folder row stands for the folder and everything in it, in a
+search as without one; the row still says "1 of 2 files" (`0061` section 7),
+which now tells that more will come out than is shown. Nothing was asked or
+answered about macOS, which stays as `0061` left it until M8 has looked at
+Finder (`0061` Deferred 2).
