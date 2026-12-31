@@ -216,6 +216,6 @@ settings: taken: AtOnce, searchable: false, locked: “The administrator of this
 
 row_in_doubt: icon: dialog-warning-symbolic, place: AfterName, description: “This item is described in two different ways”  [gnome.collection.mark-if-in-doubt]
 
-name_order: order: Portable  [gnome.collection.order-of-names]
+name_order: order: AsInFiles  [gnome.collection.order-of-names]
 
 automation: interface: "me.qyriad.Diogenes1", object_path: "/me/qyriad/Diogenes", methods: [{ operation: open, member: "Open" }, { operation: extract, member: "Extract" }]  [gnome.automation.dbus-names]

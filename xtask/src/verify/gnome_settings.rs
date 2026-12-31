@@ -20,11 +20,12 @@ use super::session::{AppSession, ProgramInstead, SessionRequest};
 use super::{DesktopChecks, SessionNoise, compare_printed, quit};
 use crate::stage::StagedProduct;
 
-/// "Work" has names with numbers in them, and a folder of its own.
-const FILES: &[&str] = &["nothing/", "readme.txt", "Work/draft 2.txt", "Work/draft 10.txt"];
+/// "Work" has names with numbers in them, and a folder of its own. "readme (2).txt" is behind "readme.txt" in Files, and before it in the order that
+/// the app has elsewhere (0019 D18).
+const FILES: &[&str] = &["nothing/", "readme (2).txt", "readme.txt", "Work/draft 2.txt", "Work/draft 10.txt"];
 /// As it is until somebody sets it (0019 D17).
-const FOLDERS_FIRST: &[&str] = &["nothing", "Work", "readme.txt"];
-const AMONG_THE_FILES: &[&str] = &["nothing", "readme.txt", "Work"];
+const FOLDERS_FIRST: &[&str] = &["nothing", "Work", "readme.txt", "readme (2).txt"];
+const AMONG_THE_FILES: &[&str] = &["nothing", "readme.txt", "readme (2).txt", "Work"];
 
 /// Every run is one session, which is what remembers. Its name is also what `--only` goes by.
 const SESSION: &str = "settings";

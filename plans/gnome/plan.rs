@@ -3866,10 +3866,10 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         },
     },
     name_order: GnomeNameOrderPlan {
-        order: GnomeNameOrder::Portable,
+        order: GnomeNameOrder::AsInFiles,
         because: Because::Rule {
             rule: IdiomRuleId("gnome.collection.order-of-names"),
-            cites: "docs/decisions/0019-owner-directions-2026-12-25.md D12; whether they shall stand as in Files is asked of the owner (docs/decisions/0048-defaults-and-the-platform.md section 6)",
+            cites: "docs/decisions/0019-owner-directions-2026-12-25.md D18; Files and File Roller both make their keys with `g_utf8_collate_key_for_filename`: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file.c and https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-file-data.c, as read on 2026-12-26",
         },
     },
     automation: GnomeAutomationPlan {

@@ -775,15 +775,12 @@ impl GnomeIdiomRules {
             "A setting is what the app says it is until somebody sets it, if it stands for no habit of the platform's.",
             "docs/decisions/0048-defaults-and-the-platform.md section 3",
         ),
-        // `AsInFiles`, once the owner has agreed to the second question of 0048 section 6; the citation is then that of Files
-        // and File Roller, which both make their keys with `g_utf8_collate_key_for_filename`:
-        // https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file.c and
-        // https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-file-data.c
-        name_order: GnomeNameOrderRule { order: GnomeNameOrder::Portable, rule: GnomeRule::new(
+        name_order: GnomeNameOrderRule { order: GnomeNameOrder::AsInFiles, rule: GnomeRule::new(
             "gnome.collection.order-of-names",
-            "Names stand in the order that the app has on every platform, and not in that of Files.",
-            "docs/decisions/0019-owner-directions-2026-12-25.md D12; whether they shall stand as in Files is asked of the owner \
-             (docs/decisions/0048-defaults-and-the-platform.md section 6)",
+            "Names stand in the order that Files has, whichever way their digits are read.",
+            "docs/decisions/0019-owner-directions-2026-12-25.md D18; Files and File Roller both make their keys with `g_utf8_collate_key_for_filename`: \
+             https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file.c and \
+             https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-file-data.c, as read on 2026-12-26",
         ) },
         automation: GnomeRule::new(
             "gnome.automation.dbus-names",

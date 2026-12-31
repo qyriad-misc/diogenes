@@ -468,6 +468,13 @@ chmod 700 "$XDG_RUNTIME_DIR"
 # Qt insists on a UTF-8 locale; the sandbox default is plain "C".
 export LANG="${LANG:-C.UTF-8}"
 [[ "$LANG" == C || "$LANG" == POSIX ]] && export LANG=C.UTF-8
+# And nobody at a desktop has "C". QLocale takes its formats from the name of the
+# locale, and has the date "25 12 2026" for that; GLib puts names in order by it,
+# and has every capital before the small letters. Someone who sets another keeps it.
+if [[ "$LANG" == C.* && -n "${DIOGENES_LOCPATH:-}" ]]; then
+	export LANG=en_US.UTF-8
+	export LOCPATH="$DIOGENES_LOCPATH"
+fi
 
 export XDG_SESSION_TYPE=wayland
 
@@ -521,13 +528,6 @@ case "$desktop" in
 		fi
 		;;
 	kde)
-		# QLocale takes its formats from the name of the locale, and for "C" has
-		# the date "25 12 2026". Someone who sets another keeps it.
-		if [[ "$LANG" == C.* && -n "${DIOGENES_LOCPATH:-}" ]]; then
-			export LANG=en_US.UTF-8
-			export LOCPATH="$DIOGENES_LOCPATH"
-		fi
-
 		export XDG_CURRENT_DESKTOP=KDE
 		export XDG_SESSION_DESKTOP=KDE
 		export KDE_FULL_SESSION=true

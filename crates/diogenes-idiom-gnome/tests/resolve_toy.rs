@@ -1012,13 +1012,15 @@ fn an_app_that_knows_better_says_what_a_setting_starts_as() {
     assert_eq!(conformance(&wrong, &definition).iter().map(|failure| failure.property).collect::<Vec<_>>(), ["C17"]);
 }
 
-/// 0048 section 6: the owner has not said that names stand as in Files.
+/// The owner's word on 0048 section 6 (0019 D18).
 #[test]
-fn names_stand_in_the_apps_own_order_until_the_owner_has_answered() {
-    assert_eq!(plan().name_order.order, GnomeNameOrder::Portable);
+fn names_stand_as_in_files_unless_the_table_says_otherwise() {
+    let order = plan().name_order;
+    assert_eq!(order.order, GnomeNameOrder::AsInFiles);
+    assert!(matches!(&order.because, Because::Rule { rule: IdiomRuleId("gnome.collection.order-of-names"), cites } if cites.contains("D18")), "{}", order.because);
     let mut rules = GnomeIdiomRules::STANDARD;
-    rules.name_order.order = GnomeNameOrder::AsInFiles;
-    assert_eq!(resolve_gnome(&HERBARIUM_APP, &rules, &[]).plan.name_order.order, GnomeNameOrder::AsInFiles);
+    rules.name_order.order = GnomeNameOrder::Portable;
+    assert_eq!(resolve_gnome(&HERBARIUM_APP, &rules, &[]).plan.name_order.order, GnomeNameOrder::Portable);
 }
 
 /// 0043 section 2.

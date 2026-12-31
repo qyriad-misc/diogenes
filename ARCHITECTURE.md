@@ -359,7 +359,7 @@ Ruled by 0045. What is shared is built, and KDE's storage and page; the others' 
   exceptions, made by the platforms, to "never swallow an error".
 - **How rows are arranged** is a setting of all documents: after a change the store asks the application's pure `arrangement()` for each, and derives anew where the answer differs. By which column a list is sorted is one document's, and no setting.
 - **Quit does not wait for a write.** The realiser does, after its loop has ended (`StoreHandle::finish_settings`).
-- **What holds until somebody sets it** may be the platform's own (0048). Each plan says it of every setting that its platform has, by its rules (C17), and the store is told with `SettingDefaults`, for which every composition is asked. GNOME's and KDE's programs make them of their plans, and GNOME's schema is made of its own too.
+- **What holds until somebody sets it** may be the platform's own (0048). Each plan says it of every setting that its platform has, by its rules (C17), and the store is told with `SettingDefaults`, for which every composition is asked. GNOME's and KDE's programs make them of their plans, and GNOME's schema is made of its own too. In what order names stand is the platform's too: on GNOME as in Files, elsewhere our own (0019 D18).
 - **An order of names is a pair** (`NameCollations`): one with numbers by value and one digit by digit, which differ in digits and in nothing else.
 
 The archiver has three: `group-folders-first`, `order-of-names` and `when-a-file-manager-opens`. On KDE they are in `diogenesrc`, on a thread of their own (`KdeSettingStorage`), and in a `KConfigDialog`. On GNOME they are in `GSettings`, on a thread of their own (`GnomeSettingStorage`), and in an `AdwPreferencesDialog`; without its schema, or while the folder of a file that they are kept in is closed, they cannot be changed there, and the dialog says which it is (0045, 59 to 61).
@@ -441,7 +441,6 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 
 | Decision | What it will change | Package |
 |---|---|---|
-| 0048, sections 5 and 6; 0019 D18 | on GNOME names stand as in Files. The rule has our own order until then, and the realiser follows whichever the plan says | with M3.AG |
 | 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button. It is planned on all four, and built on GNOME and KDE | M8 |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
