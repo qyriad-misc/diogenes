@@ -488,3 +488,8 @@ Items 8 to 12 had no numbers until then. They have them in the order in which th
 ### 2026-12-27: by 0065 (not built: roadmap M3.AL)
 
 14. **D5, the policies' names:** `ExtractAfterDrop` and `ExtractOnFirstRequest` are `MakeAfterDrop` and `MakeOnFirstRequest`, and `ExtractOnPaste` is `MakeOnPaste`. What they do does not change. The old text stands as history.
+
+### 2026-12-31: by M3.AD, on D1.3 and D4
+
+15. **D1.3, the `AdwShortcutsDialog`,** also tells the keys that a list has by itself: Return, Ctrl+A and Shift+F10, each under the condition that the list has it (`gnome.shortcuts.keys-of-a-list`). They are no actions and have no accelerators in the plan. Nothing in that dialog has a "…", as in Files.
+16. **D4, the list and its search.** Tab leads out of the list and not to its next row, and Escape ends a search from anywhere in the window. Both are fields of the plan with their reasons (`gnome.collection.tab-leaves-the-list`, `gnome.filter.escape-ends-it`). What a search shows, and where one is after it, is 0061's.

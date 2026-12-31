@@ -44,3 +44,25 @@ It found 31 fields beside the three that were known. Two were small and are read
 
 - S-R22, that every string of a source file counts as a planned word, goes with `told!` (0060 section 7).
 - S-D1, S-R4, S-R11, S-R16, K-N4, K-N5, K-R10 and G-R9 are in the rows of the roadmap: M8.Win-c, M8.Both-b, M8.Both-h, M5.D, M5.G and M7.C.
+
+## GNOME (M3.AD)
+
+2026-12-27 and 2026-12-31. GTK 4.24.1, libadwaita 1.10.0, `tools/headless-run --desktop gnome`, a debug build except where it says "release". Every picture named here was opened and looked at. "Broken" is what was taken out of the mend on purpose, and what then failed.
+
+| Finding | Now | Seen | Broken, and caught by |
+|---|---|---|---|
+| **A file without a path** (S-W1, S-W2) was refused in the log alone; one such among several chosen files undid the whole choice. Both brought about first | What has a path goes ahead, and the rest is told in an alert: over the window that asked, or by itself. A quit closes that alert too, and it is not behind the window that came with it | `gnome-opened-from-nowhere.png`, `gnome-opened-from-nowhere-and-here-360.png`, `gnome-chosen-from-nowhere.png`, `gnome-extract-to-nowhere.png` | five things, one after another; `verify`, `opened-from-nowhere` (three runs) and `chosen-from-nowhere` |
+| **Tab went through every row** (G-N3) | Tab leads out of the list to the header bar, and back to the same row; Shift+Tab the other way | by keys, all the way round | `GTK_LIST_TAB_ALL`; `tab_leads_out_of_the_list_and_not_to_its_next_row` |
+| **Escape did not end a search from the list** (G-N2) | From anywhere in the window; a dialog closes first | in `verify` | the key; `escape_anywhere_in_the_window_ends_the_search_and_with_another_key_it_does_not` |
+| **Letters lost while typing into a long list** (G-W5) | None: see below | `gnome-typed-at-once.png` | the call; `verify`, `list-in-folders`: "of “draftz”, typed at once, not every letter is in the entry" |
+| **Search, Sort and Columns on what is no archive** (G-R1, G-R4) | Greyed out, "Sort" with them, and the button for the search is gone. The store says whether there is a list | `gnome-no-list-menu.png`, `gnome-no-list-menu-360.png` | the store's answer, and the action of the submenu; five tests in the store and `archiver-core`, two in `header.rs` |
+| **Two failures ran together** (G-R5, second half) | 24 pixels between rows, more than the empty line within one | `gnome-two-failures.png` | 12 again; `two_rows_are_further_from_each_other_than_two_paragraphs_of_one` |
+| **"many.z"** (G-R6) at 360 pixels with the button for jobs | "m… ip" | `gnome-path-cut-360.png` | the cutting; `the_name_of_where_one_is_fits_into_whatever_room_there_is` |
+| **The shortcuts dialog** (G-R8) | No "…", and Return, Ctrl+A and Shift+F10 are in it under "File" | `gnome-shortcuts-of-a-list.png`, `gnome-shortcuts-of-a-list-360.png` | the keys; `the_shortcuts_dialog_tells_of_the_keys_of_a_list` |
+
+**The lost letters** are GTK's doing: the entry has the keyboard from the first letter on, and gets no key before the next picture has been drawn. The release build has the fault too. In it, four letters 30 ms apart into a list of 100,000 lost some in 7 of 32 starts, and in none of 20 after. How it comes about is in `docs/research/gnome.md`, section 24.
+What was tried first did not help, and is there as well.
+
+"Search" waits for a list on all four platforms, because the definition says so.
+
+**Not checked:** a real GNOME session, and in it a share that GVfs has mounted; a screen reader; Backspace and the arrows within that quarter of a second, which are still lost. Whether the alert about one of several chosen files can lie behind a window that opens for the others, if the asking window had an archive already.

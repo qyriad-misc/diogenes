@@ -1623,3 +1623,43 @@ Files **51.1** (`--version`), `tools/headless-run --desktop gnome` in a user nam
 **The guidelines** say of cancelling only that a progress bar may have a button for it ([progress bars](https://developer.gnome.org/hig/patterns/feedback/progress-bars.html)). Toasts "can be used to show messages and actions in the context of using an app. Typically they are shown in response to a user action" ([toasts](https://developer.gnome.org/hig/patterns/feedback/toasts.html)).
 
 *To falsify:* the steps above.
+
+## 24. What the mends after the review of M3 found out about GTK
+
+As of 2026-12-31; GTK 4.24.1, libadwaita 1.10.0, Files 51.1, Archive Manager 44.8. **Seen running** in our app under `tools/headless-run --desktop gnome` where it says so, else read.
+
+### Letters typed into a list that opens a search
+
+`GtkSearchBar` with a key capture widget gives its entry the first letter, and the keyboard. **The letters after it are lost until the next picture has been drawn** (seen). Over 100,000 entries that picture takes 150 to 250 ms.
+
+- What is in the bar is in a `GtkRevealer`, which shows its child from the first step of its animation on (`gtk_revealer_set_position`), so it is neither realized nor mapped before.
+- A key goes down from the window to whatever has the focus, and *stops as handled* at the first widget that is not realized (`handled_event |= !_gtk_widget_get_realized`, `gtk_propagate_event_internal` in [gtkmain.c](https://gitlab.gnome.org/GNOME/gtk/-/blob/4.24.1/gtk/gtkmain.c)). Seen, with a controller on each widget on the way: the revealer is the last that hears of it.
+- To realize the entry is not enough. On the way up a widget that is not mapped is passed over (`gtk_widget_event` in [gtkwidget.c](https://gitlab.gnome.org/GNOME/gtk/-/blob/4.24.1/gtk/gtkwidget.c)), and the letters are lost all the same (seen: 6 of 24 starts).
+- So it is GTK's, in every app, and in proportion to how long the next picture takes. That Files has it was not tried.
+- `gtk_event_controller_key_forward` is deprecated since 4.24. An input context of one's own does without it (`take_letters_until_it_is_drawn` in `crates/diogenes-realise-gnome/src/search.rs`).
+
+| Four letters into the first search of a window | before | after |
+|---|---|---|
+| 100,000 entries, 30 ms from letter to letter, release build | lost in 7 of 32 starts | in none of 20 |
+| the same with 80 ms, release and debug build | in 2 of 14 | not measured |
+| a small archive, all at once, release build | in 5 of 5 | in none of 8 |
+
+What is no letter (Backspace, an arrow) is still lost in that quarter of a second.
+
+*To falsify:* `python3 tools/headless/keyboard.py at-once:draftz` in a new window. `xtask verify gnome` does it.
+
+### A dialog that has a window of its own
+
+- **`adw_dialog_force_close` does not emit `closed` for it** (seen: an app that was told to quit ran on, with nothing on the screen). Whoever lets go of a hold in `closed` has to do it by himself.
+- **It comes up behind a window that was presented just before it** and is drawn later (seen): an alert is small, and a window with a list is not. We present it after the second tick of that window's frame clock, or after a second.
+
+### Files that have no path
+
+- A `GFile` of a server that is not mounted as a folder has no path: `g_file_get_path` gives NULL. GApplication hands it to `open` like any other, and the portal's file chooser may answer with it. GTK's own dialog, which there is without a portal, offers nothing of the kind, so `verify` brings a file chooser that answers by itself (`xtask/src/verify/file-chooser.py`).
+- Not tried: a share that GVfs has mounted, in a real session.
+
+### Smaller things
+
+- **Tab in a list:** `GtkColumnView` goes from row to row unless `tab-behavior` is `item`, and Files sets that for its list, its grid and its sidebar (`gtk_column_view_set_tab_behavior` in [nautilus-list-view.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-list-view.c)).
+- **Escape in a search:** `GtkSearchBar` hears it in its entry alone. Files and Archive Manager end a search by it from anywhere in the window.
+- **An item that opens a submenu is always sensitive, unless it has an action;** then it is as sensitive as that, and nothing else becomes of the action (`gtk_menu_tracker_item_new`, `gtk_menu_section_box_insert_func`; seen).

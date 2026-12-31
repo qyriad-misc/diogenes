@@ -292,3 +292,7 @@ Item 8 confirms an amendment that changes what was ruled.
 ### 2026-12-27: by 0063 (not built: roadmap M3.AJ)
 
 11. **Section 2, the rows of GNOME, macOS and Windows** are replaced by 0063 section 1: `ShownColumnsAndTheOneInForce`. The order stays when its column is put away, and the menu goes on having that column, marked. KDE's row stands. In "Why", that KDE sorts by hidden columns and the others do not is overtaken. The old text stands as history.
+
+### 2026-12-31: by M3.AD, as built on GNOME
+
+12. **Section 1, "All … are disabled without a document",** says too little: on GNOME they are disabled without a *list*. A document whose reading failed before anything of it was known has none (`StoreView::has_a_list`). One that is being read, or is empty, has one. No ruling is departed from; without a document there is no list either.

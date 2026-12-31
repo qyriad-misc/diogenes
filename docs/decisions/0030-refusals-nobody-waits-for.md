@@ -363,3 +363,9 @@ Both correct section 3, from its own argument ("Why not `attendance()`") and fro
 ### 2026-12-27: by 0065 (not built: roadmap M3.AL)
 
 25. Since 0065 `{archive}` in this record is `{worked_on}` in a heading and `{name}` in `line`. No word that a person sees changes. The old text stands as history.
+
+### 2026-12-31: by M3.AD, on what never reaches the store
+
+26. **A file or folder without a path is told of too.** This record begins with what the store refuses, and the store knows everything by its path. What is on a server that is not mounted as a folder never gets so far, and on GNOME it was said in the log alone. It is now told in the alert of section 4, by GNOME's plan (`GnomeRefusalsPlan::not_in_a_folder` and `no_such_destination`): over the window that asked, or by itself.
+    What has a path goes ahead. **This fills a gap, and changes nothing that was ruled.** KDE is not looked at here.
+27. **An alert by itself waits for the window that came with it,** or it would be behind that. And a quit closes it, also if it is the last thing there is.
