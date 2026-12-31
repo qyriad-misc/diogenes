@@ -1,0 +1,56 @@
+=================================================================
+==1175==ERROR: AddressSanitizer: stack-use-after-return on address 0x7bfff15f00d0 at pc 0x5555555684e1 bp 0x7ffffffd5230 sp 0x7ffffffd5228
+READ of size 8 at 0x7bfff15f00d0 thread T0
+    #0 0x5555555684e0 in QArrayDataPointer<char16_t>::QArrayDataPointer(QArrayDataPointer<char16_t> const&) /nix/store/44dmyz96ha7sdj8rvphjvaky701h087p-qtbase-6.12.1/include/QtCore/qarraydatapointer.h:36
+    #1 0x555555568052 in QString::QString(QString const&) /nix/store/44dmyz96ha7sdj8rvphjvaky701h087p-qtbase-6.12.1/include/QtCore/qstring.h:1398
+    #2 0x555555567d4d in main repro.cpp:57
+    #3 0x7ffff682b390 in __libc_start_call_main (/nix/store/fnbham638axrrfpkmkhrmkhs50d76cyh-glibc-2.44-79/lib/libc.so.6+0x2b390) (BuildId: df5f109b431d3ff559740b81fa4ce649ae725318)
+    #4 0x7ffff682b4a7 in __libc_start_main@@GLIBC_2.34 (/nix/store/fnbham638axrrfpkmkhrmkhs50d76cyh-glibc-2.44-79/lib/libc.so.6+0x2b4a7) (BuildId: df5f109b431d3ff559740b81fa4ce649ae725318)
+    #5 0x555555567304 in _start (repro+0x13304)
+
+Address 0x7bfff15f00d0 is located in stack of thread T0 at offset 208 in frame
+    #0 0x555555570889 in KCoreConfigSkeleton_AddItemPath libqt6c/src/extras-kconfig/libkcoreconfigskeleton.cpp:635
+
+  This frame has 7 object(s):
+    [32, 48) '<unknown>'
+    [64, 80) 'name' (line 635)
+    [96, 112) 'reference' (line 635)
+    [128, 152) 'name_QString' (line 636)
+    [192, 216) 'reference_QString' (line 637) <== Memory access at offset 208 is inside this variable
+    [256, 280) '<unknown>'
+    [320, 344) '<unknown>'
+HINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork
+      (longjmp and C++ exceptions *are* supported)
+SUMMARY: AddressSanitizer: stack-use-after-return /nix/store/44dmyz96ha7sdj8rvphjvaky701h087p-qtbase-6.12.1/include/QtCore/qarraydatapointer.h:36 in QArrayDataPointer<char16_t>::QArrayDataPointer(QArrayDataPointer<char16_t> const&)
+Shadow bytes around the buggy address:
+  0x7bfff15efe00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7bfff15efe80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7bfff15eff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7bfff15eff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7bfff15f0000: f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5
+=>0x7bfff15f0080: f5 f5 f5 f5 f5 f5 f5 f5 f5 f5[f5]f5 f5 f5 f5 f5
+  0x7bfff15f0100: f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5
+  0x7bfff15f0180: f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3
+  0x7bfff15f0200: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7bfff15f0280: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7bfff15f0300: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==1175==ABORTING

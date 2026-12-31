@@ -13,5 +13,5 @@ sending, and where it would go. The report itself begins at the line
 
 | Draft | To | State |
 |---|---|---|
-| [kio-rename-dialog-says-different-unread.md](kio-rename-dialog-says-different-unread.md) | KDE Frameworks, KIO | drafted 2026-12-31; not sent |
-| [libqt6c-kept-reference-to-a-local.md](libqt6c-kept-reference-to-a-local.md) | libqt6c | drafted 2026-12-31; not sent |
+| [kio-rename-dialog-says-different-unread.md](kio-rename-dialog-says-different-unread.md) | KDE Frameworks, KIO | drafted 2026-12-31; its steps run in Dolphin the same day, two captures beside it; not sent |
+| [libqt6c-kept-reference-to-a-local.md](libqt6c-kept-reference-to-a-local.md) | libqt6c | drafted 2026-12-31; program and its output in [libqt6c-kept-reference/](libqt6c-kept-reference/); not sent |

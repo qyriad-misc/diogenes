@@ -17,10 +17,24 @@ what is wrong in the output and leaves the generator to its author.
   `reference_QString` of the generated function
   (`docs/decisions/briefs/26-against.md`, `docs/decisions/0038-the-kde-bindings-size.md`,
   "What was checked").
-- **The program was not kept.** The steps in the report are what it did, written
-  from those two records. *Before this is sent, it should be built again and
-  its output pasted in*, so that the report carries a program that its reader
-  can run. Say so and it will be done; it needs an hour.
+- *Run again, by me, on 2026-12-31,* against the library's own checkout at
+  `08f963ec` (not our vendored part), with GCC 16.2.0, Qt 6.12.1 and KDE
+  Frameworks 6.33.0: the program in `libqt6c-kept-reference/repro.cpp`, beside
+  this file, built together with the library's
+  `src/extras-kconfig/libkcoreconfigskeleton.cpp` and nothing else of it. Its
+  whole output is in `libqt6c-kept-reference/output.txt`, and the part that
+  matters is in the report. The paths in it are shortened: the folder it was
+  built in is cut off, nothing else. The command in the report is written
+  for an ordinary system, with `pkg-config`; what was run here, in our Nix
+  shell, is `libqt6c-kept-reference/build-as-run.sh`, and the two differ only
+  in where Qt and KConfig are found.
+- *What that run taught, and the report now says:* the sanitizer speaks only
+  when code that it instruments reads through the reference. Reading the item
+  with the library's own `KCoreConfigSkeleton__ItemPath_Property` reports
+  nothing (run: it prints the value and exits with 0), because that call and
+  the writes of `load()` are inside KConfig's library. The program therefore
+  reads with `item->value()`, which is inline in KConfig's header. It is a C++
+  program for that reason; the library has no function for `value()`.
 - *Read:* the generated source at `08f963ec`, which is still the head of
   `master` on 2026-12-31 (checked with `git ls-remote` and by fetching the
   file), and KConfig at `v6.33.0`.
@@ -91,20 +105,61 @@ and, for one of the places that write to it, [`kcoreconfigskeleton.cpp`, line 32
 
 ### To see it
 
-Build a program against the library with `-fsanitize=address` that
+`repro.cpp` (attached) makes a `KCoreConfigSkeleton`, adds a path item through
+`KCoreConfigSkeleton_AddItemPath`, calls `KCoreConfigSkeleton_Load`, and reads
+the item:
 
-1. makes a `KCoreConfigSkeleton` (for a file of its own),
-2. calls `KCoreConfigSkeleton_AddItemPath` with the skeleton, a name, and an
-   empty string for `reference`,
-3. calls `KCoreConfigSkeleton_Load` on the skeleton,
-4. reads the item's value.
+```cpp
+    KCoreConfigSkeleton* skeleton = KCoreConfigSkeleton_New();
+    KCoreConfigSkeleton_SetCurrentGroup(skeleton, text("General"));
 
-AddressSanitizer reports `stack-use-after-return`, and says that the memory
-access is inside the variable `reference_QString` of the wrapper. `load()`
-alone reports nothing where KConfig itself is not built with the sanitizer; the
-report comes when the instrumented wrapper code next touches the item.
+    // The item keeps a reference to its second argument. Here that is a local of the wrapper.
+    KCoreConfigSkeleton__ItemPath* item = KCoreConfigSkeleton_AddItemPath(skeleton, text("Folder"), text("as it was given"));
 
-*(The output of a run goes here before this is sent.)*
+    // Writes the stored value, or the default, through that reference.
+    KCoreConfigSkeleton_Load(skeleton);
+
+    // Reads through it.
+    const QString value = item->value();
+```
+
+Built with the one generated file it needs, and the sanitizer (the `-I` for Qt
+and KConfig as they are on your system):
+
+```sh
+g++ -std=c++20 -g -O0 -fPIC -fsanitize=address -fno-omit-frame-pointer \
+    -I libqt6c/src -I libqt6c/src/extras-kconfig \
+    $(pkg-config --cflags Qt6Core) -I /usr/include/KF6/KConfigCore -I /usr/include/KF6/KConfig \
+    repro.cpp libqt6c/src/extras-kconfig/libkcoreconfigskeleton.cpp \
+    -lKF6ConfigCore $(pkg-config --libs Qt6Core) -o repro
+ASAN_OPTIONS=detect_stack_use_after_return=1 ./repro
+```
+
+GCC 16.2.0, with the paths shortened:
+
+```
+==1175==ERROR: AddressSanitizer: stack-use-after-return on address 0x7bfff15f00d0 at pc 0x5555555684e1 bp 0x7ffffffd5230 sp 0x7ffffffd5228
+READ of size 8 at 0x7bfff15f00d0 thread T0
+    #0 0x5555555684e0 in QArrayDataPointer<char16_t>::QArrayDataPointer(QArrayDataPointer<char16_t> const&) …/include/QtCore/qarraydatapointer.h:36
+    #1 0x555555568052 in QString::QString(QString const&) …/include/QtCore/qstring.h:1398
+    #2 0x555555567d4d in main repro.cpp:57
+
+Address 0x7bfff15f00d0 is located in stack of thread T0 at offset 208 in frame
+    #0 0x555555570889 in KCoreConfigSkeleton_AddItemPath libqt6c/src/extras-kconfig/libkcoreconfigskeleton.cpp:635
+
+  This frame has 7 object(s):
+    [32, 48) '<unknown>'
+    [64, 80) 'name' (line 635)
+    [96, 112) 'reference' (line 635)
+    [128, 152) 'name_QString' (line 636)
+    [192, 216) 'reference_QString' (line 637) <== Memory access at offset 208 is inside this variable
+```
+
+The read is reported and the writes are not, because the sanitizer sees only
+code that it has instrumented: `load()` writes through the same reference inside
+KConfig's library, and so does a read with `KCoreConfigSkeleton__ItemPath_Property`,
+which reports nothing. `value()` is inline in KConfig's header, so the program
+reads with that. Without the sanitizer nothing is seen at all.
 
 ### The same shape elsewhere
 
