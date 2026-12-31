@@ -473,6 +473,7 @@ const NOISE_OF_EITHER: &[SessionNoise] = &[
         because: "the log has every end that needs attention, for nobody may ever read what a window has of it (0053 section 1). Runs that leave nothing out look at what is in the folder",
     },
     gnome_ends::NOT_SHOWN,
+    gnome_jobs::ARCHIVE_GONE,
     SessionNoise {
         holds: "the plan wants the D-Bus interface `",
         because: "it is a package of the roadmap, M4.E, and the app says that it does not have it yet. Whoever builds it takes this line out, so that it would be reported if it came back",

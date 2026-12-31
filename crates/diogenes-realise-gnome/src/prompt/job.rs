@@ -325,7 +325,7 @@ fn reply_of(GnomeJobAsked { kind, left }: GnomeJobAsked, answer: Option<GnomeAle
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
     use std::time::{Duration, Instant};
@@ -455,7 +455,7 @@ mod tests {
 
     const GUARD: Duration = Duration::from_millis(PLAN.name_taken.unanswerable_for_ms as u64);
 
-    fn run_for(time: Duration) {
+    pub(crate) fn run_for(time: Duration) {
         let until = Instant::now() + time;
         while Instant::now() < until {
             glib::MainContext::default().iteration(false);
@@ -464,7 +464,7 @@ mod tests {
     }
 
     /// By the compositor's virtual keyboard, so that it comes by GTK's own way through the phases, to whatever has the keyboard.
-    fn press(key: &str) {
+    pub(crate) fn press(key: &str) {
         let keyboard = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tools/headless/keyboard.py");
         let mut pressing = std::process::Command::new("python3").args([keyboard, "wait:200", key, "wait:200"]).spawn().expect("python3 starts");
         let pressed = loop {

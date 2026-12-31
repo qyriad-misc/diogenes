@@ -6,8 +6,8 @@
 //! | `Job` | `job`: one dialog for each kind |
 //! | `Consequence`, `Declared`, `JobsUnfinished` | this, with the dialog of `alert` and nothing in it |
 
-mod alert;
-mod job;
+pub(crate) mod alert;
+pub(crate) mod job;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;

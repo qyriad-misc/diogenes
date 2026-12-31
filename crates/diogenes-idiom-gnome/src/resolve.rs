@@ -524,6 +524,7 @@ impl<'a> GnomeResolver<'a> {
             ended: rules.ended.clone(),
             row: GnomeJobRowPlan { line: self.job_line(), ..rules.row.node.clone() },
             toast: rules.toast.node.clone(),
+            not_done: rules.not_done.node.clone(),
             report: rules.report.node.clone(),
             leftover: rules.leftover.node.clone(),
             notification: rules.notification.node.clone(),

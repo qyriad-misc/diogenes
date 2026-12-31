@@ -1427,6 +1427,8 @@ pub struct GnomeJobPresentationPlan {
     pub row: GnomeJobRowPlan,
     /// How it is told in the app that a job has ended.
     pub toast: GnomeJobToastPlan,
+    /// How it is told that one has failed, or has left something behind.
+    pub not_done: GnomeJobNotDonePlan,
     /// Which things were not done as asked, and why.
     pub report: GnomeJobReportPlan,
     /// What is told of the files that an earlier run of the app left behind.
@@ -1570,8 +1572,8 @@ pub struct GnomeJobRowPlan {
 /// (0033 section 5).
 ///
 /// It comes for a job of which nothing went wrong and for one whose end has something to tell but that did not fail, in the window of the job's
-/// document if that is active, else in the active one. If no window of the app is, [`GnomeJobNotificationPlan`] says it. One that failed or was cancelled
-/// has its row, and no toast.
+/// document if that is active, else in the active one. If no window of the app is, [`GnomeJobNotificationPlan`] says it. Of one that failed, or was
+/// cancelled and left something behind, [`GnomeJobNotDonePlan`] tells.
 ///
 /// | `JobEndStanding` | Its title | Its button |
 /// |---|---|---|
@@ -1590,6 +1592,22 @@ pub struct GnomeJobToastPlan {
     /// What another toast says if a folder could not be shown, here or by [`GnomeLeftoverRowPlan::open_folder`]: `{folder}` is its
     /// last name. GTK tells whoever asked and shows nothing itself, and nobody else is there to say it. Why, in the system's words, is in the log.
     pub folder_not_shown: PlanMessage,
+    /// Why so.
+    pub because: Because,
+}
+
+/// The `AdwAlertDialog` that says that a job failed, or was cancelled and left something behind (0058).
+///
+/// Its heading is [`GnomeJobEndingWords::failed`] or [`cancelled`](GnomeJobEndingWords::cancelled), and its body what there is to tell besides. Its button, and
+/// the words for several that are told together, are of [`GnomeRefusalsPlan`]: one cause has one form.
+///
+/// It is over the window of the job's document, active or not, or if there is none over the active one, and waits while another dialog is there. It does not
+/// give its button the focus, so that a Space or a Return meant for a search does not press it. The row stays when it closes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobNotDonePlan {
+    /// As [`GnomeNameTakenPlan::unanswerable_for_ms`], and for the same reason.
+    pub unanswerable_for_ms: u32,
     /// Why so.
     pub because: Because,
 }

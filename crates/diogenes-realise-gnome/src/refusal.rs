@@ -152,7 +152,7 @@ fn once_drawn(window: &adw::ApplicationWindow, then: impl FnOnce() + 'static) {
 const DRAWN_BY_NOW: Duration = Duration::from_secs(1);
 
 /// libadwaita knows the one response by this.
-const CLOSE: &str = "close";
+pub(crate) const CLOSE: &str = "close";
 
 fn take(told: &RefCell<Vec<GnomeToldRefusal>>, is_meant: impl Fn(&GnomeToldRefusal) -> bool) -> Vec<GnomeToldRefusal> {
     told.borrow_mut().extract_if(.., |told| is_meant(told)).collect()
@@ -220,18 +220,18 @@ fn name_of_a_file(file: &gio::File) -> Option<String> {
 
 /// One thing that was not done, as an alert says it.
 #[derive(Debug)]
-struct GnomeNotDone {
-    operation: Option<OperationId>,
+pub(crate) struct GnomeNotDone {
+    pub(crate) operation: Option<OperationId>,
     /// What it was to be done to, if that has a name to show.
-    name: Option<String>,
-    message: String,
+    pub(crate) name: Option<String>,
+    pub(crate) message: String,
 }
 
 /// What an alert says.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct GnomeRefusalWords {
-    heading: String,
-    body: String,
+pub(crate) struct GnomeRefusalWords {
+    pub(crate) heading: String,
+    pub(crate) body: String,
 }
 
 impl GnomeRefusalWords {
@@ -252,7 +252,8 @@ impl GnomeRefusalWords {
         Self::of_what_was_not_done(plan, wording, &not_done, heading)
     }
 
-    fn of_what_was_not_done(plan: &'static GnomePlan, wording: GnomeWording, not_done: &[GnomeNotDone], heading: Option<String>) -> Self {
+    /// `heading`: instead of what the plan has for these. Of jobs that have failed, too (0058 section 3).
+    pub(crate) fn of_what_was_not_done(plan: &'static GnomePlan, wording: GnomeWording, not_done: &[GnomeNotDone], heading: Option<String>) -> Self {
         let words = &plan.refusals;
         let operation = not_done.first().and_then(|first| first.operation).filter(|operation| not_done.iter().all(|thing| thing.operation == Some(*operation)));
         let job = operation.and_then(|operation| plan.jobs.iter().find(|planned| planned.operation == operation));

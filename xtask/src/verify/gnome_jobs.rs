@@ -24,7 +24,7 @@ use super::gnome::GnomeChecks;
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::job_runs::{ARCHIVE, LARGE, PATIENCE, SMALL, ask_helper, left_over, listed, wait_until, windows, with_session};
 use super::session::AppSession;
-use super::{BusObject, DesktopChecks, call, quit};
+use super::{BusObject, DesktopChecks, SessionNoise, call, quit};
 use crate::stage::{StagedProduct, repository_root};
 
 /// Who shows notifications in a session.
@@ -114,8 +114,175 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
         report.compared(scenario, "a question while another window is in front", compare_whose_window_asks(checks, taken[0].0, session));
         report.compared(scenario, "quitting", quit(session, checks));
     });
+
+    let scenario = "job-fails";
+    let folder = scratch.join(scenario);
+    with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &[SMALL], |session, report| {
+        let failed = FailedRun { checks, folder: &folder, session };
+        report.compared(scenario, "why, while somebody types", failed.while_typing());
+        report.compared(scenario, "why, in a narrow window", failed.in_a_narrow_window());
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
+
+    let scenario = "job-fails-behind-another-window";
+    let folder = scratch.join(scenario);
+    with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &[SMALL], |session, report| {
+        let log = session.capture("notifications.jsonl");
+        let run = JobRun { checks, scenario, server: NotificationServer::Lasting, goes: LastWindowGoes::ByQuitting, folder: folder.clone() };
+        let failed = FailedRun { checks, folder: &folder, session };
+        report.compared(scenario, "over its own window, and in a notification until it is read", run.start_server(session, &log).and_then(|()| failed.behind_another_window(&log)));
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
     super::gnome_ends::compare_ends(checks, staged, captures, settle_seconds, &scratch, report);
     let _ = fs::remove_dir_all(&scratch);
+}
+
+/// The reason in the words of the system, with which no person is bothered.
+pub(super) const ARCHIVE_GONE: SessionNoise = SessionNoise { holds: "/backup.zip”: No such file or directory", because: "`job-fails` extracts from an archive that it has deleted, and the store writes down why that failed" };
+
+/// Jobs that fail at once, for their archive is no longer there (0058).
+#[derive(Debug)]
+struct FailedRun<'a> {
+    checks: &'a GnomeChecks,
+    folder: &'a Path,
+    session: &'a AppSession,
+}
+
+/// What an alert says of a job that has failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct FailureTold {
+    window: String,
+    /// The reason, and what can be done.
+    more: String,
+}
+
+impl FailedRun<'_> {
+    fn heading(&self) -> String {
+        in_words(self.checks, &self.checks.plan().job_presentation.ended.failed)
+    }
+
+    /// Who presses nothing finds it over a window.
+    fn alert_in(&self, shown: &[AccessibleNode]) -> Option<FailureTold> {
+        let heading = self.heading();
+        let is_alert = |node: &AccessibleNode| matches!(node.role.as_str(), "dialog" | "alert") && node.name == heading && node.is_showing();
+        shown.iter().find_map(|window| {
+            let alert = window.find(is_alert)?;
+            let close = words(&self.checks.plan().refusals.close);
+            let more = alert.walk().find(|node| node.role == "label" && node.is_showing() && node.name != heading && node.name != close && !node.name.is_empty())?;
+            Some(FailureTold { window: window.name.clone(), more: more.name.clone() })
+        })
+    }
+
+    fn told(&self, capture: &str) -> Result<FailureTold, String> {
+        let is_there = wait_until(|| windows(self.session, capture).is_ok_and(|shown| self.alert_in(&shown).is_some()));
+        let told = if is_there { self.alert_in(&windows(self.session, capture)?) } else { None };
+        told.ok_or_else(|| format!("nothing says “{}” and why, without a press ({capture}.png)", self.heading()))
+    }
+
+    fn is_gone(&self, capture: &str) -> bool {
+        wait_until(|| windows(self.session, capture).is_ok_and(|shown| self.alert_in(&shown).is_none()))
+    }
+
+    fn wait_until_it_takes_an_answer(&self) {
+        std::thread::sleep(Duration::from_millis(u64::from(self.checks.plan().job_presentation.not_done.unanswerable_for_ms) + 500));
+    }
+
+    fn while_typing(&self) -> Result<ComparisonOutcome, String> {
+        self.session.press_keys(&["Ctrl+f", "wait:500", "type:sma", "wait:500"])?;
+        fs::remove_file(self.folder.join(ARCHIVE)).map_err(|error| error.to_string())?;
+        extract(self.checks, self.session)?;
+        let FailureTold { more, .. } = self.told("failed")?;
+        self.wait_until_it_takes_an_answer();
+
+        let mut differences = Vec::new();
+        self.session.press_keys(&["l", "wait:200", "Space", "wait:200", "Return", "wait:500"])?;
+        if self.alert_in(&windows(self.session, "typed-into-it")?).is_none() {
+            differences.push("a letter, Space and Return were meant for the search, and one of them has closed it (typed-into-it.png)".to_owned());
+        }
+        self.session.press_keys(&["Escape", "wait:500"])?;
+        if !self.is_gone("after-escape") {
+            differences.push("Escape does not close it (after-escape.png)".to_owned());
+        }
+        self.session.press_keys(&["type:ll", "wait:300"])?;
+        let typed = ask_helper(self.session, &["text-of", "entry"])?;
+        if typed.trim() != "small" {
+            differences.push(format!("“sma” was in the search and “ll” was typed after Escape; now there is {typed:?}"));
+        }
+        let row = show_jobs(self.checks, self.session, "row-of-a-failure")?;
+        differences.extend([&self.heading(), &more].into_iter().filter(|text| !is_shown(&row, text)).map(|text| format!("the row does not say “{text}” any more (row-of-a-failure.png)")));
+        self.session.press_keys(&["Escape", "wait:300"])?;
+        Ok(ComparisonOutcome::of(differences, || format!("“{}”, “{more}”: letters, Space and Return leave it, Escape closes it, the search goes on, and the row stays (failed.png)", self.heading())))
+    }
+
+    /// As narrow as a phone is.
+    fn in_a_narrow_window(&self) -> Result<ComparisonOutcome, String> {
+        self.session.ask(&["swaymsg", &format!("[title=\"^{ARCHIVE}$\"] resize set width 360 px")])?;
+        std::thread::sleep(Duration::from_secs(1));
+        extract(self.checks, self.session)?;
+        self.told("failed-360")?;
+        self.wait_until_it_takes_an_answer();
+        let shown = windows(self.session, "failed-360")?;
+        let heading = self.heading();
+        let window = shown.iter().find(|window| window.name == ARCHIVE).ok_or("the window has gone")?;
+        let mut differences = Vec::new();
+        let width = window.extents.map_or(0, |extents| extents.width);
+        if width != 360 {
+            differences.push(format!("the window is {width} pixels wide, and was to be 360"));
+        }
+        let alert = window.find(|node| node.name == heading && matches!(node.role.as_str(), "dialog" | "alert")).ok_or("the alert has gone")?;
+        let close = words(&self.checks.plan().refusals.close);
+        for node in alert.walk().filter(|node| node.is_showing() && (node.role == "label" || node.name == close)) {
+            let is_inside = node.extents.zip(window.extents).is_some_and(|(node, window)| node.x >= window.x && node.x + node.width <= window.x + window.width);
+            if !is_inside {
+                differences.push(format!("“{}” is not all within the window (failed-360.png)", node.name));
+            }
+        }
+        self.session.press_keys(&["Escape", "wait:500"])?;
+        if !self.is_gone("after-escape-360") {
+            differences.push("Escape does not close it (after-escape-360.png)".to_owned());
+        }
+        Ok(ComparisonOutcome::of(differences, || "all of it is within 360 pixels, and Escape closes it (failed-360.png)".to_owned()))
+    }
+
+    fn behind_another_window(&self, log: &Path) -> Result<ComparisonOutcome, String> {
+        // Without a keyboard no window is active, and then each end is notified of, whichever window is in front.
+        let keyboard = repository_root().join("tools/headless/keyboard.py");
+        self.session.ask_for_its_lifetime(&["python3", &keyboard.to_string_lossy(), "wait:3600000"])?;
+        ask_helper(self.session, &["select-all"])?;
+        fs::remove_file(self.folder.join(ARCHIVE)).map_err(|error| error.to_string())?;
+        let new_window = self.checks.plan().catalog_actions.iter().find(|action| action.action == GnomeCatalogAction::NewWindow).ok_or("the plan has no command that opens a window")?;
+        self.checks.activate_named(self.session, new_window.group, &new_window.name)?;
+        std::thread::sleep(Duration::from_secs(1));
+        self.checks.activate(self.session, GnomeActionName { group: GnomeActionGroup::Win, id: archiver_definition::ArchiverAction::ExtractHere.id() })?;
+
+        let FailureTold { window, more } = self.told("failed-behind")?;
+        let mut differences = Vec::new();
+        if window != ARCHIVE {
+            differences.push(format!("it is told in “{window}”, which is not the window of {ARCHIVE} (failed-behind.png)"));
+        }
+        let sent = || events(log).map(|events| events.into_iter().filter(|event| matches!(event.did.as_str(), "Notify" | "CloseNotification")).collect::<Vec<_>>());
+        let _ = wait_until(|| sent().is_ok_and(|sent| !sent.is_empty()));
+        // As a dump writes a break.
+        let id = match &sent()?[..] {
+            [only] if only.did == "Notify" && only.title == self.heading() && only.body.replace('\n', "⏎") == more => only.id,
+            other => {
+                differences.push(format!("while another window is in front one notification should say “{}” and “{more}”; the server was sent {other:?}", self.heading()));
+                return Ok(ComparisonOutcome::Differs(differences));
+            }
+        };
+
+        self.session.ask(&["swaymsg", &format!("[title=\"^{ARCHIVE}$\"] focus")])?;
+        std::thread::sleep(Duration::from_secs(1));
+        let _ = windows(self.session, "come-back-to")?;
+        if sent()?.len() != 1 {
+            differences.push("the notification has gone before anybody read the alert".to_owned());
+        }
+        self.session.press_keys(&["Escape", "wait:500"])?;
+        if !wait_until(|| sent().is_ok_and(|sent| sent.last().is_some_and(|last| last.did == "CloseNotification" && last.id == id))) {
+            differences.push(format!("the alert was read, and its notification is still there: {:?}", sent()?));
+        }
+        Ok(ComparisonOutcome::of(differences, || format!("“{}” over the window of {ARCHIVE} while another is in front, and in a notification, which goes when the alert is closed (come-back-to.png)", self.heading())))
+    }
 }
 
 /// Selects everything and extracts it from the list's menu; and once more, which needs the list to have the

@@ -116,6 +116,12 @@ impl GnomeShell {
                 shell.store.with(|store| shell.show_jobs(store.view()));
             }
         });
+        let weak = self.weak();
+        self.jobs.not_done.begin(move || {
+            if let Some(shell) = weak.upgrade() {
+                shell.store.with(|store| shell.tell_what_was_not_done(store.view()));
+            }
+        });
     }
 
     /// Started with nothing to open, or started again while it runs: then it comes to the front.
@@ -275,6 +281,7 @@ impl GnomeShell {
         self.settings.leave(window);
         self.facts.leave(window);
         self.jobs.reports.leave(window.upcast_ref());
+        self.jobs.not_done.leave(window);
         let gone = {
             let mut windows = self.windows.borrow_mut();
             let at = windows.iter().position(|known| known.widget == *window);
@@ -301,6 +308,7 @@ impl GnomeShell {
             }
         });
         self.jobs.close_report_by_itself();
+        self.jobs.not_done.close_all();
         self.refusals.close_all();
         self.settings.close();
     }
@@ -311,6 +319,12 @@ impl GnomeShell {
             window.show_leftovers(if at == 0 { view.leftovers() } else { &[] });
         }
         self.jobs.show(view, !self.windows.borrow().is_empty());
+    }
+
+    /// Jobs that failed, or left something behind, over each window in which nothing else is asked or told. A file dialog of the desktop asks too, though
+    /// it is none of libadwaita's.
+    fn tell_what_was_not_done(&self, view: StoreView<'_>) {
+        self.jobs.not_done.show(|window| self.prompts.is_asking_in(window, view));
     }
 
     // ---- a turn -----------------------------------------------------------
@@ -418,6 +432,8 @@ impl ChangeSink for GnomeChangeSink {
         shell.settings.apply(view, &turn.settings_changed);
         shell.prompts.show(shell, view);
         shell.refusals.tell(shell, turn, opened.as_ref());
+        // After whatever answers somebody, so that it is over none of that.
+        shell.tell_what_was_not_done(view);
 
         for request in &turn.platform_requests {
             match *request {

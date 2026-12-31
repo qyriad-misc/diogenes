@@ -118,7 +118,7 @@ pub(crate) fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
         messages.extend(&words.body_of_one);
     }
 
-    let GnomeJobPresentationPlan { one, several, waiting, ended, row, toast, report, leftover, notification, window, inhibit: _, because: _ } = &plan.job_presentation;
+    let GnomeJobPresentationPlan { one, several, waiting, ended, row, toast, not_done: _, report, leftover, notification, window, inhibit: _, because: _ } = &plan.job_presentation;
     labels.extend([one, several, waiting, &window.title]);
     labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.making_folders, &row.making_folders_of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer, &row.details, &row.close]);
     labels.extend([&toast.completed, &toast.open_folder, &report.title, &report.subtitle, &leftover.heading, &leftover.open_folder]);

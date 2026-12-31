@@ -176,20 +176,13 @@ impl GnomeAlert {
     fn guarded(self, can_be_left: impl Fn(&adw::AlertDialog, bool) + 'static) -> adw::AlertDialog {
         let Self { dialog, plan, wording: _, guard } = self;
         if let Some(GnomeAlertGuard { lasts, focus }) = guard {
-            let make_usable = move |dialog: &adw::AlertDialog, is_usable| {
-                (0..plan.responses.len()).for_each(|at| dialog.set_response_enabled(&id_of(at), is_usable));
+            let responses = (0..plan.responses.len()).map(id_of).collect();
+            unanswerable_at_first(&dialog, responses, lasts, move |dialog, is_usable| {
                 can_be_left(dialog, is_usable);
                 if let Some(extra) = dialog.extra_child() {
                     extra.set_sensitive(is_usable);
                 }
-            };
-            make_usable(&dialog, false);
-            let guarded = dialog.downgrade();
-            glib::timeout_add_local_once(lasts, move || {
-                // Withdrawn meanwhile, or its window has gone.
-                let Some(dialog) = guarded.upgrade() else { return };
-                make_usable(&dialog, true);
-                if let Some(focus) = focus {
+                if let Some(focus) = focus.as_ref().filter(|_| is_usable) {
                     // `set_focus` would give it to an entry itself, and not to the text in it that takes the keys.
                     focus.grab_focus();
                 }
@@ -197,6 +190,23 @@ impl GnomeAlert {
         }
         dialog
     }
+}
+
+/// For so long from now none of these responses can be pressed: `dialog` may come under the hands of somebody who types (0028 section 5; 0058 section 2).
+/// `make_usable` does the rest, now and when the time is over. Escape is among that: libadwaita has it choose `close-response` without asking whether that is enabled.
+pub(crate) fn unanswerable_at_first(dialog: &adw::AlertDialog, responses: Vec<String>, lasts: Duration, make_usable: impl Fn(&adw::AlertDialog, bool) + 'static) {
+    let make_usable = move |dialog: &adw::AlertDialog, is_usable| {
+        responses.iter().for_each(|id| dialog.set_response_enabled(id, is_usable));
+        make_usable(dialog, is_usable);
+    };
+    make_usable(dialog, false);
+    let guarded = dialog.downgrade();
+    glib::timeout_add_local_once(lasts, move || {
+        // Withdrawn meanwhile, or its window has gone.
+        if let Some(dialog) = guarded.upgrade() {
+            make_usable(&dialog, true);
+        }
+    });
 }
 
 impl GnomeShownAlert {

@@ -6,6 +6,7 @@
 //! | `ending` | what is told of one that is done: a sentence for each class, and the lines of the report |
 //! | `row` | the rows, which the popover and the window have in common |
 //! | `toast`, `report` | how a window says that one is done, and which things are not as asked |
+//! | `not_done` | the alert that says that one has failed, or has left something behind |
 //! | `folder` | "Open Folder" |
 //! | `popover` | the button in a header bar |
 //! | `window` | the small window for when there is no other and notifications do not last |
@@ -17,6 +18,7 @@
 
 mod ending;
 mod folder;
+mod not_done;
 mod notification;
 mod popover;
 mod report;
@@ -39,9 +41,11 @@ use gtk::{gio, glib};
 use crate::window::GnomeSceneWindow;
 use crate::wording::{GnomeWording, warn_not_written};
 
+use not_done::{GnomeJobNotDone, GnomeJobsNotDone};
 use notification::{GnomeNotificationServer, GnomeRunningNotification};
 use toast::GnomeJobToasts;
 use window::GnomeJobsWindow;
+use words::GnomeJobEndTold;
 
 pub(crate) use popover::GnomeJobsButton;
 pub(crate) use report::GnomeJobReports;
@@ -61,6 +65,7 @@ pub(crate) struct GnomeJobPresence {
     words: GnomeJobWords,
     pub(crate) reports: GnomeJobReports,
     toasts: GnomeJobToasts,
+    pub(crate) not_done: GnomeJobsNotDone,
     server: GnomeNotificationServer,
     /// The jobs whose end has been seen, of those that the store still knows.
     ends_seen: RefCell<BTreeSet<JobId>>,
@@ -86,6 +91,7 @@ impl GnomeJobPresence {
             words,
             reports: GnomeJobReports::new(words, store),
             toasts: GnomeJobToasts::default(),
+            not_done: GnomeJobsNotDone::new(app, words),
             server: GnomeNotificationServer::default(),
             ends_seen: RefCell::default(),
             untold: Rc::default(),
@@ -132,19 +138,30 @@ impl GnomeJobPresence {
         new.into_iter().map(|(id, _)| id).collect()
     }
 
-    /// Says how these have ended: in a toast, if a window with a place for one is active, else in a notification. To be called when every window that
-    /// closes in the turn has gone, since one that goes says nothing to anybody.
+    /// Says how these have ended (0058 sections 1 and 3): in a toast, if a window is active, or in an alert over the job's own window, active or not, for which
+    /// [`not_done`](Self::not_done) finds the time. In a notification if nobody has that in front of them. To be called when every window that closes in
+    /// the turn has gone, since one that goes says nothing to anybody.
     pub(crate) fn tell_ends(&self, view: StoreView<'_>, ends: &[JobId], windows: &[Rc<GnomeSceneWindow>]) {
         self.toasts.take_back(view);
-        let active: Vec<_> = windows.iter().filter(|window| window.widget.is_active()).collect();
+        let active = windows.iter().find(|window| window.widget.is_active());
         for (id, job) in ends.iter().filter_map(|id| Some((*id, view.job(*id)?))) {
-            let own = active.iter().find(|window| job.document.is_some() && window.document() == job.document);
-            if let Some(window) = own.or(active.first()) {
-                self.toasts.tell(view, id, job, self.words, &self.reports, window);
-            } else if let Some(ended) = self.words.ended(job)
-                && self.words.is_planned_without_window(job, |surface| surface == GnomeJobSurface::Notification)
-            {
+            let (Some(ended), Some(told)) = (self.words.ended(job), self.words.told(job)) else { continue };
+            let own = windows.iter().find(|window| job.document.is_some() && window.document() == job.document);
+            let is_told_in = match &told {
+                GnomeJobEndTold::InAToast { .. } => own.filter(|own| own.widget.is_active()).or(active),
+                GnomeJobEndTold::InAnAlert { .. } => own.or(active),
+                GnomeJobEndTold::KnownToWhoeverDidIt => active,
+            };
+            let is_in_front = is_told_in.is_some_and(|window| window.widget.is_active());
+            let is_notified = !is_in_front && self.words.is_planned_without_window(job, |surface| surface == GnomeJobSurface::Notification);
+            if is_notified {
                 notification::say_ended(&self.app, &self.server, id, &ended);
+            }
+            let Some(window) = is_told_in else { continue };
+            match told {
+                GnomeJobEndTold::InAToast { title } => self.toasts.tell(view, (id, job), &title, self.words, &self.reports, window),
+                GnomeJobEndTold::InAnAlert { heading, body } => self.not_done.tell(&window.widget, GnomeJobNotDone::of((id, job), heading, body, is_notified)),
+                GnomeJobEndTold::KnownToWhoeverDidIt => {}
             }
         }
     }

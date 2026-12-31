@@ -462,7 +462,7 @@ Built with roadmap M3.W, in the plans; neither platform has a realiser yet.
 
 47. **Amendment 37, KDE.** Its plan has "Cleaning up…" too (`KdePlan::cleaning_up`), for a job that has *done* everything and takes back what came to nothing. It went on saying "Extracting". One that was cancelled is shown nowhere, as before.
 
-### 2026-12-27: by 0058 (not built: roadmap M3.AG)
+### 2026-12-27: by 0058 (built on 2026-12-31: roadmap M3.AG)
 
 48. **Item 4.6 and amendment 24, on GNOME:** the end of a job that is told in 0058's alert is notified of also when that alert is over a window of ours that is not the active one, and the notification is withdrawn when the alert closes. The old text stands as history.
 

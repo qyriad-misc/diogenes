@@ -345,6 +345,19 @@ What Orca makes of the signs is in `docs/research/shares-that-round.md`.
 | the settings at 890, and at 360 | the explanation of the third setting under a title, which is the setting's name | `settings-titled.png` |
 | two settings locked, at 360 | "Order of Names", under it "2 Before 10" and under that "The administrator of this computer has set this", whole; of the third the sentence is over the row and its value in it | `settings-locked-360.png` |
 
+## A job that failed (M3.AG; 0058)
+
+2026-12-31, `tools/headless-run --desktop gnome`, driven with `tools/headless/keyboard.py`. The archive is deleted while it is open, and then "Extract Here". "In `verify`" is `job-fails` and `job-fails-behind-another-window`.
+
+| What was done | Where | Seen | Capture |
+|---|---|---|---|
+| "sma" in the search, and the job fails | in `verify` | "Failed to Extract “backup.zip”", the reason and what to do, and "Close", over the list that the search had left. "l", Space and Return leave it there. Escape closes it, and "ll" makes "small" of the search. The row behind "•••" has the same words still | `gnome-job-failed.png` |
+| the same at 360 | in `verify` | all of it is within the window: the heading in two lines, the text in six | `gnome-job-failed-360.png` |
+| the same while another window is in front | in `verify` | the archive's window has the alert when one comes back to it. The notification server was sent one notification with the same words, and its withdrawal once the alert was closed | `gnome-job-failed-come-back-to.png` |
+| four fail behind "About Diogenes", the first two for one reason | by hand | nothing changes until the dialog is closed. Then one alert, "Failed to Extract", has three texts, each with the archive's name before it. It is as high as the window lets it be and scrolls; the last line that is in sight is cut through, which says so | `gnome-jobs-failed-together.png` |
+| a name with `<b>`, `&`, U+202E and 160 letters without a space, at 360 | by hand | nothing is markup, the mark that would turn the text round is U+FFFD, and the name breaks within the alert | `gnome-job-failed-odd-name-360.png` |
+| Quit while the alert is there, and while an end waits behind a dialog | by hand | the app ends at once, with status 0 | – |
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `cargo xtask verify gnome` ran whole on 2026-12-27: 162 pass, none differs, none is unchecked.

@@ -1663,3 +1663,26 @@ What is no letter (Backspace, an arrow) is still lost in that quarter of a secon
 - **Tab in a list:** `GtkColumnView` goes from row to row unless `tab-behavior` is `item`, and Files sets that for its list, its grid and its sidebar (`gtk_column_view_set_tab_behavior` in [nautilus-list-view.c](https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-list-view.c)).
 - **Escape in a search:** `GtkSearchBar` hears it in its entry alone. Files and Archive Manager end a search by it from anywhere in the window.
 - **An item that opens a submenu is always sensitive, unless it has an action;** then it is as sensitive as that, and nothing else becomes of the action (`gtk_menu_tracker_item_new`, `gtk_menu_section_box_insert_func`; seen).
+
+## 25. A job that failed, told while somebody types
+
+As of 2026-12-31. GTK 4.24.1, libadwaita 1.10.0, headless. The two apps were read on 2026-12-27 and not run.
+
+### What GNOME's own apps do when a long job fails
+
+- **Disks** closes its dialog as the copying begins and shows the job in its window. A failure, whenever it comes, is an `AdwAlertDialog` over that window: `on_create_disk_image_job_completed` calls `gdu_utils_show_error` ([gdu-create-disk-image-dialog.c](https://gitlab.gnome.org/GNOME/gnome-disk-utility/-/blob/main/src/disks/gdu-create-disk-image-dialog.c), `gduutils.c`, at `18547fba`).
+- **Pika Backup** has an `AdwAlertDialog` if its window has the focus and is visible, and else a notification: `Message::show_transient_for`, "Only display as dialog if focus and visible" (`src/error.rs`, at `0f48289e`, [repository](https://gitlab.gnome.org/World/pika-backup)).
+- Files and Archive Manager are in section 21. Papers and Disk Usage Analyzer have toasts; Papers' has 20 s and "View Details", which opens an alert.
+- The guidelines say of dialogs that they "should be avoided where possible" ([dialogs](https://developer.gnome.org/hig/patterns/feedback/dialogs.html)), and of toasts that they are "always transient" ([toasts](https://developer.gnome.org/hig/patterns/feedback/toasts.html)).
+
+### Where the keyboard is when an alert comes in mid-word
+
+- **An alert whose only response is disabled as it opens** has the focus on its text, a `GtkScrolledWindow`, and keeps it there when the response is enabled. Letters, Space and Return then do nothing, and Escape closes it. Seen with real keys in our app (`cargo xtask verify gnome`, `job-fails`), and before that in a sketch, with a default response and without one.
+- **An alert whose response is enabled** has the focus on that button, so that a Space or Return meant for something else presses it.
+- **When a dialog closes,** libadwaita does three things one after the other and in one call: it gives the focus back to the widget that had it, it changes `visible-dialog`, and it emits `closed` (`adw-dialog-host.c`, `adw-dialog.c`, 1.10.0). So in `closed` the focus is back already.
+- **A `GtkText` that is given the focus so has all of its text selected,** and the next letter replaces it. To go on where somebody was, an app has to put the cursor back in `closed`; ours does (`go_on_typing` in `crates/diogenes-realise-gnome/src/search.rs`).
+- **`can-close` holds for Escape and `adw_dialog_close`,** and not for `adw_dialog_force_close`, so a quit need not wait for the first second.
+
+To falsify: show an `AdwAlertDialog` from a timer while typing into a `GtkSearchEntry`, with its response disabled for a second and without that, and type on.
+
+**Not looked at:** what a screen reader says of an alert that comes in mid-word, and whether a real GNOME Shell shows an app's notification while another window of that app is active.

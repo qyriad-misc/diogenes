@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeListTab, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
-    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
+    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotDonePlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
     GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSearchEscape, GnomeSearchEscapePlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
@@ -561,6 +561,7 @@ impl GnomeIdiomRules {
                 folder_not_shown: one_sentence("Could not open “{folder}”. It may have been moved, or its disk disconnected."),
                 because: JOB_TOAST.because(),
             } },
+            not_done: GnomeNodeRule { rule: JOB_NOT_DONE, node: GnomeJobNotDonePlan { unanswerable_for_ms: 1000, because: JOB_NOT_DONE.because() } },
             report: GnomeNodeRule { rule: JOB_REPORT, node: GnomeJobReportPlan {
                 title: PlanLabel::platform("Details"),
                 subtitle: PlanLabel::platform("{archive}"),
@@ -848,6 +849,16 @@ const JOB_TOAST: GnomeRule = GnomeRule::new(
     "https://developer.gnome.org/hig/patterns/feedback/toasts.html; as in Files, whose button is \"Open Folder\" \
      (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-window.c, `nautilus_window_show_operation_notification`), as read on 2026-12-27; \
      docs/decisions/0033-finished-with-remarks.md section 5",
+);
+const JOB_NOT_DONE: GnomeRule = GnomeRule::new(
+    "gnome.job.not-done-is-an-alert",
+    "A job that failed, or left something behind when it was cancelled, is told in an alert over its document's window, and its row stays.",
+    "docs/decisions/0058-a-failed-job-in-the-window-in-front.md; docs/decisions/0028-answers-to-a-jobs-question.md section 5, for the second in which it takes no answer. \
+     A departure from https://developer.gnome.org/hig/patterns/feedback/dialogs.html, by which such dialogs \"should be avoided where possible\" and never pop up \"unexpectedly\": \
+     nothing of what was asked for was done, and the reason and the remedy do not fit in a toast. Whoever is typing loses the letters until Escape. Files, Disks and Pika Backup do the same: \
+     https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-file-operations.c, \
+     https://gitlab.gnome.org/GNOME/gnome-disk-utility/-/blob/main/src/disks/gdu-create-disk-image-dialog.c and \
+     https://gitlab.gnome.org/World/pika-backup, as read on 2026-12-27",
 );
 const JOB_REPORT: GnomeRule = GnomeRule::new(
     "gnome.job.report-in-a-dialog",

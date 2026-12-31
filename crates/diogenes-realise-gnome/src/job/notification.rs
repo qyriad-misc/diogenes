@@ -1,4 +1,4 @@
-//! What is sent about jobs while no window of the app is in front, and whether the session's
+//! What is sent about jobs while no window of the app is in front, or not the one that tells of an end, and whether the session's
 //! notifications last (0027 items 3.2, 4.6).
 
 use std::cell::{Cell, RefCell};
@@ -67,7 +67,16 @@ pub(super) fn say_ended(app: &adw::Application, server: &GnomeNotificationServer
     if let Some(more) = &ended.more {
         notification.set_body(Some(&server.body(more)));
     }
-    app.send_notification(Some(&format!("job-ended-{:032x}", job.0)), &notification);
+    app.send_notification(Some(&id_of_an_end(job)), &notification);
+}
+
+/// It has been read elsewhere.
+pub(super) fn withdraw_ended(app: &adw::Application, job: JobId) {
+    app.withdraw_notification(&id_of_an_end(job));
+}
+
+fn id_of_an_end(job: JobId) -> String {
+    format!("job-ended-{:032x}", job.0)
 }
 
 const NAME: &str = "org.freedesktop.Notifications";

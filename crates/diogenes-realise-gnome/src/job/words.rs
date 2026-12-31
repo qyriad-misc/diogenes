@@ -30,6 +30,15 @@ pub(super) struct GnomeJobEnded {
     pub(super) has_a_row: bool,
 }
 
+/// How the end of a job comes to somebody who has a window (0058 section 1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum GnomeJobEndTold {
+    InAToast { title: String },
+    InAnAlert { heading: String, body: String },
+    /// It was cancelled and left nothing. Nothing else may be this.
+    KnownToWhoeverDidIt,
+}
+
 impl GnomeJobWords {
     fn planned(&self, job: &StoreJobState) -> Option<&'static GnomeJobPlan> {
         self.plan.jobs.iter().find(|planned| planned.operation == job.operation)
@@ -68,10 +77,15 @@ impl GnomeJobWords {
         Some(GnomeJobEnded { sentence: self.of(sentence, job), more, has_a_row })
     }
 
-    /// What a toast says of a job that is done. `None`: it is not.
-    pub(super) fn toast(&self, job: &StoreJobState) -> Option<String> {
-        let Some(StoreJobEnding::Completed { account, .. }) = &job.ending else { return None };
-        Some(self.in_sentences(*account).unwrap_or_else(|| self.of(&self.plan.job_presentation.toast.completed, job)))
+    /// `None` while it runs. Whoever adds an ending says here how it is told.
+    #[deny(clippy::wildcard_enum_match_arm)]
+    pub(super) fn told(&self, job: &StoreJobState) -> Option<GnomeJobEndTold> {
+        let GnomeJobEnded { sentence: heading, more, has_a_row: _ } = self.ended(job)?;
+        Some(match job.ending.as_ref()? {
+            StoreJobEnding::Completed { .. } => GnomeJobEndTold::InAToast { title: more.unwrap_or_else(|| self.of(&self.plan.job_presentation.toast.completed, job)) },
+            StoreJobEnding::Failed(_) | StoreJobEnding::Cancelled { left_behind: Some(_) } => GnomeJobEndTold::InAnAlert { heading, body: more.unwrap_or_default() },
+            StoreJobEnding::Cancelled { left_behind: None } => GnomeJobEndTold::KnownToWhoeverDidIt,
+        })
     }
 
     /// The line of a job that has not ended, of which `now` is true: what the plan tells of that. `None`: nothing.
@@ -184,7 +198,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_plain_success_has_nothing_to_tell() {
+    fn whatever_has_a_row_is_told_and_only_what_was_cancelled_and_left_nothing_is_not() {
         let ended = |ending| WORDS.ended(&StoreJobState { ending: Some(ending), ..job("a.zip") }).unwrap();
         let done = |account: JobAccountCounts| StoreJobEnding::Completed { entries_left_out: account.entries_left_out(), account };
         const NONE: JobAccountCounts = JobAccountCounts::NONE;
@@ -195,21 +209,33 @@ mod tests {
         let failure = JobFailure { what: "It broke.".to_owned(), to: None, remedy: Some("Mend it.".to_owned()), way_past: None };
         assert_eq!(ended(StoreJobEnding::Failed(failure.clone())).more.unwrap(), "It broke.\n\nMend it.");
 
-        // Whose row stays, and who has a toast.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        enum Told { Toast, Alert, Nothing }
+        // Whose row stays, and what a window says of it (0058 section 1).
         let rows = [
-            (done(NONE), false, true),
-            (done(JobAccountCounts { kept_as_chosen: 2, ..NONE }), false, true),
-            (done(JobAccountCounts { called_otherwise: 1, ..NONE }), true, true),
-            (done(JobAccountCounts { left_out: 1, kept_as_chosen: 2, ..NONE }), true, true),
-            (StoreJobEnding::Cancelled { left_behind: None }, false, false),
-            (StoreJobEnding::Cancelled { left_behind: Some("a".to_owned()) }, true, false),
-            (StoreJobEnding::Failed(failure), true, false),
+            (done(NONE), false, Told::Toast),
+            (done(JobAccountCounts { kept_as_chosen: 2, ..NONE }), false, Told::Toast),
+            (done(JobAccountCounts { called_otherwise: 1, ..NONE }), true, Told::Toast),
+            (done(JobAccountCounts { left_out: 1, kept_as_chosen: 2, ..NONE }), true, Told::Toast),
+            (StoreJobEnding::Cancelled { left_behind: None }, false, Told::Nothing),
+            (StoreJobEnding::Cancelled { left_behind: Some("a".to_owned()) }, true, Told::Alert),
+            (StoreJobEnding::Failed(JobFailure { remedy: None, ..failure.clone() }), true, Told::Alert),
+            (StoreJobEnding::Failed(failure), true, Told::Alert),
         ];
-        for (ending, has_a_row, has_a_toast) in rows {
+        for (ending, has_a_row, wanted) in rows {
             let job = StoreJobState { ending: Some(ending), ..job("a.zip") };
-            assert_eq!((WORDS.ended(&job).unwrap().has_a_row, WORDS.toast(&job).is_some()), (has_a_row, has_a_toast), "{:?}", job.ending);
+            let ended = WORDS.ended(&job).unwrap();
+            let told = match WORDS.told(&job).unwrap() {
+                GnomeJobEndTold::InAToast { title } => { assert!(!title.is_empty()); Told::Toast }
+                GnomeJobEndTold::InAnAlert { heading, body } => { assert_eq!((heading, Some(body)), (ended.sentence, ended.more)); Told::Alert }
+                GnomeJobEndTold::KnownToWhoeverDidIt => Told::Nothing,
+            };
+            assert_eq!((ended.has_a_row, told), (has_a_row, wanted), "{:?}", job.ending);
+            assert_eq!(told == Told::Nothing, matches!(job.ending, Some(StoreJobEnding::Cancelled { left_behind: None })));
+            assert!(!has_a_row || told != Told::Nothing, "a row behind a button that nobody has pressed tells nobody anything");
         }
-        let plain = WORDS.toast(&StoreJobState { ending: Some(done(NONE)), ..job("a.zip") }).unwrap();
+        assert_eq!(WORDS.told(&job("a.zip")), None);
+        let Some(GnomeJobEndTold::InAToast { title: plain }) = WORDS.told(&StoreJobState { ending: Some(done(NONE)), ..job("a.zip") }) else { panic!("a plain success has a toast") };
         assert!(plain.contains("a.zip") && !plain.contains("{activity}"), "{plain}");
     }
 

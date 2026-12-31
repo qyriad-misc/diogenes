@@ -5,12 +5,12 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_store::job::{JobEndStanding, JobId};
-use diogenes_store::{StoreJobState, StoreView};
+use diogenes_store::StoreView;
 
 use super::folder::show_folder;
 use super::report::GnomeJobReports;
 use super::words::standing_of;
-use super::GnomeJobWords;
+use super::{GnomeJobWords, ShownJob};
 use crate::window::GnomeSceneWindow;
 
 /// The toasts that offer the report of a job, while they are shown or wait to be.
@@ -22,9 +22,9 @@ pub(super) struct GnomeJobToasts {
 }
 
 impl GnomeJobToasts {
-    /// Says it in `window`. Nothing if the job is not done: that has a row.
-    pub(super) fn tell(&self, view: StoreView<'_>, id: JobId, job: &StoreJobState, words: GnomeJobWords, reports: &GnomeJobReports, window: &GnomeSceneWindow) {
-        let (Some(title), Some(standing)) = (words.toast(job), standing_of(job)) else { return };
+    /// Says it in `window`: `title` is `GnomeJobEndTold::InAToast`, which only a job has that is done.
+    pub(super) fn tell(&self, view: StoreView<'_>, (id, job): ShownJob<'_>, title: &str, words: GnomeJobWords, reports: &GnomeJobReports, window: &GnomeSceneWindow) {
+        let Some(standing) = standing_of(job) else { return };
         // Not markup: it may quote an archive.
         let toast = adw::Toast::builder().title(title).use_markup(false).build();
         let (overlay, window) = (&window.toasts, window.widget.downgrade());

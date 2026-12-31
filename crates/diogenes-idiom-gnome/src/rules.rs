@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy,
-    GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
+    GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotDonePlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
     GnomeJobReportPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeLeftoverRowPlan, GnomeListTab, GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNothingFoundPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeSearchEscapePlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
@@ -784,6 +784,8 @@ pub struct GnomeJobRule {
     pub row: GnomeNodeRule<GnomeJobRowPlan>,
     /// What is said in the app of one that has ended.
     pub toast: GnomeNodeRule<GnomeJobToastPlan>,
+    /// What is said of one that failed, or left something behind.
+    pub not_done: GnomeNodeRule<GnomeJobNotDonePlan>,
     /// Which things were not done as asked.
     pub report: GnomeNodeRule<GnomeJobReportPlan>,
     /// What an earlier run left behind.

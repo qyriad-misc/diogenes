@@ -2703,6 +2703,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 cites: "https://developer.gnome.org/hig/patterns/feedback/toasts.html",
             },
         },
+        not_done: diogenes_plan::gnome::GnomeJobNotDonePlan {
+            unanswerable_for_ms: 1000u32,
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.not-done-is-an-alert"),
+                cites: "docs/decisions/0058-a-failed-job-in-the-window-in-front.md",
+            },
+        },
         report: diogenes_plan::gnome::GnomeJobReportPlan {
             title: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {

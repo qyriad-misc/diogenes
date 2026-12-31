@@ -442,7 +442,7 @@ Item 61 confirms an amendment that changes what was ruled.
     *Against it,* and kept: the disk may be back by the time somebody looks, and if the person deleted the folder themself, "may not be connected" is a guess. The next start puts the first right, and the second is worded as a guess. (Reader D.)
 62. **Amendment 57 holds** for GNOME and KDE; for macOS and Windows it lacks which place is meant (the line under it). 50, which was changed in place by `b1e7771`, hides nothing that matters: the old state is still told, and only `git log -p` says that it was changed. 59 and 60 hold.
 
-### 2026-12-27: by 0058 (not built: roadmap M3.AG)
+### 2026-12-27: by 0058 (built on 2026-12-31: roadmap M3.AG)
 
 63. **Section 5, its last bullet, on GNOME:** "A job that failed or was cancelled is told as today" is replaced there by 0058 section 1: a failure, and a cancelled job that left something behind, come in an alert over the archive's window, and the row stays. Toasts and rows of completed jobs, and the other platforms, stay as they are. The old text stands as history.
 

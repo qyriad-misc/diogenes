@@ -779,6 +779,7 @@
                 folder_not_shown: platform_says("“{folder}” could not be opened."),
                 because: rule("gnome.job.toast-when-it-ends", "https://developer.gnome.org/hig/patterns/feedback/toasts.html"),
             },
+            not_done: GnomeJobNotDonePlan { unanswerable_for_ms: 1000, because: rule("gnome.job.not-done-is-an-alert", "docs/decisions/0058-a-failed-job-in-the-window-in-front.md") },
             report: GnomeJobReportPlan {
                 title: words("Details"),
                 subtitle: words("{archive}"),

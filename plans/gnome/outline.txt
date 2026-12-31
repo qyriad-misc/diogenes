@@ -179,6 +179,7 @@ job_presentation: one: “{activity} “{archive}””, several: “{count} Ope
         - circumstance: StandsStill, answer: PassedOver  [gnome.job.keeps-its-amounts-while-paused]
         - circumstance: Stalled, answer: PassedOver  [gnome.job.does-not-say-that-it-is-stalled]
   toast: completed: “{activity} “{archive}” has finished”, open_folder: “Open Folder”, folder_not_shown: “Could not open “{folder}”. It may have been moved, or its disk disconnected”  [gnome.job.toast-when-it-ends]
+  not_done: unanswerable_for_ms: 1000  [gnome.job.not-done-is-an-alert]
   report: title: “Details”, subtitle: “{archive}”, width: 480, height: 480, now_called: “It is now “{name}””, not_named_one: “One more is not named here”, not_named_many: “{count} more are not named here”  [gnome.job.report-in-a-dialog]
   leftover: heading: “Unfinished Files Left Behind”, will_try_again: “The app will try again when it next starts”, folder_not_there: “The disk may not be connected. The app will try again when it next starts.”, given_up: “If these folders come back, remove what is in them yourself”, open_folder: “Open Folder”  [gnome.job.leftovers-among-the-jobs]
   notification: waiting_line: “{job}: waiting for an answer”, button: “Show Details”, invokes: ShowOperations  [gnome.job.notification]

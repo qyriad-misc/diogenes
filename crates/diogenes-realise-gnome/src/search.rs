@@ -101,6 +101,15 @@ impl GnomeSearched {
     }
 }
 
+/// A dialog over `window` has closed that nobody had asked for. Whoever was typing in the search has the keyboard there again, with all of the text selected, as GTK
+/// does it, and the next letter would replace it. They go on at its end (0058 section 2).
+pub(crate) fn go_on_typing(window: &adw::ApplicationWindow) {
+    let entry = gtk::prelude::RootExt::focus(window).and_then(|focus| focus.ancestor(gtk::SearchEntry::static_type())).and_downcast::<gtk::SearchEntry>();
+    if let Some(entry) = entry {
+        entry.set_position(-1);
+    }
+}
+
 /// Whoever types into the list is given the entry with the first letter, but what is in the bar is realized and mapped only with the next picture,
 /// and over a long list that is a quarter of a second later. Until then GTK has no key for it: what goes to a widget that is not realized counts as
 /// handled, and one that is not mapped is passed over (`gtk_propagate_event_internal` and `gtk_widget_event`, 4.24.1). The letters typed meanwhile
