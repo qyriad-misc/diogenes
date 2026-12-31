@@ -461,6 +461,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0066 | two paths that the system resolves to one place are one open document, which is found out off the UI thread; today the paths are compared as they were given | M4.L |
 | 0067 | a plan that asks for the widest text of a value that has none is refused by C22, and a realiser has no number of its own for it: such a column is as wide as its title. How many rows KDE looks at for the names is Qt's default, by its name. On macOS and Windows sizes, dates, shares and flags are as wide as their format's widest text, and the other widths are called estimates until M8 has looked | M3.AI, M3.AM |
 | 0068 | a job is called by the path that the request named, and opens that one; if it belongs to an open document it is held to that document's place, and stops if the path leads elsewhere by then. Today nothing stops it where the archive was not listed to its end | M4.L |
+| 0069 | folders stay on top of a list that is turned round on GNOME, KDE and macOS and go below the files on Windows, if a look at Explorer bears the accounts out; the plan says it, and Windows' setting has words of its own | M8.Win-i |
 
 ## The life of a definition change
 

@@ -401,3 +401,8 @@ They carry out amendments 51 and 52.
 ### 2026-12-27: by 0060 (not built: roadmap M8.Both-g)
 
 64. **The four settings plans lose `locked` and `no_storage`.** The page reads `setting_locked` and `settings_not_stored` of the platform's refusals plan, so that the page and the alert say the same; `because` becomes a `ToldText`, a whole sentence (0060 section 4). The old text stands as history.
+
+### 2026-12-31: by 0069 (not built: roadmap M8.Win-i)
+
+65. **Amendment 9, "folders first, holds in either direction of the sort",** holds on GNOME, KDE and macOS. On Windows folders go below the files when the order is turned round, if a look at Explorer finds that it does so, or if no look can be had (0069 sections 1 and 5). Until M8.Win-i is built the code is as amendment 9 says. The old text stands as history.
+

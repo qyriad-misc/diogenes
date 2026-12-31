@@ -302,3 +302,10 @@ Items 18 and 19 were called 13 and 14 until then, which M3.E and M3.F had taken.
 ### 2026-12-27: the word mends that went with M3.Z
 
 21. **Amendment 20 is mended.** The four examples begin with the defaults of the plan, and GNOME's two with its order of names, as the programs do. A test beside each program holds its examples to that.
+
+### 2026-12-31: by 0069 (not built: roadmap M8.Win-i)
+
+22. **Section 1, `StandardSettingRole::FoldersBeforeFiles`:** the role says that folders are grouped. Where they stand in a list that is turned round is not the setting's but the platform's habit, in the plan as `folders_when_reversed` (0069 section 2). The role's documentation says so when M8.Win-i is built.
+23. **Amendment 15, "One difference stays",** is closed: Windows' plan says `GoLast`, with words of its own for the setting ("Keep folders together"), in the same commit (0069 section 4), unless the look at Explorer finds otherwise (section 5).
+24. **Deferred 3** is answered for this one row on one platform. The rest of it stands.
+

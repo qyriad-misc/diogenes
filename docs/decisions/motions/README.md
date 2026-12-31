@@ -33,6 +33,7 @@ What became of the eleven that were decided last: 55 to 59 and 61 to 64 on 2026-
 | [64](64-one-file-by-two-paths.md) | [0066](../0066-one-file-by-two-paths.md) |
 | [65](65-where-measures-meet-columns.md) | [0067](../0067-where-measures-meet-columns.md) |
 | [66](66-the-name-a-job-says.md) | [0068](../0068-the-name-a-job-says.md) |
+| [50](50-folders-when-the-order-is-turned-round.md) | [0069](../0069-folders-when-the-order-is-turned-round.md) (held since 2026-12-27; decided 2026-12-31) |
 
 Of most older ones, the "Status" of the decision names the motion.
 
@@ -55,7 +56,6 @@ A motion leaves this list when its decision is written.
 | [47](47-what-a-stalled-job-says.md) | What a job says that makes no progress | M7.E |
 | [48](48-column-titles-by-platform.md) | Whether a well-known column has its platform's title. Read [0063](../0063-sorted-by-a-column-that-is-put-away.md) first: a menu shows such a title also while the column is put away | M8.Mac-b and M8.Win-c |
 | [49](49-accents-in-the-filter.md) | Whether accents count in the filter | M6 closes |
-| [50](50-folders-when-the-order-is-turned-round.md) | Where folders go when an order is turned round | the owner has answered (`0019` D17: folders first by default on KDE, GNOME and Windows), so it can be litigated; before the package that builds D17 and D18 |
 | [51](51-where-about-goes-on-windows.md) | Where About is on Windows | M8.Win-e |
 | [52](52-copying-out-of-a-report.md) | Whether a job's report can be copied | M7 |
 | [53](53-the-order-a-screen-reader-hears-kdes-columns-in.md) | Whether a screen reader hears KDE's columns in the order that somebody gave them | M7.B, and not before somebody has heard Orca on KDE |
