@@ -12,7 +12,7 @@ use diogenes_kde_toolkit::{
     KdeApplication, KdeApplicationIdentity, KdeMainWindowMethods, KdeQtParented, KdeRowId, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods,
     new_xml_gui_window, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeIconName, KdeRowInDoubtPlan, KdeScrollStep, KdeSortWords, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCurrentRowReveal, KdeIconName, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeScrollStep, KdeSortWords, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan};
 use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_realise_kde::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 use diogenes_store::testing::{self, RecordingApplication, RecordingExecutor, SYNTHETIC_APP, SyntheticStep};
@@ -55,20 +55,22 @@ pub fn row_in_doubt() -> KdeRowInDoubtPlan {
 pub static NOTHING_IS_IN_IT: KdeViewPlaceholderPlan = KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing is in it"), because: BECAUSE };
 pub static NOTHING_FOUND: KdeViewPlaceholderPlan = KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing found"), because: BECAUSE };
 
+const NAMES: KdeColumnWidth = KdeColumnWidth::Contents { rows_looked_at: KdeRowsLookedAt::ToolkitsDefault, least_characters: 16 };
+
 /// Written as `diogenes-idiom-kde`'s rules would have it, with its widths.
 pub fn plan(shows: KdeCollectionExtent) -> KdeTreeViewPlan {
     KdeTreeViewPlan {
         collection: testing::COLLECTION,
         shows,
         columns: Cow::Owned(vec![
-            KdeColumnPlan { shows_icon: true, ..column(testing::COLUMN_NAME, "Name", KdeColumnWidth::Remaining) },
+            KdeColumnPlan { shows_icon: true, ..column(testing::COLUMN_NAME, "Name", NAMES) },
             KdeColumnPlan {
                 sort_words: Some(KdeSortWords { ascending: PlanLabel::platform("Smallest First"), descending: PlanLabel::platform("Largest First") }),
-                ..column(testing::COLUMN_SIZE, "Size", KdeColumnWidth::Pixels(100))
+                ..column(testing::COLUMN_SIZE, "Size", KdeColumnWidth::WidestOfFormat)
             },
-            column(testing::COLUMN_MODIFIED, "Modified", KdeColumnWidth::Pixels(150)),
-            column(testing::COLUMN_RATIO, "Ratio", KdeColumnWidth::Pixels(80)),
-            KdeColumnPlan { initially_visible: false, ..column(ColumnId("kind"), "Kind", KdeColumnWidth::Pixels(150)) },
+            column(testing::COLUMN_MODIFIED, "Modified", KdeColumnWidth::WidestOfFormat),
+            column(testing::COLUMN_RATIO, "Ratio", KdeColumnWidth::WidestOfFormat),
+            KdeColumnPlan { initially_visible: false, ..column(ColumnId("kind"), "Kind", KdeColumnWidth::Characters(16)) },
         ]),
         activation: testing::ACTION_SHOW_DETAILS,
         activation_gesture: KdeActivationGesture::SystemSetting,
@@ -76,6 +78,7 @@ pub fn plan(shows: KdeCollectionExtent) -> KdeTreeViewPlan {
         opens_a_lone_folder: true,
         elides: KdeTextElide::Middle,
         scrolls_by: KdeScrollStep::Pixels,
+        reveals: KdeCurrentRowReveal::Name,
         empty: KdeViewWithoutRowsPlan { document_is_empty: PlanTold::Told(NOTHING_IS_IN_IT.clone()), folder_is_empty: PlanTold::NotTold(BECAUSE), not_all_was_read: PlanTold::NotTold(BECAUSE) },
         sort_offer: PlannedSortOffer::EverySortable,
         column_memory: Some(PlannedColumnMemory { remembered_as: "list-columns".into(), widths: PlannedWidthMemory::Kept, reset: PlanLabel::platform("Reset Columns"), because: BECAUSE }),

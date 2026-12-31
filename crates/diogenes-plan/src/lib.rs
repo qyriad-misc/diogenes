@@ -94,6 +94,7 @@ mod wording;
 pub use because::{Because, IdiomRuleId};
 pub use columns::{
     ColumnThere, KeptColumn, KeptColumnProblem, KeptColumns, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, columns_remembered_as,
+    has_a_widest_text,
 };
 pub use condition::PlanPlaceholderCondition;
 pub use digest::{PlanDigest, PlanSealedArtifact};

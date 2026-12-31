@@ -10,8 +10,8 @@ use std::borrow::Cow;
 
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
-    KdePageDialogFace, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfAnArchive,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
+    KdePageDialogFace, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfAnArchive,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
@@ -315,9 +315,9 @@ impl KdeIdiomRules {
         },
         column_width: KdeRule::new(
             "kde.column.width-by-value",
-            "A column is as wide as the kind of value in it usually needs.",
-            "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents \
-             (`ResizeToContents`), which would have to look at every row",
+            "A column is as wide as the widest text its format writes.",
+            "docs/decisions/0062-kdes-name-column-in-a-deep-tree.md section 2; docs/decisions/0043-a-narrow-window-on-gnome.md section 2. Ark's follow the \
+             contents (`ResizeToContents`), and nobody can drag them",
         ),
         // Dolphin asks its user, and this is what it does until they say otherwise. Ark has Qt's own, which cuts the end off.
         elides: KdeElideRule {
@@ -335,6 +335,14 @@ impl KdeIdiomRules {
                 "kde.collection.scrolls-by-pixels",
                 "A list is scrolled by pixels and not by whole rows, so it follows a finger on a touchpad, and what comes over it moves no row from under the pointer.",
                 "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/kitemlistcontainer.cpp; docs/decisions/0047-mid-m3-gaps.md item 1",
+            ),
+        },
+        reveals: KdeRevealRule {
+            reveals: KdeCurrentRowReveal::Name,
+            rule: KdeRule::new(
+                "kde.collection.keys-reveal-the-name",
+                "Moving by keys brings the name of the row into view.",
+                "docs/decisions/0062-kdes-name-column-in-a-deep-tree.md section 5: neither Ark nor Qt does it",
             ),
         },
         opens_a_lone_folder: (true, KdeRule::new(
@@ -428,9 +436,9 @@ impl KdeIdiomRules {
                  https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L2538",
             ),
             // Ark takes what its panel asks for (`app/mainwindow.cpp` 217), which has no archive then. This is what a date with the time needs
-            // beside its label, in KDE's own font at its own size; it leaves 616 of the window's 846 to the names and three columns. The number
-            // is our own.
-            width_at_first: 230,
+            // beside its label: 230 pixels in KDE's own font at its own size, which leaves 616 of the window's 846 to the list. The number is our
+            // own.
+            characters_at_first: 29,
             // Ark's (`InfoPanel::getPixmap`).
             icon_size: 48,
             // Dolphin's words and icon (`InformationPanelContent::showItems`). Ark's are "%1 files selected", and folders may be among them.
@@ -1045,13 +1053,26 @@ rows_are_in_place! {
     SETTING_CONTROLS, kind at place_of_setting_kind, 6 rows;
     ICON_INTENTS, intent at place_of_intent, 8 rows;
     GROUPS, about at place_of_subject, 7 rows;
-    COLUMNS, standing at place_of_standing, 3 rows;
     COLUMN_WIDTHS, value at place_of_value, 7 rows;
     CHOICES, role at place_of_choice, 5 rows;
     GATHERING, asked at place_of_asked, 10 rows;
     PROMINENCES, prominence at place_of_prominence, 3 rows;
     CONSEQUENCES, reversal at place_of_reversal, 2 rows;
 }
+
+// `COLUMNS` has rows for a single kind of value too, which stand before the one for any other of the same standing: that one would be taken for it.
+const _: () = {
+    let general = [ColumnStanding::Identifying, ColumnStanding::ShownByDefault, ColumnStanding::AvailableOnRequest];
+    let (mut index, mut place) = (0, 0);
+    while index < COLUMNS.len() {
+        assert!(place < general.len() && place_of_standing(COLUMNS[index].standing) == place, "a row of COLUMNS is out of place");
+        if COLUMNS[index].value.is_none() {
+            place += 1;
+        }
+        index += 1;
+    }
+    assert!(place == general.len(), "a row is missing from COLUMNS");
+};
 
 /// Words, icons and keys are KDE's and are not repeated here; a verb is, for the
 /// title of a dialog, where `KStandardAction` has no say.
@@ -1800,19 +1821,34 @@ const fn group(about: ActionGroupAbout, menu: &'static str, own_menu_if_noun: bo
 const COLUMNS: &[KdeColumnRule] = &[
     KdeColumnRule {
         standing: ColumnStanding::Identifying,
-        takes_the_rest: true,
+        value: None,
+        width: Some(KdeColumnWidth::Contents { rows_looked_at: KdeRowsLookedAt::ToolkitsDefault, least_characters: 16 }),
         shows_icon: true,
         initially_visible: true,
         rule: KdeRule::new(
-            "kde.column.identifying-takes-the-rest",
-            "The column that says which item a row is comes with the icon and takes the width that is left.",
-            "no source found; that the name is first and has the icon is so in Ark and Dolphin. That it takes the rest is our own \
-             choice, because it is the longest and the one that says which row this is",
+            "kde.column.as-wide-as-the-names",
+            "The column that says which item a row is comes with the icon, is as wide as the names in it, and takes the width that is left.",
+            "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archiveview.cpp (`ResizeToContents`), seen running; that it takes the \
+             width that is left is Dolphin's; docs/decisions/0062-kdes-name-column-in-a-deep-tree.md",
         ),
     },
     KdeColumnRule {
         standing: ColumnStanding::ShownByDefault,
-        takes_the_rest: false,
+        value: Some(CellValueType::Kind),
+        width: None,
+        shows_icon: false,
+        initially_visible: false,
+        rule: KdeRule::new(
+            "kde.column.kind-on-request",
+            "What kind of file a row is, its icon and the ending of its name say already.",
+            "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archivemodel.cpp has no such column, and Dolphin came up with Name, Size and \
+             Modified; docs/decisions/0062-kdes-name-column-in-a-deep-tree.md section 2",
+        ),
+    },
+    KdeColumnRule {
+        standing: ColumnStanding::ShownByDefault,
+        value: None,
+        width: None,
         shows_icon: false,
         initially_visible: true,
         rule: KdeRule::new(
@@ -1823,7 +1859,8 @@ const COLUMNS: &[KdeColumnRule] = &[
     },
     KdeColumnRule {
         standing: ColumnStanding::AvailableOnRequest,
-        takes_the_rest: false,
+        value: None,
+        width: None,
         shows_icon: false,
         initially_visible: false,
         // "Additional Information", in the View menu and on the header.
@@ -1847,13 +1884,13 @@ const SORT_WORDS: &[KdeSortWordsRule] = &[
 ];
 
 const COLUMN_WIDTHS: &[KdeColumnWidthRule] = &[
-    KdeColumnWidthRule { value: CellValueType::Text, width: KdeColumnWidth::Pixels(150) },
-    KdeColumnWidthRule { value: CellValueType::ByteCount, width: KdeColumnWidth::Pixels(100) },
-    KdeColumnWidthRule { value: CellValueType::Timestamp, width: KdeColumnWidth::Pixels(150) },
-    KdeColumnWidthRule { value: CellValueType::Kind, width: KdeColumnWidth::Pixels(150) },
-    KdeColumnWidthRule { value: CellValueType::Count, width: KdeColumnWidth::Pixels(100) },
-    KdeColumnWidthRule { value: CellValueType::Ratio, width: KdeColumnWidth::Pixels(100) },
-    KdeColumnWidthRule { value: CellValueType::Flag, width: KdeColumnWidth::Pixels(100) },
+    KdeColumnWidthRule { value: CellValueType::Text, width: KdeColumnWidth::Characters(16) },
+    KdeColumnWidthRule { value: CellValueType::ByteCount, width: KdeColumnWidth::WidestOfFormat },
+    KdeColumnWidthRule { value: CellValueType::Timestamp, width: KdeColumnWidth::WidestOfFormat },
+    KdeColumnWidthRule { value: CellValueType::Kind, width: KdeColumnWidth::Characters(16) },
+    KdeColumnWidthRule { value: CellValueType::Count, width: KdeColumnWidth::Characters(9) },
+    KdeColumnWidthRule { value: CellValueType::Ratio, width: KdeColumnWidth::WidestOfFormat },
+    KdeColumnWidthRule { value: CellValueType::Flag, width: KdeColumnWidth::WidestOfFormat },
 ];
 
 /// "For opening and saving files, use … FileDialog … Don't implement a custom

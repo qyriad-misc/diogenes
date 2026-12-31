@@ -5,6 +5,9 @@
 #[path = "common/app.rs"]
 mod app;
 #[cfg(target_os = "linux")]
+#[path = "common/archive.rs"]
+mod archive;
+#[cfg(target_os = "linux")]
 mod common;
 
 #[cfg(target_os = "linux")]
@@ -17,75 +20,16 @@ fn main() {}
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use std::borrow::Cow;
-    use std::cell::RefCell;
     use std::process::ExitCode;
-    use std::rc::Rc;
-    use std::sync::Arc;
-    use std::time::{Duration, Instant};
 
-    use diogenes_kde_toolkit::{KdeCellValue, KdeLineEditMethods, KdeRowId, KdeTreeViewMethods, KdeUiThread, qt};
-    use diogenes_plan::{PlanLabel, PlanTold};
-    use diogenes_plan::kde::{
-        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCollectionExtent, KdeKeySequence, KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction,
-    };
-    use diogenes_realise_kde::collection::KdeCollectionAdapter;
-    use diogenes_realise_kde::{KdeRealisedApp, KdeWindowAndTabs};
-    use diogenes_store::job::JobId;
-    use diogenes_store::testing::{
-        COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, entry_record, job_finds, job_has_compared, job_has_listed,
-    };
-    use diogenes_store::{
-        CellValue, DerivationWorkers, DocumentId, Effect, EffectExecutor, EntryArrangement, EntryFact, EntryId, EntryPresentation, Message, NoFactSource, SnapshotRow, StoreHandle, StoreTuning, StoreView,
-    };
-    use diogenes_ui_model::{ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, ColumnId, PartId, SceneDeclaration};
+    use diogenes_kde_toolkit::{KdeCellValue, KdeTreeViewMethods, qt};
+    use diogenes_store::testing::{job_has_compared, job_has_listed};
 
-    use crate::app::{BECAUSE, QUIT, SCENE, choose, documents, open_from_outside, plan, settle, start_over};
-    use crate::common;
-
-    const FIND: ActionId = ActionId("find");
-    const PART_SEARCH: PartId = PartId("search");
-
-    static DEFINITION: AppDefinition = AppDefinition {
-        component: "search",
-        identity: AppIdentityDeclaration::new("org.example.Search"),
-        actions: &[
-            ActionDeclaration { effect: ActionEffect::RoleDefined, ..ActionDeclaration::new(QUIT) },
-            ActionDeclaration { effect: ActionEffect::RoleDefined, enabled: ActionAvailability::InADocument, ..ActionDeclaration::new(FIND) },
-        ],
-        scenes: &[SceneDeclaration::Browser(BrowserSceneDeclaration::new(SCENE))],
-        ..SYNTHETIC_APP
-    };
+    use crate::archive::{Archive, plan_with_a_search, start};
+    use crate::app::{choose, open_from_outside, settle};
 
     const MOST_ROWS_OPENED: u32 = 10;
     const PATHS: &[&str] = &["readme.txt", "docs/", "docs/a.txt", "docs/letters/reply.txt", "docs/letters/draft.txt", "src/main.rs"];
-
-    /// What an app's composition root makes of its derivations. Whoever tests lists the archive.
-    #[derive(Debug, Clone)]
-    struct Deriving {
-        workers: Rc<RefCell<DerivationWorkers>>,
-        lists: Rc<RefCell<Vec<JobId>>>,
-    }
-
-    impl EffectExecutor for Deriving {
-        fn execute(&mut self, effect: Effect, _view: StoreView<'_>) {
-            match effect {
-                Effect::Derive(request) => self.workers.borrow_mut().submit(request),
-                Effect::DeriveFacts(request) => self.workers.borrow_mut().derive_facts(request),
-                Effect::StartJob(request) => self.lists.borrow_mut().push(request.id),
-                Effect::CommandJob { .. } => {}
-            }
-        }
-    }
-
-    #[derive(Debug)]
-    struct Archive {
-        ui: KdeUiThread,
-        app: KdeRealisedApp,
-        store: StoreHandle,
-        listing: JobId,
-        document: DocumentId,
-    }
 
     type Case = fn(Archive) -> ExitCode;
 
@@ -100,90 +44,7 @@ mod linux {
     ];
 
     pub fn run() -> ExitCode {
-        crate::app::run(CASES, |case| {
-            let facts = [(COLUMN_NAME, EntryFact::Name), (COLUMN_SIZE, EntryFact::Size), (COLUMN_MODIFIED, EntryFact::Modified), (COLUMN_RATIO, EntryFact::PackedRatio), (ColumnId("kind"), EntryFact::Kind)];
-            let presentation = EntryPresentation { arrangement: EntryArrangement::InFolders, ..EntryPresentation::new(facts) };
-            let lists: Rc<RefCell<Vec<JobId>>> = Rc::default();
-            let recorded = Rc::clone(&lists);
-            let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() };
-            let (ui, app, store) = start_over(&DEFINITION, plan_with_a_search(), application, move |inbox| {
-                let tuning = StoreTuning { listing_cadence: Duration::ZERO, ..Default::default() };
-                let workers = DerivationWorkers::new(&DEFINITION, presentation, Arc::new(NoFactSource), inbox.clone(), &tuning);
-                Deriving { workers: Rc::new(RefCell::new(workers)), lists: recorded }
-            });
-            open_from_outside(ui, &store, &["/shore.zip"]);
-            let (listing, document) = (lists.borrow()[0], documents(&store)[0]);
-            case(Archive { ui, app, store, listing, document })
-        })
-    }
-
-    impl Archive {
-        fn send(&self, message: Message) {
-            self.store.inbox().post(message);
-        }
-
-        fn list(&self, first: u64, paths: &[&str]) {
-            let batch = paths.iter().zip(first..).map(|(path, ordinal)| entry_record(ordinal, path)).collect();
-            self.send(job_finds(self.listing, batch));
-        }
-
-        fn window(&self) -> KdeWindowAndTabs {
-            self.app.windows_and_tabs().remove(0)
-        }
-
-        fn list_shown(&self) -> Rc<KdeCollectionAdapter> {
-            self.window().list.expect("an archive is open")
-        }
-
-        /// Waits for what a worker makes.
-        fn until(&self, what: &str, holds: impl Fn(&Self) -> bool) {
-            let began = Instant::now();
-            while !holds(self) {
-                assert!(began.elapsed() < Duration::from_secs(20), "never came: {what}; the rows are {:?}", self.rows());
-                std::thread::sleep(Duration::from_millis(2));
-                settle(self.ui);
-            }
-        }
-
-        fn type_in(&self, text: &str) {
-            self.window().search.expect("the line is there").set_line_text(self.ui, text).unwrap();
-        }
-
-        /// The rows as somebody sees them: `>` for a folder that is closed, and how deep each is.
-        fn rows(&self) -> Vec<String> {
-            let list = self.list_shown();
-            let mut rows = Vec::new();
-            self.rows_below(&list, None, 0, &mut rows);
-            rows
-        }
-
-        fn rows_below(&self, list: &KdeCollectionAdapter, parent: Option<EntryId>, depth: usize, rows: &mut Vec<String>) {
-            let snapshot = self.store.with(|store| store.view().shared_snapshot(self.document, COLLECTION)).unwrap();
-            for row in 0..snapshot.child_count(parent) {
-                let entry = snapshot.child_at(parent, SnapshotRow::new(row));
-                let CellValue::Text(name) = snapshot.cell(entry, COLUMN_NAME) else { panic!("it has a name") };
-                let is_open = list.view().is_expanded(self.ui, list.model(), KdeCollectionAdapter::row_of(entry)).unwrap();
-                rows.push(format!("{}{name}{}", " ".repeat(depth), if snapshot.is_expandable(entry) && !is_open { ">" } else { "" }));
-                if is_open {
-                    self.rows_below(list, Some(entry), depth + 1, rows);
-                }
-            }
-        }
-
-        fn row_called(&self, wanted: &str) -> KdeRowId {
-            let snapshot = self.store.with(|store| store.view().shared_snapshot(self.document, COLLECTION)).unwrap();
-            let mut folders = vec![None];
-            while let Some(parent) = folders.pop() {
-                for row in 0..snapshot.child_count(parent) {
-                    let entry = snapshot.child_at(parent, SnapshotRow::new(row));
-                    if snapshot.cell(entry, COLUMN_NAME) == CellValue::Text(wanted) {
-                        return KdeCollectionAdapter::row_of(entry);
-                    }
-                    folders.push(Some(entry));
-                }
-            }
-            panic!("there is no `{wanted}`")
-        }
+        crate::app::run(CASES, |case| case(start(plan_with_a_search(MOST_ROWS_OPENED))))
     }
 
     const AT_FIRST: [&str; 3] = ["docs>", "readme.txt", "src>"];
@@ -338,35 +199,5 @@ mod linux {
             assert_eq!((said("readme.txt"), said("src")), (KdeCellValue::Text("It is in doubt".to_owned()), KdeCellValue::Unset));
         }
         ExitCode::SUCCESS
-    }
-
-    fn plan_with_a_search() -> KdePlan {
-        let mut plan = plan(KdeActionEffect::CloseWindow);
-        plan.actions.to_mut().push(KdeActionPlan {
-            action: FIND,
-            name: KdeActionName(Cow::Borrowed("edit_find")),
-            made_by: KdeActionMaker::KStandardAction(KdeStandardAction::Find),
-            effect: KdeActionEffect::ShowFilterBar(PART_SEARCH),
-            description: None,
-            because: BECAUSE,
-        });
-        plan.row_in_doubt = common::row_in_doubt();
-        plan.windows.to_mut()[0].parts = Cow::Owned(vec![
-            KdePartPlan { part: PartId("list"), realised_as: KdePartRealisation::TreeView(common::plan(KdeCollectionExtent::Tree)), because: BECAUSE },
-            KdePartPlan {
-                part: PART_SEARCH,
-                realised_as: KdePartRealisation::FilterBar {
-                    placeholder: PlanLabel::platform("Search"),
-                    close: PlanLabel::platform("Hide Search Bar"),
-                    leads_to_the_view: Cow::Borrowed(&[KdeKeySequence(Cow::Borrowed("Down"))]),
-                    ignoring_case: true,
-                    opens_folders_up_to: Some(MOST_ROWS_OPENED),
-                    nothing_found: common::NOTHING_FOUND.clone(),
-                    nothing_found_in_what_was_read: PlanTold::Told(common::NOTHING_FOUND.clone()),
-                },
-                because: BECAUSE,
-            },
-        ]);
-        plan
     }
 }

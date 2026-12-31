@@ -5,9 +5,20 @@
 use std::borrow::Cow;
 use std::fmt;
 
-use diogenes_ui_model::ColumnId;
+use diogenes_ui_model::{CellValueType, ColumnId};
 
 use crate::{Because, PlanLabel};
+
+/// Whether there is a widest text among those that such a value is ordinarily written as, so that a column can be made to fit it (0067 section 1).
+///
+/// A name can be as long as it likes, and so can a type's; a count has as many digits as it takes. A platform's formatter says which text it is,
+/// and has one exactly where this is `true`.
+pub const fn has_a_widest_text(value: CellValueType) -> bool {
+    match value {
+        CellValueType::ByteCount | CellValueType::Timestamp | CellValueType::Ratio | CellValueType::Flag => true,
+        CellValueType::Text | CellValueType::Kind | CellValueType::Count => false,
+    }
+}
 
 /// By which columns a list can be sorted with a command (0056 section 2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

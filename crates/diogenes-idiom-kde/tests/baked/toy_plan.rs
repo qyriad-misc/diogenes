@@ -1200,7 +1200,12 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: diogenes_plan::kde::KdeColumnWidth::Remaining,
+                                            width: diogenes_plan::kde::KdeColumnWidth::Contents {
+                                                rows_looked_at: diogenes_plan::kde::KdeRowsLookedAt::AtMost {
+                                                    rows: 500u32,
+                                                },
+                                                least_characters: 16u32,
+                                            },
                                             shows_icon: true,
                                             initially_visible: true,
                                             sort_words: Some(diogenes_plan::kde::KdeSortWords {
@@ -1236,7 +1241,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: diogenes_plan::kde::KdeColumnWidth::Pixels(100u32),
+                                            width: diogenes_plan::kde::KdeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: true,
                                             sort_words: Some(diogenes_plan::kde::KdeSortWords {
@@ -1272,7 +1277,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: diogenes_plan::kde::KdeColumnWidth::Pixels(150u32),
+                                            width: diogenes_plan::kde::KdeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: true,
                                             sort_words: Some(diogenes_plan::kde::KdeSortWords {
@@ -1308,7 +1313,9 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: diogenes_plan::kde::KdeColumnWidth::Pixels(120u32),
+                                            width: diogenes_plan::kde::KdeColumnWidth::Characters(
+                                                16u32,
+                                            ),
                                             shows_icon: false,
                                             initially_visible: false,
                                             sort_words: Some(diogenes_plan::kde::KdeSortWords {
@@ -1410,6 +1417,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                 }),
                                 elides: diogenes_plan::kde::KdeTextElide::Middle,
                                 scrolls_by: diogenes_plan::kde::KdeScrollStep::Pixels,
+                                reveals: diogenes_plan::kde::KdeCurrentRowReveal::StartOfColumn,
                                 empty: diogenes_plan::kde::KdeViewWithoutRowsPlan {
                                     document_is_empty: diogenes_plan::PlanTold::Told(diogenes_plan::kde::KdeViewPlaceholderPlan {
                                         text: diogenes_plan::PlanLabel {
@@ -1552,7 +1560,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                     access_key: None,
                                 },
                                 shown_at_first: true,
-                                width_at_first: 230u32,
+                                characters_at_first: 29u32,
                                 icon_size: 48u32,
                                 several_selected: Some(diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {

@@ -937,8 +937,8 @@ pub enum KdePartRealisation {
         /// It is never there in a window without a document, and its command cannot be used there: as in Ark, whose
         /// welcome page has the window to itself.
         shown_at_first: bool,
-        /// How wide it is then, in logical pixels.
-        width_at_first: u32,
+        /// How wide it is then: about this many characters.
+        characters_at_first: u32,
         /// How large the icon is, in logical pixels.
         icon_size: u32,
         /// What heads the rows while several things are selected: "{count}" of them.
@@ -1068,6 +1068,8 @@ pub struct KdeTreeViewPlan {
     pub elides: KdeTextElide,
     /// By how much it is scrolled: `setVerticalScrollMode`.
     pub scrolls_by: KdeScrollStep,
+    /// What of the current row is brought into view sideways.
+    pub reveals: KdeCurrentRowReveal,
     /// What is said if there is nothing in it and nothing is searched for.
     pub empty: KdeViewWithoutRowsPlan,
     /// By which columns there is a command to sort.
@@ -1145,15 +1147,51 @@ pub struct KdeSortWords {
     pub descending: PlanLabel,
 }
 
-/// The initial width of a section of the `QHeaderView`. The user can resize all
-/// of them.
+/// How wide a section of the `QHeaderView` is until somebody drags it, which they can do with all of them.
+///
+/// In what is read there, and not in pixels: then it holds for every font (0062).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdeColumnWidth {
-    /// What the others leave.
-    Remaining,
-    /// This many logical pixels.
-    Pixels(u32),
+    /// As wide as the names that are there, with icon and indentation, and at least what the others leave.
+    /// Where that does not fit, the list scrolls sideways. Measured when somebody changes which rows there are, and not by scrolling.
+    Contents {
+        /// How many rows are looked at, those in view first.
+        rows_looked_at: KdeRowsLookedAt,
+        /// No row in view is left with less of its name than this, once scrolling has come to rest.
+        least_characters: u32,
+    },
+    /// The widest text that the column's format ordinarily writes, or the title if that is wider. It does not depend on the rows.
+    ///
+    /// Only for values of which [`has_a_widest_text`](crate::has_a_widest_text) says that there is one.
+    WidestOfFormat,
+    /// About this many characters, for values without a widest one. Longer ones are cut.
+    Characters(u32),
+}
+
+/// How many rows are looked at to find the widest name (0067 section 3).
+///
+/// There is no variant for all of them: that takes half a second with 100,000 rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeRowsLookedAt {
+    /// What `QHeaderView::resizeContentsPrecision` is when nobody sets it: 1000 in Qt 6.12. The realiser sets nothing.
+    ToolkitsDefault,
+    /// `QHeaderView::setResizeContentsPrecision(rows)`. 0: only what is in view.
+    AtMost {
+        /// So many.
+        rows: u32,
+    },
+}
+
+/// What is scrolled to sideways when the current row changes by other means than the pointer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeCurrentRowReveal {
+    /// Qt's own: the beginning of the column, if that is wider than the view.
+    StartOfColumn,
+    /// The icon and the name.
+    Name,
 }
 
 /// Which gesture activates an item.

@@ -38,6 +38,10 @@ name = "search"
 harness = false
 
 [[test]]
+name = "names"
+harness = false
+
+[[test]]
 name = "facts"
 harness = false
 
@@ -67,3 +71,6 @@ harness = false
 
 [[example]]
 name = "kde-collection-at-scale"
+
+[[example]]
+name = "kde-names-at-scale"

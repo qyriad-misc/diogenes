@@ -15,7 +15,7 @@ use diogenes_idiom_kde::{
 use diogenes_idiom_kde::rules::{KdeCatalogOccasion, KdeQuitWithJobsRule};
 use diogenes_plan::kde::*;
 use diogenes_plan::{Because, DocumentPlacement, DocumentPlacementPlan, IdiomDiagnostic, IdiomRuleId, PlanJobLineAnswer, PlanJobLineStep, PlanTold, PlanLabel, PlanMessageText, render_label};
-use diogenes_ui_hints::{DetailSubject, ActionProminence, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
+use diogenes_ui_hints::{DetailSubject, ActionProminence, ColumnStanding, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::*;
 use platform_words::{platform_words, said_only_of_archives};
 use toy::HERBARIUM_APP;
@@ -1715,6 +1715,74 @@ fn failures_with(change: impl Fn(&mut KdePlan)) -> Vec<String> {
 fn assert_fails(property: &str, says: &str, change: impl Fn(&mut KdePlan)) {
     let failures = failures_with(change);
     assert!(failures.len() == 1 && failures[0].starts_with(&format!("{property}: ")) && failures[0].contains(says), "{property}, “{says}”: {failures:#?}");
+}
+
+/// 0067 section 1. The message has to say enough to mend the plan by.
+#[test]
+fn a_column_as_wide_as_a_text_that_there_is_not_is_refused() {
+    fn columns(plan: &mut KdePlan) -> &mut Vec<KdeColumnPlan> {
+        match &mut plan.windows.to_mut()[0].parts.to_mut()[0].realised_as {
+            KdePartRealisation::TreeView(view) => view.columns.to_mut(),
+            other => panic!("the collection is {other:?}"),
+        }
+    }
+    let says = |column: ColumnId, value: CellValueType| {
+        format!("the column `{}` of the part `{}` asks to be as wide as the widest text of a `{value:?}`, and there is none: write `Characters(n)`", column.0, PART_SPECIMENS.0)
+    };
+    for (column, value) in [(COLUMN_NAME, CellValueType::Text), (COLUMN_KIND, CellValueType::Kind)] {
+        assert_fails("C22", &says(column, value), |plan| {
+            columns(plan).iter_mut().filter(|planned| planned.column == column).for_each(|planned| planned.width = KdeColumnWidth::WidestOfFormat);
+        });
+    }
+    // Every other has one, and may.
+    let failures = failures_with(|plan| {
+        columns(plan).iter_mut().filter(|planned| [COLUMN_SCAN_SIZE, COLUMN_COLLECTED].contains(&planned.column)).for_each(|planned| planned.width = KdeColumnWidth::WidestOfFormat);
+    });
+    assert_eq!(failures, Vec::<String>::new());
+}
+
+/// 0062 section 2.
+#[test]
+fn a_column_is_as_wide_as_what_it_holds_asks_for() {
+    let width_of = |rules: &KdeIdiomRules, column| {
+        let resolution = resolve_kde(&HERBARIUM_APP, rules, &[]);
+        (list(&resolution.plan).columns.iter().find(|planned| planned.column == column).expect("it is offered").width, resolution.diagnostics)
+    };
+    let rules = KdeIdiomRules::STANDARD;
+    let as_the_names = KdeColumnWidth::Contents { rows_looked_at: KdeRowsLookedAt::ToolkitsDefault, least_characters: 16 };
+    assert_eq!(width_of(&rules, COLUMN_NAME), (as_the_names, vec![]));
+    assert_eq!(width_of(&rules, COLUMN_SCAN_SIZE), (KdeColumnWidth::WidestOfFormat, vec![]));
+    assert_eq!(width_of(&rules, COLUMN_COLLECTED), (KdeColumnWidth::WidestOfFormat, vec![]));
+    assert_eq!(width_of(&rules, COLUMN_KIND), (KdeColumnWidth::Characters(16), vec![]));
+    // The name's own width needs no row in the table, and for what lacks one the fault is said.
+    let mut without = KdeIdiomRules::STANDARD;
+    without.column_widths = Cow::Borrowed(&[]);
+    assert_eq!(width_of(&without, COLUMN_NAME).0, as_the_names);
+    let (width, diagnostics) = width_of(&without, COLUMN_COLLECTED);
+    assert_eq!(width, KdeColumnWidth::Characters(16));
+    assert!(diagnostics.iter().any(|diagnostic| matches!(diagnostic, IdiomDiagnostic::Unanswered { .. })), "{diagnostics:?}");
+}
+
+/// The toy asks for its kind only on request. An app that does not still has it so, and can say otherwise in the table.
+#[test]
+fn what_kind_a_row_is_has_no_column_until_somebody_asks() {
+    let mut collections = HERBARIUM_APP.collections.to_vec();
+    for collection in &mut collections {
+        let mut columns = collection.columns.to_vec();
+        columns.iter_mut().filter(|column| column.id == COLUMN_KIND).for_each(|column| column.standing = ColumnStanding::ShownByDefault);
+        collection.columns = columns.leak();
+    }
+    let definition = AppDefinition { collections: collections.leak(), ..HERBARIUM_APP };
+    let kind = |rules: &KdeIdiomRules| {
+        let plan = resolve_kde(&definition, rules, &[]).plan;
+        let planned = list(&plan).columns.iter().find(|planned| planned.column == COLUMN_KIND).expect("it is offered").clone();
+        (planned.initially_visible, planned.because)
+    };
+    let (is_there, because) = kind(&KdeIdiomRules::STANDARD);
+    assert!(!is_there && matches!(because, Because::Rule { rule: IdiomRuleId("kde.column.kind-on-request"), .. }), "{because:?}");
+    let mut rules = KdeIdiomRules::STANDARD;
+    rules.columns.to_mut().retain(|row| row.value.is_none());
+    assert!(kind(&rules).0);
 }
 
 /// 0054 section 2, "The check".

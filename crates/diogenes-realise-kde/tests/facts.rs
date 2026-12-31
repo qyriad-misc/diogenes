@@ -538,7 +538,7 @@ mod linux {
             KdePartRealisation::InfoPanel {
                 title: PlanLabel::platform("Known"),
                 shown_at_first: true,
-                width_at_first: 200,
+                characters_at_first: 25,
                 icon_size: 48,
                 several_selected: Some(PlanLabel::platform("{count} of them")),
                 icon_of_several: KdeIconName("dialog-information".into()),

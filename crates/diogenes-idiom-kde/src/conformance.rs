@@ -4,11 +4,11 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCatalogCustomAction, KdeTreeViewPlan, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCatalogCustomAction, KdeColumnWidth, KdeTreeViewPlan, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
-use diogenes_plan::{PlanLabel, PlanMessage, job_line_faults, render_label, render_message, setting_default_faults};
+use diogenes_plan::{PlanLabel, PlanMessage, has_a_widest_text, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::{ColumnStanding, QuestionChoiceRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, EmptyListCase, OperationDeclaration, OperationJobDoubts, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
@@ -66,6 +66,7 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.c19_what_is_kept_of_columns_can_be_put_back();
     check.c20_every_circumstance_of_a_job_is_told_or_not_for_a_reason();
     check.c20_a_list_without_rows_says_why_or_why_not();
+    check.c22_no_column_asks_for_the_widest_text_of_a_value_that_has_none();
     check.kde_what_is_kept_of_columns_has_a_name_of_its_own();
     check.kde_no_two_rows_of_the_shortcuts_dialog_are_alike();
     check.kde_no_name_and_no_key_is_given_twice();
@@ -915,6 +916,26 @@ impl<'a> Check<'a> {
             let Some(memory) = &view.column_memory else { continue };
             if !self.can_be_done_by_keys(KdeActionEffect::ResetColumns(view.collection)) {
                 self.fail("C19", format!("the columns of the list of `{}` are remembered as `{}`, and no key puts them back", view.collection.0, memory.remembered_as));
+            }
+        }
+    }
+
+    /// 0067 section 1. That a column of the plan is declared is not for this to say: it cannot be shown, and the realiser says so.
+    fn c22_no_column_asks_for_the_widest_text_of_a_value_that_has_none(&mut self) {
+        for part in self.plan.windows.iter().flat_map(|window| window.parts.iter()) {
+            let KdePartRealisation::TreeView(view) = &part.realised_as else { continue };
+            let declared = self.definition.collections.iter().find(|collection| collection.id == view.collection);
+            for column in view.columns.iter().filter(|column| column.width == KdeColumnWidth::WidestOfFormat) {
+                let Some(declared) = declared.and_then(|collection| collection.columns.iter().find(|declared| declared.id == column.column)) else { continue };
+                if !has_a_widest_text(declared.value) {
+                    self.fail(
+                        "C22",
+                        format!(
+                            "the column `{}` of the part `{}` asks to be as wide as the widest text of a `{:?}`, and there is none: write `Characters(n)`",
+                            column.column.0, part.part.0, declared.value
+                        ),
+                    );
+                }
             }
         }
     }

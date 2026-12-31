@@ -67,14 +67,13 @@ pub(super) fn compare_columns(checks: &KdeChecks, staged: &StagedProduct, captur
 
 type Step = fn(&ColumnRun<'_>, &AppSession) -> Result<ComparisonOutcome, String>;
 
-/// What the plan has for it: the first four columns, of which three are there at first and can be put away, and the first that is not.
+/// What the plan has for it: the two columns that are there at first and can be put away, and the first that is not there.
 #[derive(Debug)]
 struct ColumnRun<'a> {
     checks: &'a KdeChecks,
     list: &'a KdeTreeViewPlan,
     first: ColumnId,
     second: ColumnId,
-    third: ColumnId,
     asked_for: ColumnId,
     /// How wide the second was before anybody touched it, and was left.
     widths: Cell<(i32, i32)>,
@@ -85,8 +84,8 @@ impl<'a> ColumnRun<'a> {
         let list = planned_list(checks)?;
         let on_offer = |there: bool| list.columns.iter().filter(move |column| !column.shows_icon && column.initially_visible == there).map(|column| column.column).collect::<Vec<_>>();
         match (&on_offer(true)[..], &on_offer(false)[..]) {
-            (&[first, second, third], &[asked_for, ..]) => Ok(Self { checks, list, first, second, third, asked_for, widths: Cell::default() }),
-            _ => Err("the plan has other columns than this run is made for: three that are there at first beside the one with the icon, and one that is not".to_owned()),
+            (&[first, second], &[asked_for, ..]) => Ok(Self { checks, list, first, second, asked_for, widths: Cell::default() }),
+            _ => Err("the plan has other columns than this run is made for: two that are there at first beside the one with the icon, and one that is not".to_owned()),
         }
     }
 
@@ -229,18 +228,18 @@ fn sorted_by_keys(run: &ColumnRun<'_>, session: &AppSession) -> Result<Compariso
 
 /// The first is dragged past the second, put away, and brought back.
 fn moved(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOutcome, String> {
-    let ColumnRun { first, second, third, .. } = *run;
+    let ColumnRun { first, second, .. } = *run;
     let mut differences = Vec::new();
-    let shown = run.expect_columns(&mut differences, session, "columns-at-first", &[first, second, third])?;
+    let shown = run.expect_columns(&mut differences, session, "columns-at-first", &[first, second])?;
     let extents = |column: ColumnId| headers_as_they_stand(&shown).into_iter().find(|header| header.name == run.title(column)).and_then(|header| header.extents).ok_or("a title has no place");
     let (from, over) = (extents(first)?, extents(second)?);
     drag(session, &shown, (from.x + from.width / 2, over.x + over.width - 10), from.y + from.height / 2)?;
-    run.expect_columns(&mut differences, session, "column-moved", &[second, first, third])?;
+    run.expect_columns(&mut differences, session, "column-moved", &[second, first])?;
     let toggle = KdeActionEffect::ShowColumn(run.list.collection, first);
     run.choose(session, toggle)?;
-    run.expect_columns(&mut differences, session, "column-put-away", &[second, third])?;
+    run.expect_columns(&mut differences, session, "column-put-away", &[second])?;
     run.choose(session, toggle)?;
-    run.expect_columns(&mut differences, session, "column-back", &[second, first, third])?;
+    run.expect_columns(&mut differences, session, "column-back", &[second, first])?;
     Ok(ComparisonOutcome::of(differences, || format!("“{}” is dragged behind “{}”, put away and asked for by keys, and stands there again", run.title(first), run.title(second))))
 }
 
@@ -265,7 +264,7 @@ fn chosen_by_keys(run: &ColumnRun<'_>, session: &AppSession) -> Result<Compariso
     run.turn(session, SortDirection::Descending)?;
     run.choose(session, KdeActionEffect::ShowColumn(list, run.first))?;
     run.choose(session, KdeActionEffect::ShowColumn(list, run.asked_for))?;
-    let left = [run.second, run.third, run.asked_for];
+    let left = [run.second, run.asked_for];
     run.expect_columns(&mut differences, session, "columns-left", &left)?;
     let turned: Vec<&str> = FILES.iter().rev().copied().collect();
     run.expect_sorted(&mut differences, session, "columns-left", run.first, SortDirection::Descending, &turned)?;
@@ -321,7 +320,7 @@ fn told_apart_in_the_dialog(run: &ColumnRun<'_>, session: &AppSession) -> Result
 }
 
 fn found_again(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOutcome, String> {
-    let left = [run.second, run.third, run.asked_for];
+    let left = [run.second, run.asked_for];
     let mut differences = Vec::new();
     let shown = run.expect_columns(&mut differences, session, "found-again", &left)?;
     run.expect_sorted(&mut differences, session, "found-again", run.identifying()?, SortDirection::Ascending, BY_NAME)?;
@@ -331,7 +330,7 @@ fn found_again(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOu
     }
     // It has its place, though it was not there when the app ended.
     run.choose(session, KdeActionEffect::ShowColumn(run.list.collection, run.first))?;
-    run.expect_columns(&mut differences, session, "back-in-the-next-run", &[run.second, run.first, run.third, run.asked_for])?;
+    run.expect_columns(&mut differences, session, "back-in-the-next-run", &[run.second, run.first, run.asked_for])?;
     let titles = run.titles(&left)?;
     Ok(ComparisonOutcome::of(differences, || format!("the next window has {} in that order, “{}” {was} wide, and is sorted as an archive is at first; “{}” comes back to its place", quoted_list(&titles), run.title(run.second), run.title(run.first))))
 }
@@ -346,7 +345,7 @@ fn put_back(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOutco
 
 fn as_at_first(run: &ColumnRun<'_>, session: &AppSession, capture: &str) -> Result<Vec<String>, String> {
     let mut differences = Vec::new();
-    let shown = run.expect_columns(&mut differences, session, capture, &[run.first, run.second, run.third])?;
+    let shown = run.expect_columns(&mut differences, session, capture, &[run.first, run.second])?;
     let (width, (was, _)) = (run.width_of(&shown, run.second), run.widths.get());
     if width != was {
         differences.push(format!("“{}” was {was} wide at first, and is {width} ({capture}.png)", run.title(run.second)));

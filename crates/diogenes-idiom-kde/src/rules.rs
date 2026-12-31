@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFactValueLines, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
     KdeMergePoint, KdePageDialogFace, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeKeySequence, KdeNotDonePlan,
 };
 use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
@@ -142,9 +142,9 @@ pub struct KdeIdiomRules {
     pub hierarchy: KdeHierarchyRule,
     /// Which gesture opens an item.
     pub activation: KdeActivationRule,
-    /// Where a column stands, by how much it matters.
+    /// What becomes of a column, by how much it matters and what it holds.
     pub columns: KdeRuleTable<KdeColumnRule>,
-    /// How wide a column is that does not take what is left, by what it holds.
+    /// How wide a column is, by what it holds, unless its standing has said so.
     pub column_widths: KdeRuleTable<KdeColumnWidthRule>,
     /// Where those widths are from.
     pub column_width: KdeRule,
@@ -160,6 +160,8 @@ pub struct KdeIdiomRules {
     pub elides: KdeElideRule,
     /// By how much a list is scrolled.
     pub scrolls: KdeScrollRule,
+    /// What of the current row is brought into view sideways.
+    pub reveals: KdeRevealRule,
     /// Whether a folder that is alone at the top of a tree is opened, and why.
     pub opens_a_lone_folder: (bool, KdeRule),
     /// A document with nothing in it.
@@ -567,13 +569,15 @@ pub struct KdeActivationRule {
     pub rule: KdeRule,
 }
 
-/// What a column's standing makes of it.
+/// What a column's standing, and what it holds, make of it. The first row that fits both is the one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeColumnRule {
     /// The standing.
     pub standing: ColumnStanding,
-    /// Whether it takes the width the others leave.
-    pub takes_the_rest: bool,
+    /// What it holds. `None`: anything.
+    pub value: Option<CellValueType>,
+    /// How wide it is. `None`: as wide as the kind of value in it asks for ([`KdeColumnWidthRule`]).
+    pub width: Option<KdeColumnWidth>,
     /// Whether it has the item's icon.
     pub shows_icon: bool,
     /// Whether it is there at first.
@@ -605,6 +609,15 @@ pub struct KdeElideRule {
 pub struct KdeScrollRule {
     /// By this.
     pub by: KdeScrollStep,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What a list scrolls to sideways, as somebody goes through it with keys.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeRevealRule {
+    /// This.
+    pub reveals: KdeCurrentRowReveal,
     /// Why.
     pub rule: KdeRule,
 }
@@ -660,8 +673,8 @@ pub struct KdePanelRule {
     pub shown_at_first: bool,
     /// Why, or why not. It is no node's reason: the panel has that of [`rule`](Self::rule).
     pub at_first: KdeRule,
-    /// How wide it is then.
-    pub width_at_first: u32,
+    /// How wide it is then, in characters.
+    pub characters_at_first: u32,
     /// How large the icon above the facts is.
     pub icon_size: u32,
     /// What heads them if several things are selected.
@@ -1126,7 +1139,7 @@ impl KdeIdiomRules {
             tool_bar, tool_bar_twins, tool_bar_selection, tool_bar_hamburger, hamburger_menu,
             context_menu, context_activation_first, context_by_relevance,
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, dialog_names_its_document, empty_start,
-            collection, hierarchy, activation, columns, column_widths: _, column_width, sorting, sort_words: _, column_choice, column_memory, elides, scrolls, opens_a_lone_folder, empty, row_in_doubt,
+            collection, hierarchy, activation, columns, column_widths: _, column_width, sorting, sort_words: _, column_choice, column_memory, elides, scrolls, reveals, opens_a_lone_folder, empty, row_in_doubt,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
             gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, job_line, cleaning_up: _, queued: _, making_folders, job_endings, not_done, log, refusals, settings, setting_controls, setting_roles, setting_default_as_declared, quit_with_jobs, quit_from_outside, automation,
         } = self;
@@ -1138,7 +1151,7 @@ impl KdeIdiomRules {
             *tool_bar_twins, *tool_bar_selection, *tool_bar_hamburger, hamburger_menu.rule,
             *context_menu, *context_activation_first, *context_by_relevance,
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *dialog_names_its_document, *empty_start,
-            *collection, hierarchy.rule, activation.rule, *column_width, sorting.rule, column_choice.rule, column_memory.rule, elides.rule, scrolls.rule, opens_a_lone_folder.1, empty.rule, empty.folder, empty.not_all_was_read, row_in_doubt.rule,
+            *collection, hierarchy.rule, activation.rule, *column_width, sorting.rule, column_choice.rule, column_memory.rule, elides.rule, scrolls.rule, reveals.rule, opens_a_lone_folder.1, empty.rule, empty.folder, empty.not_all_was_read, row_in_doubt.rule,
             *location, filter.rule, filter.keys, filter.case, filter.folders, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, detail_in_browser.at_first, detail_in_browser.lines, detail_in_fact_sheet.rule, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.1, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
             making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, not_done.rule, *log, refusals.rule, refusals.setting_not_written.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,

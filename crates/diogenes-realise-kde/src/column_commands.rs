@@ -181,7 +181,7 @@ impl KdeShell {
         if let Some(memory) = &plan.column_memory
             && let Some(list) = window.page_of(document).and_then(|page| page.collection())
         {
-            self.columns.changed(memory, list.columns_as_they_stand(ui)?);
+            self.columns.changed(memory, list.columns_as_they_stand());
             self.look_when_they_have_settled(ui, UNTIL_WRITTEN);
         }
         self.store.with(|store| window.show_columns(ui, self.wording, store.view()))

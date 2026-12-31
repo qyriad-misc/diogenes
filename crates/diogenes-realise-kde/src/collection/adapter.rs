@@ -4,12 +4,13 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use diogenes_kde_toolkit::{
-    KdeActionMethods, KdeItemModel, KdeItemModelSource, KdeLabelMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowGesture, KdeRowId, KdeScreenPlace, KdeSelectedRows,
+    KdeActionMethods, KdeApplication, KdeItemModel, KdeItemModelSource, KdeLabelMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowGesture, KdeRowId, KdeScreenPlace, KdeSelectedRows,
     KdeSortOrder, KdeTextElideMode, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, new_menu, new_tree_view, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeCurrentRowReveal, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
 use diogenes_plan::{ColumnThere, KeptColumns, render_label, render_message};
 use diogenes_store::{
     ActionContext, CollectionChange, CollectionSnapshot, CollectionTransition, DocumentId, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow,
@@ -18,7 +19,7 @@ use diogenes_store::{
 use diogenes_ui_model::{EmptyListCase, ActionId, CollectionDeclaration, ColumnId, MessageDeclaration, PhraseDeclaration};
 
 use super::KdeCellFormat;
-use super::columns::{KdeCollectionColumns, KdeColumnsThere};
+use super::columns::{KdeCollectionColumns, KdeColumnsThere, KdeNamesMeasured};
 use super::rows::{KdeCollectionRows, KdeRowInDoubt, entry_of, row_id};
 use crate::wording::report;
 
@@ -29,6 +30,9 @@ const MOST_ROWS_QT_CARRIES: u64 = 1_000;
 /// holds on to every row there is, files too. So splices cost their number times that, and past this one that begins anew costs less
 /// (`docs/research/kde.md`, "Closing a search in a large archive").
 const MOST_INDEXES_CARRIED_THROUGH_SPLICES: usize = 50_000;
+
+/// How long nobody has to have scrolled up or down before a list is taken to have come to rest (0062 section 3).
+const UNTIL_AT_REST: Duration = Duration::from_millis(150);
 
 /// What an adapter is made from.
 #[derive(Debug)]
@@ -93,7 +97,7 @@ struct KdeAdapterState {
     declaration: &'static CollectionDeclaration,
     activation: ActionId,
     rows: Rc<KdeCollectionRows>,
-    model: KdeItemModel,
+    model: Rc<KdeItemModel>,
     view: KdeQtParented<qt::QTreeView>,
     columns: Rc<KdeCollectionColumns>,
     /// The words of the columns that can be asked for, by their place in the plan.
@@ -111,6 +115,26 @@ struct KdeAdapterState {
     is_to_open_a_lone_folder: Cell<bool>,
     /// The folders are all open for a search, and not because somebody opened them.
     opened_for_a_search: Cell<bool>,
+    /// The names are to be measured once this turn has brought everything: something has changed which rows there are to be seen.
+    names_to_measure: Cell<Option<KdeNamesMeasured>>,
+    /// Every row was there when it was last looked.
+    had_every_row: Cell<bool>,
+    reveals: KdeCurrentRowReveal,
+    /// Where the list is to stand sideways once the columns have their widths.
+    sideways: Cell<Option<KdeSideways>>,
+    /// The row whose name was brought into view last, unless the pointer has been somewhere since.
+    revealed: Cell<Option<KdeRowId>>,
+    /// When it was last scrolled up or down, while that is not over.
+    scrolled: Cell<Option<Instant>>,
+}
+
+/// Where a list goes sideways after its rows have changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KdeSideways {
+    /// Where it was. What Qt does to bring a row back to its height scrolls to the beginning of a wide column too.
+    Back(i32),
+    /// To the name of the current row, which is another, or stands elsewhere.
+    ToTheName,
 }
 
 /// What a view has made of its folders in the change that has just been.
@@ -165,6 +189,7 @@ impl KdeCollectionAdapter {
             KdeCollectionExtent::Flat => KdeItemModel::new_flat(ui, source),
             KdeCollectionExtent::Tree | KdeCollectionExtent::OneFolder => KdeItemModel::new(ui, source),
         };
+        let model = Rc::new(model);
 
         let view = new_tree_view(ui);
         // What `KdeTreeViewPlan` says of every one of its kind.
@@ -179,7 +204,7 @@ impl KdeCollectionAdapter {
         view.set_model(ui, &model)?;
         let view = adopt(view)?;
 
-        let columns = KdeCollectionColumns::new(ui, view.clone(), declaration, &plan.columns, there)?;
+        let columns = KdeCollectionColumns::new(ui, view.clone(), Rc::clone(&model), declaration, &plan.columns, there, Rc::clone(&rows))?;
         let columns_on_offer = columns.on_offer().map(|(at, planned, _)| (at, render_label(&planned.title, phrases))).collect();
         let placeholder = view.add_placeholder(ui)?;
         let state = Rc::new(KdeAdapterState {
@@ -200,6 +225,12 @@ impl KdeCollectionAdapter {
             opens_folders_up_to: search.and_then(|search| search.opens_folders_up_to),
             is_to_open_a_lone_folder: Cell::new(plan.opens_a_lone_folder),
             opened_for_a_search: Cell::new(false),
+            names_to_measure: Cell::new(Some(KdeNamesMeasured::Anew)),
+            had_every_row: Cell::new(store.with(|store| store.view().has_every_row(document))),
+            reveals: plan.reveals,
+            sideways: Cell::new(None),
+            revealed: Cell::new(None),
+            scrolled: Cell::new(None),
         });
         state.connect(ui, plan.activation_gesture)?;
         store.with(|store| {
@@ -207,7 +238,8 @@ impl KdeCollectionAdapter {
             state.take_selection_back(ui, store)?;
             state.show_requested_sort(ui, store)?;
             state.open_a_lone_folder(ui, store.view())?;
-            state.say_why_it_is_empty(ui, store.view())
+            state.say_why_it_is_empty(ui, store.view())?;
+            state.measure_names(ui)
         })?;
         Ok(Self { state })
     }
@@ -244,12 +276,15 @@ impl KdeCollectionAdapter {
     }
 
     /// Every column, those that are not there too, in the order in which somebody has them, each as wide as they made it.
-    ///
-    /// # Errors
-    ///
-    /// If the view has been deleted, with its window.
-    pub fn columns_as_they_stand(&self, ui: KdeUiThread) -> Result<Vec<ColumnThere>, KdeQtObjectGone> {
-        self.state.columns.as_they_stand(ui)
+    /// One that nobody has dragged has no width of its own.
+    pub fn columns_as_they_stand(&self) -> Vec<ColumnThere> {
+        self.state.columns.as_they_stand()
+    }
+
+    /// How often Qt was asked how wide the names are, and how long it took the last time. For a test, and for `kde-names-at-scale`: it is the one thing
+    /// about the columns that costs something, and unlike the time, the number is the same on every machine.
+    pub fn names_measured(&self) -> (usize, Duration) {
+        self.state.columns.names_measured()
     }
 
     /// Has the columns be what was kept of another view, or with nothing kept what the plan says. `complain` is told what in it makes
@@ -259,7 +294,7 @@ impl KdeCollectionAdapter {
     ///
     /// If the view has been deleted, with its window.
     pub fn begin_with_columns(&self, ui: KdeUiThread, kept: &KeptColumns, complain: impl Fn(&dyn std::fmt::Display)) -> Result<(), KdeQtObjectGone> {
-        self.state.change_columns(ui, || self.state.columns.begin_with(ui, &self.state.model, kept, complain))
+        self.state.change_columns(ui, || self.state.columns.begin_with(ui, kept, complain))
     }
 
     /// Runs `changed` whenever somebody has put a column away or asked for it, moved it, or changed how wide it is: once for each
@@ -323,7 +358,26 @@ impl KdeAdapterState {
             if let Some(state) = weak.upgrade().filter(|state| !state.replaying.get())
                 && let Some(entry) = entry_of(row)
             {
+                // Not here: with `*` Qt opens many folders one after the other. The turn that follows measures once.
+                state.names_are_to_be_measured(if expanded { KdeNamesMeasured::OnlyWider } else { KdeNamesMeasured::Anew });
                 state.store.dispatch(Intent::ExpansionChanged { document: state.document, collection: state.declaration.id, entry, expanded });
+            }
+        })?;
+
+        let weak = Rc::downgrade(self);
+        self.view.on_current_row_changed(ui, move |ui| {
+            // What a replay does with the current row, `return_to` knows.
+            if let Some(state) = weak.upgrade().filter(|state| !state.replaying.get()) {
+                let _ = state.reveal_the_name(ui); // Gone: as above.
+            }
+        })?;
+
+        let weak = Rc::downgrade(self);
+        self.view.on_scrolled_down(ui, move |ui| {
+            if let Some(state) = weak.upgrade()
+                && state.scrolled.replace(Some(Instant::now())).is_none()
+            {
+                state.look_when_at_rest(ui, UNTIL_AT_REST);
             }
         })?;
 
@@ -340,6 +394,71 @@ impl KdeAdapterState {
                 let _ = state.sort_asked(ui, column, order); // As above.
             }
         })
+    }
+
+    /// An occasion after which what is measured counts for more takes the place of one after which it counts for less.
+    fn names_are_to_be_measured(&self, how: KdeNamesMeasured) {
+        self.names_to_measure.set(self.names_to_measure.get().max(Some(how)));
+    }
+
+    /// If there was an occasion for it.
+    fn measure_names(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        self.names_to_measure.take().map_or(Ok(()), |how| self.with_the_current_row_in_view(ui, || self.columns.measure_names(ui, how)))
+    }
+
+    /// Where the columns do not fit any more, Qt puts a scroll bar over the last row, and that may be the one the keyboard is on. It does so once it
+    /// is back in the event loop, so that is where this looks.
+    fn with_the_current_row_in_view<R>(&self, ui: KdeUiThread, lay_out: impl FnOnce() -> Result<R, KdeQtObjectGone>) -> Result<R, KdeQtObjectGone> {
+        let current = self.view.current_row(ui)?;
+        let in_view = match current {
+            Some(current) if self.view.is_as_high_as_it_is_in_view(ui, &self.model, current)? => Some(current),
+            _ => None,
+        };
+        let done = lay_out()?;
+        if let Some(row) = in_view {
+            let (view, model) = (self.view.clone(), Rc::clone(&self.model));
+            KdeApplication::run_after(ui, Duration::ZERO, move |ui| {
+                let _ = bring_back(ui, &view, &model, row); // Gone: the window has closed meanwhile.
+            });
+        }
+        Ok(done)
+    }
+
+    /// The icon and the name of the row the keyboard is on, unless it was the pointer that went there: a click scrolls nothing (0062 section 5).
+    fn reveal_the_name(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        self.revealed.set(None);
+        if self.reveals == KdeCurrentRowReveal::StartOfColumn || KdeApplication::is_pointer_pressed(ui) {
+            return Ok(());
+        }
+        let Some(current) = self.view.current_row(ui)? else { return Ok(()) };
+        self.revealed.set(Some(current));
+        self.view.reveal_cell(ui, &self.model, current, 0)
+    }
+
+    /// One timer, however often it is scrolled meanwhile.
+    fn look_when_at_rest(self: &Rc<Self>, ui: KdeUiThread, wait: Duration) {
+        let weak = Rc::downgrade(self);
+        KdeApplication::run_after(ui, wait, move |ui| {
+            let Some(state) = weak.upgrade() else { return };
+            let quiet_for = state.scrolled.get().map_or(UNTIL_AT_REST, |scrolled| scrolled.elapsed());
+            match UNTIL_AT_REST.checked_sub(quiet_for).filter(|left| !left.is_zero()) {
+                // A millisecond more, for a timer goes by whole ones and may be early.
+                Some(left) => state.look_when_at_rest(ui, left + Duration::from_millis(1)),
+                None => {
+                    state.scrolled.set(None);
+                    let _ = state.has_come_to_rest(ui); // Gone: the window has closed meanwhile.
+                }
+            }
+        });
+    }
+
+    fn has_come_to_rest(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        let is_wider = self.with_the_current_row_in_view(ui, || self.columns.scrolling_has_come_to_rest(ui))?;
+        // A name that was beyond the end of its column could not be brought into view when the keyboard came to it, and now can.
+        if is_wider && self.revealed.get().is_some() && self.revealed.get() == self.view.current_row(ui)? {
+            self.view.reveal_cell(ui, &self.model, self.revealed.get().unwrap_or(KdeRowId::ROOT), 0)?;
+        }
+        Ok(())
     }
 
     /// The menu of the header, as Dolphin's: every column but the one that says which row is what.
@@ -366,12 +485,12 @@ impl KdeAdapterState {
     }
 
     fn put_column(&self, ui: KdeUiThread, column: usize, there: bool) -> Result<(), KdeQtObjectGone> {
-        self.change_columns(ui, || self.columns.put(ui, &self.model, column, there))
+        self.change_columns(ui, || self.columns.put(ui, column, there))
     }
 
     /// What is selected, and where the keyboard is, stay.
     fn change_columns(&self, ui: KdeUiThread, change: impl FnOnce() -> Result<(), KdeQtObjectGone>) -> Result<(), KdeQtObjectGone> {
-        let current = self.view.current_row(ui)?;
+        let (current, sideways) = (self.view.current_row(ui)?, self.view.scrolled_sideways_by(ui)?);
         self.replaying.set(true);
         let put = self.view.select_only_rows(ui, &self.model, &[]).and_then(|()| {
             // In its first column, which stays.
@@ -380,6 +499,7 @@ impl KdeAdapterState {
         });
         self.replaying.set(false);
         put?;
+        self.view.scroll_sideways_to(ui, sideways)?;
         self.store.with(|store| {
             self.take_selection_back(ui, store)?;
             self.show_requested_sort(ui, store)
@@ -447,7 +567,33 @@ impl KdeAdapterState {
         }
         self.show_requested_sort(ui, store)?;
         self.open_a_lone_folder(ui, store.view())?;
-        self.say_why_it_is_empty(ui, store.view())
+        self.say_why_it_is_empty(ui, store.view())?;
+
+        let has_every_row = store.view().has_every_row(self.document);
+        if has_every_row && !self.had_every_row.replace(has_every_row) {
+            self.names_are_to_be_measured(KdeNamesMeasured::Anew);
+        }
+        self.had_every_row.set(has_every_row);
+        // Last, and once, whatever has been.
+        self.measure_names(ui)?;
+        match self.sideways.take() {
+            Some(KdeSideways::Back(sideways)) => self.view.scroll_sideways_to(ui, sideways),
+            Some(KdeSideways::ToTheName) => self.reveal_the_name(ui),
+            None => Ok(()),
+        }
+    }
+
+    /// What a step from one snapshot to the next is for the width of the names (0062 section 3). `None`: rows that a listing brings, or that a job
+    /// has changed. The end of the listing is an occasion again.
+    fn asks_for_a_measurement(from: &CollectionSnapshot, to: &CollectionSnapshot) -> Option<KdeNamesMeasured> {
+        let first_rows = from.child_count(None) == 0 && to.child_count(None) > 0;
+        if from.filter() != to.filter() {
+            Some(if is_searched(to) { KdeNamesMeasured::OnlyWider } else { KdeNamesMeasured::Anew })
+        } else if from.sort() != to.sort() {
+            Some(KdeNamesMeasured::OnlyWider)
+        } else {
+            first_rows.then_some(KdeNamesMeasured::Anew)
+        }
     }
 
     /// As if the person had opened it, so that it stays.
@@ -527,11 +673,22 @@ impl KdeAdapterState {
             ));
             &CollectionChange::Rebuilt
         };
+        if let Some(how) = Self::asks_for_a_measurement(&shown, to) {
+            self.names_are_to_be_measured(how);
+        }
         let change = match change {
             CollectionChange::Spliced(splices) if self.is_slow_to_splice(splices) => &CollectionChange::Rebuilt,
             as_it_is => as_it_is,
         };
 
+        let was = (self.view.current_row(ui)?, self.view.scrolled_sideways_by(ui)?);
+        self.replay_change(ui, store, change, &shown, to)?;
+        let stands_elsewhere = shown.filter() != to.filter() || shown.sort() != to.sort() || self.view.current_row(ui)? != was.0;
+        self.sideways.set(Some(if stands_elsewhere && self.reveals == KdeCurrentRowReveal::Name { KdeSideways::ToTheName } else { KdeSideways::Back(was.1) }));
+        Ok(())
+    }
+
+    fn replay_change(&self, ui: KdeUiThread, store: &Store, change: &CollectionChange, shown: &CollectionSnapshot, to: &Arc<CollectionSnapshot>) -> Result<(), KdeQtObjectGone> {
         match change {
             CollectionChange::CellsChanged(spans) => {
                 self.rows.show(Arc::clone(to));
@@ -542,12 +699,12 @@ impl KdeAdapterState {
                 if shown.filter() == to.filter() {
                     return Ok(());
                 }
-                let place = self.place(ui, &shown)?;
+                let place = self.place(ui, shown)?;
                 let place = self.open_folders_around(ui, store, place, to, KdeFoldersNow::AsBefore)?;
                 self.return_to(ui, place, to)
             }
             CollectionChange::Spliced(splices) => {
-                let place = self.place(ui, &shown)?;
+                let place = self.place(ui, shown)?;
                 self.rows.begin_splices(Arc::clone(to));
                 splices.iter().for_each(|splice| self.splice(ui, *splice));
                 self.rows.show(Arc::clone(to));
@@ -555,8 +712,8 @@ impl KdeAdapterState {
                 self.return_to(ui, place, to)
             }
             CollectionChange::Permuted => {
-                let place = self.place(ui, &shown)?;
-                let is_untouched = self.is_untouched(store, place, &shown);
+                let place = self.place(ui, shown)?;
+                let is_untouched = self.is_untouched(store, place, shown);
                 if self.is_slow_for_qt_to_carry(store, to) {
                     self.view.select_only_rows(ui, &self.model, &[])?;
                 }
@@ -569,7 +726,7 @@ impl KdeAdapterState {
                 self.return_to(ui, KdeListPlace { top: None, ..place }, to)
             }
             CollectionChange::Rebuilt => {
-                let place = self.place(ui, &shown)?;
+                let place = self.place(ui, shown)?;
                 self.model.reset(ui, || self.rows.show(Arc::clone(to)));
                 let place = self.open_folders_around(ui, store, place, to, KdeFoldersNow::AllClosed)?;
                 self.return_to(ui, place, to)
@@ -720,6 +877,16 @@ impl KdeAdapterState {
         let requested = store.view().sort_requested(self.document, self.declaration.id);
         requested.map_or(Ok(()), |sort| self.columns.show_sort(ui, *sort))
     }
+}
+
+/// Into view up and down, if the keyboard is still on it, and nowhere else sideways.
+fn bring_back(ui: KdeUiThread, view: &KdeQtParented<qt::QTreeView>, model: &KdeItemModel, row: KdeRowId) -> Result<(), KdeQtObjectGone> {
+    if view.current_row(ui)? != Some(row) || view.is_as_high_as_it_is_in_view(ui, model, row)? {
+        return Ok(());
+    }
+    let sideways = view.scrolled_sideways_by(ui)?;
+    view.scroll_to_row(ui, model, row)?;
+    view.scroll_sideways_to(ui, sideways)
 }
 
 /// Where Qt is to cut a text, as the plan has it.

@@ -17,7 +17,7 @@ use diogenes_ui_model::{
 };
 
 use super::{KdeResolver, collection_of, is_offered, role_of};
-use crate::rules::{KdeClosingSeveralRule, KdeFactFormRule, KdeHousingRule, KdeRule};
+use crate::rules::{KdeClosingSeveralRule, KdeColumnRule, KdeFactFormRule, KdeHousingRule, KdeRule};
 use crate::standards::{KdeRowEntry, merge, tidy};
 use crate::wording;
 
@@ -452,7 +452,7 @@ impl<'a> KdeResolver<'a> {
             let panel = KdePartRealisation::InfoPanel {
                 title: wording::words(rule.title),
                 shown_at_first: rule.shown_at_first,
-                width_at_first: rule.width_at_first,
+                characters_at_first: rule.characters_at_first,
                 icon_size: rule.icon_size,
                 several_selected: (detail.describes_now(true) == DetailDescribes::TheSelection).then(|| wording::words(rule.several_selected)),
                 icon_of_several: KdeIconName(rule.icon_of_several.into()),
@@ -561,12 +561,13 @@ impl<'a> KdeResolver<'a> {
             context_menu: self.context_menu(part, actions),
             elides: self.rules.elides.elides,
             scrolls_by: self.rules.scrolls.by,
+            reveals: self.rules.reveals.reveals,
             opens_a_lone_folder: self.rules.opens_a_lone_folder.0 && shows == KdeCollectionExtent::Tree,
             empty: self.empty_view(scene),
             sort_offer: self.rules.sorting.offer,
             column_memory: self.column_memory(scene, collection),
         };
-        for rule in [self.rules.elides.rule, self.rules.scrolls.rule, self.rules.opens_a_lone_folder.1, self.rules.empty.rule, self.rules.empty.folder, self.rules.empty.not_all_was_read] {
+        for rule in [self.rules.elides.rule, self.rules.scrolls.rule, self.rules.reveals.rule, self.rules.opens_a_lone_folder.1, self.rules.empty.rule, self.rules.empty.folder, self.rules.empty.not_all_was_read] {
             self.record(subject, &rule);
         }
         self.part(part.id, KdePartRealisation::TreeView(view), self.rules.collection)
@@ -587,23 +588,18 @@ impl<'a> KdeResolver<'a> {
 
     /// `list` is the part the column is in: a column is no subject of its own.
     fn column(&mut self, list: DeclaredRef, column: &ColumnDeclaration) -> Option<KdeColumnPlan> {
-        let Some(row) = self.rules.columns.iter().find(|row| row.standing == column.standing).copied() else {
+        let fits = |row: &&KdeColumnRule| row.standing == column.standing && row.value.is_none_or(|value| value == column.value);
+        let Some(row) = self.rules.columns.iter().find(fits).copied() else {
             self.unanswered(list, "the table of columns has no row for how much one of its columns matters: restore the row");
             return None;
         };
-        let width = if row.takes_the_rest {
-            KdeColumnWidth::Remaining
-        } else {
-            match self.rules.column_widths.iter().find(|width| width.value == column.value) {
-                Some(width) => width.width,
-                None => {
-                    self.unanswered(list, "the table of column widths has no row for what one of its columns holds: restore the row");
-                    KdeColumnWidth::Remaining
-                }
-            }
-        };
+        let by_value = || self.rules.column_widths.iter().find(|width| width.value == column.value).map(|width| width.width);
+        let width = row.width.or_else(by_value).unwrap_or_else(|| {
+            self.unanswered(list, "the table of column widths has no row for what one of its columns holds: restore the row");
+            KdeColumnWidth::Characters(16)
+        });
         // The width is all that is decided about a column that is simply shown.
-        let is_plain = !row.takes_the_rest && row.initially_visible;
+        let is_plain = row.width.is_none() && row.initially_visible;
         let rule = if is_plain { self.rules.column_width } else { row.rule };
         self.record(list, &rule);
         let sort_words = self.sort_words(list, column);

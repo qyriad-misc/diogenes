@@ -430,7 +430,7 @@ mod linux {
             (window.widget, window.list.expect("it has a document"))
         };
         let (window, first) = list("/first.zip");
-        let stand = |list: &KdeCollectionAdapter| list.columns_as_they_stand(ui).unwrap().into_iter().map(|there| KeptColumn::from(there).to_string()).collect::<Vec<_>>();
+        let stand = |list: &KdeCollectionAdapter| list.columns_as_they_stand().into_iter().map(|there| KeptColumn::from(there).to_string()).collect::<Vec<_>>();
         let as_planned = ["name", "size", "modified", "ratio", "-kind"];
         assert_eq!(stand(&first), as_planned);
         let first_widths = first.view().column_width(ui, 0).unwrap();
@@ -441,7 +441,7 @@ mod linux {
         choose(ui, &window, "show_size");
         choose(ui, &window, "show_kind");
         let left = stand(&first);
-        assert_eq!(left, [&format!("name={first_widths}"), "modified=150", "-size=100", "ratio=95", "kind=150"]);
+        assert_eq!(left, ["name", "modified", "-size", "ratio=95", "kind"], "only the one that was dragged has a width of its own");
 
         // Before anything is written, for a new list is of the same process.
         let kept = || std::fs::read_to_string(settings_file(&DEFINITION)).unwrap_or_default().lines().find_map(|line| line.strip_prefix("list-columns=").map(str::to_owned));

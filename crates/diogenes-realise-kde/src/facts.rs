@@ -156,13 +156,13 @@ impl KdeInfoPanel {
     /// in `setupGUI`; whether it is there, [`show`](Self::show) knows.
     pub(crate) fn new(ui: KdeUiThread, shell: &KdeShell, plan: &'static KdeWindowPlan, widget: &KdeQtParented<qt::KXmlGuiWindow>, number: KdeWindowNumber) -> Result<Option<Self>, KdeQtObjectGone> {
         let planned = plan.parts.iter().find_map(|KdePartPlan { part, realised_as, .. }| match realised_as {
-            KdePartRealisation::InfoPanel { title, shown_at_first, width_at_first, icon_size, several_selected, icon_of_several, values, facts } => {
+            KdePartRealisation::InfoPanel { title, shown_at_first, characters_at_first, icon_size, several_selected, icon_of_several, values, facts } => {
                 let planned = KdeInfoPanelPlan { icon_size: i32::try_from(*icon_size).unwrap_or(i32::MAX), several_selected: several_selected.as_ref(), icon_of_several: &icon_of_several.0 };
-                Some((*part, title, (*shown_at_first, i32::try_from(*width_at_first).unwrap_or(i32::MAX)), planned, (*values, facts)))
+                Some((*part, title, (*shown_at_first, *characters_at_first), planned, (*values, facts)))
             }
             _ => None,
         });
-        let Some((part, title, (shown_at_first, width_at_first), planned, (values, facts))) = planned else { return Ok(None) };
+        let Some((part, title, (shown_at_first, characters_at_first), planned, (values, facts))) = planned else { return Ok(None) };
         let Some((declared, collection)) = declared_part(shell.definition, part) else { return Ok(None) };
 
         let (area, content) = new_scrolled(ui, new_widget(ui))?;
@@ -173,7 +173,17 @@ impl KdeInfoPanel {
         column.add_empty(ui, 1)?;
         let rows = KdeFactRows::new(ui, shell.wording, part, facts, values, &rows)?;
 
-        let panel = new_side_panel(ui, widget, part.0, &shell.wording.plain(title), width_at_first, area)?;
+        let panel = new_side_panel(ui, widget, part.0, &shell.wording.plain(title), area)?;
+        let given = Rc::new(Cell::new(panel.be_as_wide_as(ui, widget, characters_at_first)?));
+        let (of, window) = (panel.clone(), widget.clone());
+        panel.on_look_changed(ui, move |ui| {
+            // Another font. One that is not as wide as it was made here is as somebody has dragged it, and stays.
+            if of.width(ui).is_ok_and(|width| width == given.get())
+                && let Ok(width) = of.be_as_wide_as(ui, &window, characters_at_first)
+            {
+                given.set(width);
+            }
+        })?;
         let weak = shell.weak();
         panel.on_shown_or_hidden(ui, move |ui| {
             // No turn need follow: whether it is there is the window's to know.

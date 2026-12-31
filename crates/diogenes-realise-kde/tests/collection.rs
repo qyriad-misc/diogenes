@@ -48,7 +48,7 @@ mod linux {
             ("opening a row selects it and invokes the planned action", opening_a_row_selects_it_and_invokes_the_planned_action),
             ("a list that nobody has touched stays at its beginning", a_list_that_nobody_has_touched_stays_at_its_beginning),
             ("the current row and the place stay with their entries", the_current_row_and_the_place_stay_with_their_entries),
-            ("the first column takes what is left until a width is changed", the_first_column_takes_what_is_left),
+            ("the first column takes what is left until somebody drags it", the_first_column_takes_what_is_left),
             ("which folders are open is told, and comes back", open_folders_are_told_and_come_back),
             ("rows that come and go in every folder at once cost no more than a list made anew", many_splices_cost_no_more_than_a_list_made_anew),
             ("a column is asked for and put away", a_column_is_asked_for_and_put_away),
@@ -328,18 +328,19 @@ mod linux {
         let view = stage.adapter.view();
         let widths = || -> Vec<i32> { (0..4).map(|column| view.column_width(ui, column).unwrap()).collect() };
         let room = || view.viewport_width(ui).unwrap();
-        assert_eq!(widths(), [room() - 330, 100, 150, 80]);
+        let others = widths()[1..].to_vec();
+        let left = || room() - others.iter().sum::<i32>();
+        assert_eq!(widths()[0], left());
 
         stage.resize(700, 500);
         assert!(room() < 700);
-        assert_eq!(widths(), [room() - 330, 100, 150, 80]);
+        assert_eq!((widths()[0], &widths()[1..]), (left(), &others[..]));
 
-        view.set_column_width(ui, 1, 200).unwrap();
-        let chosen = widths();
+        view.set_column_width(ui, 0, 200).unwrap();
         let before = room();
         stage.resize(900, 500);
         assert!(room() > before, "there is more to share out");
-        assert_eq!(widths(), chosen, "whoever has changed one keeps them all");
+        assert_eq!((widths()[0], &widths()[1..]), (200, &others[..]), "whoever has made it otherwise has it so");
     }
 
     /// Which folders are open is the person's doing, and a list that is made anew has them open again.
@@ -416,6 +417,7 @@ mod linux {
         view.set_current_row(ui, model, inside).unwrap();
         stage.turn();
 
+        let size = view.column_width(ui, 1).unwrap();
         let headings = || (0..stage.adapter.answers().column_count()).map(|column| stage.adapter.answers().heading(column, qt::QT_ITEMDATAROLE_DISPLAYROLE)).collect::<Vec<_>>();
         let text = |words: &str| KdeCellValue::Text(words.to_owned());
         assert_eq!(headings(), [text("Name"), text("Size"), text("Modified"), text("Ratio")], "the plan has one more, which is not there at first");
@@ -433,8 +435,8 @@ mod linux {
             assert_eq!(view.sort_indicator(ui).unwrap(), Some((0, KdeSortOrder::Ascending)));
         }
         assert_eq!(headings(), [text("Name"), text("Size"), text("Modified"), text("Ratio")]);
-        assert_eq!(view.column_width(ui, 1).unwrap(), 100, "it has its width again");
-        assert_eq!(view.column_width(ui, 0).unwrap(), view.viewport_width(ui).unwrap() - 330, "and the first what is left");
+        assert_eq!(view.column_width(ui, 1).unwrap(), size, "it has its width again");
+        assert_eq!(view.column_width(ui, 0).unwrap(), view.viewport_width(ui).unwrap() - (1..4).map(|column| view.column_width(ui, column).unwrap()).sum::<i32>(), "and the first what is left");
 
         // Sorted by one that then goes: the order stays, and nothing says by what.
         view.set_sort_indicator(ui, Some((1, KdeSortOrder::Descending))).unwrap();

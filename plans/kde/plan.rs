@@ -14,20 +14,21 @@ use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeActivationGesture,
     KdeAutomationPlan, KdeBeforeClosingSeveral, KdeCatalogActionMaker,
     KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCloseSeveralPlan,
-    KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCustomAction, KdeDbusMethod,
-    KdeEmptyStartPlan, KdeEntryFailedPlan, KdeFactPlan, KdeFactValueLines,
-    KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog,
-    KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem,
-    KdeHamburgerMenuPlan, KdeHousing, KdeIconName, KdeInDoubtPlan, KdeJobEndMessagePlan,
-    KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan, KdeJobPlan,
-    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan,
-    KdeJobSurface, KdeJobUnit, KdeKeySequence, KdeLeftoverMessagePlan, KdeLogPlan,
-    KdeMenuButton, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMergePoint,
-    KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan,
-    KdeMessageBoxPosition, KdeMessageBoxText, KdeMessageType, KdeMessageWidgetPlan,
-    KdeNameTakenByAFolderPlan, KdeNameTakenPlan, KdeNameTakenSource, KdeNotDonePlan,
-    KdePageDialogFace, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition,
-    KdeQuitFromOutsidePlan, KdeRcFile, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeScrollStep,
+    KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCurrentRowReveal,
+    KdeCustomAction, KdeDbusMethod, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeFactPlan,
+    KdeFactValueLines, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter,
+    KdeGatheringDialog, KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem,
+    KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeIconName, KdeInDoubtPlan,
+    KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords,
+    KdeJobPasswordPlan, KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan,
+    KdeJobQueuedWords, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeKeySequence,
+    KdeLeftoverMessagePlan, KdeLogPlan, KdeMenuButton, KdeMenuEntry, KdeMenuItem,
+    KdeMenuPlan, KdeMergePoint, KdeMessageBoxAnswer, KdeMessageBoxButton,
+    KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText,
+    KdeMessageType, KdeMessageWidgetPlan, KdeNameTakenByAFolderPlan, KdeNameTakenPlan,
+    KdeNameTakenSource, KdeNotDonePlan, KdePageDialogFace, KdePartPlan,
+    KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile,
+    KdeRefusalsPlan, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeScrollStep,
     KdeSettingChoicePlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingRowPlan,
     KdeSettingsGroupPlan, KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken,
     KdeSetupGuiOptions, KdeSortWords, KdeStandardAction, KdeStandardShortcut,
@@ -1858,7 +1859,10 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: KdeColumnWidth::Remaining,
+                                            width: KdeColumnWidth::Contents {
+                                                rows_looked_at: KdeRowsLookedAt::ToolkitsDefault,
+                                                least_characters: 16u32,
+                                            },
                                             shows_icon: true,
                                             initially_visible: true,
                                             sort_words: Some(KdeSortWords {
@@ -1878,8 +1882,8 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 },
                                             }),
                                             because: Because::Rule {
-                                                rule: IdiomRuleId("kde.column.identifying-takes-the-rest"),
-                                                cites: "no source found; that the name is first and has the icon is so in Ark and Dolphin. That it takes the rest is our own choice, because it is the longest and the one that says which row this is",
+                                                rule: IdiomRuleId("kde.column.as-wide-as-the-names"),
+                                                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archiveview.cpp (`ResizeToContents`), seen running; that it takes the width that is left is Dolphin's; docs/decisions/0062-kdes-name-column-in-a-deep-tree.md",
                                             },
                                         },
                                         KdeColumnPlan {
@@ -1892,7 +1896,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: KdeColumnWidth::Pixels(100u32),
+                                            width: KdeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: true,
                                             sort_words: Some(KdeSortWords {
@@ -1913,7 +1917,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.width-by-value"),
-                                                cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
+                                                cites: "docs/decisions/0062-kdes-name-column-in-a-deep-tree.md section 2; docs/decisions/0043-a-narrow-window-on-gnome.md section 2. Ark's follow the contents (`ResizeToContents`), and nobody can drag them",
                                             },
                                         },
                                         KdeColumnPlan {
@@ -1926,7 +1930,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: KdeColumnWidth::Pixels(150u32),
+                                            width: KdeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: true,
                                             sort_words: Some(KdeSortWords {
@@ -1947,7 +1951,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             }),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.column.width-by-value"),
-                                                cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
+                                                cites: "docs/decisions/0062-kdes-name-column-in-a-deep-tree.md section 2; docs/decisions/0043-a-narrow-window-on-gnome.md section 2. Ark's follow the contents (`ResizeToContents`), and nobody can drag them",
                                             },
                                         },
                                         KdeColumnPlan {
@@ -1960,9 +1964,9 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: KdeColumnWidth::Pixels(150u32),
+                                            width: KdeColumnWidth::Characters(16u32),
                                             shows_icon: false,
-                                            initially_visible: true,
+                                            initially_visible: false,
                                             sort_words: Some(KdeSortWords {
                                                 ascending: PlanLabel {
                                                     text: PlanLabelText::Platform {
@@ -1980,8 +1984,8 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 },
                                             }),
                                             because: Because::Rule {
-                                                rule: IdiomRuleId("kde.column.width-by-value"),
-                                                cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
+                                                rule: IdiomRuleId("kde.column.kind-on-request"),
+                                                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archivemodel.cpp has no such column, and Dolphin came up with Name, Size and Modified; docs/decisions/0062-kdes-name-column-in-a-deep-tree.md section 2",
                                             },
                                         },
                                         KdeColumnPlan {
@@ -1994,7 +1998,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: KdeColumnWidth::Pixels(100u32),
+                                            width: KdeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: false,
                                             sort_words: Some(KdeSortWords {
@@ -2028,7 +2032,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: KdeColumnWidth::Pixels(100u32),
+                                            width: KdeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: false,
                                             sort_words: Some(KdeSortWords {
@@ -2062,7 +2066,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: KdeColumnWidth::Pixels(150u32),
+                                            width: KdeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: false,
                                             sort_words: Some(KdeSortWords {
@@ -2096,7 +2100,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: KdeColumnWidth::Pixels(100u32),
+                                            width: KdeColumnWidth::WidestOfFormat,
                                             shows_icon: false,
                                             initially_visible: false,
                                             sort_words: Some(KdeSortWords {
@@ -2130,7 +2134,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            width: KdeColumnWidth::Pixels(150u32),
+                                            width: KdeColumnWidth::Characters(16u32),
                                             shows_icon: false,
                                             initially_visible: false,
                                             sort_words: Some(KdeSortWords {
@@ -2192,6 +2196,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                 }),
                                 elides: KdeTextElide::Middle,
                                 scrolls_by: KdeScrollStep::Pixels,
+                                reveals: KdeCurrentRowReveal::Name,
                                 empty: KdeViewWithoutRowsPlan {
                                     document_is_empty: PlanTold::Told(KdeViewPlaceholderPlan {
                                         text: PlanLabel {
@@ -2314,7 +2319,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                     access_key: None,
                                 },
                                 shown_at_first: true,
-                                width_at_first: 230u32,
+                                characters_at_first: 29u32,
                                 icon_size: 48u32,
                                 several_selected: Some(PlanLabel {
                                     text: PlanLabelText::Platform {

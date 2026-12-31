@@ -21,7 +21,9 @@
 //!   an archive's reader does not say which it is.
 
 use diogenes_kde_toolkit::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType, KdeUiThread};
+use diogenes_store::job::JobTimestamp;
 use diogenes_store::{CellKind, CellValue, ShareReading, legible_text};
+use diogenes_ui_model::CellValueType;
 
 /// As the Icon Naming Specification has it.
 const LINK_EMBLEM: &str = "emblem-symbolic-link";
@@ -52,6 +54,38 @@ impl KdeCellFormat {
             CellValue::Flag(false) | CellValue::Absent => String::new(),
             CellValue::Flag(true) => "✓".to_owned(),
         }
+    }
+
+    /// Texts one of which is as wide as any that this format ordinarily writes for such a value, in every font and locale:
+    /// all of them are written by [`text`](Self::text). `None`: there is no widest one ([`has_a_widest_text`](diogenes_plan::has_a_widest_text)).
+    pub fn widest_samples(&self, value: CellValueType) -> Option<Vec<String>> {
+        let values: Vec<CellValue<'static>> = match value {
+            // Of each unit the most that is written before the next one begins, for who counts by 1024 and for who counts by 1000. And the
+            // largest there is.
+            CellValueType::ByteCount => {
+                let whole = [CellValue::ByteCount(999), CellValue::ByteCount(1023)];
+                let below_the_next_unit = (1..=5).flat_map(|unit| {
+                    let (binary, decimal) = (1024_u64.pow(unit), 1000_u64.pow(unit));
+                    [CellValue::ByteCount(binary * 1023 + binary / 10 * 9), CellValue::ByteCount(decimal * 999 + decimal / 10 * 9)]
+                });
+                whole.into_iter().chain(below_the_next_unit).chain([CellValue::ByteCount(u64::MAX)]).collect()
+            }
+            // Seven days, because some locales write the weekday; the last of a month, because they have two digits; and both
+            // halves of the day.
+            CellValueType::Timestamp => {
+                let days = (1..=12).flat_map(|month| (22..=28).map(move |day| (month, day)));
+                let instants = days.flat_map(|(month, day)| [10, 22].map(|hour| KdeLocaleFormat::local_instant(2026, month, day, hour, 58)));
+                instants.map(|seconds| CellValue::Timestamp(JobTimestamp { seconds, nanos: 0 })).collect()
+            }
+            // An archive may claim any share. One above this is cut.
+            CellValueType::Ratio => {
+                let shares = [(999, 100), (9999, 10_000), (1004, 1000)];
+                shares.into_iter().map(|(part, whole)| CellValue::Ratio { part, whole }).collect()
+            }
+            CellValueType::Flag => vec![CellValue::Flag(true)],
+            CellValueType::Text | CellValueType::Kind | CellValueType::Count => return None,
+        };
+        Some(values.into_iter().map(|value| self.text(value)).collect())
     }
 
     fn share(&self, reading: ShareReading) -> String {

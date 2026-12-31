@@ -343,10 +343,10 @@
                             collection: SPECIMENS,
                             shows: KdeCollectionExtent::Tree,
                             columns: list![
-                                column(COLUMN_NAME, "name", KdeColumnWidth::Remaining, true, true),
-                                column(COLUMN_SCAN_SIZE, "scan-size", KdeColumnWidth::Pixels(100), false, true),
-                                column(COLUMN_COLLECTED, "collected", KdeColumnWidth::Pixels(150), false, true),
-                                column(COLUMN_KIND, "kind", KdeColumnWidth::Pixels(120), false, false),
+                                column(COLUMN_NAME, "name", KdeColumnWidth::Contents { rows_looked_at: KdeRowsLookedAt::AtMost { rows: 500 }, least_characters: 16 }, true, true),
+                                column(COLUMN_SCAN_SIZE, "scan-size", KdeColumnWidth::WidestOfFormat, false, true),
+                                column(COLUMN_COLLECTED, "collected", KdeColumnWidth::WidestOfFormat, false, true),
+                                column(COLUMN_KIND, "kind", KdeColumnWidth::Characters(16), false, false),
                             ],
                             activation: HerbariumAction::ViewSpecimen.id(),
                             activation_gesture: KdeActivationGesture::SystemSetting,
@@ -359,6 +359,7 @@
                             opens_a_lone_folder: true,
                             elides: KdeTextElide::Middle,
                             scrolls_by: KdeScrollStep::Pixels,
+                            reveals: KdeCurrentRowReveal::StartOfColumn,
                             empty: KdeViewWithoutRowsPlan {
                                 document_is_empty: PlanTold::Told(KdeViewPlaceholderPlan { text: words("Herbarium is empty"), because: rule("kde.collection.empty-view-says-so", IDIOMS) }),
                                 folder_is_empty: PlanTold::NotTold(rule("kde.collection.a-tree-is-in-no-folder", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3")),
@@ -397,7 +398,7 @@
                         realised_as: KdePartRealisation::InfoPanel {
                             title: words("Information"),
                             shown_at_first: true,
-                            width_at_first: 230,
+                            characters_at_first: 29,
                             icon_size: 48,
                             several_selected: Some(words("{count} items selected")),
                             icon_of_several: KdeIconName(text!("dialog-information")),

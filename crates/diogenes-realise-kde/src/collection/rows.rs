@@ -1,6 +1,6 @@
 //! What Qt is answered.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -33,6 +33,8 @@ pub(super) struct KdeCollectionRows {
     there: Rc<KdeColumnsThere>,
     format: KdeCellFormat,
     in_doubt: KdeRowInDoubt,
+    /// See [`all_alike_while`](Self::all_alike_while).
+    are_alike: Cell<bool>,
     /// Never borrowed across a call into the toolkit, which asks back.
     state: RefCell<KdeRowsState>,
 }
@@ -144,8 +146,23 @@ impl KdeCollectionRows {
             there,
             format,
             in_doubt,
+            are_alike: Cell::new(false),
             state: RefCell::new(KdeRowsState { shown, step: None }),
         }
+    }
+
+    /// How it writes values.
+    pub(super) fn format(&self) -> &KdeCellFormat {
+        &self.format
+    }
+
+    /// Whatever asks for an icon meanwhile gets the same one for every row. For who only wants to know how wide a row is: all icons are as wide, and to
+    /// find out which it is takes twice as long as to measure the name (`docs/research/kde-idiom-rules.md`).
+    pub(super) fn all_alike_while<R>(&self, measure: impl FnOnce() -> R) -> R {
+        self.are_alike.set(true);
+        let measured = measure();
+        self.are_alike.set(false);
+        measured
     }
 
     /// The snapshot that is shown.
@@ -199,6 +216,9 @@ impl KdeCollectionRows {
     }
 }
 
+/// Of the Icon Naming Specification, so every theme has it.
+const FOR_ANY_ROW: &str = "text-x-generic";
+
 const TRAILING: i32 = (qt::QT_ALIGNMENTFLAG_ALIGNRIGHT | qt::QT_ALIGNMENTFLAG_ALIGNVCENTER) as i32;
 
 impl KdeItemModelSource for KdeCollectionRows {
@@ -223,6 +243,7 @@ impl KdeItemModelSource for KdeCollectionRows {
         let (Some(entry), Some(column)) = (entry_of(row), self.column(column)) else { return KdeCellValue::Unset };
         match role {
             qt::QT_ITEMDATAROLE_DISPLAYROLE => KdeCellValue::Text(self.format.text(self.state.borrow().describing(entry).cell(entry, column.column))),
+            qt::QT_ITEMDATAROLE_DECORATIONROLE if column.shows_icon && self.are_alike.get() => KdeCellValue::ThemeIcon(FOR_ANY_ROW.to_owned()),
             qt::QT_ITEMDATAROLE_DECORATIONROLE if column.shows_icon => {
                 let state = self.state.borrow();
                 let snapshot = state.describing(entry);
