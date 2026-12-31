@@ -222,6 +222,10 @@ fn an_answer_begins_at_its_top_with_its_heading() {
         archive.search(text);
         archive.settle();
         assert_eq!((first(&archive), archive.scrolled()), (vec!["[In docs]".to_owned(), expected.to_owned()], 0.0), "{text:?}");
+        // Laid out once more, GTK goes by the row that it believes to be at the edge.
+        archive.window.set_default_size(700, if archive.window.height() == 400 { 380 } else { 400 });
+        archive.settle();
+        assert_eq!((&*first(&archive)[0], archive.scrolled()), ("[In docs]", 0.0), "the window has another size: {text:?}");
         archive.adapter.column_view().grab_focus();
         archive.settle();
         assert_eq!(archive.adapter.row_with_focus().map(|(row, _)| row), Some(0), "{text:?}");
@@ -267,7 +271,7 @@ fn whatever_is_typed_while_a_listing_arrives_gtk_has_the_parts_right() {
         (chance >> 16) % many
     };
     let names = ["a", "ab", "b", "ba", "c", "abc"];
-    let texts = ["a", "ab", "b", "abc", "c", "", "bc", "ca"];
+    let texts = ["a", "ab", "b", "abc", "c", "", "bc", "ca", "b1", "a2", "1", "2", "ba", "3"];
     let (mut in_steps, mut wider) = (0, 0);
     for round in 0..25 {
         let mut archive = Archive::new(&["a/a", "a/b", "a/c/b", "b/a", "b/ab", "c/abc", "last"]);
@@ -288,14 +292,16 @@ fn whatever_is_typed_while_a_listing_arrives_gtk_has_the_parts_right() {
             assert_eq!(before[at + removed..], now[at + added..], "({at}, {removed}, {added}) leaves rows alone that begin a part or no longer do");
             *before = now;
         });
-        for _ in 0..12 {
-            match one_of(6) {
-                0 => {
+        // At the top nothing is near, and there are no parts.
+        archive.go_to([Some("a"), Some("b"), None][round % 3]);
+        for _ in 0..20 {
+            match one_of(12) {
+                0 | 1 => {
                     let paths: Vec<_> = (0..1 + one_of(3)).map(|_| format!("{}/{}{}", names[one_of(3) as usize], names[one_of(6) as usize], one_of(50))).collect();
                     archive.list(&paths.iter().map(|path| &**path).collect::<Vec<_>>());
                 }
-                1 => archive.go_to([None, Some("a"), Some("b")][one_of(3) as usize]),
-                2 => archive.sort([SortDirection::Ascending, SortDirection::Descending][one_of(2) as usize]),
+                2 => archive.go_to([None, Some("a"), Some("b")][one_of(3) as usize]),
+                3 => archive.sort([SortDirection::Ascending, SortDirection::Descending][one_of(2) as usize]),
                 _ => archive.search(texts[one_of(texts.len() as u32) as usize]),
             }
             for (_, removed, added) in believer.signals() {

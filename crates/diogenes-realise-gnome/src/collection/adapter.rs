@@ -107,6 +107,8 @@ struct GnomeAdapterState {
     is_chosen: Cell<bool>,
     /// The list is to be at its very beginning once it has been laid out (`show_the_top`).
     holds_the_top: Cell<bool>,
+    /// How much of the list was in view when it last moved, and whether that began at its very beginning.
+    stood_at: Cell<(f64, bool)>,
     this: std::rc::Weak<Self>,
 }
 
@@ -171,24 +173,13 @@ impl GnomeCollectionAdapter {
             place: Cell::new(None),
             is_chosen: Cell::new(false),
             holds_the_top: Cell::new(false),
+            stood_at: Cell::new((0.0, true)),
             this: this.clone(),
         });
         store.with(|store| state.show_as_it_is(store));
         // Only now, so that GTK's first questions are about the rows there are.
         state.view.set_model(Some(&state.model));
         state.connect();
-        if let Some(along) = state.view.vadjustment() {
-            // In the middle of a layout, so that the list is never painted without its first heading. What sets the value there is
-            // `gtk_list_base_set_adjustment_values`, and the places of the rows are made from it afterwards.
-            let hold = |weak: &std::rc::Weak<GnomeAdapterState>, along: &gtk::Adjustment| {
-                if along.value() != 0.0 && weak.upgrade().is_some_and(|state| state.holds_the_top.get()) {
-                    along.set_value(0.0);
-                }
-            };
-            let (moved, resized) = (Rc::downgrade(&state), Rc::downgrade(&state));
-            along.connect_value_changed(move |along| hold(&moved, along));
-            along.connect_changed(move |along| hold(&resized, along));
-        }
 
         if let Some(desktop) = &desktop {
             let weak = Rc::downgrade(&state);
@@ -204,6 +195,8 @@ impl GnomeCollectionAdapter {
         // The shadow is at an edge beyond which there is more, and nowhere else.
         let more_to_the_side = ["undershoot-start", "undershoot-end"];
         let widget = gtk::ScrolledWindow::builder().child(&state.view).hexpand(true).vexpand(true).focusable(false).css_classes(more_to_the_side).build();
+        // Only now: the view has had another adjustment until it was put in there.
+        state.keep_the_first_heading(&widget.vadjustment());
         Self { state, widget, columns, _desktop: desktop }
     }
 
@@ -450,6 +443,7 @@ impl GnomeAdapterState {
     /// that is. So the list is held at its very beginning until it has been.
     fn show_the_top(&self) {
         self.view.scroll_to(0, None, gtk::ListScrollFlags::FOCUS, None);
+        // Without headings the first row *is* the top, and GTK sees to it.
         if self.headings.borrow().is_some() && !self.holds_the_top.replace(true) {
             let layouts = Cell::new(0);
             let weak = self.this.clone();
@@ -469,6 +463,34 @@ impl GnomeAdapterState {
                 glib::ControlFlow::Break
             });
         }
+    }
+
+    /// In the middle of a layout, so that the list is never painted without its first heading. What sets the value there is
+    /// `gtk_list_base_set_adjustment_values`, and the places of the rows are made from it afterwards.
+    fn keep_the_first_heading(self: &Rc<Self>, along: &gtk::Adjustment) {
+        let hold = |weak: &std::rc::Weak<Self>, along: &gtk::Adjustment| {
+            let Some(state) = weak.upgrade() else { return };
+            let (height, was_at_the_top) = state.stood_at.get();
+            // GTK keeps the first row at the same *part* of the height. That is the edge if nothing is over it, and with a heading there a
+            // window that becomes higher or lower would push some of that out.
+            let is_pushed = was_at_the_top && height != along.page_size() && state.headings.borrow().is_some();
+            if along.value() != 0.0 && (is_pushed || state.holds_the_top.get()) {
+                along.set_value(0.0);
+                if is_pushed {
+                    state.view.add_tick_callback(|view, _| {
+                        // Unless somebody has gone on meanwhile.
+                        if let Some(along) = view.vadjustment().filter(|along| along.value() == 0.0) {
+                            along.emit_by_name::<()>("value-changed", &[]);
+                        }
+                        glib::ControlFlow::Break
+                    });
+                }
+            }
+            state.stood_at.set((along.page_size(), along.value() == 0.0));
+        };
+        let (moved, resized) = (Rc::downgrade(self), Rc::downgrade(self));
+        along.connect_value_changed(move |along| hold(&moved, along));
+        along.connect_changed(move |along| hold(&resized, along));
     }
 
     /// `true`: the open document has another name than when it was last asked.
