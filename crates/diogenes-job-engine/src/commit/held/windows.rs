@@ -27,7 +27,7 @@ use windows_sys::Wdk::Storage::FileSystem::{
     FileLinkInformation, FileRenameInformation, FileRenameInformationEx, NtCreateFile, NtSetInformationFile, SYMLINK_FLAG_RELATIVE,
 };
 use windows_sys::Win32::Foundation::{
-    CloseHandle, HANDLE, LUID, NTSTATUS, OBJ_CASE_INSENSITIVE, RtlNtStatusToDosError, STATUS_ACCESS_DENIED, STATUS_DELETE_PENDING, STATUS_INVALID_INFO_CLASS,
+    CloseHandle, HANDLE, LUID, NTSTATUS, OBJ_CASE_INSENSITIVE, RtlNtStatusToDosError, STATUS_ACCESS_DENIED, STATUS_DELETE_PENDING, STATUS_FILE_IS_A_DIRECTORY, STATUS_INVALID_INFO_CLASS,
     STATUS_INVALID_PARAMETER, STATUS_NOT_A_DIRECTORY, STATUS_NOT_SUPPORTED, STATUS_OBJECT_NAME_NOT_FOUND, STATUS_SHARING_VIOLATION, UNICODE_STRING,
 };
 use windows_sys::Win32::Security::{
@@ -179,10 +179,10 @@ impl HeldFolder {
         self.at(name, FILE_READ_ATTRIBUTES | SYNCHRONIZE, WITH_ANYBODY, FILE_CREATE, attributes, FILE_DIRECTORY_FILE).map(drop).map_err(error_of)
     }
 
-    /// `_access` as in [`make_folder`](Self::make_folder).
+    /// `AlreadyExists` if anything has the name, a folder too. `_access` as in [`make_folder`](Self::make_folder).
     pub(crate) fn create_file(&self, name: &OsStr, _access: DestinationAccess) -> io::Result<File> {
         let access = FILE_GENERIC_READ | FILE_GENERIC_WRITE;
-        self.at(name, access, FILE_SHARE_READ, FILE_CREATE, FILE_ATTRIBUTE_NORMAL, FILE_NON_DIRECTORY_FILE).map(File::from).map_err(error_of)
+        self.at(name, access, FILE_SHARE_READ, FILE_CREATE, FILE_ATTRIBUTE_NORMAL, FILE_NON_DIRECTORY_FILE).map(File::from).map_err(error_of_making)
     }
 
     /// For reading; and not if it is a link.
@@ -200,7 +200,7 @@ impl HeldFolder {
     pub(crate) fn create_link(&self, name: &OsStr, target: &Path, leads_to_a_folder: bool) -> io::Result<()> {
         let (kind, access) = (if leads_to_a_folder { FILE_DIRECTORY_FILE } else { FILE_NON_DIRECTORY_FILE }, FILE_WRITE_ATTRIBUTES | DELETE | SYNCHRONIZE);
         let data = link_data(target)?;
-        let link = self.at(name, access, 0, FILE_CREATE, FILE_ATTRIBUTE_NORMAL, kind).map_err(error_of)?;
+        let link = self.at(name, access, 0, FILE_CREATE, FILE_ATTRIBUTE_NORMAL, kind).map_err(error_of_making)?;
         let made = with_the_privilege_to_make_links(|| {
             let mut returned = 0;
             // SAFETY: `data` is a complete reparse buffer of that length, nothing is
@@ -399,6 +399,13 @@ fn patiently_also_if<T>(also: &[NTSTATUS], mut act: impl FnMut() -> Result<T, NT
         wait *= 2;
     }
     act().map_err(error_of)
+}
+
+/// Of making something that is no folder. Where a folder has the name Windows says that it is one, and not that the name is taken
+/// (`MS-FSA` 2.1.5.1, 29.1; the other way round, 28.3.1, it says that). As an error of Win32 that is "Access is denied", so a
+/// person was told to see to their permissions, and was not asked.
+fn error_of_making(status: NTSTATUS) -> io::Error {
+    if status == STATUS_FILE_IS_A_DIRECTORY { io::ErrorKind::AlreadyExists.into() } else { error_of(status) }
 }
 
 fn error_of(status: NTSTATUS) -> io::Error {

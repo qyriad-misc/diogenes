@@ -23,6 +23,8 @@ Below is what became of those that needed no ruling, by the package that did it.
 | S-W10, S-R20, S-R21, S-R23, S-R24: what `verify` passed over | each is NOT CHECKED or a difference now | a test for each in `xtask/src/verify/` |
 | S-R18: short aliases | nine are written out | nothing |
 
+The test of the first row found a fault that nobody had reported, on Windows, where files are written in place (a disk that cannot stage): a file that met a folder was not asked about at all. "Access is denied", it said, and to see to one's permissions. Windows says of a name that it "is a directory" where other systems say that it is taken; both are "taken" now.
+
 Three tests that failed once each in CI were mended as well; none of them had found anything wrong with the code. `a_job_that_is_busy_cleaning_up_…` took it for granted that a call of 50 ms takes less than 400; a hosted Windows machine took 420.
 `folders_that_come_by_are_counted_as_they_come` took it for granted that the first of two files in a folder is there if the second is; it failed here too, under load.
 `an_archive_opens_beside_others_whose_headers_are_still_compared` told a job to resume while it was still listing. The job was right to take that for nothing, and then compared headers until somebody told it again, which nobody did. With the listing made slower the old test fails each time, with the same states as in CI.
