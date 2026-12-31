@@ -383,6 +383,39 @@ A "Raw disk image" has no icon in Breeze, in the list and in the panel, and in t
 
 **Not checked:** a task bar, since the session has none, and so how Plasma's cuts a long title; an archive inside another, which the app cannot open yet (M5.C): its titles are tested without a window.
 
+## How wide the names are (M3.AI; 0062, 0067)
+
+2026-12-31, Qt 6.12.1 and KDE Frameworks 6.33.0, KWin with Breeze, the window and the panel as they come, by keys. The font of 14 points was written into `kdeglobals` before the start.
+
+| What | Run | Seen, at 10 points | At 14 | Captures `kde-name-column-…` |
+|---|---|---|---|---|
+| a Java project as it opens | by hand | nothing runs over; sizes and dates whole | the same; the panel is wider with its text | `java-10pt.png`, `java-14pt.png` |
+| `project/src/main/java/org/example/inventory/service/internal/` | by hand | all names whole; about half of each date is off the edge, and there is a scroll bar | the names whole; the list has gone sideways to them, and size and date are off the edge | `java-deep-10pt.png`, `java-deep-14pt.png` |
+| 40 levels, Right and Down to the file at the bottom | by hand; in the tests, also up again | each name in view as one comes to it | the same | `forty-levels-10pt.png`, `forty-levels-14pt.png` |
+| the same, right to left (`-reverse`) | by hand; in the tests | the same from the other side | the same | `right-to-left-10pt.png`, `right-to-left-14pt.png` |
+| 5000 rows, and 30 levels behind them, all open | by hand; in the tests | at the top nothing runs over; at the end the deep names are whole | the names whole. The branch was open when the folder at the top was, so the column stays wide there | `five-thousand-rows-10pt.png`, `behind-five-thousand-10pt.png`, `behind-five-thousand-14pt.png` |
+| another font while the app runs | by hand (`refreshFonts` on the bus); in the tests | – | columns and panel follow | – |
+
+**Rough:** a date stands close to the edge of its column, by the margin that Qt gives a cell. At 10 points the panel breaks a date into two lines, both whole. A long name goes on being shortened in the panel. Going up out of a deep folder, the name one is at stands at the right edge, since the list goes sideways by as little as it can, and those in it are cut there. Left on an open folder deep in a tree leads out of it and does not close it (0062, the open point after amendment 14).
+
+**With 100,000 entries** (99,000 files in 1000 folders), a release build, offscreen, 12 runs of the old and of the new code by turns, medians of the longest round of the event loop in ms (`kde-names-at-scale`):
+
+| | Before | Now | Of that, the measurement |
+|---|---|---|---|
+| a folder is opened (five of them) | 6.4 to 8.8 | 14.6 to 20.0 | 7.0 to 13.2 |
+| it is closed | 6.7 | 16.5 | 9.8 |
+| "x", "xt", "xte" in the search | 19.6, 12.0, 12.8 | 31.6, 25.2, 26.1 | 11.8, 11.9, 12.2 |
+| the search is emptied | 9.1 | 18.2 | 9.1 |
+| "r", "re", which most have | 1.0, 6.5 | 10.1, 12.6 | 9.1, 9.3 |
+
+One measurement: 144 of them, median 10.1, 95 of 100 within 16.4, the longest 20.9; 9 took more than 16. The old code scatters as much here. What a gesture costs more is one measurement, and up to 1.3 ms.
+
+**Broken on purpose,** each by itself, and what went red: C22 that finds nothing (`resolve_toy`); a count with a widest text, and a flag without one; measuring for each folder, or when a search opens its folders and again at the end; measuring at every rest, or never then; writing every width; keys that reveal nothing; opening that narrows, and closing that does not; a font that is not heard; a double click that keeps the drag; a list that goes back to its beginning when rows come; a plan's number of rows that is not used; a dragged name without room for its depth; the last row under the scroll bar (all in `names.rs`). Two of these were not noticed at first, and the tests for them were made stricter.
+
+`cargo xtask verify kde` ran whole at `657d966d`: 255 pass on Qt 6.12.1, and 255 on the floor, Qt 6.11.3. None differs, none is unchecked. With the event for a screen reader taken out (`docs/research/kde.md`, "What a tree tells the accessibility tree when a folder closes"), the row behind the closed "Work" is told as "Letters".
+
+**Not checked:** a Plasma session, and a font changed in its settings; a screen reader; another style than Breeze and Fusion; whether something flickers between Qt's scroll and ours, which no capture shows (both come before the next painting).
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked. After the last change, that of the list's height, it ran whole on the floor, `nix develop .#kde-floor` with Qt 6.11.3: 173 pass, none differs.

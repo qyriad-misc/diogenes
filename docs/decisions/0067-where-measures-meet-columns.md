@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2026-12-31; litigated (motion 65; briefs `briefs/65-for.md`, `briefs/65-against.md`). A synthesis, nearer to the brief against. From the brief for: the least height of −1, the answer about `window.rs`, and the words for `0043`, `0062` and `0064` that both sides accept.
-Amends `0043` section 3, `0062` sections 1, 2, 3, 6 and "Consequences", and `0064` sections 2, 3, 5 and "Consequences". **It overrules one sentence of `0062`**, "Until then their numbers stay" (section 2 below). Not built.
+Amends `0043` section 3, `0062` sections 1, 2, 3, 6 and "Consequences", and `0064` sections 2, 3, 5 and "Consequences". **It overrules one sentence of `0062`**, "Until then their numbers stay" (section 2 below). M3.AI's part is built, see "Amendments"; M3.AM's is not.
 
 | The motion asks | Ruling |
 |---|---|
@@ -215,3 +215,12 @@ On 2026-12-31, at `18f517c`. Our code was read and not run. Scripts: `litigation
 - A platform writes a count with a widest form, or a size without one: then `has_a_widest_text` moves into the idiom crates.
 - Somebody meets a column as wide as its title in a program that was shipped: then C22 is not run where it should be.
 - Qt changes its default, or `sizeHintForColumn` no longer begins with the rows in view.
+
+## Amendments
+
+Nothing above this heading was changed but the last sentence of the first paragraph.
+
+### 2026-12-31: by M3.AI, as built on KDE
+
+1. **"Deferred" 1 is settled: `ToolkitsDefault` stays.** Qt's thousand rows take a median of 10 to 11 ms with our model in a release build, if every row has the same icon while they are measured (`0062`, amendment 6, which has what is over 16). It departs from nothing.
+2. **Section 1 on KDE is built as written:** `has_a_widest_text`, C22, the test over seven values and the fallback. C22 says nothing of a column that no collection declares; that cannot be shown and is reported elsewhere. This fills a gap.

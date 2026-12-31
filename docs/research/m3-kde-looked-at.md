@@ -43,6 +43,8 @@ Ark shows every name and a scroll bar below (`kde-deep-names-in-ark.png`): its h
 "Name" gets what the others leave (`kde.column.identifying-takes-the-rest`): 194 to 214 of 846 pixels, beside 100, 150 and 150 for the others and 230 for the panel. Each level takes 20 of them. Its `Because` says that the name takes the rest "because it is the longest and the one that says which row this is". What comes of it is that the name is the first thing to go.
 Somebody can drag the edge, and then there is a scroll bar. No key does it, and nothing on screen says that there is a name.
 
+**Mended on 2026-12-31** (0062, M3.AI), R2 with it: `docs/milestones/m3/kde.md`, "How wide the names are".
+
 **Litigate:** *What does the name's column do when the tree is deeper than it is wide?* (a) It grows with what is in view (`sizeHintForColumn` of the visible rows; not Ark's way, which reads every row) and the list scrolls sideways. (b) It has a least width that a level adds to, and the list scrolls sideways. (c) It stays, and there is more room from the start: "Type" on request, or no panel at first, as in Dolphin. (c) alone only moves the depth.
 
 ### W3. Properties of a file that could not be read say "Contents: Not known: the"

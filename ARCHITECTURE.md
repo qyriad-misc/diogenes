@@ -259,7 +259,8 @@ toolkit (0009 D8). Three of its nine are not written, and it fails and names the
     `JobEvent::Entries` batches go to a
     derivation worker, which returns `Message::SnapshotDerived`; the turn
     carries a `CollectionTransition`, and `KdeCollectionAdapter` replays it
-    in `QAbstractItemModel`'s protocol (0003 D5, D7.4, D9).
+    in `QAbstractItemModel`'s protocol (0003 D5, D7.4, D9). If the change was somebody's, and not a listing's
+    next batch, it ends the turn by asking Qt once how wide the names are now; never while one scrolls (0062).
 
 A script calling the same verb over D-Bus enters at step 5 as
 `Intent::OperationRequested` with `RequestOrigin::Automation` through
@@ -451,12 +452,11 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0053, sections 2 to 7 | an end that nobody has read is written down when it comes, so a quit closes what tells of it and the next window says it | M8.Both-b |
 | 0060 | a failure crosses as an English text with its values still typed, and whoever shows it formats them; a refusal says whether its words are its own or the plan's, which three about settings are | M8.Both-f, M8.Both-g |
 | 0061, section 7 and amendments 1 to 7 | on KDE a folder on the way to what a search found is the whole folder, as in Ark (0019 D22), and says how much of it is shown | M3.AK |
-| 0062 | on KDE the name's column is as wide as the names, measured when the rows change and not while one scrolls, and no width of a list is planned in pixels | M3.AI |
 | 0063 | putting a column away does not change the order, and the menu for sorting always has the column that is sorted by | M3.AJ |
 | 0064 | a measure that something else determines is planned as that relation, and one that is only a choice as a number with its own reason; a realiser has neither, and `plan --check` looks. Rows of jobs on GNOME wrap in what the narrowest screen leaves, at every text size | M3.AM |
 | 0065 | in a plan's words, what a job works on is `{worked_on}` and an open document `{document}`, and no longer `{archive}`; each text says which arguments it takes, and C21 holds it to that | M3.AL |
 | 0066 | two paths that the system resolves to one place are one open document, which is found out off the UI thread; today the paths are compared as they were given | M4.L |
-| 0067 | a plan that asks for the widest text of a value that has none is refused by C22, and a realiser has no number of its own for it: such a column is as wide as its title. How many rows KDE looks at for the names is Qt's default, by its name. On macOS and Windows sizes, dates, shares and flags are as wide as their format's widest text, and the other widths are called estimates until M8 has looked | M3.AI, M3.AM |
+| 0067 | a plan that asks for the widest text of a value that has none is refused by C22, and a realiser has no number of its own for it: such a column is as wide as its title. KDE has both; the others do not yet. On macOS and Windows sizes, dates, shares and flags are as wide as their format's widest text, and the other widths are called estimates until M8 has looked | M3.AM |
 | 0068 | a job is called by the path that the request named, and opens that one; if it belongs to an open document it is held to that document's place, and stops if the path leads elsewhere by then. Today nothing stops it where the archive was not listed to its end | M4.L |
 | 0069 | folders stay on top of a list that is turned round on GNOME, KDE and macOS and go below the files on Windows, if a look at Explorer bears the accounts out; the plan says it, and Windows' setting has words of its own | M8.Win-i |
 | 0070 | a job that was cancelled, or failed, says how many finished things it left in place, if there are any or if nobody can know: a toast and a row on GNOME, a message in the page on KDE, and it stays until somebody closes it. Without a window it is written down as in 0053. Today whole files that a stopped job leaves are told by nobody | M3.AN; the record, M8.Both-b |

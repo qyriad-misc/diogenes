@@ -509,7 +509,7 @@ Ark 26.12.0, **read and not run**. Its search keeps the folders on the way to a 
 
 Ark and Dolphin 26.12.0, Qt 6.12.1. **Read;** Ark was seen by the review at the end of M3 (`docs/milestones/m3/review/kde-deep-names-in-ark.png`).
 
-- **`ResizeToContents` does not look at every row**, against what `kde.column.width-by-value` and `m3-kde-looked-at.md` W2 say. `resizeContentsPrecision` is 1000 rows by default, beginning with those in view; 0 is the visible ones, −1 all ([qheaderview.cpp](https://github.com/qt/qtbase/blob/v6.12.1/src/widgets/itemviews/qheaderview.cpp#L1323), `QTreeView::sizeHintForColumn`).
+- **`ResizeToContents` does not look at every row**, against what `kde.column.width-by-value` (until M3.AI) and `m3-kde-looked-at.md` W2 say. `resizeContentsPrecision` is 1000 rows by default, beginning with those in view; 0 is the visible ones, −1 all ([qheaderview.cpp](https://github.com/qt/qtbase/blob/v6.12.1/src/widgets/itemviews/qheaderview.cpp#L1323), `QTreeView::sizeHintForColumn`).
   The indentation is part of the hint (`QTreeViewPrivate::widthHintForIndex`). A section in this mode cannot be dragged.
 - **Dolphin** measures titles and texts in the font, for 200 ms at the most, and gives the first column what is left. If that is too little it shrinks the first column down to `iconSize * 2 + 200` pixels, whatever the depth, and scrolls beyond that (`preferredColumnWidths`, `applyAutomaticColumnWidths` in [kitemlistview.cpp](https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/kitemlistview.cpp#L2673)).
   Widths that somebody has dragged are kept in pixels, for the folder.
@@ -583,6 +583,31 @@ Six files whose orders by name, size and date differ. A click on "Size" (largest
 - Ticked again, "Size" is back with its arrow and the same order, but as the *last* column, after "Modified" (`dolphin-sorted-column-back.png`).
 
 *To falsify any of it:* the steps above; the archives are a few lines of Python's `zipfile`.
+
+## Run on 2026-12-31: what Qt measures, and what it leaves out (M3.AI)
+
+Qt 6.12.1. "Seen" is our own app or its tests, with the store's own model; the captures are KWin's with Breeze (`docs/milestones/m3/kde.md`, "How wide the names are"). The rest is read.
+
+**How many rows, and what that does** (from 0067, "What was checked": PySide6, Fusion, 9 pt, one name of 70 characters in row 600, 420 pixels left over):
+
+| `resizeContentsPrecision` | Width of the name | Time with 100,000 rows, Python's model |
+|---|---|---|
+| 0, 200, 500 | 420, the name cut | 200: 1.0 ms |
+| 1000, the default | 436, whole | 5.0 ms |
+| all | 436, whole | 506 ms |
+
+- **What it costs with our model:** 15 to 19 ms for the thousand rows, in a release build, and two thirds of that is to find each file's icon in `QMimeDatabase`. With one icon for all, 10 to 11 ms (median; 0062, amendment 6). The delegate asks for the icon to know its size.
+- **The last row is left out** of a list that is longer than the precision and stands at its end. `sizeHintForColumn` goes back `maximumProcessRows` rows from the last one, begins there and stops after that many, which is one short ([qtreeview.cpp](https://github.com/qt/qtbase/blob/v6.12.1/src/widgets/itemviews/qtreeview.cpp#L2947)). Seen: after End the name of the last row was "a…t".
+  It depends on the window's height, since `firstVisibleItem` gives the height that is out of sight as a negative number for rows of one height, and `lastVisibleItem` takes it as a positive one, so that the last row in view can be missed by one.
+- **`scrollTo` leaves one pixel of a row below the view:** it goes up by `rect.bottom() - area.height()` (line 1230), and `QRect::bottom()` is the last pixel and not the one after it. Nothing of a text is lost by it.
+- **A scroll bar that comes at the bottom covers the last row,** and Qt does not scroll for it, though the keyboard is on that row. Seen.
+- **By keys:** Qt scrolls to the beginning of a column that is wider than the view, so names in a deep tree are left out of sight. **Left closes an open folder only while the list is not scrolled sideways;** otherwise it goes to the folder that this one is in (`moveCursor`, line 2307). So deep in a tree, where our list now follows the name, Left at an open folder leads out of it and closes nothing. Seen: 40 levels, Left at the open "level-38" led to "level-37", and both stayed open. By the keys Ark's list stays at its beginning (the run of 2026-12-27 above), so by the same line it should close there; not tried.
+- **`QFontMetrics` rounds** what `QFontMetricsF` says, so a column made for a text by it can be a part of a pixel short, and then the text has a "…".
+- **Another font reaches a running app** by the signal `refreshFonts` of `org.kde.KDEPlatformTheme`, sent by hand here. The older `org.kde.KGlobalSettings.notifyChange` did nothing here. Seen: the columns and the panel follow. No such signal was found for another locale.
+
+Whether Qt's authors know of the two that are off by one was not looked up.
+
+*To falsify:* `cargo test -p diogenes-realise-kde --test names`; `cargo run --release -p diogenes-realise-kde --example kde-names-at-scale`, with `QT_QPA_PLATFORM=offscreen`; for the last row, any `QTreeView` of more than 1000 rows whose last one has the longest name: End, then a double click on the edge of its column.
 
 ## Run on 2026-12-31: what Ark and Dolphin say after a job that was cancelled (motion 67)
 

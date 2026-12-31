@@ -2,7 +2,7 @@
 
 ## Status
 
-Decided 2026-12-27; litigated (motion 57; briefs `57-for.md`, `57-against.md`). A synthesis, nearer to the brief against. Not built.
+Decided 2026-12-27; litigated (motion 57; briefs `57-for.md`, `57-against.md`). A synthesis, nearer to the brief against. Built on 2026-12-31 (M3.AI): "Amendments", 6 to 14.
 Amends `0056` section 4 (KDE's widths). Answers W2 and R2 of `docs/research/m3-kde-looked-at.md`.
 
 | Question of the motion | Ruling |
@@ -213,7 +213,7 @@ On 2026-12-27.
 
 Nothing above this heading was changed.
 
-### 2026-12-31: by 0067 (not built: roadmap M3.AI; 5 is M3.AM's)
+### 2026-12-31: by 0067 (1 to 4 built by M3.AI; 5 is M3.AM's and not built)
 
 1. **Section 1, `KdeColumnWidth::Contents`:** `rows_looked_at: u32` is `rows_looked_at: KdeRowsLookedAt`, which is `ToolkitsDefault` or `AtMost { rows }` (0067 section 3). It stays in the plan, since it decides which names out of sight are whole, and an app may set it. The old text stands as history.
 2. **Section 2, the rule for the identifying column:** "`Contents { rows_looked_at: 1000, least_characters: 16 }`" is `Contents { rows_looked_at: KdeRowsLookedAt::ToolkitsDefault, least_characters: 16 }`. "1000 is Qt's default, and so Ark's" stays true, and the realiser sets nothing. The `Characters(16)` that the resolver gives where the table of widths has no row stands.
@@ -221,3 +221,19 @@ Nothing above this heading was changed.
 4. **Section 6, the gate:** "If it does, `rows_looked_at` is lowered in the rule table until it does not" reads: the rule becomes `AtMost { rows }`, with the reason and the time that was measured, and not less than 200. Below 200 the line under "Revisit if" holds. It is never a marked number in the realiser.
 5. **"Consequences", M8, is overruled in one sentence.** "Until then their numbers stay, in points and effective pixels, and are called estimates", with the question before it whether dates are whole, is replaced by: "The four kinds with a widest text are `WidestOfFormat` (`0067`). M8.Win-c and M8.Mac-b look whether that is right with the control's own margins, and replace every `Estimated…` by what holds there, `Characters(n)` or what the toolkit does by itself. Neither is done while the variant exists."
    So "3. macOS and Windows: unchanged now" in the table under "Status" no longer holds either. The question about `autoresizesOutlineColumn` stands. The old text stands as history.
+
+### 2026-12-31: by M3.AI, as built
+
+How it looks and what was run is in `docs/milestones/m3/kde.md`, "How wide the names are". What Qt does by itself is in `docs/research/kde-idiom-rules.md`, "Run on 2026-12-31: what Qt measures, and what it leaves out".
+
+6. **Section 6, the gate, holds in the ordinary case, so the rule stays `ToolkitsDefault`.** Release build, 99,000 files in 1000 folders, the store's own model: one measurement has a median of 10 to 11 ms, and 9 of 144 took more than 16, the longest 20.9. The code before this scatters as much on the same machine (its 95th percentile is 1.9 times its own best, ours 2.0), so those are taken for the machine's. It would not have held as section 3 is written: with the right icons a measurement took 15 to 19 ms, two thirds of it in the MIME database. **While Qt measures, every row has the same icon**, since all are as wide. This fills a gap.
+7. **Section 3, no column is narrower than its title,** also one of `Characters(n)` and the names. The section says it of `WidestOfFormat` alone. This fills a gap.
+8. **Section 3, Qt's hint and the rows in view, whichever is more.** `sizeHintForColumn` leaves the last row out if the list is longer than what it looks at and stands at its end, so after End the name that one had gone to could be cut. The rows in view are asked beside it. This fills a gap.
+9. **Section 5, after a rest too.** If the column has grown for the row that the keyboard is on, the name is brought into view then, since it could not be before. And if the columns do not fit any more, Qt puts a scroll bar over the last row: if the keyboard is on that one, the list goes up by it. This fills a gap.
+10. **Section 5, when rows change.** Another search, another order, and a current row that is another bring its name into view. Rows that a listing brings leave the list where it was scrolled to sideways; Qt by itself goes back to the beginning of a wide column when it brings a row back to its height. This fills a gap.
+11. **Section 3, somebody's own opening and closing is measured at the end of the turn that follows,** as a search's is. With `*` Qt opens many folders one after the other and says so of each. This fills a gap.
+12. **Section 3, "the font or the locale": the locale departs.** Qt on Linux reads it once, and no event tells a running program of another. So it holds from the next start.
+13. **Section 3, the panel, "if nobody has dragged it", departs in one case.** While the app runs it is known, and a panel that was not dragged follows the font. Between two runs `KMainWindow` keeps the width without saying whose it was, so after a font that changed meanwhile the panel is as wide as it was, until its edge is dragged.
+14. **Sections 3 and 6, `QFontMetricsF` in place of `QFontMetrics`, departs in the letter.** The latter rounds, and a text can then lack a part of a pixel, for which Qt cuts it. The sum is rounded up. And the binding needed two units and five callbacks, not three calls and one signal: section 3's occasions have to be heard.
+
+**Open, and not settled by M3.AI: Left on an open folder.** Qt closes it only while the list is at its beginning sideways, and otherwise goes to the folder that this one is in. Section 5 has the list follow the name, so deep in a tree Left leads out and closes nothing. Before this record it closed there, unless somebody had dragged the column wide. *Settled by* a ruling: have Left close an open folder wherever the list stands, which would be ours alone, or leave it as Qt has it. Until then: Qt's.

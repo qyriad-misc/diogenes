@@ -1027,6 +1027,6 @@ Both fill a gap: each entry says what settles it, and this is what was found (`d
 
 58. **D10.4** gains C21: every text of the platform's own takes the arguments of its slot, all that it needs and no other (0065 section 3). What C12, C16 and the platforms' own checks said only of a missing argument goes there.
 
-### 2026-12-31: by 0067 (not built: roadmap M3.AI for KDE, M3.AM for the others)
+### 2026-12-31: by 0067 (built on KDE by M3.AI; not on the others: roadmap M3.AM)
 
 59. **D10.4** gains C22: no column asks for the widest text of a value that has none (0067 section 1). Which values have one is said by `has_a_widest_text` in `diogenes-plan`, and not by the vocabulary, which knows nothing of widths.
