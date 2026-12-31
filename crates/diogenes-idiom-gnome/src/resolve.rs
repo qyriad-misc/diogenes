@@ -9,7 +9,7 @@ mod window;
 use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
-    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeAlertAnswer, GnomeAutomationPlan, GnomeCatalogAction,
+    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeAlertAnswer, GnomeAutomationPlan,
     GnomeCatalogActionPlan, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeIconName, GnomeJobAnswer, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobRowPlan,
     GnomeJobQuestionsPlan, GnomeNameOrderPlan, GnomePlan, GnomePartRealisation, GnomeShortcutKeys, GnomeShortcutsDialogPlan, GnomeShortcutsItem, GnomeShortcutsSection,
 };
