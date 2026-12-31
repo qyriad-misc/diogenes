@@ -280,3 +280,15 @@ To be looked at on a real machine:
 - **Archive Utility: not verified.** Nothing was found of what it leaves or says.
 
 To be looked at on a real machine: cancel the copy of a folder with thousands of files, and the expansion of a large ZIP; what is there, and what is said.
+
+## 2026-12-31: what AppKit keeps of a table's columns, and who is known to have resized one (motion 69)
+
+**Read in Apple's documentation; no Mac was used.**
+
+- With [`autosaveTableColumns`](https://developer.apple.com/documentation/appkit/nstableview/autosavetablecolumns) "the table saves the table column width, the table column order, any applied sort descriptors, and the table column hidden state". When it is turned on "the table tries to read in any saved information and sets the order and width of this table view's columns to match". **Nothing there tells a width that a person chose from one that the program set.**
+- [`NSTableColumn.width`](https://developer.apple.com/documentation/appkit/nstablecolumn/width): "This property posts `columnDidResizeNotification`". So the program's own change is told in the same way as a drag.
+- [`NSTableHeaderView.resizedColumn`](https://developer.apple.com/documentation/appkit/nstableheaderview/resizedcolumn): "If the user is resizing a column, this property contains the index of that column; otherwise, it contains -1." That tells them apart. Whether it still has the index in the last notification of a drag was not tried.
+- A double click on a divider asks [`tableView(_:sizeToFitWidthOfColumn:)`](https://developer.apple.com/documentation/appkit/nstableviewdelegate/tableview(_:sizetofitwidthofcolumn:)) for the width.
+- Setting [`autosaveName`](https://developer.apple.com/documentation/appkit/nstableview/autosavename-swift.property) "to nil removes any previously stored state from the user defaults".
+
+*To falsify:* on a Mac, with autosave on, set a width from the program, drag another column, and look at the app's defaults: whether both widths are in them.

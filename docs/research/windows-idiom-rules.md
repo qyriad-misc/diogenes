@@ -271,3 +271,14 @@ To be looked at on a real machine:
 - **What File Explorer says after a copy or an "Extract all" that was cancelled: not verified.** Searches found no page of Microsoft's on it.
 
 To be looked at on a real machine: both, with thousands of files; what is there, what is said, and what the button is called.
+
+## 2026-12-31: how a list's program knows that a person resized a column (motion 69)
+
+**Read in Microsoft's documentation; no Windows was used.**
+
+- [`HDN_ENDTRACK`](https://learn.microsoft.com/en-us/windows/win32/controls/hdn-endtrack): "the user has finished dragging a divider". It is about the user alone.
+- [`HDN_ITEMCHANGED`](https://learn.microsoft.com/en-us/windows/win32/controls/hdn-itemchanged): "the attributes of a header item have changed", by whomever.
+- [`HDN_DIVIDERDBLCLICK`](https://learn.microsoft.com/en-us/windows/win32/controls/hdn-dividerdblclick): "the user double-clicked the divider area".
+- [`LVM_SETCOLUMNWIDTH`](https://learn.microsoft.com/en-us/windows/win32/controls/lvm-setcolumnwidth) takes pixels. Nothing was found that says the control scales its columns when the DPI changes.
+
+Not checked: whether these reach the parent of the list or only the list; whether a key can resize a column, and what is sent then.
