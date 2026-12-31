@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use super::accessibility::{AccessibleNode, read_applications};
+use super::accessibility::{AccessibleNode, put_back_what_was_passed_over, read_applications, take_what_was_passed_over};
 use super::report::{ComparisonOutcome, VerifyReport};
 use super::session::{AppSession, ProgramInstead, SessionRequest};
 use super::{BusObject, DesktopChecks, call, compare_printed};
@@ -183,13 +183,59 @@ pub(super) fn listed(folder: &Path) -> Vec<String> {
     names
 }
 
+/// Looks again and again until this holds, or patience ends.
+///
+/// Only the last look counts for what a dump left out (`take_what_was_passed_over`). A look that did not find is made again, so what its dump lacked
+/// decided nothing: a tree read while a window comes or goes has places whose accessible went meanwhile, and such a look once made a comparison
+/// "not checked" although the look that answered had a whole dump. What was noted before the waiting began is kept, and goes first.
 pub(super) fn wait_until(holds: impl Fn() -> bool) -> bool {
+    let noted_before = take_what_was_passed_over();
     let deadline = Instant::now() + PATIENCE;
-    while Instant::now() < deadline {
-        if holds() {
-            return true;
+    let mut has_held = false;
+    while !has_held && Instant::now() < deadline {
+        let _of_a_look_that_is_made_again = take_what_was_passed_over();
+        has_held = holds();
+        if !has_held {
+            std::thread::sleep(Duration::from_millis(50));
         }
-        std::thread::sleep(Duration::from_millis(50));
     }
-    false
+    put_back_what_was_passed_over(noted_before);
+    has_held
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use super::super::accessibility::read_dump;
+    use super::*;
+
+    const LEFT_OUT: &str = "<error reading child 1: the accessible has gone>";
+
+    fn looks_for(dump: &str, name: &str) -> bool {
+        read_dump(dump).unwrap().find(|node| node.name == name).is_some()
+    }
+
+    #[test]
+    fn a_wait_tells_only_what_its_last_look_left_out() {
+        let torn = format!("application \"a\"\n  tree\n    table cell \"one\"\n    {LEFT_OUT}\n");
+        let whole = "application \"a\"\n  tree\n    table cell \"one\"\n    table cell \"two\"\n";
+
+        // The first look reads a tree out of which something went, and does not find; the second has all of it.
+        let looks = Cell::new(0);
+        assert!(wait_until(|| {
+            looks.set(looks.get() + 1);
+            looks_for(if looks.get() == 1 { &torn } else { whole }, "two")
+        }));
+        assert_eq!((looks.get(), take_what_was_passed_over()), (2, None), "the look that answered saw everything");
+
+        // The look that answers is the one whose dump lacks something: that is told.
+        assert!(wait_until(|| !looks_for(&torn, "two")));
+        assert_eq!(take_what_was_passed_over().as_deref(), Some(LEFT_OUT));
+
+        // What a search had left out before the waiting began is not the wait's to forget.
+        assert!(!looks_for(&torn, "two"));
+        assert!(wait_until(|| looks_for(whole, "two")));
+        assert_eq!(take_what_was_passed_over().as_deref(), Some(LEFT_OUT));
+    }
 }

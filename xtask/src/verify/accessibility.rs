@@ -40,6 +40,14 @@ pub fn take_what_was_passed_over() -> Option<String> {
     PASSED_OVER.take()
 }
 
+/// Puts back what a search had noted before something else was allowed to take it: what was noted first is what is told, so this goes before
+/// whatever has been noted since. `None` leaves what is there.
+pub fn put_back_what_was_passed_over(earlier: Option<String>) {
+    if let Some(earlier) = earlier {
+        PASSED_OVER.set(Some(earlier));
+    }
+}
+
 /// Whether there was something where the dump has only this. A child that is null is a place whose accessible has gone while the tree was read.
 fn may_be_something(left_out: &str) -> bool {
     !(left_out.starts_with("<child ") && left_out.ends_with(" is null>"))
