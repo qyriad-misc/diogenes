@@ -17,6 +17,7 @@ Nothing has to happen first. A motion leaves this list when its decision is writ
 | [67](67-what-a-cancelled-job-leaves.md) | What a cancelled job says of what it left on the disk, above all of what it had finished ([0019](../0019-owner-directions-2026-12-25.md), D19) | M3 closes |
 | [68](68-a-name-that-cannot-be-seen.md) | How a name is shown that is blank, or has something in it that cannot be seen ([0019](../0019-owner-directions-2026-12-25.md), D20) | M3 closes; the hostile names of the review |
 | [69](69-a-dragged-width-on-macos-and-windows.md) | What becomes of a width that somebody dragged, on macOS and Windows. Its finding is "mend, no litigation" | M8.Win-c and M8.Mac-b |
+| [70](70-a-job-whose-documents-place-is-not-known.md) | What a job does if the place of its document is not known when it starts ([0068](../0068-the-name-a-job-says.md), section 2). Its finding is "mend, no litigation" | M4.L |
 
 What became of the eleven that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 65 and 66 on 2026-12-31. The review at the end of M3 had raised 55 to 59, 61 to 64 were held, and 65 and 66 came of reading the new rulings together:
 
