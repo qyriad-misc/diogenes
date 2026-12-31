@@ -163,15 +163,21 @@ fn through_the_path(session: &AppSession) -> Result<ComparisonOutcome, String> {
 
 fn narrowed(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let mut differences = Vec::new();
-    // In the list and not in the entry: typing opens it.
+    let page = planned_page(checks)?;
+    let says = [words(&page.title), render_message(&page.description, ARCHIVER.messages)];
+    // In the list and not in the entry: typing opens it. All of it is typed before the entry has been drawn, which it is here for the first time.
+    // "d" alone would find something.
+    session.press_keys(&["at-once:draftz", "wait:500"])?;
+    if !wait_until(|| windows(session, "typed-at-once").is_ok_and(|shown| says.iter().all(|says| is_shown(&shown, says)))) {
+        differences.push("of “draftz”, typed at once, not every letter is in the entry (typed-at-once.png)".to_owned());
+    }
+    session.press_keys(&["Escape", "wait:500"])?;
     session.press_keys(&["Shift+D", "Shift+R", "Shift+A", "wait:500"])?;
     expect(&mut differences, session, "typed", "what “DRA” finds", &["Work"], rows)?;
     session.press_keys(&["Return", "wait:200", "Home", "wait:200", "Return", "wait:500"])?;
     expect(&mut differences, session, "found-in-a-folder", "what it finds in “Work”", &["draft 2.txt", "draft 10.txt"], rows)?;
 
-    let page = planned_page(checks)?;
     session.press_keys(&["Ctrl+f", "wait:300", "End", "z", "z", "wait:500"])?;
-    let says = [words(&page.title), render_message(&page.description, ARCHIVER.messages)];
     if !wait_until(|| windows(session, "nothing-found").is_ok_and(|shown| says.iter().all(|says| is_shown(&shown, says)))) {
         differences.push(format!("where nothing is found it does not say {} (nothing-found.png)", quoted_list(&says)));
     }

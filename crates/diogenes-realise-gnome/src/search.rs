@@ -50,6 +50,7 @@ impl GnomeSearch {
                 through.focus_list();
             }
         });
+        take_letters_until_it_is_drawn(&bar, &entry);
         Self { bar, entry, looks_through }
     }
 
@@ -98,6 +99,30 @@ impl GnomeSearched {
             list.grab_focus();
         }
     }
+}
+
+/// Whoever types into the list is given the entry with the first letter, but what is in the bar is realized and mapped only with the next picture,
+/// and over a long list that is a quarter of a second later. Until then GTK has no key for it: what goes to a widget that is not realized counts as
+/// handled, and one that is not mapped is passed over (`gtk_propagate_event_internal` and `gtk_widget_event`, 4.24.1). The letters typed meanwhile
+/// were lost. The bar is there, so it puts them into the entry.
+fn take_letters_until_it_is_drawn(bar: &gtk::SearchBar, entry: &gtk::SearchEntry) {
+    let letters = gtk::IMMulticontext::new();
+    let into = entry.downgrade();
+    letters.connect_commit(move |_, typed| {
+        if let Some(entry) = into.upgrade() {
+            let mut place = entry.position();
+            entry.insert_text(typed, &mut place);
+            entry.set_position(place);
+        }
+    });
+    let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let entry = entry.downgrade();
+    keys.connect_key_pressed(move |keys, _, _, _| {
+        let not_drawn = entry.upgrade().is_some_and(|entry| !entry.is_mapped());
+        (not_drawn && keys.current_event().is_some_and(|key| letters.filter_keypress(&key))).into()
+    });
+    bar.add_controller(keys);
 }
 
 /// As wide as Files' search entry becomes, more or less: the plan does not say, and an entry as wide as a wide window is hard to read.

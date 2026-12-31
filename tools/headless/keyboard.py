@@ -6,6 +6,7 @@ Usage: tools/headless-run --attach SESSION -- python3 tools/headless/keyboard.py
 Steps, done in order:
 	KEYS                as Ctrl+Tab, Ctrl+Shift+N, Escape, a, F1: pressed together and let go
 	type:TEXT           one after another: small letters, digits, and . / - only
+	at-once:TEXT        the same, with no time between them, as whoever types fast into a busy app
 	wait:MILLISECONDS   and give the app time, before the keyboard goes with this program
 
 It is a client of `zwp_virtual_keyboard_manager_v1`, talking to sway, which passes the keys on
@@ -93,6 +94,8 @@ def main():
 			steps.append(int(argument))
 		elif kind == "type" and all(letter in KEYS for letter in argument):
 			steps.extend([letter] for letter in argument)
+		elif kind == "at-once" and all(letter in KEYS for letter in argument):
+			steps.append(argument)
 		elif all(name in KEYS for name in names):
 			steps.append(names)
 		else:
@@ -101,6 +104,11 @@ def main():
 	for step in steps:
 		if isinstance(step, int):
 			keyboard.settle(step)
+		elif isinstance(step, str):
+			for letter in step:
+				keyboard.key(letter, 1)
+				keyboard.key(letter, 0)
+			keyboard.settle()
 		else:
 			keyboard.press(step)
 	keyboard.settle(300)
