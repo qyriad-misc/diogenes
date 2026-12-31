@@ -621,8 +621,14 @@ because = "what makes several radio buttons one setting, by whose name KConfigDi
 unit    = "libqformlayout"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "a page of settings, and rows of facts: words in one column, and what they are about in the other"
-enums   = ["QFormLayout__RowWrapPolicy", "QFormLayout__FieldGrowthPolicy"]
+because = "a page of settings: words in one column, and what they are about in the other"
+enums   = ["QFormLayout__RowWrapPolicy"]
+
+[[wrapper]]
+unit    = "libqgridlayout"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "rows of facts, whose values take several lines: a QFormLayout gives some of them one"
 
 [[wrapper]]
 unit    = "extras-kwidgetsaddons/libkacceleratormanager"

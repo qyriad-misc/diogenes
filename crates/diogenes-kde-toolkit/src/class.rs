@@ -157,6 +157,7 @@ qt_classes! {
     QRadioButton, delete_object QRadioButton_Delete;
     QGroupBox, delete_object QGroupBox_Delete;
     QFormLayout;
+    QGridLayout;
     KConfigBase;
     KConfig, delete_value KConfig_Delete;
     KConfigGroup, delete_value KConfigGroup_Delete;

@@ -949,7 +949,7 @@ pub enum KdePartRealisation {
         /// The rows.
         facts: Cow<'static, [KdeFactPlan]>,
     },
-    /// Rows of facts in a `QFormLayout`, filling the window, as Ark's
+    /// Rows of facts, a label and what it is about, filling the window, as Ark's
     /// Properties.
     FormRows {
         /// How a value stands in them, but for a fact that says otherwise.

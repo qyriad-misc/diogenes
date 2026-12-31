@@ -50,6 +50,7 @@ mod callback;
 mod class;
 mod config_file;
 mod dialog;
+mod fact_rows;
 mod file_dialog;
 mod folder;
 mod format;
@@ -105,6 +106,7 @@ pub use page::{
     KdeColumnMethods, KdeLabelMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeRowFill, KdeRowMethods, KdeStackedWidgetMethods, KdeToolButtonMethods, lay_out_as_column,
     lay_out_as_row, new_action_button, new_centred_label, new_centred_title, new_flat_icon_button, new_label, new_squeezed_label, KdeSqueezedLabelMethods, new_message_widget, new_picture, new_stacked_widget, new_widget,
 };
+pub use fact_rows::{KdeFactRowsMethods, lay_out_as_fact_rows};
 pub use panel::{KdeSidePanelMethods, new_scrolled, new_side_panel};
 pub use runtime_versions::{KdeRuntimeVersions, KdeVersionMismatch};
 pub use seen::{KdeSeen, press_seen_button, what_is_seen_in, what_return_presses};
@@ -127,7 +129,7 @@ pub use window::{KdeMainWindowMethods, KdeStandardWindowOptions, KdeXmlGuiWindow
 pub mod qt {
     pub use diogenes_kde_qt6c_sys::{
         KActionCategory, KActionCollection, KActionMenu, KConfigDialog, KCoreConfigSkeleton, KDBusService, KHamburgerMenu, KJob, KMainWindow, KMessageDialog, KMessageWidget, KSqueezedTextLabel, KStatusBarJobTracker, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
-        QAbstractItemView, QAction, QApplication, QCheckBox, QCoreApplication, QDialog, QDockWidget, QFileDialog, QFormLayout, QGroupBox, QItemSelectionModel, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMenuBar,
+        QAbstractItemView, QAction, QApplication, QCheckBox, QCoreApplication, QDialog, QDockWidget, QFileDialog, QFormLayout, QGridLayout, QGroupBox, QItemSelectionModel, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMenuBar,
         QObject, QRadioButton, QStackedWidget, QTabWidget, QToolButton, QTreeView, QVBoxLayout, QWidget,
     };
 

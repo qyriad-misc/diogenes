@@ -90,6 +90,7 @@ primary_base_chains! {
     QVBoxLayout => QBoxLayout => QLayout => QObject;
     QHBoxLayout => QBoxLayout => QLayout => QObject;
     QFormLayout => QLayout => QObject;
+    QGridLayout => QLayout => QObject;
 
     QAbstractItemModel => QObject;
     QItemSelectionModel => QObject;

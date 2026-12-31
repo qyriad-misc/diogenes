@@ -282,25 +282,6 @@ where
 
 /// What a form can do.
 pub trait KdeFormMethods: KdeQtHandle<Class = sys::QFormLayout> {
-    /// `setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow)`: each field is as wide as the labels leave it, and as high as it has to be at that
-    /// width. Else the style decides, and Breeze has only fields grow that ask for it, which a label does not.
-    fn let_fields_take_the_width(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
-        const ALL_BUT_FIXED: c_int = sys::QFORMLAYOUT_FIELDGROWTHPOLICY_ALLNONFIXEDFIELDSGROW as c_int;
-        // SAFETY: alive, on its thread.
-        unsafe { sys::QFormLayout_SetFieldGrowthPolicy(self.raw(ui)?.as_ptr(), ALL_BUT_FIXED) };
-        Ok(())
-    }
-
-    /// `setRowVisible(field, visible)`: with its label, and without a gap where it was.
-    fn set_row_visible<W>(&self, ui: KdeUiThread, field: &KdeQtParented<W>, visible: bool) -> Result<(), KdeQtObjectGone>
-    where
-        W: KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
-    {
-        // SAFETY: both alive, on their thread. A widget that is in no row of it changes nothing.
-        unsafe { sys::QFormLayout_SetRowVisible2(self.raw(ui)?.as_ptr(), field.raw(ui)?.as_ptr().cast(), visible) };
-        Ok(())
-    }
-
     /// `addRow(label, field)`: the form's widget adopts both. Without a label the field stands in its own column all the same.
     ///
     /// # Panics

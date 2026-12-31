@@ -10297,6 +10297,11 @@ pub struct QGraphicsProxyWidget {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QGridLayout {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QGroupBox {
     _unused: [u8; 0],
 }
@@ -10938,10 +10943,6 @@ pub const KPAGEDIALOG_FACETYPE_TREE: KPageDialog__FaceType = 3;
 pub const KPAGEDIALOG_FACETYPE_TABBED: KPageDialog__FaceType = 4;
 pub const KPAGEDIALOG_FACETYPE_FLATLIST: KPageDialog__FaceType = 5;
 pub type KPageDialog__FaceType = ::std::os::raw::c_uint;
-pub const QFORMLAYOUT_FIELDGROWTHPOLICY_FIELDSSTAYATSIZEHINT: QFormLayout__FieldGrowthPolicy = 0;
-pub const QFORMLAYOUT_FIELDGROWTHPOLICY_EXPANDINGFIELDSGROW: QFormLayout__FieldGrowthPolicy = 1;
-pub const QFORMLAYOUT_FIELDGROWTHPOLICY_ALLNONFIXEDFIELDSGROW: QFormLayout__FieldGrowthPolicy = 2;
-pub type QFormLayout__FieldGrowthPolicy = ::std::os::raw::c_uint;
 pub const QFORMLAYOUT_ROWWRAPPOLICY_DONTWRAPROWS: QFormLayout__RowWrapPolicy = 0;
 pub const QFORMLAYOUT_ROWWRAPPOLICY_WRAPLONGROWS: QFormLayout__RowWrapPolicy = 1;
 pub const QFORMLAYOUT_ROWWRAPPOLICY_WRAPALLROWS: QFormLayout__RowWrapPolicy = 2;
@@ -32569,6 +32570,357 @@ unsafe extern "C" {
         fieldItem: *mut QLayoutItem,
     );
     pub fn QFormLayout__TakeRowResult_Delete(self_: *mut QFormLayout__TakeRowResult);
+    pub fn QGridLayout_New(parent: *mut QWidget) -> *mut QGridLayout;
+    pub fn QGridLayout_New2() -> *mut QGridLayout;
+    pub fn QGridLayout_MetaObject(self_: *const QGridLayout) -> *mut QMetaObject;
+    pub fn QGridLayout_Metacast(
+        self_: *mut QGridLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGridLayout_Metacall(
+        self_: *mut QGridLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SizeHint(self_: *const QGridLayout) -> *mut QSize;
+    pub fn QGridLayout_MinimumSize(self_: *const QGridLayout) -> *mut QSize;
+    pub fn QGridLayout_MaximumSize(self_: *const QGridLayout) -> *mut QSize;
+    pub fn QGridLayout_SetHorizontalSpacing(
+        self_: *mut QGridLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_HorizontalSpacing(
+        self_: *const QGridLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SetVerticalSpacing(
+        self_: *mut QGridLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_VerticalSpacing(
+        self_: *const QGridLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SetSpacing(
+        self_: *mut QGridLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_Spacing(self_: *const QGridLayout) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SetRowStretch(
+        self_: *mut QGridLayout,
+        row: ::std::os::raw::c_int,
+        stretch: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_SetColumnStretch(
+        self_: *mut QGridLayout,
+        column: ::std::os::raw::c_int,
+        stretch: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_RowStretch(
+        self_: *const QGridLayout,
+        row: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_ColumnStretch(
+        self_: *const QGridLayout,
+        column: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SetRowMinimumHeight(
+        self_: *mut QGridLayout,
+        row: ::std::os::raw::c_int,
+        minSize: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_SetColumnMinimumWidth(
+        self_: *mut QGridLayout,
+        column: ::std::os::raw::c_int,
+        minSize: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_RowMinimumHeight(
+        self_: *const QGridLayout,
+        row: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_ColumnMinimumWidth(
+        self_: *const QGridLayout,
+        column: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_ColumnCount(self_: *const QGridLayout) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_RowCount(self_: *const QGridLayout) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_CellRect(
+        self_: *const QGridLayout,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    ) -> *mut QRect;
+    pub fn QGridLayout_HasHeightForWidth(self_: *const QGridLayout) -> bool;
+    pub fn QGridLayout_HeightForWidth(
+        self_: *const QGridLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_MinimumHeightForWidth(
+        self_: *const QGridLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_ExpandingDirections(
+        self_: *const QGridLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_Invalidate(self_: *mut QGridLayout);
+    pub fn QGridLayout_AddWidget(self_: *mut QGridLayout, w: *mut QWidget);
+    pub fn QGridLayout_AddWidget2(
+        self_: *mut QGridLayout,
+        param1: *mut QWidget,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_AddWidget3(
+        self_: *mut QGridLayout,
+        param1: *mut QWidget,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        rowSpan: ::std::os::raw::c_int,
+        columnSpan: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_AddLayout(
+        self_: *mut QGridLayout,
+        param1: *mut QLayout,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_AddLayout2(
+        self_: *mut QGridLayout,
+        param1: *mut QLayout,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        rowSpan: ::std::os::raw::c_int,
+        columnSpan: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_SetOriginCorner(
+        self_: *mut QGridLayout,
+        originCorner: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_OriginCorner(self_: *const QGridLayout) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_ItemAt(
+        self_: *const QGridLayout,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QGridLayout_ItemAtPosition(
+        self_: *const QGridLayout,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QGridLayout_TakeAt(
+        self_: *mut QGridLayout,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QGridLayout_Count(self_: *const QGridLayout) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SetGeometry(self_: *mut QGridLayout, geometry: *const QRect);
+    pub fn QGridLayout_AddItem(
+        self_: *mut QGridLayout,
+        item: *mut QLayoutItem,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_SetDefaultPositioning(
+        self_: *mut QGridLayout,
+        n: ::std::os::raw::c_int,
+        orient: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_GetItemPosition(
+        self_: *const QGridLayout,
+        idx: ::std::os::raw::c_int,
+        row: *mut ::std::os::raw::c_int,
+        column: *mut ::std::os::raw::c_int,
+        rowSpan: *mut ::std::os::raw::c_int,
+        columnSpan: *mut ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_AddItem2(self_: *mut QGridLayout, param1: *mut QLayoutItem);
+    pub fn QGridLayout_AddWidget4(
+        self_: *mut QGridLayout,
+        param1: *mut QWidget,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        param4: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_AddWidget6(
+        self_: *mut QGridLayout,
+        param1: *mut QWidget,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        rowSpan: ::std::os::raw::c_int,
+        columnSpan: ::std::os::raw::c_int,
+        param6: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_AddLayout4(
+        self_: *mut QGridLayout,
+        param1: *mut QLayout,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        param4: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_AddLayout6(
+        self_: *mut QGridLayout,
+        param1: *mut QLayout,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        rowSpan: ::std::os::raw::c_int,
+        columnSpan: ::std::os::raw::c_int,
+        param6: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_AddItem4(
+        self_: *mut QGridLayout,
+        item: *mut QLayoutItem,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        rowSpan: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_AddItem5(
+        self_: *mut QGridLayout,
+        item: *mut QLayoutItem,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        rowSpan: ::std::os::raw::c_int,
+        columnSpan: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_AddItem6(
+        self_: *mut QGridLayout,
+        item: *mut QLayoutItem,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        rowSpan: ::std::os::raw::c_int,
+        columnSpan: ::std::os::raw::c_int,
+        param6: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_SuperMetaObject(self_: *const QGridLayout) -> *mut QMetaObject;
+    pub fn QGridLayout_SuperMetacast(
+        self_: *mut QGridLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGridLayout_SuperMetacall(
+        self_: *mut QGridLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SuperSizeHint(self_: *const QGridLayout) -> *mut QSize;
+    pub fn QGridLayout_SuperMinimumSize(self_: *const QGridLayout) -> *mut QSize;
+    pub fn QGridLayout_SuperMaximumSize(self_: *const QGridLayout) -> *mut QSize;
+    pub fn QGridLayout_SuperSetSpacing(
+        self_: *mut QGridLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QGridLayout_SuperSpacing(self_: *const QGridLayout) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SuperHasHeightForWidth(self_: *const QGridLayout) -> bool;
+    pub fn QGridLayout_SuperHeightForWidth(
+        self_: *const QGridLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SuperMinimumHeightForWidth(
+        self_: *const QGridLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SuperExpandingDirections(
+        self_: *const QGridLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SuperInvalidate(self_: *mut QGridLayout);
+    pub fn QGridLayout_SuperItemAt(
+        self_: *const QGridLayout,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QGridLayout_SuperTakeAt(
+        self_: *mut QGridLayout,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QGridLayout_SuperCount(self_: *const QGridLayout) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SuperSetGeometry(self_: *mut QGridLayout, geometry: *const QRect);
+    pub fn QGridLayout_SuperAddItem2(self_: *mut QGridLayout, param1: *mut QLayoutItem);
+    pub fn QGridLayout_Geometry(self_: *const QGridLayout) -> *mut QRect;
+    pub fn QGridLayout_SuperGeometry(self_: *const QGridLayout) -> *mut QRect;
+    pub fn QGridLayout_IndexOf(
+        self_: *const QGridLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SuperIndexOf(
+        self_: *const QGridLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_IsEmpty(self_: *const QGridLayout) -> bool;
+    pub fn QGridLayout_SuperIsEmpty(self_: *const QGridLayout) -> bool;
+    pub fn QGridLayout_ControlTypes(self_: *const QGridLayout) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_SuperControlTypes(
+        self_: *const QGridLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_ReplaceWidget(
+        self_: *mut QGridLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QGridLayout_SuperReplaceWidget(
+        self_: *mut QGridLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QGridLayout_Layout(self_: *mut QGridLayout) -> *mut QLayout;
+    pub fn QGridLayout_SuperLayout(self_: *mut QGridLayout) -> *mut QLayout;
+    pub fn QGridLayout_ChildEvent(self_: *mut QGridLayout, e: *mut QChildEvent);
+    pub fn QGridLayout_SuperChildEvent(self_: *mut QGridLayout, e: *mut QChildEvent);
+    pub fn QGridLayout_Event(self_: *mut QGridLayout, event: *mut QEvent) -> bool;
+    pub fn QGridLayout_SuperEvent(self_: *mut QGridLayout, event: *mut QEvent) -> bool;
+    pub fn QGridLayout_EventFilter(
+        self_: *mut QGridLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGridLayout_SuperEventFilter(
+        self_: *mut QGridLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGridLayout_TimerEvent(self_: *mut QGridLayout, event: *mut QTimerEvent);
+    pub fn QGridLayout_SuperTimerEvent(self_: *mut QGridLayout, event: *mut QTimerEvent);
+    pub fn QGridLayout_CustomEvent(self_: *mut QGridLayout, event: *mut QEvent);
+    pub fn QGridLayout_SuperCustomEvent(self_: *mut QGridLayout, event: *mut QEvent);
+    pub fn QGridLayout_ConnectNotify(
+        self_: *mut QGridLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGridLayout_SuperConnectNotify(
+        self_: *mut QGridLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGridLayout_DisconnectNotify(
+        self_: *mut QGridLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGridLayout_SuperDisconnectNotify(
+        self_: *mut QGridLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGridLayout_Widget(self_: *const QGridLayout) -> *mut QWidget;
+    pub fn QGridLayout_SuperWidget(self_: *const QGridLayout) -> *mut QWidget;
+    pub fn QGridLayout_SpacerItem(self_: *mut QGridLayout) -> *mut QSpacerItem;
+    pub fn QGridLayout_SuperSpacerItem(self_: *mut QGridLayout) -> *mut QSpacerItem;
+    pub fn QGridLayout_WidgetEvent(self_: *mut QGridLayout, param1: *mut QEvent);
+    pub fn QGridLayout_AddChildLayout(self_: *mut QGridLayout, l: *mut QLayout);
+    pub fn QGridLayout_AddChildWidget(self_: *mut QGridLayout, w: *mut QWidget);
+    pub fn QGridLayout_AdoptLayout(
+        self_: *mut QGridLayout,
+        layout: *mut QLayout,
+    ) -> bool;
+    pub fn QGridLayout_AlignmentRect(
+        self_: *const QGridLayout,
+        param1: *const QRect,
+    ) -> *mut QRect;
+    pub fn QGridLayout_Sender(self_: *const QGridLayout) -> *mut QObject;
+    pub fn QGridLayout_SenderSignalIndex(
+        self_: *const QGridLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_Receivers(
+        self_: *const QGridLayout,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGridLayout_IsSignalConnected(
+        self_: *const QGridLayout,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QGridLayout_Delete(self_: *mut QGridLayout);
     pub fn KAcceleratorManager_New(
         other: *const KAcceleratorManager,
     ) -> *mut KAcceleratorManager;

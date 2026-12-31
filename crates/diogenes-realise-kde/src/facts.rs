@@ -9,8 +9,8 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use diogenes_kde_toolkit::{
-    KdeActionMethods, KdeColumnMethods, KdeFormMethods, KdeLabelMethods, KdeLocaleFormat, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeSidePanelMethods, KdeUiThread,
-    KdeSqueezedLabelMethods, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, lay_out_as_form, new_centred_label, new_close_button, new_dialog_to_read, new_label, new_picture, new_scrolled, new_side_panel, new_squeezed_label,
+    KdeActionMethods, KdeColumnMethods, KdeFactRowsMethods, KdeLabelMethods, KdeLocaleFormat, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeSidePanelMethods, KdeUiThread,
+    KdeSqueezedLabelMethods, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, lay_out_as_fact_rows, new_centred_label, new_close_button, new_dialog_to_read, new_label, new_picture, new_scrolled, new_side_panel, new_squeezed_label,
     new_widget, qt, when_dialog_closed,
 };
 use diogenes_plan::PlanLabel;
@@ -31,7 +31,6 @@ pub(crate) type KdeWatchedFacts = BTreeSet<(DocumentId, PartId)>;
 #[derive(Debug)]
 struct KdeFactRows {
     part: PartId,
-    form: KdeQtParented<qt::QFormLayout>,
     rows: Vec<KdeFactRow>,
     format: KdeCellFormat,
 }
@@ -39,6 +38,7 @@ struct KdeFactRows {
 #[derive(Debug)]
 struct KdeFactRow {
     fact: FactId,
+    label: KdeQtParented<qt::QLabel>,
     value: KdeFactValue,
     /// `None`: it is not there.
     says: RefCell<Option<String>>,
@@ -51,36 +51,38 @@ enum KdeFactValue {
     InLines(KdeQtParented<qt::QLabel>),
 }
 
-impl KdeFactValue {
-    /// A row of the form with it, not there yet.
-    fn add(ui: KdeUiThread, form: &KdeQtParented<qt::QFormLayout>, label: &str, lines: KdeFactValueLines) -> Result<Self, KdeQtObjectGone> {
-        let label = Some(new_label(ui, label));
-        Ok(match lines {
+impl KdeFactRow {
+    /// Below the others, not there yet.
+    fn add(ui: KdeUiThread, all: &KdeQtParented<qt::QGridLayout>, fact: FactId, label: &str, lines: KdeFactValueLines) -> Result<Self, KdeQtObjectGone> {
+        let label = new_label(ui, label);
+        let (label, value) = match lines {
             KdeFactValueLines::OneLineCutInItsMiddle => {
-                let (_, value) = form.add_field(ui, label, new_squeezed_label(ui))?;
+                let (label, value) = all.add_fact(ui, label, new_squeezed_label(ui))?;
                 value.upcast::<qt::QLabel>().let_it_be_copied(ui)?;
-                form.set_row_visible(ui, &value, false)?;
-                Self::InOneLine(value)
+                (label, KdeFactValue::InOneLine(value))
             }
             KdeFactValueLines::AsManyAsItTakes => {
-                let (_, value) = form.add_field(ui, label, new_label(ui, ""))?;
+                let (label, value) = all.add_fact(ui, label, new_label(ui, ""))?;
                 value.break_lines(ui)?;
                 value.let_it_be_copied(ui)?;
-                form.set_row_visible(ui, &value, false)?;
-                Self::InLines(value)
+                (label, KdeFactValue::InLines(value))
             }
-        })
+        };
+        let row = Self { fact, label, value, says: RefCell::default() };
+        row.show(ui, None)?;
+        Ok(row)
     }
 
-    /// `None`: its row is not there.
-    fn show(&self, ui: KdeUiThread, form: &KdeQtParented<qt::QFormLayout>, text: Option<&str>) -> Result<(), KdeQtObjectGone> {
-        match self {
-            Self::InOneLine(value) => {
-                form.set_row_visible(ui, value, text.is_some())?;
+    /// `None`: it is not there.
+    fn show(&self, ui: KdeUiThread, text: Option<&str>) -> Result<(), KdeQtObjectGone> {
+        self.label.set_visible(ui, text.is_some())?;
+        match &self.value {
+            KdeFactValue::InOneLine(value) => {
+                value.set_visible(ui, text.is_some())?;
                 text.map_or(Ok(()), |text| value.set_full_text(ui, text))
             }
-            Self::InLines(value) => {
-                form.set_row_visible(ui, value, text.is_some())?;
+            KdeFactValue::InLines(value) => {
+                value.set_visible(ui, text.is_some())?;
                 text.map_or(Ok(()), |text| value.set_label_text(ui, text))
             }
         }
@@ -90,27 +92,23 @@ impl KdeFactValue {
 impl KdeFactRows {
     /// All of them absent, laid out in `area`.
     fn new(ui: KdeUiThread, wording: KdeWording, part: PartId, facts: &[KdeFactPlan], values: KdeFactValueLines, area: &KdeQtParented<qt::QWidget>) -> Result<Self, KdeQtObjectGone> {
-        let form = lay_out_as_form(ui, area)?;
-        // Else a value of several lines has the width that Qt guesses for it, a third of the window, and the height of one of its lines.
-        form.let_fields_take_the_width(ui)?;
-        let row = |KdeFactPlan { fact, label, value }: &KdeFactPlan| {
-            let value = KdeFactValue::add(ui, &form, &format!("{}:", wording.plain(label)), value.unwrap_or(values))?;
-            Ok(KdeFactRow { fact: *fact, value, says: RefCell::default() })
-        };
+        let all = lay_out_as_fact_rows(ui, area)?;
+        let row = |KdeFactPlan { fact, label, value }: &KdeFactPlan| KdeFactRow::add(ui, &all, *fact, &format!("{}:", wording.plain(label)), value.unwrap_or(values));
         let rows = facts.iter().map(row).collect::<Result<_, _>>()?;
-        Ok(Self { part, form, rows, format: KdeCellFormat::new(ui) })
+        all.end_with_empty(ui)?;
+        Ok(Self { part, rows, format: KdeCellFormat::new(ui) })
     }
 
     fn show(&self, ui: KdeUiThread, view: StoreView<'_>, document: Option<DocumentId>) -> Result<(), KdeQtObjectGone> {
         let facts = document.and_then(|document| view.facts(document, self.part)).unwrap_or_default();
-        for KdeFactRow { fact, value, says } in &self.rows {
-            let now = facts.iter().find(|(id, _)| id == fact).map(|(_, value)| self.format.text(value.as_cell())).filter(|text| !text.is_empty());
+        for row in &self.rows {
+            let now = facts.iter().find(|(id, _)| *id == row.fact).map(|(_, value)| self.format.text(value.as_cell())).filter(|text| !text.is_empty());
             // What somebody has selected in it to copy stays selected if nothing is new.
-            if *says.borrow() == now {
+            if *row.says.borrow() == now {
                 continue;
             }
-            value.show(ui, &self.form, now.as_deref())?;
-            *says.borrow_mut() = now;
+            row.show(ui, now.as_deref())?;
+            *row.says.borrow_mut() = now;
         }
         Ok(())
     }

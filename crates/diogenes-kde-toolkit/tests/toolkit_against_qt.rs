@@ -22,9 +22,9 @@ mod linux {
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
-        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeNameHolder, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
+        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeNameHolder, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError, KdeFactRowsMethods,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
-        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in, what_return_presses,
+        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in, what_return_presses, lay_out_as_fact_rows,
     };
 
     use diogenes_kde_qt6c_sys as sys;
@@ -56,6 +56,7 @@ mod linux {
             ("an owned widget is deleted by dropping it", an_owned_widget_is_deleted_by_dropping_it),
             ("actions are in the window's collection", actions_are_in_the_windows_collection),
             ("select all is one range", select_all_is_one_range),
+            ("a value has room for all of its lines, however it changes", a_value_has_room_for_all_of_its_lines),
             ("rows come and go, and the selection stays with its rows", rows_come_and_go),
             ("a sort carries selection with the rows", a_sort_carries_selection),
             ("a view says when it is resized, asked to sort and opened", a_view_says_what_was_done_to_it),
@@ -135,6 +136,36 @@ mod linux {
     // ------------------------------------------------------------- the model
 
     const ROOT: KdeRowId = KdeRowId::ROOT;
+
+    /// Qt lays out what is inside before what it is in or after it, as it comes. The widget of the rows asks for as much as they need at one width,
+    /// and gets another.
+    fn a_value_has_room_for_all_of_its_lines(ui: KdeUiThread) {
+        let place = new_widget(ui);
+        place.resize(ui, 230, 400).unwrap();
+        let column = lay_out_as_column(ui, &place).unwrap();
+        let rows = column.add_row(ui, new_widget(ui), 0, KdeRowFill::FullWidth).unwrap();
+        column.add_empty(ui, 1).unwrap();
+        let facts = lay_out_as_fact_rows(ui, &rows).unwrap();
+        let values: Vec<_> = ["Changed:", "A longer label:"].into_iter().map(|label| facts.add_fact(ui, new_label(ui, label), new_label(ui, "")).unwrap().1).collect();
+        for value in &values {
+            value.break_lines(ui).unwrap();
+        }
+        place.show(ui).unwrap();
+        for words in 1..40 {
+            let text = vec!["shore"; words].join(" ");
+            for (value, text) in values.iter().zip([&*text, "one"]) {
+                value.set_label_text(ui, text).unwrap();
+            }
+            // SAFETY: on the UI thread; the label and the layout, which starts with its QLayout, are alive.
+            let [has, needs] = unsafe {
+                sys::QLayout_Activate(facts.raw(ui).unwrap().as_ptr().cast());
+                sys::QCoreApplication_ProcessEvents();
+                let value = values[0].raw(ui).unwrap().as_ptr().cast::<sys::QWidget>();
+                [sys::QWidget_Height(value), sys::QWidget_HeightForWidth(value, sys::QWidget_Width(value))]
+            };
+            assert!(has >= needs, "{words} words need {needs} and have {has}");
+        }
+    }
 
     fn select_all_is_one_range(ui: KdeUiThread) {
         let rows = Rows::new([(0, (1..=1000).collect())]);
