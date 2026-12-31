@@ -27,9 +27,9 @@ pub struct GnomeOverride {
 }
 
 impl GnomeOverride {
-    /// Whether it is about keys, which the shortcuts dialog is made from.
-    pub(crate) fn is_of_keys(&self) -> bool {
-        matches!(self.change, GnomeOverrideChange::Accelerators(_))
+    /// Whether it is about the keys or the words of an action, which the shortcuts dialog is made from.
+    pub(crate) fn is_of_a_shortcut(&self) -> bool {
+        matches!((&self.change, self.subject), (GnomeOverrideChange::Accelerators(_), _) | (GnomeOverrideChange::Relabel(_), DeclaredRef::Action(_)))
     }
 }
 

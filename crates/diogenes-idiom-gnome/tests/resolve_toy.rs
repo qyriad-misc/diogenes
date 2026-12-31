@@ -155,7 +155,7 @@ fn closing_and_quitting_are_in_the_shortcuts_dialog_only() {
     let general = &plan.shortcuts_dialog.sections[0];
     assert_eq!(said(&general.title), "General");
     for id in [HerbariumAction::Close, HerbariumAction::Quit] {
-        assert!(general.items.contains(&GnomeCommand::Action(action(&plan, id).name)));
+        assert!(general.commands().any(|command| command == GnomeCommand::Action(action(&plan, id).name)));
         assert_eq!(action(&plan, id).label.access_key, None, "a letter to press in a menu it is not in");
     }
     // The app declares a Close, so GNOME does not supply one.
@@ -287,7 +287,25 @@ fn overridden_words_and_keys_are_so_everywhere() {
     assert_eq!(primary_menu(plan)[0][1], "Browse…");
     assert_eq!(said(&plan.windows[0].header_bar.start[0].tooltip), "Browse");
     let show_details = GnomeCommand::Action(action(plan, HerbariumAction::ShowDetails).name);
-    assert!(plan.shortcuts_dialog.sections.iter().any(|section| section.items.contains(&show_details)));
+    assert!(plan.shortcuts_dialog.sections.iter().any(|section| section.commands().any(|command| command == show_details)));
+    assert_eq!(said(&plan.shortcuts_dialog.sections[0].items[0].title), "Browse", "and without its “…” where it cannot be chosen");
+}
+
+/// What a list does by itself has keys and no command, and is nowhere else to be found.
+#[test]
+fn the_shortcuts_dialog_tells_of_the_keys_of_a_list() {
+    let of_the_list = |plan: &GnomePlan| -> Vec<(String, String)> {
+        let items = plan.shortcuts_dialog.sections.iter().flat_map(|section| section.items.iter());
+        items.filter_map(|item| if let GnomeShortcutKeys::OfTheList { accelerators, .. } = &item.keys { Some((said(&item.title), accelerators[0].0.to_string())) } else { None }).collect()
+    };
+    let expected = |also: &[(&str, &str)]| also.iter().map(|(title, keys)| ((*title).to_owned(), (*keys).to_owned())).collect::<Vec<_>>();
+    let opening = said(&PlanLabel { ellipsis: false, ..plan().actions.iter().find(|action| action.name.id == list(&plan()).activation).unwrap().label.clone() });
+    assert_eq!(of_the_list(&plan()), expected(&[(&opening, "Return"), ("Select All", "<Control>a"), ("Open Context Menu", "<Shift>F10")]));
+    assert!(plan().shortcuts_dialog.sections.iter().flat_map(|section| section.items.iter()).all(|item| !item.title.ellipsis));
+
+    let mut rules = GnomeIdiomRules::STANDARD;
+    rules.list_keys = Cow::Borrowed(&[]);
+    assert_eq!(of_the_list(&resolve_gnome(&HERBARIUM_APP, &rules, &[]).plan), []);
 }
 
 /// 0002 "Consequences": selection mode is available by override.

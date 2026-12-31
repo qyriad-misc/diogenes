@@ -1,7 +1,7 @@
 //! The dialogs that show something and ask nothing.
 
 use adw::prelude::*;
-use diogenes_plan::gnome::GnomePlan;
+use diogenes_plan::gnome::{GnomePlan, GnomeShortcutKeys};
 use diogenes_ui_model::AppDefinition;
 use gtk::glib;
 
@@ -30,14 +30,24 @@ pub(crate) fn present_about(definition: &AppDefinition, parent: Option<&adw::App
 }
 
 /// The `AdwShortcutsDialog`, from the plan (0010 D1.3). Each item takes its keys from its
-/// action, which has them from the plan.
+/// action, which has them from the plan; those of a list have none.
 pub(crate) fn present_shortcuts(plan: &GnomePlan, wording: GnomeWording, parent: Option<&adw::ApplicationWindow>) {
     let dialog = adw::ShortcutsDialog::new();
     for planned in &*plan.shortcuts_dialog.sections {
         let section = adw::ShortcutsSection::new(Some(&wording.plain(&planned.title)));
-        for command in &*planned.items {
-            if let Some((name, label)) = resolve_command(plan, *command) {
-                section.add(adw::ShortcutsItem::from_action(&wording.plain(label), &name));
+        for item in &*planned.items {
+            let title = wording.plain(&item.title);
+            match &item.keys {
+                GnomeShortcutKeys::OfCommand(command) => {
+                    if let Some((name, _)) = resolve_command(plan, *command) {
+                        section.add(adw::ShortcutsItem::from_action(&title, &name));
+                    }
+                }
+                GnomeShortcutKeys::OfTheList { accelerators, because: _ } => {
+                    let keys: Vec<&str> = accelerators.iter().map(|accelerator| &*accelerator.0).collect();
+                    // As it reads several.
+                    section.add(adw::ShortcutsItem::new(&title, &keys.join(" ")));
+                }
             }
         }
         dialog.add(section);

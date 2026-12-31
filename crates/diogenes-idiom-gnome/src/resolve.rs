@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeAlertAnswer, GnomeAutomationPlan, GnomeCatalogAction,
     GnomeCatalogActionPlan, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeIconName, GnomeJobAnswer, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobRowPlan,
-    GnomeJobQuestionsPlan, GnomeNameOrderPlan, GnomePlan, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
+    GnomeJobQuestionsPlan, GnomeNameOrderPlan, GnomePlan, GnomePartRealisation, GnomeShortcutKeys, GnomeShortcutsDialogPlan, GnomeShortcutsItem, GnomeShortcutsSection,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanJobLineOrder, PlanJobLineStep, PlanLabel, SettingDefaultPlan};
 use diogenes_ui_hints::{ActionGroupAbout, ShortcutIntent, ShortcutKey, StandardActionRole};
@@ -46,9 +46,9 @@ pub(crate) fn resolve(definition: &AppDefinition, rules: &GnomeIdiomRules, overr
     let mut resolver = GnomeResolver { definition, rules, decided: Vec::new(), diagnostics: Vec::new() };
 
     let mut plan = resolver.plan();
-    // The keys first, because the shortcuts dialog is made from them.
-    let (of_keys, others): (Vec<&GnomeOverride>, Vec<&GnomeOverride>) = overrides.iter().partition(|change| change.is_of_keys());
-    for change in of_keys {
+    // The keys and words of actions first, because the shortcuts dialog is made from them.
+    let (of_shortcuts, others): (Vec<&GnomeOverride>, Vec<&GnomeOverride>) = overrides.iter().partition(|change| change.is_of_a_shortcut());
+    for change in of_shortcuts {
         resolver.supersede(&mut plan, change);
     }
     plan.shortcuts_dialog = resolver.shortcuts_dialog(&plan);
@@ -398,7 +398,7 @@ impl<'a> GnomeResolver<'a> {
     /// then the groups in the order the definition gives a complete surface.
     fn shortcuts_dialog(&mut self, plan: &GnomePlan) -> GnomeShortcutsDialogPlan {
         let mut sections: Vec<GnomeShortcutsSection> = Vec::new();
-        let mut put = |title: PlanLabel, items: Vec<GnomeCommand>| {
+        let mut put = |title: PlanLabel, items: Vec<GnomeShortcutsItem>| {
             if items.is_empty() {
                 return;
             }
@@ -414,14 +414,16 @@ impl<'a> GnomeResolver<'a> {
         let groups: Vec<_> = self.definition.groups.iter().filter(|group| is_offered(group.offered_on)).collect();
         let in_order = groups.iter().filter(|group| is_general(group.about)).chain(groups.iter().filter(|group| !is_general(group.about)));
 
+        let of_command = |command, label: &PlanLabel| GnomeShortcutsItem { title: PlanLabel { ellipsis: false, access_key: None, ..label.clone() }, keys: GnomeShortcutKeys::OfCommand(command) };
         // What the platform supplies stands with the first group about the same
         // subject, or by itself if the app has none.
-        let mut supplied: Vec<(ActionGroupAbout, GnomeCatalogAction)> = plan
+        let mut supplied: Vec<(ActionGroupAbout, GnomeShortcutsItem)> = plan
             .catalog_actions
             .iter()
             .filter(|action| !action.accelerators.is_empty())
-            .filter_map(|action| self.rules.catalog.iter().find(|row| row.action == action.action).map(|row| (row.about, row.action)))
+            .filter_map(|action| self.rules.catalog.iter().find(|row| row.action == action.action).map(|row| (row.about, of_command(GnomeCommand::Catalog(row.action), &action.label))))
             .collect();
+        supplied.extend(self.keys_of_lists(plan).into_iter().map(|item| (ActionGroupAbout::Selection, item)));
 
         for group in in_order {
             let Some(row) = self.rules.groups.iter().find(|row| row.about == group.about).copied() else {
@@ -434,22 +436,45 @@ impl<'a> GnomeResolver<'a> {
                 Some(noun) if row.noun_is_better => PlanLabel { access_key: None, ..self.heading(noun) },
                 _ => wording::words(row.shortcuts_title),
             };
-            let mut items: Vec<GnomeCommand> = plan
+            let mut items: Vec<GnomeShortcutsItem> = plan
                 .actions
                 .iter()
                 .filter(|action| !action.accelerators.is_empty())
                 .filter(|action| self.action(action.name.id).is_some_and(|declared| declared.group == group.id))
-                .map(|action| GnomeCommand::Action(action.name))
+                .map(|action| of_command(GnomeCommand::Action(action.name), &action.label))
                 .collect();
-            items.extend(supplied.extract_if(.., |(about, _)| *about == group.about).map(|(_, action)| GnomeCommand::Catalog(action)));
+            items.extend(supplied.extract_if(.., |(about, _)| *about == group.about).map(|(_, item)| item));
             put(title, items);
         }
-        for (about, action) in supplied {
+        for (about, item) in supplied {
             let title = self.rules.groups.iter().find(|row| row.about == about).map_or("General", |row| row.shortcuts_title);
-            put(wording::words(title), vec![GnomeCommand::Catalog(action)]);
+            put(wording::words(title), vec![item]);
         }
 
         GnomeShortcutsDialogPlan { sections: sections.into(), because: self.rules.shortcuts_dialog.because() }
+    }
+
+    /// Once, whatever number of lists there is.
+    fn keys_of_lists(&self, plan: &GnomePlan) -> Vec<GnomeShortcutsItem> {
+        let lists: Vec<_> = (plan.windows.iter().flat_map(|window| window.parts.iter()))
+            .filter_map(|part| if let GnomePartRealisation::ColumnView(list) = &part.realised_as { Some(list) } else { None })
+            .collect();
+        let of_a_list = |row: &GnomeListKeyRule| {
+            let list = lists.iter().find(|list| match row.had {
+                GnomeListKeyOccasion::Always => true,
+                GnomeListKeyOccasion::WhereAllCanBeSelected => self.action_with_role(StandardActionRole::SelectAll).is_none(),
+                GnomeListKeyOccasion::WhereAContextMenu => list.context_menu.is_some(),
+            })?;
+            let label = match row.words {
+                Some(words) => wording::words(words),
+                None => plan.actions.iter().find(|action| action.name.id == list.activation)?.label.clone(),
+            };
+            Some(GnomeShortcutsItem {
+                title: PlanLabel { ellipsis: false, access_key: None, ..label },
+                keys: GnomeShortcutKeys::OfTheList { accelerators: row.accelerators.iter().map(|&keys| GnomeAccelerator(Cow::Borrowed(keys))).collect(), because: row.rule.because() },
+            })
+        };
+        self.rules.list_keys.iter().filter_map(of_a_list).collect()
     }
 
     fn jobs(&mut self) -> Vec<GnomeJobPlan> {

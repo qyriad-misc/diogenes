@@ -321,14 +321,49 @@ pub struct GnomeShortcutsDialogPlan {
     pub because: Because,
 }
 
-/// One `AdwShortcutsSection`: actions about one subject.
+/// One `AdwShortcutsSection`: what is about one subject.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeShortcutsSection {
     /// Its title.
     pub title: PlanLabel,
-    /// Its items. Words and keys are those of the action.
-    pub items: Cow<'static, [GnomeCommand]>,
+    /// Its items, in order.
+    pub items: Cow<'static, [GnomeShortcutsItem]>,
+}
+
+/// An `AdwShortcutsItem`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeShortcutsItem {
+    /// What the keys do. No "…" and no access key: it is there to be read, and choosing it does nothing.
+    pub title: PlanLabel,
+    /// Which keys.
+    pub keys: GnomeShortcutKeys,
+}
+
+/// Whose keys an item of the shortcuts dialog tells of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeShortcutKeys {
+    /// Those of this command.
+    OfCommand(GnomeCommand),
+    /// Those that a list has without there being a command of ours: GTK's own, and that of the context menu.
+    OfTheList {
+        /// The keys.
+        accelerators: Cow<'static, [GnomeAccelerator]>,
+        /// Why they are told.
+        because: Because,
+    },
+}
+
+impl GnomeShortcutsSection {
+    /// The commands among its items.
+    pub fn commands(&self) -> impl Iterator<Item = GnomeCommand> {
+        self.items.iter().filter_map(|item| match item.keys {
+            GnomeShortcutKeys::OfCommand(command) => Some(command),
+            GnomeShortcutKeys::OfTheList { .. } => None,
+        })
+    }
 }
 
 /// A command that a menu or a list of shortcuts names: one of the app's, or one

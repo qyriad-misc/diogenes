@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use archiver_definition::ARCHIVER;
-use diogenes_plan::gnome::{GnomeActionEffect, GnomeActionGroup, GnomeCatalogAction, GnomeGatheringStep, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomePlan};
+use diogenes_plan::gnome::{GnomeActionEffect, GnomeActionGroup, GnomeCatalogAction, GnomeGatheringStep, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomePlan, GnomeShortcutKeys};
 use diogenes_ui_model::{EmptyListCase, JobCircumstance};
 
 use super::accessibility::{AccessibleNode, read_applications};
@@ -74,7 +74,10 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeRowInDoubtPlan.description", &["image", "icon"], Presence::Always),
     // Dialogs that somebody asks for.
     shown("GnomeShortcutsSection.title", LABEL, Presence::Always),
-    shown("GnomeShortcutsSection.items", LABEL, Presence::Always),
+    shown("GnomeShortcutsItem.title", LABEL, Presence::Always),
+    // Beside it, which `has_keys_beside_it` compares.
+    shown("GnomeShortcutKeys::OfCommand", &[], Presence::InOtherWords),
+    shown("GnomeShortcutsItem.keys", &[], Presence::InOtherWords),
     shown("GnomeFileDialogPlan.title", &["file chooser"], Presence::Always),
     shown("GnomeFileDialogPlan.accept_label", BUTTON, Presence::Always),
     shown("GnomeFileFilter::Documents.label", &["combo box"], Presence::Always),
@@ -278,7 +281,7 @@ passed_by: Some(SpecialCase { name: "Tab passes the titles of the columns by", k
     tells_keys: &["menu item", "check menu item", "radio menu item"],
     needs_a_pointer: SpecialCase { name: "how wide a column is", kind: SpecialCaseKind::NeedsAPointer, because: "its edge is dragged, and no key does that in any app that was read (0056 Deferred 3)" },
     one_key: None,
-    has_keys_beside_it: &["GnomeShortcutsSection.items"],
+    has_keys_beside_it: &["GnomeShortcutsItem.title"],
     controls: &["button", "toggle button", "check box", "switch", "combo box", "menu item", "check menu item", "radio menu item", "entry", "text", "password text", "link"],
 };
 
@@ -312,8 +315,18 @@ fn command_named(node: &PlanNode) -> Option<String> {
             PlanValue::Node(about_a_list) => command_with_its_column(about_a_list),
             _ => None,
         },
+        // No command, but keys that are compared as one's are.
+        ("GnomeShortcutKeys", Some("OfTheList")) => {
+            let PlanValue::List(keys) = node.field("accelerators")? else { return None };
+            Some(keys_of_a_list(keys.first()?.as_name()?))
+        }
         _ => None,
     }
+}
+
+/// What a list does by keys of its own, as if that were a command: by the first of them.
+fn keys_of_a_list(keys: &str) -> String {
+    format!("by {keys} in a list")
 }
 
 /// A command of the platform's by the name that [`command_named`] reads out of the plan.
@@ -336,7 +349,11 @@ pub(super) fn planned_texts(plan: &GnomePlan) -> PlannedTexts {
     };
     let own = plan.actions.iter().map(|action| (action.name.detailed(), text(&action.label, action.accelerators.first())));
     let catalog = plan.catalog_actions.iter().map(|action| (name_of_catalog(action.action), text(&action.label, action.accelerators.first())));
-    PlannedTexts::new(as_tree(plan), own.chain(catalog).collect(), command_named)
+    let of_a_list = plan.shortcuts_dialog.sections.iter().flat_map(|section| section.items.iter()).filter_map(|item| match &item.keys {
+        GnomeShortcutKeys::OfTheList { accelerators, .. } => accelerators.first().map(|keys| (keys_of_a_list(&keys.0), text(&item.title, Some(keys)))),
+        GnomeShortcutKeys::OfCommand(_) => None,
+    });
+    PlannedTexts::new(as_tree(plan), own.chain(catalog).chain(of_a_list).collect(), command_named)
 }
 
 /// The dialogs that come by themselves, and by which of their texts each is known. They are looked for in every capture.

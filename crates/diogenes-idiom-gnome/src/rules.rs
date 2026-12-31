@@ -124,6 +124,8 @@ pub struct GnomeIdiomRules {
 
     /// The "Keyboard Shortcuts" dialog.
     pub shortcuts_dialog: GnomeRule,
+    /// What it tells of the keys that a list has by itself.
+    pub list_keys: GnomeRuleTable<GnomeListKeyRule>,
 
     /// The window of a browser scene.
     pub browser_window: GnomeWindowRule,
@@ -352,6 +354,30 @@ pub enum GnomeCatalogOccasion {
     WhereAWindowCanBeEmpty,
     /// If the job of some operation serves the person, and so may outlive the windows.
     WhereAJobOutlivesWindows,
+}
+
+/// Keys that a list has of itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeListKeyRule {
+    /// Which lists have them.
+    pub had: GnomeListKeyOccasion,
+    /// What they do. `None`: what a double click does, in the words of that action.
+    pub words: Option<&'static str>,
+    /// The keys.
+    pub accelerators: &'static [&'static str],
+    /// Why they are told.
+    pub rule: GnomeRule,
+}
+
+/// Which lists have a key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GnomeListKeyOccasion {
+    /// Every one.
+    Always,
+    /// One in which several items can be selected, unless the app has an action for it.
+    WhereAllCanBeSelected,
+    /// One with a context menu.
+    WhereAContextMenu,
 }
 
 /// What a prominence is worth in a header bar.
@@ -870,7 +896,7 @@ impl GnomeIdiomRules {
             roles, named_action, icons, contexts, taken_shortcuts, no_alt_shortcuts, wording, catalog,
             header, header_icons, header_search, header_title, primary_menu_button,
             primary_menu, menu_new_window_first, menu_by_group, groups, menu_omits, menu_tail, menu_leaves_out_selection, menu_when_disabled,
-            context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog,
+            context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog, list_keys,
             browser_window, fact_sheet_window, fact_sheet_subtitle: _, housing, dialog_header, empty_start,
             collection, hierarchy, activation, selection, list_tab, columns, column_widths: _, column_width, sorting, column_chooser, column_memory, entry_transfer,
             location, empty_list, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
@@ -890,6 +916,7 @@ impl GnomeIdiomRules {
             jobs.words.rule, jobs.row.rule, jobs.toast.rule, jobs.report.rule, jobs.leftover.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
             job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.window_asked_to_close.rule, refusals.rule, *setting_default_as_declared, name_order.rule,
         ];
+        every.extend(list_keys.iter().map(|row| row.rule));
         every.extend(jobs.line.iter().map(|row| row.rule));
         every.extend(quit_with_jobs.iter().map(|asks| asks.rule));
         every.extend(roles.iter().map(|row| row.rule));

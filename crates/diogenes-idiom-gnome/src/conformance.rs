@@ -5,7 +5,7 @@ use std::fmt;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomeMenuPlan, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeGoAheadPlan, GnomeGoAheadWords,
-    GnomeHeaderControl, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl, GnomeWindowTitle,
+    GnomeHeaderControl, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSettingControl, GnomeShortcutsSection, GnomeWindowTitle,
 };
 use diogenes_plan::{PlanLabel, PlanMessage, job_line_faults, render_label, render_message, setting_default_faults};
 use diogenes_ui_hints::ColumnStanding;
@@ -140,7 +140,7 @@ impl<'a> Check<'a> {
         named.extend(plan.gathering.iter().map(|gathering| gathering.action));
         named.extend(plan.consequences.iter().map(|consequence| consequence.action));
         let in_menus = menus_of(plan).into_iter().flat_map(commands_in);
-        let in_shortcuts = plan.shortcuts_dialog.sections.iter().flat_map(|section| section.items.iter().copied());
+        let in_shortcuts = plan.shortcuts_dialog.sections.iter().flat_map(GnomeShortcutsSection::commands);
         named.extend(in_menus.chain(in_shortcuts).filter_map(|command| match command {
             GnomeCommand::Action(name) => Some(name.id),
             GnomeCommand::Catalog(_) => None,
@@ -214,7 +214,7 @@ impl<'a> Check<'a> {
         for action in self.plan.actions.iter() {
             let id = action.name.id;
             let has_a_known_key = !action.accelerators.is_empty()
-                && self.plan.shortcuts_dialog.sections.iter().any(|section| section.items.contains(&GnomeCommand::Action(action.name)));
+                && self.plan.shortcuts_dialog.sections.iter().any(|section| section.commands().any(|command| command == GnomeCommand::Action(action.name)));
             let opens_an_item = self
                 .plan
                 .windows

@@ -33,11 +33,11 @@ use diogenes_plan::gnome::{
     GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSearchEscape, GnomeSearchEscapePlan,
     GnomeSelectionIdiom, GnomeSettingChoicePlan, GnomeSettingControl,
     GnomeSettingRowPlan, GnomeSettingsGroupPlan, GnomeSettingsPagePlan,
-    GnomeSettingsPlan, GnomeSettingsTaken, GnomeShortcutsDialogPlan,
-    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan, GnomeSubmenuPlan,
-    GnomeSubmenuSection, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowAskedToClose,
-    GnomeWindowAskedToClosePlan, GnomeWindowHousingPlan, GnomeWindowPlan,
-    GnomeWindowShape, GnomeWindowTitle,
+    GnomeSettingsPlan, GnomeSettingsTaken, GnomeShortcutKeys, GnomeShortcutsDialogPlan,
+    GnomeShortcutsItem, GnomeShortcutsSection, GnomeStatusPageButton,
+    GnomeStatusPagePlan, GnomeSubmenuPlan, GnomeSubmenuSection, GnomeUnreadablePlan,
+    GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
+    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, FactId, JobCircumstance,
@@ -2075,21 +2075,87 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     },
                     items: Cow::Borrowed(
                         &[
-                            GnomeCommand::Action(GnomeActionName {
-                                group: GnomeActionGroup::App,
-                                id: ActionId("open"),
-                            }),
-                            GnomeCommand::Catalog(GnomeCatalogAction::NewWindow),
-                            GnomeCommand::Action(GnomeActionName {
-                                group: GnomeActionGroup::App,
-                                id: ActionId("preferences"),
-                            }),
-                            GnomeCommand::Action(GnomeActionName {
-                                group: GnomeActionGroup::App,
-                                id: ActionId("quit"),
-                            }),
-                            GnomeCommand::Catalog(GnomeCatalogAction::KeyboardShortcuts),
-                            GnomeCommand::Catalog(GnomeCatalogAction::CloseWindow),
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Open"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Action(GnomeActionName {
+                                        group: GnomeActionGroup::App,
+                                        id: ActionId("open"),
+                                    }),
+                                ),
+                            },
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("New Window"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Catalog(GnomeCatalogAction::NewWindow),
+                                ),
+                            },
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Preferences"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Action(GnomeActionName {
+                                        group: GnomeActionGroup::App,
+                                        id: ActionId("preferences"),
+                                    }),
+                                ),
+                            },
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Quit"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Action(GnomeActionName {
+                                        group: GnomeActionGroup::App,
+                                        id: ActionId("quit"),
+                                    }),
+                                ),
+                            },
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Keyboard Shortcuts"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Catalog(GnomeCatalogAction::KeyboardShortcuts),
+                                ),
+                            },
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Close Window"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Catalog(GnomeCatalogAction::CloseWindow),
+                                ),
+                            },
                         ],
                     ),
                 },
@@ -2104,18 +2170,121 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     },
                     items: Cow::Borrowed(
                         &[
-                            GnomeCommand::Action(GnomeActionName {
-                                group: GnomeActionGroup::Win,
-                                id: ActionId("extract-all"),
-                            }),
-                            GnomeCommand::Action(GnomeActionName {
-                                group: GnomeActionGroup::Win,
-                                id: ActionId("find"),
-                            }),
-                            GnomeCommand::Action(GnomeActionName {
-                                group: GnomeActionGroup::Win,
-                                id: ActionId("properties"),
-                            }),
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("extract-all"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Action(GnomeActionName {
+                                        group: GnomeActionGroup::Win,
+                                        id: ActionId("extract-all"),
+                                    }),
+                                ),
+                            },
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Search"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Action(GnomeActionName {
+                                        group: GnomeActionGroup::Win,
+                                        id: ActionId("find"),
+                                    }),
+                                ),
+                            },
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Properties"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Action(GnomeActionName {
+                                        group: GnomeActionGroup::Win,
+                                        id: ActionId("properties"),
+                                    }),
+                                ),
+                            },
+                        ],
+                    ),
+                },
+                GnomeShortcutsSection {
+                    title: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("file"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    items: Cow::Borrowed(
+                        &[
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("open-entry"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfTheList {
+                                    accelerators: Cow::Borrowed(
+                                        &[GnomeAccelerator(Cow::Borrowed("Return"))],
+                                    ),
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.shortcuts.keys-of-a-list"),
+                                        cites: "no source found; the guidelines do not say. Follows Files, whose dialog has these three with these words and keys, as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/shortcuts-dialog.blp",
+                                    },
+                                },
+                            },
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Select All"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfTheList {
+                                    accelerators: Cow::Borrowed(
+                                        &[GnomeAccelerator(Cow::Borrowed("<Control>a"))],
+                                    ),
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.shortcuts.keys-of-a-list"),
+                                        cites: "no source found; the guidelines do not say. Follows Files, whose dialog has these three with these words and keys, as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/shortcuts-dialog.blp",
+                                    },
+                                },
+                            },
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Open Context Menu"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfTheList {
+                                    accelerators: Cow::Borrowed(
+                                        &[GnomeAccelerator(Cow::Borrowed("<Shift>F10"))],
+                                    ),
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.shortcuts.keys-of-a-list"),
+                                        cites: "no source found; the guidelines do not say. Follows Files, whose dialog has these three with these words and keys, as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/shortcuts-dialog.blp",
+                                    },
+                                },
+                            },
                         ],
                     ),
                 },
@@ -2129,8 +2298,30 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     },
                     items: Cow::Borrowed(
                         &[
-                            GnomeCommand::Catalog(GnomeCatalogAction::ToggleUtilityPane),
-                            GnomeCommand::Catalog(GnomeCatalogAction::GoUp),
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Side Pane"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Catalog(GnomeCatalogAction::ToggleUtilityPane),
+                                ),
+                            },
+                            GnomeShortcutsItem {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Go Up"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: GnomeShortcutKeys::OfCommand(
+                                    GnomeCommand::Catalog(GnomeCatalogAction::GoUp),
+                                ),
+                            },
                         ],
                     ),
                 },
@@ -2138,7 +2329,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         ),
         because: Because::Rule {
             rule: IdiomRuleId("gnome.shortcuts.by-group"),
-            cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+            cites: "https://developer.gnome.org/hig/reference/keyboard.html; without \"…\" as in Files, whose dialog has \"Open\" and \"Select Items Matching\", as read on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/shortcuts-dialog.blp",
         },
     },
     gathering: Cow::Borrowed(

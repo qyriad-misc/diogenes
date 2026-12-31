@@ -1705,25 +1705,80 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     },
                     items: alloc::borrow::Cow::Borrowed(
                         &[
-                            diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
-                                group: diogenes_plan::gnome::GnomeActionGroup::App,
-                                id: diogenes_ui_model::ActionId("open"),
-                            }),
-                            diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
-                                group: diogenes_plan::gnome::GnomeActionGroup::App,
-                                id: diogenes_ui_model::ActionId("preferences"),
-                            }),
-                            diogenes_plan::gnome::GnomeCommand::Catalog(
-                                diogenes_plan::gnome::GnomeCatalogAction::KeyboardShortcuts,
-                            ),
-                            diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
-                                group: diogenes_plan::gnome::GnomeActionGroup::Win,
-                                id: diogenes_ui_model::ActionId("close"),
-                            }),
-                            diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
-                                group: diogenes_plan::gnome::GnomeActionGroup::App,
-                                id: diogenes_ui_model::ActionId("quit"),
-                            }),
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Open"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
+                                        group: diogenes_plan::gnome::GnomeActionGroup::App,
+                                        id: diogenes_ui_model::ActionId("open"),
+                                    }),
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Preferences"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
+                                        group: diogenes_plan::gnome::GnomeActionGroup::App,
+                                        id: diogenes_ui_model::ActionId("preferences"),
+                                    }),
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Keyboard Shortcuts"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Catalog(
+                                        diogenes_plan::gnome::GnomeCatalogAction::KeyboardShortcuts,
+                                    ),
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Close"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
+                                        group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                                        id: diogenes_ui_model::ActionId("close"),
+                                    }),
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Quit"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
+                                        group: diogenes_plan::gnome::GnomeActionGroup::App,
+                                        id: diogenes_ui_model::ActionId("quit"),
+                                    }),
+                                ),
+                            },
                         ],
                     ),
                 },
@@ -1738,29 +1793,97 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     },
                     items: alloc::borrow::Cow::Borrowed(
                         &[
-                            diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
-                                group: diogenes_plan::gnome::GnomeActionGroup::Win,
-                                id: diogenes_ui_model::ActionId("add-specimens"),
-                            }),
-                            diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
-                                group: diogenes_plan::gnome::GnomeActionGroup::Win,
-                                id: diogenes_ui_model::ActionId("find"),
-                            }),
-                            diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
-                                group: diogenes_plan::gnome::GnomeActionGroup::Win,
-                                id: diogenes_ui_model::ActionId("properties"),
-                            }),
-                            diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
-                                group: diogenes_plan::gnome::GnomeActionGroup::Win,
-                                id: diogenes_ui_model::ActionId("show-details"),
-                            }),
-                            diogenes_plan::gnome::GnomeCommand::Catalog(
-                                diogenes_plan::gnome::GnomeCatalogAction::CopyEntries,
-                            ),
-                            diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
-                                group: diogenes_plan::gnome::GnomeActionGroup::Win,
-                                id: diogenes_ui_model::ActionId("discard"),
-                            }),
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("add-specimens"),
+                                        casing: diogenes_plan::PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
+                                        group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                                        id: diogenes_ui_model::ActionId("add-specimens"),
+                                    }),
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Find"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
+                                        group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                                        id: diogenes_ui_model::ActionId("find"),
+                                    }),
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Properties"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
+                                        group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                                        id: diogenes_ui_model::ActionId("properties"),
+                                    }),
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("show-details"),
+                                        casing: diogenes_plan::PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
+                                        group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                                        id: diogenes_ui_model::ActionId("show-details"),
+                                    }),
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Copy"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Catalog(
+                                        diogenes_plan::gnome::GnomeCatalogAction::CopyEntries,
+                                    ),
+                                ),
+                            },
+                            diogenes_plan::gnome::GnomeShortcutsItem {
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Delete"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                keys: diogenes_plan::gnome::GnomeShortcutKeys::OfCommand(
+                                    diogenes_plan::gnome::GnomeCommand::Action(diogenes_plan::gnome::GnomeActionName {
+                                        group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                                        id: diogenes_ui_model::ActionId("discard"),
+                                    }),
+                                ),
+                            },
                         ],
                     ),
                 },

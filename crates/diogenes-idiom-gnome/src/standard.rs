@@ -225,9 +225,15 @@ impl GnomeIdiomRules {
 
         shortcuts_dialog: GnomeRule::new(
             "gnome.shortcuts.by-group",
-            "The shortcuts dialog lists everything that has a key, by what it is about.",
-            SHORTCUTS,
+            "The shortcuts dialog lists everything that has a key, by what it is about, without the \"…\" of a menu.",
+            "https://developer.gnome.org/hig/reference/keyboard.html; without \"…\" as in Files, whose dialog has \"Open\" and \"Select Items Matching\", as read \
+             on 2026-12-27: https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/shortcuts-dialog.blp",
         ),
+        list_keys: Cow::Borrowed(&[
+            GnomeListKeyRule { had: GnomeListKeyOccasion::Always, words: None, accelerators: &["Return"], rule: KEYS_OF_A_LIST },
+            GnomeListKeyRule { had: GnomeListKeyOccasion::WhereAllCanBeSelected, words: Some("Select All"), accelerators: &["<Control>a"], rule: KEYS_OF_A_LIST },
+            GnomeListKeyRule { had: GnomeListKeyOccasion::WhereAContextMenu, words: Some("Open Context Menu"), accelerators: &["<Shift>F10"], rule: KEYS_OF_A_LIST },
+        ]),
 
         browser_window: GnomeWindowRule {
             width: 890,
@@ -857,6 +863,13 @@ const LEFTOVER: GnomeRule = GnomeRule::new(
     "docs/decisions/0033-finished-with-remarks.md section 6",
 );
 /// "Search results views" are among the places for a page with a symbolic icon.
+const KEYS_OF_A_LIST: GnomeRule = GnomeRule::new(
+    "gnome.shortcuts.keys-of-a-list",
+    "What a list does by keys that belong to no command is in the shortcuts dialog too: opening, selecting everything, and the context menu.",
+    "no source found; the guidelines do not say. Follows Files, whose dialog has these three with these words and keys, as read on 2026-12-27: \
+     https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/resources/ui/shortcuts-dialog.blp",
+);
+
 const ESCAPE_ENDS_THE_SEARCH: GnomeRule = GnomeRule::new(
     "gnome.filter.escape-ends-it",
     "Escape ends a search from wherever in the window the keyboard is, and not from its entry alone.",

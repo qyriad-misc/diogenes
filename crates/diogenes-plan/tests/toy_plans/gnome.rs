@@ -37,6 +37,11 @@
         }
     }
     helper! {
+        fn keyed(title: PlanLabel, command: GnomeCommand) -> GnomeShortcutsItem {
+            GnomeShortcutsItem { title, keys: GnomeShortcutKeys::OfCommand(command) }
+        }
+    }
+    helper! {
         fn sorts(action: GnomeCatalogAction, when_disabled: GnomeWhenDisabled) -> GnomeMenuItem {
             GnomeMenuItem { command: GnomeCommand::Catalog(action), when_disabled, because: rule("gnome.collection.sort-by-command", KEYBOARD) }
         }
@@ -582,22 +587,22 @@
                 GnomeShortcutsSection {
                     title: words("General"),
                     items: list![
-                        GnomeCommand::Action(app(HerbariumAction::Open)),
-                        GnomeCommand::Action(app(HerbariumAction::Preferences)),
-                        GnomeCommand::Catalog(GnomeCatalogAction::KeyboardShortcuts),
-                        GnomeCommand::Action(win(HerbariumAction::Close)),
-                        GnomeCommand::Action(app(HerbariumAction::Quit)),
+                        keyed(words("Open"), GnomeCommand::Action(app(HerbariumAction::Open))),
+                        keyed(words("Preferences"), GnomeCommand::Action(app(HerbariumAction::Preferences))),
+                        keyed(words("Keyboard Shortcuts"), GnomeCommand::Catalog(GnomeCatalogAction::KeyboardShortcuts)),
+                        keyed(words("Close"), GnomeCommand::Action(win(HerbariumAction::Close))),
+                        keyed(words("Quit"), GnomeCommand::Action(app(HerbariumAction::Quit))),
                     ],
                 },
                 GnomeShortcutsSection {
                     title: title("herbarium"),
                     items: list![
-                        GnomeCommand::Action(win(HerbariumAction::AddSpecimens)),
-                        GnomeCommand::Action(win(HerbariumAction::Find)),
-                        GnomeCommand::Action(win(HerbariumAction::Properties)),
-                        GnomeCommand::Action(win(HerbariumAction::ShowDetails)),
-                        GnomeCommand::Catalog(GnomeCatalogAction::CopyEntries),
-                        GnomeCommand::Action(win(HerbariumAction::Discard)),
+                        keyed(title("add-specimens"), GnomeCommand::Action(win(HerbariumAction::AddSpecimens))),
+                        keyed(words("Find"), GnomeCommand::Action(win(HerbariumAction::Find))),
+                        keyed(words("Properties"), GnomeCommand::Action(win(HerbariumAction::Properties))),
+                        keyed(title("show-details"), GnomeCommand::Action(win(HerbariumAction::ShowDetails))),
+                        keyed(words("Copy"), GnomeCommand::Catalog(GnomeCatalogAction::CopyEntries)),
+                        keyed(words("Delete"), GnomeCommand::Action(win(HerbariumAction::Discard))),
                     ],
                 },
             ],

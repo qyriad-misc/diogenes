@@ -137,7 +137,19 @@ windows:
 
 empty_start: window: browser  [gnome.start.browser-with-placeholder]
 
-shortcuts_dialog: sections: [{ title: “General”, items: [Action app.open, Catalog NewWindow, Action app.preferences, Action app.quit, Catalog KeyboardShortcuts, Catalog CloseWindow] }, { title: “Archive”, items: [Action win.extract-all, Action win.find, Action win.properties] }, { title: “View”, items: [Catalog ToggleUtilityPane, Catalog GoUp] }]  [gnome.shortcuts.by-group]
+shortcuts_dialog:  [gnome.shortcuts.by-group]
+  sections:
+    - { title: “General”, items: [{ title: “Open”, keys: OfCommand Action app.open }, { title: “New Window”, keys: OfCommand Catalog NewWindow }, { title: “Preferences”, keys: OfCommand Action app.preferences }, { title: “Quit”, keys: OfCommand Action app.quit }, { title: “Keyboard Shortcuts”, keys: OfCommand Catalog KeyboardShortcuts }, { title: “Close Window”, keys: OfCommand Catalog CloseWindow }] }
+    - { title: “Archive”, items: [{ title: “Extract All”, keys: OfCommand Action win.extract-all }, { title: “Search”, keys: OfCommand Action win.find }, { title: “Properties”, keys: OfCommand Action win.properties }] }
+    - title: “File”
+      items:
+        - title: “Open”
+          keys: OfTheList, accelerators: [Return]  [gnome.shortcuts.keys-of-a-list]
+        - title: “Select All”
+          keys: OfTheList, accelerators: [<Control>a]  [gnome.shortcuts.keys-of-a-list]
+        - title: “Open Context Menu”
+          keys: OfTheList, accelerators: [<Shift>F10]  [gnome.shortcuts.keys-of-a-list]
+    - { title: “View”, items: [{ title: “Side Pane”, keys: OfCommand Catalog ToggleUtilityPane }, { title: “Go Up”, keys: OfCommand Catalog GoUp }] }
 
 gathering:
   - action: open, steps: [FileDialog { param: archive, mode: OpenMultiple, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All Files” }, title: “Open”, accept_label: “Open” (access key o) }]  [gnome.gather.file-dialog]
