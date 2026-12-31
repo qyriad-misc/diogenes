@@ -7,9 +7,12 @@ use std::fmt;
 use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback::{self, KdeCallbackState};
-use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtParented};
+use crate::item_model::{self, KdeItemModel, KdeRowId};
+use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
+use crate::string::{KdeReturnedString, lent};
 use crate::tabs::KdeScreenPlace;
 use crate::thread::KdeUiThread;
+use crate::widget::{changes_the_look, measures_of_its_font, whole_pixels};
 
 /// `Qt::SortOrder`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +32,16 @@ impl KdeSortOrder {
     fn from_abi(order: c_int) -> Self {
         if order == Self::Descending.for_abi() { Self::Descending } else { Self::Ascending }
     }
+}
+
+/// What one cell takes, in device-independent pixels. All three together are what it needs to be whole.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeCellExtent {
+    /// What stands before it in the column that has the tree. 0 in every other.
+    pub indentation: i32,
+    /// The icon, and the margins of both: what the delegate asks for beyond the text.
+    pub around_the_text: i32,
+    pub text: i32,
 }
 
 /// `QTreeView`'s methods about its columns, and its header's.
@@ -123,6 +136,179 @@ pub trait KdeTreeViewColumnMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
+    /// `header()->sectionHandleDoubleClicked(logicalIndex)`: runs `asked` with the column whose edge that is, after Qt has made it as wide as
+    /// what is in it (`resizeColumnToContents`), which a tree view does at every such click.
+    fn on_edge_double_clicked(&self, ui: KdeUiThread, asked: impl Fn(KdeUiThread, usize) + 'static) -> Result<(), KdeQtObjectGone> {
+        let header = header(ui, self)?;
+        let raw = header.raw(ui)?.as_ptr();
+        let table = callback::table(&EDGE_DOUBLE_CLICKED);
+        let already_connected = table.get::<sys::QHeaderView>(raw).is_some();
+        table.insert(ui, &header, OnEdgeDoubleClicked(Box::new(asked)))?;
+        if !already_connected {
+            // SAFETY: alive, on its thread; the slot captures nothing.
+            unsafe { sys::QHeaderView_Connect_SectionHandleDoubleClicked(raw, edge_double_clicked) };
+        }
+        Ok(())
+    }
+
+    /// Emits `sectionHandleDoubleClicked` of the header, as such a click would.
+    ///
+    /// For tests: nobody is there to click.
+    fn double_click_edge(&self, ui: KdeUiThread, column: usize) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        unsafe { sys::QHeaderView_SectionHandleDoubleClicked(header(ui, self)?.raw(ui)?.as_ptr(), to_section(column)) };
+        Ok(())
+    }
+
+    /// `sizeHintForColumn(int)`: how wide the widest cell is, with its indentation, of the rows in view and then of those above and below by
+    /// turns, until `resizeContentsPrecision()` of them have been looked at. `at_most` stands in for that number, for this once; `None`: Qt's own.
+    /// `None` is what comes back if there are no rows.
+    fn width_of_contents(&self, ui: KdeUiThread, column: usize, at_most: Option<u32>) -> Result<Option<i32>, KdeQtObjectGone> {
+        let header = header(ui, self)?.raw(ui)?.as_ptr();
+        // SAFETY: both alive, on their thread.
+        let width = unsafe {
+            let qts_own = sys::QHeaderView_ResizeContentsPrecision(header);
+            if let Some(rows) = at_most {
+                sys::QHeaderView_SetResizeContentsPrecision(header, c_int::try_from(rows).unwrap_or(c_int::MAX));
+            }
+            let width = sys::QTreeView_SizeHintForColumn(self.raw(ui)?.as_ptr(), to_section(column));
+            if at_most.is_some() {
+                sys::QHeaderView_SetResizeContentsPrecision(header, qts_own);
+            }
+            width
+        };
+        Ok(Some(width).filter(|width| *width >= 0))
+    }
+
+    /// `header()->sectionSizeHint(logicalIndex)`: what the column's title needs, with the arrow.
+    fn width_of_title(&self, ui: KdeUiThread, column: usize) -> Result<i32, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; 0 for a column that there is not.
+        Ok(unsafe { sys::QHeaderView_SectionSizeHint(header(ui, self)?.raw(ui)?.as_ptr(), to_section(column)) })
+    }
+
+    /// How wide a cell has to be for the widest of these texts to be whole in it, in the view's font: `QFontMetricsF::horizontalAdvance`, and twice
+    /// the margin that `QCommonStyle` puts beside a text, `pixelMetric(PM_FocusFrameHMargin) + 1`.
+    ///
+    /// Not by `QFontMetrics`, which rounds to the nearest pixel, while the style cuts a text that lacks a fraction of one.
+    fn width_of_widest_text(&self, ui: KdeUiThread, texts: &[String]) -> Result<i32, KdeQtObjectGone> {
+        let measures = measures(ui, self)?;
+        // SAFETY: alive; the text is read during the call.
+        let widest = texts.iter().map(|text| unsafe { sys::QFontMetricsF_HorizontalAdvance(measures.as_ptr(), lent(text)) }).fold(0.0, f64::max);
+        Ok(whole_pixels(widest) + margins(ui, self)?)
+    }
+
+    /// The same for so many characters, `QFontMetricsF::averageCharWidth` each.
+    fn width_of_characters(&self, ui: KdeUiThread, characters: u32) -> Result<i32, KdeQtObjectGone> {
+        Ok(self.characters(ui, characters)? + margins(ui, self)?)
+    }
+
+    /// So many characters alone, without a cell's margins.
+    fn characters(&self, ui: KdeUiThread, characters: u32) -> Result<i32, KdeQtObjectGone> {
+        let measures = measures(ui, self)?;
+        // SAFETY: alive.
+        Ok(whole_pixels(unsafe { sys::QFontMetricsF_AverageCharWidth(measures.as_ptr()) } * f64::from(characters)))
+    }
+
+    /// What the cells of this column take in the rows that can be seen, from the top on. The cost is theirs alone.
+    fn cells_in_view(&self, ui: KdeUiThread, model: &KdeItemModel, column: usize) -> Result<Vec<KdeCellExtent>, KdeQtObjectGone> {
+        let view = self.raw(ui)?.as_ptr();
+        let measures = measures(ui, self)?;
+        let mut cells = Vec::new();
+        // SAFETY: alive, on its thread, and starts with its QAbstractItemView and its QAbstractScrollArea (upcasts.rs). Points, indexes and
+        // rectangles are values for us to delete, and alive for the calls that read them.
+        unsafe {
+            let height = sys::QWidget_Height(sys::QAbstractScrollArea_Viewport(view.cast()));
+            let corner: KdeQtOwned<sys::QPoint> = KdeQtOwned::from_raw(sys::QPoint_New4(0, 0));
+            let mut at: KdeQtOwned<sys::QModelIndex> = KdeQtOwned::from_raw(sys::QTreeView_IndexAt(view, corner.as_ptr()));
+            while let Some(row) = item_model::row_named_by(&at) {
+                let cell = model.index_of(ui, row, column);
+                let place: KdeQtOwned<sys::QRect> = KdeQtOwned::from_raw(sys::QTreeView_VisualRect(view, cell.as_ptr()));
+                if sys::QRect_Y(place.as_ptr()) >= height {
+                    break;
+                }
+                let asked = width_asked(view, &cell);
+                let text = KdeReturnedString::from_raw(sys::QVariant_ToString(shown_in(model, ui, &cell)?.as_ptr()));
+                let text = whole_pixels(sys::QFontMetricsF_HorizontalAdvance(measures.as_ptr(), lent(&text.as_str())));
+                cells.push(KdeCellExtent {
+                    indentation: sys::QTreeView_ColumnWidth(view, to_section(column)) - sys::QRect_Width(place.as_ptr()),
+                    around_the_text: asked - text,
+                    text,
+                });
+                at = KdeQtOwned::from_raw(sys::QTreeView_IndexBelow(view, at.as_ptr()));
+            }
+        }
+        Ok(cells)
+    }
+
+    /// `rootIsDecorated() ? indentation() : 0`: what stands before a row of the top level.
+    fn indentation_of_the_top_level(&self, ui: KdeUiThread) -> Result<i32, KdeQtObjectGone> {
+        let view = self.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread.
+        Ok(unsafe { if sys::QTreeView_RootIsDecorated(view) { sys::QTreeView_Indentation(view) } else { 0 } })
+    }
+
+    /// Scrolls sideways by as little as brings what is in this cell into view, its icon and its text. If that is wider than the view, its
+    /// beginning is. `scrollTo` brings the beginning of the *column* there, which in a deep tree is far from the name.
+    ///
+    /// Nothing happens if the row is out of sight above or below, or in a folder that is closed, or not there, or if the column is so narrow that
+    /// the row begins behind its end.
+    fn reveal_cell(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId, column: usize) -> Result<(), KdeQtObjectGone> {
+        let view = self.raw(ui)?.as_ptr();
+        let cell = model.index_of(ui, row, column);
+        // SAFETY: as for `cells_in_view`; a QScrollBar starts with its QAbstractSlider (upcasts.rs), and is always there.
+        unsafe {
+            // Else the scroll bar knows of a column's new width only after the next round of the event loop.
+            sys::QTreeView_UpdateGeometries(view);
+            let place: KdeQtOwned<sys::QRect> = KdeQtOwned::from_raw(sys::QTreeView_VisualRect(view, cell.as_ptr()));
+            let (top, below) = (sys::QRect_Y(place.as_ptr()), sys::QWidget_Height(sys::QAbstractScrollArea_Viewport(view.cast())));
+            if top >= below || top + sys::QRect_Height(place.as_ptr()) <= 0 {
+                return Ok(());
+            }
+            // The rectangle leaves the indentation out, and is as wide as what is left of the column.
+            let (left, width) = (sys::QRect_X(place.as_ptr()), sys::QRect_Width(place.as_ptr()));
+            if width <= 0 {
+                return Ok(());
+            }
+            let room = self.viewport_width(ui)?;
+            // From the side at which one begins to read. The scroll bar counts from there too.
+            let begins = if sys::QWidget_IsRightToLeft(view.cast()) { room - (left + width) } else { left };
+            let ends = begins + width_asked(view, &cell).min(width);
+            let by = if begins < 0 || ends - begins > room { begins } else { (ends - room).max(0) };
+            if by != 0 {
+                let bar: *mut sys::QAbstractSlider = sys::QAbstractScrollArea_HorizontalScrollBar(view.cast()).cast();
+                sys::QAbstractSlider_SetValue(bar, sys::QAbstractSlider_Value(bar) + by);
+            }
+        }
+        Ok(())
+    }
+
+    /// `horizontalScrollBar()->setValue(value)`, once it knows how wide the columns are. As far as there is something to scroll to.
+    fn scroll_sideways_to(&self, ui: KdeUiThread, value: i32) -> Result<(), KdeQtObjectGone> {
+        let view = self.raw(ui)?.as_ptr();
+        // SAFETY: as for `reveal_cell`.
+        unsafe {
+            sys::QTreeView_UpdateGeometries(view);
+            sys::QAbstractSlider_SetValue(sys::QAbstractScrollArea_HorizontalScrollBar(view.cast()).cast(), value);
+        }
+        Ok(())
+    }
+
+    /// `horizontalScrollBar()->value()`: how far it is scrolled sideways, from the side at which one begins to read.
+    fn scrolled_sideways_by(&self, ui: KdeUiThread) -> Result<i32, KdeQtObjectGone> {
+        // SAFETY: as for `reveal_cell`.
+        Ok(unsafe { sys::QAbstractSlider_Value(sys::QAbstractScrollArea_HorizontalScrollBar(self.raw(ui)?.as_ptr().cast()).cast()) })
+    }
+
+    /// Runs `changed` after the view has another font, another style or another locale: `changeEvent` with `FontChange`, `StyleChange` or
+    /// `LocaleChange`. Its header has its own by then, for Qt goes to what is inside first.
+    fn on_look_changed(&self, ui: KdeUiThread, changed: impl Fn(KdeUiThread) + 'static) -> Result<(), KdeQtObjectGone> {
+        let raw = self.raw(ui)?.as_ptr();
+        callback::table(&LOOK_CHANGED).insert(ui, self, OnLookChanged(Box::new(changed)))?;
+        // SAFETY: as for `on_viewport_resized`.
+        unsafe { sys::QTreeView_OnChangeEvent(raw, tree_view_changed) };
+        Ok(())
+    }
+
     /// `header()->logicalIndex(…)` of each place: which columns the user sees, from the first on. A column that was moved is still
     /// known by the number that the model has for it.
     fn columns_as_they_stand(&self, ui: KdeUiThread) -> Result<Vec<usize>, KdeQtObjectGone> {
@@ -186,6 +372,43 @@ where
     Ok(unsafe { KdeQtParented::from_raw(ui, sys::QTreeView_Header(view.raw(ui)?.as_ptr())) })
 }
 
+fn measures<H>(ui: KdeUiThread, view: &H) -> Result<KdeQtOwned<sys::QFontMetricsF>, KdeQtObjectGone>
+where
+    H: KdeQtHandle<Class = sys::QTreeView> + ?Sized,
+{
+    // SAFETY: alive, on its thread, and starts with its QWidget (upcasts.rs).
+    Ok(unsafe { measures_of_its_font(view.raw(ui)?.as_ptr().cast()) })
+}
+
+/// What `QCommonStyle` leaves free at both sides of a text in a cell (`QCommonStylePrivate::viewItemDrawText`).
+fn margins<H>(ui: KdeUiThread, view: &H) -> Result<i32, KdeQtObjectGone>
+where
+    H: KdeQtHandle<Class = sys::QTreeView> + ?Sized,
+{
+    let view: *const sys::QWidget = view.raw(ui)?.as_ptr().cast();
+    // SAFETY: alive, on its thread, and has a style. Without an option the style gives what holds for all.
+    Ok(2 * (unsafe { sys::QStyle_PixelMetric(sys::QWidget_Style(view), sys::QSTYLE_PIXELMETRIC_PM_FOCUSFRAMEHMARGIN as c_int, std::ptr::null(), view) } + 1))
+}
+
+/// `sizeHintForIndex(index).width()`: what the delegate asks for, without the indentation.
+///
+/// # Safety
+///
+/// The view is alive, on its thread.
+unsafe fn width_asked(view: *const sys::QTreeView, cell: &KdeQtOwned<sys::QModelIndex>) -> i32 {
+    // SAFETY: the caller's promise; it starts with its QAbstractItemView (upcasts.rs). The size is a value for us to delete.
+    unsafe {
+        let asked: KdeQtOwned<sys::QSize> = KdeQtOwned::from_raw(sys::QAbstractItemView_SizeHintForIndex(view.cast(), cell.as_ptr()));
+        sys::QSize_Width(asked.as_ptr())
+    }
+}
+
+fn shown_in(model: &KdeItemModel, ui: KdeUiThread, cell: &KdeQtOwned<sys::QModelIndex>) -> Result<KdeQtOwned<sys::QVariant>, KdeQtObjectGone> {
+    const DISPLAY: c_int = sys::QT_ITEMDATAROLE_DISPLAYROLE as c_int;
+    // SAFETY: both alive, on their thread; returns a value for us to delete.
+    Ok(unsafe { KdeQtOwned::from_raw(sys::QAbstractItemModel_Data(model.raw(ui)?.as_ptr(), cell.as_ptr(), DISPLAY)) })
+}
+
 fn to_section(column: usize) -> c_int {
     c_int::try_from(column).unwrap_or(c_int::MAX)
 }
@@ -195,6 +418,20 @@ struct OnSortAsked(Box<dyn Fn(KdeUiThread, usize, KdeSortOrder)>);
 struct OnColumnMoved(Box<dyn Fn(KdeUiThread)>);
 struct OnColumnResized(Box<dyn Fn(KdeUiThread, usize, i32)>);
 struct OnViewportResized(Box<dyn Fn(KdeUiThread)>);
+struct OnEdgeDoubleClicked(Box<dyn Fn(KdeUiThread, usize)>);
+struct OnLookChanged(Box<dyn Fn(KdeUiThread)>);
+
+impl fmt::Debug for OnEdgeDoubleClicked {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnEdgeDoubleClicked(…)")
+    }
+}
+
+impl fmt::Debug for OnLookChanged {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnLookChanged(…)")
+    }
+}
 
 impl fmt::Debug for OnHeaderMenuAsked {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -232,6 +469,8 @@ thread_local! {
     static COLUMN_MOVED: KdeCallbackState<OnColumnMoved> = const { KdeCallbackState::new() };
     static COLUMN_RESIZED: KdeCallbackState<OnColumnResized> = const { KdeCallbackState::new() };
     static VIEWPORT_RESIZED: KdeCallbackState<OnViewportResized> = const { KdeCallbackState::new() };
+    static EDGE_DOUBLE_CLICKED: KdeCallbackState<OnEdgeDoubleClicked> = const { KdeCallbackState::new() };
+    static LOOK_CHANGED: KdeCallbackState<OnLookChanged> = const { KdeCallbackState::new() };
 }
 
 unsafe extern "C" fn sort_indicator_changed(header: *mut sys::QHeaderView, section: c_int, order: c_int) {
@@ -278,6 +517,29 @@ unsafe extern "C" fn tree_view_resized(view: *mut sys::QTreeView, event: *mut sy
         unsafe { sys::QTreeView_SuperResizeEvent(view, event) };
         if let Some(resized) = callback::state_of::<sys::QTreeView, _>(&VIEWPORT_RESIZED, view) {
             (resized.0)(ui);
+        }
+    });
+}
+
+unsafe extern "C" fn edge_double_clicked(header: *mut sys::QHeaderView, section: c_int) {
+    callback::enter("the slot of QHeaderView::sectionHandleDoubleClicked", |ui| {
+        if let (Ok(column), Some(asked)) = (usize::try_from(section), callback::state_of::<sys::QHeaderView, _>(&EDGE_DOUBLE_CLICKED, header)) {
+            (asked.0)(ui, column);
+        }
+    });
+}
+
+unsafe extern "C" fn tree_view_changed(view: *mut sys::QTreeView, event: *mut sys::QEvent) {
+    callback::enter("QTreeView::changeEvent", |ui| {
+        // SAFETY: Qt passes the view and a live event; this is what `changeEvent` does when not overridden.
+        let what = unsafe {
+            sys::QTreeView_SuperChangeEvent(view, event);
+            sys::QEvent_Type(event)
+        };
+        if changes_the_look(what)
+            && let Some(changed) = callback::state_of::<sys::QTreeView, _>(&LOOK_CHANGED, view)
+        {
+            (changed.0)(ui);
         }
     });
 }

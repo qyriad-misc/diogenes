@@ -285,6 +285,53 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
+    /// Whether nothing of the height of this row is out of sight, once the view knows whether it has a scroll bar under its rows.
+    fn is_as_high_as_it_is_in_view(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId) -> Result<bool, KdeQtObjectGone> {
+        let view = self.raw(ui)?.as_ptr();
+        let cell = model.index_of(ui, row, 0);
+        // SAFETY: alive, on its thread, and starts with its QAbstractScrollArea (upcasts.rs); made by `QTreeView_New2`, which makes the overridable
+        // subclass. The rectangle is a value for us to delete.
+        unsafe {
+            sys::QTreeView_UpdateGeometries(view);
+            let place: KdeQtOwned<sys::QRect> = KdeQtOwned::from_raw(sys::QTreeView_VisualRect(view, cell.as_ptr()));
+            let (top, height) = (sys::QRect_Y(place.as_ptr()), sys::QRect_Height(place.as_ptr()));
+            // `scrollTo` leaves the last pixel of a row below the view (`qtreeview.cpp`: it takes `rect.bottom()` for the pixel after it).
+            Ok(height > 0 && top >= 0 && top + height - 1 <= sys::QWidget_Height(sys::QAbstractScrollArea_Viewport(view.cast())))
+        }
+    }
+
+    /// `selectionModel()->currentChanged(…)`: runs `changed` when the keyboard's place is another, whoever moved it, after the view has
+    /// scrolled to it. For what is set as the view's model now, as [`on_selection_changed`](Self::on_selection_changed).
+    fn on_current_row_changed(&self, ui: KdeUiThread, changed: impl Fn(KdeUiThread) + 'static) -> Result<(), KdeQtObjectGone> {
+        let Some(model) = selection_model(ui, self)? else {
+            return Ok(());
+        };
+        let raw = model.raw(ui)?.as_ptr();
+        let table = callback::table(&CURRENT_CHANGED);
+        let already_connected = table.get::<sys::QItemSelectionModel>(raw).is_some();
+        table.insert(ui, &model, OnCurrentChanged(Box::new(changed)))?;
+        if !already_connected {
+            // SAFETY: alive, on its thread; the slot captures nothing. The view's own was connected before, in `setModel`.
+            unsafe { sys::QItemSelectionModel_Connect_CurrentChanged(raw, current_changed) };
+        }
+        Ok(())
+    }
+
+    /// `verticalScrollBar()->valueChanged(int)`: runs `scrolled` whenever other rows come into view, whoever scrolled.
+    fn on_scrolled_down(&self, ui: KdeUiThread, scrolled: impl Fn(KdeUiThread) + 'static) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `scroll_down_by`.
+        let bar: KdeQtParented<sys::QAbstractSlider> = unsafe { KdeQtParented::from_raw(ui, sys::QAbstractScrollArea_VerticalScrollBar(self.raw(ui)?.as_ptr().cast()).cast()) };
+        let raw = bar.raw(ui)?.as_ptr();
+        let table = callback::table(&SCROLLED_DOWN);
+        let already_connected = table.get::<sys::QAbstractSlider>(raw).is_some();
+        table.insert(ui, &bar, OnScrolledDown(Box::new(scrolled)))?;
+        if !already_connected {
+            // SAFETY: alive, on its thread; the slot captures nothing.
+            unsafe { sys::QAbstractSlider_Connect_ValueChanged(raw, value_changed) };
+        }
+        Ok(())
+    }
+
     /// `setVerticalScrollMode`
     fn set_scrolls_by_pixels(&self, ui: KdeUiThread, by_pixels: bool) -> Result<(), KdeQtObjectGone> {
         let mode = if by_pixels { sys::QABSTRACTITEMVIEW_SCROLLMODE_SCROLLPERPIXEL } else { sys::QABSTRACTITEMVIEW_SCROLLMODE_SCROLLPERITEM };
@@ -503,6 +550,22 @@ impl fmt::Debug for OnSelectionChanged {
     }
 }
 
+struct OnCurrentChanged(Box<dyn Fn(KdeUiThread)>);
+
+impl fmt::Debug for OnCurrentChanged {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnCurrentChanged(…)")
+    }
+}
+
+struct OnScrolledDown(Box<dyn Fn(KdeUiThread)>);
+
+impl fmt::Debug for OnScrolledDown {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnScrolledDown(…)")
+    }
+}
+
 struct OnRowActivated {
     gesture: KdeRowGesture,
     activated: Box<dyn Fn(KdeUiThread, KdeRowId)>,
@@ -531,9 +594,11 @@ impl fmt::Debug for OnMenuAsked {
 }
 
 thread_local! {
+    static CURRENT_CHANGED: KdeCallbackState<OnCurrentChanged> = const { KdeCallbackState::new() };
     static EXPANSION_CHANGED: KdeCallbackState<OnExpansionChanged> = const { KdeCallbackState::new() };
     static MENU_ASKED: KdeCallbackState<OnMenuAsked> = const { KdeCallbackState::new() };
     static ROW_ACTIVATED: KdeCallbackState<OnRowActivated> = const { KdeCallbackState::new() };
+    static SCROLLED_DOWN: KdeCallbackState<OnScrolledDown> = const { KdeCallbackState::new() };
     static SELECTION_CHANGED: KdeCallbackState<OnSelectionChanged> = const { KdeCallbackState::new() };
 }
 
@@ -543,6 +608,22 @@ unsafe extern "C" fn selection_changed(model: *mut sys::QItemSelectionModel, _se
     callback::enter("the slot of QItemSelectionModel::selectionChanged", |ui| {
         if let Some(changed) = callback::state_of::<sys::QItemSelectionModel, _>(&SELECTION_CHANGED, model) {
             (changed.0)(ui);
+        }
+    });
+}
+
+unsafe extern "C" fn current_changed(model: *mut sys::QItemSelectionModel, _current: *mut sys::QModelIndex, _previous: *mut sys::QModelIndex) {
+    callback::enter("the slot of QItemSelectionModel::currentChanged", |ui| {
+        if let Some(changed) = callback::state_of::<sys::QItemSelectionModel, _>(&CURRENT_CHANGED, model) {
+            (changed.0)(ui);
+        }
+    });
+}
+
+unsafe extern "C" fn value_changed(bar: *mut sys::QAbstractSlider, _value: c_int) {
+    callback::enter("the slot of QAbstractSlider::valueChanged", |ui| {
+        if let Some(scrolled) = callback::state_of::<sys::QAbstractSlider, _>(&SCROLLED_DOWN, bar) {
+            (scrolled.0)(ui);
         }
     });
 }

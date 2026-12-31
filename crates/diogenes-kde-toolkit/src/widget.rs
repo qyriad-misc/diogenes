@@ -1,5 +1,7 @@
 //! What every widget can do.
 
+use std::ffi::c_int;
+
 use diogenes_kde_qt6c_sys as sys;
 
 use crate::class::{KdeQtClass, KdeUpcastsTo};
@@ -183,6 +185,29 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
 }
 
 impl<H: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>> KdeWidgetMethods for H {}
+
+/// The measures of its font, once the style has had its say in that (`ensurePolished`).
+///
+/// # Safety
+///
+/// The widget is alive, on its thread.
+pub(crate) unsafe fn measures_of_its_font(widget: *const sys::QWidget) -> KdeQtOwned<sys::QFontMetricsF> {
+    // SAFETY: the caller's promise. The font is the widget's own, and is copied; the measures are a value for us to delete.
+    unsafe {
+        sys::QWidget_EnsurePolished(widget);
+        KdeQtOwned::from_raw(sys::QFontMetricsF_New(sys::QWidget_Font(widget)))
+    }
+}
+
+/// As many as have room for all of it.
+pub(crate) fn whole_pixels(width: f64) -> i32 {
+    width.ceil() as i32
+}
+
+/// Whether an event of this `QEvent::Type` tells a widget that texts have another width in it now.
+pub(crate) fn changes_the_look(event: c_int) -> bool {
+    [sys::QEVENT_TYPE_FONTCHANGE, sys::QEVENT_TYPE_STYLECHANGE, sys::QEVENT_TYPE_LOCALECHANGE].into_iter().any(|kind| event == kind as c_int)
+}
 
 /// `findChildren<D>()`: every object of this class below that one, however deep and whether or not it is hidden.
 pub(crate) fn every_below<D>(ui: KdeUiThread, object: &KdeQtParented<sys::QObject>) -> Result<Vec<KdeQtParented<D>>, KdeQtObjectGone>

@@ -114,6 +114,8 @@ qt_classes! {
     KFormat, delete_value KFormat_Delete;
     QLocale, delete_value QLocale_Delete;
     QDateTime, delete_value QDateTime_Delete;
+    QDate, delete_value QDate_Delete;
+    QTime, delete_value QTime_Delete;
     QMimeDatabase, delete_value QMimeDatabase_Delete;
     QMimeType, delete_value QMimeType_Delete;
     QMenuBar;
@@ -137,6 +139,7 @@ qt_classes! {
     QAbstractSlider;
     QScrollBar;
     QFont, delete_value QFont_Delete;
+    QFontMetricsF, delete_value QFontMetricsF_Delete;
     QAccessibleEvent;
     QAccessibleAnnouncementEvent, delete_value QAccessibleAnnouncementEvent_Delete;
     QDialog;

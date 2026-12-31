@@ -258,6 +258,34 @@ impl KdeApplication {
         !active.is_null() && !than.iter().any(|window| window.as_ptr_now(ui) == Ok(active))
     }
 
+    /// `QGuiApplication::mouseButtons() != Qt::NoButton`: whether somebody holds a button of the pointer down, in a window of this program, as far
+    /// as Qt has been told.
+    pub fn is_pointer_pressed(_ui: KdeUiThread) -> bool {
+        // SAFETY: a static function that needs the application object.
+        unsafe { sys::QGuiApplication_MouseButtons() != 0 }
+    }
+
+    /// `QApplication::setFont`, with letters of this many points.
+    ///
+    /// For tests: that somebody chooses larger ones while the program runs.
+    pub fn set_font_size(_ui: KdeUiThread, points: i32) {
+        // SAFETY: static functions that need the application object; the font is a value for us to delete, and is copied.
+        unsafe {
+            let font: KdeQtOwned<sys::QFont> = KdeQtOwned::from_raw(sys::QApplication_Font());
+            sys::QFont_SetPointSize(font.as_ptr(), points);
+            sys::QApplication_SetFont(font.as_ptr());
+        }
+    }
+
+    /// `QGuiApplication::setLayoutDirection(Qt::RightToLeft)`, or from left to right.
+    ///
+    /// For tests: there is no translation yet into a language that is read so.
+    pub fn set_reads_from_the_right(_ui: KdeUiThread, from_the_right: bool) {
+        let direction = if from_the_right { sys::QT_LAYOUTDIRECTION_RIGHTTOLEFT } else { sys::QT_LAYOUTDIRECTION_LEFTTORIGHT };
+        // SAFETY: a static function that needs the application object.
+        unsafe { sys::QGuiApplication_SetLayoutDirection(direction as c_int) };
+    }
+
     /// Runs `then` once, after this long, from the event loop.
     pub fn run_after(ui: KdeUiThread, wait: Duration, then: impl FnOnce(KdeUiThread) + 'static) {
         // SAFETY: the application object exists, and owns the timer, which `timed_out` deletes.

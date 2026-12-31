@@ -52,6 +52,17 @@ impl KdeLocaleFormat {
         }
     }
 
+    /// `QDateTime(QDate(year, month, day), QTime(hour, minute)).toSecsSinceEpoch()`: when it is or was that where the user is.
+    pub fn local_instant(year: i32, month: i32, day: i32, hour: i32, minute: i32) -> i64 {
+        // SAFETY: new values for us to delete, each alive for the call that reads it.
+        unsafe {
+            let date: KdeQtOwned<sys::QDate> = KdeQtOwned::from_raw(sys::QDate_New4(year, month, day));
+            let time: KdeQtOwned<sys::QTime> = KdeQtOwned::from_raw(sys::QTime_New4(hour, minute));
+            let instant: KdeQtOwned<sys::QDateTime> = KdeQtOwned::from_raw(sys::QDateTime_New4(date.as_ptr(), time.as_ptr()));
+            sys::QDateTime_ToSecsSinceEpoch(instant.as_ptr())
+        }
+    }
+
     /// `QLocale::toString(qulonglong)`: grouped as the locale does.
     pub fn count(&self, count: u64) -> String {
         // SAFETY: alive; returns a string for us to free.

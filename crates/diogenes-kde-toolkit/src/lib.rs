@@ -117,7 +117,7 @@ pub use settings_form::{
 pub use string::KdeReturnedString;
 pub use tabs::{KdeScreenPlace, KdeTabWidgetMethods, new_tab_widget};
 pub use thread::KdeUiThread;
-pub use tree_columns::{KdeSortOrder, KdeTreeViewColumnMethods};
+pub use tree_columns::{KdeCellExtent, KdeSortOrder, KdeTreeViewColumnMethods};
 pub use tree_view::{KdeRowGesture, KdeSelectedRows, KdeTextElideMode, KdeTreeViewMethods, new_tree_view};
 pub use waker::KdeUiThreadWaker;
 pub use widget::KdeWidgetMethods;
