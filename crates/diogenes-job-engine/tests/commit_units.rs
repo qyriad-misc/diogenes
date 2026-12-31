@@ -557,13 +557,16 @@ fn a_caller_who_knows_better_is_believed() {
 fn what_a_disk_would_not_say_is_told() {
     let scratch = Scratch::new();
     let (cx, told) = Told::context();
-    let known = diogenes_job_engine::device_report(&scratch.0, &cx);
-    assert_eq!(told.noted(), [], "nothing was refused: {known:?}");
+    let of = |path, not_read: Vec<String>| if not_read.is_empty() { vec![] } else { vec![JobDiagnostic::DeviceNotKnown { path: wire(path), not_read }] };
+    // Whatever this machine's disk is. That of a hosted Windows machine answered once that it does not function, and else that it does not seek.
+    let here = diogenes_job_engine::device_report(&scratch.0, &cx);
+    assert_eq!(told.noted(), of(&scratch.0, here.not_read));
 
     let gone = scratch.0.join("gone");
+    let (cx, told) = Told::context();
     let report = diogenes_job_engine::device_report(&gone, &cx);
     assert!(!report.not_read.is_empty() && report.free_bytes.is_none(), "{report:?}");
-    assert_eq!(told.noted(), [JobDiagnostic::DeviceNotKnown { path: wire(&gone), not_read: report.not_read }]);
+    assert_eq!(told.noted(), of(&gone, report.not_read));
 }
 
 /// For a disk that is at hand: `DIOGENES_TEST_FOLDER=/mnt/stick`.

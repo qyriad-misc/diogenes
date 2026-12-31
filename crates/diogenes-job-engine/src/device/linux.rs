@@ -276,7 +276,8 @@ a line that is none
         let here = report(&std::env::temp_dir());
         assert!(here.free_bytes.is_some_and(|free| free > 0) && here.volume.is_some() && here.file_system.is_some(), "{here:?}");
         assert_ne!(here.volume, memory.volume);
-        assert_eq!((&here.not_read, &memory.not_read), (&Vec::new(), &Vec::new()));
+        // Of the disk that is here it is not known whether it refuses something.
+        assert_eq!(memory.not_read, [""; 0]);
 
         let nowhere = report(Path::new("/not there"));
         assert_eq!(JobDeviceReport { not_read: Vec::new(), ..nowhere.clone() }, JobDeviceReport::default());
