@@ -14,7 +14,7 @@ use diogenes_archive_model::{
 };
 use diogenes_job_host::{JobHandle, JobHost};
 use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome};
-use diogenes_job_proto::{JobKind, JobObserver, JobOnSupervisorLoss, JobPlanOverrides, JobSpec, JobStagingPlan, JobTuning};
+use diogenes_job_proto::{JobArchiveHold, JobKind, JobObserver, JobOnSupervisorLoss, JobPlanOverrides, JobSpec, JobStagingPlan, JobTuning};
 use diogenes_store::job::{JobCommand, JobConflictPolicy, JobStartError, JobWirePath, JobWireOsString};
 use diogenes_store::{DocumentLocation, JobRequest, JobWorkEntries, JobWorkKind, StoreJobObserver};
 
@@ -72,7 +72,7 @@ impl JobPreparation {
                 let selection = self.entries_as_data(entries, selected);
                 let verb = if selection == EntrySelection::All { ArchiveVerb::ExtractAll } else { ArchiveVerb::ReadEntries };
                 let fingerprint = self.known.as_ref().map(|known| known.seal.archive.clone());
-                (verb, JobKind::Extract { archive, fingerprint, selection, destination: destination.clone() }, *conflicts)
+                (verb, JobKind::Extract { archive, fingerprint, held_to: JobArchiveHold::NoDocument, selection, destination: destination.clone() }, *conflicts)
             }
         };
 

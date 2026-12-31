@@ -21,7 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use diogenes_archive_model::EntrySelection;
 use diogenes_job_engine::run_job;
 use diogenes_job_model::{JobConflictPolicy, JobOutcome};
-use diogenes_job_proto::{JobCommitUnit, JobEvent, JobKind, JobPipelineShape, JobPlanOverrides, JobSpec, JobStagingPlan};
+use diogenes_job_proto::{JobArchiveHold, JobCommitUnit, JobEvent, JobKind, JobPipelineShape, JobPlanOverrides, JobSpec, JobStagingPlan};
 
 use disk::Scratch;
 use shared::{RecordingLink, backend, chain, list_spec, wire};
@@ -53,7 +53,7 @@ fn modes_below(folder: &Path) -> BTreeMap<String, u32> {
 
 fn extraction(archive: &Path, out: &Path, commit: Option<JobCommitUnit>, shape: Option<JobPipelineShape>) -> JobSpec {
     JobSpec {
-        kind: JobKind::Extract { archive: wire(archive), fingerprint: None, selection: EntrySelection::All, destination: wire(out) },
+        kind: JobKind::Extract { archive: wire(archive), fingerprint: None, held_to: JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: wire(out) },
         staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
         plan_overrides: JobPlanOverrides { commit, shape, ..Default::default() },
         conflicts: JobConflictPolicy::KeepBoth,

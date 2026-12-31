@@ -31,6 +31,14 @@ fn site() -> JobSyscallSite {
     JobSyscallSite { call: JobSyscall::Write, path: wire_path(b"/mnt/nas/big") }
 }
 
+fn holds() -> Vec<JobArchiveHold> {
+    vec![
+        JobArchiveHold::NoDocument,
+        JobArchiveHold::To(JobWireOsString::Unix(b"/srv/caf\xe9.zip".to_vec())),
+        JobArchiveHold::PlaceNotFound { because: "EACCES".to_owned() },
+    ]
+}
+
 fn kinds() -> Vec<JobKind> {
     let fingerprint = samples::fingerprint;
     let mut kinds = vec![
@@ -49,7 +57,15 @@ fn kinds() -> Vec<JobKind> {
     kinds.extend(samples::selections().into_iter().map(|selection| JobKind::Extract {
         archive: archive(),
         fingerprint: Some(fingerprint()),
+        held_to: JobArchiveHold::To(JobWireOsString::Unix(b"/srv/caf\xe9.zip".to_vec())),
         selection,
+        destination: wire_path(b"/home/v"),
+    }));
+    kinds.extend(holds().into_iter().map(|held_to| JobKind::Extract {
+        archive: archive(),
+        fingerprint: None,
+        held_to,
+        selection: EntrySelection::All,
         destination: wire_path(b"/home/v"),
     }));
     kinds
@@ -160,6 +176,7 @@ fn diagnostics() -> Vec<JobDiagnostic> {
 fn errors() -> Vec<JobError> {
     vec![
         JobError::ArchiveChangedSinceListed { archive: archive(), listed: samples::fingerprint(), found: samples::fingerprint() },
+        JobError::ArchiveLeadsElsewhere { archive: archive(), held_to: JobWireOsString::Unix(b"/srv/a.zip".to_vec()), found: JobWireOsString::Windows(vec![0xd800]) },
         JobError::ListingNoLongerMatches { archive: archive(), wanted: samples::entry_ref(), found: Some(samples::check()) },
         JobError::NoBackendAccepted {
             archive: archive(),
@@ -239,6 +256,7 @@ fn every_type_round_trips() {
     // spec.rs
     wire.samples(&specs());
     wire.samples(&kinds());
+    wire.samples(&holds());
     wire.samples(&[JobStagingPlan { directories: vec![staging(), archive()] }, JobStagingPlan { directories: Vec::new() }]);
     wire.samples(&[JobOnSupervisorLoss::AbortAndClean, JobOnSupervisorLoss::FinishHeadless]);
     wire.samples(&[JobTuning::default()]);

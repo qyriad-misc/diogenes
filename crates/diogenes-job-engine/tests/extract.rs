@@ -22,7 +22,7 @@ use diogenes_job_model::{
     JobCommand, JobCommitReport, JobConflictChoice, JobOutcome, JobPrompt, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope,
     JobState,
 };
-use diogenes_job_proto::{ArchiveJobOutcome, JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobKind, JobPipelineShape, JobSpec, JobStagingPlan};
+use diogenes_job_proto::{ArchiveJobOutcome, JobArchiveHold, JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobKind, JobPipelineShape, JobSpec, JobStagingPlan};
 
 use disk::Scratch;
 use shared::{RecordingLink, backend, chain, corpus, list_spec, listed, wire};
@@ -37,7 +37,7 @@ fn extract(archive: &ToyArchive, scratch: &Path, mut reply: impl FnMut(&JobEvent
     std::fs::write(&path, archive.to_bytes()).unwrap();
     std::fs::create_dir_all(&out).unwrap();
     let mut spec = JobSpec {
-        kind: JobKind::Extract { archive: wire(&path), fingerprint: None, selection: EntrySelection::All, destination: wire(&out) },
+        kind: JobKind::Extract { archive: wire(&path), fingerprint: None, held_to: JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: wire(&out) },
         staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
         prompts: JobPromptRoute::Interactive,
         ..list_spec(&path, chain([backend("toy")], vec![]))
@@ -162,7 +162,7 @@ fn a_real_zip_is_extracted() {
     let scratch = Scratch::new();
     let (archive, out) = (corpus().join("zip/plain.zip"), scratch.0.join("out"));
     let spec = JobSpec {
-        kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, selection: EntrySelection::All, destination: wire(&out) },
+        kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, held_to: JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: wire(&out) },
         staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
         ..list_spec(&archive, chain([backend("rust-zip")], vec![]))
     };
@@ -182,7 +182,7 @@ fn what_is_wrong_with_a_damaged_entry_is_in_the_log() {
     let entry = zip::Entry { crc32: 0x0123_4567, local_numbers: Some([truth.crc32, 8, 8]), ..truth.clone() };
     std::fs::write(&archive, zip::Zip::of([entry]).bytes()).unwrap();
     let spec = JobSpec {
-        kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, selection: EntrySelection::All, destination: wire(&out) },
+        kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, held_to: JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: wire(&out) },
         staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
         ..list_spec(&archive, chain([backend("rust-zip")], vec![]))
     };
@@ -232,7 +232,7 @@ fn an_archive_that_only_looks_like_the_one_that_was_listed_is_not_extracted() {
 
     let extract_it = || {
         let spec = JobSpec {
-            kind: JobKind::Extract { archive: wire(&archive), fingerprint: Some(seal.archive.clone()), selection: EntrySelection::All, destination: wire(&out) },
+            kind: JobKind::Extract { archive: wire(&archive), fingerprint: Some(seal.archive.clone()), held_to: JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: wire(&out) },
             staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
             ..list_spec(&archive, chain([backend("rust-zip")], vec![]))
         };
@@ -272,7 +272,7 @@ fn an_archive_that_was_changed_behind_its_size_and_time_gives_nothing_that_was_n
         put(bytes);
         let _ = std::fs::remove_dir_all(&out);
         let spec = JobSpec {
-            kind: JobKind::Extract { archive: wire(&archive), fingerprint: Some(seal.archive.clone()), selection: EntrySelection::Refs(wanted.clone()), destination: wire(&out) },
+            kind: JobKind::Extract { archive: wire(&archive), fingerprint: Some(seal.archive.clone()), held_to: JobArchiveHold::NoDocument, selection: EntrySelection::Refs(wanted.clone()), destination: wire(&out) },
             staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
             ..list_spec(&archive, BackendChoice::Pinned { seal: seal.clone(), hand_off: None, exclusions: vec![] })
         };
@@ -352,7 +352,7 @@ fn a_job_compares_the_own_headers_of_what_it_reads() {
         for (selection, name) in [(EntrySelection::All, 20), (EntrySelection::Predicate(EntryPredicate { globs: vec!["0*".to_owned()] }), 4)] {
             let _ = std::fs::remove_dir_all(&out);
             let mut spec = JobSpec {
-                kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, selection: selection.clone(), destination: wire(&out) },
+                kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, held_to: JobArchiveHold::NoDocument, selection: selection.clone(), destination: wire(&out) },
                 staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
                 ..list_spec(&archive, chain([backend("rust-zip")], vec![]))
             };

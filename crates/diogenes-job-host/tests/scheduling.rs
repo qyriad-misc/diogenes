@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 use diogenes_archive_model::{ArchiveOwnHeaders, EntrySelection};
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
 use diogenes_job_model::{JobEnd, JobId, JobOutcome, JobProgressSnapshot, JobQueueReason, JobState};
-use diogenes_job_proto::{ArchiveJobEnding, ArchiveJobFindings, ArchiveJobOutcome, JobEvent, JobKind, JobObserver, JobSpec};
+use diogenes_job_proto::{ArchiveJobEnding, ArchiveJobFindings, ArchiveJobOutcome, JobArchiveHold, JobEvent, JobKind, JobObserver, JobSpec};
 
 use processes::{Folder, Heard, LONG, Listener, events, until, worker};
 use shared::{backend, chain, corpus, list_spec, wire};
@@ -87,7 +87,7 @@ fn listing(id: u128) -> JobSpec {
 }
 
 fn extraction(id: u128, destination: &Path) -> JobSpec {
-    let kind = JobKind::Extract { archive: wire(Path::new("nowhere")), fingerprint: None, selection: EntrySelection::All, destination: wire(destination) };
+    let kind = JobKind::Extract { archive: wire(Path::new("nowhere")), fingerprint: None, held_to: JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: wire(destination) };
     JobSpec { kind, ..listing(id) }
 }
 

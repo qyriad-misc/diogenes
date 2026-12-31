@@ -3,7 +3,7 @@
 use diogenes_archive_model::{
     ArchiveDelegateId, ArchiveDispute, ArchiveListingSeal, ArchiveReadingChoice, BackendCandidate, BackendRefusal, EntryCheck, EntryPath, EntryRef, JobArchiveFingerprint,
 };
-use diogenes_job_model::{JobSyscallSite, JobWirePath};
+use diogenes_job_model::{JobSyscallSite, JobWireOsString, JobWirePath};
 use serde::{Deserialize, Serialize};
 
 use crate::JobMakes;
@@ -22,6 +22,9 @@ pub enum JobError {
     /// The file is not the one that was listed, so no entry number means
     /// anything any more (0008 §3).
     ArchiveChangedSinceListed { archive: JobWirePath, listed: JobArchiveFingerprint, found: JobArchiveFingerprint },
+    /// The path leads to another file than the document that the job belongs to (0068). Nothing was read
+    /// or written. Both places are as the system resolves them, to be compared and for the log.
+    ArchiveLeadsElsewhere { archive: JobWirePath, held_to: JobWireOsString, found: JobWireOsString },
     /// The file is the same and the entry is not: a changed library, or a
     /// backend whose numbering is not reproducible (0007 D5). `found` is `None`
     /// if there is no entry of that number.

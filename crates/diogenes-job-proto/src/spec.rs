@@ -59,6 +59,7 @@ pub enum JobKind {
     Extract {
         archive: JobWirePath,
         fingerprint: Option<JobArchiveFingerprint>,
+        held_to: JobArchiveHold,
         selection: EntrySelection,
         destination: JobWirePath,
     },
@@ -83,6 +84,24 @@ pub enum JobKind {
     /// candidate that crashed the last probe is excluded from the next, and
     /// reported as `Excluded` without being called (0014 item 1).
     ProbeBackends,
+}
+
+/// What `archive` has to lead to when the job opens it (0068).
+///
+/// A document is a place, and the path that a request named may be a link that leads elsewhere by the
+/// time its job begins. The fingerprint does not see that where the archive was not listed to its end.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum JobArchiveHold {
+    /// It belongs to no open document.
+    NoDocument,
+    /// Where the document is, as the system resolves it. Compared, never opened. If `archive` leads
+    /// elsewhere, the job fails with
+    /// [`JobError::ArchiveLeadsElsewhere`](crate::JobError::ArchiveLeadsElsewhere) before it reads an entry.
+    To(JobWireOsString),
+    /// It belongs to a document whose place could not be found out, and why. The job goes on and says so,
+    /// with a [`GuaranteeDegraded`](crate::JobDiagnostic::GuaranteeDegraded).
+    PlaceNotFound { because: String },
 }
 
 /// The directories this job may write unfinished work in (0008 §3, §5): one

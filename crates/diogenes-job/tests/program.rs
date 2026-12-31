@@ -186,7 +186,7 @@ fn a_small_archive_makes_many_folders_only_if_it_may_and_not_from_memory() {
     let destination = beside.join(format!("diogenes-remembered-{}", std::process::id()));
     std::fs::create_dir(&destination).unwrap();
     let spec = |selection, tuning| {
-        let kind = JobKind::Extract { archive: wire(&archive.0), fingerprint: None, selection, destination: wire(&destination) };
+        let kind = JobKind::Extract { archive: wire(&archive.0), fingerprint: None, held_to: diogenes_job_proto::JobArchiveHold::NoDocument, selection, destination: wire(&destination) };
         serde_json::to_vec(&JobSpec { kind, tuning, ..zip_spec(&archive.0) }).unwrap()
     };
     let is_empty = || std::fs::read_dir(&destination).unwrap().next().is_none();

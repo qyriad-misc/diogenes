@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use diogenes_archive_model::{ArchiveReported, EntryCheck, EntryRef, EntrySelection};
 use diogenes_job_host::{InProcessJobHost, JobHost, JobHostConfig, JobWorkerLocation, WorkerProcessJobHost};
 use diogenes_job_model::{JobEnd, JobIsolation, JobIsolationReason, JobKillReason, JobOutcome, JobStartError, JobState, JobWorkerExit};
-use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, JobDiagnostic, JobEvent, JobKind, JobOnSupervisorLoss, JobSpec, JobStagingPlan};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, JobArchiveHold, JobDiagnostic, JobEvent, JobKind, JobOnSupervisorLoss, JobSpec, JobStagingPlan};
 
 use processes::{Folder, Heard, Listener, events, example, names_in, until, worker};
 use shared::{backend, chain, check_transcript, comparable, corpus, list_spec, wire};
@@ -88,6 +88,7 @@ fn a_selection_that_fills_more_than_a_frame_arrives() {
     let kind = JobKind::Extract {
         archive: archive.clone(),
         fingerprint: None,
+        held_to: JobArchiveHold::NoDocument,
         selection: EntrySelection::Refs((0..700_000).map(entry).collect()),
         destination: wire(&folder.0),
     };

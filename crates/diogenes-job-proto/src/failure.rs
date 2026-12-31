@@ -90,6 +90,9 @@ fn diagnosis_of_error(error: &JobError) -> Option<String> {
             let JobMakes { entries, files, folders, unlisted_folders, bytes } = makes;
             format!("{entries} entries make {files} files and {folders} folders ({unlisted_folders} not listed) with {} bytes; free are {} files and {} bytes", known(bytes), known(free_files), known(free_bytes))
         }
+        JobError::ArchiveLeadsElsewhere { archive, held_to, found } => {
+            format!("“{}” leads to “{}” now, and the open archive is “{}”", archive.os.to_string_lossy(), found.to_string_lossy(), held_to.to_string_lossy())
+        }
         JobError::ArchiveNotOpened { archive, error } => format!("{:?} of “{}”: {error}", JobSyscall::Open, archive.os.to_string_lossy()),
         JobError::Io { site, error } => format!("{:?} of “{}”: {error}", site.call, site.path.os.to_string_lossy()),
         JobError::ArchiveChangedSinceListed { .. }
@@ -107,6 +110,13 @@ fn of_error(error: &JobError) -> JobFailure {
             what: "The archive has been changed by something else since it was opened, so nothing more was done with it.".to_owned(),
             to: Some(label_of_path(archive)),
             remedy: Some(OPEN_IT_ANEW.to_owned()),
+            way_past: None,
+        },
+        // The two places are for the log, and not for a person.
+        JobError::ArchiveLeadsElsewhere { archive, held_to: _, found: _ } => JobFailure {
+            what: "This name leads to another file now than to the one that was opened, so nothing was done with it.".to_owned(),
+            to: Some(label_of_path(archive)),
+            remedy: Some("To use the file that it leads to now, open that and try once more.".to_owned()),
             way_past: None,
         },
         JobError::ListingNoLongerMatches { archive, wanted, .. } => JobFailure {

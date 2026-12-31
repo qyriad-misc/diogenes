@@ -14,7 +14,7 @@ use std::process::{Child, ChildStdout, Command, Stdio};
 use diogenes_archive_model::EntrySelection;
 use diogenes_job_host::sweep;
 use diogenes_job_model::{JobId, JobIsolation, JobPromptRoute, JobSweepFinding, JobWirePath};
-use diogenes_job_proto::{JobKind, JobSpec, JobStagingPlan};
+use diogenes_job_proto::{JobArchiveHold, JobKind, JobSpec, JobStagingPlan};
 
 use processes::{Folder, example, names_in, one_large_entry, until, worker};
 use shared::{backend, chain, corpus, list_spec, wire};
@@ -142,6 +142,7 @@ fn extract(folder: &Folder, archive: &Path, isolation: Option<JobIsolation>) -> 
     spec.kind = JobKind::Extract {
         archive: wire(archive),
         fingerprint: None,
+        held_to: JobArchiveHold::NoDocument,
         selection: EntrySelection::All,
         destination: wire(&destination),
     };
@@ -236,7 +237,7 @@ fn whoever_is_killed_at_whatever_moment_leaves_whole_files_and_nothing_else() {
         let is_merged = round % 2 == 0;
         std::fs::create_dir_all(destination.join(if is_merged { "folder/3" } else { "other" })).unwrap();
         let mut spec = list_spec(&archive, chain([backend("rust-zip")], vec![]));
-        spec.kind = JobKind::Extract { archive: wire(&archive), fingerprint: None, selection: EntrySelection::All, destination: wire(&destination) };
+        spec.kind = JobKind::Extract { archive: wire(&archive), fingerprint: None, held_to: JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: wire(&destination) };
         let staging = destination.join(format!(".diogenes-staging-{:032x}", spec.id.0));
         let mut app = App::run("run", &folder, &worker, &spec, staging);
         app.says("Planned");

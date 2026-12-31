@@ -296,7 +296,7 @@ mod cleaning_up {
         let config = JobHostConfig { state_directory: Some(folder.clone()), ..JobHostConfig::default() };
         let host = InProcessJobHost::running_with(move |_, _| { spoil(&state); outcome.clone() }, config);
         let mut spec = zip_spec(Path::new("a.zip"));
-        spec.kind = JobKind::Extract { archive: wire(Path::new("a.zip")), fingerprint: None, selection: diogenes_archive_model::EntrySelection::All, destination: wire(&destination(&folder)) };
+        spec.kind = JobKind::Extract { archive: wire(Path::new("a.zip")), fingerprint: None, held_to: diogenes_job_proto::JobArchiveHold::NoDocument, selection: diogenes_archive_model::EntrySelection::All, destination: wire(&destination(&folder)) };
         let (observer, heard) = ForwardingObserver::new();
         let end = host.start(spec, observer).wait();
         let said = events(heard).into_iter().filter_map(|event| if let JobEvent::Diagnostic(JobDiagnostic::GuaranteeDegraded { because }) = event { Some(because) } else { None }).collect();

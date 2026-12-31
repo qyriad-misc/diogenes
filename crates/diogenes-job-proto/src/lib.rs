@@ -51,4 +51,4 @@ pub use hello::JobHello;
 pub use observer::JobObserver;
 pub use outcome::{ArchiveJobEnd, ArchiveJobEnding, ArchiveJobFindings, ArchiveJobOutcome, ArchiveJobReport};
 pub use plan::{JobCommitUnit, JobDurability, JobExecutionPlan, JobPipelineShape, JobPlanOverrides, JobPlanReason};
-pub use spec::{JobKind, JobOnSupervisorLoss, JobRoomPolicy, JobSpec, JobStagedLimit, JobStagingPlan, JobTuning};
+pub use spec::{JobArchiveHold, JobKind, JobOnSupervisorLoss, JobRoomPolicy, JobSpec, JobStagedLimit, JobStagingPlan, JobTuning};

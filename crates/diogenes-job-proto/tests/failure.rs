@@ -163,6 +163,20 @@ fn a_changed_archive_is_named() {
     assert!(failure.what.contains("41"), "{failure:?}");
 }
 
+/// 0068 section 2: the archive has not been changed, and to close it and open it again would be no help. Where the name leads is
+/// for the log.
+#[test]
+fn a_name_that_leads_elsewhere_is_not_said_to_be_changed() {
+    let place = |path: &str| JobWireOsString::Unix(path.as_bytes().to_vec());
+    let end = failed(JobError::ArchiveLeadsElsewhere { archive: path("/dl/latest.zip"), held_to: place("/srv/old.zip"), found: place("/srv/new.zip") });
+    let failure = failure_of(&end);
+    assert_eq!(failure.what, "This name leads to another file now than to the one that was opened, so nothing was done with it.");
+    assert_eq!(failure.to, label("/dl/latest.zip"));
+    assert_eq!(failure.remedy.as_deref(), Some("To use the file that it leads to now, open that and try once more."));
+    assert!(!format!("{failure:?}").contains("/srv"), "{failure:?}");
+    assert_eq!(diagnosis(&end).unwrap(), "“/dl/latest.zip” leads to “/srv/new.zip” now, and the open archive is “/srv/old.zip”");
+}
+
 /// "The error *is* the `passed_over` list" (0007 D4.2): each candidate, with
 /// its own text. In the log: a person is told what they come to.
 #[test]

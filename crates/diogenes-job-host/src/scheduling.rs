@@ -441,7 +441,7 @@ mod tests {
             let path = |name: &str| JobWirePath { os: JobWireOsString::from_os_str(Path::new(name).as_os_str()), access_grant: None };
             let spec = JobSpec {
                 id: JobId(id),
-                kind: JobKind::Extract { archive: path("a.zip"), fingerprint: None, selection: EntrySelection::All, destination: path("out") },
+                kind: JobKind::Extract { archive: path("a.zip"), fingerprint: None, held_to: diogenes_job_proto::JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: path("out") },
                 backend: BackendChoice::Chain { rules: Vec::new(), exclusions: Vec::new() },
                 plan_overrides: JobPlanOverrides::default(),
                 staging: JobStagingPlan { directories: Vec::new() },

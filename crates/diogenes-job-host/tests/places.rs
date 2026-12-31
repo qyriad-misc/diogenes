@@ -30,7 +30,7 @@ use diogenes_job_model::{
     JobConflictChoice, JobConflictPolicy, JobEnd, JobId, JobOutcome, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobPromptRoute,
     JobPromptScope, JobQueueReason, JobState,
 };
-use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, ArchiveJobOutcome, JobEvent, JobKind, JobObserver, JobSpec, JobTuning};
+use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobEnding, ArchiveJobOutcome, JobArchiveHold, JobEvent, JobKind, JobObserver, JobSpec, JobTuning};
 
 use processes::{Folder, Heard, LONG, Listener, example, one_large_entry, until, worker, zip};
 use shared::{backend, chain, corpus, list_spec, wire};
@@ -75,7 +75,7 @@ fn listing(archive: &Path) -> JobSpec {
 }
 
 fn extraction(archive: &Path, destination: &Path) -> JobSpec {
-    let kind = JobKind::Extract { archive: wire(archive), fingerprint: None, selection: EntrySelection::All, destination: wire(destination) };
+    let kind = JobKind::Extract { archive: wire(archive), fingerprint: None, held_to: JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: wire(destination) };
     JobSpec { kind, conflicts: JobConflictPolicy::Ask, prompts: JobPromptRoute::Interactive, ..listing(archive) }
 }
 

@@ -116,7 +116,7 @@ mod tests {
     }
 
     fn extraction_to(destination: &Path) -> JobSpec {
-        spec(JobKind::Extract { archive: wire(Path::new("a.zip")), fingerprint: None, selection: EntrySelection::All, destination: wire(destination) })
+        spec(JobKind::Extract { archive: wire(Path::new("a.zip")), fingerprint: None, held_to: diogenes_job_proto::JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: wire(destination) })
     }
 
     #[test]

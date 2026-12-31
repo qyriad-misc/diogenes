@@ -54,7 +54,7 @@ use diogenes_job_model::{
     JobState, JobTypedName, JobUnlistedFolderLimit, JobWireOsString, JobWorkerExit,
 };
 use diogenes_job_proto::{
-    ArchiveJobEnd, ArchiveJobEnding, ArchiveJobOutcome, ArchiveJobReport, JobDiagnostic, JobError, JobEvent, JobKind, JobObserver, JobPipelineShape,
+    ArchiveJobEnd, ArchiveJobEnding, ArchiveJobOutcome, ArchiveJobReport, JobArchiveHold, JobDiagnostic, JobError, JobEvent, JobKind, JobObserver, JobPipelineShape,
     JobSpec, JobTuning,
 };
 
@@ -492,6 +492,7 @@ impl BothHosts {
         let kind = JobKind::Extract {
             archive: wire(archive),
             fingerprint: None,
+            held_to: JobArchiveHold::NoDocument,
             selection: EntrySelection::All,
             destination: wire(&self.folder.join("place").join("destination")),
         };

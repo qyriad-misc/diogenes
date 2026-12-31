@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 use diogenes_archive_model::{BackendCandidate, BackendChoice, BackendId, BackendRule, BackendRuleId, BackendRuleOrigin, BackendRuleScope, EntrySelection};
 use diogenes_job_engine::{JobLink, run_job};
 use diogenes_job_model::{JobCommand, JobConflictPolicy, JobId, JobOutcome, JobPromptRoute, JobWireOsString, JobWirePath};
-use diogenes_job_proto::{JobEvent, JobKind, JobMakes, JobOnSupervisorLoss, JobSpec, JobStagingPlan};
+use diogenes_job_proto::{JobArchiveHold, JobEvent, JobKind, JobMakes, JobOnSupervisorLoss, JobSpec, JobStagingPlan};
 use libfuzzer_sys::fuzz_target;
 
 /// Nobody to ask. Remembers what the job said that it would make.
@@ -90,7 +90,7 @@ fuzz_target!(|bytes: &[u8]| {
     };
     let spec = JobSpec {
         id: JobId(1),
-        kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, selection: EntrySelection::All, destination: wire(&out) },
+        kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, held_to: JobArchiveHold::NoDocument, selection: EntrySelection::All, destination: wire(&out) },
         backend: BackendChoice::Chain { rules: vec![rule], exclusions: vec![] },
         plan_overrides: Default::default(),
         staging: JobStagingPlan { directories: vec![wire(&staging)] },
