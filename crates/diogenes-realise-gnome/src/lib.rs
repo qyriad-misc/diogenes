@@ -63,6 +63,13 @@ mod wording;
 #[path = "../../diogenes-plan/tests/toy_plans/mod.rs"]
 mod toy_plans;
 
+/// What the tests in `tests/` have for a list, which call this crate by its name.
+#[cfg(test)]
+extern crate self as diogenes_realise_gnome;
+#[cfg(test)]
+#[path = "../tests/common/mod.rs"]
+mod common;
+
 use std::process::ExitCode;
 use std::rc::Rc;
 

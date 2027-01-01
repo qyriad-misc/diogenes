@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use common::listed::ListedArchive;
 use common::{Believer, entry_at};
 use diogenes_store::testing::{COLLECTION, COLUMN_NAME};
-use diogenes_store::{CellValue, CollectionSnapshot, EntryId, Intent, SortSpec, StoreTuning};
+use diogenes_store::{CellValue, CollectionSnapshot, EntryId, Intent, SelectionMadeBy, SortSpec, StoreTuning};
 use diogenes_ui_model::SortDirection;
 use gtk::glib;
 use gtk::prelude::*;
@@ -138,6 +138,21 @@ impl Archive {
         found.into_iter().map(|(_, text)| text).collect()
     }
 
+    /// The rows that are selected, and who made that so.
+    fn selected(&self) -> (Vec<u32>, SelectionMadeBy) {
+        let model = self.adapter.model();
+        let made_by = self.store.with(|store| store.view().collection_selection(self.document, COLLECTION).expect("the document is open").made_by);
+        ((0..model.n_items()).filter(|row| model.is_selected(*row)).collect(), made_by)
+    }
+
+    /// What GTK does for a click on a row: with Ctrl, with Shift.
+    fn click(&self, row: u32, ctrl: bool, shift: bool) {
+        let mut list = None;
+        walk(self.adapter.column_view().upcast_ref(), &mut |widget| if widget.css_name() == "listview" { list = Some(widget.clone()) });
+        list.expect("a column view has a list in it").activate_action("list.select-item", Some(&(row, ctrl, shift).to_variant())).expect("every list has it");
+        self.turn();
+    }
+
     fn scrolled(&self) -> f64 {
         self.adapter.column_view().vadjustment().map_or(0.0, |along| along.value())
     }
@@ -249,6 +264,88 @@ fn an_answer_begins_at_its_top_with_its_heading() {
     archive.sort(SortDirection::Descending);
     archive.settle();
     assert_eq!(archive.rows().len(), 400);
+}
+
+/// What the search has selected is nobody's place. A batch and a sort show the new beginning, with its heading, and the row that is selected and that the
+/// keyboard goes on from is the new first one (0073 section 5). Once somebody has taken it, it is a place like any other.
+#[gtk::test]
+fn a_batch_and_a_sort_show_the_new_first_find_until_somebody_has_taken_it() {
+    let paths: Vec<String> = (100..300).map(|number| format!("docs/note {number}")).chain(["other/note".to_owned()]).collect();
+    let mut archive = Archive::new(&paths.iter().map(|path| &**path).collect::<Vec<_>>());
+    archive.go_to(Some("docs"));
+    archive.search("note");
+    archive.settle();
+    assert_eq!(archive.selected(), (vec![0], SelectionMadeBy::TheSearch));
+
+    let first = |archive: &Archive| archive.seen().into_iter().take(2).collect::<Vec<_>>();
+    for (batch, name) in [("docs/note 050", "note 050"), ("docs/note 020", "note 020")] {
+        archive.list(&[batch]);
+        archive.settle();
+        assert_eq!((first(&archive), archive.scrolled()), (vec!["[In docs]".to_owned(), format!("{name} < docs/")], 0.0));
+        assert_eq!(archive.selected(), (vec![0], SelectionMadeBy::TheSearch), "{name}");
+    }
+    archive.sort(SortDirection::Descending);
+    archive.settle();
+    assert_eq!((first(&archive), archive.scrolled()), (vec!["[In docs]".to_owned(), "note 299 < docs/".to_owned()], 0.0));
+    assert_eq!(archive.selected(), (vec![0], SelectionMadeBy::TheSearch));
+    assert!(archive.adapter.take_the_keyboard());
+    archive.settle();
+    assert_eq!((archive.adapter.row_with_focus().map(|(row, _)| row), archive.selected()), (Some(0), (vec![0], SelectionMadeBy::Somebody)));
+    assert_eq!(first(&archive)[0], "[In docs]");
+
+    // Theirs now: it stays selected and under the keyboard, wherever it goes.
+    let taken = archive.adapter.focused_entry();
+    archive.list(&["docs/note 500"]);
+    archive.settle();
+    assert_eq!((archive.adapter.focused_entry(), archive.adapter.row_with_focus().map(|(row, _)| row), archive.selected()), (taken, Some(1), (vec![1], SelectionMadeBy::Somebody)));
+}
+
+/// Whoever reads further down while the archive is listed is not taken back to the top by each batch, but the keyboard goes to the first find.
+#[gtk::test]
+fn a_batch_does_not_take_back_whoever_has_scrolled_and_the_keyboard_goes_to_the_first_find() {
+    let paths: Vec<String> = (100..300).map(|number| format!("note {number}")).collect();
+    let mut archive = Archive::new(&paths.iter().map(|path| &**path).collect::<Vec<_>>());
+    archive.search("note");
+    archive.settle();
+    let along = archive.adapter.column_view().vadjustment().unwrap();
+    along.set_value(2000.0);
+    archive.settle();
+    let seen = archive.seen();
+    archive.list(&["note 050"]);
+    archive.settle();
+    assert_eq!((archive.seen(), archive.selected()), (seen, (vec![0], SelectionMadeBy::TheSearch)), "the same rows are in view");
+    archive.adapter.column_view().grab_focus();
+    archive.settle();
+    assert_eq!((archive.adapter.row_with_focus().map(|(row, _)| row), &*archive.seen()[0]), (Some(0), "note 050 < synthetic.zip"));
+}
+
+/// GTK keeps the row that Shift+click goes on from, and is told of the first find without the selection becoming anybody's (0073 Deferred 2).
+#[gtk::test]
+fn shift_and_ctrl_go_on_from_the_first_find() {
+    let mut archive = Archive::new(&["a 5", "a 6", "a 7", "a 8", "b"]);
+    archive.search("a ");
+    assert_eq!(archive.selected(), (vec![0], SelectionMadeBy::TheSearch));
+    archive.click(2, false, true);
+    assert_eq!(archive.selected(), (vec![0, 1, 2], SelectionMadeBy::Somebody));
+    // With another text, after a batch and after a sort: from what is first then.
+    archive.search("a");
+    archive.click(1, false, true);
+    assert_eq!(archive.selected(), (vec![0, 1], SelectionMadeBy::Somebody));
+    archive.search("a ");
+    archive.list(&["a 1"]);
+    archive.click(2, false, true);
+    assert_eq!(archive.selected(), (vec![0, 1, 2], SelectionMadeBy::Somebody));
+    archive.search("a");
+    archive.sort(SortDirection::Descending);
+    archive.click(1, false, true);
+    assert_eq!(archive.selected(), (vec![0, 1], SelectionMadeBy::Somebody));
+
+    archive.search("a ");
+    archive.click(3, true, false);
+    assert_eq!(archive.selected(), (vec![0, 3], SelectionMadeBy::Somebody), "Ctrl adds to it");
+    archive.search("a");
+    archive.click(2, false, false);
+    assert_eq!(archive.selected(), (vec![2], SelectionMadeBy::Somebody), "a plain click does not");
 }
 
 /// Out of a search one stands at what one went to, and the rest of the time where one was.

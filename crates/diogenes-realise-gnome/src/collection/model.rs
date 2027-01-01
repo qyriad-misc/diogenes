@@ -374,7 +374,8 @@ impl GnomeCollectionModel {
         });
     }
 
-    fn while_replaying(&self, replay: impl FnOnce()) {
+    /// Edits are refused meanwhile: what GTK does to the selection then is nobody's choice.
+    pub(super) fn while_replaying(&self, replay: impl FnOnce()) {
         self.imp().replaying.set(true);
         replay();
         self.imp().replaying.set(false);

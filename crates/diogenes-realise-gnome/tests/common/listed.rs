@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use diogenes_plan::gnome::GnomeColumnViewPlan;
 use diogenes_realise_gnome::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts};
 use diogenes_store::job::JobId;
 use diogenes_store::testing::{
@@ -46,6 +47,11 @@ pub struct ListedArchive {
 
 impl ListedArchive {
     pub fn new(tuning: StoreTuning) -> Self {
+        Self::planned(tuning, &plan())
+    }
+
+    /// The same, with a list that somebody has planned otherwise.
+    pub fn planned(tuning: StoreTuning, plan: &GnomeColumnViewPlan) -> Self {
         let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
         let facts = [(COLUMN_NAME, EntryFact::Name), (COLUMN_SIZE, EntryFact::Size), (COLUMN_MODIFIED, EntryFact::Modified), (COLUMN_RATIO, EntryFact::PackedRatio), (ColumnId("kind"), EntryFact::Kind)];
         let presentation = EntryPresentation { arrangement: EntryArrangement::InFolders, ..EntryPresentation::new(facts) };
@@ -60,7 +66,7 @@ impl ListedArchive {
             store: store.clone(),
             document,
             declaration: DECLARATION,
-            plan: &plan(),
+            plan,
             phrases: SYNTHETIC_APP.phrases,
             row_in_doubt: &row_in_doubt(),
             found: Some(&found()),
@@ -100,7 +106,7 @@ impl ListedArchive {
 
     /// Asks for what the text finds, laid out as GNOME's plan has it, and does not wait.
     pub fn ask_for(&self, text: &str) -> FilterSpec {
-        let filter = FilterSpec { text: text.to_owned(), found_rows: FoundRowsLayout::InOneList { nearest_first: true, first_find: FirstFind::IsNotSelected }, ..FilterSpec::default() };
+        let filter = FilterSpec { text: text.to_owned(), found_rows: FoundRowsLayout::InOneList { nearest_first: true, first_find: FirstFind::IsSelectedUntilSomebodyChooses }, ..FilterSpec::default() };
         self.store.dispatch(Intent::FilterEdited { document: self.document, collection: COLLECTION, filter: filter.clone() });
         filter
     }

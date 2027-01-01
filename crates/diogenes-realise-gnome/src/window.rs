@@ -11,7 +11,7 @@ use diogenes_plan::gnome::{
 };
 use diogenes_plan::PlanPlaceholderCondition;
 use diogenes_store::job::JobId;
-use diogenes_store::{DocumentId, DocumentListing, EntryId, FilterSpec, Intent, Store, StoreLeftover, StoreTurn, StoreView};
+use diogenes_store::{DocumentId, DocumentListing, FilterSpec, Intent, Store, StoreLeftover, StoreTurn, StoreView};
 use diogenes_ui_model::{EmptyListCase, CollectionId, ColumnId, ContentsDoubt, Observable};
 use gtk::{gio, glib};
 
@@ -22,7 +22,7 @@ use crate::context_menu::GnomeContextMenu;
 use crate::facts::{GnomeFactsPane, pane_conditions};
 use crate::header::GnomeHeaderBar;
 use crate::location::GnomePathBar;
-use crate::search::GnomeSearch;
+use crate::search::{GnomeFindAct, GnomeSearch};
 use crate::setting_storage::GnomeWindowMemory;
 use crate::shell::GnomeShell;
 use crate::width::GnomeWindowWidth;
@@ -51,8 +51,6 @@ pub(crate) struct GnomeSceneWindow {
     chooser: glib::WeakRef<adw::Dialog>,
     /// The way out of a folder, if the plan has one: enabled while there is a folder to come out of.
     go_up: Option<gio::SimpleAction>,
-    /// There is something to go to only while one thing is selected that a search has found.
-    show_find: Option<gio::SimpleAction>,
     /// Where in the document's folders one is, in place of the title.
     path: Option<GnomePathBar>,
     search: Option<GnomeSearch>,
@@ -198,7 +196,7 @@ impl GnomeSceneWindow {
                 match &part.realised_as {
                     GnomePartRealisation::PathBar { name } => path = Some(GnomePathBar::new(&shell.wording.plain(name), shell.store.clone(), list.collection)),
                     GnomePartRealisation::SearchBar { placeholder, ignoring_case, escape, found, .. } => {
-                        search = Some(GnomeSearch::new(&shell.wording.plain(placeholder), *ignoring_case, found, list.collection, shell.store.clone()));
+                        search = Some(GnomeSearch::new(&shell.wording.plain(placeholder), *ignoring_case, found, list.collection, shell.store.clone(), show_find.clone()));
                         ends_by_escape = escape.from == GnomeSearchEscape::AnywhereInTheWindow;
                     }
                     _ => {}
@@ -245,7 +243,6 @@ impl GnomeSceneWindow {
             column_commands,
             chooser: glib::WeakRef::new(),
             go_up,
-            show_find,
             path,
             search,
             empty,
@@ -283,7 +280,7 @@ impl GnomeSceneWindow {
             let widget = adw::Bin::builder().child(&steady).build();
             let context_menu = plan.context_menu.as_ref().map(|menu| GnomeContextMenu::attach(&adapter, &widget, shell.plan, menu, shell.wording));
             if let Some(search) = &self.search {
-                search.look_through(document, adapter.column_view(), &widget);
+                search.look_through(document, Rc::downgrade(&adapter), &widget);
             }
             Some(GnomeShownCollection { _context_menu: context_menu, widget, steady, adapter, _remembers: GnomeRemembersAtTheEnd(shell.memory.clone()) })
         });
@@ -308,8 +305,8 @@ impl GnomeSceneWindow {
         }
         self.actions.apply(store.view(), self.document.get(), turn);
         self.column_commands.show(store.view(), self.document.get());
-        if let Some(show_find) = &self.show_find {
-            show_find.set_enabled(self.the_find_selected(store.view()).is_some());
+        if let Some(search) = &self.search {
+            search.enable_show_find(store.view());
         }
         // Somebody has gone somewhere out of a search, and what they went to is there now.
         if let Some(search) = &self.search
@@ -321,21 +318,10 @@ impl GnomeSceneWindow {
         }
     }
 
-    /// If a search shows what it found in one list, and one of it is selected alone: that.
-    fn the_find_selected(&self, view: StoreView<'_>) -> Option<(DocumentId, CollectionId, EntryId)> {
-        let (document, collection) = (self.document.get()?, planned_list(self.plan)?.collection);
-        // Whoever is on the way out of it already has asked for something else.
-        view.filter_requested(document, collection).filter(|filter| filter.is_one_list())?;
-        let snapshot = view.snapshot(document, collection).filter(|snapshot| snapshot.filter().is_one_list())?;
-        let selection = view.collection_selection(document, collection).filter(|selection| selection.summary.rows == 1)?;
-        let row = selection.by_parent.get(&None)?.iter().next()?.start;
-        Some((document, collection, snapshot.child_at(None, row)))
-    }
-
     /// `GnomeCatalogAction::OpenItemLocation`.
-    pub(crate) fn show_find(&self, shell: &GnomeShell) {
-        if let Some((document, collection, entry)) = shell.store.with(|store| self.the_find_selected(store.view())) {
-            shell.store.dispatch(Intent::FoundEntryShownInFolder { document, collection, entry });
+    pub(crate) fn show_find(&self) {
+        if let Some(search) = &self.search {
+            search.ask(GnomeFindAct::ShowInItsFolder);
         }
     }
 
@@ -429,6 +415,10 @@ impl GnomeSceneWindow {
 
         if self.header.jobs.as_ref().is_some_and(|jobs| jobs.show(view, self.document.get(), untold)) {
             self.focus_what_is_shown();
+        }
+        // Only now, when the list is there to go to also if a page stood in its place.
+        if let Some(search) = &self.search {
+            search.do_what_waits(view);
         }
     }
 
@@ -544,7 +534,7 @@ impl GnomeEmptyPages {
     fn of(&self, view: StoreView<'_>, document: DocumentId) -> Option<&adw::StatusPage> {
         let snapshot = view.snapshot(document, self.collection)?;
         // Until the rows for what was typed last have come, these say nothing about it (`GnomeNothingFoundPlan`).
-        if view.filter_requested(document, self.collection) != Some(snapshot.filter()) {
+        if !view.shows_what_was_asked_for(document, self.collection) {
             return None;
         }
         let why = view.empty_list_case(document, snapshot, view.current_folder(document, self.collection))?;
@@ -753,7 +743,7 @@ impl GnomeShell {
             }
             GnomeCatalogAction::OpenItemLocation => {
                 if let Some(window) = window.and_then(|window| self.scene_window(window)) {
-                    window.show_find(self);
+                    window.show_find();
                 }
             }
             GnomeCatalogAction::CopyEntries => {
