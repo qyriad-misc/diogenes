@@ -389,7 +389,7 @@
                                 folder_is_empty: PlanTold::NotTold(rule("macos.collection.says-nothing-if-empty", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3")),
                                 not_all_was_read: PlanTold::NotTold(rule("macos.collection.leaves-an-unread-rest-to-its-notice", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3")),
                             },
-                            sort_offer: PlannedSortOffer::ShownColumns,
+                            sort_offer: PlannedSortOffer::ShownColumnsAndTheOneInForce,
                             column_memory: Some(PlannedColumnMemory {
                                 remembered_as: text!("specimens"),
                                 widths: PlannedWidthMemory::Kept,

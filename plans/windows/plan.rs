@@ -469,7 +469,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -491,7 +491,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -513,7 +513,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -535,7 +535,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -557,7 +557,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -579,7 +579,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -601,7 +601,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -623,7 +623,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -645,7 +645,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -666,7 +666,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -687,7 +687,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 accelerator: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                 },
             },
             WindowsCatalogCommandPlan {
@@ -991,7 +991,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                             ),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("windows.collection.sort-by-command"),
-                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                             },
                                         }),
                                         WindowsCommandBarItem::Catalog(
@@ -1322,7 +1322,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                         cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3; Deferred 3 there is about a listing that somebody stopped, for which none speaks",
                                     }),
                                 },
-                                sort_offer: PlannedSortOffer::ShownColumns,
+                                sort_offer: PlannedSortOffer::ShownColumnsAndTheOneInForce,
                                 column_memory: Some(PlannedColumnMemory {
                                     remembered_as: Cow::Borrowed("entry-list-columns"),
                                     widths: PlannedWidthMemory::Kept,

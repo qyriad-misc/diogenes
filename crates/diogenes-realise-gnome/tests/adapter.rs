@@ -17,7 +17,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::{Believer, DECLARATION, Stage, entry_at};
-use diogenes_plan::{PlanLabel, PlannedColumnMemory, PlannedWidthMemory};
+use diogenes_plan::gnome::GnomeColumnViewPlan;
+use diogenes_plan::{PlanLabel, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory};
 use diogenes_realise_gnome::GnomeWindowMemory;
 use diogenes_realise_gnome::collection::{GnomeSteadyList, LONGEST_SPLICE_IN_ONE_SIGNAL};
 use diogenes_store::testing::{COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE, CountingWaker, SyntheticCollection, SyntheticStep};
@@ -44,6 +45,15 @@ fn stage() -> Stage {
 fn stage_with(entries: u32, folder_every: u32) -> Stage {
     let stage = stage();
     stage.show(SyntheticCollection::new(DECLARATION).entries(entries).folder_every(folder_every).snapshot());
+    stage
+}
+
+/// A list whose plan has this in place of the platform's own.
+fn stage_that_offers(offer: PlannedSortOffer) -> Stage {
+    glib::log_set_always_fatal(glib::LogLevels::LEVEL_CRITICAL | glib::LogLevels::LEVEL_ERROR);
+    let plan = GnomeColumnViewPlan { sort_offer: offer, ..common::plan() };
+    let stage = Stage::planned(Arc::new(CountingWaker::default()), &plan);
+    stage.show(SyntheticCollection::new(DECLARATION).entries(400).folder_every(4).snapshot());
     stage
 }
 
@@ -300,10 +310,50 @@ fn a_column_that_is_not_there_from_the_start_is_in_the_headers_menu() {
     assert_eq!(visible(), 4);
 }
 
-/// 0043 section 5: no list is sorted by a column that is hidden.
+/// By which of these three a command may sort: the size, the time, and the kind, which is not there at first.
+fn offered(stage: &Stage) -> [bool; 3] {
+    [COLUMN_SIZE, COLUMN_MODIFIED, ColumnId("kind")].map(|column| stage.adapter.columns().can_be_sorted_by(column))
+}
+
+/// 0063 sections 1 and 4, with GNOME's own value.
+#[gtk::test]
+fn the_order_stays_if_the_column_it_is_by_is_put_away() {
+    let stage = stage_with(400, 4);
+    let _shown = Shown::new(&stage);
+    let view = stage.adapter.column_view();
+    let sort = || stage.view(|view| *view.sort_requested(stage.document, DECLARATION.id).unwrap());
+    let by_size = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Descending };
+    let on_size = [("Size".to_owned(), "descending")];
+
+    stage.store.dispatch(Intent::SortRequested { document: stage.document, collection: DECLARATION.id, sort: by_size });
+    stage.turn();
+    assert_eq!((arrows(&stage), offered(&stage)), (on_size.to_vec(), [true, true, false]));
+    WidgetExt::activate_action(view, "columns.size", None).unwrap();
+    stage.turn();
+    assert_eq!((sort(), offered(&stage)), (by_size, [true, true, false]), "what it is sorted by is still offered");
+    assert_eq!(arrows(&stage), [], "no title says that the list is sorted by it, for it is not");
+    WidgetExt::activate_action(view, "columns.size", None).unwrap();
+    stage.turn();
+    assert_eq!((sort(), arrows(&stage)), (by_size, on_size.to_vec()), "and with the column the arrow is back");
+
+    // By another, one that is away is offered no longer.
+    WidgetExt::activate_action(view, "columns.size", None).unwrap();
+    let by_time = SortSpec { column: COLUMN_MODIFIED, direction: SortDirection::Descending };
+    stage.store.dispatch(Intent::SortRequested { document: stage.document, collection: DECLARATION.id, sort: by_time });
+    stage.turn();
+    assert_eq!((arrows(&stage), offered(&stage)), (vec![("Modified".to_owned(), "descending")], [false, true, false]));
+
+    // "Reset Columns" says nothing about the order either.
+    WidgetExt::activate_action(view, "columns.modified", None).unwrap();
+    stage.adapter.columns().as_planned();
+    stage.turn();
+    assert_eq!((sort(), arrows(&stage)), (by_time, vec![("Modified".to_owned(), "descending")]));
+}
+
+/// 0063 section 5: with a value that is not GNOME's own, `ShownColumns`, by which alone one can tell that the plan is read.
 #[gtk::test]
 fn a_list_goes_back_to_its_own_order_if_the_column_it_is_sorted_by_is_put_away() {
-    let stage = stage_with(400, 4);
+    let stage = stage_that_offers(PlannedSortOffer::ShownColumns);
     let _shown = Shown::new(&stage);
     let view = stage.adapter.column_view();
     let sort = || stage.view(|view| *view.sort_requested(stage.document, DECLARATION.id).unwrap());
@@ -314,7 +364,7 @@ fn a_list_goes_back_to_its_own_order_if_the_column_it_is_sorted_by_is_put_away()
     WidgetExt::activate_action(view, "columns.ratio", None).unwrap();
     assert_eq!(sort(), by_size, "another column says nothing about the order");
     WidgetExt::activate_action(view, "columns.size", None).unwrap();
-    assert_eq!(sort(), own);
+    assert_eq!((sort(), offered(&stage)), (own, [false, true, false]));
     WidgetExt::activate_action(view, "columns.size", None).unwrap();
     assert_eq!(sort(), own, "and it stays when the column is back");
     assert!(WidgetExt::activate_action(view, "columns.name", None).is_err(), "the column with the icon cannot be put away");
@@ -1045,14 +1095,16 @@ fn a_new_list_has_the_columns_that_were_chosen_last_until_they_are_reset() {
     assert_eq!(arranged(&begun()), AS_PLANNED);
 }
 
-/// The declared order may be by a column that somebody has put away for good.
+/// The declared order may be by a column that somebody has put away for good. Then the plan says what becomes of it.
 #[gtk::test]
-fn a_list_never_begins_sorted_by_a_column_that_is_not_there() {
-    let stage = stage_with(40, 4);
-    let sort = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Ascending };
-    stage.store.dispatch(Intent::SortRequested { document: stage.document, collection: COLLECTION, sort });
-    stage.adapter.columns().begin_with(&["name".to_owned(), "-size".to_owned()], "a-test");
-    stage.turn();
-    assert_eq!(stage.store.with(|store| store.view().sort_requested(stage.document, COLLECTION).unwrap().column), COLUMN_NAME);
-    assert_eq!(arranged(&stage), "name -size modified ratio -kind", "what was not known is as planned");
+fn a_list_begins_sorted_by_a_column_that_is_not_there_only_if_the_plan_keeps_orders() {
+    for (offer, sorted_by) in [(PlannedSortOffer::ShownColumnsAndTheOneInForce, COLUMN_SIZE), (PlannedSortOffer::EverySortable, COLUMN_SIZE), (PlannedSortOffer::ShownColumns, COLUMN_NAME)] {
+        let stage = stage_that_offers(offer);
+        let sort = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Ascending };
+        stage.store.dispatch(Intent::SortRequested { document: stage.document, collection: COLLECTION, sort });
+        stage.adapter.columns().begin_with(&["name".to_owned(), "-size".to_owned()], "a-test");
+        stage.turn();
+        assert_eq!(stage.store.with(|store| store.view().sort_requested(stage.document, COLLECTION).unwrap().column), sorted_by, "{offer:?}");
+        assert_eq!(arranged(&stage), "name -size modified ratio -kind", "what was not known is as planned");
+    }
 }

@@ -49,7 +49,7 @@ pub fn plan() -> GnomeColumnViewPlan {
         tab: GnomeListTabPlan { leads: GnomeListTab::OutOfTheList, because: BECAUSE },
         context_menu: None,
         entry_transfer: None,
-        sort_offer: PlannedSortOffer::ShownColumns,
+        sort_offer: PlannedSortOffer::ShownColumnsAndTheOneInForce,
         chooser: None,
         column_memory: None,
         empty: GnomeEmptyListPlan { icon: GnomeIconName("folder-symbolic".into()), document_is_empty: PlanTold::Told(PlanLabel::platform("Nothing")), folder_is_empty: PlanTold::Told(PlanLabel::platform("Nothing in It")), not_all_was_read: PlanTold::NotTold(BECAUSE), because: BECAUSE },
@@ -100,6 +100,11 @@ pub struct Stage {
 impl Stage {
     /// An open document whose collection is empty, and its adapter.
     pub fn new(waker: Arc<dyn UiThreadWaker>) -> Self {
+        Self::planned(waker, &plan())
+    }
+
+    /// The same, with a list that somebody has planned otherwise.
+    pub fn planned(waker: Arc<dyn UiThreadWaker>, plan: &GnomeColumnViewPlan) -> Self {
         let inbox = StoreInbox::new(waker);
         let state = AppState {
             store: StoreState::new(&SYNTHETIC_APP, Platform::Gnome, StoreInstanceNonce(0)),
@@ -113,7 +118,7 @@ impl Stage {
             store: store.clone(),
             document,
             declaration: DECLARATION,
-            plan: &plan(),
+            plan,
             phrases: SYNTHETIC_APP.phrases,
             row_in_doubt: &row_in_doubt(),
             found: Some(&found()),

@@ -308,7 +308,7 @@
                                 ],
                                 because: rule("windows.flyout.selection-actions", FLYOUT),
                             }),
-                            sort_offer: PlannedSortOffer::ShownColumns,
+                            sort_offer: PlannedSortOffer::ShownColumnsAndTheOneInForce,
                             column_memory: Some(PlannedColumnMemory {
                                 remembered_as: text!("specimen-list-columns"),
                                 widths: PlannedWidthMemory::Kept,

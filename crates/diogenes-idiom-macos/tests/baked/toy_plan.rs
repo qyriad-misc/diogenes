@@ -1416,7 +1416,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             realised_as: diogenes_plan::macos::MacosPartRealisation::Table(diogenes_plan::macos::MacosTablePlan {
                                 collection: diogenes_ui_model::CollectionId("specimens"),
                                 shows: diogenes_plan::macos::MacosCollectionExtent::Outline,
-                                sort_offer: diogenes_plan::PlannedSortOffer::ShownColumns,
+                                sort_offer: diogenes_plan::PlannedSortOffer::ShownColumnsAndTheOneInForce,
                                 column_memory: Some(diogenes_plan::PlannedColumnMemory {
                                     remembered_as: alloc::borrow::Cow::Borrowed("specimens"),
                                     widths: diogenes_plan::PlannedWidthMemory::Kept,

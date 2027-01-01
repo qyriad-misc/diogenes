@@ -1196,7 +1196,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                         cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
                                     },
                                 },
-                                sort_offer: diogenes_plan::PlannedSortOffer::ShownColumns,
+                                sort_offer: diogenes_plan::PlannedSortOffer::ShownColumnsAndTheOneInForce,
                                 chooser: Some(diogenes_plan::gnome::GnomeColumnChooserPlan {
                                     title: diogenes_plan::PlanLabel {
                                         text: diogenes_plan::PlanLabelText::Platform {

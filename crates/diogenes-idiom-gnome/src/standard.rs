@@ -326,16 +326,18 @@ impl GnomeIdiomRules {
             "docs/decisions/0043-a-narrow-window-on-gnome.md sections 1 and 2",
         ),
         sorting: GnomeSortingRule {
-            offer: PlannedSortOffer::ShownColumns,
+            offer: PlannedSortOffer::ShownColumnsAndTheOneInForce,
             words: ("Sort", 's'),
             ascending: "Ascending",
             descending: "Descending",
             when_not_there: GnomeWhenDisabled::Hidden,
             rule: GnomeRule::new(
                 "gnome.collection.sort-by-command",
-                "What a click on a column's title does, a menu does too, for the columns that are there.",
+                "What a click on a column's title does, a menu does too, for the columns that are there and the one that the list is sorted by, \
+                 whose order stays when it is put away.",
                 "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: \
-                 https://developer.gnome.org/hig/guidelines/keyboard.html",
+                 https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, \
+                 and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
             ),
         },
         column_chooser: GnomeColumnChooserRule {

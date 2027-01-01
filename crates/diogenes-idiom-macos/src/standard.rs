@@ -268,15 +268,17 @@ impl MacosIdiomRules {
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         sorting: MacosSortingRule {
-            offer: PlannedSortOffer::ShownColumns,
+            offer: PlannedSortOffer::ShownColumnsAndTheOneInForce,
             menu: "Sort By",
             ascending: "Ascending",
             descending: "Descending",
             rule: MacosRule::new(
                 "macos.collection.sort-by-command",
-                "What a click on a column's heading does, the View menu does too, for the columns that are there.",
+                "What a click on a column's heading does, the View menu does too, for the columns that are there and the one that the list is sorted by, \
+                 whose order stays when it is put away.",
                 "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": \
-                 https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                 https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; \
+                 what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
             ),
         },
         column_choice: MacosColumnChoiceRule {

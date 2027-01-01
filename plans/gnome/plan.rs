@@ -438,7 +438,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -459,7 +459,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -480,7 +480,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -501,7 +501,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -522,7 +522,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -543,7 +543,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -564,7 +564,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -585,7 +585,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -606,7 +606,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -626,7 +626,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -646,7 +646,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(&[]),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                 },
             },
             GnomeCatalogActionPlan {
@@ -901,7 +901,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Hidden,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                                 GnomeMenuItem {
@@ -914,7 +914,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Hidden,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                                 GnomeMenuItem {
@@ -927,7 +927,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Hidden,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                                 GnomeMenuItem {
@@ -940,7 +940,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Hidden,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                                 GnomeMenuItem {
@@ -953,7 +953,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Hidden,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                                 GnomeMenuItem {
@@ -966,7 +966,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Hidden,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                                 GnomeMenuItem {
@@ -979,7 +979,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Hidden,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                                 GnomeMenuItem {
@@ -992,7 +992,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Hidden,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                                 GnomeMenuItem {
@@ -1005,7 +1005,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Hidden,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                             ],
@@ -1024,7 +1024,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Insensitive,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                                 GnomeMenuItem {
@@ -1037,7 +1037,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                                                     when_disabled: GnomeWhenDisabled::Insensitive,
                                                                     because: Because::Rule {
                                                                         rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                                                     },
                                                                 },
                                                             ],
@@ -1047,7 +1047,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             ),
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("gnome.collection.sort-by-command"),
-                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html",
+                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; every action has to be possible with the keyboard: https://developer.gnome.org/hig/guidelines/keyboard.html; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Files 51.1 keeps the order too, and lists every order, with none marked where its list is turned round (run): docs/research/gnome.md section 22",
                                             },
                                         }),
                                         GnomeMenuEntry::Item(GnomeMenuItem {
@@ -1406,7 +1406,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                         cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html; the words, their capitals and the picture are Files': https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.1/src/nautilus-files-view.c (\"Folder is Empty\"), as read on 2026-12-27",
                                     },
                                 },
-                                sort_offer: PlannedSortOffer::ShownColumns,
+                                sort_offer: PlannedSortOffer::ShownColumnsAndTheOneInForce,
                                 chooser: Some(GnomeColumnChooserPlan {
                                     title: PlanLabel {
                                         text: PlanLabelText::Platform {

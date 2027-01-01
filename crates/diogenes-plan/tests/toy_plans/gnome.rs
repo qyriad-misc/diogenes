@@ -347,7 +347,7 @@
                     GnomePartPlan {
                         part: PART_SPECIMENS,
                         realised_as: GnomePartRealisation::ColumnView(GnomeColumnViewPlan {
-                            sort_offer: PlannedSortOffer::ShownColumns,
+                            sort_offer: PlannedSortOffer::ShownColumnsAndTheOneInForce,
                             chooser: Some(GnomeColumnChooserPlan {
                                 title: words("Visible Columns"),
                                 move_up: words("Move Up"),

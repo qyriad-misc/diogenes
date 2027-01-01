@@ -89,7 +89,7 @@ windows:
             - Item, command: Action app.about, when_disabled: Insensitive  [gnome.menu.standard-tail]
     parts:
       - part: entry-list  [gnome.part.collection]
-        realised_as: ColumnView, collection: entries, shows: OneFolder, activation: open-entry, activation_gesture: DoubleClick, selection: Extended, entry_transfer: none, sort_offer: ShownColumns
+        realised_as: ColumnView, collection: entries, shows: OneFolder, activation: open-entry, activation_gesture: DoubleClick, selection: Extended, entry_transfer: none, sort_offer: ShownColumnsAndTheOneInForce
           columns:
             - column: name, title: “Name”, width: Expand { least_characters: 16 }, shows_icon: true, initially_visible: true  [gnome.column.identifying-expands]
             - column: size, title: “Size”, width: WidestOfFormat, shows_icon: false, initially_visible: true  [gnome.column.width-by-value]

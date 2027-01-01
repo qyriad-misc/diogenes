@@ -1144,7 +1144,7 @@ fn a_list_is_sorted_and_its_columns_are_chosen_from_the_command_bar_and_the_clas
     let list = plan.scenes[0].frame.bands.iter().find_map(|band| if let WindowsBandPlan::Collection(list) = band { Some(list) } else { None }).expect("there is a list");
     let memory = list.column_memory.as_ref().expect("the list has several columns");
     assert_eq!((&*memory.remembered_as, memory.widths), ("specimen-list-columns", diogenes_plan::PlannedWidthMemory::Kept));
-    assert_eq!(list.sort_offer, diogenes_plan::PlannedSortOffer::ShownColumns);
+    assert_eq!(list.sort_offer, diogenes_plan::PlannedSortOffer::ShownColumnsAndTheOneInForce);
 }
 
 /// 0056 section 5: each thing that would leave somebody without a pointer behind, in either chrome, and what notices.

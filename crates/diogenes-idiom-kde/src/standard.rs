@@ -287,9 +287,11 @@ impl KdeIdiomRules {
             descending: "Descending",
             rule: KdeRule::new(
                 "kde.collection.sort-by-command",
-                "What a click on the header does, the View menu does too, for every column, whether it is there or not; on a toolbar a click opens the same menu.",
+                "What a click on the header does, the View menu does too, for every column, whether it is there or not, \
+                 so the order stays when its column is put away; on a toolbar a click opens the same menu.",
                 "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: \
-                 https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                 https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; \
+                 docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
             ),
         },
         sort_words: Cow::Borrowed(SORT_WORDS),

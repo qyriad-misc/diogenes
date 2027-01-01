@@ -302,15 +302,17 @@ impl WindowsIdiomRules {
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         sorting: WindowsSortingRule {
-            offer: PlannedSortOffer::ShownColumns,
+            offer: PlannedSortOffer::ShownColumnsAndTheOneInForce,
             menu: WindowsMenuWords { words: "Sort", access_key: 'S', glyph: Some('\u{E8CB}') }, // Sort
             ascending: "Ascending",
             descending: "Descending",
             rule: WindowsRule::new(
                 "windows.collection.sort-by-command",
-                "What a click on a column's header does, a menu on the command bar does too, for the columns that are there.",
+                "What a click on a column's header does, a menu on the command bar does too, for the columns that are there and the one that the list is sorted by, \
+                 whose order stays when it is put away.",
                 "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; \"provide another keyboard-accessible way to sort, such as a \
-                 menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support",
+                 menu\": https://learn.microsoft.com/windows/apps/develop/ui/controls/table-view#accessibility-and-keyboard-support; \
+                 what File Explorer does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
             ),
         },
         column_choice: WindowsColumnChoiceRule {

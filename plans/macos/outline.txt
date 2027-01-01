@@ -121,7 +121,7 @@ windows:
         - identifier: Own "filter", control: SearchField filter, label: “Search”, symbol: none, visibility_priority: High, shown_when: Always  [macos.toolbar.search-at-trailing-edge]
     parts:
       - part: entry-list  [macos.collection.table-or-outline]
-        realised_as: Table, collection: entries, shows: Outline, sort_offer: ShownColumns, activation: open-entry
+        realised_as: Table, collection: entries, shows: Outline, sort_offer: ShownColumnsAndTheOneInForce, activation: open-entry
           column_memory: remembered_as: "entry-list", widths: Kept, reset: “Reset Columns”  [macos.collection.columns-remembered]
           columns:
             - column: name, title: “Name”, width: 320, takes_extra_width: true, shows_icon: true, initially_visible: true  [macos.column.identifying-first]

@@ -1110,7 +1110,7 @@ fn a_list_is_sorted_and_its_columns_are_chosen_in_the_view_menu() {
     let MacosPartRealisation::Table(table) = &part(&plan, PART_SPECIMENS).realised_as else { panic!("the list is a table") };
     let memory = table.column_memory.as_ref().expect("the list has several columns");
     assert_eq!((&*memory.remembered_as, memory.widths), (PART_SPECIMENS.0, diogenes_plan::PlannedWidthMemory::Kept));
-    assert_eq!(table.sort_offer, diogenes_plan::PlannedSortOffer::ShownColumns);
+    assert_eq!(table.sort_offer, diogenes_plan::PlannedSortOffer::ShownColumnsAndTheOneInForce);
 }
 
 /// 0056 section 5: each thing that would leave somebody without a pointer behind, and what notices.

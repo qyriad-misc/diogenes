@@ -77,7 +77,7 @@ scenes:
             - Action about
             - Separator
             - Action quit
-        - Collection, part: entry-list, collection: entries, shows: OneFolder, activation: open-entry, sort_offer: ShownColumns
+        - Collection, part: entry-list, collection: entries, shows: OneFolder, activation: open-entry, sort_offer: ShownColumnsAndTheOneInForce
           columns:
             - column: name, title: “Name”, width: 340, shows_icon: true, initially_visible: true  [windows.column.identifying-has-the-icon]
             - column: size, title: “Size”, width: 100, shows_icon: false, initially_visible: true  [windows.column.width-by-value]

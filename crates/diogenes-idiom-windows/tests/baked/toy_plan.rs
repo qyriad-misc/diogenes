@@ -853,7 +853,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                         cites: "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3",
                                     }),
                                 },
-                                sort_offer: diogenes_plan::PlannedSortOffer::ShownColumns,
+                                sort_offer: diogenes_plan::PlannedSortOffer::ShownColumnsAndTheOneInForce,
                                 column_memory: Some(diogenes_plan::PlannedColumnMemory {
                                     remembered_as: alloc::borrow::Cow::Borrowed(
                                         "specimen-list-columns",

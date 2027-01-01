@@ -582,7 +582,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 category: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -613,7 +613,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -644,7 +644,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -675,7 +675,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -706,7 +706,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -737,7 +737,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -768,7 +768,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -799,7 +799,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -830,7 +830,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -861,7 +861,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -891,7 +891,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -921,7 +921,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.collection.sort-by-command"),
-                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                 },
             },
             KdeCatalogActionPlan {
@@ -1453,7 +1453,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             placed_by: KdeRcFile::Ours,
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.collection.sort-by-command"),
-                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299",
+                                                cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; as in Dolphin: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/views/dolphinviewactionhandler.cpp#L299; docs/decisions/0063-sorted-by-a-column-that-is-put-away.md; Dolphin 26.12.0 keeps the order too (run): docs/research/kde-idiom-rules.md, \"Run on 2026-12-27\"",
                                             },
                                         },
                                         KdeMenuEntry {

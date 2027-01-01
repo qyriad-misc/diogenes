@@ -906,7 +906,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                             MacosMenuItemPlan {
@@ -928,7 +928,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                             MacosMenuItemPlan {
@@ -950,7 +950,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                             MacosMenuItemPlan {
@@ -972,7 +972,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                             MacosMenuItemPlan {
@@ -994,7 +994,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                             MacosMenuItemPlan {
@@ -1016,7 +1016,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                             MacosMenuItemPlan {
@@ -1038,7 +1038,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                             MacosMenuItemPlan {
@@ -1060,7 +1060,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                             MacosMenuItemPlan {
@@ -1082,7 +1082,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                             MacosMenuItemPlan {
@@ -1111,7 +1111,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                             MacosMenuItemPlan {
@@ -1132,20 +1132,20 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 made_by: MacosMenuItemMaker::Realiser,
                                                 because: Because::Rule {
                                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                                 },
                                             },
                                         ],
                                     ),
                                     because: Because::Rule {
                                         rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                        cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                     },
                                 }),
                                 made_by: MacosMenuItemMaker::Realiser,
                                 because: Because::Rule {
                                     rule: IdiomRuleId("macos.collection.sort-by-command"),
-                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac",
+                                    cites: "docs/decisions/0056-columns-by-keys-and-remembered.md section 3; Finder's \"Sort By\": https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac; what Finder does when the sorted column is put away has not been seen: docs/decisions/0063-sorted-by-a-column-that-is-put-away.md",
                                 },
                             },
                             MacosMenuItemPlan {
@@ -1782,7 +1782,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                             realised_as: MacosPartRealisation::Table(MacosTablePlan {
                                 collection: CollectionId("entries"),
                                 shows: MacosCollectionExtent::Outline,
-                                sort_offer: PlannedSortOffer::ShownColumns,
+                                sort_offer: PlannedSortOffer::ShownColumnsAndTheOneInForce,
                                 column_memory: Some(PlannedColumnMemory {
                                     remembered_as: Cow::Borrowed("entry-list"),
                                     widths: PlannedWidthMemory::Kept,

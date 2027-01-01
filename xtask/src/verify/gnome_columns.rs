@@ -1,10 +1,10 @@
 //! Runs of the GNOME app in which somebody without a pointer sorts the list and chooses its columns, closes the app, and finds in the next
-//! run what is kept of that, and nothing else; and puts it back (0056).
+//! run what is kept of that, and nothing else; and puts it back (0056). Putting a column away leaves the order as it is, and the menu says it (0063).
 
 use std::path::Path;
 
 use diogenes_plan::PlanLabel;
-use diogenes_plan::gnome::{GnomeCatalogAction, GnomeColumnChooserPlan, GnomeColumnViewPlan, GnomeCommand, GnomeMenuEntry};
+use diogenes_plan::gnome::{GnomeCatalogAction, GnomeColumnChooserPlan, GnomeColumnViewPlan, GnomeCommand, GnomeMenuEntry, GnomeSubmenuPlan};
 use diogenes_ui_model::{ColumnId, SortDirection};
 
 use super::accessibility::AccessibleNode;
@@ -33,7 +33,7 @@ pub(super) fn compare_columns(checks: &GnomeChecks, staged: &StagedProduct, capt
     }
     let last = "columns-as-planned-again";
     let runs: [(&'static str, &[(&'static str, Step)]); 3] = [
-        (SESSION, &[("sorting by keys", sorted_by_keys), ("columns by keys", chosen_by_keys), ("the order turned round", turned_round)]),
+        (SESSION, &[("sorting by keys", sorted_by_keys), ("columns by keys", chosen_by_keys), ("the order turned round", turned_round), ("sorted by another", by_another)]),
         ("columns-found-again", &[("what is kept", found_again), ("putting it back by keys", put_back)]),
         (last, &[("nothing is kept of it", as_planned)]),
     ];
@@ -76,15 +76,47 @@ impl<'a> ColumnRun<'a> {
         command.map(|command| &command.label).ok_or_else(|| format!("the plan has no command {action:?}"))
     }
 
-    /// F10, the letter of "Sort", and that of the item: what a person reads under the words.
-    fn sort(&self, session: &AppSession, action: GnomeCatalogAction) -> Result<(), String> {
+    /// The submenu that has the command.
+    fn submenu_with(&self, action: GnomeCatalogAction) -> Result<&'a GnomeSubmenuPlan, String> {
         let menu = self.checks.window().primary_menu.as_ref().ok_or("the plan has no primary menu")?;
         let entries = menu.sections.iter().flat_map(|section| section.items.iter());
         let submenu = entries.filter_map(|entry| if let GnomeMenuEntry::Submenu(submenu) = entry { Some(submenu) } else { None }).find(|submenu| {
             submenu.sections.iter().flat_map(|section| section.items.iter()).any(|item| item.command == GnomeCommand::Catalog(action))
         });
-        let submenu = submenu.ok_or_else(|| format!("no submenu of the plan has {action:?}"))?;
+        submenu.ok_or_else(|| format!("no submenu of the plan has {action:?}"))
+    }
+
+    /// F10, the letter of "Sort", and that of the item: what a person reads under the words.
+    fn sort(&self, session: &AppSession, action: GnomeCatalogAction) -> Result<(), String> {
+        let submenu = self.submenu_with(action)?;
         session.press_keys(&["F10", "wait:500", &letter(&submenu.label)?, "wait:500", &letter(self.command(action)?)?, "wait:500"])
+    }
+
+    /// What "Sort" has while the list has these columns and is sorted so: each column that is there and the one that it is sorted by, there or not, and the
+    /// two directions, of which those in force are marked. GTK gives the items no names, so they are known by their letters.
+    fn expect_the_menu(&self, differences: &mut Vec<String>, session: &AppSession, capture: &str, there: &[ColumnId], by: ColumnId, direction: SortDirection) -> Result<(), String> {
+        let submenu = self.submenu_with(GnomeCatalogAction::SortBy(self.list.collection, by))?;
+        let (mut wanted, mut known) = (Vec::new(), Vec::new());
+        for item in submenu.sections.iter().flat_map(|section| section.items.iter()) {
+            let GnomeCommand::Catalog(action) = item.command else { continue };
+            let label = self.command(action)?;
+            let (is_offered, is_marked) = match action {
+                GnomeCatalogAction::SortBy(_, column) => (there.contains(&column) || column == by, column == by),
+                GnomeCatalogAction::SortDirection(_, one) => (true, one == direction),
+                _ => (true, false),
+            };
+            known.push((format!("Alt+{}", letter(label)?), words(label)));
+            if is_offered {
+                wanted.push(as_marked(&words(label), is_marked));
+            }
+        }
+        let found = |shown: &[AccessibleNode]| {
+            let items = shown.iter().flat_map(AccessibleNode::walk).filter(|node| node.role == "radio menu item" && node.is_showing());
+            items.map(|item| as_marked(known.iter().find(|(keys, _)| item.keys.as_ref() == Some(keys)).map_or("an item that is not planned", |(_, words)| words), item.has_state("checked"))).collect()
+        };
+        session.press_keys(&["F10", "wait:500", &letter(&submenu.label)?, "wait:500"])?;
+        expect(differences, session, capture, "the menu for sorting", &wanted.iter().map(String::as_str).collect::<Vec<_>>(), found)?;
+        session.press_keys(&["Escape", "wait:500"])
     }
 
     fn in_the_dialog(&self, session: &AppSession, then: &[&str]) -> Result<(), String> {
@@ -141,6 +173,10 @@ fn letter(label: &PlanLabel) -> Result<String, String> {
     label.access_key.map(String::from).ok_or_else(|| format!("“{}” has no access key", words(label)))
 }
 
+fn as_marked(words: &str, is_marked: bool) -> String {
+    format!("{words}{}", if is_marked { " (marked)" } else { "" })
+}
+
 fn sorted_by_keys(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let (list, columns) = (run.list.collection, run.at_first());
     let by = *run.on_offer().first().ok_or("the list has one column")?;
@@ -164,6 +200,13 @@ fn sorted_by_keys(run: &ColumnRun<'_>, session: &AppSession) -> Result<Compariso
     Ok(ComparisonOutcome::of(differences, || format!("F10 and two letters sort by “{}” and turn the order round, and by the same column again nothing happens", run.title(by))))
 }
 
+/// The one that is put away, and those that are there then.
+fn away_and_there(run: &ColumnRun<'_>) -> Result<(ColumnId, [ColumnId; 3]), String> {
+    let [first, second, third, ..] = run.on_offer()[..] else { return Err("the plan has fewer columns than this needs".to_owned()) };
+    let identifying = run.list.columns.iter().find(|column| column.shows_icon).ok_or("the plan has no column with the icon")?.column;
+    Ok((first, [identifying, second, third]))
+}
+
 /// The first column goes one place down and away, and the first of those that are not there at first is asked for.
 fn left(run: &ColumnRun<'_>) -> Result<(Vec<String>, Vec<String>), String> {
     let [first, second, third, rest @ ..] = &run.on_offer()[..] else { return Err("the plan has fewer columns than this needs".to_owned()) };
@@ -185,16 +228,32 @@ fn chosen_by_keys(run: &ColumnRun<'_>, session: &AppSession) -> Result<Compariso
     session.press_keys(&["Tab", "wait:200", "Tab", "wait:200", "Tab", "wait:200", "Tab", "wait:200", "Space", "wait:400"])?;
     expect(&mut differences, session, "columns-chosen", "the dialog", &in_the_dialog.iter().map(String::as_str).collect::<Vec<_>>(), |shown| run.dialog_rows(shown))?;
     session.press_keys(&["Escape", "wait:600"])?;
-    // It was sorted by the one that has gone.
-    differences.extend(run.expect(session, "columns-left", &columns, BY_NAME)?);
-    Ok(ComparisonOutcome::of(differences, || format!("in the dialog a column is moved, put away and asked for with Tab, Return and Space, and the list has {}, by name", quoted_list(&columns))))
+    // It is sorted by the one that has gone.
+    differences.extend(run.expect(session, "columns-left", &columns, FILES)?);
+    let (away, there) = away_and_there(run)?;
+    run.expect_the_menu(&mut differences, session, "sort-menu-with-the-column-away", &there, away, SortDirection::Ascending)?;
+    Ok(ComparisonOutcome::of(differences, || {
+        format!("in the dialog a column is moved, put away and asked for with Tab, Return and Space, and the list has {}, still by “{}”, which the menu for sorting has marked", quoted_list(&columns), run.title(away))
+    }))
 }
 
 fn turned_round(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOutcome, String> {
     run.sort(session, GnomeCatalogAction::SortDirection(run.list.collection, SortDirection::Descending))?;
+    let turned: Vec<&str> = FILES.iter().rev().copied().collect();
+    let mut differences = run.expect(session, "left-descending", &left(run)?.0, &turned)?;
+    let (away, there) = away_and_there(run)?;
+    run.expect_the_menu(&mut differences, session, "sort-menu-descending", &there, away, SortDirection::Descending)?;
+    Ok(ComparisonOutcome::of(differences, || format!("the order by “{}”, which is not there, is turned round, and the menu says so", run.title(away))))
+}
+
+/// So the list is left otherwise than an archive begins, and the next window begins as one does.
+fn by_another(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let (away, there) = away_and_there(run)?;
+    run.sort(session, GnomeCatalogAction::SortBy(run.list.collection, there[0]))?;
     let turned: Vec<&str> = BY_NAME.iter().rev().copied().collect();
-    let differences = run.expect(session, "left-descending", &left(run)?.0, &turned)?;
-    Ok(ComparisonOutcome::of(differences, || "it is left with the last name first".to_owned()))
+    let mut differences = run.expect(session, "left-by-name", &left(run)?.0, &turned)?;
+    run.expect_the_menu(&mut differences, session, "sort-menu-without-it", &there, there[0], SortDirection::Descending)?;
+    Ok(ComparisonOutcome::of(differences, || format!("sorted by “{}”, the menu has “{}” no longer, and the list is left with the last name first", run.title(there[0]), run.title(away))))
 }
 
 fn found_again(run: &ColumnRun<'_>, session: &AppSession) -> Result<ComparisonOutcome, String> {

@@ -1374,7 +1374,7 @@ fn every_column_can_be_sorted_by_with_a_command_of_its_own() {
         let hides = matches!(item.command, GnomeCommand::Catalog(GnomeCatalogAction::SortBy(..)));
         assert_eq!(item.when_disabled == GnomeWhenDisabled::Hidden, hides, "{:?}", item.command);
     }
-    assert_eq!(list(&plan).sort_offer, diogenes_plan::PlannedSortOffer::ShownColumns);
+    assert_eq!(list(&plan).sort_offer, diogenes_plan::PlannedSortOffer::ShownColumnsAndTheOneInForce);
 }
 
 #[test]
