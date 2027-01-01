@@ -157,6 +157,8 @@ fn difference(from: &CollectionSnapshot, to: &CollectionSnapshot) -> CollectionC
     let mut differ = to.table().in_doubt_since(from.table());
     differ.extend(to.table().revised_since(from.table()));
     if from.order() == to.order() {
+        // Only here. In a splice such a folder would be taken out with all that is in it, and it is a folder that stays.
+        differ.extend(to.shown_in_part_otherwise_than(from));
         CollectionChange::CellsChanged(spans(to, &differ))
     } else {
         differ.sort_unstable();

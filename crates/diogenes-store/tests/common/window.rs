@@ -264,7 +264,7 @@ pub fn assert_claim_holds(from: &CollectionSnapshot, transition: &CollectionTran
 /// All that a row shows.
 pub fn says(shown: &CollectionSnapshot, entry: EntryId) -> String {
     let cells = SYNTHETIC_APP.collections[0].columns.iter().map(|column| shown.cell(entry, column.id));
-    format!("{:?} {}", cells.collect::<Vec<_>>(), shown.is_in_doubt(entry))
+    format!("{:?} {} {:?}", cells.collect::<Vec<_>>(), shown.is_in_doubt(entry), shown.shown_part_of(entry))
 }
 
 /// That each transition follows from the one before, and says the truth. Answers with what is shown then.

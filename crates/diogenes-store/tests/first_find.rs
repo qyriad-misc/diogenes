@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use common::window::*;
 use diogenes_store::testing::{COLLECTION, COLUMN_NAME, entry_record};
-use diogenes_store::{CollectionSnapshot, EntryId, FilterSpec, FirstFind, FoundRowsLayout, Intent, SelectionEdit, SelectionMadeBy, SelectionRevision};
+use diogenes_store::{CollectionSnapshot, EntryId, FilterSpec, FirstFind, FolderOnTheWay, FoundRowsLayout, Intent, SelectionEdit, SelectionMadeBy, SelectionRevision};
 use diogenes_ui_model::SortDirection;
 
 use SelectionMadeBy::{Somebody, TheSearch};
@@ -233,7 +233,8 @@ fn what_stays_after_a_search_is_somebody_s() {
 
 #[test]
 fn where_it_is_not_asked_for_a_search_selects_nothing() {
-    for found_rows in [FoundRowsLayout::InTheirFolders, FoundRowsLayout::InOneList { nearest_first: true, first_find: FirstFind::IsNotSelected }] {
+    let in_folders = |a_folder_on_the_way| FoundRowsLayout::InTheirFolders { a_folder_on_the_way };
+    for found_rows in [in_folders(FolderOnTheWay::IsWhatIsShownOfIt), in_folders(FolderOnTheWay::IsTheWholeFolder), FoundRowsLayout::InOneList { nearest_first: true, first_find: FirstFind::IsNotSelected }] {
         let mut search = Search::laid_out(found_rows, &["a1", "a2"]);
         search.type_in("a");
         search.list(&["a0"]);

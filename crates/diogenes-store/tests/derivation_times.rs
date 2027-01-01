@@ -131,6 +131,50 @@ fn how_long_somebody_waits() {
     }
 }
 
+/// Letter by letter in a tree, which is also counted: how much of each folder is shown. The middle one of many, for the worker is not alone.
+#[test]
+#[ignore = "measures, and asserts nothing"]
+fn how_long_each_letter_of_a_search_in_folders_takes() {
+    const ENTRIES: u64 = 100_000;
+    const ROUNDS: usize = 21;
+    /// The path of each entry.
+    type Paths = fn(u64) -> String;
+    let shapes: [(&str, Paths); 2] = [
+        ("a thousand folders in one", |n| format!("a project/folder {:04}/some file {n:07}.txt", n % 1000)),
+        ("ten deep", |n| format!("{}some file {n:07}.txt", (0..10).map(|depth| format!("level {depth} {}/", (n % 1000) >> (9 - depth))).collect::<String>())),
+    ];
+    for (shape, name) in shapes {
+        let mut window = Window::tuned(in_folders(), StoreTuning::default());
+        for begin in (0..ENTRIES).step_by(4096) {
+            window.send((begin..ENTRIES.min(begin + 4096)).map(|n| entry_record(n, &name(n))).collect());
+            window.store.run_turn(&mut window.sink);
+        }
+        window.store.inbox().post(job_has_listed(window.job(), ENTRIES));
+        let document = window.document;
+        window.until("the listing", |store, _| store.has_every_row(document));
+        println!("\n{ENTRIES} entries, {shape}");
+        let letters = ["7", "77", "777", "0777", "s", "so", "some"];
+        let mut took = letters.map(|_| Vec::with_capacity(ROUNDS));
+        for _ in 0..ROUNDS {
+            for (letters, took) in letters.iter().zip(&mut took) {
+                let began = Instant::now();
+                let filter = window.ask_for(letters);
+                while *window.shown().filter() != filter {
+                    // Without the millisecond that a test sleeps, which is as long as what is measured here.
+                    window.store.run_turn(&mut window.sink);
+                    std::hint::spin_loop();
+                }
+                took.push(began.elapsed());
+            }
+            window.filter("");
+        }
+        for (letters, mut took) in letters.iter().zip(took) {
+            took.sort();
+            println!("  {letters:<6} {:>6.1} ms in the middle, {:>6.1} at best", took[ROUNDS / 2].as_secs_f64() * 1e3, took[0].as_secs_f64() * 1e3);
+        }
+    }
+}
+
 /// How many rows there are, by the parents' counts alone.
 fn every_row(shown: &CollectionSnapshot) -> u64 {
     fn below(shown: &CollectionSnapshot, parent: Option<EntryId>, depth: u32) -> u64 {

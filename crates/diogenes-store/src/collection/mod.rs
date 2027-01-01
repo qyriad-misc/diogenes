@@ -56,6 +56,10 @@
 //! `Rebuilt`, all of [`StoreView::expanded`](crate::StoreView::expanded) that
 //! `locate` finds.
 //!
+//! *A search in an outline* shows folders that are only on the way to what was found, with little of what is in them. The row says how
+//! little: [`shown_part_of`](CollectionSnapshot::shown_part_of). With
+//! [`IsTheWholeFolder`](FolderOnTheWay::IsTheWholeFolder) whoever selects it gets the rest too, and its row is what tells them.
+//!
 //! *A folder at a time* shows the children of
 //! [`StoreView::current_folder`](crate::StoreView::current_folder), and a row of
 //! the control is a [`SnapshotRow`] of that parent. The adapter remembers which
@@ -109,7 +113,7 @@ pub use ranges::RowRanges;
 pub use selected_rows::SelectedRows;
 pub use selection::{CollectionSelection, SelectionEdit, SelectionMadeBy, SelectionRef, SelectionRevision, SelectionSummary};
 pub use snapshot::{
-    CollectionSnapshot, EntryId, FilterSpec, FirstFind, FoundRowsLayout, PrefixSearch, PrefixSearchUnavailable, RangeSummary, SnapshotGeneration, SnapshotRow, SortSpec,
+    CollectionSnapshot, EntryId, FilterSpec, FirstFind, FolderOnTheWay, FoundRowsLayout, PrefixSearch, PrefixSearchUnavailable, RangeSummary, ShownPart, SnapshotGeneration, SnapshotRow, SortSpec,
 };
 pub use table::EntryTable;
 pub use transition::{CellSpan, CollectionChange, CollectionTransition, ColumnSet, Splice};

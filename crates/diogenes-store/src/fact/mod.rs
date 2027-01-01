@@ -102,8 +102,8 @@ impl FactBasis {
     /// not.
     ///
     /// - **The document:** all of them, those that a filter hides too, and the folders that only a name implies.
-    /// - **An entry:** it, and if it is a folder everything in it. What a filter hides is left out, as it is when the
-    ///   entry is extracted, unless the filter hides the entry itself.
+    /// - **An entry:** it, and if it is a folder everything in it that is extracted with it: where what a filter hides in a folder is left
+    ///   out of that ([`FolderOnTheWay`](crate::FolderOnTheWay)), it is left out here, unless the filter hides the entry itself.
     /// - **Several:** the same of each.
     ///
     /// # Errors

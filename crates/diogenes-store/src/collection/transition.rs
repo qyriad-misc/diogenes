@@ -25,6 +25,11 @@ pub enum CollectionChange {
     /// it along, and one that it brings has its contents in the new snapshot;
     /// neither has splices of its own.
     ///
+    /// Nothing is claimed of how much is shown of a folder that stays
+    /// ([`shown_part_of`](CollectionSnapshot::shown_part_of)): it may be another
+    /// for each folder on the way to what came or went. Whoever shows that asks
+    /// again for the rows in view.
+    ///
     /// They are in no particular order, and any order will do. A control that is
     /// told of one parent at a time asks about all of them in between, so keep
     /// both snapshots until the last is told, and answer for each parent from

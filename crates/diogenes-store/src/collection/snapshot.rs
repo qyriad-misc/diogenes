@@ -95,8 +95,8 @@ pub struct SortSpec {
 /// stands for, is for [`found_rows`](Self::found_rows) to say:
 ///
 /// - [`InTheirFolders`](FoundRowsLayout::InTheirFolders): everything that is found has a row. A folder on the way to it is shown as
-///   well, and holds nothing else, so whoever selects it selects what they see. The same entries are found whether
-///   they are shown in folders or side by side.
+///   well, and nothing else in it is. What such a folder stands for when it is selected is [`FolderOnTheWay`]'s to say, and how much of it is
+///   shown, [`CollectionSnapshot::shown_part_of`]'s. The same entries are found whether they are shown in folders or side by side.
 /// - [`InOneList`](FoundRowsLayout::InOneList): only what was found *itself* has one, which is what a match ends in the own part of
 ///   the path of, the "/" before its name included. `docs` gives the folder and not each thing in it, and `docs/` what stands
 ///   directly in it. **A folder is then the whole folder,** also what does not have the text. With what is in them these are the
@@ -130,18 +130,28 @@ impl FilterSpec {
     pub(crate) fn selects_the_first_find(&self) -> bool {
         self.narrows() && matches!(self.found_rows, FoundRowsLayout::InOneList { first_find: FirstFind::IsSelectedUntilSomebodyChooses, .. })
     }
+
+    /// Whether a folder that is selected stands for everything that the archive has in it, though the search may not show all of that.
+    pub(crate) fn has_whole_folders(&self) -> bool {
+        let is_whole = match self.found_rows {
+            FoundRowsLayout::InTheirFolders { a_folder_on_the_way } => a_folder_on_the_way == FolderOnTheWay::IsTheWholeFolder,
+            FoundRowsLayout::InOneList { .. } => true,
+        };
+        self.narrows() && is_whole
+    }
 }
 
 /// How a search lays out what it found (0061 section 1).
 ///
 /// A view that shows one folder at a time must not use [`InTheirFolders`](Self::InTheirFolders): it would show a folder that is
 /// only on the way to a find, and nobody could see how little of it that row stands for.
-// What a folder on the way to a find stands for is going to be a choice within `InTheirFolders` (0061 amendment 1, roadmap M3.AK).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FoundRowsLayout {
     /// Where they are, with the folders on the way to them. For trees.
-    #[default]
-    InTheirFolders,
+    InTheirFolders {
+        /// What somebody gets who selects such a folder.
+        a_folder_on_the_way: FolderOnTheWay,
+    },
     /// Every entry that was found itself, side by side under the root. No folder on the way.
     InOneList {
         /// What is below the folder one is in stands before the rest. At the top of the document it does nothing.
@@ -149,6 +159,23 @@ pub enum FoundRowsLayout {
         /// Whether the search selects the first row.
         first_find: FirstFind,
     },
+}
+
+impl Default for FoundRowsLayout {
+    fn default() -> Self {
+        Self::InTheirFolders { a_folder_on_the_way: FolderOnTheWay::default() }
+    }
+}
+
+/// What is acted on when a folder is selected that a search shows only because a find is in it (0061, amendment 1).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum FolderOnTheWay {
+    /// The folder and everything in it, shown or not. Whoever asks for this has the row say how much of it is shown
+    /// ([`CollectionSnapshot::shown_part_of`]), or more comes of it than anybody could know.
+    IsTheWholeFolder,
+    /// What is shown in it, and nothing that the search hides (0003 D6.3).
+    #[default]
+    IsWhatIsShownOfIt,
 }
 
 /// What a search does with the first thing that it finds (0073).
@@ -174,6 +201,16 @@ pub struct RangeSummary {
     /// The sum of their sizes; one whose size is unknown adds nothing. `None`: it is not known, because the rows up to the last of these come to more
     /// than a `u64` holds. No disk has so much, and an archive may say it.
     pub bytes: Option<u64>,
+}
+
+/// How much of a folder a search shows: [`CollectionSnapshot::shown_part_of`]. In it at any depth, and everything but folders counts as a
+/// file, as where facts count them.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ShownPart {
+    /// The files in it that are shown.
+    pub files: u32,
+    /// All files in it.
+    pub of: u32,
 }
 
 /// A question type-ahead asks (0003 A5; 0005 "Consequences", (e)).
@@ -242,6 +279,8 @@ struct SnapshotRows {
     /// Over `order`, each one longer than it: the sum of everything before.
     directories_before: Vec<u32>,
     bytes_before: Vec<u64>,
+    /// The folders here of whose files a search in folders hides some, by `EntryTable::index_of` and in its order.
+    partly_shown: Vec<(u32, ShownPart)>,
 }
 
 const NOWHERE: u32 = u32::MAX;
@@ -317,7 +356,8 @@ impl CollectionSnapshot {
             bytes_before.push(bytes);
         }
 
-        let rows = SnapshotRows { order, root, children: spans, places, directories_before, bytes_before };
+        let partly_shown = if filter.narrows() && !is_one_list { partly_shown(&table, &places) } else { Vec::new() };
+        let rows = SnapshotRows { order, root, children: spans, places, directories_before, bytes_before, partly_shown };
         Self { generation, table, sort, filter, arrangement, nearest: None, rows: Arc::new(rows) }
     }
 
@@ -482,6 +522,29 @@ impl CollectionSnapshot {
         self.is_expandable(folder) || (self.filter.narrows() && self.table.index_of(folder).is_some() && self.table.can_contain(folder))
     }
 
+    /// Of a folder that is on the way to what was found: how many of the files in it are shown, and how many there are. `None`: none of its
+    /// files is hidden, or nothing is looked for in folders. O(log n).
+    ///
+    /// `None` too, whatever is hidden, if the archive leads through more unlisted folders than get a row: what is in a folder's
+    /// rows is then not all that its path leads to (0047 item 5), and a count of them would be wrong.
+    ///
+    /// It is another with each text, and as more is listed. A step that is [`Spliced`](super::CollectionChange::Spliced) does not say of which folders.
+    pub fn shown_part_of(&self, folder: EntryId) -> Option<ShownPart> {
+        let index = self.table.index_of(folder)? as u32;
+        let parts = &self.rows.partly_shown;
+        parts.binary_search_by_key(&index, |(folder, _)| *folder).ok().map(|at| parts[at].1)
+    }
+
+    /// The folders of which another part is shown here than in `earlier`, whose table this one's continues. For workers.
+    pub(crate) fn shown_in_part_otherwise_than(&self, earlier: &Self) -> Vec<EntryId> {
+        let (now, before) = (&self.rows.partly_shown, &earlier.rows.partly_shown);
+        let differs = |index: u32| self.shown_part_of(self.table.id_at(index as usize)) != earlier.shown_part_of(self.table.id_at(index as usize));
+        let mut differ: Vec<_> = now.iter().chain(before).map(|(index, _)| *index).filter(|index| differs(*index)).collect();
+        differ.sort_unstable();
+        differ.dedup();
+        differ.into_iter().map(|index| self.table.id_at(index as usize)).collect()
+    }
+
     /// Every entry that is in this snapshot, siblings side by side. For workers. Equal for two
     /// snapshots of one listing: the same rows in the same places.
     pub(crate) fn order(&self) -> &[EntryId] {
@@ -506,7 +569,7 @@ impl CollectionSnapshot {
             values.capacity() * size_of::<T>()
         }
         let rows = &self.rows;
-        of(&rows.order) + of(&rows.children) + of(&rows.places) + of(&rows.directories_before) + of(&rows.bytes_before)
+        of(&rows.order) + of(&rows.children) + of(&rows.places) + of(&rows.directories_before) + of(&rows.bytes_before) + of(&rows.partly_shown)
     }
 
     /// The children of every parent, as `build` takes them. O(n): workers only.
@@ -532,11 +595,39 @@ impl CollectionSnapshot {
     }
 }
 
+/// Of each folder that has a place, and some of whose files have none, how many have. O(n), once from the last entry to the first: what is in
+/// a folder comes after it.
+fn partly_shown(table: &EntryTable, places: &[u32]) -> Vec<(u32, ShownPart)> {
+    if !table.folders_contain() || table.passes_folders_over() {
+        return Vec::new();
+    }
+    let mut parts = vec![ShownPart::default(); places.len()];
+    let mut partly_shown = Vec::new();
+    for (index, place) in places.iter().enumerate().rev() {
+        let entry = table.id_at(index);
+        let inside = if table.kind(entry) == EntryRowKind::Directory {
+            let part = parts[index];
+            if part.files < part.of && *place != NOWHERE {
+                partly_shown.push((index as u32, part));
+            }
+            part
+        } else {
+            ShownPart { files: u32::from(*place != NOWHERE), of: 1 }
+        };
+        if let Some(above) = table.parent(entry).and_then(|parent| table.index_of(parent)) {
+            parts[above].files += inside.files;
+            parts[above].of += inside.of;
+        }
+    }
+    partly_shown.reverse();
+    partly_shown
+}
+
 /// Costs the thread that lets go last nothing to speak of, whatever the size.
 impl Drop for SnapshotRows {
     fn drop(&mut self) {
         use std::mem::take;
-        let columns = (take(&mut self.directories_before), take(&mut self.bytes_before));
+        let columns = (take(&mut self.directories_before), take(&mut self.bytes_before), take(&mut self.partly_shown));
         free_elsewhere(self.places.len(), (take(&mut self.order), take(&mut self.children), take(&mut self.places), columns));
     }
 }
