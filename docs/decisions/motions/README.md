@@ -14,10 +14,9 @@ Nothing has to happen first. A motion leaves this list when its decision is writ
 
 | Motion | Question | Due before |
 |---|---|---|
-| [71](71-left-on-an-open-folder-on-kde.md) | On KDE, whether Left closes an open folder wherever the list stands sideways. Raised by M3.AI | M3.AK, which is next in KDE's list |
 | [72](72-the-first-find-on-gnome.md) | On GNOME, whether the first thing a search finds is selected, as in Files. Raised by M3.AF | M3 closes |
 
-What became of the fourteen that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 50 and 65 to 68 on 2026-12-31. The review at the end of M3 had raised 55 to 59, 50 and 61 to 64 were held, 65 and 66 came of reading the new rulings together, and 67 and 68 of the owner's answers of 2026-12-31:
+What became of the fifteen that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 50 and 65 to 68 on 2026-12-31, 71 on 2027-01-01. The review at the end of M3 had raised 55 to 59, 50 and 61 to 64 were held, 65 and 66 came of reading the new rulings together, and 67 and 68 of the owner's answers of 2026-12-31:
 
 | Motion | Decided by |
 |---|---|
@@ -35,6 +34,7 @@ What became of the fourteen that were decided last: 55 to 59 and 61 to 64 on 202
 | [50](50-folders-when-the-order-is-turned-round.md) | [0069](../0069-folders-when-the-order-is-turned-round.md) (held since 2026-12-27; decided 2026-12-31) |
 | [67](67-what-a-cancelled-job-leaves.md) | [0070](../0070-what-a-cancelled-job-leaves.md) |
 | [68](68-a-name-that-cannot-be-seen.md) | [0071](../0071-a-name-that-cannot-be-seen.md) |
+| [71](71-left-on-an-open-folder-on-kde.md) | [0072](../0072-left-on-an-open-folder-on-kde.md) (raised by the builder of M3.AI; decided 2027-01-01) |
 
 Of most older ones, the "Status" of the decision names the motion.
 

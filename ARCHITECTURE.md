@@ -461,6 +461,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0069 | folders stay on top of a list that is turned round on GNOME, KDE and macOS and go below the files on Windows, if a look at Explorer bears the accounts out; the plan says it, and Windows' setting has words of its own | M8.Win-i |
 | 0070 | a job that was cancelled, or failed, says how many finished things it left in place, if there are any or if nobody can know: a toast and a row on GNOME, a message in the page on KDE, and it stays until somebody closes it. Without a window it is written down as in 0053. Today whole files that a stopped job leaves are told by nobody | M3.AN; the record, M8.Both-b |
 | 0071 | a name in which something is hidden, such as a blank at its end, is spelled out in the side pane, the tool tip and what a screen reader hears, by the store's `spelled_text`; the list goes on showing `legible_text`. Today a blank too many, or a character without a width, can be seen nowhere | M3.AO |
+| 0072 | on KDE the arrow that leads out of an open folder (Left, and Right in a list that reads from right to left) brings its name into view and closes it, wherever the list is scrolled to sideways; the plan says it (`KdeOutwardArrowOnOpenFolder`), and the binding overrides `QTreeView::moveCursor`. Today, deep in a tree, that arrow goes to the folder around and closes nothing, since Qt closes only from the beginning of the list and 0062 scrolls it to the name | M3.AP, before M3.AK |
 
 ## The life of a definition change
 
