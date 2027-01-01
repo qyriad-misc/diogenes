@@ -381,7 +381,7 @@ What Orca makes of the signs is in `docs/research/shares-that-round.md`.
 | "docs" | `docs/a.txt`, `docs/deep/b.txt` | the same |
 | "txt" | all four | the same |
 
-**Rough, and left:** a heading begins 4 pixels to the left of the titles of the columns, which is how the theme has it. After Return in the entry the keyboard is on the first find, which is not selected yet, so Ctrl+Alt+O does nothing until an arrow, Home or Space has selected it.
+**Rough, and left:** a heading begins 4 pixels to the left of the titles of the columns, which is how the theme has it. That Ctrl+Alt+O did nothing after Return in the entry, because the first find was not selected, is mended (M3.AQ).
 
 ## An order whose column is put away (M3.AJ; 0063)
 
@@ -404,6 +404,32 @@ In `verify` it is in the run `columns-by-keys`: the order after the dialog, and 
 
 `cargo xtask verify gnome` ran whole at `fb3d641c`: 256 pass, none differs, none is unchecked.
 
+
+## The first find is selected (M3.AQ; 0073)
+
+2027-01-01, `tools/headless-run --desktop gnome`, by keys with `tools/headless/keyboard.py`, and by clicks where it says so.
+
+| What was done | Seen | Capture |
+|---|---|---|
+| in `Work`, "board" typed, with finds there and elsewhere | the first row is selected, under its heading, and the keyboard stays in the entry | `gnome-first-find-900.png`, `gnome-first-find-360.png` |
+| then Down | the same row, and the entry has lost its ring and its cursor. The row has no ring, so what it looks like is the same | `gnome-first-find-taken-900.png`, `gnome-first-find-taken-360.png` |
+| Ctrl+F, "b.txt", Ctrl+Alt+O and nothing else | the folder `docs/deep`, `b.txt` selected in it, and the search closed | – |
+| an archive with the folders `data` and `docs`: "d", and when `data` was selected "ocs" and Return in one go, without a pause between the keys | in `docs`, three times of three. With the wait taken out on purpose, in `data`, three times of three | – |
+| "docs" and Return in one go, in a list whose search had never been opened | in `docs`, three times of three. Before, Return was lost | – |
+| Return on a file | the keyboard is in the list, on the file: the next Down selects the one after it | – |
+| an archive of 400,000 files listed a piece at a time, "note" typed in `docs`, the keyboard in the entry | three batches brought earlier rows. Each time the first row under "In “docs”" was the one selected, and the heading in view | – |
+| then Return, two more batches, Down | the row stayed selected and had the keyboard, and Down went to the one after it. Before, a large batch took the keyboard to another row | – |
+| Shift+click on the third of six finds, and Ctrl+click | the first three; the first and the third | – |
+| a click on the third, and then another text | that one; and then the first of the new text | – |
+| two selected by Ctrl+click, then a click on "Name" | the same two, in the other order | – |
+
+In `verify` it is "the first find is selected", in the run `list-in-folders`: the first row, Down, Shift+Down, and Return and Ctrl+Alt+O in one go with a text of which the letter before it had found something else.
+
+**In the accessibility tree** the rows and the entry are as before, and the first row has the state `selected`. When another letter leaves the first row as it is, nothing in the tree changes: between "do", "doc" and "docs" the dumps are the same to the letter; the text of the entry is not in them. What Orca says was not heard.
+
+**Rough, and left:** nothing on the row tells a find that the search selected from one that somebody did, or says that the keyboard has come to it, and nothing says that Return waits. Only with very many entries could somebody notice: at 10⁶ the finds of the first letter take 0.3 s, and of the next 0.1 (`docs/research/gnome.md`, section 28).
+
+`cargo xtask verify gnome` ran whole at `0410c9bd`: 257 pass, none differs, none is unchecked; `verify kde`, on the newest and on the oldest Qt, 258 each.
 
 ## What M3 is to be run and looked at for
 

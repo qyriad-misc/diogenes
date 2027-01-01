@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2027-01-01; litigated (motion 72; briefs `briefs/72-for.md`, `briefs/72-against.md`). A synthesis. The two briefs, written apart, agree that the selection has to remember who made it. What another letter does to a selection made by hand is the judge's ruling and departs from both, because Files was run and does not do what both say.
-Amends `0061` sections 1, 5 and 6 (see "Consequences"). Not built.
+Amends `0061` sections 1, 5 and 6 (see "Consequences"). Built on 2027-01-01 (roadmap M3.AQ); see "Amendments".
 
 | Question of the motion | Ruling | From |
 |---|---|---|
@@ -181,3 +181,21 @@ The `Because` cites Files 51.2 (`nautilus-files-view.c`, lines 4386 and 3780) an
 - Files keeps a selection from text to text, or stops selecting.
 - A screen reader reads the first find so often that typing is hard to follow.
 - Return seems to do nothing for a moment in a large archive: then the wait has to be shown.
+
+## Amendments
+
+Nothing above this heading was changed but the line of the status that says that it is built.
+
+### 2027-01-01: by M3.AQ, which built it
+
+How it looks is in `docs/milestones/m3/gnome.md`, "The first find is selected"; what was run of Files and found out about GTK, in `docs/research/gnome.md`, section 28. All of these fill gaps; none departs.
+
+1. **Deferred 2 is settled, as the ruling hoped.** `scroll_to (0, FOCUS | SELECT)` while the model is replaying sets GTK's anchor, and the selection stays the search's. Shift+click on the third find selects the first three, and Ctrl+click the first and the third, with a pointer in our app and in Files 51.1 alike. Section 5's fallback is not needed.
+2. **Section 4, an entry with nothing in it.** Without a text there is no search and nothing to wait for. Return takes the keyboard to the list, as it did, and goes into nothing, whatever is selected there.
+3. **Section 4, Return while the entry has not been drawn yet.** Somebody who types in the list opens the search, and letters that come before the entry is drawn are put into it. Return is now too: it was lost, and "docs" and Return typed at once in a list did nothing. Ctrl+Alt+O is the window's and needs nothing for it.
+4. **Section 4, "its action is also enabled while finds are awaited":** from the letter on, and not from the turn after it. The next key may come before that turn, and GTK drops the key of a disabled action.
+5. **Section 4 holds whatever `first_find` is.** With `IsNotSelected` the same keys wait for the finds, find nothing selected, and Return goes to the list.
+6. **Section 5, a batch for somebody who has scrolled.** They look at rows further down, and the keyboard is in the entry. The selection follows the first row, as section 1 has it, and the view stays where it is: GTK cannot move its place for the arrow keys to a row out of sight without scrolling to it. That is made up for when the keyboard goes into the list.
+7. **Section 5, a place without a selection.** Somebody who has gone to a row by the keyboard and selected nothing has a place there, as before. `has_a_place` leaves out only what the search has selected.
+8. **Beside the ruling: the row with the keyboard was lost to a large batch.** After Return or Down in the entry GTK no longer says, by `focus-child`, which row of the list has the keyboard, and a batch that replaces the rows took it to another. The window says it, and is asked first now. The fault was there before this package, and the ruling's "a batch then no longer moves the row under the keyboard" was not true with it.
+9. **`outline.txt` has the rule of a `Because` that is a field by itself,** `first_find_because`, in brackets like the others.

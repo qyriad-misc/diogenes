@@ -1756,3 +1756,42 @@ As of 2027-01-01, GTK 4.24.1. **`gtk_column_view_sort_by_column` with another co
 - **One radio item is a `radio menu item` there, and another a `menu item`.** In "Sort" the two directions are the first, and the columns, whose items go when their action is disabled (`hidden-when`), the second. Both look alike, and both are `checked` where they are marked. Why was not looked for.
 
 *To falsify:* `one_title_has_an_arrow_whoever_has_sorted` in `crates/diogenes-realise-gnome/tests/adapter.rs`, without the first of the two calls in `show_sort`; or in the app, F10, T, S on an archive, and look at the header.
+
+## 28. Run on 2027-01-01: the first find, in Files and in GTK
+
+As of 2027-01-01. Files **51.1**, GTK 4.24.1, from the nixpkgs that `flake.lock` names. For motion 72, by the judge, and again by M3.AQ. Files as in section 22: under `unshare`, by keys, and read from the accessibility tree.
+
+### What Files does
+
+| Keys | Seen in Files |
+|---|---|
+| `bina`, `binb`, `binc.txt`; `binc` selected, Ctrl+F, "b" | `bina` selected |
+| Down, Down, to `binb`; Ctrl+F, "i" | `bina` again: **what somebody chose does not outlive another letter** |
+| Ctrl+F, "bb", Ctrl+Alt+O | nothing, and the search stays. After Down the same keys go to the folder |
+| `data` and `docs`; "d", and then "ocs" and Return at once | **it goes into `data`:** Return acts on what the letter before had found |
+| "b", and then Shift+click on the third; "bin", and then Ctrl+click on the third | the first three; the first and the third |
+
+So a selection of a person's holds within one query and not from one to the next. Ours is the same but for the two in the middle (0073).
+
+### What GTK does
+
+- **`scroll_to` with `SELECT` sets the row from which Shift+click extends, also if the model refuses the selection.** `gtk_list_base_select_item` asks the model and then sets its own tracker, whatever the answer. So a model that takes no edits for a moment gets the anchor and keeps its selection.
+- **`scroll_to` with `FOCUS` scrolls in any case.** A `GtkScrollInfo` with `enable-vertical` off does not help: `gtk_list_base_compute_scroll_align` puts a row out of sight at the edge. The place for the arrow keys cannot be moved unseen.
+- **`gtk_widget_get_focus_child` may be empty on the way to the widget that has the keyboard.** In the app, after Return in the search entry, `GtkWindow:focus` was a row of the `GtkColumnView`, and the view's `focus-child` was there right after `grab_focus` and NULL some 300 ms later. Why was not found, and a bare `GtkWindow` with the same parts does not do it. Whoever wants to know which row has the keyboard asks the window first.
+- **A key whose action is disabled is dropped,** and an action that is enabled in the next turn of the main loop comes too late for a key that is typed at once.
+
+*To falsify:* the steps in the first table. For GTK: `cargo test -p diogenes-realise-gnome --test found` in a headless session, and `verify gnome`, `list-in-folders`. For `focus-child` there is only the app: an archive whose listing is stopped and let go (SIGSTOP and SIGCONT to `diogenes-job`), a search, Return, and then the rest of the listing.
+
+### What it costs
+
+Nothing that is typed. Section 26's measurement in the commit before and with M3.AQ, by turns, four runs each, on 2027-01-01. "Waits", "held" and "painted" are as there; the machine was some 15 % slower than it was then.
+
+| Typed, over 10⁶ entries | Waits, before | with it | Held, before | with it | Painted, before | with it |
+|---|---|---|---|---|---|---|
+| "s", the first letter | 291–305 ms | 291–310 ms | 91–99 ms | 93–107 ms | 183–200 ms | 187–196 ms |
+| "so", "som", "some" | 103–115 ms | 86–103 ms | 0.3 ms | 0.3 ms | 6–17 ms | 4–17 ms |
+| "some file 00000" | 78–88 ms | 69–77 ms | 15–17 ms | 15–17 ms | 19–22 ms | 20–22 ms |
+| "e", with a million rows selected before | 121–125 ms | 113–127 ms | 0.4 ms | 2.2–3.5 ms | 4–5 ms | 10–15 ms |
+| "", out of the search, after that | 61–69 ms | 23–25 ms | 91–110 ms | 95–118 ms | 166–198 ms | 171–208 ms |
+
+The last two come after Ctrl+A. The next text now lets go of a million rows, and there is one to carry over on the way out where there were a million; that is the likely reason for the 40 ms, and was not looked into.

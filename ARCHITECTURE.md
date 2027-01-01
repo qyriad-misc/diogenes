@@ -461,7 +461,6 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0069 | folders stay on top of a list that is turned round on GNOME, KDE and macOS and go below the files on Windows, if a look at Explorer bears the accounts out; the plan says it, and Windows' setting has words of its own | M8.Win-i |
 | 0070 | a job that was cancelled, or failed, says how many finished things it left in place, if there are any or if nobody can know: a toast and a row on GNOME, a message in the page on KDE, and it stays until somebody closes it. Without a window it is written down as in 0053. Today whole files that a stopped job leaves are told by nobody | M3.AN; the record, M8.Both-b |
 | 0071 | a name in which something is hidden, such as a blank at its end, is spelled out in the side pane, the tool tip and what a screen reader hears, by the store's `spelled_text`; the list goes on showing `legible_text`. Today a blank too many, or a character without a width, can be seen nowhere | M3.AO |
-| 0073 | on GNOME a search selects its first find with every new text, as Files does, and leaves the selection alone once somebody has chosen among what that text found; the selection says who made it (`SelectionMadeBy`), the plan says the rule (`GnomeFirstFind`), and Return and Ctrl+Alt+O in the search entry wait for the finds of the text that is typed. Today a search selects nothing, so those keys do nothing until a row is selected by hand | M3.AQ, after M3.AJ and not beside M3.AK |
 
 ## The life of a definition change
 
