@@ -113,3 +113,21 @@ fn the_log_has_every_job_that_left_something_finished() {
         assert_eq!(said.to_string().contains("at least"), in_place.may_be_more, "{said}");
     }
 }
+
+/// The click was on its way when the job ended, or somebody clicked twice. What it left is told as it was.
+#[test]
+fn a_cancel_that_comes_after_the_end_changes_nothing() {
+    use diogenes_store::Intent;
+    use diogenes_store::job::JobControl;
+
+    let mut bench = Bench::new(RecordingApplication { jobs_on_perform: [extract_job(None, JobPromptRoute::Interactive)].into(), ..Default::default() });
+    bench.intent(common::rename(RequestOrigin::FileManager));
+    let job = bench.view().jobs().next().unwrap().0;
+    bench.message(job_cancelled_having_finished(job, SOME, debris()));
+    let (before, said) = (bench.view().job(job).unwrap().ending.clone(), bench.diagnostics().len());
+    for _ in 0..2 {
+        assert!(bench.intent(Intent::JobControlRequested { job, control: JobControl::Cancel }).is_empty());
+    }
+    assert_eq!((bench.view().job(job).unwrap().ending.clone(), bench.view().job(job).unwrap().control_pending), (before, None));
+    assert_eq!(bench.diagnostics().len(), said);
+}

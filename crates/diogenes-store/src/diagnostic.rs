@@ -745,9 +745,10 @@ impl fmt::Display for StoreDiagnostic {
             Self::Job { job, diagnostic } => write!(f, "{job:?} reports: {diagnostic:?}"),
             Self::OwnHeaders { job, found } => write!(f, "{job:?} compared entries' own headers with the archive's index: {found:?}"),
             Self::JobFailed { job, end, archive } => {
-                write!(f, "{job:?} failed: {}", diagnosis_of_end(end, archive.as_deref()).unwrap_or_else(|| format!("{end:?}")))?;
+                let diagnosis = diagnosis_of_end(end, archive.as_deref()).unwrap_or_else(|| format!("{end:?}"));
+                write!(f, "{job:?} failed: {diagnosis}")?;
                 match end.in_place() {
-                    Some(in_place) if !in_place.is_nothing() => write!(f, " Of what it had finished, {} in place", WhatIsInPlace(in_place)),
+                    Some(in_place) if !in_place.is_nothing() => write!(f, "{} Of what it had finished, {} in place", if diagnosis.ends_with('.') { "" } else { "." }, WhatIsInPlace(in_place)),
                     _ => Ok(()),
                 }
             }
