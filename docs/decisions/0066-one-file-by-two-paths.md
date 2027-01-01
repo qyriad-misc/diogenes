@@ -4,7 +4,7 @@
 
 Decided 2026-12-27; litigated (motion 64; briefs `briefs/64-for.md`, `briefs/64-against.md`). A synthesis, nearer to the brief against: its *resolved place* is what is compared.
 From the brief for: the store asks by an `Effect`, most first opens do not wait, and an operation on a file hears both which document it is and by which path it was named.
-Amends `0006` (D4 row 1, and "by file identity" in the owner's check), `0044` (`OperationThing`, section 3.3, amendment 6) and the documentation of `DocumentLocation`. Settles `0029` Deferred 4 for `open`. Not built.
+Amends `0006` (D4 row 1, and "by file identity" in the owner's check), `0044` (`OperationThing`, section 3.3, amendment 6) and the documentation of `DocumentLocation`. Settles `0029` Deferred 4 for `open`. Built on 2027-01-01 (M4.L): "Amendments", 9 to 18.
 
 | The motion asks | Ruling |
 |---|---|
@@ -227,7 +227,7 @@ What it does better is the bind mount. That is one rare second window.
 
 Nothing above this heading was changed.
 
-### 2026-12-31: by 0068 (not built: roadmap M4.L)
+### 2026-12-31: by 0068 (built on 2027-01-01: M4.L)
 
 1. **Section 2, `DocumentPlace`,** "For comparing only. Never opened, never shown, never written down": it is also given to a job, to be compared there, and is in the log if it differs (0068 section 2). For that it has `as_path`, and `StoreView` has `place`. It is still never opened and never shown.
 2. **Section 4, who finds out:** the resolving function itself, with macOS' `/.nofollow` and its fallback, is in `diogenes-job-engine` and is public (0068 section 2). `FilePlaces` in `diogenes-job-host` calls it, with its threads and its patience as ruled. App and worker must resolve alike, so Deferred 1 and 2 are now also about the two of them.
@@ -235,7 +235,7 @@ Nothing above this heading was changed.
 4. **Section 7** has the tests of 0068 section 5 as well: in the archiver's core, of the names, and in the engine.
 5. **"Consequences", M5.A,** "A link that was changed since the open is caught by `JobArchiveFingerprint`", is true only of an archive that was listed to its end. Adding and deleting take `held_to` too (0068, "Consequences"). The old text stands as history.
 
-### 2026-12-31: by motion 70 (a mend, not litigated; not built: roadmap M4.L)
+### 2026-12-31: by motion 70 (a mend, not litigated; built on 2027-01-01: M4.L)
 
 `0068` holds a job to its document's place and did not say what happens when that place is not known. Motion 70 found that this record and `0068` decide it between them. It was not litigated; whoever disagrees takes the motion up.
 
@@ -243,3 +243,19 @@ Nothing above this heading was changed.
 7. **Section 3, item 8, one more sentence:** "It says as well that the jobs of that document cannot be held to its place."
 8. **Left as it is, and named so that nobody takes it for decided:** item 7, "only after `MovedTo`". Asking for a place once more when a job needs it would be a change and not a mend (motion 70, "Things the advocates should weigh").
 
+### 2027-01-01: by M4.L, as built
+
+What was run, how long a request waits and what a dead share looks like is in `docs/milestones/m4/one-document.md`. What the three systems say of a path is in `docs/research/one-file-by-two-paths.md`.
+
+9. **Section 2, `StoreView::place` (fills a gap):** it gives `Option<&DocumentPlaceKnown>`, with `BeingAskedFor`, `Found(DocumentPlace)` and `NotFound(PlaceNotFound)`, the three that `0068` amendment 1 asks for. `None` is a document that is not open, or one inside another archive, which has no path.
+10. **Section 6, the realisers (departs in the means, not in what is ruled):** both ask `StoreView::is_a_request_waiting` and not for `OpenServed`. That is said only of an `OpenRequested` that waited, and the hold is needed too when the last window closes while something else waits. KDE's program ends with its last window, so it holds a `QEventLoopLocker` (`KdeApplication::hold` in the toolkit, which the row does not name). It also shows no empty window while the files that it was started with are looked for. Asked to end from outside, `quit` on the session bus, KDE's app lets go: a window that came a second after everything was closed would be nobody's wish.
+11. **Section 3, items 2 and 3 (fills a gap):** an operation that takes its files in a parameter and answers for each of them, as our `open` does, waits as an `OpenRequested` does. Other parameters that are files are not asked about.
+12. **Section 3, item 3 with amendment 6 (fills a gap):** the store cannot know whether the app will hold a job to a place. So every operation on a document that is declared to answer with a job waits for that document's place. If the document closes meanwhile the request is refused as one on a closed document is.
+13. **Section 3, item 9 (fills a gap):** a path that is not whole is that item's `BadSubject` in the operation `open` too, where the archiver says it. The ruling has it for `OpenRequested`.
+14. **Section 2, `OpenServed` (fills a gap):** a file that the app opens without the request having named it is compared by its path as it is given, and its place is asked for afterwards.
+15. **Section 2, `PlacesFound` (fills a gap):** an answer that does not have one place for each file leaves the diagnostic `PlacesDoNotFit`, and whoever is missing counts as `NoAnswerInTime`. Else a mistake in an executor would have a request wait for ever.
+16. **Section 4 (fills a gap):** a path that another thread is out for is given up at once only if that one has been out for longer than the patience; before that the second waits with the first. With all four out for so long, every further file is answered `NoAnswerInTime` at once, a local one too. So with four paths stuck on dead shares nothing is united until one of them comes back, and each such open says so in the log.
+17. **Section 3, item 7, as amendment 8 left it:** a place that was not found is never asked for again. A document that was opened while nothing was there, and is read again once the file has come, keeps `NotFound`: another path to it opens a second window, and its jobs are not held, which the log says each time. Built so; a question for whoever takes motion 70's "asking once more" up.
+18. **Section 7 for the realisers:** `verify gnome` and `verify kde` have the runs `by-a-link-is-one-window` and `by-a-link-fails`.
+
+**Deferred 4, whether 1 s is right:** still open. Measured: on a local disk a request waits half a millisecond, on a share whose server has gone one second, and during that nothing on the screen says that something was asked for.

@@ -23,3 +23,13 @@ As of 2026-12-27, for motion 64. Read in source and in pages; **nothing was run*
 **What our own code does to a path:** `std::path::absolute` "makes the path absolute without accessing the filesystem"; on POSIX it keeps `..` and does not resolve links ([Rust](https://doc.rust-lang.org/std/path/fn.absolute.html)). So `/a/x/../b.zip` and `/a/b.zip` are two.
 
 **To falsify:** `ln -s a.zip b.zip`, open both with Kate (as text), Files' "Open With" and ours; on a Mac open `A.zip` and `/tmp/a.zip` in Preview or TextEdit with files of theirs.
+
+## Run on 2027-01-01, for M4.L: a path whose disk does not answer, on Linux
+
+Linux 6.18, x86-64, a file system written for it over FUSE that answers a lookup late or never. **It is no network share:** what NFS does is below, and SMB was not looked at.
+
+- `realpath` on such a path does not return for as long as the file system says nothing, and nothing in the process can call it back. So a place is asked for on a thread that nobody joins.
+- **A process with a thread in such a call cannot be ended,** by `SIGKILL` neither: it stays as a defunct process until the file system answers or its daemon ends. Its other threads and its name on the session bus are gone at once. A worker that opens such an archive is the same. Whether NFS lets such a process be killed was neither run nor found in its manual.
+- **NFS by default never gives up:** "If no option is specified (or if the hard option is specified), NFS requests are retried indefinitely"; with `soft` the call fails with `EIO`, with `softerr` with `ETIMEDOUT` ([nfs(5)](https://man7.org/linux/man-pages/man5/nfs.5.html), read 2027-01-01). So a place on a dead NFS server is stuck by default, as in the imitation.
+
+**To falsify:** open an archive on a mount of `sshfs` or NFS whose server was stopped, and then quit the app.

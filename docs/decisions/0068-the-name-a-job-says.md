@@ -4,7 +4,7 @@
 
 Decided 2026-12-31; litigated (motion 66; briefs `briefs/66-for.md`, `briefs/66-against.md`). A synthesis.
 From the brief for: the name, one path in `JobWork`, and part 2. From the brief against: a job must not read another archive than the document it belongs to, and says so truthfully. How that is kept, by *holding* the one path to the document's place and not by choosing between two, is the judge's.
-Amends `0065` section 1, `0066` sections 2, 4, 5 and 7, and `0060` "Consequences". Not built.
+Amends `0065` section 1, `0066` sections 2, 4, 5 and 7, and `0060` "Consequences". Built on 2027-01-01 (M4.L): "Amendments", 5 to 7.
 
 | The motion asks | Ruling |
 |---|---|
@@ -202,7 +202,7 @@ None of the three has our case: an open window and a job by another name. Finder
 
 Nothing above this heading was changed.
 
-### 2026-12-31: by motion 70 (a mend, not litigated; not built: roadmap M4.L)
+### 2026-12-31: by motion 70 (a mend, not litigated; built on 2027-01-01: M4.L)
 
 Section 2 states its rule for "*every* extraction with a document" and gives `held_to: None` to a document whose place is not known, so that such a job would run unheld and nobody would hear of it. Motion 70 found that `0066` section 3 and this record's own sentence about a path that the system does not resolve decide the case. It was not litigated; whoever disagrees takes the motion up.
 
@@ -225,3 +225,8 @@ Section 2 states its rule for "*every* extraction with a document" and gives `he
 3. **Section 5, more tests:** in the store, with `PlacesFound` given by hand: an extraction from the window while the place is asked for starts when it is in, and is held; with no answer it starts and has `PlaceNotFound`; a second request, for another document whose place is known, does not wait. In the engine: `PlaceNotFound` leaves one diagnostic, `NoDocument` none.
 4. **Not decided here:** whether a person, and not the log alone, is told that a job was not held. The log is what `0068` gives the like case in its engine, and this mend goes no further.
 
+### 2027-01-01: by M4.L, as built
+
+5. **Section 2, what a job with `NoDocument` does (as ruled):** it follows the link and says nothing. The diagnostic for `PlaceNotFound` comes once, after the archive was opened.
+6. **Section 1 (fills a gap):** if a document is read again because somebody opened it by another path, the listing goes by the document's own path. It serves the document and is called by its name.
+7. **Deferred 2, the pictures:** `docs/milestones/m4/gnome-by-a-link-failed.png` and `kde-by-a-link-failed.png`. Both say "latest.zip" over a window that is called "backup.zip", and nothing on either says that they are one archive. Whether that needs a sentence is the owner's, or a reader's who was not told. No gesture in the app leads there yet: an extraction that names a file that is open comes from a script or a file manager's verb, and the pictures are of the example that `verify` has for refusals, which does as a verb will.

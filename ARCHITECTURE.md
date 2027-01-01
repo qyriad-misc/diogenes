@@ -277,6 +277,20 @@ no id is used twice.
 Where entries are shown in folders, folders that the archive does not list have rows only up to `StoreTuning::unlisted_folder_rows`;
 what is in one of the others is under the deepest folder that has a row, with the rest of its path as its name (0036 section 6).
 
+## Whether a file is open already
+
+Two paths are one document if the system resolves both to one place; if it did not say for either of them, equal paths are one (0066). So a
+link, `..` or other capitals bring the open window forward, and a link that leads elsewhere by now opens what it leads to now. A hard link is another.
+
+- **The store asks by an effect**, `Effect::FindPlaces`, since it may not touch the disk, and hears `Message::PlacesFound`. In the host `FilePlaces` answers it, from threads
+  that nobody waits for longer than `StoreTuning::place_patience`, a second, and of which four at most are out. The function itself is the engine's, `resolved_place`, because
+  a job compares with it too.
+- **What waits:** every `OpenRequested` but the first file of an app that has none open, a call over files that an app answers one by one, and an operation on a document that
+  starts a job, for that document's place alone. None waits for another, and quitting refuses them. `StoreView::is_a_request_waiting` is what keeps an app without a window.
+- **A job is called by the name that the request had** for the archive, opens that path, and puts what it makes beside it (`OperationThing::Document { named }`; 0068). It is held to
+  the place of the open document that it belongs to (`JobArchiveHold`), and stops with `ArchiveLeadsElsewhere` before it reads anything if the path leads elsewhere by then. Where that place is not known the
+  job goes on, and the log says that it is not held.
+
 ## Which window a document is in
 
 The store knows documents and no window (0017 item 1.2; 0021 item 3.6). Four things decide where a
@@ -454,9 +468,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0060 | a failure crosses as an English text with its values still typed, and whoever shows it formats them; a refusal says whether its words are its own or the plan's, which three about settings are | M8.Both-f, M8.Both-g |
 | 0064 | a measure that something else determines is planned as that relation, and one that is only a choice as a number with its own reason; a realiser has neither, and `plan --check` looks. Rows of jobs on GNOME wrap in what the narrowest screen leaves, at every text size | M3.AM |
 | 0065 | in a plan's words, what a job works on is `{worked_on}` and an open document `{document}`, and no longer `{archive}`; each text says which arguments it takes, and C21 holds it to that | M3.AL |
-| 0066 | two paths that the system resolves to one place are one open document, which is found out off the UI thread; today the paths are compared as they were given | M4.L |
 | 0067 | a plan that asks for the widest text of a value that has none is refused by C22, and a realiser has no number of its own for it: such a column is as wide as its title. KDE has both; the others do not yet. On macOS and Windows sizes, dates, shares and flags are as wide as their format's widest text, and the other widths are called estimates until M8 has looked | M3.AM |
-| 0068 | a job is called by the path that the request named, and opens that one; if it belongs to an open document it is held to that document's place, and stops if the path leads elsewhere by then. Today nothing stops it where the archive was not listed to its end | M4.L |
 | 0069 | folders stay on top of a list that is turned round on GNOME, KDE and macOS and go below the files on Windows, if a look at Explorer bears the accounts out; the plan says it, and Windows' setting has words of its own | M8.Win-i |
 | 0070 | a job that was cancelled, or failed, says how many finished things it left in place, if there are any or if nobody can know: a toast and a row on GNOME, a message in the page on KDE, and it stays until somebody closes it. Without a window it is written down as in 0053. Today whole files that a stopped job leaves are told by nobody | M3.AN; the record, M8.Both-b |
 | 0075 | in KDE's side panel the spelled-out form of a name stands below its label, over the whole width, in as many lines as it takes, and is never cut; beyond twelve lines it scrolls. The plan says where a fact's value stands (`KdeFactValuePlace`) and that its lines end anywhere. Today it is one line cut in its middle, so that a hidden character in the middle of a name is cut out of the very row that is to show it | M3.AS, after M3.AR and before M3.AL |
