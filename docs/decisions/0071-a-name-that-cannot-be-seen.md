@@ -4,7 +4,7 @@
 
 Decided 2026-12-31; litigated (motion 68; briefs `briefs/68-for.md`, `briefs/68-against.md`). A synthesis, nearer to the brief for.
 From the brief for: the list stays, the spelling is a fact, it is made of parts, numbers and not abbreviations, no neighbours. From the brief against: a character counts only where it hides something, runs with a count, the two sentences of a description are joined. The judge's: which gaps are ordinary, word breaks in Thai, Lao, Burmese and Khmer, no quotation marks, and a limit on cost.
-Fills in `0019` D20. Leaves `0020` item 6 as it is, and corrects one sentence in `legible.rs`. Not built.
+Fills in `0019` D20. Leaves `0020` item 6 as it is, and corrects one sentence in `legible.rs`. Built on 2027-01-01 (M3.AO), with the amendments at the end.
 
 | The motion asks | Ruling |
 |---|---|
@@ -213,3 +213,27 @@ Latin letters do not join, so U+200C in `Up<U+200C>date` hides. The brief agains
 - A name is reported that hides something and is not spelled.
 - Files, Dolphin, Finder or Explorer begins to show such names in its list.
 - The pane comes to be shown at first everywhere, or can no longer be had on some platform.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2027-01-01: as built (M3.AO)
+
+1. **Section 4, the order of what a row says of itself. This fills a gap:** section 4 orders the whole name, the doubt and the spelled form, and did not know of the two sentences that 0061 had given a row meanwhile.
+
+   | | Tool tip, a line each | Accessible description |
+   |---|---|---|
+   | **GNOME** | the whole name if it is cut, the spelled form. The sign of a doubt and the line with a find's place keep their own | **the place of a find, the doubt, the spelled form** |
+   | **KDE**, and macOS when it is built | **the doubt, the spelled form, "{files} of {total} files"** | the same |
+   | **Windows** | the whole name if it is cut, the doubt, the spelled form | the doubt, the spelled form |
+
+   On GNOME the place stays first: two finds of one name are told apart by it, and who hears the row goes on to the next as soon as they know which it is (0061 section 6, M3.AF). On KDE the count stays last, for the reason of 0061 amendment 24: the doubt and the hidden characters are of the thing itself and hold without a search, and the count goes when the search does. That the doubt is before the spelled form is section 4's. A full stop is between two sentences if the first does not show its own. In the other cells of a row KDE has the count alone, as before.
+2. **Section 3, a long spelled form in KDE's side panel. This fills a gap:** the rule `kde.detail.values-in-lines-and-a-name-in-one` cuts the *name*, and a spelled name is another fact. **It is treated as the name is:** one line, cut in its middle, whole in its tool tip and in what is copied. The reason is the name's too: there is no place in it where a line could end, so in lines it would make the panel as wide as it is. To give it such places we would have to put characters without a width between its letters, and whoever copies it would copy them. So that the resolver knows it without knowing the archiver's ids, `FactDeclaration` has `another_form_of: Option<FactId>`, and the definition says `Some(FACT_NAME)`.
+
+   **What it costs, and it is not little:** what is hidden is often in the middle, which is what is cut. With the panel as wide as it is at first, `over<U+202E>txt.exe` is "over....exe" in *both* rows, and its number is only in the tool tip, of the row in the list and of the value in the panel, and in a panel that somebody has made wider. `␣␣␣`, `report.pdf␣` and everything at an end can be seen. The label "Name, spelled out:" takes more than half of the panel. GNOME has all of it in lines. Captures: `docs/milestones/m3/kde-name-spelled-panel-*.png`. Whether the panel should rather have this one value below its label, over the whole width, was not decided here.
+3. **Section 4, how long a tool tip may be. This fills a gap:** nothing said it, and it ended the app. GTK makes a surface as large as all of the text, Cairo cannot draw on one of more than 32,767 pixels, and GTK then runs into a segmentation fault. A name of 65,000 × "a", which hides nothing, did that before this package, by the tool tip of a name that is cut. Now no text in a tool tip has more than 2,048 characters; a longer one has lost its middle (`fit_for_a_tooltip` in the store, used on both desktops). **Every name that a disk can hold is whole in it:** 255 bytes are 2,040 characters at the longest when they are spelled out. On GNOME the tool tip is a label of ours, which breaks a line where GTK's does not, in the middle of a word, and has no more than 32 lines for each of its two texts.
+4. **Section 1: `character_number(char) -> String`,** "U+200B", is beside `spelled_text`. The form for the ear is made in the realisers, and the number is to be the same in both forms. This adds to the section and replaces nothing.
+5. **Section 4, KDE: what a list says in a tool tip is never taken for markup.** Qt guesses whether a tool tip is HTML. Since a name can be in it now, `<b>bold<U+200B>` would have been shown in bold letters, without its tags. The toolkit crate escapes it. This follows from 0007 D6 and was not said here.
+6. **Deferred 2 is settled for GNOME and KDE, as far as it can be without ears.** Orca 51.1 hands the voice "3 spaces" for three blanks, and for `report.pdf ` first the name and then "Spelled out: report.pdf, 1 space"; for a row in doubt "This item is described in two different ways. Spelled out: report.pdf, 1 space". "character U+202E" is handed on as it is. How a voice says it was not heard. `docs/milestones/m3/gnome-name-spelled-orca.txt` and `kde-name-spelled-orca.txt`.
+7. **Section 6, the signs:** `␣` and `⟨⟩` are drawn as themselves in the default fonts of both desktops at the default size, and not as a box. `␣` is small, 9 by 4 pixels on GNOME and 9 by 3 on KDE, as it is in any font; one can see and count them. `gnome-name-spelled-signs-enlarged.png` and `kde-name-spelled-signs-enlarged.png`, six times as large.

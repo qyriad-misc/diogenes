@@ -495,7 +495,7 @@ Finder (`0061` Deferred 2).
 ## What was left open in D19 and D20 (2026-12-31, after decisions 0070 and 0071)
 
 Appended; nothing above was changed. Both were motions, and are decided. Neither
-is built (roadmap M3.AN and M3.AO).
+is built (roadmap M3.AN and M3.AO). (2027-01-01: M3.AO is.)
 
 ### To D19: decision 0070
 

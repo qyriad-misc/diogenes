@@ -431,6 +431,47 @@ In `verify` it is "the first find is selected", in the run `list-in-folders`: th
 
 `cargo xtask verify gnome` ran whole at `0410c9bd`: 257 pass, none differs, none is unchecked; `verify kde`, on the newest and on the oldest Qt, 258 each.
 
+## A name in which something is hidden (M3.AO; 0071)
+
+An archive with the 19 names of `docs/research/names-that-cannot-be-seen.md` and `report.pdf ` with a blank at its end. The list shows each as it did. What is hidden is in the pane, in the tooltip of the row's name, and in what a screen reader is told.
+
+| Looked at | What is there | Picture |
+|---|---|---|
+| the list | nothing is spelled out. Two rows have an icon and no name, and "report.pdf", "mark", "first" and "softhyphen" look like names in which nothing is | `gnome-name-spelled-list.png` |
+| the pane | "Name, Spelled Out" below "Name": `␣␣␣`, with an empty "Name" above it; `report.pdf␣`; `⟨U+FEFF⟩first`; `over⟨U+202E⟩txt.exe`. There is no such row for "café" | `gnome-name-spelled-pane-{blanks,report,feff,202e}.png` |
+| a pointer at rest on the row, in the empty part of the cell beside the name too | the same in the tooltip | `gnome-name-spelled-tip-{blanks,report,feff,202e}.png` |
+| 360 pixels wide | the same, and the pane is over the list | `gnome-name-spelled-pane-360.png`, `gnome-name-spelled-tip-blanks-360.png`, `gnome-name-spelled-tip-202e-360.png` |
+| several beside ordinary ones | **what the list tells:** a row without a name, a "�" in "over�txt.exe", and that the icon of one "invoice.pdf" is not that of the other. **What it does not:** that two rows called "report.pdf" and two called "zerowidth.txt" have different names, and why | `gnome-name-spelled-beside-others.png` |
+| a name of 65,532 bytes in which every second character is hidden | the tooltip has both ends of it. Before, the app ended there, and for 65,000 × "a" too (0071, amendment 3) | `gnome-name-spelled-tip-hostile.png` |
+| the signs, six times as large | `␣` and `⟨⟩` are themselves | `gnome-name-spelled-signs-enlarged.png` |
+
+**In the accessibility tree,** all of it in `gnome-name-spelled-a11y.txt`:
+
+```
+table row "3 spaces"
+table row "report.pdf " desc='Spelled out: report.pdf, 1 space'
+table row "report.pdf " desc='This item is described in two different ways. Spelled out: report.pdf, 1 space'
+```
+
+The last is in doubt too. In a search the place is before both. Orca says it so (`gnome-name-spelled-orca.txt`).
+
+**What is rough.** In the list, rows with a letter from another font are 1 to 7 pixels higher, as before. The tooltip of the hostile name is higher than the screen. With the pane open, selecting a name of 65,000 characters holds the app for five seconds, with and without something hidden.
+
+**Broken on purpose,** each by itself, and what went red:
+
+| The breakage | Caught by |
+|---|---|
+| for each mark the rest of the name is searched for a right-to-left letter | the store's `spelling_a_long_name`, "linear" |
+| a blank at the end counts as one between words; `␣` of the name's own is not given by number; Khmer's U+200B is hidden | the table of 0071 in `spelled.rs`, each; the second also the test that decodes |
+| the fact is never there | the archiver core's `facts` |
+| the doubt after the spelled form; the place last; three blanks are called three blanks; no spelled form in the tooltip | `collection::spelled` of the realiser, each |
+| the tooltip is the label's again | `row_in_doubt`, over GTK: the cell of three blanks has none |
+| a tooltip's label breaks lines at words alone; has as many as it takes; gets the whole text | `tooltip` of the realiser, each |
+
+`cargo xtask verify gnome` ran whole at `334e5b7a`: 261 pass, none differs, none is unchecked. `[names-spelled-out]` looks at the rows as a screen reader gets them, and at the pane.
+
+**Not checked:** a GNOME Shell session; a screen reader by ear; the tooltip with a finger, which has none.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `cargo xtask verify gnome` ran whole on 2026-12-27: 162 pass, none differs, none is unchecked.

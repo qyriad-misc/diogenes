@@ -182,7 +182,7 @@ In the icon's place the price is paid at every width by every doubtful row. For 
 5. **Amendment 4, the cause.** GTK does break the text of a tooltip, at 50 characters ([gtktooltipwindow.ui](https://github.com/GNOME/gtk/blob/4.24.1/gtk/ui/gtktooltipwindow.ui): `wrap`, `max-width-chars` 50). The sentence of that day had 54 and by its width just did not break. The one that 0051 rules has 45, so it may fit now.
    Whoever looks at a screen of 360 pixels next looks at this, and then closes amendment 4.
 
-### 2026-12-31: by 0071 (not built: roadmap M3.AO)
+### 2026-12-31: by 0071 (built by M3.AO)
 
 6. **Section 3, "A name that is cut shows the whole of it as its tooltip, by `query-tooltip` on the label":** the tool tip is the cell's (`GnomeCollectionCell`) and no longer the label's, since a label of three blanks is a few pixels wide. It has the whole name if that is cut, and the name spelled out if something is hidden in it, a line each. The sign keeps its own, and GTK asks it first. The old text stands as history.
 7. **Section 3, "`row_factory` stays as it is: the row has its name, and the sentence as its description":** the description gets a second sentence if something is hidden in the name, and a name in which nothing can be seen is said by its parts, "3 spaces" (0071 section 4). The old text stands as history.

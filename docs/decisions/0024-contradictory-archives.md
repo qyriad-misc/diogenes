@@ -559,6 +559,6 @@ Built with roadmap M3.V.
     ([Microsoft](https://learn.microsoft.com/windows/win32/api/shlobj_core/nn-shlobj_core-ishelliconoverlay), read 2026-12-27). For macOS only books and tutorials say lower left; nothing of Apple's was found.
 54. **What amendment 48 leaves out: a link in doubt.** An item of a Windows list has one overlay, and both plans put the mark where a link has its arrow. Which of the two such a row shows is said nowhere. M8.Mac-b and M8.Win-c look at a file, a folder and a link in doubt at 16 points, and it is litigated only if one of them cannot be read.
 
-### 2026-12-31: by 0071 (not built: roadmap M3.AO)
+### 2026-12-31: by 0071 (built by M3.AO)
 
 55. **Item 3, "A row", as amendment 51 has it:** the accessible description can have two sentences. The one on doubt comes first, and then the name spelled out, if something is hidden in it (0071 section 4). Where the sentence on doubt is the row's tool tip, the spelled form is a line of its own below it.

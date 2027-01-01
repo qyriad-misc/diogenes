@@ -529,6 +529,48 @@ That the words are no part of the order has a test of the store, and no breakage
 
 **Not checked:** a Plasma session; a screen reader by ear; a translation, whose words may be longer.
 
+## A name in which something is hidden (M3.AO; 0071)
+
+An archive with the 19 names of `docs/research/names-that-cannot-be-seen.md` and `report.pdf ` with a blank at its end. The list shows each as it did. What is hidden is in the panel, in the tool tip of the cell with the name, and in what a screen reader is told.
+
+| Looked at | What is there | Picture |
+|---|---|---|
+| the list | nothing is spelled out. Two rows have an icon and no name, and U+3164 is a box | `kde-name-spelled-list.png` |
+| the panel | "Name, spelled out:" below "Name:": `␣␣␣` with an empty "Name:" above it; `report.pdf␣` | `kde-name-spelled-panel-blanks.png`, `-report.png` |
+| the panel, for what is longer | **it is cut in its middle, as the name is. At the width that the panel has at first, "over....exe" stands in both rows for `over<U+202E>txt.exe`**, and "⟨U+F...irst" for `<U+FEFF>first`. Whole in the value's tool tip, and in a panel that was dragged wider (0071, amendment 2) | `kde-name-spelled-panel-202e-tip.png`, `-202e-wide.png`, `-feff.png` |
+| the hostile name, 21,845 × U+200F | "⟨U+2...845⟩" in the panel, "⟨U+200F×21845⟩" in the tool tip. The panel stays as wide as it is | `kde-name-spelled-panel-hostile.png` |
+| one with 16,383 × "a" and U+200F | the same: one line, and the panel stays | `kde-name-spelled-panel-hostile-long.png` |
+| a pointer at rest on the row | the spelled form in a tool tip; for a row in doubt below the sentence on that | `kde-name-spelled-tip-{blanks,report,202e,in-doubt}.png` |
+| several beside ordinary ones | **what the list tells:** a row without a name, a "�" in "over�txt.exe", a box, and that the icon of one "invoice.pdf" is not that of the other. **What it does not:** that the three rows called "report.pdf" and the two called "zerowidth.txt" have different names; one "report.pdf" is at the very end, for no reason that can be seen | `kde-name-spelled-beside-others.png` |
+| the signs, six times as large | `␣` and `⟨⟩` are themselves | `kde-name-spelled-signs-enlarged.png` |
+
+**In the accessibility tree,** all of it in `kde-name-spelled-a11y.txt`:
+
+```
+table cell "3 spaces"
+table cell "report.pdf " desc='Spelled out: report.pdf, 1 space'
+table cell "report.pdf " desc='This item is described in two different ways. Spelled out: report.pdf, 1 space'
+```
+
+The last is in doubt too. A folder on the way to a find says how much of it is shown after both. Orca says it so (`kde-name-spelled-orca.txt`).
+
+**What is rough.** "Name, spelled out:" is the longest label, so that the other values have less room while it is there, and a date takes two lines. The row with `␣` is 5 pixels higher than the others. The blanks' signs nearly touch each other. The tool tip of the *value* in the panel, which is `KSqueezedTextLabel`'s own, has no limit and covers the screen for a name of 65,532 bytes.
+
+**Broken on purpose,** each by itself, and what went red:
+
+| The breakage | Caught by |
+|---|---|
+| the spelled form before the doubt; the count before the spelled form; three blanks told twice; or called three blanks; a tool tip of any length | `search` of the realiser, "what is hidden in a name is in the tool tip, and a screen reader is told", each |
+| the spelled form is another value of the panel, in lines | the resolver's test on the panel |
+| a tool tip that looks like markup goes to Qt as it is | `toolkit_against_qt` |
+| the spelled form is asked for in every cell of a row | **nothing:** the archiver's other columns have no text |
+
+What of the store and the core went red is in `gnome.md`.
+
+`cargo xtask verify kde` ran whole: 262 pass on Qt 6.12.1, on the tree that became `334e5b7a` but for two files of GNOME's checks, and 262 on the floor, Qt 6.11.3, at `196dd701`. None differs, none is unchecked. `[names-spelled-out]` looks at the cells as a screen reader gets them, and at the panel, with a name that is longer than it once it is spelled out.
+
+**Not checked:** a Plasma session; a screen reader by ear.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked. After the last change, that of the list's height, it ran whole on the floor, `nix develop .#kde-floor` with Qt 6.11.3: 173 pass, none differs.

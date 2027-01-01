@@ -61,6 +61,48 @@ So a string that our KDE toolkit lends to Qt loses it too, and **no sign that we
 - **macOS:** Finder shows several files whose names look the same, and Terminal shows U+200B as a space, in 2020 ([The Eclectic Light Company](https://eclecticlight.co/2020/01/11/watch-that-space-more-fun-with-unicode-in-file-names/)).
 - **Not verified:** what Explorer's Properties and details pane and Finder's Get Info show of such names; what Archive Utility does.
 
-## 5. Not known
+## 5. U+200B between the words of Thai, Burmese and Khmer
 
-What Orca, VoiceOver and Narrator say of a cell that has blanks alone, or U+200B in a word.
+These scripts, and Lao, put no blank between words, and a line may still end only between two. *Read,* in [UAX #14](https://www.unicode.org/reports/tr14/): for them "a line break opportunity" is "contingent on additional, language-specific context analysis" (class SA, and the blocks of Thai, Lao, Myanmar and Khmer are named), and U+200B "is used to enable additional (invisible) break opportunities wherever SPACE cannot be used" (class ZW). So a writer can mark the places with U+200B where a program would not find them, and a name with one between two such letters is written as it should be. `spelled_text` lets it be (0071 section 2); between Latin letters it is hidden.
+
+*Not run:* how many real file names have one. *To falsify:* a folder of Khmer names from an archive, of which a good part is spelled out.
+
+## 6. What a hostile name costs
+
+**The function,** the least of 50 runs in a release build, with what it shows made into a string (`spelled_text(name).map(to_string)`), on the machine of 2027-01-01:
+
+| The name | a quarter | a half | all of the 65,535 bytes that a name in a ZIP can have |
+|---|---|---|---|
+| 21,845 × U+200F | 91 µs | 176 µs | **351 µs** |
+| 16,383 × "a" and U+200F | 0.54 ms | 1.17 ms | 2.18 ms |
+| "ا" and 16,383 × a blank and U+200F | 0.18 ms | 0.36 ms | 0.71 ms |
+| 65,535 × "a" | 66 µs | 128 µs | 257 µs |
+
+Twice as long takes twice as long. A build for tests takes hardly more. The test is `crates/diogenes-store/tests/spelling_a_long_name.rs`, with six such names.
+
+**The toolkits are what it costs more,** and not because of what is hidden:
+
+- **GTK 4 falls over at a tool tip of a long name.** Its own label there breaks no line inside a word, so that the surface is as wide as the name. "Gdk-CRITICAL: Unable to create Cairo image surface: invalid value (typically too big)" (`gdk/wayland/gdkshm.c:204`) is followed by a segmentation fault. Seen with 65,000 × "a" and a pointer at rest on the row, in Files' way of showing a name that is cut. Mended on our side (0071, amendment 3); nobody was told.
+- **Qt** shows all of 147,000 characters in a tool tip as high as it takes, and covers the screen. It stays alive. The value in KDE's panel, a `KSqueezedTextLabel`, still does that with its own tool tip.
+- **The pane on GNOME** takes 4.6 to 6.4 seconds of the UI thread for a name of 65,000 characters. **That is so without anything hidden,** and was not mended.
+
+*To falsify:* the same names in a ZIP, `tools/headless/pointer.py` on the row.
+
+## 7. The signs in the default fonts
+
+`␣` (U+2423) and `⟨⟩` (U+27E8, U+27E9) were drawn as themselves with the fonts of the development shell: Adwaita's on GNOME and Noto Sans on KDE, at the size that each has by default, or a font that stands in for a sign that they have not. `␣` is 9 by 4 and 9 by 3 pixels. A row of the pane or the panel that has a sign from another font is up to 5 pixels higher. Enlarged: `docs/milestones/m3/gnome-name-spelled-signs-enlarged.png`, `kde-name-spelled-signs-enlarged.png`. Not seen: a distribution with other fonts.
+
+In the lists, for comparison: U+3164 alone is a box in both, with its number on GNOME. U+2800 alone is empty in both.
+
+## 8. What Orca says
+
+*Run:* Orca 51.1 from the nixpkgs of `flake.lock`, `nix build --inputs-from . nixpkgs#orca`, in a headless session with `orca --debug-file FILE`. It needs no voice: the lines "SPEECH OUTPUT" have what it would hand to one. Down was pressed through the 19 names.
+
+- It says a row's name and then its description: "report.pdf ", "Spelled out: report.pdf, 1 space". On KDE the other cells follow.
+- For three blanks it says "3 spaces", on both, and nothing twice.
+- It hands "character U+202E" on as it is, and the blanks and the U+FEFF *in the name itself* too. What a voice makes of those was not heard.
+- It repeats the name of the list before every second row on GNOME, probably because the keyboard that types the keys comes and goes.
+
+## 9. Not known
+
+What VoiceOver and Narrator say of such a cell, and how a voice says "U+202E".
