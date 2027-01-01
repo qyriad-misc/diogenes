@@ -31,7 +31,10 @@ impl GnomeJobsWindow {
         let list = GnomeJobList::new(words, store, reports);
         let content = adw::ToolbarView::new();
         content.add_top_bar(&adw::HeaderBar::new());
-        content.set_content(Some(list.widget()));
+        // Where a row says that its folder could not be shown (0070 amendment 1).
+        let toasts = adw::ToastOverlay::new();
+        toasts.set_child(Some(list.widget()));
+        content.set_content(Some(&toasts));
         let widget = adw::Window::builder()
             .application(app)
             .title(words.wording.plain(&plan.title))

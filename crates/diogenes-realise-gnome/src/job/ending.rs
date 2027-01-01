@@ -1,7 +1,7 @@
 //! What is told of a job that is done, in words: `GnomeJobEndingWords` and `GnomeJobReportPlan` (0033 section 4).
 
 use diogenes_plan::PlanMessage;
-use diogenes_store::job::{JobAccount, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem};
+use diogenes_store::job::{JobAccount, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobInPlace};
 use diogenes_store::legible_text;
 
 use super::{GnomeJobWords, count};
@@ -41,6 +41,21 @@ impl GnomeJobWords {
             [only] => Some(only.said(self)),
             several => Some(several.iter().map(|sentence| sentence.said_among_others(self)).collect::<Vec<_>>().join(" ")),
         }
+    }
+
+    /// What a cancelled job had finished. `None`: it is known that there is nothing of it (0070 section 3). `others`: another sentence comes
+    /// after it.
+    pub(super) fn in_place(&self, in_place: JobInPlace, others: bool) -> Option<String> {
+        let words = &self.plan.job_presentation.ended;
+        let (planned, things) = match in_place {
+            JobInPlace { things: 0, may_be_more: false } => return None,
+            JobInPlace { things: 1, may_be_more: false } => (&words.in_place_one, 1),
+            JobInPlace { things, may_be_more: false } => (&words.in_place_many, things),
+            JobInPlace { things: 0, may_be_more: true } => (&words.in_place_perhaps, 0),
+            JobInPlace { things, may_be_more: true } => (&words.in_place_some, things),
+        };
+        let sentence = GnomeCounted { count: things, one: planned, many: planned };
+        Some(if others { sentence.said_among_others(self) } else { sentence.said(self) })
     }
 
     /// `named` is `None` if the names had to go. Then the sentences are left, which say how many.

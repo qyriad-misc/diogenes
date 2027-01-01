@@ -2,8 +2,9 @@
 
 use std::cell::RefCell;
 
+use diogenes_plan::PlanLabel;
 use diogenes_plan::gnome::GnomeJobRowPlan;
-use diogenes_store::job::{JobAmount, JobControl, JobEndStanding, JobId, JobProgressSnapshot, JobTotal};
+use diogenes_store::job::{JobAmount, JobControl, JobEndStanding, JobId, JobProgressSnapshot, JobTotal, JobWirePath};
 use diogenes_store::{Intent, StoreHandle, StoreJobState, StoreLeftover, StoreLeftoverId, StoreLeftoverStanding, StoreView, legible_text};
 use diogenes_ui_model::{JobCircumstance, JobCircumstances};
 use gtk::pango;
@@ -11,7 +12,7 @@ use gtk::prelude::*;
 
 use super::folder::show_folder;
 use super::report::GnomeJobReports;
-use super::words::standing_of;
+use super::words::{has_things_in_place, standing_of};
 use super::{GnomeJobWords, ShownJob};
 
 /// The space around rows and within them. The plan says that there is a row and not what
@@ -158,6 +159,8 @@ struct GnomeJobRow {
     cancel: gtk::Button,
     /// Once it has ended and there are names of what was not done as asked.
     details: gtk::Button,
+    /// Once it was cancelled, if something that it had finished is there.
+    open_folder: gtk::Button,
     /// Once it has ended.
     close: gtk::Button,
 }
@@ -188,13 +191,16 @@ impl GnomeJobRow {
                 reports.present(job, &window);
             }
         });
+        let told = store.clone();
+        let open_folder = folder_button(&words.plan.job_presentation.toast.open_folder, words, move || told.with(|store| store.view().job(job)?.destination.clone()));
+        open_folder.set_visible(false);
         let close = round_button(&plan.close_icon.0, &words.wording.plain(&plan.close));
         close.set_visible(false);
         let told = store.clone();
         close.connect_clicked(move |_| told.dispatch(Intent::EndedJobPutAway { job }));
 
-        let widget = row_of(&[name.upcast_ref(), progress.upcast_ref(), line.upcast_ref(), answer.upcast_ref(), details.upcast_ref()], &[&cancel, &close]);
-        Self { widget, name, progress, line, answer, cancel, details, close }
+        let widget = row_of(&[name.upcast_ref(), progress.upcast_ref(), line.upcast_ref(), answer.upcast_ref(), details.upcast_ref(), open_folder.upcast_ref()], &[&cancel, &close]);
+        Self { widget, name, progress, line, answer, cancel, details, open_folder, close }
     }
 
     /// `now`: what is true of it, while it has not ended.
@@ -208,6 +214,7 @@ impl GnomeJobRow {
             self.close.grab_focus();
         }
         self.cancel.set_visible(ended.is_none());
+        self.open_folder.set_visible(has_things_in_place(job) && job.destination.is_some());
         let (name, line) = match ended {
             Some(ended) => (ended.sentence, ended.more),
             None => (words.called(job), words.line(job, now)),
@@ -217,7 +224,7 @@ impl GnomeJobRow {
         self.line.set_label(&line.unwrap_or_default());
         // With several rows, a person who hears "Cancel" has to hear of what.
         self.progress.update_property(&[gtk::accessible::Property::Label(&name)]);
-        for button in [&self.answer, &self.cancel, &self.details, &self.close] {
+        for button in [&self.answer, &self.cancel, &self.details, &self.open_folder, &self.close] {
             button.update_property(&[gtk::accessible::Property::Description(&name)]);
         }
         let is_cleaning_up = now.holds(JobCircumstance::CleaningUp);
@@ -246,6 +253,20 @@ fn round_button(icon: &str, words: &str) -> gtk::Button {
 /// Below the text, so that it takes no room from that.
 fn worded_button(words: &str) -> gtk::Button {
     gtk::Button::builder().label(words).use_underline(true).halign(gtk::Align::Start).build()
+}
+
+/// "Open Folder", of the folder that there is when it is pressed.
+fn folder_button(label: &PlanLabel, words: GnomeJobWords, folder: impl Fn() -> Option<JobWirePath> + 'static) -> gtk::Button {
+    let open = worded_button(&words.wording.with_mnemonic(label));
+    open.connect_clicked(move |button| {
+        let Some(folder) = folder() else { return };
+        let window = button.root().and_downcast::<gtk::Window>();
+        // If the folder cannot be shown, the window says so where the popover would lie over it.
+        let toasts = button.ancestor(adw::ToastOverlay::static_type()).and_downcast::<adw::ToastOverlay>();
+        close_popover_of(button);
+        show_folder(&folder, words, window.as_ref(), toasts.as_ref());
+    });
+    open
 }
 
 /// The round buttons are at the end, and one of them shows.
@@ -279,19 +300,10 @@ fn leftover_row(leftover: &StoreLeftover, words: GnomeJobWords, store: &StoreHan
     line.set_label(&places.chain([becomes]).collect::<Vec<_>>().join("\n"));
     line.add_css_class("dim-label");
 
-    let open = worded_button(&words.wording.with_mnemonic(&plan.open_folder));
-    match leftover.folder_to_show.clone() {
-        Some(folder) => {
-            open.connect_clicked(move |button| {
-                let window = button.root().and_downcast::<gtk::Window>();
-                // If the folder cannot be shown, the window says so where this would lie over it.
-                let toasts = button.ancestor(adw::ToastOverlay::static_type()).and_downcast::<adw::ToastOverlay>();
-                close_popover_of(button);
-                show_folder(&folder, words, window.as_ref(), toasts.as_ref());
-            });
-        }
-        None => open.set_visible(false),
-    }
+    let folder = leftover.folder_to_show.clone();
+    let has_one = folder.is_some();
+    let open = folder_button(&plan.open_folder, words, move || folder.clone());
+    open.set_visible(has_one);
     let close = round_button(&row.close_icon.0, &words.wording.plain(&row.close));
     let (told, id) = (store.clone(), leftover.id);
     close.connect_clicked(move |_| told.dispatch(Intent::LeftoverPutAway { leftover: id }));

@@ -24,7 +24,7 @@ pub(super) struct GnomeJobEnded {
     /// Which job, and how.
     pub(super) sentence: String,
     /// What there is to tell besides. `None` of a plain success, and of a cancelled job that
-    /// left nothing.
+    /// left nothing, finished or not.
     pub(super) more: Option<String>,
     /// Whether it has a row until somebody closes that. What is only as somebody chose has none (0033 section 5).
     pub(super) has_a_row: bool,
@@ -35,7 +35,7 @@ pub(super) struct GnomeJobEnded {
 pub(super) enum GnomeJobEndTold {
     InAToast { title: String },
     InAnAlert { heading: String, body: String },
-    /// It was cancelled and left nothing. Nothing else may be this.
+    /// It was cancelled and left nothing, finished or not. Nothing else may be this.
     KnownToWhoeverDidIt,
 }
 
@@ -70,10 +70,14 @@ impl GnomeJobWords {
         let words = &self.plan.job_presentation.ended;
         let (sentence, more) = match job.ending.as_ref()? {
             StoreJobEnding::Completed { account, .. } => (&words.completed, self.in_sentences(*account)),
-            StoreJobEnding::Cancelled { left_behind, .. } => (&words.cancelled, left_behind.as_deref().map(|left| legible_text(left).into_owned())),
+            StoreJobEnding::Cancelled { in_place, left_behind } => {
+                let unfinished = left_behind.as_deref().map(|left| legible_text(left).into_owned());
+                let more: Vec<_> = self.in_place(*in_place, unfinished.is_some()).into_iter().chain(unfinished).collect();
+                (&words.cancelled, (!more.is_empty()).then(|| more.join(" ")))
+            }
             StoreJobEnding::Failed(failure) => (&words.failed, Some(failure_in_words(failure))),
         };
-        let has_a_row = more.is_some() && standing_of(job).is_none_or(|standing| standing == JobEndStanding::NeedsAttention);
+        let has_a_row = standing_of(job) == Some(JobEndStanding::NeedsAttention);
         Some(GnomeJobEnded { sentence: self.of(sentence, job), more, has_a_row })
     }
 
@@ -81,10 +85,14 @@ impl GnomeJobWords {
     #[deny(clippy::wildcard_enum_match_arm)]
     pub(super) fn told(&self, job: &StoreJobState) -> Option<GnomeJobEndTold> {
         let GnomeJobEnded { sentence: heading, more, has_a_row: _ } = self.ended(job)?;
-        Some(match job.ending.as_ref()? {
+        let ending = job.ending.as_ref()?;
+        Some(match ending {
             StoreJobEnding::Completed { .. } => GnomeJobEndTold::InAToast { title: more.unwrap_or_else(|| self.of(&self.plan.job_presentation.toast.completed, job)) },
             StoreJobEnding::Failed(_) | StoreJobEnding::Cancelled { left_behind: Some(_), .. } => GnomeJobEndTold::InAnAlert { heading, body: more.unwrap_or_default() },
-            StoreJobEnding::Cancelled { left_behind: None, .. } => GnomeJobEndTold::KnownToWhoeverDidIt,
+            StoreJobEnding::Cancelled { left_behind: None, .. } => match ending.standing() {
+                JobEndStanding::Plain => GnomeJobEndTold::KnownToWhoeverDidIt,
+                JobEndStanding::AsChosen | JobEndStanding::NeedsAttention => GnomeJobEndTold::InAToast { title: more.unwrap_or(heading) },
+            },
         })
     }
 
@@ -132,12 +140,15 @@ impl GnomeJobWords {
     }
 }
 
-/// How loud the end of a job is that is done. `None`: it is not done.
+/// How loud the end of a job is. `None`: it has not ended.
 pub(super) fn standing_of(job: &StoreJobState) -> Option<JobEndStanding> {
-    match &job.ending {
-        Some(StoreJobEnding::Completed { account, .. }) => Some(account.standing()),
-        Some(StoreJobEnding::Cancelled { .. } | StoreJobEnding::Failed(_)) | None => None,
-    }
+    job.ending.as_ref().map(StoreJobEnding::standing)
+}
+
+/// Whether the row and the toast of a job offer its destination because of what it had finished when it was cancelled. Also if
+/// it left something unfinished behind besides. Of one that failed the sentence is all there is (0070 amendment 2).
+pub(super) fn has_things_in_place(job: &StoreJobState) -> bool {
+    matches!(&job.ending, Some(StoreJobEnding::Cancelled { in_place, .. }) if !in_place.is_nothing())
 }
 
 /// As the locale writes a number.
@@ -149,7 +160,7 @@ pub(crate) fn count(of: u64) -> String {
 mod tests {
     use diogenes_plan::gnome::GnomeJobQueuedWords;
     use diogenes_store::DocumentLocation;
-    use diogenes_store::job::{JobAccountCounts, JobControl, JobFailure, JobId, JobProgressSnapshot};
+    use diogenes_store::job::{JobAccountCounts, JobControl, JobFailure, JobId, JobInPlace, JobProgressSnapshot};
     use diogenes_store::testing::JobSituation;
 
     use super::*;
@@ -219,6 +230,9 @@ mod tests {
             (done(JobAccountCounts { left_out: 1, kept_as_chosen: 2, ..NONE }), true, Told::Toast),
             (StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: None }, false, Told::Nothing),
             (StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: Some("a".to_owned()) }, true, Told::Alert),
+            (StoreJobEnding::Cancelled { in_place: JobInPlace { things: 1, may_be_more: false }, left_behind: None }, true, Told::Toast),
+            (StoreJobEnding::Cancelled { in_place: JobInPlace { things: 0, may_be_more: true }, left_behind: None }, true, Told::Toast),
+            (StoreJobEnding::Cancelled { in_place: JobInPlace { things: 1, may_be_more: false }, left_behind: Some("a".to_owned()) }, true, Told::Alert),
             (StoreJobEnding::Failed(JobFailure { remedy: None, ..failure.clone() }), true, Told::Alert),
             (StoreJobEnding::Failed(failure), true, Told::Alert),
         ];
@@ -231,12 +245,37 @@ mod tests {
                 GnomeJobEndTold::KnownToWhoeverDidIt => Told::Nothing,
             };
             assert_eq!((ended.has_a_row, told), (has_a_row, wanted), "{:?}", job.ending);
-            assert_eq!(told == Told::Nothing, matches!(job.ending, Some(StoreJobEnding::Cancelled { left_behind: None, .. })));
+            let left_nothing = matches!(job.ending, Some(StoreJobEnding::Cancelled { .. })) && standing_of(&job) == Some(JobEndStanding::Plain);
+            assert_eq!(told == Told::Nothing, left_nothing);
             assert!(!has_a_row || told != Told::Nothing, "a row behind a button that nobody has pressed tells nobody anything");
         }
         assert_eq!(WORDS.told(&job("a.zip")), None);
         let Some(GnomeJobEndTold::InAToast { title: plain }) = WORDS.told(&StoreJobState { ending: Some(done(NONE)), ..job("a.zip") }) else { panic!("a plain success has a toast") };
         assert!(plain.contains("a.zip") && !plain.contains("{activity}"), "{plain}");
+    }
+
+    /// 0070 section 4: in the toast, the row, the alert and the notification alike, and what is finished before what is not.
+    #[test]
+    fn what_a_cancelled_job_had_finished_is_told_before_what_is_unfinished() {
+        let more = |things, may_be_more, left: Option<&str>| {
+            let ending = StoreJobEnding::Cancelled { in_place: JobInPlace { things, may_be_more }, left_behind: left.map(str::to_owned) };
+            let job = StoreJobState { ending: Some(ending), ..job("a.zip") };
+            if left.is_none() && let Some(GnomeJobEndTold::InAToast { title }) = WORDS.told(&job) {
+                assert_eq!(Some(title), WORDS.ended(&job).unwrap().more, "the toast says what the row says");
+            }
+            WORDS.ended(&job).unwrap().more
+        };
+        for (things, may_be_more, sentence) in [
+            (1, false, "One specimen was finished before this stopped, and was not removed."),
+            (1200, false, "1,200 specimens were finished before this stopped, and were not removed."),
+            (1200, true, "Some specimens were finished before this stopped, and were not removed."),
+            (0, true, "Some specimens may have been finished before this stopped."),
+        ] {
+            let alone = more(things, may_be_more, None).unwrap();
+            assert_eq!(alone.trim_end_matches('.'), sentence.trim_end_matches('.'));
+            assert_eq!(more(things, may_be_more, Some("Unfinished.")).unwrap(), format!("{sentence} Unfinished."));
+        }
+        assert_eq!((more(0, false, None), more(0, false, Some("Unfinished.")).unwrap()), (None, "Unfinished.".to_owned()));
     }
 
     /// The line as `GnomeJobWords` had it before the plan had its order (0054): first what stops, then what waits, then how far it is. It is
