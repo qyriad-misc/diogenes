@@ -125,6 +125,11 @@ impl FilterSpec {
     pub fn is_one_list(&self) -> bool {
         self.narrows() && matches!(self.found_rows, FoundRowsLayout::InOneList { .. })
     }
+
+    /// Whether the first row is selected by the search itself.
+    pub(crate) fn selects_the_first_find(&self) -> bool {
+        self.narrows() && matches!(self.found_rows, FoundRowsLayout::InOneList { first_find: FirstFind::IsSelectedUntilSomebodyChooses, .. })
+    }
 }
 
 /// How a search lays out what it found (0061 section 1).
@@ -141,7 +146,21 @@ pub enum FoundRowsLayout {
     InOneList {
         /// What is below the folder one is in stands before the rest. At the top of the document it does nothing.
         nearest_first: bool,
+        /// Whether the search selects the first row.
+        first_find: FirstFind,
     },
+}
+
+/// What a search does with the first thing that it finds (0073).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum FirstFind {
+    /// Nothing. What was selected and is still shown stays selected.
+    #[default]
+    IsNotSelected,
+    /// It is selected, alone, with the first rows of every new text, whatever was selected before. Within one text the selection
+    /// then follows the first row, through more of the listing and other orders, until somebody selects or deselects: that is theirs
+    /// until the next text. Who made it is in [`CollectionSelection::made_by`](super::CollectionSelection::made_by).
+    IsSelectedUntilSomebodyChooses,
 }
 
 /// What a run of rows amounts to (0003 D5). Counts the rows themselves and not

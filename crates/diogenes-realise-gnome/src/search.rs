@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use diogenes_plan::gnome::GnomeFoundRowsPlan;
-use diogenes_store::{DocumentId, FilterSpec, FoundRowsLayout, Intent, StoreHandle};
+use diogenes_store::{DocumentId, FilterSpec, FirstFind, FoundRowsLayout, Intent, StoreHandle};
 use diogenes_ui_model::CollectionId;
 use adw::prelude::*;
 use gtk::{gdk, glib};
@@ -35,7 +35,7 @@ impl GnomeSearch {
 
         let looks_through = Rc::<GnomeSearched>::default();
         let through = Rc::clone(&looks_through);
-        let found_rows = FoundRowsLayout::InOneList { nearest_first: found.nearest_first };
+        let found_rows = FoundRowsLayout::InOneList { nearest_first: found.nearest_first, first_find: FirstFind::IsNotSelected };
         // And not `search-changed`, which waits: the store has its own patience.
         entry.connect_changed(move |entry| {
             if let Some(document) = through.document.get() {
@@ -197,7 +197,7 @@ mod tests {
             search.reveal();
             for typed in ["R", "RE", "REA"] {
                 search.entry.set_text(typed);
-                assert_eq!(filter(first), FilterSpec { text: typed.to_owned(), ignoring_case, found_rows: FoundRowsLayout::InOneList { nearest_first: true } });
+                assert_eq!(filter(first), FilterSpec { text: typed.to_owned(), ignoring_case, found_rows: FoundRowsLayout::InOneList { nearest_first: true, first_find: FirstFind::IsNotSelected } });
             }
 
             // The window has another document now. Its list is whole, and the bar is closed.

@@ -801,6 +801,12 @@ impl<'a> StoreView<'a> {
         self.collection(document, collection).map(|state| &state.filter)
     }
 
+    /// Whether what is shown is what was found for the text that is typed, and not yet for an earlier one: the filter that is
+    /// [requested](Self::filter_requested) is the snapshot's. Whoever acts on what a search found asks this first.
+    pub fn shows_what_was_asked_for(&self, document: DocumentId, collection: CollectionId) -> bool {
+        self.collection(document, collection).is_some_and(|state| state.filter == *state.snapshot.filter())
+    }
+
     /// Is this folder opened up, in an outline?
     pub fn is_expanded(&self, document: DocumentId, collection: CollectionId, entry: EntryId) -> bool {
         self.collection(document, collection).is_some_and(|state| state.expanded.contains(&entry))

@@ -419,7 +419,7 @@ fn present(mut presenter: CollectionPresenter, store: &Correspondent, exchange: 
 mod tests {
     use super::*;
     use crate::testing::{COLLECTION, COLUMN_NAME, CountingWaker, SYNTHETIC_APP, entry_records};
-    use crate::{CollectionSelection, CollectionSnapshot, EntryArrangement, EntryFact, FilterSpec, FoundRowsLayout, RowRanges, SnapshotGeneration, SnapshotRow, SortSpec, StoreInput};
+    use crate::{CollectionSelection, CollectionSnapshot, EntryArrangement, EntryFact, FilterSpec, FirstFind, FoundRowsLayout, RowRanges, SnapshotGeneration, SnapshotRow, SortSpec, StoreInput};
     use diogenes_ui_model::SortDirection;
 
     fn listing() -> EntryListing {
@@ -509,7 +509,7 @@ mod tests {
 
             // Everything selected in one list of finds: each folder there is whole, by the same reading.
             for text in ["a", "b/", "/b", "a/b"] {
-                let filter = FilterSpec { text: text.to_owned(), found_rows: FoundRowsLayout::InOneList { nearest_first: true }, ..FilterSpec::default() };
+                let filter = FilterSpec { text: text.to_owned(), found_rows: FoundRowsLayout::InOneList { nearest_first: true, first_find: FirstFind::IsNotSelected }, ..FilterSpec::default() };
                 let basis = DerivationBasis { filter, ..basis_of(&listing, 2) };
                 let list = CollectionPresenter::new(NameCollations::portable()).present(table, &basis, &|| false).unwrap().derived.snapshot;
                 let rows = RowRanges::from_ranges([SnapshotRow::new(0)..SnapshotRow::new(list.child_count(None))]);

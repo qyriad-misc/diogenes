@@ -10,7 +10,7 @@ use diogenes_store::testing::{
     COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingSettingStorage, SYNTHETIC_APP, entry_record, entry_records, job_finds,
 };
 use diogenes_store::{
-    AppState, CollectionSnapshot, DerivationWorkers, DocumentId, DocumentLocation, Effect, EffectExecutor, EntryArrangement, EntryFact, EntryId, EntryPresentation, FilterSpec, FoundRowsLayout, Intent,
+    AppState, CollectionSnapshot, DerivationWorkers, DocumentId, DocumentLocation, Effect, EffectExecutor, EntryArrangement, EntryFact, EntryId, EntryPresentation, FilterSpec, FirstFind, FoundRowsLayout, Intent,
     NoFactSource, RequestOrigin, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning, StoreView,
 };
 use diogenes_ui_model::{ColumnId, Platform};
@@ -100,7 +100,7 @@ impl ListedArchive {
 
     /// Asks for what the text finds, laid out as GNOME's plan has it, and does not wait.
     pub fn ask_for(&self, text: &str) -> FilterSpec {
-        let filter = FilterSpec { text: text.to_owned(), found_rows: FoundRowsLayout::InOneList { nearest_first: true }, ..FilterSpec::default() };
+        let filter = FilterSpec { text: text.to_owned(), found_rows: FoundRowsLayout::InOneList { nearest_first: true, first_find: FirstFind::IsNotSelected }, ..FilterSpec::default() };
         self.store.dispatch(Intent::FilterEdited { document: self.document, collection: COLLECTION, filter: filter.clone() });
         filter
     }

@@ -76,7 +76,7 @@ impl CollectionPresenter {
         let is_new_filter = basis.filter != *from.filter();
         // A listing begun anew has none of the folders of the last.
         let near = basis.folder.filter(|folder| {
-            basis.filter.found_rows == FoundRowsLayout::InOneList { nearest_first: true } && is_one_list && table.index_of(*folder).is_some()
+            matches!(basis.filter.found_rows, FoundRowsLayout::InOneList { nearest_first: true, .. }) && is_one_list && table.index_of(*folder).is_some()
         });
         let is_same_presentation = !is_another_order && !is_new_filter && from.nearest().map(|nearest| nearest.folder) == near;
 

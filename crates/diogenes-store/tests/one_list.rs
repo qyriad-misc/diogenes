@@ -8,15 +8,15 @@ use std::time::Duration;
 use common::window::*;
 use diogenes_store::testing::{ACTION_FOLDERS_FIRST, COLLECTION, COLUMN_NAME, COLUMN_SIZE, entry_record, entry_records};
 use diogenes_store::{
-    ActionContext, CollectionChange, CollectionSnapshot, EntryId, EntryPresentation, FilterSpec, FoundRowsLayout, Intent, PortableNaturalOrder, SnapshotRow, SortSpec, StoreDiagnostic,
+    ActionContext, CollectionChange, CollectionSnapshot, EntryId, EntryPresentation, FilterSpec, FirstFind, FoundRowsLayout, Intent, PortableNaturalOrder, SnapshotRow, SortSpec, StoreDiagnostic,
     TextCollation as _,
 };
 use diogenes_ui_model::SortDirection;
 
 const PATHS: &[&str] = &["readme.txt", "docs/", "docs/a.txt", "docs/deep/", "docs/deep/b.txt", "docs/docs-old.txt", "other/", "other/read me.txt", "other/b.txt", "empty/"];
 
-const NEAREST: FoundRowsLayout = FoundRowsLayout::InOneList { nearest_first: true };
-const TOGETHER: FoundRowsLayout = FoundRowsLayout::InOneList { nearest_first: false };
+const NEAREST: FoundRowsLayout = FoundRowsLayout::InOneList { nearest_first: true, first_find: FirstFind::IsNotSelected };
+const TOGETHER: FoundRowsLayout = FoundRowsLayout::InOneList { nearest_first: false, first_find: FirstFind::IsNotSelected };
 
 fn ask_for(window: &Window, text: &str, found_rows: FoundRowsLayout) -> FilterSpec {
     let filter = FilterSpec { text: text.to_owned(), found_rows, ..FilterSpec::default() };

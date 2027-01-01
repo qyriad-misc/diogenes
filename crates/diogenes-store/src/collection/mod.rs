@@ -107,9 +107,9 @@ pub use listing::{ArchiveWallClock, EntryArrangement, EntryFact, EntryPresentati
 pub use order::{CollectionArrangement, NameCollations, NameOrder, PortableNaturalOrder, TextCollation};
 pub use ranges::RowRanges;
 pub use selected_rows::SelectedRows;
-pub use selection::{CollectionSelection, SelectionEdit, SelectionRef, SelectionRevision, SelectionSummary};
+pub use selection::{CollectionSelection, SelectionEdit, SelectionMadeBy, SelectionRef, SelectionRevision, SelectionSummary};
 pub use snapshot::{
-    CollectionSnapshot, EntryId, FilterSpec, FoundRowsLayout, PrefixSearch, PrefixSearchUnavailable, RangeSummary, SnapshotGeneration, SnapshotRow, SortSpec,
+    CollectionSnapshot, EntryId, FilterSpec, FirstFind, FoundRowsLayout, PrefixSearch, PrefixSearchUnavailable, RangeSummary, SnapshotGeneration, SnapshotRow, SortSpec,
 };
 pub use table::EntryTable;
 pub use transition::{CellSpan, CollectionChange, CollectionTransition, ColumnSet, Splice};

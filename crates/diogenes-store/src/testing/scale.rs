@@ -20,7 +20,7 @@ use crate::collection::{CollectionPresenter, EntryArrangement, EntryFact, EntryL
 use crate::job::JobId;
 use crate::store::{MeasuredUpdate, MeasuredUpdates, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
 use crate::{
-    ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, DocumentReach, Effect, EntryId, FilterSpec, FoundRowsLayout, Intent, JobWorkEntries,
+    ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, DocumentReach, Effect, EntryId, FilterSpec, FirstFind, FoundRowsLayout, Intent, JobWorkEntries,
     JobWorkKind, Message, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, RowRanges, SelectionEdit, SettingChange, SettingChanger, SettingTarget, SettingValue, SnapshotGeneration,
     SnapshotRow, SortSpec, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
 };
@@ -167,7 +167,7 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
     let in_folders = none_over_budget(tuning.update_budget, &format!("{ENTRIES} entries in {FOLDERS} folders"), run);
     let run = || {
         let mut session = Session::new(definition, application(), tuning.clone(), clock, EntryArrangement::InFolders);
-        session.found_rows = FoundRowsLayout::InOneList { nearest_first: true };
+        session.found_rows = FoundRowsLayout::InOneList { nearest_first: true, first_find: FirstFind::IsSelectedUntilSomebodyChooses };
         session.open_and_list();
         session.go_into_a_folder();
         session.filter_as_it_is_typed();

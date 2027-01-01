@@ -47,6 +47,17 @@ impl From<RangeSummary> for SelectionSummary {
     }
 }
 
+/// Who chose what is selected.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SelectionMadeBy {
+    /// Somebody, or the store because of where they asked to go.
+    #[default]
+    Somebody,
+    /// A search, so that keys have something to act on. It follows the first row, until somebody selects or deselects
+    /// ([`FirstFind`](super::FirstFind)).
+    TheSearch,
+}
+
 /// What is selected in one collection of one document, as rows of one snapshot
 /// (0003 D6).
 #[derive(Debug, Clone)]
@@ -60,6 +71,8 @@ pub struct CollectionSelection {
     pub revision: SelectionRevision,
     /// What it amounts to.
     pub summary: SelectionSummary,
+    /// Who made it. It can change without the [`revision`](Self::revision), which counts edits.
+    pub made_by: SelectionMadeBy,
 }
 
 impl CollectionSelection {
@@ -69,6 +82,7 @@ impl CollectionSelection {
             by_parent: Arc::default(),
             revision: SelectionRevision::default(),
             summary: SelectionSummary::default(),
+            made_by: SelectionMadeBy::default(),
         }
     }
 
@@ -92,10 +106,10 @@ impl CollectionSelection {
             }
         }
         let by_parent = by_parent.into_iter().map(|(parent, rows)| (parent, RowRanges::from_ranges(rows))).collect();
-        Self { generation: to.generation(), summary: summary_of(&by_parent, to), by_parent: Arc::new(by_parent), revision: self.revision }
+        Self { generation: to.generation(), summary: summary_of(&by_parent, to), by_parent: Arc::new(by_parent), revision: self.revision, made_by: self.made_by }
     }
 
-    /// Applies what the toolkit reports, verbatim. Costs what the edit's own
+    /// Applies what the toolkit reports, verbatim, and it is somebody's from then on. Costs what the edit's own
     /// ranges cost, never the rows in them.
     ///
     /// Refuses, changing nothing, rows that are not there.
@@ -133,6 +147,7 @@ impl CollectionSelection {
             self.summary = summary_of(&self.by_parent, snapshot);
         }
         self.revision = SelectionRevision(self.revision.0 + 1);
+        self.made_by = SelectionMadeBy::Somebody;
         Ok(())
     }
 }

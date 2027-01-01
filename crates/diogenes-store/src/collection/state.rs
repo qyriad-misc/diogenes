@@ -9,7 +9,7 @@ use diogenes_ui_model::CollectionDeclaration;
 use super::selection::RowsNotThere;
 use super::{
     ChildOrder, CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, DerivationEpoch, DerivedSnapshot, EntryId, EntryTable, FilterSpec,
-    RowRanges, SelectionEdit, SelectionRef, SnapshotGeneration, SnapshotRow, SortSpec,
+    RowRanges, SelectionEdit, SelectionMadeBy, SelectionRef, SnapshotGeneration, SnapshotRow, SortSpec,
 };
 
 #[derive(Debug)]
@@ -154,8 +154,8 @@ impl CollectionState {
 
         let selection = if from_revision == self.selection.revision {
             // The revision stays: it counts the user's edits, and the next snapshot
-            // may be on its way already with this one's.
-            CollectionSelection { revision: from_revision, ..selection }
+            // may be on its way already with this one's. Who made it may have changed without an edit, and then the worker's copy is old.
+            CollectionSelection { revision: from_revision, made_by: self.selection.made_by, ..selection }
         } else if self.selection.summary.rows <= u64::from(sync_projection_limit) {
             self.selection.projected(&self.snapshot, &snapshot)
         } else {
@@ -164,6 +164,9 @@ impl CollectionState {
         };
 
         let was_one_list = self.snapshot.filter().is_one_list();
+        let is_another_question = self.snapshot.filter() != snapshot.filter();
+        // Within one text nothing that is selected is hidden, so the document no longer has it.
+        let has_gone = self.selection.summary.rows > 0 && selection.summary.rows == 0;
         self.selection = selection;
         self.snapshot = snapshot;
         // The folder that was shown may have gone. One that the filter hides has not: nothing is in it for now.
@@ -174,6 +177,10 @@ impl CollectionState {
         } else if was_one_list && !self.snapshot.filter().is_one_list() {
             self.keep_selected_what_is_in_the_folder();
             true
+        } else if self.snapshot.filter().selects_the_first_find()
+            && (is_another_question || has_gone || self.selection.made_by == SelectionMadeBy::TheSearch)
+        {
+            self.select_the_first_find()
         } else {
             false
         };
@@ -241,6 +248,19 @@ impl CollectionState {
         self.select_only(there.map(|rows| (self.folder, rows)));
     }
 
+    /// Selects the first row alone, in the name of the search; and if there is none yet, the first that comes will be.
+    /// `false`: that was so already, and nobody need be told.
+    fn select_the_first_find(&mut self) -> bool {
+        let first = SnapshotRow::new(0);
+        let has_rows = self.snapshot.child_count(None) > 0;
+        let is_so = self.selection.summary.rows == u64::from(has_rows) && (!has_rows || self.selection.contains(None, first));
+        if !is_so {
+            self.select_only(has_rows.then(|| (None, RowRanges::from_ranges([first..SnapshotRow::new(1)]))));
+        }
+        self.selection.made_by = SelectionMadeBy::TheSearch;
+        !is_so
+    }
+
     fn select_only(&mut self, rows: Option<(Option<EntryId>, RowRanges)>) {
         let edit = SelectionEdit::ReplaceAll(rows.into_iter().collect());
         self.selection.edit(edit, &self.snapshot).expect("these are rows of this snapshot");
@@ -257,6 +277,7 @@ impl CollectionState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::collection::{FirstFind, FoundRowsLayout};
     use crate::testing::{SYNTHETIC_APP, SyntheticStep, SyntheticCollection};
 
     const ROWS: u32 = 100;
@@ -331,6 +352,33 @@ mod tests {
             let selection = state.selection.projected(&state.snapshot, &held.snapshot);
             let back = DerivedSnapshot { selection, from_revision: state.selection.revision, ..held };
             assert!(matches!(state.install(back, 0), Ok(Installation::Overtaken)));
+        }
+    }
+
+    /// A batch was under way when the search chose: the worker began with a selection that was nobody's choice yet. With nothing found there is
+    /// no edit that would tell it, and with something the revision is another and the selection is carried over here.
+    #[test]
+    fn a_batch_that_was_under_way_does_not_make_the_search_s_selection_somebody_s() {
+        let found_rows = FoundRowsLayout::InOneList { nearest_first: true, first_find: FirstFind::IsSelectedUntilSomebodyChooses };
+        let filter = FilterSpec { text: "x".to_owned(), found_rows, ..FilterSpec::default() };
+        for found_at_first in [vec![], vec![7, 8]] {
+            let mut state = showing_rows();
+            let table = Arc::clone(state.snapshot.table());
+            let (sort, arrangement) = (*state.snapshot.sort(), state.snapshot.arrangement());
+            let finds = |entries: &[u32]| {
+                let children = ChildOrder::from([(None, entries.iter().copied().map(EntryId::new).collect())]);
+                CollectionSnapshot::build(SnapshotGeneration::next_derived(), Arc::clone(&table), sort, filter.clone(), arrangement, &children)
+            };
+            let as_the_worker_has_it = |snapshot: CollectionSnapshot| {
+                let selection = CollectionSelection::none_of(&snapshot);
+                DerivedSnapshot { snapshot: Arc::new(snapshot), change: CollectionChange::Rebuilt, selection, from_revision: Default::default() }
+            };
+            assert!(matches!(state.install(as_the_worker_has_it(finds(&found_at_first)), ROWS), Ok(Installation::Shown { .. })));
+            assert_eq!(state.selection.made_by, SelectionMadeBy::TheSearch);
+
+            assert!(matches!(state.install(as_the_worker_has_it(finds(&[3, 7, 8])), ROWS), Ok(Installation::Shown { .. })));
+            assert_eq!((state.selection.made_by, state.selection.summary.rows), (SelectionMadeBy::TheSearch, 1), "{found_at_first:?}");
+            assert!(state.selection.contains(None, SnapshotRow::new(0)), "{found_at_first:?}: the first row as it is now");
         }
     }
 }
