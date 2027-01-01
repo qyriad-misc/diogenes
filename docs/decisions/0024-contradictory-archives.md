@@ -562,3 +562,4 @@ Built with roadmap M3.V.
 ### 2026-12-31: by 0071 (built by M3.AO)
 
 55. **Item 3, "A row", as amendment 51 has it:** the accessible description can have two sentences. The one on doubt comes first, and then the name spelled out, if something is hidden in it (0071 section 4). Where the sentence on doubt is the row's tool tip, the spelled form is a line of its own below it.
+    *2027-01-01 (third reading):* on GNOME there can be three, and the sentence on doubt is not the first where a search found the row: the place of the find comes before it (`0071` amendment 1).

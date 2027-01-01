@@ -249,6 +249,7 @@ What was run, how long a request waits and what a dead share looks like is in `d
 
 9. **Section 2, `StoreView::place` (fills a gap):** it gives `Option<&DocumentPlaceKnown>`, with `BeingAskedFor`, `Found(DocumentPlace)` and `NotFound(PlaceNotFound)`, the three that `0068` amendment 1 asks for. `None` is a document that is not open, or one inside another archive, which has no path.
 10. **Section 6, the realisers (departs in the means, not in what is ruled):** both ask `StoreView::is_a_request_waiting` and not for `OpenServed`. That is said only of an `OpenRequested` that waited, and the hold is needed too when the last window closes while something else waits. KDE's program ends with its last window, so it holds a `QEventLoopLocker` (`KdeApplication::hold` in the toolkit, which the row does not name). It also shows no empty window while the files that it was started with are looked for. Asked to end from outside, `quit` on the session bus, KDE's app lets go: a window that came a second after everything was closed would be nobody's wish.
+    *2027-01-01 (third reading):* **the means are confirmed.** `OpenServed` is said of an `OpenRequested` that waited, and the program has to be held for whatever else waits too; it stays for macOS, whose completion handler waits for it. The reason that its last sentence gives holds for every way to quit and is not carried through yet: whoever quits while something waits may still get its window (section 3, item 6).
 11. **Section 3, items 2 and 3 (fills a gap):** an operation that takes its files in a parameter and answers for each of them, as our `open` does, waits as an `OpenRequested` does. Other parameters that are files are not asked about.
 12. **Section 3, item 3 with amendment 6 (fills a gap):** the store cannot know whether the app will hold a job to a place. So every operation on a document that is declared to answer with a job waits for that document's place. If the document closes meanwhile the request is refused as one on a closed document is.
 13. **Section 3, item 9 (fills a gap):** a path that is not whole is that item's `BadSubject` in the operation `open` too, where the archiver says it. The ruling has it for `OpenRequested`.
@@ -259,3 +260,7 @@ What was run, how long a request waits and what a dead share looks like is in `d
 18. **Section 7 for the realisers:** `verify gnome` and `verify kde` have the runs `by-a-link-is-one-window` and `by-a-link-fails`.
 
 **Deferred 4, whether 1 s is right:** still open. Measured: on a local disk a request waits half a millisecond, on a share whose server has gone one second, and during that nothing on the screen says that something was asked for.
+
+### 2027-01-01: by the third reading at the end of M3
+
+19. **"What was checked", "So plain `realpath` should fail on such a path": it does not (corrects it).** On the hosted macOS runner `realpath` *kept* the prefix: of `/.nofollow/private/var/…/Set.zip` it says the same (`docs/research/one-file-by-two-paths.md`). So without a step of our own the path would be another document, and not one without a place. The step that takes the prefix off is needed either way, and section 4 stands.
