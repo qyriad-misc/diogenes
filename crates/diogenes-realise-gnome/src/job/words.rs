@@ -151,6 +151,11 @@ pub(super) fn has_things_in_place(job: &StoreJobState) -> bool {
     matches!(&job.ending, Some(StoreJobEnding::Cancelled { in_place, .. }) if !in_place.is_nothing())
 }
 
+/// Whether its row has the button for that.
+pub(super) fn row_offers_the_folder(job: &StoreJobState) -> bool {
+    has_things_in_place(job) && job.destination.is_some()
+}
+
 /// As the locale writes a number.
 pub(crate) fn count(of: u64) -> String {
     GnomeCellFormat { clock: GnomeClockFormat::TwentyFourHours }.text(CellValue::Count(of))
@@ -160,7 +165,7 @@ pub(crate) fn count(of: u64) -> String {
 mod tests {
     use diogenes_plan::gnome::GnomeJobQueuedWords;
     use diogenes_store::DocumentLocation;
-    use diogenes_store::job::{JobAccountCounts, JobControl, JobFailure, JobId, JobInPlace, JobProgressSnapshot};
+    use diogenes_store::job::{JobAccountCounts, JobControl, JobFailure, JobId, JobInPlace, JobProgressSnapshot, JobWireOsString, JobWirePath};
     use diogenes_store::testing::JobSituation;
 
     use super::*;
@@ -267,7 +272,7 @@ mod tests {
         };
         for (things, may_be_more, sentence) in [
             (1, false, "One specimen was finished before this stopped, and was not removed."),
-            (1200, false, "1,200 specimens were finished before this stopped, and were not removed."),
+            (1200, false, &format!("{} specimens were finished before this stopped, and were not removed.", count(1200))),
             (1200, true, "Some specimens were finished before this stopped, and were not removed."),
             (0, true, "Some specimens may have been finished before this stopped."),
         ] {
@@ -276,6 +281,26 @@ mod tests {
             assert_eq!(more(things, may_be_more, Some("Unfinished.")).unwrap(), format!("{sentence} Unfinished."));
         }
         assert_eq!((more(0, false, None), more(0, false, Some("Unfinished.")).unwrap()), (None, "Unfinished.".to_owned()));
+    }
+
+    /// 0070 section 4 and its amendment 2.
+    #[test]
+    fn a_row_offers_the_folder_of_a_cancelled_job_that_may_have_left_something_there() {
+        let cancelled = |things, may_be_more, left: Option<&str>| StoreJobEnding::Cancelled { in_place: JobInPlace { things, may_be_more }, left_behind: left.map(str::to_owned) };
+        let failure = JobFailure { what: "It broke.".to_owned(), to: None, remedy: Some("One specimen was finished before this stopped, and was not removed.".to_owned()), way_past: None };
+        for (ending, offers) in [
+            (cancelled(1, false, None), true),
+            (cancelled(0, true, None), true),
+            (cancelled(1, false, Some("Unfinished.")), true),
+            (cancelled(0, false, Some("Unfinished.")), false),
+            (cancelled(0, false, None), false),
+            (StoreJobEnding::Failed(failure), false),
+            (StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }, false),
+        ] {
+            let to = |destination| StoreJobState { ending: Some(ending.clone()), destination, ..job("a.zip") };
+            assert_eq!(row_offers_the_folder(&to(Some(JobWirePath { os: JobWireOsString::Unix(b"/out".to_vec()), access_grant: None }))), offers, "{ending:?}");
+            assert!(!row_offers_the_folder(&to(None)), "there is no folder to show");
+        }
     }
 
     /// The line as `GnomeJobWords` had it before the plan had its order (0054): first what stops, then what waits, then how far it is. It is

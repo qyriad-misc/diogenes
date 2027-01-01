@@ -12,7 +12,7 @@ use gtk::prelude::*;
 
 use super::folder::show_folder;
 use super::report::GnomeJobReports;
-use super::words::{has_things_in_place, standing_of};
+use super::words::{row_offers_the_folder, standing_of};
 use super::{GnomeJobWords, ShownJob};
 
 /// The space around rows and within them. The plan says that there is a row and not what
@@ -214,7 +214,7 @@ impl GnomeJobRow {
             self.close.grab_focus();
         }
         self.cancel.set_visible(ended.is_none());
-        self.open_folder.set_visible(has_things_in_place(job) && job.destination.is_some());
+        self.open_folder.set_visible(row_offers_the_folder(job));
         let (name, line) = match ended {
             Some(ended) => (ended.sentence, ended.more),
             None => (words.called(job), words.line(job, now)),
