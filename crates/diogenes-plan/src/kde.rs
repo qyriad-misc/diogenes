@@ -991,8 +991,11 @@ pub enum KdeFactValueLines {
     /// For a text of which nothing may be missing, and which may have no place where a line could end.
     /// Nothing is put into the text for it.
     AsManyAsItTakesBrokenAnywhere {
-        /// With more it scrolls. It is never cut.
+        /// With more it scrolls.
         most_lines_in_sight: u32,
+        /// Whether a text that is longer than any tool tip (`fit_for_a_tooltip` of the store) has lost its middle. No name that a disk can hold is, in any
+        /// form. One in an archive can be thirty times as long, and then Qt lays out its lines for a second or more, in which the window stands still.
+        without_its_middle_if_longer_than_a_tool_tip: bool,
     },
 }
 

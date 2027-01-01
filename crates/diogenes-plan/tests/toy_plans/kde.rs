@@ -416,7 +416,7 @@
                             icon_of_several: KdeIconName(text!("dialog-information")),
                             values: KdeFactValueLines::AsManyAsItTakes,
                             facts: list![
-                                KdeFactPlan { fact: FactId("curator"), label: title("curator"), value: Some(KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight: 12 }), place: KdeFactValuePlace::BelowItsLabel },
+                                KdeFactPlan { fact: FactId("curator"), label: title("curator"), value: Some(KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight: 12, without_its_middle_if_longer_than_a_tool_tip: true }), place: KdeFactValuePlace::BelowItsLabel },
                                 KdeFactPlan { fact: FactId("total-size"), label: title("total-size"), value: Some(KdeFactValueLines::OneLineCutInItsMiddle), place: KdeFactValuePlace::BesideItsLabel },
                             ],
                         },

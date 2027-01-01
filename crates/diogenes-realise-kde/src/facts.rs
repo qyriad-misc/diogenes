@@ -4,6 +4,7 @@
 //! whole app ([`KdeShell::watch_facts`]): a document can go from one window to another, and then neither of the two may take the
 //! other's word back.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -15,7 +16,7 @@ use diogenes_kde_toolkit::{
 };
 use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::{KdeFactPlan, KdeFactValueLines, KdeFactValuePlace, KdePartPlan, KdePartRealisation, KdeWindowFrame, KdeWindowPlan};
-use diogenes_store::{CellKind, CellValue, DocumentId, DocumentLocation, Intent, StoreView};
+use diogenes_store::{CellKind, CellValue, DocumentId, DocumentLocation, Intent, StoreView, fit_for_a_tooltip};
 use diogenes_ui_model::{AppDefinition, CollectionId, DetailDescribes, DetailPart, FactId, PartId, SceneDeclaration, SceneId};
 
 use crate::collection::KdeCellFormat;
@@ -49,7 +50,7 @@ struct KdeFactRow {
 enum KdeFactValue {
     InOneLine(KdeQtParented<qt::KSqueezedTextLabel>),
     InLines(KdeQtParented<qt::QLabel>),
-    BrokenAnywhere(KdeQtParented<qt::QTextEdit>),
+    BrokenAnywhere { value: KdeQtParented<qt::QTextEdit>, without_its_middle_if_longer_than_a_tool_tip: bool },
 }
 
 impl KdeFactRow {
@@ -68,9 +69,9 @@ impl KdeFactRow {
                 value.let_it_be_copied(ui)?;
                 (label, KdeFactValue::InLines(value))
             }
-            KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight } => {
+            KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight, without_its_middle_if_longer_than_a_tool_tip } => {
                 let (label, value) = put(ui, all, place, label, new_text_in_lines(ui, most_lines_in_sight))?;
-                (label, KdeFactValue::BrokenAnywhere(value))
+                (label, KdeFactValue::BrokenAnywhere { value, without_its_middle_if_longer_than_a_tool_tip })
             }
         };
         let row = Self { fact, label, value, says: RefCell::default() };
@@ -90,9 +91,10 @@ impl KdeFactRow {
                 value.set_visible(ui, text.is_some())?;
                 text.map_or(Ok(()), |text| value.set_label_text(ui, text))
             }
-            KdeFactValue::BrokenAnywhere(value) => {
+            KdeFactValue::BrokenAnywhere { value, without_its_middle_if_longer_than_a_tool_tip } => {
                 value.set_visible(ui, text.is_some())?;
-                text.map_or(Ok(()), |text| value.set_text_in_lines(ui, text))
+                let fitted = |text| if *without_its_middle_if_longer_than_a_tool_tip { fit_for_a_tooltip(text) } else { Cow::Borrowed(text) };
+                text.map_or(Ok(()), |text| value.set_text_in_lines(ui, &fitted(text)))
             }
         }
     }

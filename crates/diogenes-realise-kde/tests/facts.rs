@@ -37,7 +37,7 @@ mod linux {
     use diogenes_store::testing::{COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, each_is_where_it_says, entry_record, job_finds};
     use diogenes_store::{
         CellKind, CellValue, DerivationRequest, DerivationWorkers, DocumentId, DocumentLocation, Effect, EffectExecutor, EntryFact, EntryPresentation, FactBasis, FactSubject, Intent, Message, SnapshotRow,
-        StoreFactSource, StoreHandle, StoreInbox, StoreTuning, StoreView, StoredCellKind, StoredCellValue,
+        StoreFactSource, StoreHandle, StoreInbox, StoreTuning, StoreView, StoredCellKind, StoredCellValue, fit_for_a_tooltip,
     };
     use diogenes_ui_model::{
         ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, CellValueType, CollectionPart, ColumnId, DetailPart, FactDeclaration,
@@ -59,6 +59,10 @@ mod linux {
     const KIND: FactId = FactId("kind");
     /// No place in it where a line could end, and at each end what tells it from others.
     const LONG: &str = "first_<b>nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn_last";
+
+    fn endless() -> String {
+        "a⟨U+200F⟩".repeat(16_383)
+    }
 
     /// Many places, and no less long.
     const WORDY: &str = "the fern and the moss and the reeds and the kelp and the shells and the sand and the stones and the tide and the gulls and the crabs";
@@ -115,7 +119,7 @@ mod linux {
                         self.asked.borrow_mut().push((document, request.part));
                     }
                     let is_called = |name: &str| matches!(view.location(document), Some(DocumentLocation::File(path)) if path.ends_with(name));
-                    let owner = [("long.zip", LONG), ("wordy.zip", WORDY)].into_iter().find(|(name, _)| is_called(name)).map(|(_, owner)| (OWNER, StoredCellValue::Text(owner.to_owned())));
+                    let owner = [("long.zip", LONG), ("wordy.zip", WORDY), ("endless.zip", &endless())].into_iter().find(|(name, _)| is_called(name)).map(|(_, owner)| (OWNER, StoredCellValue::Text(owner.to_owned())));
                     let values = [(NUMBER, StoredCellValue::Text(format!("{document:?}")))].into_iter().chain(owner).collect();
                     self.inbox.post(Message::FactsDerived { document, part: request.part, revision, values });
                 }
@@ -183,9 +187,9 @@ mod linux {
         /// [`TellingWhose`], for one that is listed.
         OfRows(fn(App) -> ExitCode),
         /// As `OfDocuments`, with an owner of whom nothing is cut in the panel.
-        OfDocumentsWithAWhole(fn(App) -> ExitCode),
+        WholeBelowItsLabel(fn(App) -> ExitCode),
     }
-    use Case::{OfDocuments, OfDocumentsWithAWhole, OfRows};
+    use Case::{OfDocuments, OfRows, WholeBelowItsLabel};
 
     const CASES: &[(&str, Case)] = &[
         ("the panel is about the tab that is shown, and only that is worked out", OfDocuments(the_panel_follows_the_tab)),
@@ -196,7 +200,7 @@ mod linux {
         ("a window to read that is closed has nothing worked out", OfDocuments(a_closed_window_watches_nothing)),
         ("each fact that has a value stands beside its own label, and the others have no row", OfDocuments(each_fact_has_its_label)),
         ("a long value is one line in the panel, cut in its middle, and all there in the window to read", OfDocuments(a_long_value_is_cut_in_the_panel_only)),
-        ("a long value that may not be cut is whole below its label, as wide as the panel", OfDocumentsWithAWhole(a_value_below_its_label_is_whole)),
+        ("a long value that may not be cut is whole below its label, as wide as the panel", WholeBelowItsLabel(a_value_below_its_label_is_whole)),
         ("the next window has the panel as somebody left it, and not as the last one ended", OfDocuments(the_next_window_has_the_panel_as_it_was_left)),
         ("the panel has the icon and the facts of what is selected, and counts several", OfRows(a_selection_is_what_the_panel_is_about)),
     ];
@@ -205,7 +209,7 @@ mod linux {
         crate::app::run(CASES, |case| {
             let (case, plan) = match case {
                 OfDocuments(case) => (case, plan_with_facts()),
-                OfDocumentsWithAWhole(case) => (case, plan_with_a_whole()),
+                WholeBelowItsLabel(case) => (case, plan_with_a_whole()),
                 OfRows(case) => return case(app_that_lists()),
             };
             let asked = Asked::default();
@@ -435,6 +439,13 @@ mod linux {
         let [KdeSeen::Label { text: number, .. }, KdeSeen::Label { width: beside, .. }, KdeSeen::Label { text: label, width: over, .. }, KdeSeen::TextInLines { text, width }] = &seen[at - 3..=at] else { panic!("{seen:?}") };
         assert_eq!((&**number, &**label, &**text), ("Number:", "Owner:", LONG), "as it is, and never as markup");
         assert!(width == over && width > beside && *width < 300, "the label is {over} wide and the value {width}, and the one beside its label {beside}");
+
+        // So long as no name on a disk can be, and the window would stand still for it.
+        app.open(&["/endless.zip"]);
+        let panel = app.app.windows_and_tabs()[1].panel.as_ref().unwrap().panel.clone();
+        let text = what_is_seen_in(app.ui, &panel).unwrap().into_iter().find_map(|seen| if let KdeSeen::TextInLines { text, .. } = seen { Some(text) } else { None }).expect("the owner is there");
+        assert_eq!(text, fit_for_a_tooltip(&endless()), "it has both of its ends");
+        assert!(text.len() < 3_000);
         ExitCode::SUCCESS
     }
 
@@ -507,7 +518,7 @@ mod linux {
         let mut plan = plan_with_facts();
         let KdePartRealisation::InfoPanel { facts, .. } = &mut plan.windows.to_mut()[0].parts.to_mut()[0].realised_as else { panic!("it is the first part") };
         let owner = facts.to_mut().iter_mut().find(|fact| fact.fact == OWNER).unwrap();
-        (owner.value, owner.place) = (Some(KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight: 12 }), KdeFactValuePlace::BelowItsLabel);
+        (owner.value, owner.place) = (Some(KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight: 12, without_its_middle_if_longer_than_a_tool_tip: true }), KdeFactValuePlace::BelowItsLabel);
         plan
     }
 

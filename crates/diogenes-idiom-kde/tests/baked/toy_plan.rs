@@ -1628,6 +1628,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                             },
                                             value: Some(diogenes_plan::kde::KdeFactValueLines::AsManyAsItTakesBrokenAnywhere {
                                                 most_lines_in_sight: 12u32,
+                                                without_its_middle_if_longer_than_a_tool_tip: true,
                                             }),
                                             place: diogenes_plan::kde::KdeFactValuePlace::BelowItsLabel,
                                         },
