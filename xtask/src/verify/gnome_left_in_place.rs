@@ -30,7 +30,8 @@ pub(super) fn compare_left_in_place(checks: &GnomeChecks, staged: &StagedProduct
     with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &files, |session, report| {
         let run = LeftInPlace { checks, session, folder: &folder };
         report.compared(scenario, "what its window says", run.in_a_toast_and_its_row());
-        report.compared(scenario, "the same in a narrow window, and its toast when the row is closed", run.in_a_narrow_window());
+        report.compared(scenario, "the same in a narrow window", run.in_a_narrow_window());
+        report.compared(scenario, "its toast when the row is closed", run.toast_goes_with_the_row());
         report.compared(scenario, "quitting", quit(session, checks));
     });
 
@@ -127,25 +128,43 @@ impl LeftInPlace<'_> {
 
     /// As narrow as a phone is.
     fn in_a_narrow_window(&self) -> Result<ComparisonOutcome, String> {
-        for name in files_beside_the_archive(self.folder) {
-            fs::remove_file(self.folder.join(&name)).map_err(|error| format!("{name}: {error}"))?;
-        }
+        self.take_away_what_is_there()?;
         self.session.ask(&["swaymsg", &format!("[title=\"^{ARCHIVE}$\"] resize set width 360 px")])?;
         std::thread::sleep(Duration::from_secs(1));
         self.cancel_part_way("held-360")?;
         let Finished { says, mut differences } = self.wait_for_the_end("toast-360")?;
-        let since = Instant::now();
         differences.extend(self.ends().missing_from_the_toast(&says, &self.open_folder(), "toast-360")?);
         differences.extend(self.differences_of_the_row(&says, "row-360")?);
         self.session.press("button", &words(&self.checks.plan().job_presentation.row.close))?;
-        std::thread::sleep(Duration::from_millis(700));
-        let is_there = super::gnome_jobs::is_shown(&windows(self.session, "toast-taken-back")?, &says);
-        // It goes by itself after five seconds, and then nothing was found out.
+        differences.extend(self.ends().wait_for_the_toast_to_go(&says)?);
+        Ok(ComparisonOutcome::of(differences, || "the same at 360 pixels (toast-360.png, row-360.png)".to_owned()))
+    }
+
+    /// The toasts before this one have shown that there is one. Nothing is looked at between its coming and the close: it goes by itself after
+    /// five seconds.
+    fn toast_goes_with_the_row(&self) -> Result<ComparisonOutcome, String> {
+        self.take_away_what_is_there()?;
+        self.cancel_part_way("held-again")?;
+        let Finished { says, mut differences } = self.wait_for_the_end("toast-taken-back")?;
+        let since = Instant::now();
+        self.session.press("toggle button", &self.checks.jobs_button()?)?;
+        std::thread::sleep(Duration::from_millis(300));
+        self.session.press("button", &words(&self.checks.plan().job_presentation.row.close))?;
+        let shown = windows(self.session, "toast-taken-back")?;
         let took = since.elapsed();
-        if is_there {
+        if super::gnome_jobs::is_shown(&shown, &says) {
             differences.push("the row was closed, and its toast still says the same (toast-taken-back.png)".to_owned());
+        } else if took > Duration::from_secs(4) {
+            return Ok(ComparisonOutcome::NotChecked(format!("it took {:.1} s to close the row and to look, and after five seconds a toast goes by itself", took.as_secs_f64())));
         }
-        Ok(ComparisonOutcome::of(differences, || format!("the same at 360 pixels (toast-360.png, row-360.png); with the row the toast went, {:.1} s after the end", took.as_secs_f64())))
+        Ok(ComparisonOutcome::of(differences, || format!("the row was closed, and {:.1} s after the end its toast was gone too (toast-taken-back.png)", took.as_secs_f64())))
+    }
+
+    fn take_away_what_is_there(&self) -> Result<(), String> {
+        for name in files_beside_the_archive(self.folder) {
+            fs::remove_file(self.folder.join(&name)).map_err(|error| format!("{name}: {error}"))?;
+        }
+        Ok(())
     }
 
     /// No window of the session is active without a keyboard, but one over which a popover was opened is, and stays so when that is closed
