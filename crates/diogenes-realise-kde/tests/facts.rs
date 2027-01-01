@@ -27,7 +27,7 @@ mod linux {
 
     use diogenes_kde_toolkit::{KdeActionMethods, KdeQtClass, KdeQtParented, KdeSeen, KdeUpcastsTo, qt, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, what_is_seen_in};
     use diogenes_plan::kde::{
-        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCollectionExtent, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCustomAction, KdeFactPlan, KdeFactValueLines, KdeHousing,
+        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCollectionExtent, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCustomAction, KdeFactPlan, KdeFactValueLines, KdeFactValuePlace, KdeHousing,
         KdeIconName, KdePartPlan, KdePartRealisation, KdePlan, KdeTabsPlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     };
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel};
@@ -486,7 +486,7 @@ mod linux {
     fn plan_with_facts() -> KdePlan {
         // The owner stands for a name: in the panel it has one line.
         let facts = |owner| -> Cow<'static, [KdeFactPlan]> {
-            let fact = |fact, label, value| KdeFactPlan { fact, label: PlanLabel::platform(label), value };
+            let fact = |fact, label, value| KdeFactPlan { fact, label: PlanLabel::platform(label), value, place: KdeFactValuePlace::BesideItsLabel };
             vec![fact(NUMBER, "Number", None), fact(OWNER, "Owner", owner), fact(KIND, "Kind", None)].into()
         };
         let part = |part, realised_as| KdePartPlan { part, realised_as, because: BECAUSE };
