@@ -389,6 +389,12 @@
                             leads_to_the_view: list![KdeKeySequence(text!("Down"))],
                             ignoring_case: true,
                             opens_folders_up_to: Some(50_000),
+                            partly_shown: Some(KdePartlyShownPlan {
+                                stands_for: KdeFolderOnTheWay::IsTheWholeFolder,
+                                column: None,
+                                text: platform_says("{files} of {total} files"),
+                                because: rule("kde.filter.folder-on-the-way-is-whole", IDIOMS),
+                            }),
                             nothing_found: KdeViewPlaceholderPlan { text: words("No items matching the search"), because: rule("kde.filter.says-if-nothing-found", IDIOMS) },
                             nothing_found_in_what_was_read: PlanTold::Told(KdeViewPlaceholderPlan { text: words("No items matching the search"), because: rule("kde.filter.says-so-though-not-all-was-read", IDIOMS) }),
                         },

@@ -914,6 +914,8 @@ pub enum KdePartRealisation {
         /// changed, 1.6 µs each on the machine it was measured on, and holds the window up meanwhile
         /// (`docs/research/kde-collections-at-scale.md`).
         opens_folders_up_to: Option<u32>,
+        /// What a folder on the way to what was found stands for, and how its row says so. `None`: no folder has anything in it here.
+        partly_shown: Option<KdePartlyShownPlan>,
         /// What stands in place of the rows if it finds nothing.
         ///
         /// From one letter to the rows for it the last answer stays, whatever `StoreView::filter_requested` says by then.
@@ -1023,6 +1025,36 @@ pub struct KdeViewWithoutRowsPlan {
     pub folder_is_empty: PlanTold<KdeViewPlaceholderPlan>,
     /// For [`NotAllWasRead`](EmptyListCase::NotAllWasRead).
     pub not_all_was_read: PlanTold<KdeViewPlaceholderPlan>,
+}
+
+/// What a folder stands for that a search shows only because a find is in it, and how its row says that not all of it is shown (0061 section 7).
+/// The two are one thing here, because of a folder that stands for more than is shown nothing else says so.
+///
+/// How much is shown is `CollectionSnapshot::shown_part_of`, and whoever has no answer from it says nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdePartlyShownPlan {
+    /// What somebody gets who selects such a folder.
+    pub stands_for: KdeFolderOnTheWay,
+    /// The column in whose cell the words stand, where a folder has nothing: that of a size. It is not sorted by them, and gets no wider for them.
+    /// `None`: there is none, and the words are only where they are in any case: the tool tip of every cell of the row, and the
+    /// accessible description of the one that has the icon.
+    pub column: Option<ColumnId>,
+    /// "{files}" of the files in it are shown and "{total}" are there, at any depth, both written as counts are.
+    pub text: PlanMessage,
+    /// Why.
+    pub because: Because,
+}
+
+/// What is acted on when somebody selects a folder that is only on the way to what a search found. The realiser makes the store's
+/// `FolderOnTheWay` of it, which this crate does not know.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeFolderOnTheWay {
+    /// The folder and everything in it, shown or not.
+    IsTheWholeFolder,
+    /// What is shown in it, and nothing that the search hides.
+    IsWhatIsShownOfIt,
 }
 
 /// How a row says that the archive says two things about it (0024 item 3): `CollectionSnapshot::is_in_doubt`.

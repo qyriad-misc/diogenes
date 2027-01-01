@@ -61,6 +61,7 @@ mod linux {
             ("a sort carries selection with the rows", a_sort_carries_selection),
             ("a view says when it is resized, asked to sort and opened", a_view_says_what_was_done_to_it),
             ("the outward arrow closes a folder once, after what was to run before", the_outward_arrow_closes_a_folder_once),
+            ("rows in a closed folder paint nothing until somebody asks", rows_in_a_closed_folder_paint_nothing),
             ("a window is asked before it closes, and remembers a note", a_window_is_asked_before_it_closes),
             ("a selection is replaced by ranges, and the current row stays", a_selection_is_replaced_by_ranges),
             ("a name with any character in it crosses whole", a_name_with_any_character_crosses_whole),
@@ -301,6 +302,51 @@ mod linux {
         view.press_key(ui, qt::QT_KEY_Key_Left).unwrap();
         assert_eq!(view.current_row(ui).unwrap(), Some(KdeRowId(1)));
         assert_eq!(closed.get(), 2);
+    }
+
+    /// Whoever writes on a folder how much of it is shown has to ask for it.
+    fn rows_in_a_closed_folder_paint_nothing(ui: KdeUiThread) {
+        #[derive(Debug)]
+        struct Painted {
+            rows: Rc<Rows>,
+            texts: Cell<usize>,
+        }
+        impl KdeItemModelSource for Painted {
+            fn row_count(&self, parent: KdeRowId) -> usize {
+                self.rows.row_count(parent)
+            }
+            fn column_count(&self) -> usize {
+                self.rows.column_count()
+            }
+            fn row_at(&self, parent: KdeRowId, row: usize) -> Option<KdeRowId> {
+                self.rows.row_at(parent, row)
+            }
+            fn place_of(&self, row: KdeRowId) -> Option<KdeRowPlace> {
+                self.rows.place_of(row)
+            }
+            fn cell(&self, row: KdeRowId, column: usize, role: qt::Qt__ItemDataRole) -> KdeCellValue {
+                if role == qt::QT_ITEMDATAROLE_DISPLAYROLE {
+                    self.texts.set(self.texts.get() + 1);
+                }
+                self.rows.cell(row, column, role)
+            }
+            fn heading(&self, column: usize, role: qt::Qt__ItemDataRole) -> KdeCellValue {
+                self.rows.heading(column, role)
+            }
+        }
+        let painted = Rc::new(Painted { rows: Rows::new([(0, vec![1, 5]), (5, vec![51])]), texts: Cell::new(0) });
+        let model = KdeItemModel::new(ui, Rc::clone(&painted) as Rc<dyn KdeItemModelSource>);
+        let view = view_of(ui, &model);
+        let settle = || (0..20).for_each(|_| KdeApplication::process_events(ui));
+        settle();
+        assert_ne!(painted.texts.replace(0), 0, "the view is there and paints");
+
+        model.insert_rows(ui, KdeRowId(5), 1, 1, || painted.rows.edit(KdeRowId(5), |rows| rows.push(KdeRowId(52))));
+        settle();
+        assert_eq!(painted.texts.get(), 0, "if Qt does it by now, the realiser need not ask");
+        view.paint_rows_again(ui).unwrap();
+        settle();
+        assert_ne!(painted.texts.get(), 0);
     }
 
     /// `KXmlGuiWindow::queryClose` is an override, as above.

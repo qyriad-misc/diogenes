@@ -10,7 +10,7 @@ use diogenes_kde_toolkit::{
     KdeActionMethods, KdeApplication, KdeItemModel, KdeItemModelSource, KdeLabelMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowGesture, KdeRowId, KdeScreenPlace, KdeSelectedRows,
     KdeSortOrder, KdeTextElideMode, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, new_menu, new_tree_view, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeCurrentRowReveal, KdeOutwardArrowOnOpenFolder, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeCurrentRowReveal, KdeOutwardArrowOnOpenFolder, KdePartlyShownPlan, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
 use diogenes_plan::{ColumnThere, KeptColumns, PlannedSortOffer, render_label, render_message};
 use diogenes_store::{
     ActionContext, CollectionChange, CollectionSnapshot, CollectionTransition, DocumentId, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow,
@@ -20,7 +20,7 @@ use diogenes_ui_model::{EmptyListCase, ActionId, CollectionDeclaration, ColumnId
 
 use super::KdeCellFormat;
 use super::columns::{KdeCollectionColumns, KdeColumnsThere, KdeNamesMeasured};
-use super::rows::{KdeCollectionRows, KdeRowInDoubt, entry_of, row_id};
+use super::rows::{KdeCollectionRows, KdeRowInDoubt, KdeRowPartlyShown, KdeRowRemarks, entry_of, row_id};
 use crate::wording::report;
 
 /// Below this either way of sorting with a selection takes a few milliseconds.
@@ -51,7 +51,7 @@ pub struct KdeCollectionAdapterParts<'a> {
     /// How a row says that it is in doubt.
     pub row_in_doubt: &'a KdeRowInDoubtPlan,
     /// What becomes of the view while something is searched for in it. `None`: nobody can.
-    pub search: Option<KdeCollectionSearch>,
+    pub search: Option<KdeCollectionSearch<'a>>,
     /// What stands in place of the rows, by why there are none, for each case of which the plan tells something: `KdeWindowPlan::text_without_rows`.
     pub without_rows: Vec<(EmptyListCase, &'a KdeViewPlaceholderPlan)>,
     /// The words the plan's labels name: `AppDefinition::phrases`.
@@ -62,9 +62,11 @@ pub struct KdeCollectionAdapterParts<'a> {
 
 /// What a `KdePartRealisation::FilterBar` says of the view.
 #[derive(Debug, Clone, Copy)]
-pub struct KdeCollectionSearch {
+pub struct KdeCollectionSearch<'a> {
     /// The folders in which something is found are open meanwhile, unless there are more rows than this. `None`: they never are.
     pub opens_folders_up_to: Option<u32>,
+    /// How the row of a folder that is only on the way to what was found says how much of it is shown.
+    pub partly_shown: Option<&'a KdePartlyShownPlan>,
 }
 
 /// Shows one collection of one document in a `QTreeView`, and is the only thing that
@@ -189,8 +191,9 @@ impl KdeCollectionAdapter {
         }
 
         let in_doubt = KdeRowInDoubt { emblem: row_in_doubt.emblem.0.to_string(), description: render_message(&row_in_doubt.description, messages) };
+        let partly_shown = search.and_then(|search| search.partly_shown).map(|plan| KdeRowPartlyShown { column: plan.column, text: render_message(&plan.text, messages) });
         let there = KdeColumnsThere::at_first(&plan.columns);
-        let rows = Rc::new(KdeCollectionRows::new(shown, declaration, &plan.columns, Rc::clone(&there), phrases, KdeCellFormat::new(ui), in_doubt));
+        let rows = Rc::new(KdeCollectionRows::new(shown, declaration, &plan.columns, Rc::clone(&there), phrases, KdeCellFormat::new(ui), KdeRowRemarks { in_doubt, partly_shown }));
         let source = Rc::clone(&rows) as Rc<dyn KdeItemModelSource>;
         let model = match plan.shows {
             KdeCollectionExtent::Flat => KdeItemModel::new_flat(ui, source),
@@ -783,6 +786,9 @@ impl KdeAdapterState {
                 self.rows.begin_splices(Arc::clone(to));
                 splices.iter().for_each(|splice| self.splice(ui, *splice));
                 self.rows.show(Arc::clone(to));
+                // A folder that stays may say of another number of its files that they are shown, and Qt paints nothing for a row that is put
+                // into a folder that is closed.
+                self.view.paint_rows_again(ui)?;
                 let place = self.open_folders_around(ui, store, place, to, KdeFoldersNow::AsBefore)?;
                 self.return_to(ui, place, to)
             }

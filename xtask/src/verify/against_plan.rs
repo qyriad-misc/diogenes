@@ -41,7 +41,7 @@ enum PatternPiece {
 }
 
 /// What can be in the hole of that name. A name that is not among these may be anything: an archive can be called so.
-const NUMBERS: &[&str] = &["count", "done", "total", "entries", "folders", "size", "needed", "free"];
+const NUMBERS: &[&str] = &["count", "done", "files", "total", "entries", "folders", "size", "needed", "free"];
 
 impl WordPattern {
     pub(super) fn read(text: &str) -> Self {

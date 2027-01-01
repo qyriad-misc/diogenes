@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{KdeFactPlan, KdeFactValueLines,
     KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionPlan, KdeCloseSeveralPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeTabNamesPlan, KdeTabsPlan,
-    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
+    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartlyShownPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
@@ -17,7 +17,7 @@ use diogenes_ui_model::{
 };
 
 use super::{KdeResolver, collection_of, is_offered, role_of};
-use crate::rules::{KdeClosingSeveralRule, KdeColumnRule, KdeFactFormRule, KdeHousingRule, KdeRule};
+use crate::rules::{KdeClosingSeveralRule, KdeColumnRule, KdeFactFormRule, KdeHousingRule, KdePartlyShownRule, KdeRule};
 use crate::standards::{KdeRowEntry, merge, tidy};
 use crate::wording;
 
@@ -432,12 +432,19 @@ impl<'a> KdeResolver<'a> {
         }
         if let Some(filter) = scene.filter.filter(|part| is_offered(part.offered_on)) {
             let rule = &self.rules.filter;
+            let partly_shown = collection.filter(|_| shows == KdeCollectionExtent::Tree).map(|collection| {
+                let KdePartlyShownRule { stands_for, in_the_column_of, text, rule } = &rule.partly_shown;
+                self.record(DeclaredRef::Part(filter.id), rule);
+                let column = collection.columns.iter().filter(|column| is_offered(column.offered_on)).find(|column| column.value == *in_the_column_of);
+                KdePartlyShownPlan { stands_for: *stands_for, column: column.map(|column| column.id), text: text.clone(), because: rule.because() }
+            });
             let bar = KdePartRealisation::FilterBar {
                 placeholder: wording::words(rule.placeholder),
                 close: wording::words(rule.close),
                 leads_to_the_view: rule.leads_to_the_view.clone(),
                 ignoring_case: rule.ignoring_case,
                 opens_folders_up_to: rule.opens_folders_up_to.filter(|_| shows == KdeCollectionExtent::Tree),
+                partly_shown,
                 nothing_found: rule.nothing_found.node.clone(),
                 nothing_found_in_what_was_read: rule.nothing_found_in_what_was_read.node.clone(),
             };

@@ -15,8 +15,8 @@ use diogenes_kde_toolkit::{
     new_stacked_widget, new_widget, qt,
 };
 use diogenes_plan::PlanPlaceholderCondition;
-use diogenes_plan::kde::{KdeActionName, KdePartRealisation, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowPlan};
-use diogenes_store::{DocumentId, DocumentLocation, Store, StoreTurn, StoreView, legible_text};
+use diogenes_plan::kde::{KdeActionName, KdeFolderOnTheWay, KdePartRealisation, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowPlan};
+use diogenes_store::{DocumentId, DocumentLocation, FolderOnTheWay, FoundRowsLayout, Store, StoreTurn, StoreView, legible_text};
 use diogenes_ui_model::{EmptyListCase, CollectionId, Observable, PartId};
 
 use crate::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
@@ -315,10 +315,17 @@ pub(crate) fn planned_list(plan: &'static KdeWindowPlan) -> Option<&'static KdeT
 }
 
 /// The line that narrows the list, and what becomes of the list meanwhile.
-fn planned_search(plan: &'static KdeWindowPlan) -> Option<(KdeSearchBarPlan, KdeCollectionSearch)> {
+fn planned_search(plan: &'static KdeWindowPlan) -> Option<(KdeSearchBarPlan, KdeCollectionSearch<'static>)> {
     plan.parts.iter().find_map(|part| match &part.realised_as {
-        KdePartRealisation::FilterBar { placeholder, close, leads_to_the_view, ignoring_case, opens_folders_up_to, .. } => {
-            Some((KdeSearchBarPlan { part: part.part, placeholder, close, leads_to_the_view, ignoring_case: *ignoring_case }, KdeCollectionSearch { opens_folders_up_to: *opens_folders_up_to }))
+        KdePartRealisation::FilterBar { placeholder, close, leads_to_the_view, ignoring_case, opens_folders_up_to, partly_shown, .. } => {
+            let found_rows = partly_shown.as_ref().map_or_else(FoundRowsLayout::default, |plan| FoundRowsLayout::InTheirFolders {
+                a_folder_on_the_way: match plan.stands_for {
+                    KdeFolderOnTheWay::IsTheWholeFolder => FolderOnTheWay::IsTheWholeFolder,
+                    KdeFolderOnTheWay::IsWhatIsShownOfIt => FolderOnTheWay::IsWhatIsShownOfIt,
+                },
+            });
+            let bar = KdeSearchBarPlan { part: part.part, placeholder, close, leads_to_the_view, ignoring_case: *ignoring_case, found_rows };
+            Some((bar, KdeCollectionSearch { opens_folders_up_to: *opens_folders_up_to, partly_shown: partly_shown.as_ref() }))
         }
         _ => None,
     })

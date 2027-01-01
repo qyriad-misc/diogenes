@@ -422,6 +422,12 @@
                         part: PART_FILTER,
                         realised_as: MacosPartRealisation::ToolbarSearchField {
                             ignoring_case: true,
+                            partly_shown: Some(MacosPartlyShownPlan {
+                                stands_for: MacosFolderOnTheWay::IsWhatIsShownOfIt,
+                                column: None,
+                                text: platform_says("{files} of {total} files"),
+                                because: rule("macos.filter.folder-on-the-way-is-what-is-shown", CHECKLIST),
+                            }),
                             nothing_found: MacosNothingFoundPlan {
                                 symbol: MacosSymbolName(text!("magnifyingglass")),
                                 heading: words("No Results"),

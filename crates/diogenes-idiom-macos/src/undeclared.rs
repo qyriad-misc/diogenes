@@ -54,7 +54,8 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
                 MacosPartRealisation::Notice(notice) => messages.push(&notice.message),
                 MacosPartRealisation::Unreadable(alert) => labels.extend([&alert.heading, &alert.close, &alert.incomplete]),
                 MacosPartRealisation::InDoubt(line) => messages.extend([&line.described_in_more_than_one_way, &line.opened_though_damaged]),
-                MacosPartRealisation::ToolbarSearchField { ignoring_case: _, nothing_found, nothing_found_in_what_was_read } => {
+                MacosPartRealisation::ToolbarSearchField { ignoring_case: _, partly_shown, nothing_found, nothing_found_in_what_was_read } => {
+                    messages.extend(partly_shown.iter().map(|says| &says.text));
                     for page in [Some(nothing_found), nothing_found_in_what_was_read.told()].into_iter().flatten() {
                         labels.push(&page.heading);
                         messages.push(&page.explanation);

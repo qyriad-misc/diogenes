@@ -8,11 +8,12 @@ use std::sync::Arc;
 use diogenes_kde_toolkit::{KdeCellValue, KdeItemModelSource, KdeRowId, KdeRowPlace, qt};
 use diogenes_plan::kde::KdeColumnPlan;
 use diogenes_plan::render_label;
-use diogenes_store::{CellKind, CollectionSnapshot, EntryId, SnapshotRow, Splice};
+use diogenes_store::{CellKind, CollectionSnapshot, EntryId, ShownPart, SnapshotRow, Splice};
 use diogenes_ui_model::{CollectionDeclaration, ColumnAlignment, ColumnId, PhraseDeclaration};
 
 use super::KdeCellFormat;
 use super::columns::KdeColumnsThere;
+use crate::wording::fill;
 
 /// `internalId` = entry id + 1, so that 0 is the root (0004 D5.2).
 pub(super) fn row_id(entry: Option<EntryId>) -> KdeRowId {
@@ -32,7 +33,7 @@ pub(super) struct KdeCollectionRows {
     columns: Vec<KdeShownColumn>,
     there: Rc<KdeColumnsThere>,
     format: KdeCellFormat,
-    in_doubt: KdeRowInDoubt,
+    remarks: KdeRowRemarks,
     /// See [`all_alike_while`](Self::all_alike_while).
     are_alike: Cell<bool>,
     /// Never borrowed across a call into the toolkit, which asks back.
@@ -53,6 +54,22 @@ struct KdeShownColumn {
 pub(super) struct KdeRowInDoubt {
     pub(super) emblem: String,
     pub(super) description: String,
+}
+
+/// What a row can say of itself beside what is in its cells.
+#[derive(Debug)]
+pub(super) struct KdeRowRemarks {
+    pub(super) in_doubt: KdeRowInDoubt,
+    /// `None`: there is no search here, or nothing that has anything in it.
+    pub(super) partly_shown: Option<KdeRowPartlyShown>,
+}
+
+/// How the row of a folder says that a search hides some of its files: a `KdePartlyShownPlan`.
+#[derive(Debug)]
+pub(super) struct KdeRowPartlyShown {
+    pub(super) column: Option<ColumnId>,
+    /// With "{files}" and "{total}" still in them.
+    pub(super) text: String,
 }
 
 #[derive(Debug)]
@@ -133,7 +150,7 @@ impl KdeCollectionRows {
         there: Rc<KdeColumnsThere>,
         phrases: &[PhraseDeclaration],
         format: KdeCellFormat,
-        in_doubt: KdeRowInDoubt,
+        remarks: KdeRowRemarks,
     ) -> Self {
         let columns = columns.iter().map(|planned| KdeShownColumn {
             column: planned.column,
@@ -145,7 +162,7 @@ impl KdeCollectionRows {
             columns: columns.collect(),
             there,
             format,
-            in_doubt,
+            remarks,
             are_alike: Cell::new(false),
             state: RefCell::new(KdeRowsState { shown, step: None }),
         }
@@ -205,9 +222,33 @@ impl KdeCollectionRows {
     fn icon(&self, kind: Option<CellKind<'_>>, is_in_doubt: bool) -> KdeCellValue {
         let (name, otherwise) = kind.map_or_else(|| self.format.icon_of_anything(), |kind| self.format.icon_of(kind));
         match is_in_doubt {
-            true => KdeCellValue::ThemeIconUnder { name, otherwise, emblem: self.in_doubt.emblem.clone() },
+            true => KdeCellValue::ThemeIconUnder { name, otherwise, emblem: self.remarks.in_doubt.emblem.clone() },
             false => KdeCellValue::ThemeIconOr { name, otherwise },
         }
+    }
+
+    /// "1 of 2 files", of a folder that a search shows with some of its files hidden.
+    fn how_much_is_shown(&self, entry: EntryId) -> Option<String> {
+        let partly_shown = self.remarks.partly_shown.as_ref()?;
+        let ShownPart { files, of } = self.state.borrow().describing(entry).shown_part_of(entry)?;
+        Some(fill(&partly_shown.text, |name| match name {
+            "files" => Some(self.format.count(files)),
+            "total" => Some(self.format.count(of)),
+            _ => None,
+        }))
+    }
+
+    fn text(&self, entry: EntryId, column: ColumnId) -> String {
+        let stands_here = self.remarks.partly_shown.as_ref().is_some_and(|says| says.column == Some(column));
+        let how_much = stands_here.then(|| self.how_much_is_shown(entry)).flatten();
+        how_much.unwrap_or_else(|| self.format.text(self.state.borrow().describing(entry).cell(entry, column)))
+    }
+
+    /// What a row says of itself beside its cells. The doubt first, which is about the thing itself; the other goes with the search.
+    fn says_besides(&self, entry: EntryId, with_the_doubt: bool, between: &str) -> KdeCellValue {
+        let doubt = (with_the_doubt && self.state.borrow().describing(entry).is_in_doubt(entry)).then(|| self.remarks.in_doubt.description.clone());
+        let remarks: Vec<_> = [doubt, self.how_much_is_shown(entry)].into_iter().flatten().collect();
+        if remarks.is_empty() { KdeCellValue::Unset } else { KdeCellValue::Text(remarks.join(between)) }
     }
 
     /// By the number that Qt knows it by now.
@@ -242,16 +283,17 @@ impl KdeItemModelSource for KdeCollectionRows {
     fn cell(&self, row: KdeRowId, column: usize, role: qt::Qt__ItemDataRole) -> KdeCellValue {
         let (Some(entry), Some(column)) = (entry_of(row), self.column(column)) else { return KdeCellValue::Unset };
         match role {
-            qt::QT_ITEMDATAROLE_DISPLAYROLE => KdeCellValue::Text(self.format.text(self.state.borrow().describing(entry).cell(entry, column.column))),
+            qt::QT_ITEMDATAROLE_DISPLAYROLE => KdeCellValue::Text(self.text(entry, column.column)),
             qt::QT_ITEMDATAROLE_DECORATIONROLE if column.shows_icon && self.are_alike.get() => KdeCellValue::ThemeIcon(FOR_ANY_ROW.to_owned()),
             qt::QT_ITEMDATAROLE_DECORATIONROLE if column.shows_icon => {
                 let state = self.state.borrow();
                 let snapshot = state.describing(entry);
                 self.icon(snapshot.kind(entry), snapshot.is_in_doubt(entry))
             }
-            qt::QT_ITEMDATAROLE_TOOLTIPROLE | qt::QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE if column.shows_icon && self.state.borrow().describing(entry).is_in_doubt(entry) => {
-                KdeCellValue::Text(self.in_doubt.description.clone())
-            }
+            // How much is shown, wherever on the row the pointer is: the cell that says it may be cut, or its column not be there.
+            qt::QT_ITEMDATAROLE_TOOLTIPROLE => self.says_besides(entry, column.shows_icon, "\n"),
+            // Once for the row, in the cell that says which it is.
+            qt::QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE if column.shows_icon => self.says_besides(entry, true, " "),
             qt::QT_ITEMDATAROLE_TEXTALIGNMENTROLE if column.alignment == ColumnAlignment::Trailing => KdeCellValue::Integer(TRAILING),
             _ => KdeCellValue::Unset,
         }

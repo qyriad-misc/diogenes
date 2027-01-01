@@ -73,6 +73,7 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeInDoubtPlan.described_in_more_than_one_way", LABEL, Presence::Always),
     shown("KdeInDoubtPlan.opened_though_damaged", LABEL, Presence::Always),
     shown("KdeMessageWidgetPlan.text", LABEL, Presence::Always),
+    shown("KdePartlyShownPlan.text", &["tree item", "table cell"], Presence::Perhaps("a folder says how many of its files are shown only if a search hides some of them (KdePartlyShownPlan)")),
     shown("KdeRowInDoubtPlan.description", &["tree item", "table cell"], Presence::Always),
     shown("KdeTabMenuItem.label", &["menu item"], Presence::Perhaps("the menu of a tab is there once somebody has opened it")),
     shown("KdeTabsPlan.detach", &[], Presence::InOtherWords),

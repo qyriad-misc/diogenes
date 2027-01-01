@@ -67,6 +67,7 @@ pub struct Archive {
     pub store: StoreHandle,
     pub listing: JobId,
     pub document: DocumentId,
+    workers: Rc<RefCell<DerivationWorkers>>,
 }
 
 /// Starts the app and opens the archive.
@@ -75,15 +76,20 @@ pub fn start(plan: KdePlan) -> Archive {
     let presentation = EntryPresentation { arrangement: EntryArrangement::InFolders, ..EntryPresentation::new(facts) };
     let lists: Rc<RefCell<Vec<JobId>>> = Rc::default();
     let recorded = Rc::clone(&lists);
+    let made: Rc<RefCell<Option<Rc<RefCell<DerivationWorkers>>>>> = Rc::default();
+    let kept = Rc::clone(&made);
     let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() };
     let (ui, app, store) = start_over(&DEFINITION, plan, application, move |inbox| {
         let tuning = StoreTuning { listing_cadence: Duration::ZERO, ..Default::default() };
         let workers = DerivationWorkers::new(&DEFINITION, presentation, Arc::new(NoFactSource), inbox.clone(), &tuning);
-        Deriving { workers: Rc::new(RefCell::new(workers)), lists: recorded }
+        let workers = Rc::new(RefCell::new(workers));
+        *kept.borrow_mut() = Some(Rc::clone(&workers));
+        Deriving { workers, lists: recorded }
     });
     open_from_outside(ui, &store, &["/shore.zip"]);
     let (listing, document) = (lists.borrow()[0], documents(&store)[0]);
-    Archive { ui, app, store, listing, document }
+    let workers = made.borrow_mut().take().expect("the store has been made");
+    Archive { ui, app, store, listing, document, workers }
 }
 
 impl Archive {
@@ -112,6 +118,14 @@ impl Archive {
             std::thread::sleep(Duration::from_millis(2));
             settle(self.ui);
         }
+    }
+
+    /// Which entries a job would be given for what is selected, by their places in the listing.
+    pub fn taken(&self) -> Vec<u64> {
+        let selection = self.store.with(|store| store.view().selection(self.document, COLLECTION)).expect("the archive is open");
+        let (send, receive) = std::sync::mpsc::channel();
+        self.workers.borrow().resolve(selection, move |entries| send.send(entries).unwrap()).unwrap();
+        receive.recv_timeout(Duration::from_secs(20)).unwrap().iter().map(|entry| entry.ordinal).collect()
     }
 
     pub fn type_in(&self, text: &str) {
@@ -177,6 +191,7 @@ pub fn plan_with_a_search(opens_folders_up_to: u32) -> KdePlan {
                 leads_to_the_view: Cow::Borrowed(&[KdeKeySequence(Cow::Borrowed("Down"))]),
                 ignoring_case: true,
                 opens_folders_up_to: Some(opens_folders_up_to),
+                partly_shown: Some(common::partly_shown()),
                 nothing_found: common::NOTHING_FOUND.clone(),
                 nothing_found_in_what_was_read: PlanTold::Told(common::NOTHING_FOUND.clone()),
             },

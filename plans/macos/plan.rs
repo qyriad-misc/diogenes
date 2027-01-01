@@ -15,17 +15,17 @@ use diogenes_plan::macos::{
     MacosAppIntentPlan, MacosAutomationPlan, MacosCatalogItem, MacosCatalogItemPlan,
     MacosClassLookup, MacosCollectionExtent, MacosColumnPlan, MacosDocumentTypePlan,
     MacosDocumentTypeRole, MacosEmptyStart, MacosEmptyStartPlan, MacosEntryFailedPlan,
-    MacosGatheringPanel, MacosGatheringPlan, MacosGoAheadPlan, MacosGoAheadWords,
-    MacosHousing, MacosInDoubtPlan, MacosJobAnswer, MacosJobEndingWords,
-    MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobPlan,
+    MacosFolderOnTheWay, MacosGatheringPanel, MacosGatheringPlan, MacosGoAheadPlan,
+    MacosGoAheadWords, MacosHousing, MacosInDoubtPlan, MacosJobAnswer,
+    MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobPlan,
     MacosJobPresentationPlan, MacosJobQuestionLeft, MacosJobQuestionsPlan,
     MacosJobQueuedWords, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface,
     MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuBarPlan, MacosMenuItem,
     MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
     MacosNameTakenByAFolderPlan, MacosNameTakenPlan, MacosNothingFoundPlan,
     MacosNoticePlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosPartPlan,
-    MacosPartRealisation, MacosPlan, MacosPlanCondition, MacosPresentation,
-    MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan,
+    MacosPartRealisation, MacosPartlyShownPlan, MacosPlan, MacosPlanCondition,
+    MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan,
     MacosRowInDoubtPlan, MacosRuntimeClassPlan, MacosScriptClassPlan,
     MacosScriptCommandPlan, MacosScriptingDictionary, MacosSettingChoicePlan,
     MacosSettingControl, MacosSettingRowPlan, MacosSettingsGroupPlan,
@@ -2054,6 +2054,22 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                             part: PartId("filter"),
                             realised_as: MacosPartRealisation::ToolbarSearchField {
                                 ignoring_case: true,
+                                partly_shown: Some(MacosPartlyShownPlan {
+                                    stands_for: MacosFolderOnTheWay::IsWhatIsShownOfIt,
+                                    column: Some(ColumnId("size")),
+                                    text: PlanMessage {
+                                        text: PlanMessageText::Platform {
+                                            text: Cow::Borrowed("{files} of {total} files"),
+                                        },
+                                        shows_final_full_stop: false,
+                                    },
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId(
+                                            "macos.filter.folder-on-the-way-is-what-is-shown",
+                                        ),
+                                        cites: "docs/decisions/0061-what-a-search-shows-and-what-its-rows-stand-for.md section 7 and amendments 1 and 7 (nobody has looked at Finder, and whether such a folder is whole here is open until M8)",
+                                    },
+                                }),
                                 nothing_found: MacosNothingFoundPlan {
                                     symbol: MacosSymbolName(Cow::Borrowed("magnifyingglass")),
                                     heading: PlanLabel {

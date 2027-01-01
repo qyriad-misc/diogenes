@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFileDialogMode, KdeFolderOnTheWay, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
     KdeOutwardArrowOnOpenFolder, KdePageDialogFace, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfAnArchive,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -423,6 +423,18 @@ impl KdeIdiomRules {
                 "While something is searched for in a tree, the folders in which it is found are open.",
                 "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L1718 (`searchEdited`)",
             ),
+            partly_shown: KdePartlyShownRule {
+                stands_for: KdeFolderOnTheWay::IsTheWholeFolder,
+                in_the_column_of: CellValueType::ByteCount,
+                text: PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("{files} of {total} files") }, shows_final_full_stop: false },
+                rule: KdeRule::new(
+                    "kde.filter.folder-on-the-way-is-whole",
+                    "A folder that a search shows because something in it was found stands for the whole folder, and its row says how many of its files are shown.",
+                    "docs/decisions/0019-owner-directions-2026-12-25.md D22 (\"Whole folder like Ark\"); docs/research/kde-idiom-rules.md, \"What Ark extracts of a \
+                     folder that a search shows\" (Ark 26.12.0, run); https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/kfileitemlistwidget.cpp#L74 \
+                     (Dolphin's \"Size\" counts what is in a folder); docs/decisions/0061-what-a-search-shows-and-what-its-rows-stand-for.md section 7 (the words, which Ark has not)",
+                ),
+            },
             nothing_found: KdeNodeRule { rule: NOTHING_FOUND, node: KdeViewPlaceholderPlan {
                 text: PlanLabel::platform("No items matching the search"),
                 because: NOTHING_FOUND.because(),

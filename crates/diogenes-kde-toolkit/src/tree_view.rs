@@ -203,6 +203,13 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
+    /// `viewport()->update()`: what the rows say has changed in a way that its model has not told of row by row.
+    fn paint_rows_again(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractScrollArea (upcasts.rs), which always has a viewport.
+        unsafe { sys::QWidget_Update(sys::QAbstractScrollArea_Viewport(self.raw(ui)?.as_ptr().cast())) };
+        Ok(())
+    }
+
     /// `setTextElideMode`
     fn set_text_elide(&self, ui: KdeUiThread, elide: KdeTextElideMode) -> Result<(), KdeQtObjectGone> {
         // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractItemView (upcasts.rs).

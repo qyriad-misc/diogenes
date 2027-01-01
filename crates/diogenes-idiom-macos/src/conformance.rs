@@ -68,6 +68,7 @@ pub fn macos_conformance(plan: &MacosPlan, definition: &AppDefinition) -> Vec<Ma
     check.macos_no_toolbar_begins_with_one_symbol_twice();
     check.macos_nothing_has_a_mnemonic();
     check.macos_an_inspector_can_be_shown_and_hidden();
+    check.macos_a_folder_shown_in_part_says_how_much_of_it_is();
     check.macos_every_end_of_a_job_is_told();
     check.macos_every_setting_on_a_page_has_a_row();
     check.macos_nothing_is_without_words();
@@ -867,6 +868,21 @@ impl<'a> Check<'a> {
         }
         for row in rows.iter().filter(|row| !on_pages.iter().any(|setting| setting.id == row.setting)) {
             self.fail("MACOS", format!("the window for settings has a row for `{}`, which is on no page that is offered on macOS", row.setting.0));
+        }
+    }
+
+    /// 0061, amendment 3: of a folder that stands for more than a search shows of it the row says so, or nobody can know.
+    fn macos_a_folder_shown_in_part_says_how_much_of_it_is(&mut self) {
+        for part in self.plan.windows.iter().flat_map(|window| window.parts.iter()) {
+            let MacosPartRealisation::ToolbarSearchField { partly_shown: Some(partly_shown), .. } = &part.realised_as else { continue };
+            let says = render_message(&partly_shown.text, self.definition.messages);
+            for argument in ["{files}", "{total}"].into_iter().filter(|argument| !says.contains(argument)) {
+                self.fail("MACOS", format!("“{says}” of a folder that a search shows in part does not have {argument} in it, so nobody learns how much of it is hidden"));
+            }
+            let is_there = |column| self.plan.windows.iter().flat_map(|window| window.parts.iter()).any(|part| matches!(&part.realised_as, MacosPartRealisation::Table(list) if list.columns.iter().any(|planned| planned.column == column)));
+            if let Some(column) = partly_shown.column.filter(|column| !is_there(*column)) {
+                self.fail("MACOS", format!("how much of a folder a search shows is to stand in the column `{}`, which no list of the plan has", column.0));
+            }
         }
     }
 

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::{Because, PlanTold};
 use diogenes_plan::macos::{
-    MacosActionPlan, MacosCollectionExtent, MacosColumnPlan, MacosEmptyStart, MacosEmptyStartPlan, MacosMenuItemPlan, MacosNoticePlan, MacosPartPlan,
+    MacosActionPlan, MacosCollectionExtent, MacosColumnPlan, MacosEmptyStart, MacosEmptyStartPlan, MacosMenuItemPlan, MacosNoticePlan, MacosPartPlan, MacosPartlyShownPlan,
     MacosInDoubtPlan, MacosPartRealisation, MacosPlaceholderPlan, MacosUnreadablePlan, MacosPlanCondition, MacosSymbolName, MacosTablePlan, MacosTableWithoutRowsPlan, MacosToolbarControl, MacosToolbarItemIdentifier,
     MacosToolbarItemPlan, MacosToolbarPlan, MacosVisibilityPriority, MacosWindowKind, MacosWindowHousingPlan, MacosWindowPlan,
 };
@@ -16,7 +16,7 @@ use diogenes_ui_model::{
 
 use super::menu_bar::menu_item;
 use super::{MacosResolver, filter_of, is_offered, role_of};
-use crate::rules::MacosRule;
+use crate::rules::{MacosPartlyShownRule, MacosRule};
 use crate::wording;
 
 impl<'a> MacosResolver<'a> {
@@ -179,7 +179,19 @@ impl<'a> MacosResolver<'a> {
         }
         if let Some(filter) = filter_of(scene) {
             let rules = &self.rules.filter;
-            let field = MacosPartRealisation::ToolbarSearchField { ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone(), nothing_found_in_what_was_read: rules.nothing_found_in_what_was_read.node.clone() };
+            let collection = self.definition.collections.iter().find(|collection| collection.id == scene.collection.collection);
+            let partly_shown = collection.filter(|collection| collection.shape == CollectionShape::Hierarchical).map(|collection| {
+                let MacosPartlyShownRule { stands_for, in_the_column_of, text, rule } = &rules.partly_shown;
+                self.record(DeclaredRef::Part(filter), rule);
+                let column = collection.columns.iter().filter(|column| is_offered(column.offered_on)).find(|column| column.value == *in_the_column_of);
+                MacosPartlyShownPlan { stands_for: *stands_for, column: column.map(|column| column.id), text: text.clone(), because: rule.because() }
+            });
+            let field = MacosPartRealisation::ToolbarSearchField {
+                ignoring_case: rules.ignoring_case,
+                partly_shown,
+                nothing_found: rules.nothing_found.node.clone(),
+                nothing_found_in_what_was_read: rules.nothing_found_in_what_was_read.node.clone(),
+            };
             self.record(DeclaredRef::Part(filter), &rules.case);
             parts.push(self.part(filter, field, rules.rule));
         }

@@ -9,7 +9,7 @@ use diogenes_kde_toolkit::{
 };
 use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::KdeKeySequence;
-use diogenes_store::{DocumentId, FilterSpec, Intent, StoreHandle};
+use diogenes_store::{DocumentId, FilterSpec, FoundRowsLayout, Intent, StoreHandle};
 use diogenes_ui_model::{CollectionId, PartId};
 
 use crate::collection::KdeCollectionAdapter;
@@ -29,6 +29,7 @@ pub(crate) struct KdeSearchBarPlan {
     pub(crate) close: &'static PlanLabel,
     pub(crate) leads_to_the_view: &'static [KdeKeySequence],
     pub(crate) ignoring_case: bool,
+    pub(crate) found_rows: FoundRowsLayout,
 }
 
 /// The line of one page, hidden until it is asked for. It is about the document of the page, and goes with the page to
@@ -47,6 +48,7 @@ struct KdeSearchBarState {
     close: KdeQtParented<qt::QAction>,
     store: StoreHandle,
     ignoring_case: bool,
+    found_rows: FoundRowsLayout,
     collection: CollectionId,
     document: Cell<Option<DocumentId>>,
     list: RefCell<Weak<KdeCollectionAdapter>>,
@@ -78,6 +80,7 @@ impl KdeSearchBar {
             close,
             store: store.clone(),
             ignoring_case: plan.ignoring_case,
+            found_rows: plan.found_rows,
             collection,
             document: Cell::default(),
             list: RefCell::default(),
@@ -140,7 +143,7 @@ impl KdeSearchBar {
 
 impl KdeSearchBarState {
     fn narrow(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
-        let filter = FilterSpec { text: self.line.line_text(ui)?, ignoring_case: self.ignoring_case, ..FilterSpec::default() };
+        let filter = FilterSpec { text: self.line.line_text(ui)?, ignoring_case: self.ignoring_case, found_rows: self.found_rows };
         if let Some(document) = self.document.get() {
             self.store.dispatch(Intent::FilterEdited { document, collection: self.collection, filter });
         }

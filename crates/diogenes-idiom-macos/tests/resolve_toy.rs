@@ -977,6 +977,41 @@ fn a_filter_ignores_case_and_says_so_if_it_finds_nothing() {
     assert!(matches!(part(&exact, PART_FILTER).realised_as, MacosPartRealisation::ToolbarSearchField { ignoring_case: false, .. }), "it is the rule that says it");
 }
 
+/// 0061 section 7. What such a folder stands for, without what the search hides, and that its row says how much is shown, come together.
+#[test]
+fn a_folder_that_is_only_on_the_way_says_how_much_of_it_is_shown() {
+    fn says(plan: &MacosPlan) -> Option<&MacosPartlyShownPlan> {
+        match &part(plan, PART_FILTER).realised_as {
+            MacosPartRealisation::ToolbarSearchField { partly_shown, .. } => partly_shown.as_ref(),
+            other => panic!("{other:?}"),
+        }
+    }
+    let plan = plan();
+    let partly_shown = says(&plan).expect("the specimens are in folders");
+    assert_eq!((partly_shown.stands_for, partly_shown.column), (MacosFolderOnTheWay::IsWhatIsShownOfIt, Some(COLUMN_SCAN_SIZE)));
+    assert_eq!(diogenes_plan::render_message(&partly_shown.text, HERBARIUM_APP.messages), "{files} of {total} files");
+
+    let with = |change: &dyn Fn(&mut CollectionDeclaration)| {
+        let mut collections = HERBARIUM_APP.collections.to_vec();
+        collections.iter_mut().for_each(change);
+        resolve_macos(&AppDefinition { collections: collections.leak(), ..HERBARIUM_APP }, &MacosIdiomRules::STANDARD, &[]).plan
+    };
+    assert_eq!(says(&with(&|collection| collection.shape = diogenes_ui_hints::CollectionShape::Flat)), None, "nothing has anything in it");
+    let without_sizes = with(&|collection| collection.columns = collection.columns.iter().filter(|column| column.value != CellValueType::ByteCount).cloned().collect::<Vec<_>>().leak());
+    assert_eq!(says(&without_sizes).expect("there are folders").column, None, "it is said where no column says it");
+
+    let spoilt = |spoil: fn(&mut MacosPartlyShownPlan)| {
+        move |plan: &mut MacosPlan| {
+            let parts = plan.windows.to_mut().iter_mut().flat_map(|window| window.parts.to_mut());
+            parts.filter_map(|part| if let MacosPartRealisation::ToolbarSearchField { partly_shown, .. } = &mut part.realised_as { partly_shown.as_mut() } else { None }).for_each(spoil);
+        }
+    };
+    fn text(text: &'static str) -> diogenes_plan::PlanMessage { diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: false } }
+    assert_fails("MACOS", "does not have {total}", spoilt(|says| says.text = text("{files} files")));
+    assert_fails("MACOS", "does not have {files}", spoilt(|says| says.text = text("of {total} files")));
+    assert_fails("MACOS", "which no list of the plan has", spoilt(|says| says.column = Some(ColumnId("toy.nowhere"))));
+}
+
 /// 0025 item 4.4: AppKit's own command, in the menu bar and at the end of the toolbar.
 #[test]
 fn an_inspector_can_be_shown_and_hidden() {

@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
-use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdePartRealisation, KdeStandardAction, KdeTreeViewPlan};
+use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdePartRealisation, KdePlan, KdeStandardAction, KdeTreeViewPlan};
+use diogenes_plan::render_message;
 use diogenes_ui_model::EmptyListCase;
 
 use super::accessibility::AccessibleNode;
@@ -123,6 +124,13 @@ fn searched(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
     if !has_the_keyboard(&shown, "text") || shown.iter().all(|window| window.find(|node| node.role == "button" && node.name == close && node.is_showing()).is_none()) {
         differences.push(format!("the line has not the keyboard, or beside it is no button “{close}” (found.png)"));
     }
+    // Of a folder on the way, which stands for all that is in it, how much of that is shown: in the column of sizes, and to whoever hears the row.
+    let of_work = of_the_plan_s_folder(plan, &["2", "3"])?;
+    let cells = list_of(&shown).into_iter().flat_map(|list| &list.children).filter(|cell| cell.role != "table column header");
+    let of_the_row: Vec<&AccessibleNode> = cells.skip_while(|cell| cell.name != "Work").take(headers(&shown).len()).collect();
+    if of_the_row.iter().filter(|cell| cell.name == of_work).count() != 1 || of_the_row.iter().filter(|cell| cell.description == of_work).count() != 1 || of_the_row.first().is_none_or(|cell| cell.description != of_work) {
+        differences.push(format!("the row of “Work” should say “{of_work}” in one cell, and the cell with its name have it for a description: {:?} (found.txt)", of_the_row.iter().map(|cell| (&cell.name, &cell.description)).collect::<Vec<_>>()));
+    }
     session.press_keys(&["z", "z", "wait:500"])?;
     if let ComparisonOutcome::Differs(said) = says(session, "nothing-found", &nothing_found) {
         differences.extend(said);
@@ -143,8 +151,15 @@ fn searched(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
     session.press_keys(&[KEYS_OF_FIND, "wait:300", "r", "e", "p", "l", "y", "wait:500", "Return", "wait:200", "Down", "Down", "Down", "wait:200", "Escape", "wait:500"])?;
     expect(&mut differences, session, "where-it-is", "the list around what was found and chosen", &["nothing", "Work", "Letters", "reply.txt", "draft 2.txt", "draft 10.txt", "readme.txt"], rows)?;
     Ok(ComparisonOutcome::of(differences, || {
-        format!("“DRA” opens “Work” and finds two files in it, “DRAzz” says “{nothing_found}”, Tab and Down lead from the line to the list, Escape gives the list back; what was found and chosen stays in sight")
+        format!("“DRA” opens “Work” and finds two files in it, of which its row says “{of_work}”, “DRAzz” says “{nothing_found}”, Tab and Down lead from the line to the list, Escape gives the list back; what was found and chosen stays in sight")
     }))
+}
+
+/// What the row of a folder says of which a search shows so many files of so many.
+fn of_the_plan_s_folder(plan: &KdePlan, [files, total]: &[&str; 2]) -> Result<String, String> {
+    let parts = plan.windows.iter().flat_map(|window| window.parts.iter()).map(|part| &part.realised_as);
+    let text = parts.filter_map(|part| if let KdePartRealisation::FilterBar { partly_shown: Some(says), .. } = part { Some(render_message(&says.text, ARCHIVER.messages)) } else { None }).next();
+    Ok(text.ok_or("the plan does not say how a folder tells how much of it is shown")?.replace("{files}", files).replace("{total}", total))
 }
 
 /// `Left` closes a folder, and leads out to the one that something is in, as in any `QTreeView`.

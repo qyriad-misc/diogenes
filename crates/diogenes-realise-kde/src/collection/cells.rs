@@ -88,6 +88,11 @@ impl KdeCellFormat {
         Some(values.into_iter().map(|value| self.text(value)).collect())
     }
 
+    /// As a cell with a count in it is written.
+    pub(crate) fn count(&self, count: impl Into<u64>) -> String {
+        self.text(CellValue::Count(count.into()))
+    }
+
     fn share(&self, reading: ShareReading) -> String {
         let (sign, percent) = reading.sign_and_percent();
         let (number, decimals) = percent.number_and_decimals();

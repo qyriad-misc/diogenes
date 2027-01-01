@@ -1625,6 +1625,24 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             part: diogenes_ui_model::PartId("filter"),
                             realised_as: diogenes_plan::macos::MacosPartRealisation::ToolbarSearchField {
                                 ignoring_case: true,
+                                partly_shown: Some(diogenes_plan::macos::MacosPartlyShownPlan {
+                                    stands_for: diogenes_plan::macos::MacosFolderOnTheWay::IsWhatIsShownOfIt,
+                                    column: None,
+                                    text: diogenes_plan::PlanMessage {
+                                        text: diogenes_plan::PlanMessageText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed(
+                                                "{files} of {total} files",
+                                            ),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "macos.filter.folder-on-the-way-is-what-is-shown",
+                                        ),
+                                        cites: "docs/research/macos.md §1.3",
+                                    },
+                                }),
                                 nothing_found: diogenes_plan::macos::MacosNothingFoundPlan {
                                     symbol: diogenes_plan::macos::MacosSymbolName(
                                         alloc::borrow::Cow::Borrowed("magnifyingglass"),

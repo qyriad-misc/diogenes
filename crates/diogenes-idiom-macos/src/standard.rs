@@ -9,7 +9,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::macos::{
-    MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosGoAheadPlan, MacosGoAheadWords, MacosFormControl,
+    MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFolderOnTheWay, MacosGoAheadPlan, MacosGoAheadWords, MacosFormControl,
     MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan,
     MacosMenuItemMaker, MacosMenuRole, MacosNameTakenByAFolderPlan, MacosNameTakenPlan, MacosNothingFoundPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
@@ -318,6 +318,17 @@ impl MacosIdiomRules {
                 "https://developer.apple.com/documentation/swift/stringprotocol/localizedstandardcontains(_:) (\"similar to how searches are done generally in \
                  the system. The search is locale-aware, case and diacritic insensitive\"), as read on 2026-12-27",
             ),
+            partly_shown: MacosPartlyShownRule {
+                stands_for: MacosFolderOnTheWay::IsWhatIsShownOfIt,
+                in_the_column_of: CellValueType::ByteCount,
+                text: PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("{files} of {total} files") }, shows_final_full_stop: false },
+                rule: MacosRule::new(
+                    "macos.filter.folder-on-the-way-is-what-is-shown",
+                    "A folder that a search shows because something in it was found stands for what is shown of it, and its row says how many of its files that is.",
+                    "docs/decisions/0061-what-a-search-shows-and-what-its-rows-stand-for.md section 7 and amendments 1 and 7 (nobody has looked at Finder, and \
+                     whether such a folder is whole here is open until M8)",
+                ),
+            },
             nothing_found: MacosNodeRule { rule: NOTHING_FOUND, node: MacosNothingFoundPlan {
                 symbol: MacosSymbolName(Cow::Borrowed("magnifyingglass")),
                 heading: PlanLabel::platform("No Results"),

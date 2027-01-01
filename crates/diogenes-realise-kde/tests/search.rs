@@ -22,13 +22,17 @@ fn main() {}
 mod linux {
     use std::process::ExitCode;
 
-    use diogenes_kde_toolkit::{KdeCellValue, KdeTreeViewMethods, qt};
+    use diogenes_kde_toolkit::{KdeCellValue, KdeTreeViewColumnMethods, KdeTreeViewMethods, qt};
+    use diogenes_realise_kde::collection::KdeCellFormat;
+    use diogenes_store::CellValue;
     use diogenes_store::testing::{job_has_compared, job_has_listed};
 
     use crate::archive::{Archive, plan_with_a_search, start};
     use crate::app::{choose, open_from_outside, settle};
 
     const MOST_ROWS_OPENED: u32 = 10;
+    /// Where the plan has the column of the size.
+    const SIZE: usize = 1;
     const PATHS: &[&str] = &["readme.txt", "docs/", "docs/a.txt", "docs/letters/reply.txt", "docs/letters/draft.txt", "src/main.rs"];
 
     type Case = fn(Archive) -> ExitCode;
@@ -41,6 +45,7 @@ mod linux {
         ("a folder that is alone is open, once everything is there", a_folder_that_is_alone_is_open),
         ("a view with nothing in it says why, once it is known", a_view_with_nothing_in_it_says_why),
         ("a row in doubt says so by an emblem and in words", a_row_in_doubt_says_so),
+        ("a folder on the way says how many of its files are shown, and is the whole folder", a_folder_on_the_way_says_how_much_is_shown),
     ];
 
     pub fn run() -> ExitCode {
@@ -198,6 +203,60 @@ mod linux {
             let said = |name| list.answers().cell(archive.row_called(name), 0, role);
             assert_eq!((said("readme.txt"), said("src")), (KdeCellValue::Text("It is in doubt".to_owned()), KdeCellValue::Unset));
         }
+        ExitCode::SUCCESS
+    }
+
+    fn a_folder_on_the_way_says_how_much_is_shown(archive: Archive) -> ExitCode {
+        let ui = archive.ui;
+        let hidden: Vec<String> = (0..1_200).map(|nth| format!("src/generated/{nth:04}.rs")).collect();
+        archive.list(0, PATHS);
+        archive.list(10, &hidden.iter().map(String::as_str).collect::<Vec<_>>());
+        archive.until("the listing", |archive| archive.rows() == AT_FIRST);
+        settle(ui);
+        choose(ui, &archive.window().widget, "edit_find");
+        settle(ui);
+        let list = archive.list_shown();
+        let says = |name: &str, column: usize, role| match list.answers().cell(archive.row_called(name), column, role) {
+            KdeCellValue::Text(text) => Some(text),
+            _ => None,
+        };
+        let cell = |name: &str| says(name, SIZE, qt::QT_ITEMDATAROLE_DISPLAYROLE).unwrap();
+        let of_the_whole_row = |name: &str| (0..list.answers().column_count()).map(|column| says(name, column, qt::QT_ITEMDATAROLE_TOOLTIPROLE)).collect::<Vec<_>>();
+        let to_a_reader = |name: &str| (0..list.answers().column_count()).map(|column| says(name, column, qt::QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE)).collect::<Vec<_>>();
+        let width = || list.view().column_width(ui, SIZE).unwrap();
+        let width_before = width();
+        assert_eq!((cell("docs"), &of_the_whole_row("docs")[..2], &to_a_reader("docs")[..2]), (String::new(), &[None, None][..], &[None, None][..]));
+
+        archive.type_in("reply");
+        archive.until("what is found", |archive| archive.rows() == ["docs", " letters", "  reply.txt"]);
+        assert_eq!((cell("docs"), cell("letters")), ("1 of 3 files".to_owned(), "1 of 2 files".to_owned()));
+        assert!(!cell("reply.txt").contains("of"), "its own size: {}", cell("reply.txt"));
+        assert!(of_the_whole_row("docs").iter().all(|says| says.as_deref() == Some("1 of 3 files")), "{:?}", of_the_whole_row("docs"));
+        assert_eq!(to_a_reader("docs").iter().flatten().collect::<Vec<_>>(), ["1 of 3 files"], "once, and with the name");
+        assert_eq!(to_a_reader("docs")[0].as_deref(), Some("1 of 3 files"));
+        assert!(of_the_whole_row("reply.txt").into_iter().chain(to_a_reader("reply.txt")).all(|says| says.is_none()));
+
+        // Beside a doubt: what is wrong with the thing first, and then how much of it is shown.
+        archive.send(job_has_listed(archive.listing, 6 + 1_200));
+        archive.send(job_has_compared(archive.listing, 6 + 1_200, [1]));
+        archive.until("the doubt", |_| of_the_whole_row("docs")[0].as_deref() == Some("It is in doubt\n1 of 3 files"));
+        assert_eq!(to_a_reader("docs")[0].as_deref(), Some("It is in doubt 1 of 3 files"));
+        assert_eq!(of_the_whole_row("docs")[SIZE].as_deref(), Some("1 of 3 files"));
+
+        // What is selected is the whole folder, as the plan has it.
+        list.view().select_row(ui, list.model(), archive.row_called("docs"), false).unwrap();
+        settle(ui);
+        assert_eq!(archive.taken(), [1, 2, 3, 4]);
+
+        // Numbers as the person writes them, and a column that is no wider for it.
+        archive.type_in("main");
+        archive.until("one of many", |archive| archive.rows() == ["src", " main.rs"]);
+        settle(ui);
+        assert_eq!(cell("src"), format!("1 of {} files", KdeCellFormat::new(ui).text(CellValue::Count(1_201))));
+        assert_eq!(width(), width_before);
+        archive.type_in("");
+        archive.until("everything", |archive| archive.rows() == AT_FIRST);
+        assert_eq!(cell("src"), "");
         ExitCode::SUCCESS
     }
 }

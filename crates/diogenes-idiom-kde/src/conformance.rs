@@ -68,6 +68,7 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.c20_a_list_without_rows_says_why_or_why_not();
     check.c22_no_column_asks_for_the_widest_text_of_a_value_that_has_none();
     check.kde_what_is_kept_of_columns_has_a_name_of_its_own();
+    check.kde_a_folder_shown_in_part_says_how_much_of_it_is();
     check.kde_no_two_rows_of_the_shortcuts_dialog_are_alike();
     check.kde_no_name_and_no_key_is_given_twice();
     check.kde_what_follows_the_selection_always_has_a_command();
@@ -936,6 +937,21 @@ impl<'a> Check<'a> {
                         ),
                     );
                 }
+            }
+        }
+    }
+
+    /// 0061, amendment 3: of a folder that stands for more than a search shows of it the row says so, or nobody can know.
+    fn kde_a_folder_shown_in_part_says_how_much_of_it_is(&mut self) {
+        for part in self.plan.windows.iter().flat_map(|window| window.parts.iter()) {
+            let KdePartRealisation::FilterBar { partly_shown: Some(partly_shown), .. } = &part.realised_as else { continue };
+            let says = render_message(&partly_shown.text, self.definition.messages);
+            for argument in ["{files}", "{total}"].into_iter().filter(|argument| !says.contains(argument)) {
+                self.fail("KDE", format!("“{says}” of a folder that a search shows in part does not have {argument} in it, so nobody learns how much of it is hidden"));
+            }
+            let is_there = |column| self.plan.windows.iter().flat_map(|window| window.parts.iter()).any(|part| matches!(&part.realised_as, KdePartRealisation::TreeView(list) if list.columns.iter().any(|planned| planned.column == column)));
+            if let Some(column) = partly_shown.column.filter(|column| !is_there(*column)) {
+                self.fail("KDE", format!("how much of a folder a search shows is to stand in the column `{}`, which no list of the plan has", column.0));
             }
         }
     }

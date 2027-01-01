@@ -1510,6 +1510,24 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                 ),
                                 ignoring_case: true,
                                 opens_folders_up_to: Some(50000u32),
+                                partly_shown: Some(diogenes_plan::kde::KdePartlyShownPlan {
+                                    stands_for: diogenes_plan::kde::KdeFolderOnTheWay::IsTheWholeFolder,
+                                    column: None,
+                                    text: diogenes_plan::PlanMessage {
+                                        text: diogenes_plan::PlanMessageText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed(
+                                                "{files} of {total} files",
+                                            ),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "kde.filter.folder-on-the-way-is-whole",
+                                        ),
+                                        cites: "docs/research/kde.md §1.1",
+                                    },
+                                }),
                                 nothing_found: diogenes_plan::kde::KdeViewPlaceholderPlan {
                                     text: diogenes_plan::PlanLabel {
                                         text: diogenes_plan::PlanLabelText::Platform {

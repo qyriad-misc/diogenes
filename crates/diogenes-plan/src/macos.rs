@@ -611,6 +611,8 @@ pub enum MacosPartRealisation {
         /// Whether "readme" finds "README". The store does what it is told, and is told nothing by default: whoever makes a
         /// `FilterSpec` takes this from here (0047 item 9).
         ignoring_case: bool,
+        /// What a folder on the way to what was found stands for, and how its row says so. `None`: no folder has anything in it here.
+        partly_shown: Option<MacosPartlyShownPlan>,
         /// What stands in place of the rows if it finds nothing.
         nothing_found: MacosNothingFoundPlan,
         /// The same in a document that was not read to its end.
@@ -747,6 +749,36 @@ pub struct MacosPlaceholderPlan {
     pub explanation: Option<PlanMessage>,
     /// What its button invokes, and whose title it has.
     pub button: Option<ActionId>,
+}
+
+/// What a folder stands for that a search shows only because a find is in it, and how its row says that not all of it is shown (0061 section 7).
+/// The two are one thing here, because of a folder that stands for more than is shown nothing else says so.
+///
+/// How much is shown is `CollectionSnapshot::shown_part_of`, and whoever has no answer from it says nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosPartlyShownPlan {
+    /// What somebody gets who selects such a folder.
+    pub stands_for: MacosFolderOnTheWay,
+    /// The column in whose cell the words stand, where a folder has nothing: that of a size. It is not sorted by them, and gets no wider for them.
+    /// `None`: there is none, and the words are only where they are in any case: the `toolTip` and the accessibility description of
+    /// the row.
+    pub column: Option<ColumnId>,
+    /// "{files}" of the files in it are shown and "{total}" are there, at any depth, both written as counts are.
+    pub text: PlanMessage,
+    /// Why.
+    pub because: Because,
+}
+
+/// What is acted on when somebody selects a folder that is only on the way to what a search found. The realiser makes the store's
+/// `FolderOnTheWay` of it, which this crate does not know.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosFolderOnTheWay {
+    /// The folder and everything in it, shown or not.
+    IsTheWholeFolder,
+    /// What is shown in it, and nothing that the search hides.
+    IsWhatIsShownOfIt,
 }
 
 /// What is shown where the search field finds nothing in the whole of the document: as a [placeholder](MacosPlaceholderPlan) is, in

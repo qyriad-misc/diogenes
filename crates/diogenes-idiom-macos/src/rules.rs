@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::macos::{
-    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosGoAheadPlan, MacosFormControl, MacosHousing, MacosJobEndingWords, MacosJobNotificationPlan,
+    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFolderOnTheWay, MacosGoAheadPlan, MacosFormControl, MacosHousing, MacosJobEndingWords, MacosJobNotificationPlan,
     MacosJobPasswordPlan, MacosJobReportPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosLeftoverRowPlan, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenByAFolderPlan, MacosNameTakenPlan, MacosNothingFoundPlan,
     MacosOwnWindowPlan, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRowInDoubtPlan, MacosSettingsTaken, MacosToolbarStyle, MacosVisibilityPriority,
 };
@@ -510,11 +510,26 @@ pub struct MacosFilterRule {
     pub ignoring_case: bool,
     /// Why it does or does not. It is no node's reason: the search field has that of [`rule`](Self::rule).
     pub case: MacosRule,
+    /// What a folder on the way to what was found stands for.
+    pub partly_shown: MacosPartlyShownRule,
     /// What is there if nothing is found.
     pub nothing_found: MacosNodeRule<MacosNothingFoundPlan>,
     /// The same if not all was read.
     pub nothing_found_in_what_was_read: MacosNodeRule<PlanTold<MacosNothingFoundPlan>>,
     /// Why a search field in the toolbar.
+    pub rule: MacosRule,
+}
+
+/// What a folder stands for that is only on the way to what was found, and how its row says how much of it is shown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MacosPartlyShownRule {
+    /// What somebody gets who selects it.
+    pub stands_for: MacosFolderOnTheWay,
+    /// The words stand in the first column with such a value that is offered.
+    pub in_the_column_of: CellValueType,
+    /// The words.
+    pub text: PlanMessage,
+    /// Why.
     pub rule: MacosRule,
 }
 
@@ -854,7 +869,7 @@ impl MacosIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last,
             browser_window.rule, fact_sheet_window.rule, info_window_title.1, *start_with_open_panel, *start_without_open,
             *collection, empty.says_nothing, empty.not_all_was_read, *column_width, sorting.rule, column_choice.rule, column_memory.rule,
-            *location, filter.rule, filter.case, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, unreadable.rule, *way_past, *in_doubt, row_in_doubt.rule, *notice,
+            *location, filter.rule, filter.case, filter.partly_shown.rule, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, unreadable.rule, *way_past, *in_doubt, row_in_doubt.rule, *notice,
             *open_lists_documents, *question,
             jobs.rule, jobs.words.rule, jobs.row.rule, jobs.report.rule, jobs.leftover.rule, jobs.progress_window.rule, jobs.notification.rule,
             job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.without_window.rule, refusals.rule, settings.rule, *setting_default_as_declared, *refusal_without_window, quit_with_jobs.rule,

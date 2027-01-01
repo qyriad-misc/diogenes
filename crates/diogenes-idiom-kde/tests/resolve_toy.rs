@@ -1327,6 +1327,41 @@ fn a_search_finds_whatever_the_capitals_and_opens_what_it_found() {
     assert!(matches!(realised(&flat, PART_FILTER), KdePartRealisation::FilterBar { opens_folders_up_to: None, .. }));
 }
 
+/// 0061 section 7. What such a folder stands for, with everything in it, as Ark has it, and that its row says how much is shown, come together.
+#[test]
+fn a_folder_that_is_only_on_the_way_says_how_much_of_it_is_shown() {
+    fn says(plan: &KdePlan) -> Option<&KdePartlyShownPlan> {
+        match realised(plan, PART_FILTER) {
+            KdePartRealisation::FilterBar { partly_shown, .. } => partly_shown.as_ref(),
+            other => panic!("{other:?}"),
+        }
+    }
+    let plan = plan();
+    let partly_shown = says(&plan).expect("the specimens are in folders");
+    assert_eq!((partly_shown.stands_for, partly_shown.column), (KdeFolderOnTheWay::IsTheWholeFolder, Some(COLUMN_SCAN_SIZE)));
+    assert_eq!(diogenes_plan::render_message(&partly_shown.text, HERBARIUM_APP.messages), "{files} of {total} files");
+
+    let with = |change: &dyn Fn(&mut CollectionDeclaration)| {
+        let mut collections = HERBARIUM_APP.collections.to_vec();
+        collections.iter_mut().for_each(change);
+        resolve_kde(&AppDefinition { collections: collections.leak(), ..HERBARIUM_APP }, &KdeIdiomRules::STANDARD, &[]).plan
+    };
+    assert_eq!(says(&with(&|collection| collection.shape = diogenes_ui_hints::CollectionShape::Flat)), None, "nothing has anything in it");
+    let without_sizes = with(&|collection| collection.columns = collection.columns.iter().filter(|column| column.value != CellValueType::ByteCount).cloned().collect::<Vec<_>>().leak());
+    assert_eq!(says(&without_sizes).expect("there are folders").column, None, "it is said where no column says it");
+
+    let spoilt = |spoil: fn(&mut KdePartlyShownPlan)| {
+        move |plan: &mut KdePlan| {
+            let parts = plan.windows.to_mut().iter_mut().flat_map(|window| window.parts.to_mut());
+            parts.filter_map(|part| if let KdePartRealisation::FilterBar { partly_shown, .. } = &mut part.realised_as { partly_shown.as_mut() } else { None }).for_each(spoil);
+        }
+    };
+    fn text(text: &'static str) -> diogenes_plan::PlanMessage { diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: false } }
+    assert_fails("KDE", "does not have {total}", spoilt(|says| says.text = text("{files} files")));
+    assert_fails("KDE", "does not have {files}", spoilt(|says| says.text = text("of {total} files")));
+    assert_fails("KDE", "which no list of the plan has", spoilt(|says| says.column = Some(ColumnId("toy.nowhere"))));
+}
+
 #[test]
 fn an_empty_document_is_called_what_it_is() {
     assert_eq!(said(&list(&plan()).empty.document_is_empty.told().unwrap().text), "Herbarium is empty");

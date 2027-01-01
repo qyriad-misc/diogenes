@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFileDialogMode, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFileDialogMode, KdeFolderOnTheWay, KdeFormControl, KdeGuiItem, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
     KdeMergePoint, KdeOutwardArrowOnOpenFolder, KdePageDialogFace, KdeRowInDoubtPlan, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeKeySequence, KdeNotDonePlan,
 };
 use diogenes_plan::{Because, DocumentPlacementPlan, IdiomRuleId, PlanCasing, PlanJobLineAnswer, PlanMessage, PlannedSortOffer, PlannedWidthMemory, PlanTold};
@@ -667,10 +667,25 @@ pub struct KdeFilterRule {
     pub opens_folders_up_to: Option<u32>,
     /// Why, or why not. No node's reason either.
     pub folders: KdeRule,
+    /// What a folder on the way to it stands for, in a tree.
+    pub partly_shown: KdePartlyShownRule,
     /// What is there if nothing is found.
     pub nothing_found: KdeNodeRule<KdeViewPlaceholderPlan>,
     /// The same if not all was read.
     pub nothing_found_in_what_was_read: KdeNodeRule<PlanTold<KdeViewPlaceholderPlan>>,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What a folder stands for that is only on the way to what was found, and how its row says how much of it is shown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdePartlyShownRule {
+    /// What somebody gets who selects it.
+    pub stands_for: KdeFolderOnTheWay,
+    /// The words stand in the first column with such a value that is offered.
+    pub in_the_column_of: CellValueType,
+    /// The words.
+    pub text: PlanMessage,
     /// Why.
     pub rule: KdeRule,
 }
@@ -1163,7 +1178,7 @@ impl KdeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance,
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *dialog_names_its_document, *empty_start,
             *collection, hierarchy.rule, activation.rule, *column_width, sorting.rule, column_choice.rule, column_memory.rule, elides.rule, scrolls.rule, reveals.rule, outward_arrow.rule, opens_a_lone_folder.1, empty.rule, empty.folder, empty.not_all_was_read, row_in_doubt.rule,
-            *location, filter.rule, filter.keys, filter.case, filter.folders, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, detail_in_browser.at_first, detail_in_browser.lines, detail_in_fact_sheet.rule, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
+            *location, filter.rule, filter.keys, filter.case, filter.folders, filter.partly_shown.rule, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, detail_in_browser.rule, detail_in_browser.at_first, detail_in_browser.lines, detail_in_fact_sheet.rule, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.1, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule,
             making_folders.rule, job_endings.rule, job_endings.message, job_endings.report, job_endings.leftover, not_done.rule, *log, refusals.rule, refusals.setting_not_written.rule, settings.rule, *setting_default_as_declared, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];

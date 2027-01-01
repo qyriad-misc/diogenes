@@ -189,7 +189,8 @@ impl<'a> Said<'a> {
                 let KdeViewWithoutRowsPlan { document_is_empty, folder_is_empty, not_all_was_read } = &view.empty;
                 self.labels.extend([document_is_empty, folder_is_empty, not_all_was_read].into_iter().filter_map(PlanTold::told).map(|says| &says.text));
             }
-            KdePartRealisation::FilterBar { placeholder, close, nothing_found, nothing_found_in_what_was_read, .. } => {
+            KdePartRealisation::FilterBar { placeholder, close, partly_shown, nothing_found, nothing_found_in_what_was_read, .. } => {
+                self.messages.extend(partly_shown.iter().map(|says| &says.text));
                 self.labels.extend([placeholder, close, &nothing_found.text]);
                 self.labels.extend(nothing_found_in_what_was_read.told().map(|says| &says.text));
             }
