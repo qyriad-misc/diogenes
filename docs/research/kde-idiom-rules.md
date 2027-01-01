@@ -690,4 +690,17 @@ Neither is a cell of a list. Both write the "+" themselves. `QLocale::positiveSi
 | `fa_IR` | ‎+۱۲٬۳۵۶ | U+200E U+002B | left |
 | `ar_EG` | ؜+١٢٬٣٥٦ | U+061C U+002B | **right** |
 
+**`ar_EG` is not "Arabic".** *Run on 2027-01-01,* `QLocale::positiveSign()` and `zeroDigit()` of every locale that Qt 6.12.1 has, which are those of CLDR 48.2 ([qt_attribution.json](https://github.com/qt/qtbase/blob/v6.12.1/src/corelib/text/qt_attribution.json)). These have a mark:
+
+| The sign | The digits | Locales |
+|---|---|---|
+| U+061C U+002B | Arabic-Indic, U+0660 | `ar_` with BH, DJ, EG, ER, IL, IQ, JO, KM, KW, LB, MR, OM, PS, QA, SA, SD, SO, SS, SY, TD, YE; `sd_PK`, `sdh_IQ`, `sdh_IR` |
+| U+200F U+002B | Arabic-Indic | `ckb_IQ`, `ckb_IR` |
+| U+200E U+002B | **Latin** | `ar_001`, `ar_AE`, `ar_DZ`, `ar_EH`, `ar_LY`, `ar_MA`, `ar_TN`; `he_IL`, `ur_PK` |
+| U+200E U+002B | U+06F0 | `fa_IR`, `fa_AF` |
+| U+200E U+002B U+200E | U+06F0 | `az`, `bgn`, `lrc`, `mzn`, `ps` wherever they are written in Arabic letters; `ks_IN`, `pa_PK`, `ur_IN`, `uz_AF` |
+
+`QLocale("ar")` is `ar_EG` in Qt, where CLDR's own `ar` is that of the world, `ar_001`, with Latin digits.
+On which side the sign stands was laid out with `QTextLayout` in lines of either direction, for ten locales: right of the number in `ar_EG`, `ar_SA` and `ckb_IQ`, left of it in `ar_MA`, `ar_AE`, `ar_001`, `he_IL`, `fa_IR` and `ur_IN`, and in `en_US` by the line's direction. Those with U+061C or U+200F have it to the right, and those with U+200E to the left.
+
 A program in which Qt finds its own translation into such a language is from right to left by itself, and `-reverse` then turns it the other way.
