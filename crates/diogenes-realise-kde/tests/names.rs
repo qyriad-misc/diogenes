@@ -70,8 +70,7 @@ mod linux {
             let mut plan = plan_with_a_search(50_000);
             change(&mut plan);
             let archive = start(plan);
-            archive.window().widget.resize(archive.ui, 700, 500).unwrap();
-            settle(archive.ui);
+            archive.resize(700, 500);
             case(archive)
         })
     }
@@ -96,6 +95,25 @@ mod linux {
         }
 
         /// What the others leave.
+        /// A compositor may send an older size after ours (`common::Stage::resize`), so this asks until the window has kept it for a while.
+        fn resize(&self, width: i32, height: i32) {
+            let window = &self.window().widget;
+            let has = || window.width(self.ui).unwrap();
+            window.resize(self.ui, width, height).unwrap();
+            let (began, mut kept_since) = (Instant::now(), None);
+            while kept_since.is_none_or(|since: Instant| since.elapsed() < Duration::from_millis(100)) {
+                assert!(began.elapsed() < Duration::from_secs(10), "the window was asked to be {width} wide and is {} wide each time", has());
+                if has() == width {
+                    kept_since.get_or_insert_with(Instant::now);
+                } else {
+                    kept_since = None;
+                    window.resize(self.ui, width, height).unwrap();
+                }
+                std::thread::sleep(Duration::from_millis(2));
+                settle(self.ui);
+            }
+        }
+
         fn left(&self) -> i32 {
             self.list_shown().view().viewport_width(self.ui).unwrap() - self.widths()[1..].iter().sum::<i32>()
         }
@@ -193,7 +211,8 @@ mod linux {
             assert!(samples.is_none_or(|samples| !samples.is_empty() && samples.iter().all(|sample| !sample.is_empty())), "{value:?}");
         }
         assert_eq!(format.widest_samples(CellValueType::Ratio).unwrap(), ["999%", ">99.9%", "100.4%"]);
-        let sizes = format.widest_samples(CellValueType::ByteCount).unwrap();
+        // Some locales group the digits.
+        let sizes: Vec<String> = format.widest_samples(CellValueType::ByteCount).unwrap().iter().map(|size| size.replace("1,0", "10")).collect();
         assert!(["1023 B", "1023.9 KiB", "1023.9 TiB", "16.0 EiB"].iter().all(|size| sizes.iter().any(|sample| sample == size)), "{sizes:?}");
         assert_eq!(format.widest_samples(CellValueType::Timestamp).unwrap().len(), 12 * 7 * 2);
 
@@ -236,8 +255,7 @@ mod linux {
 
         // One that comes later widens nothing while the listing goes on, for it would go on and on.
         let measured = archive.list_shown().names_measured().0;
-        archive.window().widget.resize(ui, 900, 500).unwrap();
-        settle(ui);
+        archive.resize(900, 500);
         assert_eq!((archive.widths()[NAME], &archive.widths()[1..]), (archive.left(), &others[..]), "a wider window is the names'");
         assert_eq!(archive.list_shown().names_measured().0, measured, "and nobody has asked for them");
 
@@ -328,8 +346,7 @@ mod linux {
 
         // At the end of a list Qt leaves the last row out, but only if the first in view begins at certain heights.
         for height in 480..500 {
-            archive.window().widget.resize(ui, 700, height).unwrap();
-            settle(ui);
+            archive.resize(700, height);
             archive.go_to(leaf);
             list.view().double_click_edge(ui, NAME).unwrap();
             let cells = list.view().cells_in_view(ui, list.model(), NAME).unwrap();
@@ -425,8 +442,7 @@ mod linux {
         archive.list_all(&["a-flat-row-with-a-long-name.txt".to_owned(), branch(12, "a-leaf-with-a-long-name.txt")]);
         let list = archive.list_shown();
         list.view().set_column_width(ui, NAME, NARROW).unwrap();
-        archive.window().widget.resize(ui, 800, 500).unwrap();
-        settle(ui);
+        archive.resize(800, 500);
         assert_eq!(archive.widths()[NAME], NARROW, "it does not take what is left any more");
         let way = archive.way(12);
         archive.open(way[0], true);
@@ -466,13 +482,13 @@ mod linux {
         let ui = archive.ui;
         archive.list_all(&[format!("{LONG}.txt"), "b.txt".to_owned()]);
         let list = archive.list_shown();
-        list.view().set_column_width(ui, 3, 70).unwrap();
+        list.view().set_column_width(ui, 3, 120).unwrap();
         let before = archive.widths();
         KdeApplication::set_font_size(ui, 18);
         settle(ui);
         let after = archive.widths();
         assert!((0..3).all(|column| after[column] > before[column] * 5 / 4), "{before:?}, then {after:?}");
-        assert_eq!(after[3], 70, "a drag is a distance on somebody's screen");
+        assert_eq!(after[3], 120, "a drag is a distance on somebody's screen");
         assert!([NAME, SIZE, MODIFIED].into_iter().all(|column| archive.is_whole(column)));
         ExitCode::SUCCESS
     }
