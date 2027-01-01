@@ -10,7 +10,7 @@ use diogenes_ui_model::EmptyListCase;
 
 use super::accessibility::AccessibleNode;
 use super::against_plan::Situation;
-use super::job_runs::{PATIENCE, ask_helper, make_with_helper, wait_until, windows, with_session_on};
+use super::job_runs::{PATIENCE, ask_helper, make_with_helper, wait_until, windows, windows_with_all_rows, with_session_on};
 use super::kde::{KdeChecks, label};
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::screenshot::Screenshot;
@@ -47,6 +47,12 @@ pub(super) fn compare_lists(checks: &KdeChecks, staged: &StagedProduct, captures
         report.compared(scenario, "what an archive with nothing in it says", planned_list(checks).and_then(|list| Ok(says(session, "empty", &label(&list.empty.document_is_empty.told().ok_or("the plan has no words for an empty archive")?.text)))));
         let now = Situation { has_document: true, empty: Some(EmptyListCase::DocumentIsEmpty), ..Situation::default() };
         checks.compare_the_window(session, scenario, "whole", &now, report);
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
+    let scenario = "list-forty-levels";
+    let notes: Vec<String> = (0..LEVELS).map(way_to_the_note_of).collect();
+    with_session_on(made(scenario, &notes.iter().map(String::as_str).collect::<Vec<_>>()), None, checks, staged, captures, settle_seconds, report, scenario, &scratch.join(scenario), |session, report| {
+        report.compared(scenario, "out of a deep folder by keys", out_of_the_depth(session));
         report.compared(scenario, "quitting", quit(session, checks));
     });
     compare_late_notice(checks, staged, &captures.join("notice-comes-late"), settle_seconds, &scratch, report);
@@ -156,6 +162,73 @@ fn folders(session: &AppSession) -> Result<ComparisonOutcome, String> {
     expect(&mut differences, session, "opened", "the list with “Work” open", &["nothing", "Work", "Letters", "draft 2.txt", "draft 10.txt", "readme.txt"], rows)?;
     Ok(ComparisonOutcome::of(differences, || "Left closes “Letters” and then “Work”, and Right opens it".to_owned()))
 }
+
+// ---- forty levels (0072) --------------------------------------------------------------
+
+/// So many that the list has to go sideways for the names of the deeper ones.
+const LEVELS: usize = 40;
+
+fn level(depth: usize) -> String {
+    format!("level-{depth:02}")
+}
+
+fn note(depth: usize) -> String {
+    format!("note-{depth:02}.txt")
+}
+
+/// Each level has a file behind the folder of the next, so that there are rows below whichever closes.
+fn way_to_the_note_of(depth: usize) -> String {
+    (0..=depth).map(level).chain([note(depth)]).collect::<Vec<_>>().join("/")
+}
+
+/// The rows, if everything is open but the folder at this depth.
+fn rows_down_to(closed: usize) -> Vec<String> {
+    (0..=closed).map(level).chain((0..closed).rev().map(note)).collect()
+}
+
+/// The one row that is chosen, if its name begins within the list.
+fn chosen_in_view(shown: &[AccessibleNode]) -> Option<&str> {
+    let list = list_of(shown)?;
+    let mut chosen = list.children.iter().filter(|cell| cell.role == "table cell" && cell.has_state("selected") && !cell.name.is_empty());
+    let (cell, place, all) = chosen.next().and_then(|cell| Some((cell, cell.extents?, list.extents?)))?;
+    let is_in_view = cell.is_showing() && (all.x..all.x + all.width).contains(&place.x);
+    (is_in_view && chosen.next().is_none()).then_some(&*cell.name)
+}
+
+/// `Left` closes the folder that the keyboard is on, however far the list has gone sideways to its name, and then leads out of it.
+fn out_of_the_depth(session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let innermost = LEVELS - 1;
+    let all_open = (0..LEVELS).map(level).chain((0..LEVELS).rev().map(note)).collect::<Vec<_>>();
+    // The first is open from the start, for it is the only one. Each of the others is gone to, and opened.
+    let down: Vec<&str> = ["Home"].into_iter().chain(["Right"; 2].repeat(innermost)).chain(["wait:600"]).collect();
+    let steps: [(&str, &[&str], usize, Vec<String>); 4] = [
+        ("all-levels-open", &down, innermost, all_open),
+        ("innermost-closed", &["Left", "wait:600"], innermost, rows_down_to(innermost)),
+        ("led-out", &["Left", "wait:600"], innermost - 1, rows_down_to(innermost)),
+        ("the-one-around-closed", &["Left", "wait:600"], innermost - 1, rows_down_to(innermost - 1)),
+    ];
+    let mut differences = Vec::new();
+    for (capture, keys, keyboard, wanted) in steps {
+        session.press_keys(keys)?;
+        let keyboard = level(keyboard);
+        let mut shown = Vec::new();
+        for _ in 0..5 {
+            shown = windows_with_all_rows(session, capture)?;
+            if rows(&shown) == wanted && chosen_in_view(&shown) == Some(&keyboard) {
+                break;
+            }
+        }
+        if rows(&shown) != wanted {
+            differences.push(format!("the list should be {}, and is {} ({capture}.txt)", quoted_list(&wanted), quoted_list(&rows(&shown))));
+        }
+        if chosen_in_view(&shown) != Some(&keyboard) {
+            differences.push(format!("“{keyboard}” should be chosen, with its name in view, and it is {:?} ({capture}.png)", chosen_in_view(&shown)));
+        }
+    }
+    Ok(ComparisonOutcome::of(differences, || format!("at the bottom of {LEVELS} levels Left closes the folder that it is on, the next leads out, and the next closes that one; the rows that are told of are those that are there")))
+}
+
+// ---- columns --------------------------------------------------------------------------
 
 fn columns(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let list = planned_list(checks)?;
