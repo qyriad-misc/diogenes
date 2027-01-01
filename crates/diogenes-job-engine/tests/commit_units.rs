@@ -12,7 +12,7 @@ use std::thread;
 
 use diogenes_archive::JobStageContext;
 use diogenes_job_engine::{
-    DestinationError, JobArchiveCommit, JobArchiveCommitError, JobArchivePlace, JobDestination, JobDestinationEnding, JobDestinationFacts, JobDestinationTree, JobDeviceAnswer,
+    DestinationError, JobArchiveCommit, JobArchiveCommitError, JobArchivePlace, JobDestination, JobDestinationEnding, JobDestinationFacts, JobDestinationReplaced, JobDestinationTree, JobDeviceAnswer,
 };
 use diogenes_job_proto::{JobDiagnostic, JobDurability, JobStagingPlan};
 
@@ -151,8 +151,9 @@ fn each_file_appears_whole_and_replaces_only_if_somebody_said_so() {
     let commit = || job.commit(&name("a/b/file"), Destination, &name("a/b/file"), &cx);
     assert_eq!(commit(), Err(DestinationError::Taken { path: wire(&place) }));
     assert_eq!(read(&place), long);
-    let ((), seen) = watched(&place, || job.replace(&name("a/b/file"), Destination, &name("a/b/file"), &cx).unwrap());
+    let (replaced, seen) = watched(&place, || job.replace(&name("a/b/file"), Destination, &name("a/b/file"), &cx).unwrap());
     assert!(seen.iter().flatten().all(|seen| *seen == long || seen == "second"), "half of one was seen");
+    assert_eq!(replaced, JobDestinationReplaced::SomethingNewer, "it was the job's own, and of a file nobody can see that");
     assert_eq!(read(&place), "second");
 
     // A link is replaced and not what it leads to, and a folder never is.

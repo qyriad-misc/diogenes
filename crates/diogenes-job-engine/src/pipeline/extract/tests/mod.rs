@@ -6,6 +6,7 @@ mod account;
 mod asking;
 mod going_ahead;
 mod hostile;
+mod in_place;
 mod stopping;
 mod support;
 mod taken_back;

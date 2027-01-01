@@ -48,7 +48,7 @@ use windows_sys::Win32::System::SystemServices::{IO_REPARSE_TAG_MOUNT_POINT, IO_
 use windows_sys::Win32::System::Threading::{GetCurrentThread, OpenThreadToken};
 use windows_sys::Win32::Foundation::{ERROR_NO_MORE_FILES, ERROR_PRIVILEGE_NOT_HELD};
 
-use super::{FolderStep, NamedKind, NamedThing, RenamedHow};
+use super::{ChangedAt, FolderStep, NamedKind, NamedThing, RenamedHow};
 use crate::DestinationAccess;
 
 /// Enough to go through a folder and to see what is in it. Whether something may be made
@@ -152,6 +152,22 @@ impl HeldFolder {
             file: u64::from(information.nFileIndexHigh) << 32 | u64::from(information.nFileIndexLow),
             names: information.nNumberOfLinks.into(),
         }))
+    }
+
+    /// `None`: nothing has the name, or the file system does not say, as FAT does not.
+    pub(crate) fn changed_at(&self, name: &OsStr) -> io::Result<Option<ChangedAt>> {
+        let thing = match self.at(name, FILE_READ_ATTRIBUTES | SYNCHRONIZE, WITH_ANYBODY, FILE_OPEN, FILE_ATTRIBUTE_NORMAL, 0) {
+            Ok(thing) => thing,
+            Err(STATUS_OBJECT_NAME_NOT_FOUND) => return Ok(None),
+            Err(status) => return Err(error_of(status)),
+        };
+        let mut information = FILE_BASIC_INFO::default();
+        let size = size_of::<FILE_BASIC_INFO>() as u32;
+        // SAFETY: the handle is open and there is room for the answer.
+        if unsafe { GetFileInformationByHandleEx(thing.as_raw_handle(), FileBasicInfo, (&raw mut information).cast(), size) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok((information.ChangeTime > 0).then_some(ChangedAt(information.ChangeTime, 0)))
     }
 
     /// The same number for two folders on one volume.

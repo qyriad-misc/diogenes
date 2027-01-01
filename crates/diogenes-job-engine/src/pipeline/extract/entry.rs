@@ -21,6 +21,7 @@ use super::intake::RepeatedName;
 use super::lane::{LaneEntry, LanePiece};
 use super::names_told::{NameChosenBy, NamesTold};
 use super::notes::ExtractionNotes;
+use super::own_places::{OwnPlace, OwnPlaces};
 use super::places::{ExtractionPlace, ExtractionPlaces};
 use super::questions::{AskedAbout, ConflictToDecide, ExtractionQuestions};
 use super::typed_name::{NameDecision, refused_by_the_disk};
@@ -29,7 +30,7 @@ use super::work_list::{ExtractionWork, ExtractionWorkList};
 use crate::pipeline::queue::JobQueue;
 use crate::pipeline::stage::{JobStage, JobStop};
 use crate::destination_root::REPLACING;
-use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, destination_name};
+use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, JobDestinationReplaced, destination_name};
 
 /// What all threads of one extraction share.
 #[derive(Debug)]
@@ -47,6 +48,7 @@ pub(crate) struct Extraction {
     /// Where nothing is committed before everything is: what will be.
     staged_for_the_root: StagedForTheRoot,
     given: GivenNames,
+    own_places: OwnPlaces,
 }
 
 /// Where the files go.
@@ -57,9 +59,11 @@ pub(crate) struct ExtractionOutput {
 }
 
 #[derive(Debug, Default)]
-struct StagedForTheRoot {
-    entries: AtomicU64,
-    bytes: AtomicU64,
+pub(crate) struct StagedForTheRoot {
+    pub(crate) entries: AtomicU64,
+    pub(crate) bytes: AtomicU64,
+    /// Names there that files and links have.
+    pub(crate) files: AtomicU64,
 }
 
 /// An entry whose data is wanted.
@@ -205,8 +209,9 @@ enum Made {
 
 impl Extraction {
     pub(crate) fn new(archive: JobWirePath, output: Option<ExtractionOutput>, plan: JobExecutionPlan, questions: ExtractionQuestions, notes: ExtractionNotes) -> Self {
-        let names_told = NamesTold::new(output.as_ref().map_or(DestinationNamingRules::UNIX, |output| output.naming));
-        Self { archive, output, plan, questions, notes, names_told, repeated: Mutex::default(), staged_for_the_root: Default::default(), given: GivenNames::default() }
+        let naming = output.as_ref().map_or(DestinationNamingRules::UNIX, |output| output.naming);
+        let (names_told, own_places) = (NamesTold::new(naming), OwnPlaces::new(&naming));
+        Self { archive, output, plan, questions, notes, names_told, repeated: Mutex::default(), staged_for_the_root: Default::default(), given: GivenNames::default(), own_places }
     }
 
     fn output(&self) -> &ExtractionOutput {
@@ -571,20 +576,24 @@ impl Extraction {
     /// Gives a staged entry its final name if that is free, and otherwise does what was
     /// decided, or hands it to be decided. It has left the caller's hands either way.
     pub(crate) fn settle(&self, staged: StagedEntry, stage: &JobStage) -> Result<(), EntryTrouble> {
+        let mut replaced = JobDestinationReplaced::Nothing;
         if self.writes_in_place() && staged.staged != staged.name {
             // Somebody has decided already.
-            if let Err(error) = self.places().replace_from_beside(&staged.staged, &staged.name, &stage.cx) {
-                self.discard(&staged.path, ExtractionPlace::Destination, &staged.staged, stage);
-                return Err(EntryTrouble::of_destination(error, &staged.path, &self.archive));
+            replaced = match self.places().replace_from_beside(&staged.staged, &staged.name, &stage.cx) {
+                Ok(replaced) => replaced,
+                Err(error) => {
+                    self.discard_unmoved(&staged.path, ExtractionPlace::Destination, &staged.staged, stage);
+                    return Err(EntryTrouble::of_destination(error, &staged.path, &self.archive));
+                }
             }
         }
         if self.writes_in_place() || (self.final_place() == ExtractionPlace::Staging && staged.staged == staged.name) {
-            self.has_its_place(&staged, &staged.name, stage);
+            self.has_its_place(&staged, &staged.name, replaced, stage);
             return Ok(());
         }
         match self.places().commit(&staged.staged, self.final_place(), &staged.name, &stage.cx) {
             Ok(()) => {
-                self.has_its_place(&staged, &staged.name, stage);
+                self.has_its_place(&staged, &staged.name, JobDestinationReplaced::Nothing, stage);
                 Ok(())
             }
             Err(DestinationError::Taken { .. }) => match self.questions.standing_choice() {
@@ -595,7 +604,7 @@ impl Extraction {
                 }
             },
             Err(error) => {
-                self.discard(&staged.path, ExtractionPlace::Staging, &staged.staged, stage);
+                self.discard_unmoved(&staged.path, ExtractionPlace::Staging, &staged.staged, stage);
                 Err(EntryTrouble::of_destination(error, &staged.path, &self.archive))
             }
         }
@@ -606,7 +615,7 @@ impl Extraction {
     pub(crate) fn settle_or_number(&self, staged: StagedEntry, stage: &JobStage) -> Result<(), EntryTrouble> {
         match self.places().commit(&staged.staged, self.final_place(), &staged.name, &stage.cx) {
             Ok(()) => {
-                self.has_its_place(&staged, &staged.name, stage);
+                self.has_its_place(&staged, &staged.name, JobDestinationReplaced::Nothing, stage);
                 Ok(())
             }
             Err(_) => self.settle_as(JobConflictChoice::KeepBoth, StagedEntry { name_chosen_by: NameChosenBy::TheJob, ..staged }, stage),
@@ -619,7 +628,7 @@ impl Extraction {
     pub(crate) fn settle_under(&self, typed: DestinationName, mut staged: StagedEntry, stage: &JobStage) -> Result<Option<(StagedEntry, Option<JobRefusedName>)>, EntryTrouble> {
         match self.places().commit(&staged.staged, self.final_place(), &typed, &stage.cx) {
             Ok(()) => {
-                self.has_its_place(&staged, &typed, stage);
+                self.has_its_place(&staged, &typed, JobDestinationReplaced::Nothing, stage);
                 Ok(None)
             }
             Err(DestinationError::Taken { .. }) => {
@@ -628,7 +637,7 @@ impl Extraction {
             }
             Err(DestinationError::NoSuchName { .. }) => Ok(Some((staged, Some(refused_by_the_disk(&typed))))),
             Err(error) => {
-                self.discard(&staged.path, ExtractionPlace::Staging, &staged.staged, stage);
+                self.discard_unmoved(&staged.path, ExtractionPlace::Staging, &staged.staged, stage);
                 Err(EntryTrouble::of_destination(error, &staged.path, &self.archive))
             }
         }
@@ -643,26 +652,44 @@ impl Extraction {
                 self.skip(&staged.path, &staged.name, None, stage);
                 return Ok(());
             }
-            JobConflictChoice::Overwrite => places.replace(&staged.staged, place, &staged.name, &stage.cx).map(|()| staged.name.clone()),
+            JobConflictChoice::Overwrite => places.replace(&staged.staged, place, &staged.name, &stage.cx).map(|replaced| (staged.name.clone(), replaced)),
             JobConflictChoice::KeepBoth => {
-                self.under_a_free_name(place, &staged.name, |name| places.commit(&staged.staged, place, name, &stage.cx)).map(|((), name)| name)
+                self.under_a_free_name(place, &staged.name, |name| places.commit(&staged.staged, place, name, &stage.cx)).map(|((), name)| (name, JobDestinationReplaced::Nothing))
             }
         };
         match settled {
-            Ok(name) => {
-                self.has_its_place(&staged, &name, stage);
+            Ok((name, replaced)) => {
+                self.has_its_place(&staged, &name, replaced, stage);
                 Ok(())
             }
             Err(error) => {
-                self.discard(&staged.path, ExtractionPlace::Staging, &staged.staged, stage);
+                self.discard_unmoved(&staged.path, ExtractionPlace::Staging, &staged.staged, stage);
                 Err(EntryTrouble::of_destination(error, &staged.path, &self.archive))
             }
         }
     }
 
-    fn has_its_place(&self, staged: &StagedEntry, name: &DestinationName, stage: &JobStage) {
+    fn has_its_place(&self, staged: &StagedEntry, name: &DestinationName, replaced: JobDestinationReplaced, stage: &JobStage) {
+        self.takes_its_place(name, replaced, stage);
         self.is_called(&staged.path, &staged.in_the_archive, name, staged.name_chosen_by, staged.repeated, stage);
         self.is_there(staged.bytes, stage);
+    }
+
+    /// A file or a link is at `name` for good, whole. First of all that is said of it: a thread that is given up
+    /// on between the two has put there what nobody counts.
+    pub(crate) fn takes_its_place(&self, name: &DestinationName, replaced: JobDestinationReplaced, stage: &JobStage) {
+        match self.final_place() {
+            // In there is nobody else's, whatever its name and its age.
+            ExtractionPlace::Staging => {
+                let is_one_more = replaced == JobDestinationReplaced::Nothing;
+                self.staged_for_the_root.files.fetch_add(u64::from(is_one_more), Ordering::Relaxed);
+            }
+            ExtractionPlace::Destination => match self.own_places.take(name, replaced) {
+                OwnPlace::OneMore => stage.ledger().have_their_places(1),
+                OwnPlace::TheSame => {}
+                OwnPlace::PerhapsOneMore => stage.ledger().more_may_be_there(),
+            },
+        }
     }
 
     /// The entry that the archive calls `wanted` is there, with the name `given`. Hard links to it
@@ -698,9 +725,9 @@ impl Extraction {
         }
     }
 
-    /// Entries and bytes that one rename will commit.
-    pub(crate) fn staged_for_the_root(&self) -> (u64, u64) {
-        (self.staged_for_the_root.entries.load(Ordering::Relaxed), self.staged_for_the_root.bytes.load(Ordering::Relaxed))
+    /// What one rename will commit.
+    pub(crate) fn staged_for_the_root(&self) -> &StagedForTheRoot {
+        &self.staged_for_the_root
     }
 
     /// The name that this job gave the file which the archive calls `name`, if it did.
@@ -774,6 +801,23 @@ impl Extraction {
             }
         }
         Ok(())
+    }
+
+    /// Could not be moved to its name, as the system says. That is not always so: on a network disk a rename can
+    /// have been done and its answer lost, and the second try then finds nothing to move. So if it is gone from
+    /// where it was, it may be there.
+    pub(crate) fn discard_unmoved(&self, path: &EntryPath, place: ExtractionPlace, name: &DestinationName, stage: &JobStage) {
+        if self.final_place() == ExtractionPlace::Destination && !self.is_still_at(place, name, stage) {
+            stage.ledger().more_may_be_there();
+        }
+        self.discard(path, place, name, stage);
+    }
+
+    /// Also if it cannot be looked at, no.
+    pub(crate) fn is_still_at(&self, place: ExtractionPlace, name: &DestinationName, stage: &JobStage) -> bool {
+        let path = self.places().path(place, name);
+        let _marked = stage.cx.entering(JobSyscallSite { call: JobSyscall::ReadMetadata, path: wire(&path) });
+        std::fs::symlink_metadata(&path).is_ok()
     }
 
     /// What was made for the entry `path`. If that fails there is debris, in staging, which is

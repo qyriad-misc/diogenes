@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use rustix::fs::{AtFlags, CWD, Dir, FileType, Mode, OFlags, RenameFlags, Stat};
 use rustix::io::Errno;
 
-use super::{FolderStep, NamedKind, NamedThing, RenamedHow};
+use super::{ChangedAt, FolderStep, NamedKind, NamedThing, RenamedHow};
 use crate::DestinationAccess;
 
 /// Enough to go through a folder and to make something in it. On Linux that takes no
@@ -83,6 +83,16 @@ impl HeldFolder {
                 #[allow(clippy::useless_conversion, clippy::unnecessary_cast, reason = "its size differs by system")]
                 names: stat.st_nlink as u64,
             })),
+            Err(Errno::NOENT) => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    /// `None`: nothing has the name.
+    pub(crate) fn changed_at(&self, name: &OsStr) -> io::Result<Option<ChangedAt>> {
+        match self.stat(name) {
+            #[allow(clippy::useless_conversion, clippy::unnecessary_cast, reason = "their sizes differ by system")]
+            Ok(stat) => Ok(Some(ChangedAt(stat.st_ctime as i64, stat.st_ctime_nsec as i64))),
             Err(Errno::NOENT) => Ok(None),
             Err(error) => Err(error.into()),
         }

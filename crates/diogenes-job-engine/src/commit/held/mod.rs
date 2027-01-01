@@ -49,6 +49,12 @@ pub(crate) struct NamedThing {
     pub(crate) names: u64,
 }
 
+/// When something was last changed, and a new name is a change too, by the clock of the disk it is on. Nobody
+/// sets it, as they can the time that a file shows. Only for asking which of two things on one disk came first:
+/// the numbers are the system's own, the larger unit first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct ChangedAt(pub(crate) i64, pub(crate) i64);
+
 /// How sure a rename was that the name was free.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RenamedHow {

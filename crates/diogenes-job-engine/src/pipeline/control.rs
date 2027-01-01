@@ -411,7 +411,7 @@ impl JobControlLoop<'_> {
         // known is what it was given to read.
         let elsewhere = JobSyscallSite { call: JobSyscall::Read, path: self.archive.clone() };
         let abandoned = self.stage.threads.abandoned(&elsewhere, waited);
-        let (committed, debris, found) = (self.stage.ledger.report(), self.stage.ledger.debris(), self.stage.ledger.findings_of_what_was_given_up());
+        let (committed, debris, found) = (self.stage.ledger.report_of_what_was_given_up(), self.stage.ledger.debris(), self.stage.ledger.findings_of_what_was_given_up());
         let progress = self.progress();
         let failed = match self.stage.take_failure() {
             Some(JobStageEnd::Panicked(panic)) => resume_unwind(panic),

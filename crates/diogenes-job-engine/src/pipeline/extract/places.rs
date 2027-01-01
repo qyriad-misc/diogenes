@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use diogenes_archive::JobStageContext;
 use diogenes_job_model::JobWirePath;
 
-use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, JobDestination, JobDestinationEnding, JobDestinationFacts, JobDestinationTree, JobDeviceFacts};
+use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, JobDestination, JobDestinationEnding, JobDestinationFacts, JobDestinationReplaced, JobDestinationTree, JobDeviceFacts};
 
 /// The two trees an extraction writes in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -81,12 +81,12 @@ pub(crate) trait ExtractionPlaces: Debug + Send + Sync {
     fn commit(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError>;
 
     /// The same over what is there, because somebody decided so. Never over a folder:
-    /// that is [`DestinationError::Taken`] still.
-    fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError>;
+    /// that is [`DestinationError::Taken`] still. What was there before.
+    fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<JobDestinationReplaced, DestinationError>;
 
     /// The same with a file of the destination in the place of a staged one: for a job that
     /// stages nothing.
-    fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError>;
+    fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, cx: &JobStageContext) -> Result<JobDestinationReplaced, DestinationError>;
 
     /// Removes one file or link. `Ok` if there is none.
     fn discard(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError>;
@@ -180,11 +180,11 @@ impl ExtractionPlaces for JobDestination {
         self.commit(staged, place.into(), name, cx)
     }
 
-    fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+    fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<JobDestinationReplaced, DestinationError> {
         self.replace(staged, place.into(), name, cx)
     }
 
-    fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+    fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, cx: &JobStageContext) -> Result<JobDestinationReplaced, DestinationError> {
         self.replace_from_beside(written, name, cx)
     }
 

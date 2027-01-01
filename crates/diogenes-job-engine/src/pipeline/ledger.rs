@@ -20,6 +20,12 @@ pub(crate) struct JobLedger {
     folder_entries: AtomicU64,
     /// Of the job's own, once it has cleaned up.
     folders_there: AtomicU64,
+    /// Names in the destination that files and links of this job have, each once (0070).
+    files_there: AtomicU64,
+    /// Something of the job's may be there that is not counted.
+    may_be_more_there: AtomicBool,
+    /// From now on a thread that does not come back can have put something into its place.
+    puts_things_into_place: AtomicBool,
     /// What was left out is counted here and nowhere else, so that no two numbers have to agree.
     account: Mutex<JobAccounting>,
     /// The control thread has shown the label there was and would like another.
@@ -64,6 +70,9 @@ impl JobLedger {
             committed_bytes: AtomicU64::new(0),
             folder_entries: AtomicU64::new(0),
             folders_there: AtomicU64::new(0),
+            files_there: AtomicU64::new(0),
+            may_be_more_there: AtomicBool::new(false),
+            puts_things_into_place: AtomicBool::new(false),
             account: Mutex::default(),
             wants_a_label: AtomicBool::new(true),
             rest: Mutex::new(JobLedgerRest { current_entry: None, expected: JobExpected { entries: None, bytes: Some(0), folders: Some(0) }, staging: Vec::new(), own_headers: ArchiveOwnHeaders::NotCompared }),
@@ -117,13 +126,41 @@ impl JobLedger {
     }
 
     pub(crate) fn report(&self) -> JobCommitReport {
+        let folders = self.folders_there.load(Ordering::Relaxed);
         JobCommitReport {
             entries: self.committed_entries.load(Ordering::Relaxed),
             bytes: self.committed_bytes.load(Ordering::Relaxed),
-            folders: self.folders_there.load(Ordering::Relaxed),
+            folders,
             entries_left_out: self.entries_left_out(),
-            in_place: JobInPlace::default(),
+            in_place: JobInPlace {
+                things: self.files_there.load(Ordering::Relaxed) + folders,
+                may_be_more: self.may_be_more_there.load(Ordering::Relaxed),
+            },
         }
+    }
+
+    /// The same of a job whose threads were given up on: a call that they are in may have put something into its
+    /// place, or will yet. Not if nothing was to get one before all of the job's work was done.
+    pub(crate) fn report_of_what_was_given_up(&self) -> JobCommitReport {
+        if self.puts_things_into_place.load(Ordering::Relaxed) {
+            self.more_may_be_there();
+        }
+        self.report()
+    }
+
+    /// To be said before the first of them is moved or made where the person wants it.
+    pub(crate) fn puts_things_into_place(&self) {
+        self.puts_things_into_place.store(true, Ordering::Relaxed);
+    }
+
+    /// So many files and links have names in the destination now that nothing of this job had before.
+    pub(crate) fn have_their_places(&self, files: u64) {
+        self.files_there.fetch_add(files, Ordering::Relaxed);
+    }
+
+    /// Nobody can find out whether something is there, or whether it was counted already.
+    pub(crate) fn more_may_be_there(&self) {
+        self.may_be_more_there.store(true, Ordering::Relaxed);
     }
 
     /// What it has learnt of the archive so far.

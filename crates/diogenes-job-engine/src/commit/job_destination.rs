@@ -1,16 +1,17 @@
 //! The destination of one extraction, and its staging.
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use diogenes_archive::{ArchiveError, JobStageContext};
 use diogenes_job_model::{JobSyscall, JobSyscallSite, JobWirePath};
 use diogenes_job_proto::{JobDiagnostic, JobError, JobStagingPlan};
 
+use super::held::{ChangedAt, HeldFolder};
 use super::made_folders::MadeFolders;
 use super::probe::{NAMING_HERE, probe};
 use super::remove::{Removing, remove_tree, staging_stays};
@@ -37,6 +38,21 @@ pub enum JobDestinationEnding {
     SomethingLeftOut,
     /// It was cancelled, or failed.
     Stopped,
+}
+
+/// What had a name before something of the job's was put in its place.
+///
+/// A file cannot be asked whose it is. Its number does not say it: ext4 gives the number of a file that was
+/// removed to the next one, and FAT and some network disks number the same file anew. So this says only what is
+/// certain, by the disk's own clock, and the caller knows the names that the job has given (0070).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JobDestinationReplaced {
+    /// It was free by then.
+    Nothing,
+    /// Something that nobody has changed since before this job made anything, so it is none of the job's.
+    FromBefore,
+    /// Something that has come or changed since, of the job's or of somebody else's; or the disk does not say when.
+    SomethingNewer,
 }
 
 /// What a plan and the names depend on, as far as the destination can say.
@@ -81,6 +97,8 @@ pub struct JobDestination {
     entries_for_the_destination: AtomicU64,
     /// Entries that stood for folders in the destination that are not there any more.
     entries_taken_back: AtomicU64,
+    /// When the first thing was made here, by the destination's own clock.
+    first_made: OnceLock<ChangedAt>,
 }
 
 /// What is held for as long as the job runs.
@@ -104,7 +122,7 @@ impl JobDestination {
     pub fn new(destination: &JobWirePath, staging: &JobStagingPlan) -> Result<Self, Box<JobError>> {
         let staging = staging.directories.first().ok_or_else(|| no_staging_named(destination))?;
         let (destination, staging) = (path_here(destination)?, path_here(staging)?);
-        Ok(Self { destination, staging, given_facts: None, trees: Mutex::default(), made: Mutex::new(MadeFolders::new(NAMING_HERE)), made_in_staging: Mutex::new(MadeFolders::new(NAMING_HERE)), folders_there: AtomicU64::new(0), folders_staged: AtomicU64::new(0), entries_for_the_destination: AtomicU64::new(0), entries_taken_back: AtomicU64::new(0) })
+        Ok(Self { destination, staging, given_facts: None, trees: Mutex::default(), made: Mutex::new(MadeFolders::new(NAMING_HERE)), made_in_staging: Mutex::new(MadeFolders::new(NAMING_HERE)), folders_there: AtomicU64::new(0), folders_staged: AtomicU64::new(0), entries_for_the_destination: AtomicU64::new(0), entries_taken_back: AtomicU64::new(0), first_made: OnceLock::new() })
     }
 
     /// For a caller who knows better: [`facts`](Self::facts) then answers this and tries
@@ -160,9 +178,14 @@ impl JobDestination {
         let path = staging.path();
         let cannot_stage = JobDestinationFacts { device: JobDeviceFacts { atomic_no_replace: JobDeviceAnswer::Unknown, ..device }, can_stage: false, naming: NAMING_HERE, free_bytes, free_files };
         match marked(cx, JobSyscall::CreateDirectory, &path, || Ok(folder.make_private_folder(name)))? {
-            Ok(()) => {}
+            // Another disk has another clock.
+            Ok(()) if !is_on_the_same_volume => {}
+            Ok(()) => self.note_when(folder, name, &path, cx),
             Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
                 marked(cx, JobSyscall::Open, &path, || folder.create_file(name, DestinationAccess::OWNER_ALONE))?;
+                if is_on_the_same_volume {
+                    self.note_when(folder, name, &path, cx);
+                }
                 marked(cx, JobSyscall::Remove, &path, || folder.remove_file(name))?;
                 return Ok(cannot_stage);
             }
@@ -201,9 +224,34 @@ impl JobDestination {
         }
         marked(cx, JobSyscall::CreateDirectory, &path, || folder.make_private_folder(name))?;
         self.trees().staging_was_made = true;
+        self.note_when(folder, name, &path, cx);
         let root = staging.open_folder(cx)?;
         self.trees().staging = Some(root);
         Ok(())
+    }
+
+    /// `name` was made just now, and is the first if nothing was noted before.
+    fn note_when(&self, folder: &HeldFolder, name: &OsStr, path: &Path, cx: &JobStageContext) {
+        if self.first_made.get().is_none()
+            && let Ok(Some(made)) = marked(cx, JobSyscall::ReadMetadata, path, || folder.changed_at(name))
+        {
+            let _ = self.first_made.set(made);
+        }
+    }
+
+    /// Of what is about to be replaced. Whatever takes its place between this and the replacing is not seen.
+    fn what_is_at(&self, slot: &DestinationSlot, cx: &JobStageContext) -> JobDestinationReplaced {
+        let (folder, name) = slot.held();
+        let path = slot.path();
+        if let Some(first) = self.first_made.get()
+            && let Ok(Some(there)) = marked(cx, JobSyscall::ReadMetadata, &path, || folder.changed_at(name))
+        {
+            return if there < *first { JobDestinationReplaced::FromBefore } else { JobDestinationReplaced::SomethingNewer };
+        }
+        match slot.kind(cx) {
+            Ok(None) => JobDestinationReplaced::Nothing,
+            Ok(Some(_)) | Err(_) => JobDestinationReplaced::SomethingNewer,
+        }
     }
 
     /// A new, empty file, with the folders it lies in.
@@ -231,7 +279,7 @@ impl JobDestination {
         let is_new = slot.create_folder_telling(access, cx)?;
         if is_new {
             self.is_made(tree, cx);
-            self.made_in(tree).note_made(&name.components, &[name.components.len()]);
+            self.remember_made(tree, name, &[name.components.len()]);
         } else if access != DestinationAccess::AS_USUAL && (tree == JobDestinationTree::Staging || self.made_in(tree).is_made(&name.components)) {
             slot.limit_folder(access, cx)?;
         }
@@ -289,19 +337,24 @@ impl JobDestination {
         Ok(())
     }
 
-    /// The same over a file or a link that is there, because somebody decided so.
-    pub fn replace(&self, staged: &DestinationName, tree: JobDestinationTree, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+    /// The same over a file or a link that is there, because somebody decided so. What it was.
+    pub fn replace(&self, staged: &DestinationName, tree: JobDestinationTree, name: &DestinationName, cx: &JobStageContext) -> Result<JobDestinationReplaced, DestinationError> {
         let staged = self.is_there(JobDestinationTree::Staging, staged, cx)?;
-        self.enter(tree, name, cx)?.replace(&staged, cx)?;
+        let slot = self.enter(tree, name, cx)?;
+        let replaced = self.what_is_at(&slot, cx);
+        slot.replace(&staged, cx)?;
         self.note_filled(tree, name);
-        Ok(())
+        Ok(replaced)
     }
 
     /// The same for a new file that was written into the destination itself, under a name of its
     /// own, because nothing can be staged.
-    pub fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+    pub fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, cx: &JobStageContext) -> Result<JobDestinationReplaced, DestinationError> {
         let written = self.is_there(JobDestinationTree::Destination, written, cx)?;
-        self.enter(JobDestinationTree::Destination, name, cx)?.replace(&written, cx)
+        let slot = self.enter(JobDestinationTree::Destination, name, cx)?;
+        let replaced = self.what_is_at(&slot, cx);
+        slot.replace(&written, cx)?;
+        Ok(replaced)
     }
 
     /// Removes one file or link. `Ok` if there is none.
@@ -407,20 +460,30 @@ impl JobDestination {
             }
         });
         if is_noted && !made.is_empty() {
-            self.made_in(tree).note_made(&name.components, &made);
+            self.remember_made(tree, name, &made);
         }
         slot
+    }
+
+    /// [`is_made`](Self::is_made) was said of each of them. One that was made before, and removed by somebody,
+    /// is one folder all the same.
+    fn remember_made(&self, tree: JobDestinationTree, name: &DestinationName, depths: &[usize]) {
+        let again = self.made_in(tree).note_made(&name.components, depths);
+        self.count_of_folders(tree).fetch_sub(again, Ordering::Relaxed);
     }
 
     /// One more folder is where the job makes its folders (0036 §1). One that only mirrors another in the
     /// staging is not.
     fn is_made(&self, tree: JobDestinationTree, cx: &JobStageContext) {
         cx.add_folder();
-        let count = match tree {
+        self.count_of_folders(tree).fetch_add(1, Ordering::Relaxed);
+    }
+
+    fn count_of_folders(&self, tree: JobDestinationTree) -> &AtomicU64 {
+        match tree {
             JobDestinationTree::Staging => &self.folders_staged,
             JobDestinationTree::Destination => &self.folders_there,
-        };
-        count.fetch_add(1, Ordering::Relaxed);
+        }
     }
 
     /// Folders in the destination that this job made and that are there still, as far as it knows.

@@ -19,7 +19,7 @@ use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend};
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendChoice, EntryPredicate, EntryRef, EntrySelection, JobArchiveFingerprint, OwnHeaderComparisonEnd};
 use diogenes_job_engine::{resolved_place, run_job, run_job_among};
 use diogenes_job_model::{
-    JobCommand, JobCommitReport, JobConflictChoice, JobOutcome, JobPrompt, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope,
+    JobCommand, JobCommitReport, JobConflictChoice, JobEnd, JobInPlace, JobOutcome, JobPrompt, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope,
     JobState, JobWireOsString,
 };
 use diogenes_job_proto::{ArchiveJobOutcome, JobArchiveHold, JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobKind, JobPipelineShape, JobSpec, JobStagingPlan};
@@ -294,6 +294,7 @@ fn a_job_whose_archive_leads_elsewhere_by_now_reads_nothing_of_it() {
         assert_eq!((archive, JobArchiveHold::To(held_to.clone())), (&wire(&latest), place.clone()));
         assert_eq!(*found, JobWireOsString::from_os_str(resolved_place(&other).unwrap().as_os_str()));
         assert!(!out.exists(), "nothing is in the destination, nor is that made");
+        assert_eq!(JobEnd::Reported(outcome.outcome.clone()).in_place(), Some(JobInPlace::default()), "and nothing is said of what might be there");
     }
 
     // Of a job that belongs to no document, the link is followed, and nobody is told of a promise that was not made.

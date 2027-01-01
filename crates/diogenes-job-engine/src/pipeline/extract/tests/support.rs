@@ -23,7 +23,7 @@ use diogenes_archive_model::{
 };
 use diogenes_job_model::{
     JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountPart, JobCommand, JobId, JobOutcome, JobProgressSnapshot, JobPrompt,
-    JobPromptAnswer, JobPromptId,
+    JobInPlace, JobPromptAnswer, JobPromptId,
 };
 use diogenes_job_proto::{ArchiveJobOutcome, ArchiveJobReport, JobArchiveHold, JobMakes, JobStagingPlan, JobTuning};
 
@@ -80,6 +80,8 @@ pub struct PlacesDouble {
     /// Of each entry that stands for a folder in the destination.
     listed: Mutex<Vec<PathBuf>>,
     entries_taken_back: AtomicU64,
+    /// What it says of whatever it replaces. When that was made it does not know.
+    pub replaced: JobDestinationReplaced,
     /// Which threads made files, by path.
     pub made_by: Mutex<BTreeMap<String, String>>,
     pub interfere: Box<Interfere>,
@@ -108,6 +110,7 @@ impl PlacesDouble {
             folders_made: Mutex::default(),
             listed: Mutex::default(),
             entries_taken_back: AtomicU64::new(0),
+            replaced: JobDestinationReplaced::FromBefore,
             made_by: Mutex::default(),
             interfere: Box::new(|_, _, _, _| None),
         }
@@ -245,17 +248,19 @@ impl ExtractionPlaces for PlacesDouble {
         result(JobSyscall::Rename, &to, self.rename_if_free(&from, &to))
     }
 
-    fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
+    fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<JobDestinationReplaced, DestinationError> {
         let (from, to) = (self.at(ExtractionPlace::Staging, staged), self.at(place, name));
         if to.symlink_metadata().is_ok_and(|there| there.is_dir()) {
             return Err(DestinationError::Taken { path: wire(&to) });
         }
-        result(JobSyscall::Rename, &to, self.make_parents(&to).and_then(|()| std::fs::rename(from, &to)))
+        result(JobSyscall::Rename, &to, self.make_parents(&to).and_then(|()| std::fs::rename(from, &to)))?;
+        Ok(self.replaced)
     }
 
-    fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
+    fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, _cx: &JobStageContext) -> Result<JobDestinationReplaced, DestinationError> {
         let (from, to) = (self.at(ExtractionPlace::Destination, written), self.at(ExtractionPlace::Destination, name));
-        result(JobSyscall::Rename, &to, std::fs::rename(from, &to))
+        result(JobSyscall::Rename, &to, std::fs::rename(from, &to))?;
+        Ok(self.replaced)
     }
 
     fn discard(&self, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
@@ -340,6 +345,33 @@ pub fn tree(root: &Path) -> BTreeMap<String, String> {
     }
     let mut found = BTreeMap::new();
     walk(root, root, &mut found);
+    found
+}
+
+/// Every file, link and folder below `root`, with what tells it from another of its name: the number by which the disk
+/// knows it, and for a file when it was last changed. The number alone does not do: ext4 gave that of a file which the
+/// job had replaced to the next that it made, and that came to lie in the same place.
+fn what_is_there(root: &Path) -> BTreeMap<PathBuf, (u64, i64, i64)> {
+    let mut found = BTreeMap::new();
+    let mut folders = vec![root.to_owned()];
+    while let Some(folder) = folders.pop() {
+        // The destination itself may not be there.
+        for entry in std::fs::read_dir(&folder).into_iter().flatten() {
+            let path = entry.unwrap().path();
+            let metadata = path.symlink_metadata().unwrap();
+            if metadata.is_dir() {
+                folders.push(path.clone());
+            }
+            #[cfg(unix)]
+            let what = {
+                use std::os::unix::fs::MetadataExt as _;
+                if metadata.is_dir() { (metadata.ino(), 0, 0) } else { (metadata.ino(), metadata.ctime(), metadata.ctime_nsec()) }
+            };
+            #[cfg(not(unix))]
+            let what = (0, 0, 0);
+            found.insert(path, what);
+        }
+    }
     found
 }
 
@@ -614,6 +646,20 @@ impl Setting {
         let places = Arc::new(JobDestination::new(&wire(&self.out()), &staging).unwrap());
         self.request.output = Some(ExtractionOutputRequest { destination: wire(&self.out()), places });
         let nobodys = Arc::new(PlacesDouble::new(&self.out()));
+        let before = what_is_there(&self.out());
+        if !before.is_empty() {
+            // A file that is replaced is a stranger's if it is older than what the job has made, and the disk's clock goes in steps.
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        let ran = self.run_with(reply, nobodys);
+        ran.assert_what_is_in_place_is_true(&before);
+        ran
+    }
+
+    /// Into `places`, where somebody interferes so that what is there is not what the job knows.
+    pub fn run_in(mut self, places: JobDestination, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> Ran {
+        self.request.output = Some(ExtractionOutputRequest { destination: wire(&self.out()), places: Arc::new(places) });
+        let nobodys = Arc::new(PlacesDouble::new(&self.out()));
         self.run_with(reply, nobodys)
     }
 
@@ -726,6 +772,24 @@ impl Ran {
                 }
             }
         }
+    }
+
+    /// However it ended, and whatever a test is about (0070): each name below the destination that has another
+    /// file than before has one of the job's.
+    fn assert_what_is_in_place_is_true(&self, before: &BTreeMap<PathBuf, (u64, i64, i64)>) {
+        let after = what_is_there(&self.scratch.0.join("out"));
+        let new = after.iter().filter(|(path, what)| before.get(*path) != Some(what)).count() as u64;
+        let (JobOutcome::Completed { committed, .. } | JobOutcome::Cancelled { committed, .. } | JobOutcome::Failed { committed, .. }) = &self.outcome;
+        match committed.in_place {
+            _ if cfg!(not(unix)) => {}
+            in_place @ JobInPlace { may_be_more: true, .. } => assert!(in_place.things <= new, "{in_place:?}, and {new} are new: {:?}", self.tree()),
+            in_place => assert_eq!(in_place.things, new, "{:?}", self.tree()),
+        }
+    }
+
+    pub fn in_place(&self) -> (u64, bool) {
+        let (JobOutcome::Completed { committed, .. } | JobOutcome::Cancelled { committed, .. } | JobOutcome::Failed { committed, .. }) = &self.outcome;
+        (committed.in_place.things, committed.in_place.may_be_more)
     }
 
     pub fn plan(&self) -> &JobExecutionPlan {

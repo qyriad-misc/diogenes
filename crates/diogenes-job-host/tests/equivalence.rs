@@ -42,6 +42,7 @@ use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::{Duration, SystemTime};
 
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendChoice, EntryPredicate, EntryRecord, EntryRef, EntrySelection, OwnHeaderComparisonEnd};
@@ -412,6 +413,8 @@ impl Place {
             fs::write(&path, text).unwrap();
             File::options().write(true).open(&path).unwrap().set_modified(SystemTime::UNIX_EPOCH + LONG_AGO).unwrap();
         }
+        // What is replaced is a stranger's if it is older than what the job has made, by the disk's clock, and that goes in steps (0070).
+        thread::sleep(Duration::from_millis(50));
     }
 
     fn looks(&self, begun: SystemTime) -> BTreeMap<PathBuf, Looks> {

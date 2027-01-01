@@ -86,19 +86,22 @@ impl MadeFolders {
     }
 
     /// Those folders on the way to the last of `components`, and that one, that are as deep
-    /// as `depths` says, the topmost being 1, were made just now.
-    pub(super) fn note_made(&mut self, components: &[OsString], depths: &[usize]) {
+    /// as `depths` says, the topmost being 1, were made just now. How many of them had been before: what
+    /// somebody removes while the job is at work is made again.
+    pub(super) fn note_made(&mut self, components: &[OsString], depths: &[usize]) -> u64 {
         let mut depths = depths.iter().peekable();
         let mut lies_in = THE_TREE;
+        let mut again = 0;
         for (above, name) in components.iter().enumerate() {
             if depths.peek().is_none() {
-                return;
+                break;
             }
             lies_in = self.number_of(lies_in, name);
             if depths.next_if_eq(&&(above + 1)).is_some() {
-                self.folders[lies_in as usize].is_made = true;
+                again += u64::from(std::mem::replace(&mut self.folders[lies_in as usize].is_made, true));
             }
         }
+        again
     }
 
     /// There is an entry for this folder, so it stays also if nothing is in it. It may be

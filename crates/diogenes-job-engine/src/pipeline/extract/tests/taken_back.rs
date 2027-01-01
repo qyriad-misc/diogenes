@@ -91,6 +91,7 @@ fn every_entry_of_a_folder_that_was_taken_back_is_taken_back() {
         let ran = setting.run_for_real_replying(cancel_when_asked);
         let committed = of_a_stopped_job(&ran);
         assert_eq!((committed.entries, committed.folders, ran.tree()), (1, 0, files([("theirs/", "")])));
+        assert_eq!(ran.in_place(), (0, false), "an entry dealt with is nothing that the job put there");
     }
 
     let setting = asks_at_the_end(ToyArchive::sequential().folder("Docs/").folder("docs/").folder("other/")).with_names_as_on_windows();
@@ -115,10 +116,11 @@ fn a_stopped_job_with_an_index_counts_what_is_there() {
         assert_eq!(ran.plan().commit, commit);
         let (expected, tree) = match commit {
             // It appears whole or not at all.
-            StagedRoot => ((0, 0, 0), files([])),
-            _ => ((4, 6, 2), files([("top/c/d", "new"), ("top/taken", "new")])),
+            StagedRoot => ((0, 0, 0, 0), files([])),
+            _ => ((4, 6, 2, 4), files([("top/c/d", "new"), ("top/taken", "new")])),
         };
-        assert_eq!(((committed.entries, committed.bytes, committed.folders), ran.tree()), (expected, tree), "{commit:?}");
+        assert_eq!(((committed.entries, committed.bytes, committed.folders, committed.in_place.things), ran.tree()), (expected, tree), "{commit:?}");
+        assert!(!committed.in_place.may_be_more, "{commit:?}");
     }
 }
 
@@ -161,6 +163,7 @@ fn a_job_that_was_given_up_on_while_it_cleaned_up_counts_no_folder() {
     });
     let JobOutcome::Cancelled { committed, abandoned, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
     assert_eq!((committed.entries, committed.bytes, committed.folders, abandoned.len()), (1, 1, 0, 1), "the file");
+    assert_eq!(ran.in_place(), (1, true), "of the folders nobody knows");
     drop(let_go);
     wait_until("the folder goes after the job has ended", || !out.join("a").exists());
 }

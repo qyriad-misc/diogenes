@@ -28,6 +28,7 @@ mod listed_time;
 mod makes;
 mod names_told;
 mod notes;
+mod own_places;
 mod places;
 mod questions;
 mod selection;
@@ -42,6 +43,7 @@ use std::ffi::OsString;
 use std::io;
 use std::ops::ControlFlow;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use diogenes_archive::{ArchiveCandidateSet, ArchiveError, ArchiveSecrets, ArchiveSequentialReader, ArchiveSession, ArchiveSource as _};
@@ -54,7 +56,7 @@ use diogenes_job_model::{
 };
 use diogenes_job_proto::{JobArchiveHold, JobCommitUnit, JobDiagnostic, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides, JobStagedLimit};
 
-use self::entry::{Closers, EntryToWrite, Extraction, ExtractionOutput, ExtractionTicket, StagedEntry, aside, is_left_out, wire};
+use self::entry::{Closers, EntryToWrite, Extraction, ExtractionOutput, ExtractionTicket, StagedEntry, StagedForTheRoot, aside, is_left_out, wire};
 use self::intake::{EntryTask, ExtractionIntake, GatheredEntries, GatheredFolder, LinkToMake, RepeatedName, TopFolder};
 use self::lane::ExtractionLane;
 pub(crate) use self::makes::ExtractionLimits;
@@ -78,7 +80,7 @@ use crate::plan::{
 };
 use crate::resolve::{ArchiveToOpen, open_archive};
 use crate::sniff::sniff_format;
-use crate::{DestinationAccess, DestinationError, DestinationName, JobDestinationEnding, destination_link_target, destination_name, device_report, resolved_place};
+use crate::{DestinationAccess, DestinationError, DestinationName, JobDestinationEnding, JobDestinationReplaced, destination_link_target, destination_name, device_report, resolved_place};
 
 /// An `Extract` or `Test` job's own part of its specification.
 #[derive(Debug)]
@@ -231,6 +233,9 @@ fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Re
     let output = output.zip(naming).map(|(output, naming)| ExtractionOutput { places: output.places, naming });
     if let (Some(output), Some(destination)) = (&output, &destination) {
         *begun = true;
+        if plan.commit != JobCommitUnit::StagedRoot {
+            stage.ledger().puts_things_into_place();
+        }
         if stages_files {
             // First, in case it is made and then not answered for.
             stage.ledger().staging_begins(output.places.staging());
@@ -831,6 +836,7 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
         let mut asked_about = name.clone();
         let mut typed: Option<DestinationName> = None;
         let mut chosen_by = NameChosenBy::TheCaller;
+        let mut replaced = JobDestinationReplaced::Nothing;
         let given = loop {
             let refused = match make(place, typed.as_ref().unwrap_or(&name)) {
                 Ok(()) => break typed.unwrap_or_else(|| name.clone()),
@@ -852,8 +858,8 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
                 // lets one be made.
                 NameDecision::Choice(JobConflictChoice::Overwrite) => {
                     let ((), beside) = job.beside(&asked_about, ordinal, |beside| make(place, beside)).map_err(trouble)?;
-                    let replaced = output.places.replace_from_beside(&beside, &asked_about, &stage.cx);
-                    replaced.inspect_err(|_| job.discard(&path, place, &beside, stage)).map_err(trouble)?;
+                    let moved = output.places.replace_from_beside(&beside, &asked_about, &stage.cx);
+                    replaced = moved.inspect_err(|_| job.discard_unmoved(&path, place, &beside, stage)).map_err(trouble)?;
                     break asked_about;
                 }
                 decided @ (NameDecision::Choice(JobConflictChoice::KeepBoth) | NameDecision::WhateverIsFree) => {
@@ -864,6 +870,7 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
                 }
             }
         };
+        job.takes_its_place(&given, replaced, stage);
         job.is_called(&path, &name, &given, chosen_by, repeated, stage);
         job.is_there(0, stage);
         return Ok(());
@@ -891,7 +898,8 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
 /// throwing away what is finished helps nobody. What is asked is about files; this is
 /// said.
 fn commit_the_root(job: &Extraction, top: OsString, first: &EntryPath, stage: &JobStage) -> Result<(), JobStop> {
-    let (entries, bytes) = job.staged_for_the_root();
+    let StagedForTheRoot { entries, bytes, files } = job.staged_for_the_root();
+    let [entries, bytes, files] = [entries, bytes, files].map(|amount| amount.load(Ordering::Relaxed));
     if entries == 0 {
         return Ok(());
     }
@@ -901,6 +909,7 @@ fn commit_the_root(job: &Extraction, top: OsString, first: &EntryPath, stage: &J
         places.drop_unlisted_folders_from_staging(&stage.cx).map_err(|error| stop_for_destination(error, &wire(&places.path(ExtractionPlace::Staging, &top))))?;
         stage.cx.checkpoint()?;
     }
+    stage.ledger().puts_things_into_place();
     let commit = |name: &DestinationName| places.commit(&top, ExtractionPlace::Destination, name, &stage.cx);
     let committed = match commit(&top) {
         Err(DestinationError::Taken { .. }) => job.under_a_free_name(ExtractionPlace::Destination, &top, commit).map(|((), name)| {
@@ -909,7 +918,14 @@ fn commit_the_root(job: &Extraction, top: OsString, first: &EntryPath, stage: &J
         }),
         committed => committed,
     };
-    committed.map_err(|error| stop_for_destination(error, &wire(&places.path(ExtractionPlace::Destination, &top))))?;
+    committed.map_err(|error| {
+        // As of one file: an error does not always mean that it was not done.
+        if !job.is_still_at(ExtractionPlace::Staging, &top, stage) {
+            stage.ledger().more_may_be_there();
+        }
+        stop_for_destination(error, &wire(&places.path(ExtractionPlace::Destination, &top)))
+    })?;
+    stage.ledger().have_their_places(files);
     stage.ledger().committed(entries, bytes);
     Ok(())
 }
