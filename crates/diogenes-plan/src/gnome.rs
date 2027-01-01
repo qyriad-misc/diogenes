@@ -1582,7 +1582,16 @@ pub struct GnomeJobEndingWords {
     pub kept_as_chosen_one: PlanMessage,
     /// The same of several.
     pub kept_as_chosen_many: PlanMessage,
-    /// It was cancelled. The more is what it left behind.
+    /// A job that was cancelled had finished one thing by then, which is whole and stays (`JobInPlace`, 0070). Never of a thing that is
+    /// unfinished. True also if somebody has removed it since.
+    pub in_place_one: PlanMessage,
+    /// The same of `{count}`.
+    pub in_place_many: PlanMessage,
+    /// `may_be_more`, and some are certain: how many there are nobody can know.
+    pub in_place_some: PlanMessage,
+    /// `may_be_more`, and none is certain.
+    pub in_place_perhaps: PlanMessage,
+    /// It was cancelled. The more is what it had finished, by one of the four sentences above, and after that what it left behind unfinished.
     pub cancelled: PlanLabel,
     /// It failed. The more is the failure's `what` and, in a paragraph of its own, its `remedy`.
     pub failed: PlanLabel,
@@ -1660,13 +1669,14 @@ pub struct GnomeJobRowPlan {
 ///
 /// It comes for a job of which nothing went wrong and for one whose end has something to tell but that did not fail, in the window of the job's
 /// document if that is active, else in the active one. If no window of the app is, [`GnomeJobNotificationPlan`] says it. Of one that failed, or was
-/// cancelled and left something behind, [`GnomeJobNotDonePlan`] tells.
+/// cancelled and left something behind unfinished, [`GnomeJobNotDonePlan`] tells. One that was cancelled and left nothing, finished or not, has no toast.
 ///
 /// | `JobEndStanding` | Its title | Its button |
 /// |---|---|---|
 /// | `Plain` | [`completed`](Self::completed) | [`open_folder`](Self::open_folder), if `StoreJobState::destination` is known |
 /// | `AsChosen` | the sentence of [`GnomeJobEndingWords`] | the same |
-/// | `NeedsAttention` | the sentences | [`GnomeJobRowPlan::details`], if the row has it. The row stays as well: a toast goes by itself |
+/// | `NeedsAttention`, and it is done | the sentences | [`GnomeJobRowPlan::details`], if the row has it. The row stays as well: a toast goes by itself |
+/// | `NeedsAttention`, and it was cancelled | what it had finished | [`open_folder`](Self::open_folder), as above. The row stays as well |
 ///
 /// Its title is no markup (`use-markup`), since it may quote an archive.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1674,7 +1684,8 @@ pub struct GnomeJobRowPlan {
 pub struct GnomeJobToastPlan {
     /// What it says if there is no more to say, with the arguments of [`GnomeJobEndingWords::completed`]. A sentence, as the guidelines want of a toast.
     pub completed: PlanLabel,
-    /// The button that shows the destination in the file manager: `gtk_file_launcher_launch`.
+    /// The button that shows the destination in the file manager: `gtk_file_launcher_launch`. The row of a job that was cancelled and had finished
+    /// something has one with these words as well, also if it left something behind besides (0070 section 4).
     pub open_folder: PlanLabel,
     /// What another toast says if a folder could not be shown, here or by [`GnomeLeftoverRowPlan::open_folder`]: `{folder}` is its
     /// last name. GTK tells whoever asked and shows nothing itself, and nobody else is there to say it. Why, in the system's words, is in the log.
@@ -1785,6 +1796,9 @@ pub struct GnomeJobNotificationPlan {
 /// job has ended. But if the end of one of its jobs has something to tell, it stays with that row,
 /// and once no job runs it has a close button: nothing else might ever have said so, and closing it
 /// stops nothing any more.
+///
+/// Its rows are in an `AdwToastOverlay`, for the toast of a folder that could not be shown ([`GnomeJobToastPlan::folder_not_shown`]): the row of a
+/// cancelled job has a button for that (0033 amendment 59).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeJobsWindowPlan {

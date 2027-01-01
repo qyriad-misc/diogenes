@@ -2142,7 +2142,9 @@ pub struct KdeNotDonePlan {
 /// | *Completed*, `JobEndStanding::Plain` | nothing but what its surfaces do | the same |
 /// | *Completed*, `AsChosen` | [`message`](Self::message) | the sentence is the job's `infoMessage` before it ends, for Plasma |
 /// | *Completed*, `NeedsAttention` | [`message`](Self::message), with [`report`](Self::report) behind its button | the report itself |
-/// | *Cancelled* | nothing; or if it left something behind, a `KMessageBox::information` with those words | the same |
+/// | *Cancelled*, and nothing is there of it | nothing | the same |
+/// | *Cancelled*, and it had finished something | [`message`](Self::message), with one of the four sentences of it | nothing: a box would be louder than the fact. The log has it, until 0053 is built |
+/// | *Cancelled*, and it left something behind unfinished | a `KMessageBox::information` with those words, and before them the sentence of what it had finished, if that is anything. The page does not say it too | the same |
 /// | *Failed* | the `KJob` ends with the failure's `what` as its `errorText`, which is what Plasma shows; and a `KMessageBox::error` with `what` and `remedy`, because KDE's own window closes without a word. Not if the window shows it: a listing's failure is [`KdePartRealisation::Unreadable`]'s to say | the same |
 ///
 /// KDE's own window of a job shows an `infoMessage` only behind its arrow. So without Plasma nobody is told of what was kept as they chose,
@@ -2170,6 +2172,15 @@ pub struct KdeJobEndingsPlan {
     pub kept_as_chosen_one: PlanMessage,
     /// The same of several.
     pub kept_as_chosen_many: PlanMessage,
+    /// A job that was cancelled had finished one thing by then, which is whole and stays (`JobInPlace`, 0070). Never of a thing that is
+    /// unfinished. True also if somebody has removed it since.
+    pub in_place_one: PlanMessage,
+    /// The same of `{count}`.
+    pub in_place_many: PlanMessage,
+    /// `may_be_more`, and some are certain: how many there are nobody can know.
+    pub in_place_some: PlanMessage,
+    /// `may_be_more`, and none is certain.
+    pub in_place_perhaps: PlanMessage,
     /// Which `{archive}` it is about, and the `{message}`.
     pub line: PlanLabel,
     /// The title of the box about what a cancelled job left behind.
@@ -2190,6 +2201,9 @@ pub struct KdeJobEndingsPlan {
 /// the job away: `Intent::EndedJobPutAway`. What needs attention stays until then, or until the window closes; what was as somebody chose goes also
 /// when another job of the document begins (0033 section 5).
 ///
+/// Of a job that was cancelled and had finished something it says how much, and has the button [`KdeLeftoverMessagePlan::open_folder`] with that one's
+/// icon, which shows `StoreJobState::destination`. Without a destination there is no button (0070 section 4).
+///
 /// It comes by itself, so the row under the pointer stays under it (0047 item 1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
@@ -2200,6 +2214,8 @@ pub struct KdeJobEndMessagePlan {
     pub if_only_names_differ: KdeMessageType,
     /// If all was as somebody chose.
     pub if_as_chosen: KdeMessageType,
+    /// If it was cancelled, and what it had finished is there.
+    pub if_things_were_left: KdeMessageType,
     /// Its button, which shows the [report](KdeJobReportPlan) over the window: there only if there are names (`StoreView::job_account`).
     pub details: PlanLabel,
     /// That one's icon.

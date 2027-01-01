@@ -107,7 +107,7 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
     let WindowsLeftoverRowPlan { heading, will_try_again, folder_not_there, given_up, show_in_folder, because: _ } = leftover;
     labels.extend([&report.heading, &report.close, heading, show_in_folder]);
     messages.extend([&report.now_called, &report.not_named_one, &report.not_named_many, will_try_again, folder_not_there, given_up]);
-    messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]));
+    messages.extend(sentences_of(ended).into_iter().flat_map(|(_, one, many)| [one, many]).chain([&ended.in_place_some, &ended.in_place_perhaps]));
 
     let WindowsJobQuestionsPlan { name_taken, name_taken_by_a_folder: _, password, entry_failed, go_ahead } = &plan.job_questions;
     labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all, &name_taken.about]);
@@ -148,19 +148,21 @@ pub(crate) fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&Plan
     (labels, messages)
 }
 
-/// What is said of each class of what a job did not do as asked, for one and for several. Without `..`, so that a class that is
+/// What is said of each class of what a job did not do as asked, and of what a cancelled one had finished, for one and for several. Without `..`, so that a class that is
 /// added is among them.
-pub(crate) fn sentences_of(ended: &WindowsJobEndingWords) -> [(&'static str, &PlanMessage, &PlanMessage); 4] {
+pub(crate) fn sentences_of(ended: &WindowsJobEndingWords) -> [(&'static str, &PlanMessage, &PlanMessage); 5] {
     let WindowsJobEndingWords {
         completed: _, cancelled: _, failed: _,
         left_out_one, left_out_many, left_incomplete_one, left_incomplete_many,
         called_otherwise_one, called_otherwise_many, kept_as_chosen_one, kept_as_chosen_many,
+        in_place_one, in_place_many, in_place_some: _, in_place_perhaps: _,
     } = ended;
     [
         ("were left out", left_out_one, left_out_many),
         ("were left incomplete", left_incomplete_one, left_incomplete_many),
         ("have another name", called_otherwise_one, called_otherwise_many),
         ("were kept as chosen", kept_as_chosen_one, kept_as_chosen_many),
+        ("were finished before the job stopped", in_place_one, in_place_many),
     ]
 }
 

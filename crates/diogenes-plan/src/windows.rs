@@ -1232,7 +1232,16 @@ pub struct WindowsJobEndingWords {
     pub kept_as_chosen_one: PlanMessage,
     /// The same of several.
     pub kept_as_chosen_many: PlanMessage,
-    /// It was cancelled. The more is what it left behind.
+    /// A job that was cancelled had finished one thing by then, which is whole and stays (`JobInPlace`, 0070). Never of a thing that is
+    /// unfinished. True also if somebody has removed it since.
+    pub in_place_one: PlanMessage,
+    /// The same of `{count}`.
+    pub in_place_many: PlanMessage,
+    /// `may_be_more`, and some are certain: how many there are nobody can know.
+    pub in_place_some: PlanMessage,
+    /// `may_be_more`, and none is certain.
+    pub in_place_perhaps: PlanMessage,
+    /// It was cancelled. The more is what it had finished, by one of the four sentences above, and after that what it left behind unfinished.
     pub cancelled: PlanLabel,
     /// It failed. The more is the failure's `what` and, in a paragraph of its own, its `remedy`.
     pub failed: PlanLabel,
@@ -1260,7 +1269,9 @@ pub struct WindowsJobQueuedWords {
 /// Once it has ended with something to tell, the line of [`WindowsJobEndingWords`] stands in place of
 /// the name and the rest in the line, and there is no bar. In place of the other buttons there is one with the words
 /// [`details`](Self::details), if the names are there (`StoreView::job_account`), and at the right one that puts the row away:
-/// `Intent::EndedJobPutAway`. A job that failed or was cancelled has that one too (0033 section 5).
+/// `Intent::EndedJobPutAway`. A job that failed or was cancelled has that one too (0033 section 5). One that was cancelled and had finished something
+/// has before it a button with the words [`WindowsLeftoverRowPlan::show_in_folder`], which shows `StoreJobState::destination`; without a destination it
+/// has none (0070 section 4).
 ///
 /// | `JobEndStanding` | The row | Goes |
 /// |---|---|---|

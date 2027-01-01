@@ -1509,17 +1509,20 @@ fn an_end_that_does_not_say_how_many_or_of_what_does_not_conform() {
         kde_conformance(&plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect::<Vec<_>>()
     };
     assert_eq!(failures(&|_| ()), [""; 0]);
-    let without_a_number: [fn(&mut KdeJobEndingsPlan); 5] = [
+    let without_a_number: [fn(&mut KdeJobEndingsPlan); 6] = [
         |endings| endings.left_out_many = tells("Some were left out."),
         |endings| endings.left_incomplete_many = tells("Some could not be removed."),
         |endings| endings.called_otherwise_many = tells("Some have another name."),
         |endings| endings.kept_as_chosen_many = tells("Some were kept."),
+        |endings| endings.in_place_many = tells("Many were finished."),
         |endings| endings.report.not_named_many = tells("More are not named."),
     ];
     for spoil in without_a_number {
         assert_eq!(failures(&spoil), ["KDE"]);
     }
     assert_eq!(failures(&|endings| endings.left_out_one = tells("{count} was left out.")), ["KDE"], "“1 was left out”");
+    assert_eq!(failures(&|endings| endings.in_place_some = endings.in_place_many.clone()), ["KDE"], "nobody knows how many");
+    assert_eq!(failures(&|endings| endings.in_place_perhaps = endings.in_place_some.clone()), ["KDE"], "nobody knows whether there are any");
     assert_eq!(failures(&|endings| endings.report.now_called = tells("It has another name.")), ["KDE"]);
     // It may be all that anybody sees, over no window.
     assert_eq!(failures(&|endings| endings.report.text = tells("Not everything is as you asked.")), ["KDE"]);

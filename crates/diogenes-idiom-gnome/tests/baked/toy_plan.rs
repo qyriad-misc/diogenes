@@ -2492,6 +2492,38 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 },
                 shows_final_full_stop: true,
             },
+            in_place_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "One specimen was finished before this stopped, and was not removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            in_place_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} specimens were finished before this stopped, and were not removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            in_place_some: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Some specimens were finished before this stopped, and were not removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            in_place_perhaps: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Some specimens may have been finished before this stopped.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             cancelled: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed(

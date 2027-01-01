@@ -853,6 +853,11 @@ impl<'a> Check<'a> {
                 self.fail("WINDOWS", format!("of things that {what} the plan says “{one}” of one and “{many}” of several, and only the second is to say how many"));
             }
         }
+        // Of these nobody knows how many there are, and of the second not even whether there is one (0070 section 3).
+        let (some, perhaps) = (tells(&presentation.ended.in_place_some), tells(&presentation.ended.in_place_perhaps));
+        if some == perhaps || [&some, &perhaps].into_iter().any(|text| text.is_empty() || text.contains("{count}")) {
+            self.fail("WINDOWS", format!("the plan says “{some}” of some things that were finished before the job stopped and “{perhaps}” if there may be some, and they are to be told apart and to give no number"));
+        }
         for (what, text, argument) in [
             ("where a thing is now that has another name", tells(&presentation.report.now_called), "{name}"),
             ("which archive a report is about", render_label(&presentation.report.heading, self.definition.phrases), "{archive}"),

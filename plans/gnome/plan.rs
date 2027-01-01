@@ -2764,6 +2764,38 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 },
                 shows_final_full_stop: false,
             },
+            in_place_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "One item was finished before this stopped, and was not removed.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
+            in_place_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "{count} items were finished before this stopped, and were not removed.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
+            in_place_some: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "Some items were finished before this stopped, and were not removed.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
+            in_place_perhaps: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "Some items may have been finished before this stopped.",
+                    ),
+                },
+                shows_final_full_stop: false,
+            },
             cancelled: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Cancelled {activity} “{archive}”"),
@@ -2987,7 +3019,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.toast-when-it-ends"),
-                cites: "https://developer.gnome.org/hig/patterns/feedback/toasts.html; as in Files, whose button is \"Open Folder\" (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-window.c, `nautilus_window_show_operation_notification`), as read on 2026-12-27; docs/decisions/0033-finished-with-remarks.md section 5",
+                cites: "https://developer.gnome.org/hig/patterns/feedback/toasts.html; as in Files, whose button is \"Open Folder\" (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-window.c, `nautilus_window_show_operation_notification`), as read on 2026-12-27; docs/decisions/0033-finished-with-remarks.md section 5; docs/decisions/0070-what-a-cancelled-job-leaves.md section 4",
             },
         },
         not_done: GnomeJobNotDonePlan {

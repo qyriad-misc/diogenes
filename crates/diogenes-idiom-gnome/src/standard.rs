@@ -539,6 +539,10 @@ impl GnomeIdiomRules {
                 called_otherwise_many: one_sentence("{count} items have another name here."),
                 kept_as_chosen_one: one_sentence("One item that was there already was kept, as you chose."),
                 kept_as_chosen_many: one_sentence("{count} items that were there already were kept, as you chose."),
+                in_place_one: one_sentence("One item was finished before this stopped, and was not removed."),
+                in_place_many: one_sentence("{count} items were finished before this stopped, and were not removed."),
+                in_place_some: one_sentence("Some items were finished before this stopped, and were not removed."),
+                in_place_perhaps: one_sentence("Some items may have been finished before this stopped."),
                 cancelled: PlanLabel::platform("Cancelled {activity} “{archive}”"),
                 failed: PlanLabel::platform("Failed to {act} “{archive}”"),
             },
@@ -866,7 +870,7 @@ const JOB_TOAST: GnomeRule = GnomeRule::new(
     "When a job ends while the app is in use, a toast says how, with a button that shows the folder or what was not done as asked.",
     "https://developer.gnome.org/hig/patterns/feedback/toasts.html; as in Files, whose button is \"Open Folder\" \
      (https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-window.c, `nautilus_window_show_operation_notification`), as read on 2026-12-27; \
-     docs/decisions/0033-finished-with-remarks.md section 5",
+     docs/decisions/0033-finished-with-remarks.md section 5; docs/decisions/0070-what-a-cancelled-job-leaves.md section 4",
 );
 const JOB_NOT_DONE: GnomeRule = GnomeRule::new(
     "gnome.job.not-done-is-an-alert",

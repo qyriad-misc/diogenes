@@ -153,6 +153,10 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("GnomeJobEndingWords.called_otherwise_many", LABEL, BY_THE_END),
     shown("GnomeJobEndingWords.kept_as_chosen_one", LABEL, BY_THE_END),
     shown("GnomeJobEndingWords.kept_as_chosen_many", LABEL, BY_THE_END),
+    shown("GnomeJobEndingWords.in_place_one", LABEL, BY_THE_END),
+    shown("GnomeJobEndingWords.in_place_many", LABEL, BY_THE_END),
+    shown("GnomeJobEndingWords.in_place_some", LABEL, BY_THE_END),
+    shown("GnomeJobEndingWords.in_place_perhaps", LABEL, BY_THE_END),
     shown("GnomeJobEndingWords.cancelled", LABEL, BY_THE_END),
     shown("GnomeJobEndingWords.failed", LABEL, BY_THE_END),
     shown("GnomeJobToastPlan.completed", LABEL, BY_THE_END),
@@ -389,7 +393,7 @@ const DIALOGS: &[(&[&str], &[&str])] = &[
     (&["job_questions.entry_failed"], &["GnomeAlertDialogPlan.heading"]),
     (&["job_questions.go_ahead"], &["GnomeAlertDialogPlan.heading", "GnomeGoAheadWords.heading"]),
     (&["refusals"], &["GnomeRefusalsPlan.one", "GnomeRefusalsPlan.same_operation", "GnomeRefusalsPlan.settings_not_saved", "GnomeRefusalsPlan.other"]),
-    (&["job_presentation.toast", "job_presentation.ended", "job_presentation.row.details"], &["GnomeJobToastPlan.completed", "GnomeJobToastPlan.folder_not_shown", "GnomeJobEndingWords.left_out_one", "GnomeJobEndingWords.left_out_many", "GnomeJobEndingWords.left_incomplete_one", "GnomeJobEndingWords.left_incomplete_many", "GnomeJobEndingWords.called_otherwise_one", "GnomeJobEndingWords.called_otherwise_many", "GnomeJobEndingWords.kept_as_chosen_one", "GnomeJobEndingWords.kept_as_chosen_many"]),
+    (&["job_presentation.toast", "job_presentation.ended", "job_presentation.row.details"], &["GnomeJobToastPlan.completed", "GnomeJobToastPlan.folder_not_shown", "GnomeJobEndingWords.left_out_one", "GnomeJobEndingWords.left_out_many", "GnomeJobEndingWords.left_incomplete_one", "GnomeJobEndingWords.left_incomplete_many", "GnomeJobEndingWords.called_otherwise_one", "GnomeJobEndingWords.called_otherwise_many", "GnomeJobEndingWords.kept_as_chosen_one", "GnomeJobEndingWords.kept_as_chosen_many", "GnomeJobEndingWords.in_place_one", "GnomeJobEndingWords.in_place_many", "GnomeJobEndingWords.in_place_some", "GnomeJobEndingWords.in_place_perhaps"]),
 ];
 
 /// Those of them that no run brings up. A run that does is told to take its line out, and one that is not here and does not come fails.

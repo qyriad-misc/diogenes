@@ -2795,6 +2795,38 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             },
             shows_final_full_stop: true,
         },
+        in_place_one: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "One specimen was finished before this stopped, and was not removed.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        in_place_many: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "{count} specimens were finished before this stopped, and were not removed.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        in_place_some: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "Some specimens were finished before this stopped, and were not removed.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        in_place_perhaps: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "Some specimens may have been finished before this stopped.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
         line: diogenes_plan::PlanLabel {
             text: diogenes_plan::PlanLabelText::Platform {
                 text: alloc::borrow::Cow::Borrowed("“{archive}”: {message}"),
@@ -2822,6 +2854,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             if_something_is_missing: diogenes_plan::kde::KdeMessageType::Warning,
             if_only_names_differ: diogenes_plan::kde::KdeMessageType::Information,
             if_as_chosen: diogenes_plan::kde::KdeMessageType::Information,
+            if_things_were_left: diogenes_plan::kde::KdeMessageType::Information,
             details: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Details"),

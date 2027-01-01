@@ -2564,6 +2564,38 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 },
                 shows_final_full_stop: true,
             },
+            in_place_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "One item was finished before this stopped, and was not removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            in_place_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "{count} items were finished before this stopped, and were not removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            in_place_some: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "Some items were finished before this stopped, and were not removed.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            in_place_perhaps: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "Some items may have been finished before this stopped.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
             cancelled: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("{activity} “{archive}” Was Cancelled"),

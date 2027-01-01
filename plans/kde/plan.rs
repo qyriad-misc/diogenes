@@ -3695,6 +3695,38 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             },
             shows_final_full_stop: true,
         },
+        in_place_one: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "One item was finished before this stopped, and was not removed.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        in_place_many: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "{count} items were finished before this stopped, and were not removed.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        in_place_some: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "Some items were finished before this stopped, and were not removed.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        in_place_perhaps: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed(
+                    "Some items may have been finished before this stopped.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
         line: PlanLabel {
             text: PlanLabelText::Platform {
                 text: Cow::Borrowed("“{archive}”: {message}"),
@@ -3722,6 +3754,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             if_something_is_missing: KdeMessageType::Warning,
             if_only_names_differ: KdeMessageType::Information,
             if_as_chosen: KdeMessageType::Information,
+            if_things_were_left: KdeMessageType::Information,
             details: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Details"),
@@ -3732,7 +3765,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             details_icon: KdeIconName(Cow::Borrowed("documentinfo")),
             because: Because::Rule {
                 rule: IdiomRuleId("kde.job.end-is-a-message-in-the-window"),
-                cites: "https://develop.kde.org/hig/status_changes/#in-app-notifications; docs/decisions/0033-finished-with-remarks.md section 5",
+                cites: "https://develop.kde.org/hig/status_changes/#in-app-notifications; docs/decisions/0033-finished-with-remarks.md section 5; docs/decisions/0070-what-a-cancelled-job-leaves.md section 4",
             },
         },
         report: KdeJobReportPlan {

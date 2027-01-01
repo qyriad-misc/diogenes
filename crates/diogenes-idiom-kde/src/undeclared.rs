@@ -30,12 +30,13 @@ pub(crate) struct Said<'a> {
     pub(crate) messages: Vec<&'a PlanMessage>,
 }
 
-/// What is said of each class of what a job did not do as asked, for one and for several. Without `..`, so that a class that is
+/// What is said of each class of what a job did not do as asked, and of what a cancelled one had finished, for one and for several. Without `..`, so that a class that is
 /// added is among them.
-pub(crate) fn sentences_of(endings: &KdeJobEndingsPlan) -> [(&'static str, &PlanMessage, &PlanMessage); 4] {
+pub(crate) fn sentences_of(endings: &KdeJobEndingsPlan) -> [(&'static str, &PlanMessage, &PlanMessage); 5] {
     let KdeJobEndingsPlan {
         left_out_one, left_out_many, left_incomplete_one, left_incomplete_many,
         called_otherwise_one, called_otherwise_many, kept_as_chosen_one, kept_as_chosen_many,
+        in_place_one, in_place_many, in_place_some: _, in_place_perhaps: _,
         line: _, left_behind_title: _, message: _, report: _, leftover: _, because: _,
     } = endings;
     [
@@ -43,6 +44,7 @@ pub(crate) fn sentences_of(endings: &KdeJobEndingsPlan) -> [(&'static str, &Plan
         ("were left incomplete", left_incomplete_one, left_incomplete_many),
         ("have another name", called_otherwise_one, called_otherwise_many),
         ("were kept as chosen", kept_as_chosen_one, kept_as_chosen_many),
+        ("were finished before the job stopped", in_place_one, in_place_many),
     ]
 }
 
@@ -81,7 +83,7 @@ impl<'a> Said<'a> {
         self.messages.extend([&password.prompt_for_entry, &password.prompt_for_archive, &password.after_a_wrong_one]);
         let KdeJobEndingsPlan { line, message, report, leftover, .. } = &plan.job_endings;
         self.labels.extend(titles_of_boxes_about_jobs(plan).into_iter().flat_map(|(_, title)| [&title.named, &title.nameless]));
-        self.messages.extend(sentences_of(&plan.job_endings).into_iter().flat_map(|(_, one, many)| [one, many]));
+        self.messages.extend(sentences_of(&plan.job_endings).into_iter().flat_map(|(_, one, many)| [one, many]).chain([&plan.job_endings.in_place_some, &plan.job_endings.in_place_perhaps]));
         self.labels.extend([line, &message.details, &leftover.heading, &leftover.open_folder]);
         self.messages.extend([&report.text, &report.now_called, &report.not_named_one, &report.not_named_many, &leftover.will_try_again, &leftover.folder_not_there, &leftover.given_up]);
         self.messages.push(&plan.row_in_doubt.description);

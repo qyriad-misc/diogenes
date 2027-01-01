@@ -139,6 +139,10 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeJobEndingsPlan.called_otherwise_many", &["label", "list item"], BY_THE_END),
     shown("KdeJobEndingsPlan.kept_as_chosen_one", &["label", "list item"], BY_THE_END),
     shown("KdeJobEndingsPlan.kept_as_chosen_many", &["label", "list item"], BY_THE_END),
+    shown("KdeJobEndingsPlan.in_place_one", LABEL, BY_THE_END),
+    shown("KdeJobEndingsPlan.in_place_many", LABEL, BY_THE_END),
+    shown("KdeJobEndingsPlan.in_place_some", LABEL, BY_THE_END),
+    shown("KdeJobEndingsPlan.in_place_perhaps", LABEL, BY_THE_END),
     shown("KdeJobEndingsPlan.line", LABEL, BY_THE_END),
     // Of what a cancelled job left behind, of the report, and of what was not done.
     shown("KdeTitleOfAnArchive.named", DIALOG, BY_THE_NAME),

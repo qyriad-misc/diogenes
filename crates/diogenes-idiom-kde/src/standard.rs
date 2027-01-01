@@ -728,12 +728,18 @@ impl KdeIdiomRules {
                 called_otherwise_many: tells("{count} items have another name here."),
                 kept_as_chosen_one: tells("One item that was there already was kept, as you chose."),
                 kept_as_chosen_many: tells("{count} items that were there already were kept, as you chose."),
+                in_place_one: tells("One item was finished before this stopped, and was not removed."),
+                in_place_many: tells("{count} items were finished before this stopped, and were not removed."),
+                in_place_some: tells("Some items were finished before this stopped, and were not removed."),
+                in_place_perhaps: tells("Some items may have been finished before this stopped."),
                 line: PlanLabel::platform("“{archive}”: {message}"),
                 left_behind_title: KdeTitleOfAnArchive { named: PlanLabel::platform("Unfinished Files from {archive}"), nameless: PlanLabel::platform("Unfinished Files") },
                 message: KdeJobEndMessagePlan {
                     if_something_is_missing: KdeMessageType::Warning,
                     if_only_names_differ: KdeMessageType::Information,
                     if_as_chosen: KdeMessageType::Information,
+                    // Nothing is wrong with what is there.
+                    if_things_were_left: KdeMessageType::Information,
                     // Without an ellipsis: a report asks nothing (0033 amendment 50).
                     details: PlanLabel::platform("Details"),
                     details_icon: named("documentinfo"),
@@ -950,8 +956,9 @@ const SAYS_HOW_IT_ENDED: KdeRule = KdeRule::new(
 /// tells a warning: `KMessageWidget` has an icon for each type.
 const END_IN_THE_WINDOW: KdeRule = KdeRule::new(
     "kde.job.end-is-a-message-in-the-window",
-    "What a job did not do as asked is a message at the top of its document's page, which stays until it is closed.",
-    "https://develop.kde.org/hig/status_changes/#in-app-notifications; docs/decisions/0033-finished-with-remarks.md section 5",
+    "What a job did not do as asked, or had finished when it was cancelled, is a message at the top of its document's page, which stays until it is closed.",
+    "https://develop.kde.org/hig/status_changes/#in-app-notifications; docs/decisions/0033-finished-with-remarks.md section 5; \
+     docs/decisions/0070-what-a-cancelled-job-leaves.md section 4",
 );
 /// "Give every window a distinctive title briefly describing its visible content." The app's name KDE adds.
 const BOX_SAYS_WHAT_CAME_OF_IT: KdeRule = KdeRule::new(

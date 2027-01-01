@@ -1244,6 +1244,9 @@ fn an_end_that_does_not_say_how_many_does_not_conform() {
     assert_fails("GNOME", "were left incomplete", |plan| ended(plan).left_incomplete_many = ended(plan).left_incomplete_one.clone());
     assert_fails("GNOME", "have another name", |plan| ended(plan).called_otherwise_one = ended(plan).called_otherwise_many.clone());
     assert_fails("GNOME", "were kept as chosen", |plan| ended(plan).kept_as_chosen_one = ended(plan).kept_as_chosen_many.clone());
+    assert_fails("GNOME", "were finished before the job stopped", |plan| ended(plan).in_place_many = ended(plan).in_place_some.clone());
+    assert_fails("GNOME", "told apart and to give no number", |plan| ended(plan).in_place_some = ended(plan).in_place_many.clone());
+    assert_fails("GNOME", "told apart and to give no number", |plan| ended(plan).in_place_perhaps = ended(plan).in_place_some.clone());
     let report = |plan: &mut GnomePlan, change: &dyn Fn(&mut GnomeJobReportPlan)| change(&mut plan.job_presentation.report);
     assert_fails("GNOME", "not named in the report", |plan| report(plan, &|report| report.not_named_many = report.not_named_one.clone()));
     assert_fails("GNOME", "has no {name}", |plan| report(plan, &|report| report.now_called = report.not_named_one.clone()));
