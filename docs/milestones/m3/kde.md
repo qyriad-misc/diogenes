@@ -521,7 +521,7 @@ With "a" in place of "ab" in the line, after the folder had been closed, both sa
 | a change of the count is not told | `folders_on_the_way`: "a hidden file that is listed later…", and `whatever_is_asked_while_a_listing_arrives…` |
 | the realiser does not take the plan's rule; no words in the cell; the tool tip on the name alone; no description, or one for each cell; the count before the doubt | `search` of the realiser, "a folder on the way says how many of its files are shown…", each of the six |
 | the plan has no column, or the new check is not made | the tests of the resolver |
-| the list is not painted again when rows come into a closed folder | **nothing.** That Qt does not do it by itself, and that asking for it helps, is in `toolkit_against_qt`; that the realiser asks is not |
+| the list is not painted again when rows come into a closed folder | **nothing.** That Qt does not do it by itself (offscreen), and that asking for it helps, is in `toolkit_against_qt`; that the realiser asks is not |
 
 That the words are no part of the order has a test of the store, and no breakage was tried: the order is made before they are counted.
 

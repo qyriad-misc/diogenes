@@ -337,16 +337,28 @@ mod linux {
         let painted = Rc::new(Painted { rows: Rows::new([(0, vec![1, 5]), (5, vec![51])]), texts: Cell::new(0) });
         let model = KdeItemModel::new(ui, Rc::clone(&painted) as Rc<dyn KdeItemModelSource>);
         let view = view_of(ui, &model);
-        let settle = || (0..20).for_each(|_| KdeApplication::process_events(ui));
-        settle();
-        assert_ne!(painted.texts.replace(0), 0, "the view is there and paints");
+        let rounds = || (0..20).for_each(|_| KdeApplication::process_events(ui));
+        // A compositor says when there is something to paint for.
+        let paints = || {
+            let began = std::time::Instant::now();
+            while painted.texts.get() == 0 && began.elapsed() < std::time::Duration::from_secs(10) {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+                KdeApplication::process_events(ui);
+            }
+            rounds();
+            painted.texts.replace(0) != 0
+        };
+        assert!(paints(), "the view is there");
 
         model.insert_rows(ui, KdeRowId(5), 1, 1, || painted.rows.edit(KdeRowId(5), |rows| rows.push(KdeRowId(52))));
-        settle();
-        assert_eq!(painted.texts.get(), 0, "if Qt does it by now, the realiser need not ask");
+        rounds();
+        // In a session it may paint for the keyboard or the pointer meanwhile.
+        if std::env::var_os("QT_QPA_PLATFORM").is_some_and(|platform| platform == "offscreen") {
+            assert_eq!(painted.texts.get(), 0, "if Qt does it by now, the realiser need not ask");
+        }
+        painted.texts.set(0);
         view.paint_rows_again(ui).unwrap();
-        settle();
-        assert_ne!(painted.texts.get(), 0);
+        assert!(paints());
     }
 
     /// `KXmlGuiWindow::queryClose` is an override, as above.
