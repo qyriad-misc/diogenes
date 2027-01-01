@@ -183,22 +183,38 @@ pub(super) fn listed(folder: &Path) -> Vec<String> {
     names
 }
 
+/// How often a look that held is made again because its dump lacked something. A tree is torn for the moment in which a window comes or
+/// goes, which is a few looks; one that stays torn is told as such and not waited for to the end of patience.
+const LOOKS_AGAIN_AT_SOMETHING_TORN: u32 = 5;
+
 /// Looks again and again until this holds, or patience ends.
 ///
 /// Only the last look counts for what a dump left out (`take_what_was_passed_over`). A look that did not find is made again, so what its dump lacked
 /// decided nothing: a tree read while a window comes or goes has places whose accessible went meanwhile, and such a look once made a comparison
-/// "not checked" although the look that answered had a whole dump. What was noted before the waiting began is kept, and goes first.
+/// "not checked" although the look that answered had a whole dump.
+///
+/// A look that *held* after it had come to the end of something torn is made again as well, a few times: it may have held only because of
+/// what was missing, which is the ordinary case of waiting for something to be gone, since a tree is torn exactly while things go. If it is
+/// still torn after those looks, the wait holds and says what was left out.
+///
+/// What was noted before the waiting began is kept, and goes first.
 pub(super) fn wait_until(holds: impl Fn() -> bool) -> bool {
     let noted_before = take_what_was_passed_over();
     let deadline = Instant::now() + PATIENCE;
-    let mut has_held = false;
-    while !has_held && Instant::now() < deadline {
-        let _of_a_look_that_is_made_again = take_what_was_passed_over();
-        has_held = holds();
-        if !has_held {
-            std::thread::sleep(Duration::from_millis(50));
+    let mut looks_again_at_something_torn = LOOKS_AGAIN_AT_SOMETHING_TORN;
+    let has_held = loop {
+        let has_held = holds();
+        let left_out_by_this_look = take_what_was_passed_over();
+        let is_out_of_time = Instant::now() >= deadline;
+        let rests_on_something_torn = has_held && left_out_by_this_look.is_some();
+        if rests_on_something_torn && looks_again_at_something_torn > 0 && !is_out_of_time {
+            looks_again_at_something_torn -= 1;
+        } else if has_held || is_out_of_time {
+            put_back_what_was_passed_over(left_out_by_this_look);
+            break has_held;
         }
-    }
+        std::thread::sleep(Duration::from_millis(50));
+    };
     put_back_what_was_passed_over(noted_before);
     has_held
 }
@@ -229,9 +245,34 @@ mod tests {
         }));
         assert_eq!((looks.get(), take_what_was_passed_over()), (2, None), "the look that answered saw everything");
 
-        // The look that answers is the one whose dump lacks something: that is told.
-        assert!(wait_until(|| !looks_for(&torn, "two")));
-        assert_eq!(take_what_was_passed_over().as_deref(), Some(LEFT_OUT));
+        // The look that answers is the one whose dump lacks something, and it stays so however often one looks: that is told.
+        let looks = Cell::new(0);
+        assert!(wait_until(|| {
+            looks.set(looks.get() + 1);
+            !looks_for(&torn, "two")
+        }));
+        assert_eq!((looks.get(), take_what_was_passed_over().as_deref()), (1 + LOOKS_AGAIN_AT_SOMETHING_TORN, Some(LEFT_OUT)));
+
+        // Something is gone, by a tree that was torn while it went and is whole at the next look: the whole one answers.
+        let looks = Cell::new(0);
+        assert!(wait_until(|| {
+            looks.set(looks.get() + 1);
+            !looks_for(if looks.get() == 1 { &torn } else { "application \"a\"\n  tree\n    table cell \"one\"\n" }, "two")
+        }));
+        assert_eq!((looks.get(), take_what_was_passed_over()), (2, None), "the look that answered saw everything");
+
+        // It is not gone after all: the torn look had only not seen it. Then the wait goes on, and ends when it is gone.
+        let looks = Cell::new(0);
+        assert!(wait_until(|| {
+            looks.set(looks.get() + 1);
+            let dump = match looks.get() {
+                1 => &torn,
+                2 => whole,
+                _ => "application \"a\"\n  tree\n    table cell \"one\"\n",
+            };
+            !looks_for(dump, "two")
+        }));
+        assert_eq!((looks.get(), take_what_was_passed_over()), (3, None), "a torn look that held decided nothing");
 
         // What a search had left out before the waiting began is not the wait's to forget.
         assert!(!looks_for(&torn, "two"));
