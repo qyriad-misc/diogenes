@@ -27,6 +27,17 @@ impl KdeLocaleFormat {
         unsafe { KdeLocaleFormat { format: KdeQtOwned::from_raw(sys::KFormat_New()), locale: KdeQtOwned::from_raw(sys::QLocale_New()) } }
     }
 
+    /// The same of the locale of this name, as "he_IL".
+    ///
+    /// For tests: Qt reads the user's once.
+    pub fn of_locale(_ui: KdeUiThread, name: &str) -> Self {
+        // SAFETY: as for `new`; the name is read during the call.
+        unsafe {
+            let locale: KdeQtOwned<sys::QLocale> = KdeQtOwned::from_raw(sys::QLocale_New2(lent(name)));
+            KdeLocaleFormat { format: KdeQtOwned::from_raw(sys::KFormat_New3(locale.as_ptr())), locale }
+        }
+    }
+
     /// `KFormat::formatByteSize(double)`: "4.0 MiB", in the units the user chose
     /// in `kdeglobals`. This is all `KIO::convertSize` does.
     pub fn byte_size(&self, bytes: u64) -> String {
@@ -68,6 +79,14 @@ impl KdeLocaleFormat {
         // SAFETY: alive; returns a string for us to free.
         let text = unsafe { KdeReturnedString::from_raw(sys::QLocale_ToString2(self.locale.as_ptr(), count)) };
         text.as_str().into_owned()
+    }
+
+    /// `QLocale::positiveSign()`, and the count after it: "+12,356", so many more. The sign is the locale's: in some it has a mark of direction before
+    /// it, which says on which side of the number it stands.
+    pub fn count_added(&self, count: u64) -> String {
+        // SAFETY: alive; returns a string for us to free.
+        let sign = unsafe { KdeReturnedString::from_raw(sys::QLocale_PositiveSign(self.locale.as_ptr())) };
+        format!("{}{}", sign.as_str(), self.count(count))
     }
 
     /// `QLocale::toString(number, 'f', decimals)` and `QLocale::percent()`: 99.6 with one decimal is "99.6%". The digits, the

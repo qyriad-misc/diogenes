@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use diogenes_kde_toolkit::{KdeCellValue, KdeItemModelSource, KdeRowId, KdeRowPlace, qt};
-use diogenes_plan::kde::KdeColumnPlan;
+use diogenes_plan::kde::{KdeColumnPlan, KdePartlyShownPlan};
 use diogenes_plan::{PlanMessage, render_label, render_message};
 use diogenes_store::{CellKind, CellValue, CollectionSnapshot, EntryId, ShownPart, SnapshotRow, SpelledText, Splice, fit_for_a_tooltip, spelled_text};
 use diogenes_ui_model::{CollectionDeclaration, ColumnAlignment, ColumnId, MessageDeclaration, PhraseDeclaration};
@@ -92,9 +92,22 @@ pub(super) struct KdeRowRemarks {
 /// How the row of a folder says that a search hides some of its files: a `KdePartlyShownPlan`.
 #[derive(Debug)]
 pub(super) struct KdeRowPartlyShown {
-    pub(super) column: Option<ColumnId>,
-    /// With "{files}" and "{total}" still in them.
-    pub(super) text: KdeRowSentence,
+    /// The sentence, with "{files}" and "{total}" still in it.
+    text: KdeRowSentence,
+    /// The same of a folder with one file.
+    text_of_one: KdeRowSentence,
+    /// The column in whose cell the files are that are not shown, and the cell's text with "{more_files}" still in it.
+    in_a_cell: Option<(ColumnId, String)>,
+}
+
+impl KdeRowPartlyShown {
+    pub(super) fn of(plan: &KdePartlyShownPlan, messages: &[MessageDeclaration]) -> Self {
+        Self {
+            text: KdeRowSentence::of(&plan.text, messages),
+            text_of_one: KdeRowSentence::of(&plan.text_of_one, messages),
+            in_a_cell: plan.in_a_cell.as_ref().map(|cell| (cell.column, render_message(&cell.text, messages))),
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -253,20 +266,35 @@ impl KdeCollectionRows {
     }
 
     /// "1 of 2 files", of a folder that a search shows with some of its files hidden.
-    fn how_much_is_shown(&self, entry: EntryId) -> Option<String> {
+    fn how_much_is_shown(&self, entry: EntryId) -> Option<KdeRowSentence> {
         let partly_shown = self.remarks.partly_shown.as_ref()?;
-        let ShownPart { files, of } = self.state.borrow().describing(entry).shown_part_of(entry)?;
-        Some(fill(&partly_shown.text.says, |name| match name {
+        let part = self.shown_part_of(entry)?;
+        let KdeRowSentence { says, is_closed } = if part.of == 1 { &partly_shown.text_of_one } else { &partly_shown.text };
+        Some(KdeRowSentence { says: self.fill_with(part, says), is_closed: *is_closed })
+    }
+
+    /// "+1", of the same folder: what whoever takes it gets and does not see. In this column, if that is the one which says it.
+    fn what_comes_along(&self, entry: EntryId, column: ColumnId) -> Option<String> {
+        let (_, text) = self.remarks.partly_shown.as_ref()?.in_a_cell.as_ref().filter(|(says_it, _)| *says_it == column)?;
+        Some(self.fill_with(self.shown_part_of(entry)?, text))
+    }
+
+    fn shown_part_of(&self, entry: EntryId) -> Option<ShownPart> {
+        self.state.borrow().describing(entry).shown_part_of(entry)
+    }
+
+    fn fill_with(&self, ShownPart { files, of }: ShownPart, text: &str) -> String {
+        fill(text, |name| match name {
             "files" => Some(self.format.count(files)),
             "total" => Some(self.format.count(of)),
+            // There is no such part of which all is shown.
+            "more_files" => Some(self.format.count_added(of - files)),
             _ => None,
-        }))
+        })
     }
 
     fn text(&self, entry: EntryId, column: ColumnId) -> String {
-        let stands_here = self.remarks.partly_shown.as_ref().is_some_and(|says| says.column == Some(column));
-        let how_much = stands_here.then(|| self.how_much_is_shown(entry)).flatten();
-        how_much.unwrap_or_else(|| self.format.text(self.state.borrow().describing(entry).cell(entry, column)))
+        self.what_comes_along(entry, column).unwrap_or_else(|| self.format.text(self.state.borrow().describing(entry).cell(entry, column)))
     }
 
     /// What to say of what is hidden in the name of `entry`, which stands in `column`. `None`: nothing is.
@@ -289,7 +317,7 @@ impl KdeCollectionRows {
             })
         });
         let hidden = hidden.flatten().flatten().map(|says| KdeRowSentence { says, is_closed: false });
-        let how_much = self.how_much_is_shown(entry).map(|says| KdeRowSentence { says, is_closed: self.remarks.partly_shown.as_ref().is_some_and(|partly_shown| partly_shown.text.is_closed) });
+        let how_much = self.how_much_is_shown(entry);
 
         let mut told = String::new();
         let mut is_closed = true;
@@ -346,7 +374,7 @@ impl KdeItemModelSource for KdeCollectionRows {
                 let snapshot = state.describing(entry);
                 self.icon(snapshot.kind(entry), snapshot.is_in_doubt(entry))
             }
-            // How much is shown, wherever on the row the pointer is: the cell that says it may be cut, or its column not be there.
+            // How much is shown, wherever on the row the pointer is: the cell has only a number, or its column may not be there.
             qt::QT_ITEMDATAROLE_TOOLTIPROLE => self.says_besides(entry, column, KdeToldTo::TheEye),
             // Once for the row, in the cell that says which it is.
             qt::QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE if column.shows_icon => self.says_besides(entry, column, KdeToldTo::TheEar),
@@ -354,6 +382,10 @@ impl KdeItemModelSource for KdeCollectionRows {
             qt::QT_ITEMDATAROLE_ACCESSIBLETEXTROLE if column.shows_icon => {
                 let only_hidden = self.of_what_is_hidden(entry, column.column, |spelled| spelled.nothing_is_seen().then(|| self.remarks.spelled_name.parts(spelled, &self.format)));
                 only_hidden.flatten().map_or(KdeCellValue::Unset, KdeCellValue::Text)
+            }
+            // In place of the short form that is seen there, which is a number without a word.
+            qt::QT_ITEMDATAROLE_ACCESSIBLETEXTROLE if self.what_comes_along(entry, column.column).is_some() => {
+                self.how_much_is_shown(entry).map_or(KdeCellValue::Unset, |sentence| KdeCellValue::Text(sentence.says))
             }
             qt::QT_ITEMDATAROLE_TEXTALIGNMENTROLE if column.alignment == ColumnAlignment::Trailing => KdeCellValue::Integer(TRAILING),
             _ => KdeCellValue::Unset,

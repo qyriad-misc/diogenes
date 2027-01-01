@@ -46,7 +46,8 @@ mod linux {
         ("a view with nothing in it says why, once it is known", a_view_with_nothing_in_it_says_why),
         ("a row in doubt says so by an emblem and in words", a_row_in_doubt_says_so),
         ("what is hidden in a name is in the tool tip, and a screen reader is told", what_is_hidden_in_a_name_is_told),
-        ("a folder on the way says how many of its files are shown, and is the whole folder", a_folder_on_the_way_says_how_much_is_shown),
+        ("a folder on the way says how many of its files are not shown, and is the whole folder", a_folder_on_the_way_says_how_much_is_shown),
+        ("a folder with one file, of which none is shown, says so", of_one_file_none_is_shown),
     ];
 
     pub fn run() -> ExitCode {
@@ -247,6 +248,31 @@ mod linux {
         ExitCode::SUCCESS
     }
 
+    /// A search that finds a folder with nothing in it, beside one file (0074). Then there is one file, and none is shown.
+    fn of_one_file_none_is_shown(archive: Archive) -> ExitCode {
+        let ui = archive.ui;
+        archive.list(0, &["box/empty/", "box/paper.txt", "other.txt"]);
+        archive.send(job_has_listed(archive.listing, 3));
+        archive.until("the listing", |archive| archive.rows().len() == 2);
+        choose(ui, &archive.window().widget, "edit_find");
+        settle(ui);
+        archive.type_in("empty");
+        archive.until("what is found", |archive| archive.rows() == ["box", " empty"]);
+        let list = archive.list_shown();
+        let says = |column, role| list.answers().cell(archive.row_called("box"), column, role);
+        // Once it is closed there is no row below it to compare with, and it says the same.
+        for is_open in [true, false] {
+            list.view().set_expanded(ui, list.model(), archive.row_called("box"), is_open).unwrap();
+            settle(ui);
+            assert_eq!(list.view().is_expanded(ui, list.model(), archive.row_called("box")), Ok(is_open));
+            assert_eq!(says(SIZE, qt::QT_ITEMDATAROLE_DISPLAYROLE), KdeCellValue::Text("+1".to_owned()));
+            for (column, role) in [(0, qt::QT_ITEMDATAROLE_TOOLTIPROLE), (SIZE, qt::QT_ITEMDATAROLE_TOOLTIPROLE), (0, qt::QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE), (SIZE, qt::QT_ITEMDATAROLE_ACCESSIBLETEXTROLE)] {
+                assert_eq!(says(column, role), KdeCellValue::Text("0 of 1 file".to_owned()), "{column} {role}");
+            }
+        }
+        ExitCode::SUCCESS
+    }
+
     fn a_folder_on_the_way_says_how_much_is_shown(archive: Archive) -> ExitCode {
         let ui = archive.ui;
         let hidden: Vec<String> = (0..1_200).map(|nth| format!("src/generated/{nth:04}.rs")).collect();
@@ -262,6 +288,7 @@ mod linux {
             _ => None,
         };
         let cell = |name: &str| says(name, SIZE, qt::QT_ITEMDATAROLE_DISPLAYROLE).unwrap();
+        let called = |name: &str| (0..list.answers().column_count()).map(|column| says(name, column, qt::QT_ITEMDATAROLE_ACCESSIBLETEXTROLE)).collect::<Vec<_>>();
         let of_the_whole_row = |name: &str| (0..list.answers().column_count()).map(|column| says(name, column, qt::QT_ITEMDATAROLE_TOOLTIPROLE)).collect::<Vec<_>>();
         let to_a_reader = |name: &str| (0..list.answers().column_count()).map(|column| says(name, column, qt::QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE)).collect::<Vec<_>>();
         let width = || list.view().column_width(ui, SIZE).unwrap();
@@ -270,8 +297,11 @@ mod linux {
 
         archive.type_in("reply");
         archive.until("what is found", |archive| archive.rows() == ["docs", " letters", "  reply.txt"]);
-        assert_eq!((cell("docs"), cell("letters")), ("1 of 3 files".to_owned(), "1 of 2 files".to_owned()));
-        assert!(!cell("reply.txt").contains("of"), "its own size: {}", cell("reply.txt"));
+        assert_eq!((cell("docs"), cell("letters")), ("+2".to_owned(), "+1".to_owned()), "what comes along with each and is not to be seen");
+        assert!(!cell("reply.txt").contains('+'), "its own size: {}", cell("reply.txt"));
+        // Of the cell itself a screen reader is told the whole of it, and of no other cell.
+        assert_eq!((called("docs")[SIZE].as_deref(), called("docs").iter().flatten().count()), (Some("1 of 3 files"), 1));
+        assert!(called("reply.txt").iter().all(Option::is_none), "what it shows");
         assert!(of_the_whole_row("docs").iter().all(|says| says.as_deref() == Some("1 of 3 files")), "{:?}", of_the_whole_row("docs"));
         assert_eq!(to_a_reader("docs").iter().flatten().collect::<Vec<_>>(), ["1 of 3 files"], "once, and with the name");
         assert_eq!(to_a_reader("docs")[0].as_deref(), Some("1 of 3 files"));
@@ -293,7 +323,9 @@ mod linux {
         archive.type_in("main");
         archive.until("one of many", |archive| archive.rows() == ["src", " main.rs"]);
         settle(ui);
-        assert_eq!(cell("src"), format!("1 of {} files", KdeCellFormat::new(ui).text(CellValue::Count(1_201))));
+        let written = |count| KdeCellFormat::new(ui).text(CellValue::Count(count));
+        assert_eq!(cell("src"), format!("+{}", written(1_200)));
+        assert_eq!(called("src")[SIZE], Some(format!("1 of {} files", written(1_201))));
         assert_eq!(width(), width_before);
         archive.type_in("");
         archive.until("everything", |archive| archive.rows() == AT_FIRST);

@@ -22,7 +22,7 @@ mod linux {
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
-        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeNameHolder, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeNoticeKind, KdeNoticeTitle, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError, KdeFactRowsMethods,
+        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeNameHolder, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeLocaleFormat, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeNoticeKind, KdeNoticeTitle, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError, KdeFactRowsMethods,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
         KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_notice_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in, what_return_presses, lay_out_as_fact_rows,
     };
@@ -66,6 +66,7 @@ mod linux {
             ("a selection is replaced by ranges, and the current row stays", a_selection_is_replaced_by_ranges),
             ("a name with any character in it crosses whole", a_name_with_any_character_crosses_whole),
             ("a type without a picture has the one for any file", a_type_without_a_picture_has_the_one_for_any_file),
+            ("a count that is added has the sign of its locale, and its digits", a_count_that_is_added_has_its_locales_sign),
             ("a model may be dropped before its view", a_model_may_be_dropped_before_its_view),
             ("a page goes to another window as it is", a_page_goes_to_another_window_as_it_is),
             ("tabs say what was asked of them", tabs_say_what_was_asked_of_them),
@@ -460,6 +461,19 @@ mod linux {
         std::fs::write(folder.join("index.theme"), "[Icon Theme]\nName=Of Two Pictures\nDirectories=types\n\n[types]\nSize=16\nType=Scalable\nMinSize=8\nMaxSize=512\n").unwrap();
         for name in ["unknown", "text-plain"] {
             std::fs::write(folder.join("types").join(format!("{name}.svg")), SQUARE).unwrap();
+        }
+    }
+
+    /// 0074. The mark of direction says on which side of the number the sign stands, whichever way the line is read.
+    fn a_count_that_is_added_has_its_locales_sign(ui: KdeUiThread) {
+        for (locale, written) in [
+            ("en_US", "+12,356"),
+            ("de_DE", "+12.356"),
+            ("he_IL", "\u{200e}+12,356"),
+            ("fa_IR", "\u{200e}+\u{6f1}\u{6f2}\u{66c}\u{6f3}\u{6f5}\u{6f6}"),
+            ("ar_EG", "\u{61c}+\u{661}\u{662}\u{66c}\u{663}\u{665}\u{666}"),
+        ] {
+            assert_eq!(KdeLocaleFormat::of_locale(ui, locale).count_added(12_356), written, "{locale}");
         }
     }
 

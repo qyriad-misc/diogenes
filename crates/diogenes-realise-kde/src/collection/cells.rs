@@ -93,6 +93,11 @@ impl KdeCellFormat {
         self.text(CellValue::Count(count.into()))
     }
 
+    /// So many more, with the locale's sign for an addition.
+    pub(crate) fn count_added(&self, count: u32) -> String {
+        self.locale.count_added(count.into())
+    }
+
     fn share(&self, reading: ShareReading) -> String {
         let (sign, percent) = reading.sign_and_percent();
         let (number, decimals) = percent.number_and_decimals();

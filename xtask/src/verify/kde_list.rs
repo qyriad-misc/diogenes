@@ -124,7 +124,8 @@ fn searched(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcom
     if !has_the_keyboard(&shown, "text") || shown.iter().all(|window| window.find(|node| node.role == "button" && node.name == close && node.is_showing()).is_none()) {
         differences.push(format!("the line has not the keyboard, or beside it is no button “{close}” (found.png)"));
     }
-    // Of a folder on the way, which stands for all that is in it, how much of that is shown: in the column of sizes, and to whoever hears the row.
+    // Of a folder on the way, which stands for all that is in it, how much of that is shown. The cell under the sizes shows a number, "+1", which is
+    // not in the tree: whoever hears it is told the sentence.
     let of_work = of_the_plan_s_folder(plan, &["2", "3"])?;
     let cells = list_of(&shown).into_iter().flat_map(|list| &list.children).filter(|cell| cell.role != "table column header");
     let of_the_row: Vec<&AccessibleNode> = cells.skip_while(|cell| cell.name != "Work").take(headers(&shown).len()).collect();
