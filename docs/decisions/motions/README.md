@@ -14,9 +14,8 @@ Nothing has to happen first. A motion leaves this list when its decision is writ
 
 | Motion | Question | Due before |
 |---|---|---|
-| [74](74-a-spelled-name-that-is-cut.md) | On KDE, how a spelled-out name stands in the side panel when there is no room for it. Raised by M3.AO | M3 closes |
 
-What became of the seventeen that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 50 and 65 to 68 on 2026-12-31, 71 to 73 on 2027-01-01. The review at the end of M3 had raised 55 to 59, 50 and 61 to 64 were held, 65 and 66 came of reading the new rulings together, and 67 and 68 of the owner's answers of 2026-12-31:
+What became of the eighteen that were decided last: 55 to 59 and 61 to 64 on 2026-12-27, 50 and 65 to 68 on 2026-12-31, 71 to 74 on 2027-01-01. The review at the end of M3 had raised 55 to 59, 50 and 61 to 64 were held, 65 and 66 came of reading the new rulings together, and 67 and 68 of the owner's answers of 2026-12-31:
 
 | Motion | Decided by |
 |---|---|
@@ -37,6 +36,7 @@ What became of the seventeen that were decided last: 55 to 59 and 61 to 64 on 20
 | [71](71-left-on-an-open-folder-on-kde.md) | [0072](../0072-left-on-an-open-folder-on-kde.md) (raised by the builder of M3.AI; decided 2027-01-01) |
 | [72](72-the-first-find-on-gnome.md) | [0073](../0073-the-first-find-on-gnome.md) (raised by the builder of M3.AF; decided 2027-01-01) |
 | [73](73-the-count-that-is-cut.md) | [0074](../0074-the-count-that-is-cut.md) (raised by the builder of M3.AK; decided 2027-01-01) |
+| [74](74-a-spelled-name-that-is-cut.md) | [0075](../0075-a-spelled-name-that-is-cut.md) (raised by the builder of M3.AO; decided 2027-01-01) |
 
 Of most older ones, the "Status" of the decision names the motion.
 
