@@ -1590,8 +1590,28 @@ As of 2027-01-01, Qt 6.12.1. For a text that is shown to be read and copied exac
 
 - **Copying turns every U+00A0 into a space.** `QTextEdit::createMimeDataFromSelection` gives what `QTextDocumentFragment::toPlainText` makes, and so does `QTextDocument::toPlainText` ([qtextdocument.cpp](https://github.com/qt/qtbase/blob/v6.12.1/src/gui/text/qtextdocument.cpp)); a `QLabel` does the same. `QTextCursor::selectedText` keeps it, and has U+2029 where a paragraph ends. With that in an override of `createMimeDataFromSelection`, Ctrl+C in our app gave `61 c2 a0 62 e2 9f a8 55 2b 32 30 32 45 e2 9f a9 63` for `a<U+00A0>b<U+202E>c` spelled out, read by `wl-paste --no-newline`.
 - **Ctrl and the wheel change the size of its letters when it is read-only,** and of nothing around it. An override of `wheelEvent` that ignores the event stops it.
-- **A `KSqueezedTextLabel` copies what it shows** by Ctrl+C, "…" and all (KDE Frameworks 6.33.0, tried in our app). "Copy Full Text" is in its context menu only.
+- **A `KSqueezedTextLabel` copies what it shows** by Ctrl+C, "…" and all (KDE Frameworks 6.33.0, tried in our app). "Copy Full Text" is in its context menu only. What the mouse copies is another thing: the next section.
 - **U+FDD0 in a text ends a line,** in a `QTextEdit` and in a `KSqueezedTextLabel`: Qt marks the beginning of a frame with it. An archive can have it in a name, and `spelled_text` does not give it by number, since it is a noncharacter and in none of the sets of 0071 section 2. Seen in our app with `x<U+FDD0>y<U+200B>z`: "x" and "y⟨U+200B⟩z" on two lines in the panel, and a box in the list. Not mended.
 - **Laying out the lines of a long text takes long:** 147,447 characters with breaks anywhere, at 194 pixels, 0.7 to 1.7 seconds in the app.
 
 To falsify: the three tests of texts in lines in `toolkit_against_qt`, each without the override that it is about; and a click, Ctrl+A and Ctrl+C in a name that is cut in the panel.
+
+### What a `KSqueezedTextLabel` copies
+
+As of 2027-01-01, KDE Frameworks 6.33.0 on Qt 6.12.1. *Read:* [ksqueezedtextlabel.cpp](https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/ksqueezedtextlabel.cpp). *Run:* a label of that class alone, with `TextSelectableByMouse | TextSelectableByKeyboard`, 160 pixels wide, that showed `photograph_of_the_harbour_in_the_last_light_of_the_year.jpg` as `photograph_…he_year.jpg`, in a headless KDE session on Wayland with events made by QtTest; the context menu in the same program offscreen, since a menu there wants input from the compositor.
+
+| What somebody does | The primary selection (the middle button pastes it) | The clipboard |
+|---|---|---|
+| drags the mouse over all of it | **the whole name** | – |
+| drags it over a part with the "…" in it | what is between the two ends in the whole name: `tograph_of_the_harbour_in_the_last_light_of_the_year.j` for `tograph_…he_year.j` | – |
+| drags it over a part without | that part | – |
+| clicks twice | the cut text, `photograph_…he_year` | – |
+| Ctrl+A | the cut text | – |
+| Ctrl+C, whatever was selected, and however | – | **the cut text** |
+| "Copy Full Text" in the context menu | – | the whole name |
+
+- The class widens the "…" itself when the mouse is let go (`mouseReleaseEvent`, lines 220 to 252: "Expand "..." when selecting with the mouse"), and for the primary selection only. It has no handler for keys, so Ctrl+A and Ctrl+C are `QLabel`'s, which knows nothing but the text that it shows.
+- "Copy Full Text" is there only while the text is cut (`contextMenuEvent`, lines 193 to 218). Else the menu is `QLabel`'s own.
+- So two people who select the same name get two different texts, by whether they paste with the middle button or with Ctrl+V. KDE evidently means a selection to have all of it. That is a fault of the class's; nobody was told.
+
+To falsify: such a label in a session with a primary selection, and `wl-paste --primary` beside `wl-paste`.
