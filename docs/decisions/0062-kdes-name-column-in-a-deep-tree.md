@@ -238,6 +238,10 @@ How it looks and what was run is in `docs/milestones/m3/kde.md`, "How wide the n
 
 **Settled on 2027-01-01 by `0072`, see below; what follows is kept as it was asked.** Open, and not settled by M3.AI: Left on an open folder. Qt closes it only while the list is at its beginning sideways, and otherwise goes to the folder that this one is in. Section 5 has the list follow the name, so deep in a tree Left leads out and closes nothing. Before this record it closed there, unless somebody had dragged the column wide. *Settled by* a ruling: have Left close an open folder wherever the list stands, which would be ours alone, or leave it as Qt has it. Until then: Qt's.
 
-### 2027-01-01: by 0072 (litigated, motion 71; not built: roadmap M3.AP)
+### 2027-01-01: by 0072 (litigated, motion 71; built the same day, M3.AP)
 
 15. **Section 5, one more sentence:** "On an open folder the outward arrow brings the name into view and closes the folder, wherever the list stands (`0072`)." The outward arrow is Left, and Right in a list that reads from right to left. On every other row the arrow is Qt's, and a click on a branch still scrolls nothing. `KdeCurrentRowReveal::Name` says from now on: "The icon and the name. Also before the outward arrow closes a folder." The paragraph above, "Open, and not settled by M3.AI", is settled by it.
+
+### 2027-01-01: by M3.AP
+
+16. **Section 3, a closing is measured once it has been shown,** and not at the end of the turn that follows; this amends no. 11. With Breeze Qt shows for 250 ms how a folder closes, and has everything below it in two pictures meanwhile. Room that is given back then takes the rows above the folder sideways and not the pictures (seen in KWin; `0072`, amendment 3). So while the view animates the measurement waits, and so does the one after a rest. What a listing or a search brings is measured at once, as before: Qt lays such rows out anew anyway. Without animations nothing waits. This fills a gap.

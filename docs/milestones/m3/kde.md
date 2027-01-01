@@ -396,7 +396,7 @@ A "Raw disk image" has no icon in Breeze, in the list and in the panel, and in t
 | 5000 rows, and 30 levels behind them, all open | by hand; in the tests | at the top nothing runs over; at the end the deep names are whole | the names whole. The branch was open when the folder at the top was, so the column stays wide there | `five-thousand-rows-10pt.png`, `behind-five-thousand-10pt.png`, `behind-five-thousand-14pt.png` |
 | another font while the app runs | by hand (`refreshFonts` on the bus); in the tests | – | columns and panel follow | – |
 
-**Rough:** a date stands close to the edge of its column, by the margin that Qt gives a cell. At 10 points the panel breaks a date into two lines, both whole. A long name goes on being shortened in the panel. Going up out of a deep folder, the name one is at stands at the right edge, since the list goes sideways by as little as it can, and those in it are cut there. Left on an open folder deep in a tree leads out of it and does not close it (0062, the open point after amendment 14).
+**Rough:** a date stands close to the edge of its column, by the margin that Qt gives a cell. At 10 points the panel breaks a date into two lines, both whole. A long name goes on being shortened in the panel. Going up out of a deep folder, the name one is at stands at the right edge, since the list goes sideways by as little as it can, and those in it are cut there. Left on an open folder deep in a tree led out of it and did not close it; since M3.AP it closes it (below).
 
 **With 100,000 entries** (99,000 files in 1000 folders), a release build, offscreen, 12 runs of the old and of the new code by turns, medians of the longest round of the event loop in ms (`kde-names-at-scale`):
 
@@ -432,6 +432,45 @@ That the plan is read is seen only with a plan that says otherwise: in the tests
 
 `cargo xtask verify kde` ran whole at `fb3d641c`: 255 pass on Qt 6.12.1, and 255 on the floor, Qt 6.11.3. None differs, none is unchecked.
 
+
+## The arrow out of an open folder (M3.AP; 0072)
+
+2027-01-01, Qt 6.12.1 and KDE Frameworks 6.33.0, `tools/headless-run --desktop kde`: KWin with Breeze, 10 points, the window and the panel as they come. An archive of 40 folders, one in the other, each with three files behind its folder, so that there are rows below whichever closes. Gone about in with `tools/headless/keyboard.py`, and scrolled by dragging the bar with `pointer.py`.
+
+| What was done | Seen | Captures `kde-outward-arrow-…` |
+|---|---|---|
+| the keyboard on the open "level-29", its name at the edge: Left | it closes, stays chosen, and its name stays where it was; the files below come up | `deep-before.png`, `deep-during.png`, `deep-after.png` |
+| the same from right to left (`-reverse`), on "level-30": Right | the same from the other side. Left on an open folder goes in | `right-to-left-before.png`, `-during.png`, `-after.png` |
+| "level-06" open, the list scrolled by hand to the dates: Left | its name comes into view, and then it closes. Everything fits now, and the bar goes | `dates-before.png`, `dates-during.png`, `dates-after.png` |
+| "tide-table-01" searched for, Down to the file: Left, Left | the first leads to "level-00", the second closes it | – |
+
+**The animation was on:** the three pictures `…-during.png` are of it, the rows of the folder half gone. They come from three loops of `grim` on the output of the sway that KWin runs in, for a second from before the key. That gave about one picture for each 16 ms, 17 to 19 different ones for one closing. In none of them do rows stand displaced sideways: in "deep", "right-to-left", "dates", at "level-04" and "level-06" near the top, and with five Lefts as fast as the keyboard sends them.
+
+**Found by looking, and mended** (0072, amendments 2 to 4; 0062, 16): a folder that held the widest rows gave the room back while Qt was still showing how it closes, and the rows above jumped sideways against the rest. And near the end of the list they jumped up.
+
+**Rough:** the rows that go away are cut at the folder's lower edge, as Qt draws it. When the animation is over the column gets narrower and, near the end of a list, the list goes down to its new end, both in one step: in "dates" the names move by some 70 pixels then. In "deep" the names of the files that come up are cut at the edge, since only the folder's own is brought into view. Left at a name that is at the edge leaves it there.
+
+**For a screen reader:** `verify kde` reads every row of a tree of 40 levels with one file in each. All open there are 80; after Left at the innermost 79, which are the 40 folders and the files behind the others, in their order. "level-39" is `selected` and has lost its `expanded`. After the next two Lefts "level-38" is the last folder, closed and selected. None of the rows that went away is told of.
+
+**Broken on purpose,** each by itself, and what went red:
+
+| The breakage | Caught by |
+|---|---|
+| Left in place of the outward arrow | `names`: "and for who reads from the right it is Right, and Left goes in" |
+| files that are marked as open are closed; or a find is not led out of | `names`: "the outward arrow leads from a file that was found…" |
+| the key is not taken as answered | `names`: four cases |
+| the current cell is closed in place of its row's first; or the keyboard goes to the first column | `names`: "a folder that is closed by an arrow has its name in view…", and `toolkit_against_qt` |
+| the name is revealed after the closing, or never | `names`, "while Qt shows how a folder closes nothing moves…" and "…has its name in view…" |
+| closed twice, so that `collapsed` comes twice | `toolkit_against_qt` |
+| Qt closes it where the list stands at its beginning | `names`, "while Qt shows how a folder closes…" |
+| the names are measured at once, or never again after a closing; or the animation goes on when somebody does | the same |
+| the plan's word is not read; or nothing is registered | `names`, "a plan can leave the outward arrow to Qt"; four cases |
+| nothing is registered | also `verify kde`, `[list-forty-levels]` |
+| a closing tells a screen reader nothing | `verify kde`, `[list-forty-levels]` and `[list-in-folders]` |
+
+`cargo xtask verify kde` ran whole at `9fd42be7`: 258 pass on Qt 6.12.1, and 258 on the floor, Qt 6.11.3. None differs, none is unchecked. An earlier run on the floor at the same commit had 257 and one unchecked, in the gallery: the dump of the accessibility tree asked for a thing that had just gone.
+
+**Not checked:** a Plasma session; a screen reader; another style than Breeze, and Fusion in the tests; a display with more than 60 pictures a second.
 
 ## What M3 is to be run and looked at for
 

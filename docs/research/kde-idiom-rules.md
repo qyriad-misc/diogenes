@@ -601,7 +601,7 @@ Qt 6.12.1. "Seen" is our own app or its tests, with the store's own model; the c
   It depends on the window's height, since `firstVisibleItem` gives the height that is out of sight as a negative number for rows of one height, and `lastVisibleItem` takes it as a positive one, so that the last row in view can be missed by one.
 - **`scrollTo` leaves one pixel of a row below the view:** it goes up by `rect.bottom() - area.height()` (line 1230), and `QRect::bottom()` is the last pixel and not the one after it. Nothing of a text is lost by it.
 - **A scroll bar that comes at the bottom covers the last row,** and Qt does not scroll for it, though the keyboard is on that row. Seen.
-- **By keys:** Qt scrolls to the beginning of a column that is wider than the view, so names in a deep tree are left out of sight. **Left closes an open folder only while the list is not scrolled sideways;** otherwise it goes to the folder that this one is in (`moveCursor`, line 2307). So deep in a tree, where our list now follows the name, Left at an open folder leads out of it and closes nothing. Seen: 40 levels, Left at the open "level-38" led to "level-37", and both stayed open. By the keys Ark's list stays at its beginning (the run of 2026-12-27 above), so by the same line it should close there; not tried.
+- **By keys:** Qt scrolls to the beginning of a column that is wider than the view, so names in a deep tree are left out of sight. **Left closes an open folder only while the list is not scrolled sideways;** otherwise it goes to the folder that this one is in (`moveCursor`, line 2307). So deep in a tree, where our list now follows the name, Left at an open folder leads out of it and closes nothing. Seen: 40 levels, Left at the open "level-38" led to "level-37", and both stayed open. By the keys Ark's list stays at its beginning (the run of 2026-12-27 above), so by the same line it should close there; not tried. (Ours closes it since 2027-01-01, `0072`; the run of that day is at the end of this file.)
 - **`QFontMetrics` rounds** what `QFontMetricsF` says, so a column made for a text by it can be a part of a pixel short, and then the text has a "…".
 - **Another font reaches a running app** by the signal `refreshFonts` of `org.kde.KDEPlatformTheme`, sent by hand here. The older `org.kde.KGlobalSettings.notifyChange` did nothing here. Seen: the columns and the panel follow. No such signal was found for another locale.
 
@@ -626,3 +626,20 @@ A ZIP of 120,000 files of 200 bytes in 200 folders; for Dolphin the same, unpack
 - **So a `KJob` that ends as killed cannot tell anything in Plasma,** also not by an `infoMessage` sent before.
 
 *To falsify:* the steps above.
+
+## Run on 2027-01-01: the arrows, minus, and what Qt shows while a folder closes (M3.AP)
+
+Qt 6.12.1. "Seen" is our own app in KWin with Breeze (`tools/headless-run --desktop kde`), photographed by `grim` in a loop, which gave about one picture for each 16 ms; or our tests. Line numbers are of [qtreeview.cpp 6.12.1](https://github.com/qt/qtbase/blob/v6.12.1/src/widgets/itemviews/qtreeview.cpp).
+
+- **Left** closes an open row only while the horizontal scroll bar is at its minimum (`moveCursor`, line 2309), and otherwise goes to the row around it. From right to left the two arrows change places first. Right opens, and has no such condition. This is [QTBUG-118515](https://qt-project.atlassian.net/browse/QTBUG-118515), reported on 2023-10-17, without a fix version on 2027-01-01. The documentation ("Key Bindings") names no condition.
+- **Minus** closes the current row wherever the list stands (`keyPressEvent`, line 2115), and scrolls nothing.
+- **An arrow that changed no current row is offered to the window,** unless Qt's private `moveCursorUpdatedView` is set (`QAbstractItemView::keyPressEvent`). Whoever overrides `moveCursor` and closes a row there has to accept the event.
+- **`expandAll` marks files as open,** and everything else without children. `isExpanded` is true of them. So from the beginning of the list the first Left on a file "closes" it, which nobody sees, and the second leads out. Seen in our search, before it was mended.
+- **While a row closes, everything below it is two pictures.** `collapse` paints the rows that go away and those that come up at that moment (`prepareAnimatedOperation`, `beginAnimatedOperation`), and `paintEvent` shows them until the animation ends; the rows above, and the row itself, are painted live. Whatever scrolls or changes a column meanwhile moves only what is above. Seen both ways: sideways, when our column got narrower in the next turn, and upwards, when the vertical scroll bar was cut to the new height.
+- **Qt's own Left does the second of these:** after `collapse` it calls `updateGeometries()` (line 2339). Near the end of a list the rows above go up at once and the row that closes is hidden by the picture. Found with a breakpoint in the running app. `collapse(index)` by itself, and so minus and a click on the branch, does it only when the animation ends.
+- **The animation lasts 250 ms,** what a `QVariantAnimation` has unless told otherwise, and nothing tells it, whatever the style says. `SH_Widget_Animation_Duration` only says whether there is one. In a headless session without any settings Breeze's is on.
+- **A view does not end it when the keyboard goes on.** `setState(NoState)` does, and the rows are then painted live.
+
+Whether Qt's authors know of `updateGeometries` in that place was not looked up. Older versions than 6.11.3 were not tried.
+
+*To falsify:* `cargo test -p diogenes-realise-kde --test names` ("a plan can leave the outward arrow to Qt" pins the first point; "while Qt shows how a folder closes nothing moves" the pictures); for Qt's own jump, any `QTreeView` with Breeze, a folder open that fills the list, the list at its beginning sideways and the folder at the top of the view: Left.

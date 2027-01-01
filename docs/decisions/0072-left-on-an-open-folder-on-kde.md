@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2027-01-01; litigated (motion 71; briefs `71-for.md`, `71-against.md`). A synthesis: the folder is closed as the brief for has it, and where the list stands is as the brief against has it.
-Settles the "Open" paragraph at the end of `0062` and adds to its section 5. Not built.
+Settles the "Open" paragraph at the end of `0062` and adds to its section 5. Built on 2027-01-01 (M3.AP): "Amendments", 1 to 7.
 
 | Question of the motion | Ruling |
 |---|---|
@@ -181,3 +181,17 @@ On 2027-01-01.
 - Somebody used the outward arrow to leave an open folder without closing it, and misses that.
 - The list is seen to jump, or the rows below a closing folder to stand displaced, in KWin with Breeze.
 - Ark or Dolphin change what the arrow does.
+
+## Amendments
+
+### 2027-01-01: by M3.AP, as built
+
+How it looks and what was run is in `docs/milestones/m3/kde.md`, "The arrow out of an open folder". What Qt does by itself is in `docs/research/kde-idiom-rules.md`, "Run on 2027-01-01: the arrows, minus, and what Qt shows while a folder closes".
+
+1. **Deferred 1 shows, and is mended as it says.** In our app, with "tide-table-01" searched for, the first Left left the keyboard on the file and measured the columns anew; the second led out. Now an outward arrow on a row that Qt has open and that has nothing in it goes to the folder around it, wherever the list stands. An *empty* folder is such a row too if it is marked as open, so in section 1's second row it is no longer Qt's word but leads out as a file does. At the top there is nothing around it, and the arrow is Qt's. This fills a gap.
+2. **Section 4, "at the beginning Qt closes it itself", departs: we close it there too.** Qt's own branch calls `updateGeometries()` right after `collapse`. Near the end of a list that makes its scroll bar jump to the new end at once, so that the rows above the folder went up and the folder itself was gone behind the picture of the rows below, until the animation was over. Seen in KWin at "level-04". `collapse` by itself does it when the animation ends. What the key does is the same.
+3. **What scrolls or lays out *after* the key has to wait as well** (`0062`, amendment 16). "What follows needs no code" was true of what follows, and not of when: the measurement that `collapsed` orders came one turn later, in the middle of the animation. It took the room from the names, and the rows above the folder went sideways against the picture. Older than this package: a click on a branch did it too.
+4. **Whoever presses on while a folder is closing ends the animation.** The next row's name is brought into view then, and would stand beside the picture. Qt ends nothing by itself there. This fills a gap.
+5. **Section 3, the rule's words** are one sentence, with "; we scroll it there ourselves" in place of a second: the crate's tests want one sentence of every rule.
+6. **Section 4, the binding** has a unit more, `libqevent`, and more of the enums. `QEvent::accept` is in the sketch and was not in `bindings.rs`, and the test that the window does not get the key has to press one and ask. All generated; no C++ was written.
+7. **What was seen of Deferred 2 and 3.** *2, minus with the list at the dates:* if the folder that closes held the deepest rows, the list gets shorter and its name comes into view by that alone. It would stay out of view if something as wide is open elsewhere; that, and the keys that open a folder, were not looked at with the list there. Left as it is. *3, several selected folders:* the one that the keyboard is on closes, and the others stay open and selected (in the tests). Left as it is.
