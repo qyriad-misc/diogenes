@@ -157,7 +157,7 @@ fn a_worker_that_died_has_failed_and_accounts_for_nothing() {
         assert_eq!(bench.view().job_account(job), None);
         assert!(match ending(&bench, job) {
             StoreJobEnding::Failed(_) => is_failure,
-            StoreJobEnding::Cancelled { left_behind: None } => !is_failure,
+            StoreJobEnding::Cancelled { left_behind: None, .. } => !is_failure,
             other => panic!("{other:?}"),
         });
     }

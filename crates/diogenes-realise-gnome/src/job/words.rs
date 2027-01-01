@@ -70,7 +70,7 @@ impl GnomeJobWords {
         let words = &self.plan.job_presentation.ended;
         let (sentence, more) = match job.ending.as_ref()? {
             StoreJobEnding::Completed { account, .. } => (&words.completed, self.in_sentences(*account)),
-            StoreJobEnding::Cancelled { left_behind } => (&words.cancelled, left_behind.as_deref().map(|left| legible_text(left).into_owned())),
+            StoreJobEnding::Cancelled { left_behind, .. } => (&words.cancelled, left_behind.as_deref().map(|left| legible_text(left).into_owned())),
             StoreJobEnding::Failed(failure) => (&words.failed, Some(failure_in_words(failure))),
         };
         let has_a_row = more.is_some() && standing_of(job).is_none_or(|standing| standing == JobEndStanding::NeedsAttention);
@@ -83,8 +83,8 @@ impl GnomeJobWords {
         let GnomeJobEnded { sentence: heading, more, has_a_row: _ } = self.ended(job)?;
         Some(match job.ending.as_ref()? {
             StoreJobEnding::Completed { .. } => GnomeJobEndTold::InAToast { title: more.unwrap_or_else(|| self.of(&self.plan.job_presentation.toast.completed, job)) },
-            StoreJobEnding::Failed(_) | StoreJobEnding::Cancelled { left_behind: Some(_) } => GnomeJobEndTold::InAnAlert { heading, body: more.unwrap_or_default() },
-            StoreJobEnding::Cancelled { left_behind: None } => GnomeJobEndTold::KnownToWhoeverDidIt,
+            StoreJobEnding::Failed(_) | StoreJobEnding::Cancelled { left_behind: Some(_), .. } => GnomeJobEndTold::InAnAlert { heading, body: more.unwrap_or_default() },
+            StoreJobEnding::Cancelled { left_behind: None, .. } => GnomeJobEndTold::KnownToWhoeverDidIt,
         })
     }
 
@@ -190,7 +190,7 @@ mod tests {
         let done = StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE };
         let planned = &WORDS.plan.jobs[0];
         let [activity, act] = [&planned.activity, &planned.act].map(|word| WORDS.wording.plain(word));
-        for (ending, says) in [(done, format!("Finished {activity}")), (StoreJobEnding::Cancelled { left_behind: None }, format!("Cancelled {activity}")), (StoreJobEnding::Failed(failure), format!("Failed to {act}"))] {
+        for (ending, says) in [(done, format!("Finished {activity}")), (StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: None }, format!("Cancelled {activity}")), (StoreJobEnding::Failed(failure), format!("Failed to {act}"))] {
             let title = WORDS.ended(&StoreJobState { ending: Some(ending), ..job(long) }).unwrap().sentence;
             assert_eq!(title, format!("{says} “{long}”"));
             assert_ne!(title.chars().next(), running.chars().next(), "{title}");
@@ -204,8 +204,8 @@ mod tests {
         const NONE: JobAccountCounts = JobAccountCounts::NONE;
         assert_eq!(WORDS.ended(&job("a.zip")), None);
         assert_eq!(ended(done(NONE)).more, None);
-        assert_eq!(ended(StoreJobEnding::Cancelled { left_behind: None }).more, None);
-        assert_eq!(ended(StoreJobEnding::Cancelled { left_behind: Some("a\0b".to_owned()) }).more.unwrap(), "a\u{FFFD}b");
+        assert_eq!(ended(StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: None }).more, None);
+        assert_eq!(ended(StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: Some("a\0b".to_owned()) }).more.unwrap(), "a\u{FFFD}b");
         let failure = JobFailure { what: "It broke.".to_owned(), to: None, remedy: Some("Mend it.".to_owned()), way_past: None };
         assert_eq!(ended(StoreJobEnding::Failed(failure.clone())).more.unwrap(), "It broke.\n\nMend it.");
 
@@ -217,8 +217,8 @@ mod tests {
             (done(JobAccountCounts { kept_as_chosen: 2, ..NONE }), false, Told::Toast),
             (done(JobAccountCounts { called_otherwise: 1, ..NONE }), true, Told::Toast),
             (done(JobAccountCounts { left_out: 1, kept_as_chosen: 2, ..NONE }), true, Told::Toast),
-            (StoreJobEnding::Cancelled { left_behind: None }, false, Told::Nothing),
-            (StoreJobEnding::Cancelled { left_behind: Some("a".to_owned()) }, true, Told::Alert),
+            (StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: None }, false, Told::Nothing),
+            (StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: Some("a".to_owned()) }, true, Told::Alert),
             (StoreJobEnding::Failed(JobFailure { remedy: None, ..failure.clone() }), true, Told::Alert),
             (StoreJobEnding::Failed(failure), true, Told::Alert),
         ];
@@ -231,7 +231,7 @@ mod tests {
                 GnomeJobEndTold::KnownToWhoeverDidIt => Told::Nothing,
             };
             assert_eq!((ended.has_a_row, told), (has_a_row, wanted), "{:?}", job.ending);
-            assert_eq!(told == Told::Nothing, matches!(job.ending, Some(StoreJobEnding::Cancelled { left_behind: None })));
+            assert_eq!(told == Told::Nothing, matches!(job.ending, Some(StoreJobEnding::Cancelled { left_behind: None, .. })));
             assert!(!has_a_row || told != Told::Nothing, "a row behind a button that nobody has pressed tells nobody anything");
         }
         assert_eq!(WORDS.told(&job("a.zip")), None);

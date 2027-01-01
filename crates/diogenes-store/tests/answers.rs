@@ -385,9 +385,9 @@ fn whether_all_was_done_and_what_is_missing() {
         (COMPLETED, "done", None),
         (OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 1, account: JobAccountCounts { left_out: 1, ..JobAccountCounts::NONE } }), "incomplete", Some("One item was left out.")),
         (OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 7, account: JobAccountCounts { left_out: 7, ..JobAccountCounts::NONE } }), "incomplete", Some("7 items were left out.")),
-        (OperationItemEnd::JobEnded(StoreJobEnding::Cancelled { left_behind: None }), "cancelled", Some("This was cancelled.")),
+        (OperationItemEnd::JobEnded(StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: None }), "cancelled", Some("This was cancelled.")),
         (
-            OperationItemEnd::JobEnded(StoreJobEnding::Cancelled { left_behind: Some("A file is left.".to_owned()) }),
+            OperationItemEnd::JobEnded(StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: Some("A file is left.".to_owned()) }),
             "cancelled",
             Some("This was cancelled. A file is left."),
         ),

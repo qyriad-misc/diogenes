@@ -5,7 +5,7 @@
 //! |---|---|
 //! | the latest listing of an open document | as long as that is so: it says whether what is shown is all |
 //! | one that served a document that has closed, or a listing that was overtaken | no longer: nobody wants to know |
-//! | another, with something to tell: it failed, left something behind, or needs attention ([`JobEndStanding`]) | with the latest [`ended_jobs_kept`] of its kind |
+//! | another, with something to tell: [`StoreJobEnding::standing`](crate::StoreJobEnding::standing) is [`NeedsAttention`](JobEndStanding::NeedsAttention) | with the latest [`ended_jobs_kept`] of its kind |
 //! | another | likewise |
 //!
 //! Those with something to tell are counted by themselves, so that the one failure among
@@ -25,7 +25,7 @@ use diogenes_ui_model::OperationJobServes;
 
 use crate::collection::free_accounts;
 use crate::job::{JobEndStanding, JobId};
-use crate::{StoreJobEnding, StoreState};
+use crate::StoreState;
 
 /// The ended jobs that no document holds on to, each kind in the order in which they ended.
 #[derive(Debug, Default)]
@@ -52,11 +52,7 @@ impl StoreState {
         }
 
         let is_unwanted = record.serves == OperationJobServes::TheDocument && (its_document.is_none() || record.lists.is_some());
-        let has_something_to_tell = match ending {
-            StoreJobEnding::Completed { account, .. } => account.standing() == JobEndStanding::NeedsAttention,
-            StoreJobEnding::Cancelled { left_behind } => left_behind.is_some(),
-            StoreJobEnding::Failed(_) => true,
-        };
+        let has_something_to_tell = ending.standing() == JobEndStanding::NeedsAttention;
         if is_unwanted {
             self.ended_jobs.unwanted.push(job);
         } else if has_something_to_tell {

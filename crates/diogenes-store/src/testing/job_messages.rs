@@ -8,7 +8,7 @@ use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome, JobWorkerExit};
 use diogenes_job_proto::{ArchiveJobEnd, EntryOwnHeaderRemark, JobDiagnostic, JobEntryBatch, JobEvent};
 
 use crate::Message;
-use crate::job::{JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobFailure, JobId, JobItemLabel, JobPrompt, JobPromptId, JobPromptQuestion, JobState, JobWirePath};
+use crate::job::{JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobFailure, JobId, JobInPlace, JobItemLabel, JobPrompt, JobPromptId, JobPromptQuestion, JobState, JobWirePath};
 
 /// It does something else now.
 pub fn job_is(job: JobId, state: JobState) -> Message {
@@ -88,7 +88,19 @@ pub fn job_cancelled(job: JobId) -> Message {
 
 /// The same, but for what it could not remove at these places.
 pub fn job_cancelled_leaving(job: JobId, debris: Vec<JobWirePath>) -> Message {
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris }), archive: None }
+    job_cancelled_having_finished(job, JobInPlace::default(), debris)
+}
+
+/// It has stopped, as it was told to. What it had finished stays where it is, and it could not remove what is at these places.
+pub fn job_cancelled_having_finished(job: JobId, in_place: JobInPlace, debris: Vec<JobWirePath>) -> Message {
+    let committed = JobCommitReport { in_place, ..Default::default() };
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed, abandoned: vec![], debris }), archive: None }
+}
+
+/// It could not go on, for this reason, and had finished some of it.
+pub fn job_failed_having_finished(job: JobId, failure: JobFailure, in_place: JobInPlace, debris: Vec<JobWirePath>) -> Message {
+    let committed = JobCommitReport { in_place, ..Default::default() };
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Failed { failure, committed, abandoned: vec![], debris }), archive: None }
 }
 
 /// Its process was gone in the middle of it.

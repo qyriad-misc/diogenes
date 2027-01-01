@@ -20,8 +20,8 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
     let archive = KdePageTitle::of(&job.archive).name;
     let (kind, title, text) = match ending {
         StoreJobEnding::Completed { account, .. } => return tell_what_is_not_as_asked(ui, shell, view, id, job, *account),
-        StoreJobEnding::Cancelled { left_behind: None } => return,
-        StoreJobEnding::Cancelled { left_behind: Some(left_behind) } => {
+        StoreJobEnding::Cancelled { left_behind: None, .. } => return,
+        StoreJobEnding::Cancelled { left_behind: Some(left_behind), .. } => {
             (KdeNoticeKind::Information, Some(shell.wording.title_about_an_archive(&shell.plan.job_endings.left_behind_title, &archive)), legible_text(left_behind).into_owned())
         }
         StoreJobEnding::Failed(failure) => {

@@ -312,7 +312,7 @@ impl StoreState {
             (_, Some(failure)) => StoreJobEnding::Failed(failure),
             (JobEnd::Reported(JobOutcome::Completed { committed, account, .. }), None) => self.completed(job, committed.entries_left_out(), account),
             // `failure` is `None` for these two outcomes only.
-            (_, None) => StoreJobEnding::Cancelled { left_behind: end.left_behind() },
+            (_, None) => StoreJobEnding::Cancelled { in_place: end.in_place().unwrap_or_default(), left_behind: end.left_behind() },
         };
         let record = running(&mut self.jobs, started, "Message::JobEnded", job)?;
         let listing_died_of = match archive {
@@ -328,10 +328,15 @@ impl StoreState {
         match end {
             // A listing that has not said `Listed` before has no seal.
             JobEnd::Reported(JobOutcome::Completed { .. }) => effects.extend(self.show_that_nothing_was_found(job)),
-            JobEnd::Reported(JobOutcome::Cancelled { debris, .. }) if !debris.is_empty() => {
-                self.diagnostics.write(StoreDiagnostic::CancelledJobLeftFiles { job, left: debris.clone() });
+            JobEnd::Reported(JobOutcome::Cancelled { committed, debris, .. }) => {
+                if !committed.in_place.is_nothing() {
+                    self.diagnostics.write(StoreDiagnostic::CancelledJobLeftInPlace { job, in_place: committed.in_place });
+                }
+                if !debris.is_empty() {
+                    self.diagnostics.write(StoreDiagnostic::CancelledJobLeftFiles { job, left: debris.clone() });
+                }
             }
-            JobEnd::Reported(_) | JobEnd::NotStarted { .. } | JobEnd::WorkerDied { .. } | JobEnd::Killed { .. } => {}
+            JobEnd::Reported(JobOutcome::Failed { .. }) | JobEnd::NotStarted { .. } | JobEnd::WorkerDied { .. } | JobEnd::Killed { .. } => {}
         }
 
         match serves_document {

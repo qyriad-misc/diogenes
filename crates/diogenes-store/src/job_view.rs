@@ -5,10 +5,11 @@
 //! here names a type of the wire protocol or of the archive data. A realiser,
 //! and an app with no archives, can therefore show any job.
 
+use diogenes_job_model::words::of_things_in_place;
 use diogenes_ui_model::OperationId;
 
 use crate::{DocumentId, DocumentLocation, OpenedDocument, OperationRefusal};
-use crate::job::{JobAccountCounts, JobControl, JobFailure, JobProgressSnapshot, JobState, JobWirePath};
+use crate::job::{JobAccountCounts, JobControl, JobEndStanding, JobFailure, JobInPlace, JobProgressSnapshot, JobState, JobWirePath};
 
 /// One job, as the store knows it (0012 C8). Every facility that shows a job
 /// (Plasma's tracker, a taskbar button, an `NSProgress`, a row in the window)
@@ -63,12 +64,15 @@ pub enum StoreJobEnding {
         /// is `left_out` and `kept_as_chosen` together.
         entries_left_out: u64,
         /// How many of each class did not come out as asked, whoever chose that. How loud the end is
-        /// said is [`JobAccountCounts::standing`], and nobody else decides it. Which they are, and
+        /// said is [`StoreJobEnding::standing`], and nobody else decides it. Which they are, and
         /// why, is in [`StoreView::job_account`](crate::StoreView::job_account).
         account: JobAccountCounts,
     },
     /// It stopped because it was asked to.
     Cancelled {
+        /// What it had finished by then: whole, under its final name, and never removed by the app. No
+        /// unfinished thing is among it (0070).
+        in_place: JobInPlace,
         /// What it could not remove of what it had begun, and what becomes of that: ready to show,
         /// through [`legible_text`](crate::legible_text). `None` if it left nothing, as a
         /// rule. Say it where the end is said; it is not a failure.
@@ -152,6 +156,15 @@ pub enum OperationItemEnd {
 }
 
 impl StoreJobEnding {
+    /// How loud an end is, whichever it is. Whoever tells of one asks this, and has no `match` of their own.
+    pub fn standing(&self) -> JobEndStanding {
+        match self {
+            Self::Completed { account, .. } => account.standing(),
+            Self::Cancelled { in_place, left_behind: None } if in_place.is_nothing() => JobEndStanding::Plain,
+            Self::Cancelled { .. } | Self::Failed(_) => JobEndStanding::NeedsAttention,
+        }
+    }
+
     /// The word for it on every surface that a program reads.
     fn status_word(&self) -> &'static str {
         match self {
@@ -185,7 +198,7 @@ impl OperationCompletion {
 
 impl OperationItemCompletion {
     /// What is missing, in words: the refusal's message; the failure and its remedy; that it was
-    /// cancelled; how many entries were left out. `None` if nothing is. Every endpoint says this and
+    /// cancelled, and what is there all the same; how many entries were left out. `None` if nothing is. Every endpoint says this and
     /// not its own words, beside [`asked_for`](Self::asked_for), which it need not name.
     pub fn shortfall(&self) -> Option<String> {
         let (what, more) = match &self.end {
@@ -193,10 +206,16 @@ impl OperationItemCompletion {
             OperationItemEnd::Refused(refusal) => (refusal.message.clone(), None),
             OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 1, .. }) => ("One item was left out.".to_owned(), None),
             OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out, .. }) => (format!("{entries_left_out} items were left out."), None),
-            OperationItemEnd::JobEnded(StoreJobEnding::Cancelled { left_behind }) => ("This was cancelled.".to_owned(), left_behind.as_ref()),
-            OperationItemEnd::JobEnded(StoreJobEnding::Failed(failure)) => (failure.what.clone(), failure.remedy.as_ref()),
+            OperationItemEnd::JobEnded(StoreJobEnding::Cancelled { in_place, left_behind }) => {
+                let more: Vec<String> = of_things_in_place(*in_place).into_iter().chain(left_behind.clone()).collect();
+                ("This was cancelled.".to_owned(), (!more.is_empty()).then(|| more.join(" ")))
+            }
+            OperationItemEnd::JobEnded(StoreJobEnding::Failed(failure)) => (failure.what.clone(), failure.remedy.clone()),
         };
-        Some(more.map_or_else(|| what.clone(), |more| format!("{what} {more}")))
+        Some(match more {
+            Some(more) => format!("{what} {more}"),
+            None => what,
+        })
     }
 
     /// `done`, `incomplete`, `failed`, `cancelled` or `refused`. The same word on every surface, and

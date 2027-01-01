@@ -10,7 +10,7 @@ use diogenes_job_model::JobEnd;
 use diogenes_job_proto::{ArchiveJobEnding, JobDiagnostic, diagnosis_of_end};
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, PartId, Platform, QuestionId, SettingId};
 
-use crate::job::{JobAccountCounts, JobId, JobSweepFinding, JobWirePath};
+use crate::job::{JobAccountCounts, JobId, JobInPlace, JobSweepFinding, JobWirePath};
 use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PlaceNotFound, PromptId, SettingTarget, SettingsWriteNumber, SnapshotGeneration, StoreLeftoverId};
 
 /// Something the store did not do, or did otherwise than it was asked. The
@@ -414,6 +414,14 @@ pub enum StoreDiagnostic {
         /// The write it names.
         write: SettingsWriteNumber,
     },
+    /// A cancelled job had finished some things, which are whole and stay (0070). Of one that failed
+    /// [`JobFailed`](Self::JobFailed) has it.
+    CancelledJobLeftInPlace {
+        /// The job.
+        job: JobId,
+        /// How many, or that nobody knows.
+        in_place: JobInPlace,
+    },
     /// A cancelled job left files behind (0014 Deferred 3).
     CancelledJobLeftFiles {
         /// The job.
@@ -728,6 +736,7 @@ impl fmt::Display for StoreDiagnostic {
                 f,
                 "the storage of settings answered {write:?}, which it was not handed or had answered before; it is to answer each write once"
             ),
+            Self::CancelledJobLeftInPlace { job, in_place } => write!(f, "{job:?} was cancelled. Of what it had finished, {} in place", WhatIsInPlace(*in_place)),
             Self::CancelledJobLeftFiles { job, left } => {
                 let left: Vec<_> = left.iter().map(|path| path.os.to_string_lossy()).collect();
                 write!(f, "{job:?} was cancelled and could not remove {}; the next launch tries again", left.join(", "))
@@ -735,7 +744,13 @@ impl fmt::Display for StoreDiagnostic {
             Self::EarlierRunSwept(finding) => write!(f, "{finding}"),
             Self::Job { job, diagnostic } => write!(f, "{job:?} reports: {diagnostic:?}"),
             Self::OwnHeaders { job, found } => write!(f, "{job:?} compared entries' own headers with the archive's index: {found:?}"),
-            Self::JobFailed { job, end, archive } => write!(f, "{job:?} failed: {}", diagnosis_of_end(end, archive.as_deref()).unwrap_or_else(|| format!("{end:?}"))),
+            Self::JobFailed { job, end, archive } => {
+                write!(f, "{job:?} failed: {}", diagnosis_of_end(end, archive.as_deref()).unwrap_or_else(|| format!("{end:?}")))?;
+                match end.in_place() {
+                    Some(in_place) if !in_place.is_nothing() => write!(f, " Of what it had finished, {} in place", WhatIsInPlace(in_place)),
+                    _ => Ok(()),
+                }
+            }
             Self::JobNotAllAsAsked { job, counts: JobAccountCounts { left_out, left_incomplete, called_otherwise, kept_as_chosen } } => write!(
                 f,
                 "{job:?} is done, and not everything is as it was asked for: {left_out} left out, {left_incomplete} left incomplete, {called_otherwise} under another name, {kept_as_chosen} kept as somebody chose. \
@@ -747,6 +762,18 @@ impl fmt::Display for StoreDiagnostic {
                  it may take {budget:?}, because the interface waits for it"
             ),
         }
+    }
+}
+
+/// For the log, which says what a person is not told: that a number is the least there can be.
+#[derive(Debug)]
+struct WhatIsInPlace(JobInPlace);
+
+impl fmt::Display for WhatIsInPlace {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self(JobInPlace { things, may_be_more }) = self;
+        let at_least = if *may_be_more { "at least " } else { "" };
+        write!(f, "{at_least}{things} (files, links and new folders) are")
     }
 }
 

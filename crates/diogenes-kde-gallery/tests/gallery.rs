@@ -406,7 +406,7 @@ mod linux {
             rig.control(JobControl::Cancel);
             states.insert(name_of(&rig.state()));
             rig.play_to_the_end();
-            assert_eq!(rig.ending(), Some(StoreJobEnding::Cancelled { left_behind: None }));
+            assert_eq!(rig.ending(), Some(StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: None }));
             assert_eq!(rig.heard(), [JobCommand::Cancel]);
             assert_eq!(states.into_iter().collect::<Vec<_>>(), EVERY_STATE, "in round {round}");
         }
