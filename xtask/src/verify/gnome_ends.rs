@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime};
 
 use archiver_definition::ARCHIVER;
 use diogenes_plan::gnome::{GnomeAlertAnswer, GnomeJobAnswer, GnomeJobPresentationPlan, GnomePartRealisation};
-use diogenes_plan::{PlanMessage, PlanMessageText, render_message};
+use diogenes_plan::{PlanLabel, PlanMessage, PlanMessageText, render_message};
 
 use super::accessibility::AccessibleNode;
 use super::gnome::GnomeChecks;
@@ -27,10 +27,10 @@ const ARCHIVE: &str = "torn.zip";
 const UNREADABLE: &str = "sound.wav";
 
 #[derive(Debug, Clone, Copy)]
-struct Ends<'a> {
-    checks: &'a GnomeChecks,
-    session: &'a AppSession,
-    folder: &'a Path,
+pub(super) struct Ends<'a> {
+    pub(super) checks: &'a GnomeChecks,
+    pub(super) session: &'a AppSession,
+    pub(super) folder: &'a Path,
 }
 
 pub(super) fn compare_ends(checks: &GnomeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, scratch: &Path, report: &mut VerifyReport) {
@@ -114,7 +114,7 @@ impl Ends<'_> {
     }
 
     /// A window is active only while there is a keyboard, and only an active one says anything.
-    fn have_a_keyboard(&self) -> Result<(), String> {
+    pub(super) fn have_a_keyboard(&self) -> Result<(), String> {
         let keyboard = repository_root().join("tools/headless/keyboard.py");
         self.session.ask_for_its_lifetime(&["python3", &keyboard.to_string_lossy(), "wait:3600000"])?;
         std::thread::sleep(Duration::from_secs(1));
@@ -122,13 +122,13 @@ impl Ends<'_> {
     }
 
     /// Waits for a toast that says this, and gives what is missing of it.
-    fn missing_from_the_toast(&self, says: &str, button: &str, capture: &str) -> Result<Vec<String>, String> {
+    pub(super) fn missing_from_the_toast(&self, says: &str, button: &str, capture: &str) -> Result<Vec<String>, String> {
         let toast = |windows: &[AccessibleNode]| windows.iter().any(|window| window.smallest_holding(&|node| node.name == says && node.is_showing(), &|node| node.role == "button" && node.name == button && node.is_showing()).is_some());
         // It is there for five seconds.
         if wait_until(|| windows(self.session, capture).is_ok_and(|shown| toast(&shown))) { Ok(Vec::new()) } else { Ok(vec![format!("no toast says “{says}” with “{button}” ({capture}.png)")]) }
     }
 
-    fn wait_for_the_toast_to_go(&self, says: &str) -> Result<Vec<String>, String> {
+    pub(super) fn wait_for_the_toast_to_go(&self, says: &str) -> Result<Vec<String>, String> {
         if wait_until(|| windows(self.session, "toast-gone").is_ok_and(|shown| !is_shown(&shown, says))) { Ok(Vec::new()) } else { Ok(vec![format!("the toast “{says}” does not go (toast-gone.png)")]) }
     }
 
@@ -142,11 +142,16 @@ impl Ends<'_> {
     }
 
     fn differences_of_the_row(&self, shown: &[AccessibleNode], says: &str, capture: &str) -> Vec<String> {
+        let (row, sentence) = (&self.presentation().row, in_words_of(self.checks, &self.presentation().ended.completed, ARCHIVE));
+        self.differences_of_an_ended_row(shown, &sentence, says, [&row.details, &row.close], capture)
+    }
+
+    /// `sentence` is how it ended, and `says` what there is to tell besides.
+    pub(super) fn differences_of_an_ended_row(&self, shown: &[AccessibleNode], sentence: &str, says: &str, buttons: [&PlanLabel; 2], capture: &str) -> Vec<String> {
         let row = &self.presentation().row;
-        let sentence = in_words_of(self.checks, &self.presentation().ended.completed, ARCHIVE);
-        let mut differences: Vec<String> = [&sentence, &says.to_owned()].into_iter().filter(|text| !is_shown(shown, text)).map(|text| format!("the row does not say “{text}” ({capture}.png)")).collect();
+        let mut differences: Vec<String> = [sentence, says].into_iter().filter(|text| !is_shown(shown, text)).map(|text| format!("the row does not say “{text}” ({capture}.png)")).collect();
         let button = |name: &str| shown.iter().any(|window| window.find(|node| node.role == "button" && node.name == name && node.description == sentence && node.is_showing()).is_some());
-        differences.extend([&row.details, &row.close].map(words).into_iter().filter(|name| !button(name)).map(|name| format!("the row has no button “{name}” ({capture}.png)")));
+        differences.extend(buttons.map(words).into_iter().filter(|name| !button(name)).map(|name| format!("the row has no button “{name}” ({capture}.png)")));
         if button(&words(&row.cancel)) || shown.iter().any(|window| window.find(|node| node.role == "progress bar" && node.is_showing()).is_some()) {
             differences.push(format!("the job has ended, and its row still has a bar or can be cancelled ({capture}.png)"));
         }
@@ -225,7 +230,7 @@ impl Ends<'_> {
         if differences.iter().any(|difference| difference.starts_with("no report")) { Err(differences.join("; ")) } else { Ok(()) }
     }
 
-    fn no_row(&self, capture: &str) -> Result<Vec<String>, String> {
+    pub(super) fn no_row(&self, capture: &str) -> Result<Vec<String>, String> {
         let jobs = self.checks.jobs_button()?;
         let shown = windows(self.session, capture)?;
         let is_there = shown.iter().any(|window| window.find(|node| node.role == "toggle button" && node.name == jobs && node.is_showing()).is_some());

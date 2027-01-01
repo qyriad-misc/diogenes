@@ -147,6 +147,7 @@ pub(super) fn compare_jobs(checks: &KdeChecks, staged: &StagedProduct, captures:
         report.compared(scenario, "a folder has the name", compare_name_taken_by_a_folder(checks, &folder, taken[0].0, session));
         report.compared(scenario, "quitting", quit(session, checks));
     });
+    super::kde_left_in_place::compare_left_in_place(checks, staged, captures, settle_seconds, &scratch, report);
     super::kde_ends::compare_ends(checks, staged, captures, settle_seconds, &scratch, report);
     let _ = fs::remove_dir_all(&scratch);
 }

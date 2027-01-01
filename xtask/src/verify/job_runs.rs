@@ -20,6 +20,11 @@ pub(super) const ARCHIVE: &str = "backup.zip";
 pub(super) const LARGE: (&str, u64) = ("large.bin", 200);
 pub(super) const SMALL: (&str, u64) = ("small.bin", 1);
 
+/// With [`LARGE`] after them an extraction is held when these are in their places and that is not.
+pub(super) const FINISHED_FIRST: [(&str, u64); 2] = [("one.bin", 1), ("two.bin", 1)];
+/// How the store's log says what a cancelled job had finished (`StoreDiagnostic::CancelledJobLeftInPlace`).
+pub(super) const CANCELLED_LOG: &str = " was cancelled. Of what it had finished, ";
+
 /// How long anything may take that a person would wait for.
 pub(super) const PATIENCE: Duration = Duration::from_secs(30);
 
@@ -150,6 +155,21 @@ pub(super) fn helper() -> PathBuf {
 
 pub(super) fn ask_helper(session: &AppSession, arguments: &[&str]) -> Result<String, String> {
     session.ask(&[&["python3", &helper().to_string_lossy()], arguments].concat())
+}
+
+/// Waits until both of [`FINISHED_FIRST`] are in their places, and stops the worker. What it answers is for [`go_on`].
+pub(super) fn hold_when_some_are_finished(session: &AppSession, folder: &Path) -> Result<String, String> {
+    // Besides the archive and the job's own folder.
+    ask_helper(session, &["hold-with", &folder.to_string_lossy(), &(FINISHED_FIRST.len() + 1).to_string()])
+}
+
+pub(super) fn go_on(session: &AppSession, held: &str) -> Result<(), String> {
+    ask_helper(session, &[&["go"], &held.split_whitespace().collect::<Vec<_>>()[..]].concat()).map(drop)
+}
+
+/// What an extraction has put beside [`ARCHIVE`], where nothing else was.
+pub(super) fn files_beside_the_archive(folder: &Path) -> Vec<String> {
+    listed(folder).into_iter().filter(|name| name != ARCHIVE && !name.starts_with(".diogenes-staging")).collect()
 }
 
 /// Each window of the app that is there now, from a new capture.

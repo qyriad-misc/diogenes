@@ -29,7 +29,7 @@ use crate::stage::{StagedProduct, repository_root};
 
 /// Who shows notifications in a session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum NotificationServer {
+pub(super) enum NotificationServer {
     Absent,
     Fleeting,
     Lasting,
@@ -133,6 +133,7 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
         report.compared(scenario, "over its own window, and in a notification until it is read", run.start_server(session, &log).and_then(|()| failed.behind_another_window(&log)));
         report.compared(scenario, "quitting", quit(session, checks));
     });
+    super::gnome_left_in_place::compare_left_in_place(checks, staged, captures, settle_seconds, &scratch, report);
     super::gnome_ends::compare_ends(checks, staged, captures, settle_seconds, &scratch, report);
     let _ = fs::remove_dir_all(&scratch);
 }
@@ -397,18 +398,7 @@ impl JobRun<'_> {
     }
 
     fn start_server(&self, session: &AppSession, log: &Path) -> Result<(), String> {
-        let persistence: &[&str] = match self.server {
-            NotificationServer::Absent => return Ok(()),
-            NotificationServer::Fleeting => &[],
-            NotificationServer::Lasting => &["--persistence"],
-        };
-        let server = repository_root().join("tools/headless/notification-server.py");
-        let (server, log_path) = (server.to_string_lossy(), log.to_string_lossy());
-        session.ask_for_its_lifetime(&[&["python3", &*server], persistence, &[&*log_path]].concat())?;
-        // The app has to know of it before the job is without a window.
-        wait_until(|| events(log).is_ok_and(|events| events.iter().any(|event| event.did == "GetCapabilities")))
-            .then_some(())
-            .ok_or_else(|| format!("the app did not ask the notification server what it can do within {} seconds", PATIENCE.as_secs()))
+        start_notification_server(self.server, session, log)
     }
 
     fn compare_popover(&self, session: &AppSession, capture: &str) -> Result<ComparisonOutcome, String> {
@@ -522,6 +512,26 @@ impl JobRun<'_> {
         let differences = if events == expected { Vec::new() } else { vec![format!("the server was sent {events:?}; by the plan it should be {expected:?}")] };
         Ok(ComparisonOutcome::of(differences, || format!("“{called}” while there was no window, with “{}”; then how it ended", words(&planned.button))))
     }
+}
+
+pub(super) fn start_notification_server(server: NotificationServer, session: &AppSession, log: &Path) -> Result<(), String> {
+    let persistence: &[&str] = match server {
+        NotificationServer::Absent => return Ok(()),
+        NotificationServer::Fleeting => &[],
+        NotificationServer::Lasting => &["--persistence"],
+    };
+    let server = repository_root().join("tools/headless/notification-server.py");
+    let (server, log_path) = (server.to_string_lossy(), log.to_string_lossy());
+    session.ask_for_its_lifetime(&[&["python3", &*server], persistence, &[&*log_path]].concat())?;
+    // The app has to know of it before the job is without a window.
+    wait_until(|| events(log).is_ok_and(|events| events.iter().any(|event| event.did == "GetCapabilities")))
+        .then_some(())
+        .ok_or_else(|| format!("the app did not ask the notification server what it can do within {} seconds", PATIENCE.as_secs()))
+}
+
+/// The title and the body of each notification that the server was sent.
+pub(super) fn notified(log: &Path) -> Result<Vec<(String, String)>, String> {
+    Ok(events(log)?.into_iter().filter(|event| event.did == "Notify").map(|event| (event.title, event.body)).collect())
 }
 
 /// Selects everything, has it extracted beside the archive, and stops the worker in the middle.
@@ -817,7 +827,7 @@ fn called(checks: &GnomeChecks) -> String {
     in_words(checks, &checks.plan().job_presentation.one)
 }
 
-fn in_words(checks: &GnomeChecks, label: &PlanLabel) -> String {
+pub(super) fn in_words(checks: &GnomeChecks, label: &PlanLabel) -> String {
     in_words_of(checks, label, ARCHIVE)
 }
 

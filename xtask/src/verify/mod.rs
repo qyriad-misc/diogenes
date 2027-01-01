@@ -58,6 +58,7 @@ mod gnome_columns;
 mod gnome_ends;
 mod gnome_facts;
 mod gnome_jobs;
+mod gnome_left_in_place;
 mod gnome_list;
 mod gnome_settings;
 mod gnome_unreachable;
@@ -70,6 +71,7 @@ mod kde_ends;
 mod kde_columns;
 mod kde_facts;
 mod kde_gallery;
+mod kde_left_in_place;
 mod kde_list;
 mod kde_selection;
 mod kde_settings;
@@ -477,6 +479,10 @@ const NOISE_OF_EITHER: &[SessionNoise] = &[
     SessionNoise {
         holds: NOT_ALL_AS_ASKED,
         because: "the log has every end that needs attention, for nobody may ever read what a window has of it (0053 section 1). Runs that leave nothing out look at what is in the folder",
+    },
+    SessionNoise {
+        holds: job_runs::CANCELLED_LOG,
+        because: "the log has every cancelled job that had finished something, since the person may have no window that says it (0070 section 2). `job-is-cancelled-part-way` counts the lines",
     },
     gnome_ends::NOT_SHOWN,
     gnome_jobs::ARCHIVE_GONE,
