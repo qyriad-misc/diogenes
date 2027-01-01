@@ -924,7 +924,7 @@ Each fills a gap, but for 64, which changes the default order for names that are
 74. **Amendment 63** holds, except where a search is shown in one list. There (`FoundRowsLayout::InOneList`, for GNOME, and Windows when it is built) only what was found itself has a row, and a folder there is whole: selecting it selects everything in it in the table. D6.3 stands. The old text stands as history.
 75. **Amendment 65** holds, except that going to a folder (`Intent::LocationRequested`) ends a search in one list, also when it is the folder one is in (0061 section 5). The old text stands as history.
 
-### 2026-12-31: by the owner (0019 D22, 0061 "Amendments"; not built: roadmap M3.AK)
+### 2026-12-31: by the owner (0019 D22, 0061 "Amendments"; built by M3.AK)
 
 76. **D6.3, "what cannot be seen is not selected",** gives way on KDE for one case: a folder that a search shows because a find is in it stands for the whole folder, as in Ark (`FolderOnTheWay::IsTheWholeFolder`). Its row says how much of it is shown. Everywhere else D6.3 stands: a row that the search hides is not selected by "Select All", and macOS's tree keeps `IsWhatIsShownOfIt` until M8. Amendments 63 and 74 stand with that exception. The old text stands as history.
 

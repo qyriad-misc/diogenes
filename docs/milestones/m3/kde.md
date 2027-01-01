@@ -472,6 +472,61 @@ That the plan is read is seen only with a plan that says otherwise: in the tests
 
 **Not checked:** a Plasma session; a screen reader; another style than Breeze, and Fusion in the tests; a display with more than 60 pictures a second.
 
+## A folder on the way to a find (M3.AK; 0061 section 7, 0019 D22)
+
+2027-01-01, Qt 6.12.1 and KDE Frameworks 6.33.0, `tools/headless-run --desktop kde`, 10 points, the window as it comes. Each picture was opened. The motion's archive has `docs/a.txt` (1500 bytes), `docs/deep/b.txt` (2) and `other/c.txt` (80), and no entries for folders. Ctrl+F, "b.txt": the list has `docs`, `deep` and `b.txt`.
+
+**On the disk** after a click on the row and on "Extract Here", in an empty folder each time, beside what Ark 26.12.0 left (`docs/research/kde-idiom-rules.md`, "What Ark extracts of a folder that a search shows"; Ark is not in the development shell and was not run again):
+
+| Selected | Here | Ark |
+|---|---|---|
+| `docs` | `docs/a.txt`, `docs/deep/b.txt` | the same |
+| `b.txt` | `docs/deep/b.txt` | the same |
+| Ctrl+A, three rows | `docs/a.txt`, `docs/deep/b.txt`, each once; not `other/c.txt` | the same |
+
+| Looked at | What is there | Picture |
+|---|---|---|
+| the cell | "1 of 2 files" under "Size" for `docs`; nothing for `deep`, of which nothing is hidden | `kde-folder-on-the-way-cell.png` |
+| the pointer at rest on the row, beside the name | the same words in a tool tip | `kde-folder-on-the-way-tool-tip.png` |
+| `docs` selected | the panel says "Files: 2", "Folders: 1", "1.5 KiB": all of the folder, while one file is to be seen | `kde-folder-on-the-way-panel.png` |
+| twelve levels, and 12,345 files more in the first | "1 of 9 files" fits. **From ten files on it is cut, "1 of …files", without the number**, for the column is 77 pixels wide and is to stay so. The tool tip and the tree have it whole: "1 of 12,357 files" | `kde-folder-on-the-way-deep.png` |
+| from right to left (`-reverse`) | the cell is on its side. English words in such a window stand as "of 3 files 1", as "2 B" stands as "B 2": the letters are from left to right and the line is not, which a translation mends | `kde-folder-on-the-way-right-to-left.png` |
+
+**In the accessibility tree** the words are the description of the cell with the name, and the name of the one under "Size":
+
+```
+table cell "docs" desc='1 of 2 files' [expanded,focused,focusable,selectable]
+table cell "1 of 2 files" [focusable,selectable]
+table cell [focusable,selectable]
+table cell "deep" [expanded,focusable,selectable]
+```
+
+With "a" in place of "ab" in the line, after the folder had been closed, both say "2 of 3 files" where they said "1 of 3 files".
+
+**What tells somebody beforehand that more comes out than the list shows:** the cell, the tool tip, the description, and the panel's numbers, if one compares them with the list. "Extract Here" asks nothing. Nothing says it afterwards, as ruled.
+
+**No column is wider.** "Size" is 77 pixels wide and "Name" 431 with the words and without them, and for "1 of 12,357 files" too (`search`, and the pictures).
+
+**What the count costs,** at 100,000 entries in a release build, for each letter of a search: about half a millisecond more, on the worker, than the 5.5 to 8 before (`docs/research/store-collections-at-scale.md`, "How much of a folder a search shows").
+
+**Broken on purpose,** each by itself, and what went red:
+
+| The breakage | Caught by |
+|---|---|
+| a job gets only what is shown | `folders_on_the_way` of the store: "a whole folder is what Ark takes of it" |
+| an entry is taken twice | the same, and two others of the store |
+| macOS's rule takes the whole folder too | `derivation` and `facts` of the store |
+| folders count as files | `folders_on_the_way`: three cases |
+| it is counted where the table `passes_folders_over` | `folders_on_the_way`: "an archive with folders that get no row counts nothing…" |
+| a change of the count is not told | `folders_on_the_way`: "a hidden file that is listed later…", and `whatever_is_asked_while_a_listing_arrives…` |
+| the realiser does not take the plan's rule; no words in the cell; the tool tip on the name alone; no description, or one for each cell; the count before the doubt | `search` of the realiser, "a folder on the way says how many of its files are shown…", each of the six |
+| the plan has no column, or the new check is not made | the tests of the resolver |
+| the list is not painted again when rows come into a closed folder | **nothing.** That Qt does not do it by itself, and that asking for it helps, is in `toolkit_against_qt`; that the realiser asks is not |
+
+That the words are no part of the order has a test of the store, and no breakage was tried: the order is made before they are counted.
+
+**Not checked:** a Plasma session; a screen reader by ear; a translation, whose words may be longer.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked. After the last change, that of the list's height, it ran whole on the floor, `nix develop .#kde-floor` with Qt 6.11.3: 173 pass, none differs.

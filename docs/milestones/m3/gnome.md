@@ -377,7 +377,7 @@ What Orca makes of the signs is in `docs/research/shares-that-round.md`.
 
 | Typed | GNOME | KDE, the same day |
 |---|---|---|
-| "b.txt" | `docs/deep/b.txt` | the same (until M3.AK, which takes the whole of `docs`) |
+| "b.txt" | `docs/deep/b.txt` | the same. Since M3.AK, 2027-01-01: `docs/a.txt` too, as in Ark (`kde.md`, "A folder on the way to a find") |
 | "docs" | `docs/a.txt`, `docs/deep/b.txt` | the same |
 | "txt" | all four | the same |
 

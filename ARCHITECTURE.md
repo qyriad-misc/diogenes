@@ -452,7 +452,6 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0010 D5 | dragging out of a window and copying to the clipboard, on GNOME | M5.F |
 | 0053, sections 2 to 7 | an end that nobody has read is written down when it comes, so a quit closes what tells of it and the next window says it | M8.Both-b |
 | 0060 | a failure crosses as an English text with its values still typed, and whoever shows it formats them; a refusal says whether its words are its own or the plan's, which three about settings are | M8.Both-f, M8.Both-g |
-| 0061, section 7 and amendments 1 to 7 | on KDE a folder on the way to what a search found is the whole folder, as in Ark (0019 D22), and says how much of it is shown | M3.AK |
 | 0064 | a measure that something else determines is planned as that relation, and one that is only a choice as a number with its own reason; a realiser has neither, and `plan --check` looks. Rows of jobs on GNOME wrap in what the narrowest screen leaves, at every text size | M3.AM |
 | 0065 | in a plan's words, what a job works on is `{worked_on}` and an open document `{document}`, and no longer `{archive}`; each text says which arguments it takes, and C21 holds it to that | M3.AL |
 | 0066 | two paths that the system resolves to one place are one open document, which is found out off the UI thread; today the paths are compared as they were given | M4.L |

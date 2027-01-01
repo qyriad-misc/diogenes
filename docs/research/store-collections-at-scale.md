@@ -404,6 +404,22 @@ through every sort. An archive that lists its files in order does not show it. I
 
 **Not measured:** what a toolkit makes of a filter that changes the rows of many thousand folders (one splice for each); the filter in any window, since both desktops hold it back until M3.G and M3.H; Windows and macOS.
 
+## How much of a folder a search shows
+
+2027-01-01, four cores, release. The worker goes once over the table for it, from the last entry to the first, with each derivation that has a filter (0061 section 7). From the letter to the snapshot being there, 100,000 entries, the middle one of 21, with the same test on the commit before and on this (`how_long_each_letter_of_a_search_in_folders_takes` in `tests/derivation_times.rs`); three runs of each, by turns:
+
+| Typed | 1000 folders in one: before | after | Ten deep: before | after |
+|---|---|---|---|---|
+| "7" | 7.3 to 7.4 ms | 7.9 to 8.5 | 5.5 to 5.6 | 6.0 to 6.3 |
+| "77" | 7.4 to 7.5 | 8.0 to 8.6 | 7.8 to 8.0 | 8.0 to 8.5 |
+| "777" | 7.6 to 7.7 | 7.8 to 8.2 | 7.8 to 7.9 | 7.7 to 8.0 |
+| "0777" | 7.8 to 7.9 | 7.9 to 8.4 | 7.9 to 8.0 | 7.9 to 8.2 |
+| "s", found in all | 5.4 to 5.5 | 6.0 to 6.3 | 5.7 to 5.9 | 6.3 to 6.5 |
+| "so" | 5.8 | 6.3 to 6.5 | 6.1 to 6.2 | 6.6 to 6.8 |
+| "some" | 6.3 | 6.7 to 7.1 | 6.7 to 6.8 | 7.0 to 7.3 |
+
+Half a millisecond as a rule, and 1.2 between the slowest run after and the fastest before. All of it is on the worker.
+
 ## What a wait proves
 
 As of 2026-12-26, the same machine. The gate of a hundred documents failed beside other builds with "it stopped 3 times to wait", for an `update` that had been told to work for 6 ms and did. Since then the session asks how long the thread neither ran nor stood in line. Beside six busy loops and a program that takes and gives back 400 MB, 40 runs of that gate

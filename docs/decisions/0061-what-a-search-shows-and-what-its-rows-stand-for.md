@@ -2,7 +2,7 @@
 
 ## Status
 
-Decided 2026-12-27; litigated (motion 55; briefs `briefs/55-for.md`, `briefs/55-against.md`). A synthesis. The two briefs, written apart, agree on most of it. Sections 1 to 6 are built on GNOME (M3.AF, amendments 8 to 18); section 7 is not (M3.AK).
+Decided 2026-12-27; litigated (motion 55; briefs `briefs/55-for.md`, `briefs/55-against.md`). A synthesis. The two briefs, written apart, agree on most of it. Sections 1 to 6 are built on GNOME (M3.AF, amendments 8 to 18), and section 7 on KDE with amendments 1 to 7 (M3.AK, amendments 22 to 27); on macOS it is planned.
 Answers W1, W2 and N1 of `docs/research/m3-gnome-looked-at.md`. Amends `0003` amendments 63 and 65 (sections 2 and 5 here). `0003` D6.3 stands.
 
 | Question of the motion | Ruling | From |
@@ -224,7 +224,7 @@ partly_shown: KdePartlyShownPlan { column: ColumnId /* size */, words: PlanMessa
 
 Nothing above this heading was changed.
 
-### 2026-12-31: by the owner (0019 D22; not built: roadmap M3.AK)
+### 2026-12-31: by the owner (0019 D22; built by M3.AK)
 
 Deferred 1 is settled. The owner was shown both results and chose "Whole folder like Ark" for KDE.
 
@@ -274,3 +274,14 @@ Built: steps 1 and 2 of section 8, with `nearest_first: true`. Section 7 and ame
 ### 2027-01-01: by 0073 (litigated, motion 72; built by M3.AQ)
 
 21. **Sections 1, 5 and 6, on GNOME.** Section 1: `FoundRowsLayout::InOneList` has one more field, `first_find: FirstFind`, and with `IsSelectedUntilSomebodyChooses` a search selects its first row with every new text (`0073` sections 1 and 2). Section 5: what stays selected after a search is somebody's from then on, also if the search had selected it. Section 6: Return and "Open Item Location" work from the search entry and wait for the finds of the text that is typed, Down goes to the list at once, and "Open Item Location" is also enabled while finds are awaited (`0073` section 4). Amendment 16 holds. KDE and macOS, in folders, have no `first_find`.
+
+### 2027-01-01: while section 7 and amendments 1 to 7 were built (roadmap M3.AK)
+
+On the disk KDE now has what Ark left there, for each of the three selections (`docs/milestones/m3/kde.md`, "A folder on the way to a find"). Each of these fills a gap, but where it says that it departs.
+
+22. **Section 7, the field of the plan, departs in the letter.** `KdePartlyShownPlan` has the rule and the words together, as amendment 3 asks: `stands_for: KdeFolderOnTheWay` beside them, of which the realiser makes the store's `FolderOnTheWay`. `words` is called `text`, as in the other plans of a message. `column` is an `Option`: an app may offer no column of sizes, and then the tool tip and the description say it alone. The field itself is `None` where no folder has anything in it, in a list side by side. macOS has the same with `IsWhatIsShownOfIt`.
+23. **What is counted:** everything in the folder that is not a folder, at any depth. So a folder of which a search hides nothing but empty folders says nothing, and `shown_part_of` is `None`. Without a word of the plan the store has `IsWhatIsShownOfIt`.
+24. **The tool tip is that of every cell of the row,** since the cell that says it may be cut; the doubt's stays on the name alone. The accessible description is that of the cell with the name alone, or a screen reader says it once for each column. Of a folder that is also in doubt both are said, the doubt first: it is about the thing, and the other goes with the search.
+25. **A `Spliced` change claims nothing about how much is shown of a folder that stays.** Rows that come into `docs` change what `docs` says. In the splices it would be taken out with everything in it. So whoever shows it asks again, and KDE paints its rows again after a `Spliced`, for which Qt by itself paints nothing if the folder is closed. Where no row moves, as when a hidden file is listed, `CellsChanged` names the folder.
+26. **A check of KDE's and of macOS's plan:** the text has both "{files}" and "{total}", and the column is one that a list of the plan has. Else a folder would stand for more than is shown and say so nowhere.
+27. **Seen, and not changed: "Revisit if", third bullet, holds in English.** At 10 points "Size" is 77 pixels wide, and "1 of 9 files" is the longest that fits. From ten files on the cell is cut in its middle, "1 of …files", and that leaves out the one number that matters. The tool tip and the description have it whole. The words and the width are both ruled, so neither was touched.
