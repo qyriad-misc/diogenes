@@ -8,7 +8,7 @@ use diogenes_plan::kde::{KdeActionEffect, KdeActionName, KdeFactPlan, KdePartRea
 use diogenes_ui_model::FactId;
 
 use super::accessibility::AccessibleNode;
-use super::job_runs::{make_with_helper, wait_until, windows};
+use super::job_runs::{ask_helper, make_with_helper, wait_until, windows};
 use super::kde::{KdeChecks, label};
 use super::report::{ComparisonOutcome, VerifyReport};
 use super::session::{AppSession, SessionRequest};
@@ -22,7 +22,7 @@ const LONG: &str = "z_name_<b>that<b>_has_no_place_to_end_a_line_and_is_longer_t
 const ALL_OF_THEM: &str = "30 B";
 
 /// The list shows them as they are, and begins with the first: nothing is before a space in the order of names. The last is longer than the panel once it is
-/// spelled out, and has no place where a line could end either.
+/// spelled out, and has hardly a place where a line could end.
 const HIDES_SOMETHING: &[&str] = &["   ", "report.pdf ", "zebra.txt", "zz\u{200b}y\u{200b}x\u{200b}w\u{200b}v\u{200b}u\u{200b}t\u{200b}s\u{200b}r"];
 const LONG_ONCE_SPELLED: &str = "zz⟨U+200B⟩y⟨U+200B⟩x⟨U+200B⟩w⟨U+200B⟩v⟨U+200B⟩u⟨U+200B⟩t⟨U+200B⟩s⟨U+200B⟩r";
 
@@ -74,6 +74,7 @@ fn compare_what_is_hidden(checks: &KdeChecks, staged: &StagedProduct, captures: 
         Ok(mut session) => {
             report.compared(scenario, "what a screen reader is told of each row", is_told_what_is_hidden(checks, &session));
             report.compared(scenario, "the panel", panel_spells_it_out(checks, &session));
+            report.compared(scenario, "the spelled form as a stop of the Tab key", a_stop_where_it_is_spelled(checks, &session));
             report.compared(scenario, "quitting", quit(&mut session, checks));
             report.compared(scenario, "what the app printed", compare_printed(&session, checks.session_noise()));
             session.stop();
@@ -97,22 +98,61 @@ fn is_told_what_is_hidden(checks: &KdeChecks, session: &AppSession) -> Result<Co
     Ok(ComparisonOutcome::of(missing()?, || format!("three blanks are called “{blanks}”, and “report.pdf ” is described as “{report_pdf}” (hidden.txt)")))
 }
 
+/// The field with the spelled form, if the panel has one. It is called as its label.
+fn spelled_form<'a>(shown: &'a [AccessibleNode], title: &str, facts: &[KdeFactPlan]) -> Option<&'a AccessibleNode> {
+    let called = facts.iter().find(|planned| planned.fact == FACT_NAME_SPELLED).map(|planned| format!("{}:", label(&planned.label)))?;
+    panel(shown, title)?.find(|node| node.role == "text" && node.name == called && node.is_showing())
+}
+
+/// A rough half of a line in the font of a session, by which one is told from two.
+const HALF_A_LINE: i32 = 9;
+
 fn panel_spells_it_out(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let (title, facts, _) = planned_panel(checks)?;
     let mut differences = Vec::new();
-    // The first row has the keyboard to begin with, and is not selected by it: "Home" alone would change nothing.
+    let mut heights = Vec::new();
+    // The first row has the keyboard to begin with, and is not selected by it: "Home" alone would change nothing. Each of these keys gets to the list, so the
+    // keyboard has stayed there, whether the row of the panel has come or gone.
     for (keys, capture, spelled) in [("Down", "panel-before", Some("report.pdf␣")), ("Home", "panel-of-blanks", Some("␣␣␣")), ("Down", "panel-of-a-blank-at-the-end", Some("report.pdf␣")), ("Down", "panel-of-nothing-hidden", None), ("End", "panel-long-once-spelled", Some(LONG_ONCE_SPELLED))] {
         session.press_keys(&[keys, "wait:400"])?;
-        expect(&mut differences, session, capture, |shown| panel(shown, &title), facts, &[(FACT_NAME_SPELLED, spelled)])?;
+        let read = || -> Result<Option<String>, String> {
+            let is_there = spelled_form(&windows(session, capture)?, &title, facts).is_some();
+            is_there.then(|| ask_helper(session, &["text-of", "text"]).map(|text| text.trim_end_matches('\n').to_owned())).transpose()
+        };
+        wait_until(|| read().is_ok_and(|read| read.as_deref() == spelled));
+        let read = read()?;
+        if read.as_deref() != spelled {
+            differences.push(format!("the name spelled out should read {spelled:?}, and reads {read:?} ({capture}.png)"));
+        }
+        let shown = windows(session, capture)?;
+        let Some((place, form)) = panel(&shown, &title).zip(spelled_form(&shown, &title, facts)) else { continue };
+        let Some((place, extents)) = place.extents.zip(form.extents) else { return Err(format!("the tree does not say where the panel is and what is in it ({capture}.txt)")) };
+        heights.push(extents.height);
+        if extents.width < place.width * 4 / 5 || extents.width > place.width || !form.description.is_empty() {
+            differences.push(format!("it is {} wide in a panel of {}, and its tool tip is “{}” ({capture}.png)", extents.width, place.width, form.description));
+        }
     }
-    let shown = windows(session, "panel-long-once-spelled")?;
-    let width = |node: &AccessibleNode| node.extents.map_or(0, |extents| extents.width);
-    if let Some((place, spelled)) = panel(&shown, &title).and_then(|place| Some((place, place.find(|node| node.role == "label" && node.name == LONG_ONCE_SPELLED)?)))
-        && (width(spelled) == 0 || width(spelled) >= width(place) || spelled.description != LONG_ONCE_SPELLED)
+    if let (Some(longest), Some(other)) = (heights.pop(), heights.iter().max())
+        && longest < other + HALF_A_LINE
     {
-        differences.push(format!("the long one is {} wide in a panel of {}, and its tool tip is “{}” (panel-long-once-spelled.png)", width(spelled), width(place), spelled.description));
+        differences.push(format!("the long one is {longest} high, and has no more lines than one that fits into one, {other} high (panel-long-once-spelled.png)"));
     }
-    Ok(ComparisonOutcome::of(differences, || "“␣␣␣” and “report.pdf␣” have a row of their own there, a name in which nothing is hidden has none, and a long one is cut in one line (panel-*.png)".to_owned()))
+    Ok(ComparisonOutcome::of(differences, || "“␣␣␣” and “report.pdf␣” have a field of their own there, as wide as the panel, a name in which nothing is hidden has none, and a long one is whole in several lines (panel-*.png)".to_owned()))
+}
+
+/// The list leads to it backwards, and it leads on to the list: a Tab is no character in it.
+fn a_stop_where_it_is_spelled(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let (title, facts, _) = planned_panel(checks)?;
+    let mut differences = Vec::new();
+    for (key, capture, wanted) in [("Shift+Tab", "panel-with-the-keyboard", true), ("Tab", "panel-without-the-keyboard", false)] {
+        session.press_keys(&[key, "wait:400"])?;
+        let has_it = || Ok::<_, String>(spelled_form(&windows(session, capture)?, &title, facts).is_some_and(|form| form.has_state("focused")));
+        wait_until(|| has_it().is_ok_and(|has_it| has_it == wanted));
+        if has_it()? != wanted {
+            differences.push(format!("after {key} the keyboard should {}be in the spelled form ({capture}.png)", if wanted { "" } else { "not " }));
+        }
+    }
+    Ok(ComparisonOutcome::of(differences, || "Shift+Tab leads to it from the list, and Tab goes on from it (panel-with-the-keyboard.png)".to_owned()))
 }
 
 /// The panel's title and its rows, as planned.

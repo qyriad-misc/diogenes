@@ -63,7 +63,8 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdePartRealisation::FilterBar.close", BUTTON, Presence::Always),
     shown("KdePartRealisation::InfoPanel.title", &["panel"], Presence::Always),
     shown("KdePartRealisation::InfoPanel.several_selected", LABEL, Presence::When("the heading of the panel is for several selected things", |now| now.selected > 1)),
-    shown("KdeFactPlan.label", LABEL, Presence::Perhaps("a fact without a value has no row (KdeFactPlan). `facts` compares which they are")),
+    // A text in lines is called as its label is.
+    shown("KdeFactPlan.label", &["label", "text"], Presence::Perhaps("a fact without a value has no row (KdeFactPlan). `facts` compares which they are")),
     shown("KdeWelcomePagePlan.heading", LABEL, Presence::Always),
     shown("KdeWelcomePagePlan.explanation", LABEL, Presence::Always),
     shown("KdeWelcomePagePlan.button", BUTTON, Presence::Always),
