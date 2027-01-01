@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use archiver_definition::ids::{FACT_ARCHIVE_SIZE, FACT_FILES, FACT_FORMAT, FACT_KIND, FACT_NAME, FACT_SIZE, SCENE_PROPERTIES};
+use archiver_definition::ids::{FACT_ARCHIVE_SIZE, FACT_FILES, FACT_FORMAT, FACT_KIND, FACT_NAME, FACT_NAME_SPELLED, FACT_SIZE, SCENE_PROPERTIES};
 use diogenes_plan::kde::{KdeActionEffect, KdeActionName, KdeFactPlan, KdePartRealisation};
 use diogenes_ui_model::FactId;
 
@@ -20,6 +20,11 @@ const FILES: &[&str] = &["readme.txt", "Work/draft.txt", LONG];
 const LONG: &str = "z_name_<b>that<b>_has_no_place_to_end_a_line_and_is_longer_than_the_panel.tar.gz";
 /// What the helper writes in them, together.
 const ALL_OF_THEM: &str = "30 B";
+
+/// The list shows them as they are, and begins with the first: nothing is before a space in the order of names. The last is longer than the panel once it is
+/// spelled out, and has no place where a line could end either.
+const HIDES_SOMETHING: &[&str] = &["   ", "report.pdf ", "zebra.txt", "zz\u{200b}y\u{200b}x\u{200b}w\u{200b}v\u{200b}u\u{200b}t\u{200b}s\u{200b}r"];
+const LONG_ONCE_SPELLED: &str = "zz⟨U+200B⟩y⟨U+200B⟩x⟨U+200B⟩w⟨U+200B⟩v⟨U+200B⟩u⟨U+200B⟩t⟨U+200B⟩s⟨U+200B⟩r";
 
 pub(super) fn compare_facts(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
     let scenario = "facts";
@@ -53,7 +58,61 @@ pub(super) fn compare_facts(checks: &KdeChecks, staged: &StagedProduct, captures
         }
         Err(failure) => report.compared(scenario, "everything", Err(failure.to_string())),
     }
+    compare_what_is_hidden(checks, staged, captures, settle_seconds, &scratch, report);
     let _ = std::fs::remove_dir_all(&scratch);
+}
+
+fn compare_what_is_hidden(checks: &KdeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, scratch: &Path, report: &mut VerifyReport) {
+    let scenario = "names-spelled-out";
+    let archive = scratch.join("hidden.zip");
+    if let Err(problem) = make_with_helper(&[&["archive-with", &*archive.to_string_lossy()], HIDES_SOMETHING].concat()) {
+        return report.compared(scenario, "everything", Err(problem));
+    }
+    println!("run: {} {}", staged.program().display(), archive.display());
+    let request = SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: vec![archive], captures: captures.join(scenario), settle_seconds, worker: None, instead: None };
+    match AppSession::start(&request) {
+        Ok(mut session) => {
+            report.compared(scenario, "what a screen reader is told of each row", is_told_what_is_hidden(checks, &session));
+            report.compared(scenario, "the panel", panel_spells_it_out(checks, &session));
+            report.compared(scenario, "quitting", quit(&mut session, checks));
+            report.compared(scenario, "what the app printed", compare_printed(&session, checks.session_noise()));
+            session.stop();
+        }
+        Err(failure) => report.compared(scenario, "everything", Err(failure.to_string())),
+    }
+}
+
+/// A row without a name to see has its blanks for a name, and one with a blank at its end is described.
+fn is_told_what_is_hidden(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let plan = &checks.plan().spelled_name;
+    let blanks = label(&plan.several_spaces).replace("{count}", "3");
+    let report_pdf = label(&plan.spoken).replace("{parts}", &format!("report.pdf, {}", label(&plan.one_space)));
+    let wanted = [(blanks.as_str(), ""), ("report.pdf ", report_pdf.as_str()), ("zebra.txt", "")];
+    let missing = || {
+        let shown = windows(session, "hidden")?;
+        let is_there = |(name, description): &(&str, &str)| shown.iter().any(|window| window.find(|node| ["tree item", "table cell"].contains(&node.role.as_str()) && node.name == *name && node.description == *description).is_some());
+        Ok::<_, String>(wanted.iter().filter(|cell| !is_there(cell)).map(|(name, description)| format!("no cell is called “{name}” and described as “{description}” (hidden.txt)")).collect::<Vec<_>>())
+    };
+    wait_until(|| missing().is_ok_and(|missing| missing.is_empty()));
+    Ok(ComparisonOutcome::of(missing()?, || format!("three blanks are called “{blanks}”, and “report.pdf ” is described as “{report_pdf}” (hidden.txt)")))
+}
+
+fn panel_spells_it_out(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let (title, facts, _) = planned_panel(checks)?;
+    let mut differences = Vec::new();
+    // The first row has the keyboard to begin with, and is not selected by it: "Home" alone would change nothing.
+    for (keys, capture, spelled) in [("Down", "panel-before", Some("report.pdf␣")), ("Home", "panel-of-blanks", Some("␣␣␣")), ("Down", "panel-of-a-blank-at-the-end", Some("report.pdf␣")), ("Down", "panel-of-nothing-hidden", None), ("End", "panel-long-once-spelled", Some(LONG_ONCE_SPELLED))] {
+        session.press_keys(&[keys, "wait:400"])?;
+        expect(&mut differences, session, capture, |shown| panel(shown, &title), facts, &[(FACT_NAME_SPELLED, spelled)])?;
+    }
+    let shown = windows(session, "panel-long-once-spelled")?;
+    let width = |node: &AccessibleNode| node.extents.map_or(0, |extents| extents.width);
+    if let Some((place, spelled)) = panel(&shown, &title).and_then(|place| Some((place, place.find(|node| node.role == "label" && node.name == LONG_ONCE_SPELLED)?)))
+        && (width(spelled) == 0 || width(spelled) >= width(place) || spelled.description != LONG_ONCE_SPELLED)
+    {
+        differences.push(format!("the long one is {} wide in a panel of {}, and its tool tip is “{}” (panel-long-once-spelled.png)", width(spelled), width(place), spelled.description));
+    }
+    Ok(ComparisonOutcome::of(differences, || "“␣␣␣” and “report.pdf␣” have a row of their own there, a name in which nothing is hidden has none, and a long one is cut in one line (panel-*.png)".to_owned()))
 }
 
 /// The panel's title and its rows, as planned.

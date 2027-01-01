@@ -1,10 +1,10 @@
 //! Runs of the GNOME app in which somebody looks at what is known of an archive, and of what is in it: the window of properties, and the pane beside the
-//! list, which is there again after a restart (0025 items 4.4 and 5); and a row that is in doubt (0050).
+//! list, which is there again after a restart (0025 items 4.4 and 5); a row that is in doubt (0050); and names in which something is hidden (0071).
 
 use std::path::Path;
 
 use archiver_definition::ARCHIVER;
-use archiver_definition::ids::{FACT_ARCHIVE_SIZE, FACT_CONTRADICTIONS, FACT_ENCRYPTION, FACT_FILES, FACT_FOLDERS, FACT_FORMAT, FACT_KIND, FACT_METHODS, FACT_MODIFIED, FACT_NAME, FACT_PACKED_SIZE, FACT_RATIO, FACT_SIZE};
+use archiver_definition::ids::{FACT_ARCHIVE_SIZE, FACT_CONTRADICTIONS, FACT_ENCRYPTION, FACT_FILES, FACT_FOLDERS, FACT_FORMAT, FACT_KIND, FACT_METHODS, FACT_MODIFIED, FACT_NAME, FACT_NAME_SPELLED, FACT_PACKED_SIZE, FACT_RATIO, FACT_SIZE};
 use diogenes_plan::gnome::{GnomeActionGroup, GnomeCatalogAction, GnomeFactRowPlan, GnomePartRealisation, GnomeWindowTitle};
 use diogenes_plan::render_message;
 use diogenes_ui_model::FactId;
@@ -76,7 +76,32 @@ pub(super) fn compare_facts(checks: &GnomeChecks, staged: &StagedProduct, captur
         }));
     });
     compare_a_row_in_doubt(checks, staged, captures, settle_seconds, &scratch, report);
+    compare_what_is_hidden(checks, staged, captures, settle_seconds, &scratch, report);
     let _ = std::fs::remove_dir_all(&scratch);
+}
+
+/// The list shows them as they are, and begins with the first: nothing is before a space in the order of names.
+const HIDES_SOMETHING: &[&str] = &["   ", "report.pdf ", "zebra.txt"];
+
+fn compare_what_is_hidden(checks: &GnomeChecks, staged: &StagedProduct, captures: &Path, settle_seconds: u32, scratch: &Path, report: &mut VerifyReport) {
+    let scenario = "names-spelled-out";
+    let archive = scratch.join("hidden.zip");
+    if let Err(problem) = make_with_helper(&[&["archive-with", &*archive.to_string_lossy()], HIDES_SOMETHING].concat()) {
+        return report.compared(scenario, "everything", Err(problem));
+    }
+    println!("run: {} {}", staged.program().display(), archive.display());
+    let request = SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: vec![archive], captures: captures.join(scenario), settle_seconds, worker: None, instead: None };
+    match AppSession::start(&request) {
+        Ok(mut session) => {
+            let shown = Shown { checks, session: &session };
+            report.compared(scenario, "what a screen reader is told of each row", shown.is_told_what_is_hidden());
+            report.compared(scenario, "the pane", shown.pane_spells_it_out());
+            report.compared(scenario, "quitting", quit(&mut session, checks));
+            report.compared(scenario, "what the app printed", compare_printed(&session, checks.session_noise()));
+            session.stop();
+        }
+        Err(failure) => report.compared(scenario, "everything", Err(failure.to_string())),
+    }
 }
 
 const THE_DOUBT: SessionNoise = SessionNoise { holds: "compared entries' own headers with the archive's index", because: "which entries differ is for the log, in full" };
@@ -184,6 +209,37 @@ impl Shown<'_> {
             }
         }
         Ok(differences.into_iter().map(|difference| format!("{difference} ({capture}.png)")).collect())
+    }
+
+    /// A row without a name to see has its blanks for a name, and one with a blank at its end is described.
+    fn is_told_what_is_hidden(&self) -> Result<ComparisonOutcome, String> {
+        let plan = &self.checks.plan().spelled_name;
+        let blanks = words(&plan.several_spaces).replace("{count}", "3");
+        let report_pdf = words(&plan.spoken).replace("{parts}", &format!("report.pdf, {}", words(&plan.one_space)));
+        let wanted = [(blanks.as_str(), ""), ("report.pdf ", report_pdf.as_str()), ("zebra.txt", "")].map(|(name, description)| (name.to_owned(), description.to_owned()));
+        let told = |shown: &[AccessibleNode]| {
+            let rows = shown.iter().flat_map(AccessibleNode::walk).filter(|node| node.role == "table row" && node.is_showing() && !node.name.is_empty());
+            // The first has the headings.
+            rows.skip(1).map(|row| (row.name.clone(), row.description.clone())).collect::<Vec<_>>()
+        };
+        wait_until(|| windows(self.session, "hidden").is_ok_and(|shown| told(&shown) == wanted));
+        let told = told(&windows(self.session, "hidden")?);
+        let differences = if told == wanted { Vec::new() } else { vec![format!("the rows should be told as {wanted:?}, and are told as {told:?} (hidden.txt)")] };
+        Ok(ComparisonOutcome::of(differences, || format!("three blanks are called “{blanks}”, and “report.pdf ” is described as “{report_pdf}” (hidden.txt)")))
+    }
+
+    fn pane_spells_it_out(&self) -> Result<ComparisonOutcome, String> {
+        self.session.press_keys(&["F9", "wait:600", "Home", "wait:400"])?;
+        let of_a_file = |spelled: Option<&'static str>| {
+            let rest = [(FACT_KIND, None), (FACT_SIZE, None), (FACT_PACKED_SIZE, None), (FACT_RATIO, None), (FACT_MODIFIED, None)];
+            [(FACT_NAME, None)].into_iter().chain(spelled.map(|spelled| (FACT_NAME_SPELLED, Some(spelled)))).chain(rest).collect::<Vec<_>>()
+        };
+        let mut differences = self.expect("pane-of-blanks", true, &of_a_file(Some("␣␣␣")), None)?;
+        self.session.press_keys(&["Down", "wait:400"])?;
+        differences.extend(self.expect("pane-of-a-blank-at-the-end", true, &of_a_file(Some("report.pdf␣")), None)?);
+        self.session.press_keys(&["Down", "wait:400"])?;
+        differences.extend(self.expect("pane-of-nothing-hidden", true, &of_a_file(None), None)?);
+        Ok(ComparisonOutcome::of(differences, || "“␣␣␣” and “report.pdf␣” have a row of their own there, and a name in which nothing is hidden has none (pane-of-*.png)".to_owned()))
     }
 
     fn properties(&self) -> Result<ComparisonOutcome, String> {
