@@ -539,7 +539,7 @@ An archive with the 19 names of `docs/research/names-that-cannot-be-seen.md` and
 |---|---|---|
 | the list | nothing is spelled out. Two rows have an icon and no name, and U+3164 is a box | `kde-name-spelled-list.png` |
 | the panel | "Name, spelled out:" below "Name:": `␣␣␣` with an empty "Name:" above it; `report.pdf␣` | `kde-name-spelled-panel-blanks.png`, `-report.png` |
-| the panel, for what is longer | **it is cut in its middle, as the name is. At the width that the panel has at first, "over....exe" stands in both rows for `over<U+202E>txt.exe`**, and "⟨U+F...irst" for `<U+FEFF>first`. Whole in the value's tool tip, and in a panel that was dragged wider (0071, amendment 2) | `kde-name-spelled-panel-202e-tip.png`, `-202e-wide.png`, `-feff.png` |
+| the panel, for what is longer | **it is cut in its middle, as the name is. At the width that the panel has at first, "over....exe" stands in both rows for `over<U+202E>txt.exe`**, and "⟨U+F...irst" for `<U+FEFF>first`. Whole in the value's tool tip, and in a panel that was dragged wider (0071, amendment 2). *Not so since M3.AS, below* | `kde-name-spelled-panel-202e-tip.png`, `-202e-wide.png`, `-feff.png` |
 | the hostile name, 21,845 × U+200F | "⟨U+2...845⟩" in the panel, "⟨U+200F×21845⟩" in the tool tip. The panel stays as wide as it is | `kde-name-spelled-panel-hostile.png` |
 | one with 16,383 × "a" and U+200F | the same: one line, and the panel stays | `kde-name-spelled-panel-hostile-long.png` |
 | a pointer at rest on the row | the spelled form in a tool tip; for a row in doubt below the sentence on that | `kde-name-spelled-tip-{blanks,report,202e,in-doubt}.png` |
@@ -624,6 +624,54 @@ The names have the 12 pixels less where they had room to spare. At 14 points, in
 `cargo xtask verify kde` ran whole: 262 pass on Qt 6.12.1 at `9607577f`, and 262 on the floor, Qt 6.11.3, at `dcf19c18`, which adds one check to a test. None differs, none is unchecked. It finds the sentence in the row of `Work` in the tree (`[list-in-folders]`); **that the cell shows "+1" it does not see**, which `search` of the realiser holds. No window that it opens has another size for the wider columns: in each list "Size" and "Modified" begin 12 and 6 pixels further left, beside a captured run without this package (M4.L's, which has changes of its own).
 
 **Not checked:** a Plasma session; a screen reader by ear; a real translation; a reader of Arabic, Hebrew or Persian; more than 9,999,999 files.
+
+## A spelled-out name in the panel, whole (M3.AS; 0075)
+
+The app in `tools/headless-run --desktop kde`, Breeze, Noto Sans, a window as large as at first, and the panel as wide as it is at first: 218 pixels at 10 points and 319 at 14. Every picture is `kde-name-whole-*.png`, at both sizes but for the one of the changed font.
+
+| Looked at | What is there | Picture |
+|---|---|---|
+| `over<U+202E>txt.exe` **before** | "over....exe" in both rows at 10 points, `over⟨...t.exe` at 14; a date in two lines | `before-{10,14}pt` |
+| the same now | `over⟨U+202E⟩txt.exe` in one line below its label, and "1/1/27 8:14 AM" in one line. "Name" has more room too and shows "over�txt.exe". **A longer date, "12/31/26 12:00 PM", still has two,** as in the panel of any other file (0075 amendment 5) | `over-{10,14}pt` |
+| no place to break, a sign at the line's end | **the sign is parted:** `…wind⟨U+` / `202E⟩fdp.exe` at 10 points, `⟨U+2` / `02E⟩` at 14 | `parted-{10,14}pt` |
+| that panel 60 pixels wider, by a pointer | the sign is whole. The height follows | `parted-wider-{10,14}pt` |
+| and 60 narrower than at first | whole as well, by chance. At 10 points the panel scrolls sideways, as it did before this package with 23 pixels more | `parted-narrower-{10,14}pt` |
+| 255 Latin letters and one U+200B | 11 lines at both sizes, no scroll bar in the field. At 14 points the panel scrolls | `255-letters-{10,14}pt` |
+| 16,383 × "a" and U+200F | twelve lines and a scroll bar; the panel is no wider | `hostile-{10,14}pt` |
+| the system's font changed from 10 to 14 points while it is open | the field is higher with its lines, 36 to 52 pixels | `font-changed-10-to-14pt` |
+| `a<U+00A0>b<U+202E>c`, Ctrl+A, Ctrl+C | `61 c2 a0 62 e2 9f a8 55 2b 32 30 32 45 e2 9f a9 63` at both sizes, by `wl-paste --no-newline` in the session; plain text only | `copied-{10,14}pt` |
+| Shift+Tab from the list, and Tab | the field has the keyboard, with Breeze's frame, and then the list again | `tab-{10,14}pt` |
+| Ctrl and the wheel over it, then the wheel | not one pixel changes; then it scrolls | |
+
+**How high the rows are,** in pixels, with `over<U+202E>txt.exe` selected:
+
+| | 10 points, before | now | 14 points, before | now |
+|---|---|---|---|---|
+| the values' width | 73 | 96 | 121 | 155 |
+| "Name", and each of one line | 18 | 18 | 26 | 26 |
+| "Windows or DOS program" | 54 | 36 | 78 | 52 |
+| "1/1/27 8:14 AM" | 36 | 18 | 52 | 26 |
+| "12/31/26 12:00 PM" | 36 | 36 | 52 | 52 |
+
+**In the accessibility tree** (`kde-name-whole-a11y.txt`) the field is `text "Name, spelled out:"`, read-only, focusable, with the text in the Text interface. While one file after another is selected, the list keeps the keyboard, whether the row comes or goes. What Orca 51.1 says is in `kde-name-whole-orca.txt`.
+
+**The time for the worst name:** 0.72 to 1.35 seconds at 10 points in the field alone, 0.79 to 1.71 at 14. So a text of more than 2,048 characters loses its middle first (0075 amendment 1). From the key to the next answer of the app it is 0.42 to 0.77 seconds with that, and was 1.06 to 1.64 before this package, three times each at 10 points.
+
+**What is rough.** In ten lines of letters one has to look for the sign. The panel's height jumps with the lines when one goes through a list.
+
+**Broken on purpose,** each by itself, and what went red:
+
+| The breakage | Caught by |
+|---|---|
+| what is copied, or the wheel, is left to Qt; lines end at whole words only; as many lines as there are; the limit reckoned with the spacing of one font; a width of its own | `toolkit_against_qt`, the three tests of a text in lines, each |
+| a longer text keeps its middle; the value stands beside its label though the plan says below | `facts` of the realiser, "a long value that may not be cut is whole below its label, as wide as the panel", each |
+| the resolver cuts it, or puts it beside | the resolver's tests on the panel, `resolve_toy` |
+| the conformance check is not made, or passes over what the part says for all | `resolve_toy`, "another form of a fact that is cut is refused" |
+| `setTabChangesFocus(false)` | **nothing, and nothing changes:** tried in the app, Tab goes on from a field in which nobody can write. The call stays, as ruled |
+
+`cargo xtask verify kde` ran whole at `824fa147`: 269 pass on Qt 6.12.1, and 269 on the floor, Qt 6.11.3. None differs, none is unchecked. `[names-spelled-out]` reads the field's text for five names one after another, with its width and, for the long one, that it has more lines, and goes to it with Shift+Tab and away with Tab. **That a cut name would be told from a whole one** is by that text, which the old check read from a tool tip. At first the run differed, in a word that nobody had planned: the field is called "Name, spelled out:" as its label is, which is a case of its own now.
+
+**Not checked:** a Plasma session; a screen reader by ear; a dark colour scheme; touch.
 
 ## What M3 is to be run and looked at for
 

@@ -830,3 +830,7 @@ Appended because 0038 item 2 wants the figures here from every package that adds
 ### 2026-12-31: by M3.AE
 
 47. **For the mends that the review of M3 asked for:** `KAcceleratorManager::setNoAccel`, `QTabWidget::setElideMode`, `KActionMenu::setPopupMode`, `QWidget::setTabOrder`, `focusWidget` and `hasFocus`, the signal `QAbstractSlider::rangeChanged`, and the enum of `QToolButton`'s ways to open a menu; all of units that were there. One unit is new, `QGridLayout`: a `QFormLayout` loses lines of a value (`docs/research/kde.md`, "What Dolphin and Ark do at the edges"). `kde-check` prints 562 functions of the C interface, 102 generated units (a comparison is due above 150), 5,226 lines of code, 2,159 of comments, 430 `unsafe` blocks. The supplement is the same, 177 lines of 300.
+
+### 2027-01-01: by M3.AS
+
+48. **Seven units more, for 0075 section 3:** `QTextEdit`, `QTextDocument`, `QAbstractTextDocumentLayout`, `QTextCursor` and `QMimeData`, and for one enum each `QTextOption` and `QSizePolicy`. `kde-check` prints 668 functions of the C interface, where it printed 639, 113 generated units, where there were 106 (a comparison is due above 150), 5,879 lines of code (5,752), 2,390 of comments (2,351) and 485 `unsafe` blocks (477). The supplement is the same, 177 lines of 300.

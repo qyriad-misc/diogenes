@@ -471,7 +471,6 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0067 | a plan that asks for the widest text of a value that has none is refused by C22, and a realiser has no number of its own for it: such a column is as wide as its title. KDE has both; the others do not yet. On macOS and Windows sizes, dates, shares and flags are as wide as their format's widest text, and the other widths are called estimates until M8 has looked | M3.AM |
 | 0069 | folders stay on top of a list that is turned round on GNOME, KDE and macOS and go below the files on Windows, if a look at Explorer bears the accounts out; the plan says it, and Windows' setting has words of its own | M8.Win-i |
 | 0070 | a job that was cancelled, or failed, says how many finished things it left in place, if there are any or if nobody can know: a toast and a row on GNOME, a message in the page on KDE, and it stays until somebody closes it. Without a window it is written down as in 0053. Today whole files that a stopped job leaves are told by nobody | M3.AN; the record, M8.Both-b |
-| 0075 | in KDE's side panel the spelled-out form of a name stands below its label, over the whole width, in as many lines as it takes, and is never cut; beyond twelve lines it scrolls. The plan says where a fact's value stands (`KdeFactValuePlace`) and that its lines end anywhere. Today it is one line cut in its middle, so that a hidden character in the middle of a name is cut out of the very row that is to show it | M3.AS, after M3.AR and before M3.AL |
 
 ## The life of a definition change
 

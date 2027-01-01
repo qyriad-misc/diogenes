@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2027-01-01; litigated (motion 74; briefs `briefs/74-for.md`, `briefs/74-against.md`). For the brief against: option (b)'s place with (d)'s lines. The judge's: twelve lines and not eight, what is copied, Ctrl and the wheel, and that a sign can be parted by a line's end.
-Replaces `0071` amendment 2 for the spelled form. Narrows the rule `kde.detail.values-in-lines-and-a-name-in-one` (`0025` amendment 60) to the name itself. Not built.
+Replaces `0071` amendment 2 for the spelled form. Narrows the rule `kde.detail.values-in-lines-and-a-name-in-one` (`0025` amendment 60) to the name itself. Built on 2027-01-01 (M3.AS), with the amendments at the end.
 
 | The motion asks | Ruling |
 |---|---|
@@ -216,3 +216,17 @@ There is no tool tip. The accessible name comes from the label, whose buddy it i
 - Names of more than twelve lines turn up in archives that are not made to attack.
 - A second fact wants this place, or another platform has room for one line only: then the cut of the brief for is the one to take up.
 - Dolphin gives its name another widget.
+
+## Amendments
+
+Nothing above this heading was changed, but for "Not built" in the status.
+
+### 2027-01-01: as built (M3.AS)
+
+1. **Deferred 4 is settled: the worst name takes more than half a second, so its text goes through `fit_for_a_tooltip` first.** In the app 16,383 × "a" and U+200F, 147,447 characters once spelled out, took 0.72 to 1.35 seconds to be put into the field at 10 points and 0.79 to 1.71 at 14, measured around the call on a machine with four cores and little else to do. The replica of the ruling had 0.36. **What the plan says of it:** `AsManyAsItTakesBrokenAnywhere` has a second field, `without_its_middle_if_longer_than_a_tool_tip: bool`, `true` by the rule. An app that would rather wait sets it otherwise. This replaces "it is never cut" in section 1 for a text of more than 2,048 characters. **Nothing that a disk can hold is that long:** 2,040 at the most (0071 amendment 3). With it the window answered again 0.4 to 0.8 seconds after that row was selected, and 1.1 to 1.6 before this package, when the whole was in a tool tip's label. The rest is not the field's.
+2. **Section 3, the binding: seven units and not five. This fills a gap.** `libqtextoption` and `libqsizepolicy` come along for one enum each (`WrapMode`, `Policy`), since an enum is generated with the unit that it is declared in (0004 D2.5). The figures are in 0004 amendment 48.
+3. **Deferred 1 is answered, and it is the cut text.** See 0071 amendment 8. That is a fault against 0071, in every `KSqueezedTextLabel` of ours, and is not mended here: it wants a package of its own, as ruled.
+4. **Deferred 3 is settled as far as it can be without ears.** Orca 51.1 hands the voice, when Shift+Tab goes to the field, "Information panel", "Name, spelled out: read only text" and "over⟨U+202E⟩txt.exe"; then each letter as the arrows go over it. It says nothing of the field when a file is selected, and says the spelled form from the row, as before. `docs/milestones/m3/kde-name-whole-orca.txt`. In the tree its role is `text`, its name that of its label, and it is read-only.
+5. **Section 6 item 1, "a date beside its label in one line again", holds for a short date and not for every one.** The values have 96 pixels at the first width at 10 points and 155 at 14, where they had 73 and 121. "1/1/27 8:14 AM" has one line now and had two. "12/31/26 12:00 PM" is wider than that and has two, **as it has in the panel of a file without the spelled row,** before this package and after it: there "Unpacked size:" is the widest label. So the label of this row is no longer the cause, which is what the ruling could do. The width of the panel is 0062's.
+6. **Section 3, a sign at the line's end** parts where the letters fill the line and nowhere else: `Quarterlyreportsnorthwind⟨U+` / `202E⟩fdp.exe` at 10 points and the first width. Deferred 2 waits for the owner, with `docs/milestones/m3/kde-name-whole-parted-10pt.png` and, in a panel dragged 60 pixels wider, `-parted-wider-10pt.png`.
+7. **0025 no. 61 has an exception. This fills a gap:** "Tab goes past the panel while there is nothing to scroll" does not hold while the row is there. It stops once at the field, whose keys select and copy. The ruling's "Tab reaches the value" is this.

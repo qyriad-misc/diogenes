@@ -1,0 +1,32 @@
+--- the panel of ui.zip with "over<U+202E>txt.exe" selected and the keyboard in the field, by tools/headless/a11y-dump.py --all-states
+    panel "Information" [enabled,sensitive,showing,visible] @628,46 218x512
+      filler [enabled,sensitive,showing,visible] @628,76 218x482
+        filler [enabled,sensitive,showing,visible] @628,76 218x482
+          filler [enabled,sensitive,showing,visible] @628,76 218x482
+            image [enabled,sensitive,showing,visible,read-only] @634,82 206x48
+            filler [enabled,sensitive,showing,visible] @634,136 206x234
+              label "Name:" [enabled,sensitive,showing,visible,read-only] @691,142 41x18
+              label "over�txt.exe" [enabled,focusable,sensitive,showing,visible,read-only] (Set Focus) @738,142 96x18
+              label "Name, spelled out:" [enabled,sensitive,showing,visible,read-only] @640,166 194x18
+              text "Name, spelled out:" [enabled,focusable,focused,multi-line,sensitive,showing,visible,read-only] (Set Focus) {EditableText,Text} @640,190 194x18
+                filler [enabled,focused,sensitive,showing,visible] @640,190 194x18
+              label "Type:" [enabled,sensitive,showing,visible,read-only] @699,214 33x18
+              label "Windows or DOS program" [enabled,focusable,sensitive,showing,visible,read-only] (Set Focus) @738,214 96x36
+              label "Unpacked size:" [enabled,sensitive,showing,visible,read-only] @640,256 92x18
+              label "12 B" [enabled,focusable,sensitive,showing,visible,read-only] (Set Focus) @738,256 96x18
+              label "Packed size:" [enabled,sensitive,showing,visible,read-only] @658,280 74x18
+              label "12 B" [enabled,focusable,sensitive,showing,visible,read-only] (Set Focus) @738,280 96x18
+              label "Packed to:" [enabled,sensitive,showing,visible,read-only] @668,304 64x18
+              label "100%" [enabled,focusable,sensitive,showing,visible,read-only] (Set Focus) @738,304 96x18
+              label "Modified:" [enabled,sensitive,showing,visible,read-only] @674,328 58x18
+              label "12/31/26 12:00 PM" [enabled,focusable,sensitive,showing,visible,read-only] (Set Focus) @738,328 96x36
+      button "Close" desc='Closes the dock widget' [enabled,sensitive,showing,visible] (Press) @823,49 22x22
+    filler [enabled,sensitive,showing,visible] @0,46 627x512
+      filler [enabled,sensitive,showing,visible] @0,46 627x0
+--- who has the keyboard while one file after another is selected with Down, Down, Down, Up, Up, Up; "spelled" is how many fields the panel has
+tree [focused,focusable,manages-descendants] (Set Focus) {Se | table cell "over�txt.exe" desc='Spelled out: over, character U+202E, txt.exe' [focused,selected | spelled 1
+tree [focused,focusable,manages-descendants] (Set Focus) {Se | table cell "pa-plain.txt" [focused,selected | spelled 0
+tree [focused,focusable,manages-descendants] (Set Focus) {Se | table cell "zebra.txt" [focused,selected | spelled 0
+tree [focused,focusable,manages-descendants] (Set Focus) {Se | table cell "pa-plain.txt" [focused,selected | spelled 0
+tree [focused,focusable,manages-descendants] (Set Focus) {Se | table cell "over�txt.exe" desc='Spelled out: over, character U+202E, txt.exe' [focused,selected | spelled 1
+tree [focused,focusable,manages-descendants] (Set Focus) {Se | table cell "a-plain.txt" [focused,selected | spelled 0

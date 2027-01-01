@@ -537,3 +537,8 @@ Items 46 and 47 confirm amendments that change what was ruled. Item 48 is about 
 
 60. **The panel breaks the lines of what it says, but for the name** (rule `kde.detail.values-in-lines-and-a-name-in-one`). One line cut in its middle was chosen for every value because a name has no place where a line could end; it also cut dates, types and comments, which have. A name is the fact that is called as the list's identifying column is. The rows of the panel and of Properties are in a `QGridLayout` now, as in Dolphin's panel, and not in a `QFormLayout`.
 61. **Tab goes past the panel and Properties while there is nothing to scroll in them,** and stops once where there is. The realiser does it and no plan says it: a stop at which no key does anything is nobody's choice.
+
+### 2027-01-01: by M3.AS, for 0075
+
+62. **No. 60 is for the name alone.** A fact that is another form of the name has a rule of its own, `kde.detail.another-form-of-a-name-is-whole`: it stands below its label, whole.
+63. **No. 61 has an exception:** while that fact is in the panel, Tab stops at it, whether or not there is anything to scroll. What can be selected and copied by keys is worth a stop.

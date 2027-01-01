@@ -289,3 +289,7 @@ What was built and seen is in `docs/milestones/m8/when-a-thing-shows.md`. 1 to 9
 
 11. **Section 8, KDE: a fact may say otherwise than its part** how its lines break (`KdeFactPlan::value: Option<KdeFactValueLines>`). `values` on the part stays as ruled and holds for every fact that says nothing. It was needed because the panel has values of both kinds (0025 no. 60). It adds to the section and replaces nothing.
 12. **Section 2, KDE: two reasons were not true.** The rules for a pause and for a stall said that KDE's tracker tells of them. Its word for both, "Stalled", takes the place of the bar, and our row asks for the bar, so nobody reads it until they click on that. The rules are `kde.job.has-no-line-for-a-pause-yet` and `kde.job.has-no-line-for-a-stall-yet` now, and say so. What a row should say is motion 47's; what it says is the same as before.
+
+### 2027-01-01: by M3.AS, for 0075
+
+13. **A fact says a second thing for itself in KDE's plan: where its value stands** (`KdeFactPlan::place`, beside its label or below it). It adds to no. 11 and replaces nothing.
