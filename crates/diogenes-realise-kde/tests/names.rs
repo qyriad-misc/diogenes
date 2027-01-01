@@ -309,6 +309,8 @@ mod linux {
                 view.set_model(ui, &model).unwrap();
                 view.resize(ui, 1500, 400).unwrap();
                 let planned = view.width_of_widest_text(ui, &texts).unwrap();
+                let around_a_text = view.width_of_widest_text(ui, &[String::new()]).unwrap();
+                assert_eq!(view.width_of_characters(ui, 16).unwrap() - view.characters(ui, 16).unwrap(), around_a_text, "so many characters have as much around them");
                 let painted = |nth: usize, column: usize, file: &str| {
                     let (row, file) = (KdeRowId(nth + 1), pictures.join(file));
                     view.scroll_to_row(ui, &model, row).unwrap();
