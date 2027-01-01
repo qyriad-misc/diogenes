@@ -437,6 +437,8 @@ impl ChangeSink for GnomeChangeSink {
 
         for request in &turn.platform_requests {
             match *request {
+                // Its documents have their windows by now, like any other.
+                StorePlatformRequest::OpenServed { .. } => {}
                 StorePlatformRequest::CarryOut { action, document } => carry_out(shell, action, document),
                 // Every document has closed by now, and each job that outlives windows has ended.
                 StorePlatformRequest::QuitDecided { ends: true } => shell.close_every_window(),

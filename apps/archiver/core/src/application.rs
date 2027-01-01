@@ -150,6 +150,12 @@ impl StoreApplication for ArchiverApplication {
 /// (0021 item 1.3), and whoever waits hears of each what became of it (0029).
 fn open(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<OperationOutcome, OperationRefusal> {
     call.for_each(PARAM_ARCHIVE, |archive| {
+        // Of a script, whose current folder is not ours.
+        if !archive.is_absolute() {
+            let message = format!("“{}” does not say from where it is meant. Give the whole path of the archive.", archive.display());
+            let refusal = OperationRefusal { operation: ArchiverOperation::Open.id(), reason: OperationRefusalReason::BadSubject, message };
+            return OperationItemOutcome { document: OpenedDocument::NotOpen, step: OperationItemStep::Refused(refusal) };
+        }
         let location = DocumentLocation::File(archive.to_owned());
         // `None`: no caller says what opening is to mean, so that is the policy's to decide. Whoever
         // wants it extracted asks for that (0044 section 6).
@@ -183,8 +189,10 @@ fn opened(location: &DocumentLocation, origin: OperationOrigin, resolution: Open
         },
         // The store has the platform bring it forward.
         (OpenDisposition::Browse, OpenedDocument::AlreadyOpen(document)) => match scope.view().listing(document) {
+            // By the document's own path, whichever it was named by now: it serves that and nobody else (0068 section 1).
             Some(DocumentListing::Failed { .. } | DocumentListing::Stopped) => {
-                OperationItemStep::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, origin, scope))
+                let its_own = scope.view().location(document).unwrap_or(location).clone();
+                OperationItemStep::AwaitsJob(list(document, &its_own, ArchiveReadingChoice::Undisputed, origin, scope))
             }
             Some(DocumentListing::Underway { job }) => OperationItemStep::AwaitsJob(job),
             Some(DocumentListing::Complete) | None => OperationItemStep::Done,
@@ -235,10 +243,13 @@ fn list(document: DocumentId, archive: &DocumentLocation, reading: ArchiveReadin
 
 const NO_ARCHIVE_WAS_NAMED: &str = "There is no archive to extract from.";
 
-/// Which archive an operation is about, open or not, and how much around it may be used.
+/// Which archive an operation is about, open or not, by the name that the request has for it, and how much around that may be used.
 fn archive_of(about: OperationThing<'_>, view: StoreView<'_>) -> Option<(Option<DocumentId>, DocumentLocation, Option<DocumentReach>)> {
     match about {
-        OperationThing::Document(document) => Some((Some(document), view.location(document)?.clone(), view.reach(document))),
+        OperationThing::Document { document, named: None } => Some((Some(document), view.location(document)?.clone(), view.reach(document))),
+        // By a link to it, say. It is extracted as its window shows it, and goes beside the link and by its name (0066 section 5; 0068
+        // section 1). What the platform has said is about the folder of the document's own path.
+        OperationThing::Document { document, named: Some(file) } => Some((Some(document), DocumentLocation::File(file.to_owned()), None)),
         // The platform says it of what is open.
         OperationThing::File(file) => Some((None, DocumentLocation::File(file.to_owned()), None)),
         OperationThing::Application => None,
@@ -274,7 +285,7 @@ fn extract_from(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Re
     extract(document, &archive, entries, destination, call.origin, scope).map(OperationOutcome::AwaitsJob)
 }
 
-/// Starts an extraction. `document` if the archive is open: then the job is held to what was listed.
+/// Starts an extraction. `document` if the archive is open: then the job is held to what was listed, and to where that is.
 fn extract(
     document: Option<DocumentId>,
     archive: &DocumentLocation,

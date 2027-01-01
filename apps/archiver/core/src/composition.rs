@@ -55,8 +55,9 @@ use crate::{ArchiverApplication, ArchiverBackendRules, ArchiverEffectExecutor, A
 /// a sink that was made after it.
 ///
 /// To open the file a program was started with, dispatch `Intent::OpenRequested` with
-/// an absolute path (`std::path::absolute`): the store compares paths and asks the disk
-/// nothing, so two ways to write one path would be two documents.
+/// an absolute path (`std::path::absolute`): one that is not is refused. Two ways to write one
+/// path are one document, whoever opens it: the store has it found out where each leads, on
+/// another thread, by [`FilePlaces`](diogenes_job_host::FilePlaces) (0066).
 #[derive(Debug)]
 pub struct ArchiverComposition {
     /// The one this program is built for. No `cfg` can tell KDE from GNOME.

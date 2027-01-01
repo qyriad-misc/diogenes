@@ -98,7 +98,7 @@ fn a_hundred_documents_cost_no_update_its_budget() {
         let application = || ManyDocumentsApplication { all_change, derivations: AtomicU64::new(0), waits: Duration::ZERO, works: 0 };
         let report = run_many_documents_session(&DEFINITION, application, StoreTuning::default(), DOCUMENTS, INPUTS);
         println!("every value changes: {all_change}. {report:#?}");
-        assert_eq!(report.updates, (DOCUMENTS + INPUTS) as u64);
+        assert_eq!(report.updates, (2 * DOCUMENTS + INPUTS) as u64, "each is asked for, and then it is known where it is");
         assert!(!report.took.is_zero() && report.application.took >= report.application.longest_took);
     }
 }

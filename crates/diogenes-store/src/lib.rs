@@ -36,7 +36,7 @@
 //!
 //! # What is written, and what is not
 //!
-//! The types are 0003's, 0011's, 0012's, 0013's, 0017's, 0021's, 0029's, 0030's, 0044's and 0045's, as amended. The turn loop,
+//! The types are 0003's, 0011's, 0012's, 0013's, 0017's, 0021's, 0029's, 0030's, 0044's, 0045's and 0066's, as amended. The turn loop,
 //! opening and closing, actions and the questions they raise, operations requested
 //! by name, job state and controls, declared questions, and collections from a
 //! listing's records to a sorted snapshot work. The rest fails by name: a panic, an error or a
@@ -101,8 +101,9 @@ pub use job_view::{OperationCompletion, OperationItemCompletion, OperationItemEn
 pub use legible::{fit_for_a_tooltip, legible_text};
 pub use observable::{ChangeSet, ObservableValue};
 pub use open::{
-    DocumentFileEvent, DocumentLocation, DocumentReach, NoFolderBeside, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenDispositionChoice,
-    OpenDispositionPolicy, OpenDispositionSetting, OpenResolution, OpenedDocument, OperationSubject, RequestAttendance, RequestOrigin,
+    DocumentFileEvent, DocumentLocation, DocumentPlace, DocumentPlaceKnown, DocumentReach, NoFolderBeside, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenDispositionChoice,
+    OpenDispositionPolicy, OpenDispositionSetting, OpenResolution, OpenedDocument, OperationSubject, PlaceNotFound, PlaceSearchId,
+    RequestAttendance, RequestOrigin,
 };
 pub use prompt::{ParamSecret, ParamValue, PromptAnswer, PromptId, PromptQuestion};
 pub use refusal::{RefusalHearer, StoreRefusalReport, StoreRefusedThing};

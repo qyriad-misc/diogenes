@@ -8,11 +8,11 @@ use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, BackendId};
 use diogenes_job_model::JobWorkerExit;
 use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome};
 use diogenes_store::job::{JobCommand, JobControl, JobId, JobPromptRoute, JobStartError};
-use diogenes_store::testing::{SyntheticCollection, answer_callers, job_ended, rebuilt, refusals, remote};
+use diogenes_store::testing::{SyntheticCollection, answer_callers, job_ended, rebuilt, refusals, remote, update_where_each_is_where_it_says, whole_path};
 use diogenes_store::{
     ActionContext, AppState, AwaitedJob, ChangeSet, DocumentId, DocumentListing, DocumentLocation, Effect, Intent, JobRequest, JobWork, JobWorkEntries, JobWorkKind,
     OpenDisposition, OpenDispositionPolicy, OpenedDocument, OperationCompletion, OperationRefusal, OperationRefusalReason, OperationSubject, ParamValue, PendingOutcome, PromptAnswer, PromptQuestion, RequestOrigin, SnapshotRow,
-    StoreDiagnostic, StoreInput, StoreInstanceNonce, StoreRefusalReport, StoreState, StoreView, update,
+    StoreDiagnostic, StoreInput, StoreInstanceNonce, StoreRefusalReport, StoreState, StoreView,
 };
 use diogenes_ui_model::Platform;
 
@@ -43,7 +43,7 @@ impl Bench {
     }
 
     fn give(&mut self, input: StoreInput) -> Vec<Effect> {
-        update(&mut self.0, input, &mut ChangeSet::new(&ARCHIVER))
+        update_where_each_is_where_it_says(&mut self.0, input, &mut ChangeSet::new(&ARCHIVER))
     }
 
     fn intent(&mut self, intent: Intent) -> Vec<Effect> {
@@ -127,14 +127,14 @@ fn words(pending: &PendingOutcome) -> Option<Vec<&'static str>> {
 }
 
 fn file(path: &str) -> DocumentLocation {
-    DocumentLocation::File(path.into())
+    DocumentLocation::File(whole_path(path))
 }
 
 fn requested(files: &[&str], origin: RequestOrigin) -> Intent {
     Intent::OperationRequested {
         operation: ArchiverOperation::Open.id(),
         subject: OperationSubject::Application,
-        arguments: vec![(PARAM_ARCHIVE, ParamValue::Files(files.iter().map(Into::into).collect()))],
+        arguments: vec![(PARAM_ARCHIVE, ParamValue::Files(files.iter().map(|file| whole_path(file)).collect()))],
         origin,
     }
 }
@@ -190,7 +190,7 @@ fn our_own_open_asks_for_the_file_and_then_asks_no_more() {
     let (prompt, question) = bench.view().prompts().next().map(|(id, question)| (id, question.clone())).unwrap();
     assert_eq!(question, PromptQuestion::Gather { action: ArchiverAction::Open.id(), asking: vec![PARAM_ARCHIVE], initial: vec![] });
 
-    let answer = PromptAnswer::Gathered(vec![(PARAM_ARCHIVE, ParamValue::Files(vec!["/a.zip".into()]))]);
+    let answer = PromptAnswer::Gathered(vec![(PARAM_ARCHIVE, ParamValue::Files(vec![whole_path("/a.zip")]))]);
     let effects = bench.intent(Intent::PromptAnswered { prompt, answer });
     // At once: opening costs nobody anything, so there is no `Consequence`.
     assert_eq!(bench.view().prompts().count(), 0);
@@ -234,7 +234,7 @@ fn opening_from_the_window_of_a_file_that_is_no_archive_gives_that_up() {
     ask(&mut bench, PromptAnswer::Dismissed);
     assert_eq!(bench.view().documents().collect::<Vec<_>>(), [failed]);
 
-    let chosen = ParamValue::Files(vec!["/a.zip".into(), "/b.zip".into()]);
+    let chosen = ParamValue::Files(vec![whole_path("/a.zip"), whole_path("/b.zip")]);
     ask(&mut bench, PromptAnswer::Gathered(vec![(PARAM_ARCHIVE, chosen)]));
     let open: Vec<_> = bench.view().documents().collect();
     assert_eq!(open.iter().map(|document| bench.view().location(*document).unwrap().clone()).collect::<Vec<_>>(), [file("/a.zip"), file("/b.zip")]);

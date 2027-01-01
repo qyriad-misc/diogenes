@@ -116,7 +116,8 @@ impl EffectExecutor for Executor {
             Effect::Derive(request) => self.0.borrow_mut().submit(request),
             Effect::DeriveFacts(request) => self.0.borrow_mut().derive_facts(request),
             Effect::StartJob(request) => self.1.borrow_mut().push(request.id),
-            Effect::CommandJob { .. } => {}
+            // Of one document, which nothing is compared with.
+            Effect::CommandJob { .. } | Effect::FindPlaces { .. } => {}
         }
     }
 }
@@ -293,7 +294,7 @@ fn a_filter_hides_nothing_of_the_document_and_what_it_hides_of_a_folder_is_not_c
 fn facts_are_worked_out_again_when_they_could_have_changed_and_only_then() {
     let mut pane = Pane::new(records(PATHS));
     pane.watch(PROPERTIES, true);
-    let about = |listing: PublishedListing, path: &str| format!("File({path:?}), {:?}, false", Some(listing));
+    let about = |listing: PublishedListing, path: &str| format!("File({:?}), {:?}, false", diogenes_store::testing::whole_path(path), Some(listing));
     pane.until_about(PROPERTIES, &about(PublishedListing::Complete, "/a.zip"));
     let asked = pane.asked();
     pane.watch(PROPERTIES, true);
@@ -303,7 +304,7 @@ fn facts_are_worked_out_again_when_they_could_have_changed_and_only_then() {
     pane.wait_a_little();
     assert_eq!(pane.asked(), asked, "no selection changes a fact about the archive");
 
-    pane.store.inbox().post(Message::DocumentFile { document: pane.document, event: DocumentFileEvent::MovedTo("/b.zip".into()) });
+    pane.store.inbox().post(Message::DocumentFile { document: pane.document, event: DocumentFileEvent::MovedTo(diogenes_store::testing::whole_path("/b.zip")) });
     pane.until_about(PROPERTIES, &about(PublishedListing::Complete, "/b.zip"));
     let asked = pane.asked();
     pane.store.inbox().post(job_has_compared(pane.job, 2, []));
@@ -329,7 +330,7 @@ fn facts_are_worked_out_again_when_the_archives_own_file_is_known() {
     pane.read_again();
     pane.store.inbox().post(Message::JobEvent { job: pane.job, event: JobEvent::Entries(records(&["x"])) });
     pane.store.inbox().post(Message::DerivationFailed { document: pane.document, collection: COLLECTION, because: "a test says so".to_owned() });
-    pane.until_about(PROPERTIES, &format!("File(\"/a.zip\"), {:?}, false", Some(PublishedListing::NotToItsEnd)));
+    pane.until_about(PROPERTIES, &format!("{:?}, {:?}, false", file("/a.zip"), Some(PublishedListing::NotToItsEnd)));
     pane.wait_a_little();
     let asked = pane.asked();
     pane.store.inbox().post(job_has_listed(pane.job, 9));

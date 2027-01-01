@@ -5,11 +5,11 @@ mod common;
 use std::sync::Mutex;
 
 use diogenes_store::job::{JobControl, JobId};
-use diogenes_store::testing::{COLLECTION, RecordingApplication, SYNTHETIC_APP, SyntheticCollection, rebuilt};
+use diogenes_store::testing::{COLLECTION, RecordingApplication, SYNTHETIC_APP, SyntheticCollection, rebuilt, update_where_each_is_where_it_says};
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentId, DocumentLocation, Effect, Intent, NoticeAnswer, ObservableWriter, OperationCall, OperationOutcome,
     OperationRefusal, ParamValue, RequestOrigin, SelectionEdit, SnapshotRow, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StoreState,
-    StoreUpdateScope, StoreView, update,
+    StoreUpdateScope, StoreView,
 };
 use diogenes_ui_model::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, CellValueType, Observable, ObservableDeclaration, ObservableId, ObservableScope,
@@ -114,7 +114,7 @@ impl Bench {
     fn feed(&mut self, input: StoreInput) -> Vec<Effect> {
         self.changed = ChangeSet::new(definition());
         self.state.application.derived.lock().unwrap().clear();
-        update(&mut self.state, input, &mut self.changed)
+        update_where_each_is_where_it_says(&mut self.state, input, &mut self.changed)
     }
 
     fn intent(&mut self, intent: Intent) {
@@ -241,9 +241,9 @@ fn what_changed_of_a_document_goes_with_it() {
         let edit = SelectionEdit::Add { parent: None, rows: SnapshotRow::new(0)..SnapshotRow::new(1) };
         Intent::SelectionEdited { document, collection: COLLECTION, generation, edit }
     };
-    update(&mut bench.state, StoreInput::Intent(edit(a)), &mut changed);
+    update_where_each_is_where_it_says(&mut bench.state, StoreInput::Intent(edit(a)), &mut changed);
     assert!(changed.contains(ANYTHING_SELECTED, Some(a)));
-    update(&mut bench.state, StoreInput::Intent(Intent::CloseRequested { documents: vec![a] }), &mut changed);
+    update_where_each_is_where_it_says(&mut bench.state, StoreInput::Intent(Intent::CloseRequested { documents: vec![a] }), &mut changed);
     assert!(!changed.contains(ANYTHING_SELECTED, Some(a)));
     assert_eq!(changed.iter().collect::<Vec<_>>(), [(None, SEVERAL_ARE_OPEN.id())]);
     assert!(!bench.view().get(ANYTHING_SELECTED, Some(b)));
@@ -263,11 +263,13 @@ fn the_wrong_writer_is_refused_and_says_which_is_right() {
     let mut bench = common::Bench::with_store(StoreState::new(definition(), common::PLATFORM, common::NONCE), application);
     bench.changed = ChangeSet::new(definition());
     let document = bench.open("/a.zip");
+    // Once when it was opened, and once when it was known where it is.
     let said = bench.diagnostics();
+    assert_eq!(said[..2], said[2..]);
     let [
         StoreDiagnostic::ObservableNotWritten { observable: of_a_document, because: not_the_apps },
         StoreDiagnostic::ObservableNotWritten { observable: of_the_app, because: not_a_documents },
-    ] = &said[..]
+    ] = &said[..2]
     else {
         panic!("{said:?}")
     };
@@ -309,10 +311,10 @@ fn documents_that_are_forgotten_are_reported_once() {
         let store = StoreState::new(definition, common::PLATFORM, common::NONCE);
         let (mut state, mut changed) = (AppState { store, application: ForgetfulApplication::default() }, ChangeSet::new(definition));
         // An input that does nothing.
-        update(&mut state, StoreInput::Intent(Intent::JobControlRequested { job: JobId(1), control: JobControl::Pause }), &mut changed);
+        update_where_each_is_where_it_says(&mut state, StoreInput::Intent(Intent::JobControlRequested { job: JobId(1), control: JobControl::Pause }), &mut changed);
         let before = state.store.diagnostics().count();
         for path in ["/a.zip", "/b.zip"] {
-            update(&mut state, StoreInput::Intent(common::open(path, RequestOrigin::FileManager)), &mut changed);
+            update_where_each_is_where_it_says(&mut state, StoreInput::Intent(common::open(path, RequestOrigin::FileManager)), &mut changed);
         }
         (before, state.store.diagnostics().cloned().collect::<Vec<_>>())
     };

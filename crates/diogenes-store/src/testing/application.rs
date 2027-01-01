@@ -38,7 +38,7 @@ pub enum RecordedApplicationCall {
 #[expect(missing_docs, reason = "each is the variant of the same name")]
 pub enum RecordedOperationThing {
     Application,
-    Document(DocumentId),
+    Document { document: DocumentId, named: Option<PathBuf> },
     File(PathBuf),
 }
 
@@ -46,7 +46,7 @@ impl From<OperationThing<'_>> for RecordedOperationThing {
     fn from(thing: OperationThing<'_>) -> Self {
         match thing {
             OperationThing::Application => Self::Application,
-            OperationThing::Document(document) => Self::Document(document),
+            OperationThing::Document { document, named } => Self::Document { document, named: named.map(Path::to_owned) },
             OperationThing::File(file) => Self::File(file.to_owned()),
         }
     }

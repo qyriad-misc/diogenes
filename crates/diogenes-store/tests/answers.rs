@@ -9,12 +9,12 @@ use diogenes_job_model::{JobCommitReport, JobWorkerExit};
 use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome};
 use diogenes_store::job::{JobAccountCounts, JobCommand, JobFailure, JobId, JobStartError};
 use diogenes_store::testing::{
-    OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, job_has_listed, refusals, remote, job_ended,
+    OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, job_has_listed, refusals, remote, job_ended, update_where_each_is_where_it_says,
 };
 use diogenes_store::{
     AppState, AwaitedJob, ChangeSet, ComputedParamRequest, Effect, Intent, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall, OperationCompletion,
     OperationItemCompletion, OperationItemEnd, OperationItemOutcome, OperationItemStep, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationSubject, OperationThing, ParamValue,
-    PendingOutcome, RequestOrigin, StoreApplication, StoreDiagnostic, StoreJobEnding, StoreNotice, StoreState, StoreUpdateScope, StoreView, update,
+    PendingOutcome, RequestOrigin, StoreApplication, StoreDiagnostic, StoreJobEnding, StoreNotice, StoreState, StoreUpdateScope, StoreView,
 };
 use diogenes_ui_model::{AppDefinition, OperationAnswers, ParamId, ParamType};
 
@@ -270,14 +270,14 @@ fn answered(intent: Intent, how: fn(OperationCall<'_>) -> OperationOutcome) -> (
     let store = StoreState::new(opens_several(), common::PLATFORM, common::NONCE);
     let mut state = AppState { store, application: Answering(how) };
     let (input, pending) = remote(intent);
-    update(&mut state, input, &mut ChangeSet::new(opens_several()));
+    update_where_each_is_where_it_says(&mut state, input, &mut ChangeSet::new(opens_several()));
     answer_callers(&mut state.store);
     assert_eq!(refusals(&state.store), [], "a caller hears of it, and nobody else");
     (pending.outcome().expect("it is over"), state.store.diagnostics().cloned().collect())
 }
 
 fn open_files(files: &[&str]) -> Intent {
-    let arguments = vec![(PARAM_FILE, ParamValue::Files(files.iter().map(Into::into).collect()))];
+    let arguments = vec![(PARAM_FILE, ParamValue::Files(files.iter().map(|file| diogenes_store::testing::whole_path(file)).collect()))];
     Intent::OperationRequested { operation: OPERATION_OPEN, subject: OperationSubject::Application, arguments, origin: RequestOrigin::Automation }
 }
 

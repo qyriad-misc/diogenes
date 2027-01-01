@@ -135,7 +135,7 @@ fn values_are_bound_in_the_ruled_order_and_the_selection_is_the_one_there_was() 
     let origin = OperationOrigin::Invoked { action: ACTION_EXTRACT_SELECTED };
     let known = OperationArguments::new(OPERATION_EXTRACT, vec![entries.clone(), overwrite.clone()]);
     let compute =
-        RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param: PARAM_DESTINATION, about: RecordedOperationThing::Document(document), known, origin };
+        RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param: PARAM_DESTINATION, about: RecordedOperationThing::Document { document, named: None }, known, origin };
     assert_eq!(bench.state.application.calls.to_vec()[1..], [compute]);
     let (prompt, question) = asked(&bench);
     let asking = vec![PARAM_DESTINATION, PARAM_PASSWORD];
@@ -153,7 +153,7 @@ fn values_are_bound_in_the_ruled_order_and_the_selection_is_the_one_there_was() 
     answer(&mut bench, PromptAnswer::Proceed);
 
     let arguments = OperationArguments::new(OPERATION_EXTRACT, vec![entries, destination, overwrite, password]);
-    assert_eq!(performs(&bench), [RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, about: RecordedOperationThing::Document(document), arguments, origin }]);
+    assert_eq!(performs(&bench), [RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, about: RecordedOperationThing::Document { document, named: None }, arguments, origin }]);
     assert!(!format!("{bench:?}").contains("hunter2"));
 }
 

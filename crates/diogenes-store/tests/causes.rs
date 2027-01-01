@@ -6,12 +6,12 @@ mod common;
 use common::{Rig, file, list_job};
 use diogenes_store::job::{JobCommand, JobControl, JobPromptRoute};
 use diogenes_store::testing::{answer_of_nothing_more, 
-    ACTION_RESET_NAME, COLLECTION, CountingWaker, OPERATION_RENAME, PARAM_NAME, QUESTION_KEEP, RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, rebuilt,
+    ACTION_RESET_NAME, COLLECTION, CountingWaker, OPERATION_RENAME, PARAM_NAME, QUESTION_KEEP, RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, rebuilt, update_where_each_is_where_it_says,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Effect, Intent, JobWork, Message, NoticeAnswer, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal,
     OperationRefusalReason, OperationSubject, ParamValue, PhraseArguments, PromptAnswer, RequestAttendance, RequestOrigin, SnapshotRow, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInput, StoreNotice, StoreState,
-    StoreTuning, StoreUpdateScope, StoreView, update,
+    StoreTuning, StoreUpdateScope, StoreView,
 };
 
 type Script = fn(&mut StoreUpdateScope<'_>);
@@ -53,7 +53,7 @@ fn after(script: &[Script]) -> (AppState<ScriptedApplication>, Vec<Effect>) {
     let mut effects = Vec::new();
     for (nth, _) in script.iter().enumerate() {
         let input = StoreInput::Intent(common::open(&format!("/{nth}.zip"), RequestOrigin::FileManager));
-        effects = update(&mut state, input, &mut ChangeSet::new(&SYNTHETIC_APP));
+        effects = update_where_each_is_where_it_says(&mut state, input, &mut ChangeSet::new(&SYNTHETIC_APP));
     }
     (state, effects)
 }
@@ -86,7 +86,7 @@ fn the_app_opens_nothing_while_it_is_quitting() {
         assert_eq!(resolution.document, diogenes_store::OpenedDocument::NotOpen);
     };
     state.application.script = vec![closing];
-    let feed = |state: &mut AppState<ScriptedApplication>, intent| update(state, StoreInput::Intent(intent), &mut ChangeSet::new(&SYNTHETIC_APP));
+    let feed = |state: &mut AppState<ScriptedApplication>, intent| update_where_each_is_where_it_says(state, StoreInput::Intent(intent), &mut ChangeSet::new(&SYNTHETIC_APP));
     feed(&mut state, Intent::QuitRequested { attendance: RequestAttendance::Attended });
     let (prompt, _) = state.store.view().prompts().next().unwrap();
     feed(&mut state, Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
@@ -171,7 +171,7 @@ fn a_question_that_needs_no_answer_any_more_is_taken_back() {
 #[test]
 fn what_an_operation_opens_is_beside_the_window_it_was_asked_in() {
     let (mut state, _) = after(&[|_| {}, |_| {}]);
-    let mut give = |intent| update(&mut state, StoreInput::Intent(intent), &mut ChangeSet::new(&SYNTHETIC_APP));
+    let mut give = |intent| update_where_each_is_where_it_says(&mut state, StoreInput::Intent(intent), &mut ChangeSet::new(&SYNTHETIC_APP));
     let first = common::Bench::new(RecordingApplication::default()).open("/0.zip");
     give(Intent::ActionInvoked { action: ACTION_RESET_NAME, context: ActionContext::of_document(first) });
     let arguments = vec![(PARAM_NAME, ParamValue::Text("x".to_owned()))];
@@ -184,9 +184,9 @@ fn what_an_operation_opens_is_beside_the_window_it_was_asked_in() {
     let (by_script, beside) = opened(&state);
     assert_eq!(beside, None);
 
-    update(&mut state, StoreInput::Intent(Intent::CloseRequested { documents: vec![by_script] }), &mut ChangeSet::new(&SYNTHETIC_APP));
+    update_where_each_is_where_it_says(&mut state, StoreInput::Intent(Intent::CloseRequested { documents: vec![by_script] }), &mut ChangeSet::new(&SYNTHETIC_APP));
     let (prompt, _) = state.store.view().prompts().next().unwrap();
-    update(&mut state, StoreInput::Intent(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed }), &mut ChangeSet::new(&SYNTHETIC_APP));
+    update_where_each_is_where_it_says(&mut state, StoreInput::Intent(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed }), &mut ChangeSet::new(&SYNTHETIC_APP));
     assert_eq!(opened(&state).1, Some(first));
     assert_eq!(state.store.view().location(first), Some(&file("/0.zip")), "the same id in any store");
 }

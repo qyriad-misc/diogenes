@@ -14,8 +14,8 @@ use diogenes_ui_model::{ActionId, CollectionId, Observable, PartId, SettingId};
 
 use crate::job::{JobId, JobUnlistedFolderLimit};
 use crate::{
-    AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionArrangement, CollectionTransition, ComputedParamRequest, DocumentId, Effect, EffectExecutor, Intent, Message, NoticeAnswer,
-    ObservableValue, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, SettingNotSaved, SettingStorage, StoreApplication, StoreDiagnostic,
+    AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionArrangement, CollectionTransition, ComputedParamRequest, DocumentId, DocumentLocation, Effect, EffectExecutor, Intent, Message, NoticeAnswer,
+    ObservableValue, ObservableWriter, OpenedDocument, OperationCall, OperationOutcome, OperationRefusal, ParamValue, SettingNotSaved, SettingStorage, StoreApplication, StoreDiagnostic,
     StoreInbox, StoreInput, StoreNotice, StoreRefusalReport, StoreUpdateScope, StoreView, update,
 };
 
@@ -45,6 +45,9 @@ pub struct StoreTuning {
     /// How much may be kept of what ended jobs tell by name, in bytes and for all of them together; the
     /// oldest go first, and how many there were stays. 8 MiB (0033 section 3).
     pub job_accounts_kept_bytes: usize,
+    /// How long a request may wait to know where a file is. A longer one would seem lost, and a disk that has to
+    /// wake up may need as much. 1 s (0066 section 2).
+    pub place_patience: Duration,
     /// How many diagnostics are kept; the oldest go first. 256, a number no
     /// ruling gives.
     pub diagnostics_kept: usize,
@@ -60,6 +63,7 @@ impl Default for StoreTuning {
             sync_projection_limit: 4096,
             ended_jobs_kept: 64,
             job_accounts_kept_bytes: 8 << 20,
+            place_patience: Duration::from_secs(1),
             diagnostics_kept: 256,
         }
     }
@@ -118,6 +122,7 @@ impl Store {
         let mut state: Box<AppState> = Box::new(AppState { store: state.store, application });
         state.store.diagnostics.set_limit(tuning.diagnostics_kept);
         state.store.sync_projection_limit = tuning.sync_projection_limit;
+        state.store.place_patience = tuning.place_patience;
         state.store.job_accounts_kept_bytes = tuning.job_accounts_kept_bytes;
         state.store.begin_with_settings(settings.start(state.store.definition, inbox.clone()));
         let mut changed = ChangeSet::new(state.store.definition);
@@ -484,7 +489,7 @@ pub struct StoreTurn {
 
 /// Something the store has agreed to and cannot do, because it is about windows or
 /// the process, and the store has neither (0017 item 4).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StorePlatformRequest {
     /// An action was invoked whose effect is `Presents` or `RoleDefined`: the
     /// About panel, Settings, another scene, Close, Quit, Find. Do what the
@@ -517,6 +522,14 @@ pub enum StorePlatformRequest {
         /// stopped for it has cleaned up. `false`: somebody would rather stay, and nothing has
         /// changed.
         ends: bool,
+    },
+    /// An [`OpenRequested`](Intent::OpenRequested) that had to wait until it was known where its files are has been
+    /// served, or refused because the app quits (0066). One that was served at once says nothing here. While one
+    /// waits the program may not end for want of a window: [`StoreView::is_a_request_waiting`].
+    OpenServed {
+        /// What was asked for, in that order, and what is open of it now. `NotOpen`: it was refused, or needed no
+        /// window.
+        items: Vec<(DocumentLocation, OpenedDocument)>,
     },
 }
 

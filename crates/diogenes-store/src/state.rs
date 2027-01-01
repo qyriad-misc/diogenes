@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+use std::time::Duration;
 
 use diogenes_job_proto::JobEvent;
 use diogenes_ui_model::{
@@ -16,7 +17,7 @@ use crate::answering::{AskedItem, Audience, IntentOutcome, ParkedReplies, answer
 use crate::application::OpenAsked;
 use crate::collection::{CollectionState, EditRefusal, Going, InstallRefusal, Installation};
 use crate::diagnostic::DiagnosticLog;
-use crate::document::{DocumentState, OpenLocations};
+use crate::document::{DocumentState, OpenLocations, PlaceSearches, WaitingWork, give_the_whole_path};
 use crate::job::{JobControl, JobEndStanding, JobId};
 use crate::job_flow::{EndedJobs, JobAccountsKept, JobHasEnded, JobRecord, JobsStarted, QuitProgress, refused_while_quitting};
 use crate::observable::{initial_values, position_of};
@@ -25,8 +26,8 @@ use crate::setting::SettingStates;
 use crate::{
     ActionContext, ChangeSet, CollectionTransition, DocumentListing, DocumentOpening, OpenRequestNumber, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, FactRequest, Intent, JobWorkKind, Message, ObservableWriter,
-    NoticeAnswer, OpenDispositionPolicy, OperationCompletion, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationRefusal,
-    OpenDispositionSetting, PromptAnswer, PromptId, PromptQuestion, PublishedListing, ReplySlot, RequestAttendance, SettingChange, SettingDefaults, SettingTarget, SettingValue, SettingsWrite,
+    NoticeAnswer, OpenDispositionPolicy, OpenedDocument, OperationCompletion, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationRefusal, OperationRefusalReason,
+    OpenDispositionSetting, PromptAnswer, PromptId, PromptQuestion, PublishedListing, ReplySlot, RequestAttendance, RequestOrigin, SettingChange, SettingDefaults, SettingTarget, SettingValue, SettingsWrite,
     SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreJobEnding, StoreLeftover, StoreLeftoverId, StoreNotice, StorePlatformRequest, StoreRefusalReport, StoreRefusedThing, StoreTuning, StoreUpdateScope, StoreView,
     StoredCellValue,
 };
@@ -62,6 +63,8 @@ pub struct StoreState {
     pub(crate) not_arranged: Vec<DocumentId>,
     /// Where each of `documents` is; the same as their `location`s.
     pub(crate) locations: OpenLocations,
+    /// What is being found out about where files are, and what waits for it.
+    pub(crate) places: PlaceSearches,
     pub(crate) jobs: BTreeMap<JobId, JobRecord>,
     /// Of `jobs`, those that can be forgotten, and when.
     pub(crate) ended_jobs: EndedJobs,
@@ -87,6 +90,8 @@ pub struct StoreState {
     pub(crate) diagnostics: DiagnosticLog,
     /// As in `StoreTuning`, which a store brings (0003 D6.4).
     pub(crate) sync_projection_limit: u32,
+    /// Likewise (0066 section 2).
+    pub(crate) place_patience: Duration,
     /// Likewise (0033 section 3).
     pub(crate) job_accounts_kept_bytes: usize,
     pub(crate) outbox: TurnOutbox,
@@ -159,6 +164,7 @@ impl StoreState {
             documents: BTreeMap::new(),
             not_arranged: Vec::new(),
             locations: OpenLocations::default(),
+            places: PlaceSearches::default(),
             jobs: BTreeMap::new(),
             ended_jobs: EndedJobs::default(),
             accounts: JobAccountsKept::default(),
@@ -172,6 +178,7 @@ impl StoreState {
             parked: ParkedReplies::default(),
             diagnostics: DiagnosticLog::new(StoreTuning::default().diagnostics_kept),
             sync_projection_limit: StoreTuning::default().sync_projection_limit,
+            place_patience: StoreTuning::default().place_patience,
             job_accounts_kept_bytes: StoreTuning::default().job_accounts_kept_bytes,
             outbox: TurnOutbox::default(),
             counters: Counters::default(),
@@ -242,7 +249,7 @@ impl StoreState {
         StoreLeftoverId(count(&mut self.counters.leftover))
     }
 
-    pub(crate) fn create_document(&mut self, location: DocumentLocation, asked: OpenAsked) -> DocumentId {
+    pub(crate) fn create_document(&mut self, location: DocumentLocation, asked: OpenAsked, effects: &mut Vec<Effect>) -> DocumentId {
         let id = DocumentId(count(&mut self.counters.document));
         let mut collections = BTreeMap::new();
         for declared in self.definition.collections {
@@ -254,8 +261,9 @@ impl StoreState {
         let opening = DocumentOpening { request: asked.request, asked_beside: asked.beside, instead_of: None };
         let observables = initial_values(self.definition);
         self.locations.add(location.clone(), id);
-        let state = DocumentState { location, opening, reach: None, collections, archive: Default::default(), facts: Default::default(), observables, jobs: BTreeSet::new() };
+        let state = DocumentState { location, place: None, opening, reach: None, collections, archive: Default::default(), facts: Default::default(), observables, jobs: BTreeSet::new() };
         self.documents.insert(id, Box::new(state));
+        self.place_document(id, effects);
         self.not_arranged.push(id);
         self.outbox.publish.insert(id);
         id
@@ -307,6 +315,7 @@ impl StoreState {
         let was_open = closed.is_some();
         if let Some(closed) = closed {
             self.locations.remove(&closed.location, document);
+            self.forget_place(document, closed.place.as_ref());
             for job in closed.jobs {
                 effects.extend(self.control_job(job, JobControl::Cancel));
             }
@@ -514,16 +523,10 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
         }
     }
 
-    flow.dismiss_what_was_asked_of_nobody();
-    let took_the_place = flow.give_up_a_failed_document();
-    flow.quit_if_nothing_is_left();
-    flow.arrange_documents();
-    // One gesture is one `update`, so whatever it asked for is told together.
-    let refused = std::mem::take(&mut flow.refused);
-    if !refused.is_empty() {
-        // The window is still there, and shows another document now.
-        let beside = took_the_place.filter(|_| made_in == beside).or(made_in);
-        flow.store.outbox.refusals.push(StoreRefusalReport { beside, refused });
+    flow.finish();
+    // Each is a gesture of its own, whose time has come with this input.
+    while flow.serve_one_that_waited() {
+        flow.finish();
     }
 
     // A listing that begins says something of its document: that it is being read.
@@ -570,6 +573,22 @@ pub(crate) struct Flow<'a> {
 }
 
 impl Flow<'_> {
+    /// What follows from every request, once it has been served.
+    fn finish(&mut self) {
+        self.dismiss_what_was_asked_of_nobody();
+        let took_the_place = self.give_up_a_failed_document();
+        self.quit_if_nothing_is_left();
+        self.arrange_documents();
+        // One gesture is one report, so whatever it asked for is told together.
+        let refused = std::mem::take(&mut self.refused);
+        if !refused.is_empty() {
+            let OpenAsked { beside, made_in, .. } = self.asked;
+            // The window is still there, and shows another document now.
+            let beside = took_the_place.filter(|_| made_in == beside).or(made_in);
+            self.store.outbox.refusals.push(StoreRefusalReport { beside, refused });
+        }
+    }
+
     fn notice(&mut self, attendance: RequestAttendance, notice: StoreNotice<'_>) -> NoticeAnswer {
         self.application.notice(notice, &mut StoreUpdateScope::new(self.store, self.effects, attendance, self.asked))
     }
@@ -641,23 +660,7 @@ impl Flow<'_> {
                 return Ok(self.operation_requested(operation, subject, arguments, origin).unwrap_or_else(IntentOutcome::Refused));
             }
             Intent::OpenRequested { .. } if self.store.is_ending() => return Ok(IntentOutcome::Refused(refused_while_quitting())),
-            Intent::OpenRequested { locations, origin, beside: _ } => {
-                let by = OperationOrigin::Requested { origin };
-                let mut items = Vec::with_capacity(locations.len());
-                for location in locations {
-                    let mut scope = StoreUpdateScope::new(self.store, self.effects, origin.attendance(), self.asked);
-                    let resolution = scope.open_document(location.clone(), by, None);
-                    let outcome = match self.notice(origin.attendance(), StoreNotice::OpenResolved { location: &location, origin, resolution }) {
-                        NoticeAnswer::Item(outcome) => outcome,
-                        NoticeAnswer::Nothing => {
-                            self.store.diagnostics.write(StoreDiagnostic::OpenNotAnswered { location: location.clone() });
-                            OperationItemOutcome { document: resolution.document, step: OperationItemStep::Refused(answer_lost(OperationId(""))) }
-                        }
-                    };
-                    items.push(AskedItem { asked_for: location, outcome });
-                }
-                return Ok(IntentOutcome::ForEach(items));
-            }
+            Intent::OpenRequested { locations, origin, beside: _ } => return Ok(self.when_places_are_known(WaitingWork::Open { locations, origin })),
             Intent::CloseRequested { documents } => self.close_all(documents)?,
             Intent::QuitRequested { attendance } => return Ok(self.quit_requested(attendance)),
             Intent::JobControlRequested { job, control } => {
@@ -670,6 +673,33 @@ impl Flow<'_> {
             Intent::SettingsChangeRequested { changes, by: _ } => return Ok(self.change_settings(changes)),
         }
         Ok(IntentOutcome::Completed)
+    }
+
+    pub(crate) fn open_all(&mut self, locations: Vec<DocumentLocation>, origin: RequestOrigin) -> IntentOutcome {
+        let by = OperationOrigin::Requested { origin };
+        let mut items = Vec::with_capacity(locations.len());
+        for location in locations {
+            let refused = |document, refusal| OperationItemOutcome { document, step: OperationItemStep::Refused(refusal) };
+            let outcome = match &location {
+                DocumentLocation::File(path) if !path.is_absolute() => {
+                    let (operation, reason, message) = (OperationId(""), OperationRefusalReason::BadSubject, give_the_whole_path(path));
+                    refused(OpenedDocument::NotOpen, OperationRefusal { operation, reason, message })
+                }
+                location => {
+                    let mut scope = StoreUpdateScope::new(self.store, self.effects, origin.attendance(), self.asked);
+                    let resolution = scope.open_document(location.clone(), by, None);
+                    match self.notice(origin.attendance(), StoreNotice::OpenResolved { location, origin, resolution }) {
+                        NoticeAnswer::Item(outcome) => outcome,
+                        NoticeAnswer::Nothing => {
+                            self.store.diagnostics.write(StoreDiagnostic::OpenNotAnswered { location: location.clone() });
+                            refused(resolution.document, answer_lost(OperationId("")))
+                        }
+                    }
+                }
+            };
+            items.push(AskedItem { asked_for: location, outcome });
+        }
+        IntentOutcome::ForEach(items)
     }
 
     /// What has to follow from going somewhere.
@@ -754,13 +784,17 @@ impl Flow<'_> {
                 self.expect_open("Message::DocumentFile", document)?;
                 if let (DocumentFileEvent::MovedTo(path), Some(state)) = (&event, self.store.documents.get_mut(&document)) {
                     let from = std::mem::replace(&mut state.location, DocumentLocation::File(path.clone()));
+                    let was_at = state.place.take();
                     self.store.locations.remove(&from, document);
-                    self.store.locations.add(state.location.clone(), document);
+                    self.store.locations.add(DocumentLocation::File(path.clone()), document);
+                    self.store.forget_place(document, was_at.as_ref());
+                    self.store.place_document(document, self.effects);
                     self.store.outbox.publish.insert(document);
                 }
                 let said = self.notice(RequestAttendance::Attended, StoreNotice::DocumentFile { document, event: &event });
                 self.hear_what_nobody_asked_for(said, Some(document));
             }
+            Message::PlacesFound { search, places } => self.store.places_found(search, places)?,
             Message::DocumentReach { document, reach } => {
                 self.expect_open("Message::DocumentReach", document)?;
                 if let Some(state) = self.store.documents.get_mut(&document) {

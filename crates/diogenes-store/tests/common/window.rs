@@ -46,7 +46,8 @@ impl EffectExecutor for WorkingExecutor {
             Effect::Derive(request) => self.workers.borrow_mut().submit(request),
             Effect::DeriveFacts(request) => self.workers.borrow_mut().derive_facts(request),
             Effect::StartJob(request) => self.lists.borrow_mut().push(request.id),
-            Effect::CommandJob { .. } => {}
+            // Of one document, which nothing is compared with.
+            Effect::CommandJob { .. } | Effect::FindPlaces { .. } => {}
         }
     }
 }

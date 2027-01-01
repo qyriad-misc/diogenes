@@ -282,7 +282,7 @@ mod tests {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
-    use diogenes_store::testing::{COLLECTION, COLUMN_NAME, DETAILS_SHOWN, CountingWaker, RecordingApplication, RecordingExecutor, RecordingSettingStorage, SYNTHETIC_APP};
+    use diogenes_store::testing::{COLLECTION, COLUMN_NAME, DETAILS_SHOWN, CountingWaker, RecordingApplication, RecordingExecutor, RecordingSettingStorage, RecordingSink, SYNTHETIC_APP};
     use diogenes_store::{AppState, CellValue, ChangeSink, DocumentLocation, RequestOrigin, SelectionMadeBy, Store, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning, StoreTurn};
     use diogenes_plan::gnome::{GnomeFoundHeadings, GnomeFoundPlace};
     use diogenes_plan::{Because, PlanMessage, PlanMessageText};
@@ -307,9 +307,13 @@ mod tests {
     fn store_with_two_documents() -> (StoreHandle, Vec<DocumentId>) {
         let state = AppState { store: StoreState::new(&SYNTHETIC_APP, Platform::Gnome, StoreInstanceNonce(0)), application: RecordingApplication::default() };
         let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
-        let store = StoreHandle::new(Store::new(state, Box::new(RecordingExecutor::default()), Box::new(RecordingSettingStorage::default()), inbox, StoreTuning::default()));
+        let executor = RecordingExecutor::default();
+        executor.find_places_for(inbox.clone());
+        let store = StoreHandle::new(Store::new(state, Box::new(executor), Box::new(RecordingSettingStorage::default()), inbox, StoreTuning::default()));
         let locations = ["/a.zip", "/b.zip"].map(|path| DocumentLocation::File(path.into())).to_vec();
         store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
+        // In which it is heard that they are two files.
+        store.run_turn(&mut RecordingSink::default());
         let documents = store.with(|store| store.view().documents().collect());
         (store, documents)
     }

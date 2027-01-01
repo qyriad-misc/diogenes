@@ -218,8 +218,8 @@ fn one_that_is_not_open_is_recorded_and_the_others_close() {
 fn the_folder_beside_a_document_is_there_or_it_is_said_why_not() {
     let beside = |path: &str, reach| file(path).folder_beside(reach).map(std::path::Path::to_owned);
     for reach in [None, Some(DocumentReach::FolderReachable)] {
-        assert_eq!(beside("/no/such/photos.zip", reach), Ok("/no/such".into()));
-        assert_eq!(beside("/photos.zip", reach), Ok("/".into()));
+        assert_eq!(beside("/no/such/photos.zip", reach), Ok(diogenes_store::testing::whole_path("/no/such")));
+        assert_eq!(beside("/photos.zip", reach), Ok(diogenes_store::testing::whole_path("/")));
         // The parent of a bare name is the empty path, which would come to be the app's own folder.
         for path in ["photos.zip", "/", ""] {
             assert_eq!(beside(path, reach), Err(NoFolderBeside::PathHasNoFolder), "{path:?}");

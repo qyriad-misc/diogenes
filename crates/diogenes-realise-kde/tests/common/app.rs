@@ -88,7 +88,10 @@ pub fn start(definition: &'static AppDefinition, plan: KdePlan) -> (KdeUiThread,
 }
 
 pub fn start_with(definition: &'static AppDefinition, plan: KdePlan, app: impl StoreApplication, executor: RecordingExecutor) -> (KdeUiThread, KdeRealisedApp, StoreHandle) {
-    start_over(definition, plan, app, |_| executor)
+    start_over(definition, plan, app, |inbox| {
+        executor.find_places_for(inbox.clone());
+        executor
+    })
 }
 
 /// With an executor that answers the store.

@@ -41,9 +41,7 @@ fn in_utc() -> HeadlessSession {
 
 impl HeadlessSession {
     fn open(&mut self, path: &Path) -> DocumentId {
-        let location = DocumentLocation::File(path.to_owned());
-        self.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
-        let document = self.store.with(|store| store.view().document_at(&location)).unwrap();
+        let document = self.open_file(path, RequestOrigin::FileManager);
         self.wait_for(document);
         document
     }

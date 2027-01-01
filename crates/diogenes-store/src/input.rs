@@ -10,7 +10,7 @@ use diogenes_ui_model::{ActionId, CollectionId, FactId, OperationId, ParamId, Pa
 
 use crate::job::{JobControl, JobId, JobProgressSnapshot, JobSweepFinding};
 use crate::{
-    DerivationEpoch, DerivedSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, EntryId, FilterSpec, ObservedSetting, OperationSubject, ParamValue,
+    DerivationEpoch, DerivedSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentPlace, DocumentReach, EntryId, FilterSpec, ObservedSetting, OperationSubject, ParamValue, PlaceNotFound, PlaceSearchId,
     PromptAnswer, PromptId, ReplySlot, RequestAttendance, RequestOrigin, SelectionEdit, SettingChange, SettingChanger, SettingNotKept, SettingsWriteNumber,
     SnapshotGeneration, SortSpec, StoreLeftoverId, StoredCellValue,
 };
@@ -51,6 +51,7 @@ impl StoreInput {
                 Message::FactsNotDerived { .. } => "Message::FactsNotDerived",
                 Message::DocumentFile { .. } => "Message::DocumentFile",
                 Message::DocumentReach { .. } => "Message::DocumentReach",
+                Message::PlacesFound { .. } => "Message::PlacesFound",
                 Message::EarlierRunSwept { .. } => "Message::EarlierRunSwept",
                 Message::SettingsKept { .. } => "Message::SettingsKept",
                 Message::SettingsObserved { .. } => "Message::SettingsObserved",
@@ -422,6 +423,15 @@ pub enum Message {
         /// What it noticed.
         event: DocumentFileEvent,
     },
+    /// The answer to a [`FindPlaces`](crate::Effect::FindPlaces): where each of its files is, in their order.
+    /// Exactly one for each, within its patience. What there is no answer for by then is
+    /// [`NoAnswerInTime`](PlaceNotFound::NoAnswerInTime), and the others are told all the same.
+    PlacesFound {
+        /// Which search.
+        search: PlaceSearchId,
+        /// Of each file, or why not.
+        places: Vec<Result<DocumentPlace, PlaceNotFound>>,
+    },
     /// How much around a document's file we may use (0010 D7.3). Once, when the
     /// document has opened, by a realiser whose platform can grant single files.
     DocumentReach {
@@ -505,6 +515,7 @@ impl fmt::Debug for Message {
             Self::DocumentReach { document, reach } => {
                 f.debug_struct("DocumentReach").field("document", document).field("reach", reach).finish()
             }
+            Self::PlacesFound { search, places } => f.debug_struct("PlacesFound").field("search", search).field("places", places).finish(),
             Self::EarlierRunSwept { finding } => f.debug_struct("EarlierRunSwept").field("finding", finding).finish(),
             Self::SettingsKept { write, outcomes } => f.debug_struct("SettingsKept").field("write", write).field("outcomes", outcomes).finish(),
             Self::SettingsObserved { observed } => f.debug_struct("SettingsObserved").field("observed", observed).finish(),

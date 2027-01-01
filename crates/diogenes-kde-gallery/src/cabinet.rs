@@ -16,7 +16,7 @@ use std::time::Duration;
 use diogenes_job_model::{JobCommand, JobId};
 use diogenes_store::testing::entry_record;
 use diogenes_store::{
-    CellKind, CellValue, DerivationRequest, DerivationWorkers, DocumentId, Effect, EffectExecutor, EntryFact, EntryPresentation, FactBasis, FactSubject, StoreFactSource, StoreInbox, StoreTuning, StoreView,
+    CellKind, CellValue, DerivationRequest, DerivationWorkers, DocumentId, DocumentPlace, Effect, EffectExecutor, EntryFact, EntryPresentation, FactBasis, FactSubject, Message, StoreFactSource, StoreInbox, StoreTuning, StoreView,
     StoredCellValue,
 };
 use diogenes_ui_model::{FactId, FactSheetId};
@@ -135,6 +135,11 @@ impl EffectExecutor for GalleryExecutor {
             Effect::StartJob(request) => self.start(request.id),
             Effect::CommandJob { job, command } => self.command(job, command),
             Effect::DeriveFacts(request) => self.derivations.derive_facts(request),
+            // No cabinet is on a disk, so each is where its path says, and there is nothing to wait for.
+            Effect::FindPlaces { search, files, patience: _ } => {
+                let places = files.into_iter().map(|file| Ok(DocumentPlace::as_resolved_by_the_system(file))).collect();
+                self.inbox.post(Message::PlacesFound { search, places });
+            }
             Effect::Derive(DerivationRequest::Present(basis)) if self.filled.insert(basis.document) => {
                 // In place of the rows that these shells would be: see above.
                 let batch = EVERY_CABINET.iter().zip(0..).map(|(path, number)| entry_record(number, path)).collect();

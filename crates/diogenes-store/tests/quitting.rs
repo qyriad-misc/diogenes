@@ -6,11 +6,11 @@ mod common;
 use common::{Bench, extract_job, open, rename, started};
 use diogenes_job_model::{JobCommitReport, JobEnd, JobOutcome};
 use diogenes_store::job::{JobCommand, JobId, JobPromptRoute};
-use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, platform_requests, remote};
+use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, platform_requests, remote, update_where_each_is_where_it_says};
 use diogenes_store::{
     AppState, ChangeSet, ComputedParamRequest, DocumentId, Effect, Intent, Message, NoticeAnswer, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal,
     OperationRefusalReason, ParamValue, PendingOutcome, RequestAttendance, RequestOrigin, StoreApplication, StoreInput, StoreNotice, StorePlatformRequest, StoreState,
-    StoreUpdateScope, StoreView, update,
+    StoreUpdateScope, StoreView,
 };
 
 const ROUTE: JobPromptRoute = JobPromptRoute::Interactive;
@@ -71,11 +71,11 @@ fn a_job_that_a_closing_begins_is_waited_for_also_if_the_others_ended_by_themsel
     let mut state = AppState { store, application: OnClosing(application) };
     let decided = |state: &AppState<OnClosing>| platform_requests(&state.store).iter().any(|request| matches!(request, StorePlatformRequest::QuitDecided { ends: true }));
 
-    let effects = update(&mut state, StoreInput::Message(completed(job)), &mut changed);
+    let effects = update_where_each_is_where_it_says(&mut state, StoreInput::Message(completed(job)), &mut changed);
     let [(begun, _)] = started(&effects)[..] else { panic!("{effects:?}") };
     assert!(effects.iter().any(|effect| matches!(effect, Effect::CommandJob { job, command: JobCommand::Cancel } if *job == begun)));
     assert!(!decided(&state), "it is still cleaning up");
-    update(&mut state, StoreInput::Message(completed(begun)), &mut changed);
+    update_where_each_is_where_it_says(&mut state, StoreInput::Message(completed(begun)), &mut changed);
     assert!(decided(&state));
 }
 
@@ -125,10 +125,10 @@ fn the_app_is_told_of_no_closing_of_what_it_has_closed_itself() {
     let mut state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE), application: ClosesAll::default() };
     let mut changed = ChangeSet::new(&SYNTHETIC_APP);
     for path in ["/a.zip", "/b.zip"] {
-        update(&mut state, StoreInput::Intent(open(path, RequestOrigin::FileManager)), &mut changed);
+        update_where_each_is_where_it_says(&mut state, StoreInput::Intent(open(path, RequestOrigin::FileManager)), &mut changed);
     }
     let first = state.store.view().documents().next().unwrap();
-    update(&mut state, StoreInput::Intent(Intent::QuitRequested { attendance: RequestAttendance::Attended }), &mut changed);
+    update_where_each_is_where_it_says(&mut state, StoreInput::Intent(Intent::QuitRequested { attendance: RequestAttendance::Attended }), &mut changed);
     assert_eq!(state.application.0, [(first, true)]);
 }
 
@@ -141,7 +141,8 @@ fn closing_a_document_takes_back_that_it_was_to_be_brought_forward_and_nothing_e
     for path in ["/a.zip", "/b.zip"] {
         bench.intent(open(path, RequestOrigin::FileManager));
     }
-    let asked = |bench: &Bench| platform_requests(&bench.state.store).to_vec();
+    let is_about_a_window = |request: &StorePlatformRequest| !matches!(request, StorePlatformRequest::OpenServed { .. });
+    let asked = |bench: &Bench| platform_requests(&bench.state.store).iter().filter(|request| is_about_a_window(request)).cloned().collect::<Vec<_>>();
     let forward = |document| StorePlatformRequest::BringForward { document };
     assert_eq!(asked(&bench), [forward(first), forward(second)]);
     bench.intent(Intent::CloseRequested { documents: vec![first] });

@@ -15,6 +15,7 @@ use diogenes_ui_model::{
 };
 
 use crate::answering::{AskedItem, IntentOutcome, answer_lost};
+use crate::document::{WaitingWork, give_the_whole_path};
 use crate::job_flow::WHILE_QUITTING;
 use crate::prompt::{OpenPrompt, ParamValueInShort};
 use crate::state::Flow;
@@ -66,13 +67,18 @@ fn bad_subject(operation: OperationId, message: String) -> OperationRefusal {
     OperationRefusal { operation, reason: OperationRefusalReason::BadSubject, message }
 }
 
+fn not_open_any_more(operation: OperationId) -> OperationRefusal {
+    let message = "What this is to be done to is not open any more. Open it again, and ask once more.".to_owned();
+    OperationRefusal { operation, reason: OperationRefusalReason::NotNow, message }
+}
+
 /// What the one call of the app is about, if no files were named. It follows the target: in whose
 /// window something was asked of the application is for the store to know, and not for the app (0044
 /// section 1).
 fn done_to(declared: &OperationDeclaration, subject: &OperationSubject) -> OperationThing<'static> {
     match (declared.target, subject.document()) {
         (OperationTarget::Application, _) | (_, None) => OperationThing::Application,
-        (OperationTarget::Document(_) | OperationTarget::DocumentOrFiles(_), Some(document)) => OperationThing::Document(document),
+        (OperationTarget::Document(_) | OperationTarget::DocumentOrFiles(_), Some(document)) => OperationThing::Document { document, named: None },
     }
 }
 
@@ -232,12 +238,27 @@ impl Flow<'_> {
         let origin = pending.origin();
         let PendingInvocation { operation, subject, for_each_file, mut arguments, .. } = pending;
         if let OperationSubject::Files(files) = subject {
-            return self.perform_for_each_file(operation, files, arguments, &for_each_file, origin).unwrap_or_else(IntentOutcome::Refused);
+            return self.when_places_are_known(WaitingWork::ForEachFile { declared: operation, files, arguments, for_each_file, origin });
         }
         // They were bound in the order in which they could be. What the app gets
         // does not depend on which of them were asked for.
         arguments.put_in_order_of(operation.params);
-        self.perform_declared(operation, OperationCall { operation: operation.id, about: done_to(operation, &subject), arguments: &arguments, origin })
+        self.when_places_are_known(WaitingWork::AsOne { declared: operation, subject, arguments, origin })
+    }
+
+    pub(crate) fn perform_as_one(
+        &mut self,
+        declared: &'static OperationDeclaration,
+        subject: &OperationSubject,
+        arguments: &OperationArguments,
+        origin: OperationOrigin,
+    ) -> IntentOutcome {
+        let about = done_to(declared, subject);
+        // It may have waited, and somebody has closed it meanwhile.
+        if about.document().is_some_and(|document| !self.store.documents.contains_key(&document)) {
+            return IntentOutcome::Refused(not_open_any_more(declared.id));
+        }
+        self.perform_declared(declared, OperationCall { operation: declared.id, about, arguments, origin })
     }
 
     pub(crate) fn call_perform(&mut self, call: OperationCall<'_>) -> OperationOutcome {
@@ -291,14 +312,14 @@ impl Flow<'_> {
                 arguments.push(param.id, value);
             }
         }
-        match subject {
-            OperationSubject::Files(files) => self.perform_for_each_file(declared, files, arguments, &for_each_file, origin),
-            _ => Ok(self.perform_declared(declared, OperationCall { operation, about: done_to(declared, &subject), arguments: &arguments, origin })),
-        }
+        Ok(self.when_places_are_known(match subject {
+            OperationSubject::Files(files) => WaitingWork::ForEachFile { declared, files, arguments, for_each_file, origin },
+            subject => WaitingWork::AsOne { declared, subject, arguments, origin },
+        }))
     }
 
     /// 0044 section 3. `arguments` has everything but what is worked out `for_each_file`.
-    fn perform_for_each_file(
+    pub(crate) fn perform_for_each_file(
         &mut self,
         declared: &'static OperationDeclaration,
         files: Vec<PathBuf>,
@@ -328,9 +349,7 @@ impl Flow<'_> {
                 };
                 (about.document().map_or(OpenedDocument::NotOpen, OpenedDocument::AlreadyOpen), step)
             } else {
-                // Of a script, whose current folder is not ours.
-                let message = format!("“{}” does not say from where it is meant. Give the whole path of the file.", file.display());
-                (OpenedDocument::NotOpen, OperationItemStep::Refused(bad_subject(declared.id, message)))
+                (OpenedDocument::NotOpen, OperationItemStep::Refused(bad_subject(declared.id, give_the_whole_path(&file))))
             };
             items.push(AskedItem { asked_for: DocumentLocation::File(file), outcome: OperationItemOutcome { document, step } });
         }
@@ -353,10 +372,13 @@ impl Flow<'_> {
         Ok(self.call_perform(OperationCall { operation: declared.id, about, arguments, origin }))
     }
 
-    /// The document, if that file is open.
+    /// The document, if that file is open, by whichever path.
     fn thing_at<'a>(&self, file: &'a Path) -> OperationThing<'a> {
-        let open = self.store.view().document_at(&DocumentLocation::File(file.to_owned()));
-        open.map_or(OperationThing::File(file), OperationThing::Document)
+        let location = DocumentLocation::File(file.to_owned());
+        self.store.document_for(&location).map_or(OperationThing::File(file), |document| {
+            let named = (self.store.view().location(document) != Some(&location)).then_some(file);
+            OperationThing::Document { document, named }
+        })
     }
 
     /// The operation, if it exists here and can be done to `subject`.
@@ -376,7 +398,7 @@ impl Flow<'_> {
             return Err(refuse(OperationRefusalReason::Undeclared, format!("It is not offered on {platform:?}. No other call replaces it here.")));
         }
         if subject.document().is_some_and(|document| !self.store.documents.contains_key(&document)) {
-            return Err(refuse(OperationRefusalReason::NotNow, "What this is to be done to is not open any more. Open it again, and ask once more.".to_owned()));
+            return Err(not_open_any_more(operation));
         }
         let bad = |message: &str| Err(bad_subject(operation, message.to_owned()));
         match (declared.target, subject) {

@@ -34,7 +34,7 @@ mod linux {
     use diogenes_realise_kde::KdeRealisedApp;
     use diogenes_realise_kde::collection::KdeCollectionAdapter;
     use diogenes_store::job::JobId;
-    use diogenes_store::testing::{COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, entry_record, job_finds};
+    use diogenes_store::testing::{COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, each_is_where_it_says, entry_record, job_finds};
     use diogenes_store::{
         CellKind, CellValue, DerivationRequest, DerivationWorkers, DocumentId, DocumentLocation, Effect, EffectExecutor, EntryFact, EntryPresentation, FactBasis, FactSubject, Intent, Message, SnapshotRow,
         StoreFactSource, StoreHandle, StoreInbox, StoreTuning, StoreView, StoredCellKind, StoredCellValue,
@@ -120,7 +120,7 @@ mod linux {
                     self.inbox.post(Message::FactsDerived { document, part: request.part, revision, values });
                 }
                 Effect::Derive(DerivationRequest::ForgetFacts { document, part }) => self.asked.borrow_mut().retain(|asked| *asked != (document, part)),
-                _ => {}
+                other => each_is_where_it_says(&other).into_iter().for_each(|found| self.inbox.post(found)),
             }
         }
     }
@@ -169,7 +169,8 @@ mod linux {
                 Effect::Derive(request) => self.workers.submit(request),
                 Effect::DeriveFacts(request) => self.workers.derive_facts(request),
                 Effect::StartJob(request) => self.lists.borrow_mut().push(request.id),
-                Effect::CommandJob { .. } => {}
+                // It opens one archive, and nothing waits to be told where that is.
+                Effect::CommandJob { .. } | Effect::FindPlaces { .. } => {}
             }
         }
     }

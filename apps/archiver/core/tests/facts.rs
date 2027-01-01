@@ -11,7 +11,7 @@ use std::time::Duration;
 use archiver_core::ArchiverComposition;
 use archiver_definition::ids::{ENTRIES, PART_DETAILS, PART_PROPERTIES};
 use diogenes_store::{
-    DocumentId, DocumentListing, DocumentLocation, EntryArrangement, Intent, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoredCellKind, StoredCellValue,
+    DocumentId, DocumentListing, EntryArrangement, Intent, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoredCellKind, StoredCellValue,
 };
 use diogenes_ui_model::{PartId, Platform};
 use session::HeadlessSession;
@@ -32,9 +32,7 @@ fn corpus(name: &str) -> PathBuf {
 }
 
 fn open(session: &mut HeadlessSession, name: &str) -> DocumentId {
-    let location = DocumentLocation::File(corpus(name));
-    session.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
-    session.store.with(|store| store.view().document_at(&location)).unwrap()
+    session.open_file(&corpus(name), RequestOrigin::FileManager)
 }
 
 /// The facts of a part, each as "id: value", once `is_there` finds what it waits for among them.

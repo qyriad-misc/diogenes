@@ -1,6 +1,8 @@
 //! What the store keeps for one open document.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+mod places;
+
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use diogenes_archive_model::{
@@ -11,7 +13,9 @@ use diogenes_ui_model::CollectionId;
 use crate::collection::CollectionState;
 use crate::fact::WatchedParts;
 use crate::job::{JobFailure, JobId};
-use crate::{DocumentLocation, DocumentReach, StoredCellValue};
+use crate::{DocumentLocation, DocumentPlaceKnown, DocumentReach, StoredCellValue};
+
+pub(crate) use places::{OpenLocations, PlaceSearches, WaitingWork, give_the_whole_path};
 
 /// Which open document. Assigned by the store and never reused while the app
 /// runs: a document closed and opened again is another one. No ruling fixes
@@ -81,6 +85,8 @@ pub enum DocumentListing<'a> {
 #[derive(Debug)]
 pub(crate) struct DocumentState {
     pub location: DocumentLocation,
+    /// Where that is. `None` of one that is inside another.
+    pub place: Option<DocumentPlaceKnown>,
     pub opening: DocumentOpening,
     pub reach: Option<DocumentReach>,
     /// Every declared collection. The definition does not say which kind of
@@ -151,35 +157,6 @@ impl DocumentArchiveState {
     pub fn comparing_stopped(&mut self, because: String) {
         if let Some(ArchiveOwnHeaders::Compared { end: end @ OwnHeaderComparisonEnd::Underway, .. }) = &mut self.own_headers {
             *end = OwnHeaderComparisonEnd::Stopped { because };
-        }
-    }
-}
-
-/// Which document is where: what an open asks of every file it names. Going through the
-/// documents instead would make a gesture that opens hundreds cost the square of their number
-/// (0026 item 1).
-#[derive(Debug, Default)]
-pub(crate) struct OpenLocations {
-    /// Oldest first. Mostly one; two if a file was moved over another that is open, and then
-    /// the older one answers for the place.
-    documents: HashMap<DocumentLocation, Vec<DocumentId>>,
-}
-
-impl OpenLocations {
-    pub fn at(&self, location: &DocumentLocation) -> Option<DocumentId> {
-        self.documents.get(location)?.first().copied()
-    }
-
-    pub fn add(&mut self, location: DocumentLocation, document: DocumentId) {
-        let there = self.documents.entry(location).or_default();
-        there.insert(there.partition_point(|other| *other < document), document);
-    }
-
-    pub fn remove(&mut self, location: &DocumentLocation, document: DocumentId) {
-        let Some(there) = self.documents.get_mut(location) else { return };
-        there.retain(|other| *other != document);
-        if there.is_empty() {
-            self.documents.remove(location);
         }
     }
 }

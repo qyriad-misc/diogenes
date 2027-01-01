@@ -94,7 +94,7 @@ fn commands(effects: Vec<Effect>) -> Vec<(JobId, JobCommand)> {
     let command = |effect| match effect {
         Effect::CommandJob { job, command } => Some((job, command)),
         Effect::Derive(_) | Effect::DeriveFacts(_) => None,
-        effect @ Effect::StartJob(_) => panic!("{effect:?}"),
+        effect @ (Effect::StartJob(_) | Effect::FindPlaces { .. }) => panic!("{effect:?}"),
     };
     effects.into_iter().filter_map(command).collect()
 }
@@ -260,7 +260,7 @@ fn a_question_of_the_apps_is_not_put_to_a_script_either() {
     let mut state = diogenes_store::AppState { store, application: Asking::default() };
     let mut changed = diogenes_store::ChangeSet::new(&SYNTHETIC_APP);
     let mut open = |state: &mut diogenes_store::AppState<Asking>, path, origin| {
-        diogenes_store::update(state, diogenes_store::StoreInput::Intent(common::open(path, origin)), &mut changed);
+        diogenes_store::testing::update_where_each_is_where_it_says(state, diogenes_store::StoreInput::Intent(common::open(path, origin)), &mut changed);
         std::mem::take(&mut state.application.0)
     };
     let [(asked, None), (answered, Some(ChoiceId("keep"))), (_, None)] = open(&mut state, "/a.zip", RequestOrigin::Automation)[..] else { panic!("{state:?}") };
@@ -658,7 +658,7 @@ fn deadly(bench: &Bench, document: DocumentId) -> Vec<String> {
 fn an_archive_whose_listing_killed_its_worker_is_listed_without_what_it_died_of() {
     let mut bench = lister();
     let (document, first) = open_and_list(&mut bench, "/a.zip");
-    bench.message(Message::DocumentFile { document, event: DocumentFileEvent::MovedTo("/moved.zip".into()) });
+    bench.message(Message::DocumentFile { document, event: DocumentFileEvent::MovedTo(diogenes_store::testing::whole_path("/moved.zip")) });
     assert_eq!(deadly(&bench, document), [""; 0]);
 
     let effects = bench.message(died(first, "x"));

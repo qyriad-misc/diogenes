@@ -20,14 +20,14 @@ use diogenes_store::job::{
 use diogenes_store::testing::{answer_of_nothing_more, 
     COLLECTION, COLUMN_NAME, COLUMN_SIZE, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_FILE,
     PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED, QUESTION_KEEP, RecordedApplicationCall, RecordedOperationThing, RecordingApplication, SUMMARY, SYNTHETIC_APP,
-    SyntheticCollection, SyntheticStep, derived, rebuilt,
+    SyntheticCollection, SyntheticStep, derived, rebuilt, update_where_each_is_where_it_says,
 };
 use diogenes_store::{
     ActionContext, AppState, CellValue, ChangeSet, ComputedParamRequest, DerivationBasis, DerivationRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent,
     JobWorkEntries, Message, NoticeAnswer, ObservableWriter, OpenDisposition, OpenDispositionPolicy, OpenResolution, OpenedDocument, OperationArguments,
     OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationSubject, ParamSecret, ParamValue, PhraseArguments,
     PromptAnswer, PromptId, RequestAttendance, RequestOrigin, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreApplication, StoreDiagnostic,
-    StoreInput, StoreJobEnding, StoreNotice, StoreState, StoreUpdateScope, StoreView, StoredCellValue, update,
+    StoreInput, StoreJobEnding, StoreNotice, StoreState, StoreUpdateScope, StoreView, StoredCellValue,
 };
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, Observable, QuestionId, SortDirection};
 
@@ -129,7 +129,7 @@ fn what_the_platform_says_of_a_file_is_kept_and_passed_on() {
     bench.message(Message::DocumentReach { document, reach: DocumentReach::SingleFileGrant });
     assert_eq!(bench.view().reach(document), Some(DocumentReach::SingleFileGrant));
 
-    let event = DocumentFileEvent::MovedTo("/b.zip".into());
+    let event = DocumentFileEvent::MovedTo(diogenes_store::testing::whole_path("/b.zip"));
     bench.message(Message::DocumentFile { document, event: event.clone() });
     assert_eq!(bench.view().location(document), Some(&file("/b.zip")));
     assert_eq!(bench.state.application.calls.to_vec()[1], RecordedApplicationCall::DocumentFile { document, event });
@@ -289,7 +289,7 @@ impl StoreApplication for AskingApplication {
 fn a_declared_question_is_asked_answered_and_goes_with_its_document() {
     let mut state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE), application: AskingApplication::default() };
     let mut changed = ChangeSet::new(&SYNTHETIC_APP);
-    let mut feed = |state: &mut AppState<AskingApplication>, intent| update(state, StoreInput::Intent(intent), &mut changed);
+    let mut feed = |state: &mut AppState<AskingApplication>, intent| update_where_each_is_where_it_says(state, StoreInput::Intent(intent), &mut changed);
     for path in ["/a.zip", "/b.zip", "/c.zip"] {
         feed(&mut state, open(path, RequestOrigin::FileManager));
     }
@@ -767,13 +767,13 @@ fn defaults_are_filled_in_and_the_app_is_called_once() {
     let entries = (PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All));
     let overwrite = (PARAM_OVERWRITE, ParamValue::Flag(false));
     let with = |values: &[_]| OperationArguments::new(OPERATION_EXTRACT, values.to_vec());
-    let compute = |param, known| RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param, about: RecordedOperationThing::Document(document), known, origin };
+    let compute = |param, known| RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param, about: RecordedOperationThing::Document { document, named: None }, known, origin };
     let all = with(&[given.clone(), entries.clone(), overwrite.clone(), (PARAM_PASSWORD, ParamValue::NotGiven)]);
     assert_eq!(
         bench.state.application.calls.to_vec()[1..],
         [
             compute(PARAM_ENTRIES, with(std::slice::from_ref(&given))),
-            RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, about: RecordedOperationThing::Document(document), arguments: all.clone(), origin },
+            RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, about: RecordedOperationThing::Document { document, named: None }, arguments: all.clone(), origin },
         ],
     );
 
@@ -841,7 +841,7 @@ fn observables_are_derived_once_for_every_input_and_change_only_if_they_differ()
     bench.message(Message::DocumentFile { document, event: DocumentFileEvent::Vanished });
     bench.intent(Intent::ActionInvoked { action: ActionId("no-such"), context: ActionContext::of_document(document) });
     assert!(bench.changed.is_empty());
-    assert_eq!(bench.state.application.calls.derivations(), 3, "for the input that was dropped, too");
+    assert_eq!(bench.state.application.calls.derivations(), 4, "the open, where the file is, and for the input that was dropped, too");
 }
 
 #[test]

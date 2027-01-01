@@ -138,6 +138,7 @@ impl Flow<'_> {
     fn stop_everything(&mut self, requests: u32) {
         // First, so that what the application starts when it hears of the closing stops as well.
         self.store.quit = QuitProgress::Stopping { requests };
+        self.refuse_all_that_wait();
         let jobs: Vec<_> = self.store.jobs_for_the_person.iter().copied().collect();
         for job in jobs {
             self.effects.extend(self.store.control_job(job, JobControl::Cancel));

@@ -26,7 +26,7 @@
 //!
 //! // A document, with an empty collection to begin with …
 //! store.dispatch(Intent::OpenRequested {
-//!     locations: vec![DocumentLocation::File("/synthetic.zip".into())],
+//!     locations: vec![DocumentLocation::File(testing::whole_path("/synthetic.zip"))],
 //!     origin: RequestOrigin::FileManager,
 //!     beside: None,
 //! });
@@ -60,7 +60,7 @@ pub use definition::{
     OPERATION_OPEN, OPERATION_RENAME, PARAM_COPIES, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_FILE, PARAM_FOLDER, PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED,
     QUESTION_KEEP, SETTING_COPIES, SETTING_FOLDER, SETTING_FOLDERS_FIRST, SETTING_NOTE, SETTING_OPENS_AS, SUMMARY, SYNTHETIC_APP,
 };
-pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn, answer_callers, platform_requests, refusals, remote};
+pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn, answer_callers, each_is_where_it_says, platform_requests, refusals, remote, update_where_each_is_where_it_says, whole_path};
 pub use job_messages::{account_of_damaged, job_accounted_for, job_asks, job_cancelled, job_cancelled_leaving, job_completed, job_ended, job_finds, job_has_compared, job_has_listed, job_is, job_remarks, job_takes_back, job_worker_died};
 pub use job_situations::JobSituation;
 pub use records::{entry_record, entry_records};

@@ -12,11 +12,11 @@ use diogenes_job_proto::JobEvent;
 use diogenes_store::job::{JobId, JobPromptRoute, JobStartError, JobState};
 use diogenes_store::testing::{
     COLLECTION, OPERATION_OPEN, RecordedApplicationCall, RecordedOperationThing, RecordingApplication, SYNTHETIC_APP, SyntheticCollection, entry_records, job_cancelled, job_completed, job_has_compared,
-    job_has_listed, rebuilt,
+    job_has_listed, rebuilt, update_where_each_is_where_it_says,
 };
 use diogenes_store::{
     ActionContext, ChangeSet, DerivationRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentReach, Effect, Intent, JobWorkEntries, Message,
-    OperationOrigin, ParamValue, PromptAnswer, PromptQuestion, RequestAttendance, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoreInput, StoreState, update,
+    OperationOrigin, ParamValue, PromptAnswer, PromptQuestion, RequestAttendance, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoreInput, StoreState,
 };
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, AppDefinition, ContentsDoubt, DocumentKindId, OperationDeclaration, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId,
@@ -156,7 +156,7 @@ fn what_comes_late_for_a_closed_document_reaches_no_other() {
 
     // What only the platform says of a document that it has seen close is a mistake of the realiser's.
     for (message, input) in [
-        (Message::DocumentFile { document: closed, event: DocumentFileEvent::MovedTo("/c.zip".into()) }, "Message::DocumentFile"),
+        (Message::DocumentFile { document: closed, event: DocumentFileEvent::MovedTo(diogenes_store::testing::whole_path("/c.zip")) }, "Message::DocumentFile"),
         (Message::DocumentReach { document: closed, reach: DocumentReach::SingleFileGrant }, "Message::DocumentReach"),
     ] {
         bench.message(message);
@@ -270,7 +270,7 @@ fn a_file_is_found_where_it_is_now_and_nowhere_else() {
     let mut bench = Bench::new(lister());
     let (first, _) = open_and_list(&mut bench, "/a.zip");
     let (second, _) = open_and_list(&mut bench, "/b.zip");
-    let moved = |document, to: &str| Message::DocumentFile { document, event: DocumentFileEvent::MovedTo(to.into()) };
+    let moved = |document, to: &str| Message::DocumentFile { document, event: DocumentFileEvent::MovedTo(diogenes_store::testing::whole_path(to)) };
     let at = |bench: &Bench, path| bench.view().document_at(&file(path));
 
     bench.message(moved(second, "/c.zip"));
@@ -344,7 +344,7 @@ fn an_answer_goes_on_with_the_document_its_question_was_asked_in() {
     let select = |bench: &mut Bench, document, rows: std::ops::Range<u32>| {
         let generation = bench.view().snapshot(document, COLLECTION).unwrap().generation();
         let edit = SelectionEdit::Add { parent: None, rows: SnapshotRow::new(rows.start)..SnapshotRow::new(rows.end) };
-        update(&mut bench.state, StoreInput::Intent(Intent::SelectionEdited { document, collection: COLLECTION, generation, edit }), &mut bench.changed);
+        update_where_each_is_where_it_says(&mut bench.state, StoreInput::Intent(Intent::SelectionEdited { document, collection: COLLECTION, generation, edit }), &mut bench.changed);
     };
 
     let prompts: Vec<_> = documents
@@ -385,7 +385,7 @@ fn an_answer_goes_on_with_the_document_its_question_was_asked_in() {
     let [first, second] = &performed[..] else { panic!("two were expected: {performed:?}") };
     for (call, (document, (_, selected))) in [first, second].into_iter().zip(documents.into_iter().zip(&prompts)) {
         let RecordedApplicationCall::Perform { about, arguments, origin, .. } = call else { unreachable!() };
-        assert_eq!((about, *origin), (&RecordedOperationThing::Document(document), OperationOrigin::Invoked { action: PACK }));
+        assert_eq!((about, *origin), (&RecordedOperationThing::Document { document, named: None }, OperationOrigin::Invoked { action: PACK }));
         assert_eq!(arguments.get(PARAM_WHAT), Some(&ParamValue::Entries(JobWorkEntries::Selected(selected.clone()))));
     }
 }

@@ -11,7 +11,7 @@ use std::time::Duration;
 use archiver_definition::ids::PARAM_DESTINATION;
 use archiver_definition::{ArchiverAction, ArchiverOperation};
 use diogenes_store::{
-    ActionContext, DocumentId, DocumentLocation, Intent, OpenedDocument, OperationCompletion, OperationItemCompletion, OperationSubject, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin,
+    ActionContext, DocumentId, Intent, OpenedDocument, OperationCompletion, OperationItemCompletion, OperationSubject, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin,
     StoreDiagnostic,
 };
 use session::{HeadlessSession, is_listed};
@@ -54,9 +54,7 @@ impl Scene {
     }
 
     fn open(&mut self, path: &Path) -> DocumentId {
-        let location = DocumentLocation::File(path.to_owned());
-        self.session.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::Recents, beside: None });
-        let document = self.session.store.with(|store| store.view().document_at(&location)).unwrap();
+        let document = self.session.open_file(path, RequestOrigin::Recents);
         assert!(self.session.run_until(PATIENCE, |store, shown| is_listed(store, shown, document)));
         document
     }
@@ -97,7 +95,7 @@ impl Scene {
 
     /// Of every extraction, once all are over.
     fn endings(&mut self) -> Vec<String> {
-        assert!(self.session.run_until(PATIENCE, |store, _| store.view().jobs().all(|(_, job)| job.ending.is_some())));
+        assert!(self.session.run_until(PATIENCE, |store, _| !store.view().is_a_request_waiting() && store.view().jobs().all(|(_, job)| job.ending.is_some())));
         self.session.store.with(|store| store.view().jobs().map(|(_, job)| format!("{:?}", job.ending)).collect())
     }
 }
@@ -165,7 +163,7 @@ fn an_archive_that_is_named_twice_is_extracted_once_and_said_to_be_there_already
     }
 }
 
-/// As its platform reads it. The store looks for what is open by the path as it was given.
+/// As its platform reads it: to the archive that is open.
 #[test]
 fn a_path_with_two_dots_leads_where_it_leads() {
     let mut scene = Scene::new("dots");
@@ -173,7 +171,7 @@ fn a_path_with_two_dots_leads_where_it_leads() {
     std::fs::create_dir_all(scene.place.join("two")).unwrap();
     let open = scene.open(&archive);
     let items = scene.extract(&[&scene.place.join("two").join("..").join("one").join("a.zip")]);
-    assert_eq!((words(&items), items[0].document), (vec!["done"], OpenedDocument::NotOpen));
+    assert_eq!((words(&items), items[0].document), (vec!["done"], OpenedDocument::AlreadyOpen(open)));
     assert_eq!((scene.names_in("one"), scene.names_in("two"), scene.documents()), (beside("a.zip"), vec![], vec![open]));
 }
 

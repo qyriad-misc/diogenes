@@ -1,9 +1,11 @@
 //! What `update` asks to be done elsewhere (0003 D1.3).
 
 use std::fmt::Debug;
+use std::path::PathBuf;
+use std::time::Duration;
 
 use crate::job::{JobCommand, JobId};
-use crate::{DerivationRequest, FactRequest, JobRequest, StoreView};
+use crate::{DerivationRequest, FactRequest, JobRequest, PlaceSearchId, StoreView};
 
 /// Something the store wants done and may not do itself, as data (0003 D1.3).
 #[derive(Debug, Clone)]
@@ -24,6 +26,17 @@ pub enum Effect {
     },
     /// Work for the derivation workers.
     Derive(DerivationRequest),
+    /// Find out where each of these files is, as the system resolves its path (0066). Post exactly one
+    /// [`PlacesFound`](crate::Message::PlacesFound) for it, within `patience`, whatever the disk does: a request of
+    /// somebody's waits for it, and it may be about a drive that never answers.
+    FindPlaces {
+        /// To be given back.
+        search: PlaceSearchId,
+        /// Whole paths, each once.
+        files: Vec<PathBuf>,
+        /// [`StoreTuning::place_patience`](crate::StoreTuning::place_patience).
+        patience: Duration,
+    },
     /// Facts that a part in view shows are to be worked out: for
     /// [`DerivationWorkers::derive_facts`](crate::DerivationWorkers::derive_facts). It comes after the
     /// `update` that caused it, when the store has published what the facts are about, and so

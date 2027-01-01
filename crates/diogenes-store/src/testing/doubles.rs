@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -7,7 +8,7 @@ use diogenes_ui_model::{CollectionId, ObservableId, PartId, SettingId};
 use crate::inbox::operation_of;
 use crate::remote::reply_pair;
 use crate::{
-    ChangeSink, CollectionTransition, DocumentId, Effect, EffectExecutor, Intent, PendingOutcome, Store, StoreInput, StorePlatformRequest, StoreRefusalReport, StoreState, StoreTurn, StoreView, UiThreadWaker,
+    AppState, ChangeSet, ChangeSink, CollectionTransition, DocumentId, DocumentPlace, Effect, EffectExecutor, Intent, Message, PendingOutcome, Store, StoreInbox, StoreInput, StorePlatformRequest, StoreRefusalReport, StoreState, StoreTurn, StoreView, UiThreadWaker, update,
 };
 
 /// A waker that counts and wakes nobody: the test calls `run_turn` where a
@@ -35,6 +36,7 @@ impl UiThreadWaker for CountingWaker {
 #[derive(Debug, Clone, Default)]
 pub struct RecordingExecutor {
     effects: Rc<RefCell<Vec<Effect>>>,
+    finds_places_for: Rc<RefCell<Option<StoreInbox>>>,
 }
 
 impl RecordingExecutor {
@@ -42,11 +44,51 @@ impl RecordingExecutor {
     pub fn take(&self) -> Vec<Effect> {
         self.effects.take()
     }
+
+    /// From now on it answers every [`FindPlaces`](Effect::FindPlaces) itself, and does not keep it: each path is
+    /// where it says ([`each_is_where_it_says`]). For a test that opens several things and is not about where
+    /// they are. The answer arrives in the next turn of that store.
+    pub fn find_places_for(&self, inbox: StoreInbox) {
+        *self.finds_places_for.borrow_mut() = Some(inbox);
+    }
+}
+
+/// The answer to a [`FindPlaces`](Effect::FindPlaces) on a disk without links, and nothing to any other effect.
+pub fn each_is_where_it_says(effect: &Effect) -> Option<Message> {
+    let Effect::FindPlaces { search, files, .. } = effect else { return None };
+    let places = files.iter().map(|file| Ok(DocumentPlace::as_resolved_by_the_system(file.clone()))).collect();
+    Some(Message::PlacesFound { search: *search, places })
+}
+
+/// [`update`](crate::update), where every file is where its path says and that is known at once: for a test through
+/// `update` alone that opens several things and is not about where they are. The effects are those of both, less
+/// the asking.
+pub fn update_where_each_is_where_it_says(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) -> Vec<Effect> {
+    let mut left = update(state, input, changed);
+    let mut effects = Vec::with_capacity(left.len());
+    while !left.is_empty() {
+        for effect in std::mem::take(&mut left) {
+            match each_is_where_it_says(&effect) {
+                Some(places) => left.extend(update(state, StoreInput::Message(places), changed)),
+                None => effects.push(effect),
+            }
+        }
+    }
+    effects
+}
+
+/// A whole path on whichever system the test runs: Windows wants a drive before it. One that does not begin with
+/// `/` stays as it is, and is not whole.
+pub fn whole_path(path: &str) -> PathBuf {
+    if cfg!(windows) && path.starts_with('/') { format!("C:{path}").into() } else { path.into() }
 }
 
 impl EffectExecutor for RecordingExecutor {
     fn execute(&mut self, effect: Effect, _view: StoreView<'_>) {
-        self.effects.borrow_mut().push(effect);
+        match (&*self.finds_places_for.borrow(), each_is_where_it_says(&effect)) {
+            (Some(inbox), Some(answer)) => inbox.post(answer),
+            _ => self.effects.borrow_mut().push(effect),
+        }
     }
 }
 

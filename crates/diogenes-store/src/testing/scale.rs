@@ -15,7 +15,7 @@ use diogenes_ui_model::{
     ActionEffect, AppDefinition, CellValueType, CollectionDeclaration, CollectionId, ColumnSort, ParamType, Platform, Setting, SortDirection,
 };
 
-use super::{CountingWaker, RecordingExecutor, RecordingSettingStorage, RecordingSink, entry_record, entry_records, job_ended, job_has_compared, job_has_listed};
+use super::{CountingWaker, RecordingExecutor, RecordingSettingStorage, RecordingSink, entry_record, entry_records, job_ended, job_has_compared, job_has_listed, whole_path};
 use crate::collection::{CollectionPresenter, EntryArrangement, EntryFact, EntryListing, EntryPresentation, carried_over, everything_selected};
 use crate::job::JobId;
 use crate::store::{MeasuredUpdate, MeasuredUpdates, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
@@ -355,11 +355,19 @@ pub fn run_job_ends_session<A: StoreApplication>(
     many_documents_report(&none_over_budget(tuning.update_budget, "ends of jobs that have much to tell", run), clock)
 }
 
+/// Until everything that was asked for has been begun.
+fn wait_for_places(store: &StoreHandle) {
+    while store.with(|store| store.view().is_a_request_waiting()) {
+        store.run_turn(&mut RecordingSink::default());
+    }
+}
+
 fn open_many_documents(store: &StoreHandle, documents: usize, inputs: usize) {
     for document in 0..documents {
-        let locations = vec![DocumentLocation::File(format!("/{document}.zip").into())];
+        let locations = vec![DocumentLocation::File(whole_path(&format!("/{document}.zip")))];
         store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
     }
+    wait_for_places(store);
     let first = store.with(|store| {
         assert_eq!(store.view().documents().count(), documents, "the application's policy shows what is opened");
         store.view().documents().next()
@@ -389,8 +397,9 @@ pub fn run_one_gesture_session<A: StoreApplication>(definition: &'static AppDefi
     let clock = clock_of_this_system();
     let run = || {
         let store = store_that_is_measured(definition, application(), tuning.clone(), RecordingExecutor::default(), clock);
-        let locations = (0..files).map(|file| DocumentLocation::File(format!("/home/somebody/Downloads/{file}.zip").into())).collect();
+        let locations = (0..files).map(|file| DocumentLocation::File(whole_path(&format!("/home/somebody/Downloads/{file}.zip")))).collect();
         store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
+        wait_for_places(&store);
         let documents: Vec<_> = store.with(|store| store.view().documents().collect());
         assert_eq!(documents.len(), files, "the application's policy shows what is opened");
         store.dispatch(Intent::CloseRequested { documents });
@@ -417,11 +426,10 @@ pub fn run_one_call_session<A: StoreApplication>(
     let clock = clock_of_this_system();
     let run = || {
         let store = store_that_is_measured(definition, application(), tuning.clone(), RecordingExecutor::default(), clock);
-        // Whole, or what is done to files is refused for each of them.
-        let downloads = if cfg!(windows) { "C:\\Users\\somebody\\Downloads\\" } else { "/home/somebody/Downloads/" };
-        let given = (0..files).map(|file| format!("{downloads}{file}.zip").into()).collect();
+        let given = (0..files).map(|file| whole_path(&format!("/home/somebody/Downloads/{file}.zip"))).collect();
         let answer = store.inbox().request(call(given));
         store.run_turn(&mut RecordingSink::default());
+        wait_for_places(&store);
         assert_eq!((answer.jobs().len(), answer.outcome()), (files, None), "each file has a job");
         store.with(|store| store.measured().clone())
     };
@@ -495,6 +503,7 @@ fn store_that_is_measured<A: StoreApplication>(
     let tuning = StoreTuning { diagnostics_kept: 100_000, turn_budget: Duration::MAX, ..tuning };
     let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
     let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
+    effects.find_places_for(inbox.clone());
     let mut store = Store::new(state, Box::new(effects), Box::new(RecordingSettingStorage::default()), inbox, tuning);
     let says_nothing = StoreThreadClock { start: no_thread_times, share: |_, _| StoreThreadShare::default() };
     store.measure_what_is_taken_away(Some(clock.unwrap_or(says_nothing)));
@@ -620,13 +629,13 @@ impl Session {
 
         // Once, so that the first of what is measured is not alone of its kind, with what only
         // the first ever costs: its code and its memory come from the system then.
-        let before = DocumentLocation::File("/before.zip".into());
+        let before = DocumentLocation::File(whole_path("/before.zip"));
         store.dispatch(Intent::OpenRequested { locations: vec![before.clone()], origin: RequestOrigin::FileManager, beside: None });
         let before = store.with(|store| store.view().document_at(&before)).expect("the application's policy shows what is opened");
         store.dispatch(Intent::CloseRequested { documents: vec![before] });
         effects.take();
 
-        let location = DocumentLocation::File("/scale.zip".into());
+        let location = DocumentLocation::File(whole_path("/scale.zip"));
         store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
         let document = store.with(|store| store.view().document_at(&location)).expect("the application's policy shows what is opened");
         let presenter = CollectionPresenter::new(presentation.collations.clone());
@@ -670,7 +679,7 @@ impl Session {
                         let derived = self.elsewhere.run(move |_| carried_over(&basis, derived.snapshot, derived.change));
                         self.post(Message::SnapshotDerived { document, collection, epoch, derived });
                     }
-                    Effect::Derive(DerivationRequest::Forget { .. } | DerivationRequest::ForgetFacts { .. }) | Effect::DeriveFacts(_) | Effect::StartJob(_) | Effect::CommandJob { .. } => {}
+                    Effect::Derive(DerivationRequest::Forget { .. } | DerivationRequest::ForgetFacts { .. }) | Effect::DeriveFacts(_) | Effect::FindPlaces { .. } | Effect::StartJob(_) | Effect::CommandJob { .. } => {}
                 }
             }
             if let Some(basis) = latest {

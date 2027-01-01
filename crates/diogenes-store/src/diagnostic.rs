@@ -2,6 +2,7 @@
 
 use std::collections::VecDeque;
 use std::fmt;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate};
@@ -10,7 +11,7 @@ use diogenes_job_proto::{ArchiveJobEnding, JobDiagnostic, diagnosis_of_end};
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, PartId, Platform, QuestionId, SettingId};
 
 use crate::job::{JobAccountCounts, JobId, JobSweepFinding, JobWirePath};
-use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SettingTarget, SettingsWriteNumber, SnapshotGeneration, StoreLeftoverId};
+use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PlaceNotFound, PromptId, SettingTarget, SettingsWriteNumber, SnapshotGeneration, StoreLeftoverId};
 
 /// Something the store did not do, or did otherwise than it was asked. The
 /// rulings say "writes a diagnostic" and "the diagnostic log" without a type or
@@ -342,6 +343,20 @@ pub enum StoreDiagnostic {
     OpenNotAnswered {
         /// What was to be opened.
         location: DocumentLocation,
+    },
+    /// Where a file is could not be found out, though something may be there (0066 section 3, item 8).
+    PlaceNotFound {
+        /// The file.
+        file: PathBuf,
+        /// Why.
+        because: PlaceNotFound,
+    },
+    /// The executor's answer to a [`FindPlaces`](crate::Effect::FindPlaces) was not one for each file.
+    PlacesDoNotFit {
+        /// For so many files.
+        asked: usize,
+        /// So many answers came.
+        answered: usize,
     },
     /// The app computed something that its parameter does not take, and so the operation was
     /// refused, in words for whoever asked for it.
@@ -675,6 +690,17 @@ impl fmt::Display for StoreDiagnostic {
                 f,
                 "the application was told what opening {location:?} came to, and answered `NoticeAnswer::Nothing`; answer `Item`, with what \
                  it did"
+            ),
+            Self::PlaceNotFound { file, because } => write!(
+                f,
+                "“{}” is compared by its path alone, because {because}. If it is open by another path it may be shown in a second window, and a \
+                 job on it cannot be held to its place: should the path lead elsewhere before that begins, only what was listed is a guard",
+                file.display()
+            ),
+            Self::PlacesDoNotFit { asked, answered } => write!(
+                f,
+                "the executor was asked where {asked} files are and answered for {answered}; post one `PlacesFound` for each `FindPlaces`, with an \
+                 answer for each of its files, in their order"
             ),
             Self::ComputedValueDoesNotFit { operation, param, value, takes } => write!(
                 f,

@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 use diogenes_ui_model::{OperationAnswers, OperationDeclaration, OperationId};
 
+use crate::document::WaitingWork;
 use crate::job::JobId;
 use crate::state::Flow;
 use crate::{
@@ -26,6 +27,9 @@ pub(crate) enum IntentOutcome {
     AwaitsSettings(SettingsWriteNumber),
     ForEach(Vec<AskedItem>),
     Refused(OperationRefusal),
+    /// Nothing has been done. It is taken up again when it is known where the files are, and whoever is to be told
+    /// waits with it (0066 section 3).
+    WaitsForPlaces(Box<WaitingWork>),
 }
 
 /// One of the things that were asked for in one call, and what came of it.
@@ -236,6 +240,9 @@ impl Flow<'_> {
     /// Tells whoever is to be told what came of an intent. A caller is told now, or when the last
     /// job that they wait for has ended.
     pub(crate) fn tell(&mut self, outcome: Result<IntentOutcome, StoreDiagnostic>, audience: Audience) {
+        if let Ok(IntentOutcome::WaitsForPlaces(work)) = outcome {
+            return self.wait_for_places(*work, audience);
+        }
         let Audience { reply, is_a_gesture, about } = audience;
         let has_caller = reply.is_some();
 
@@ -293,6 +300,7 @@ impl Flow<'_> {
                 }
                 Ok(completed(so_far))
             }
+            Ok(IntentOutcome::WaitsForPlaces(_)) => return,
             Ok(IntentOutcome::Refused(refusal)) => {
                 self.hear(&refusal, about, has_caller, is_a_gesture);
                 Err(refusal)

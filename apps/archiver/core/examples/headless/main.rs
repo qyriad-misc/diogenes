@@ -17,7 +17,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use diogenes_store::job::JobTimestamp;
-use diogenes_store::{DocumentLocation, Intent, RequestOrigin, StoreJobEnding};
+use diogenes_store::{RequestOrigin, StoreJobEnding};
 
 use session::{HeadlessSession, ShownRow, is_listed, listing_of};
 
@@ -37,9 +37,7 @@ fn main() -> ExitCode {
     };
 
     let mut session = HeadlessSession::start(|_| {});
-    let location = DocumentLocation::File(archive.clone());
-    session.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
-    let document = session.store.with(|store| store.view().document_at(&location)).expect("the archiver shows what it is asked to open");
+    let document = session.open_file(&archive, RequestOrigin::FileManager);
 
     // As patient as a window: a slow disk is not a failure.
     while !session.run_until(Duration::from_secs(10), |store, shown| is_listed(store, shown, document)) {

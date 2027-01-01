@@ -190,7 +190,7 @@ fn progress_is_latest_wins_and_events_are_not() {
         assert_eq!(view.progress, Some(progress(100)));
         assert_eq!(view.state, JobState::Running);
         let derivations = store.application::<RecordingApplication>().unwrap().calls.derivations();
-        assert_eq!(derivations, 1 + 1 + 1 + 1, "at the start, the open, one sample of a hundred, the event");
+        assert_eq!(derivations, 1 + 1 + 1 + 1 + 1, "at the start, the open, where the file is, one sample of a hundred, the event");
     });
 
     observer.progress(&progress(101));
@@ -584,15 +584,19 @@ fn what_an_action_presents_is_asked_of_the_platform_once() {
     assert_eq!(sink.turns[0].platform_requests, [], "a new document is seen among the documents");
 
     rig.store.dispatch(Intent::ActionInvoked { action: ACTION_ABOUT, context: ActionContext::of_document(document) });
-    assert_eq!(rig.open("/a.zip"), document);
-    rig.store.run_turn(&mut sink);
+    rig.open_and_see("/a.zip", &mut sink);
+    let requests = |sink: &RecordingSink| sink.turns.iter().flat_map(|turn| turn.platform_requests.clone()).collect::<Vec<_>>();
     let carry_out = StorePlatformRequest::CarryOut { action: ACTION_ABOUT, document: Some(document) };
-    assert_eq!(sink.turns[1].platform_requests, [carry_out, StorePlatformRequest::BringForward { document }]);
+    let served = StorePlatformRequest::OpenServed { items: vec![(common::file("/a.zip"), diogenes_store::OpenedDocument::AlreadyOpen(document))] };
+    let once = [carry_out, StorePlatformRequest::BringForward { document }, served.clone()];
+    assert_eq!(requests(&sink), once);
 
-    rig.open("/a.zip");
-    rig.store.dispatch(Intent::CloseRequested { documents: vec![document] });
+    // It is asked to come forward, and closes before the platform hears of it.
+    rig.store.dispatch(open("/a.zip", RequestOrigin::FileManager));
+    let inbox = rig.store.inbox().clone();
+    inbox.dispatch(Intent::CloseRequested { documents: vec![document] });
     rig.store.run_turn(&mut sink);
-    assert_eq!(sink.turns[2].platform_requests, [], "there is no window left to bring forward");
+    assert_eq!(requests(&sink)[once.len()..], [served], "there is no window left to bring forward");
 }
 
 /// Two windows, and the turn that closes one has something to say of the other.
@@ -609,11 +613,14 @@ fn what_a_turn_says_of_one_document_stays_when_another_closes() {
         let edit = SelectionEdit::ReplaceAll(Default::default());
         rig.store.dispatch(Intent::SelectionEdited { document, collection: COLLECTION, generation, edit });
     }
-    rig.open("/a.zip");
-    rig.open("/b.zip");
-    rig.store.dispatch(Intent::CloseRequested { documents: vec![closed] });
+    for path in ["/a.zip", "/b.zip"] {
+        rig.store.dispatch(open(path, RequestOrigin::FileManager));
+    }
+    // After both of these, in the same turn: they waited to know where the files are.
+    rig.store.inbox().dispatch(Intent::CloseRequested { documents: vec![closed] });
     rig.store.run_turn(&mut sink);
     let said = sink.turns.last().unwrap();
     assert_eq!(said.selections_set_by_store, [(kept, COLLECTION)]);
-    assert_eq!(said.platform_requests, [StorePlatformRequest::BringForward { document: kept }]);
+    let forward: Vec<_> = said.platform_requests.iter().filter(|request| matches!(request, StorePlatformRequest::BringForward { .. })).collect();
+    assert_eq!(forward, [&StorePlatformRequest::BringForward { document: kept }]);
 }

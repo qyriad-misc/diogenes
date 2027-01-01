@@ -1,6 +1,7 @@
 //! Opening: where a document lives, where a request came from, and what "open
 //! this" means (0006 D1; 0012 C7; 0013).
 
+use std::fmt;
 use std::path::{Path, PathBuf};
 
 use diogenes_ui_model::{AppDefinition, ChoiceId, Setting, SettingType};
@@ -11,9 +12,10 @@ use crate::{DocumentId, EntryId, OperationOrigin, StoreView};
 /// Where an open document lives. Not every document has a file a user can point
 /// at (0006 D1.2).
 ///
-/// Two locations are the same document only if they are equal: the store asks
-/// the disk nothing, so whoever reports a path reports it absolute and in the
-/// form its platform's file manager would.
+/// The path is as whoever asked gave it, and whole: it is what is opened, what is shown, and what files are put
+/// beside. Two that are not equal can be one document, if both lead to one [place](DocumentPlace), and two that
+/// are equal can be two, if one is a link that leads elsewhere by now (0066 section 1). So do not compare them to
+/// find out whether something is open already: ask for it to be opened, and hear.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum DocumentLocation {
     /// A file.
@@ -45,6 +47,67 @@ impl DocumentLocation {
         path.parent().filter(|folder| !folder.as_os_str().is_empty()).ok_or(NoFolderBeside::PathHasNoFolder)
     }
 }
+
+/// Where a file is, as its system resolves and spells it: no link, no `..`, the capitals that are stored (0066
+/// section 2). Two paths with one place are one document.
+///
+/// To be compared, here and by a job that is held to it (0068 section 2). Never opened, never shown, and nothing
+/// is put beside it: on Windows it has a form that nobody writes, and on macOS it may not be a path that this app
+/// was allowed to open.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct DocumentPlace(PathBuf);
+
+impl DocumentPlace {
+    /// Of a path that the function has given back which the workers use as well, or a job stops because of a
+    /// difference that there is not.
+    pub fn as_resolved_by_the_system(path: PathBuf) -> Self {
+        Self(path)
+    }
+
+    /// For the job that is held to it, and for a log.
+    pub fn as_path(&self) -> &Path {
+        &self.0
+    }
+}
+
+/// Why a file has no [`DocumentPlace`]. It is then compared by its path as it was given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlaceNotFound {
+    /// Nothing is there. Whoever opens it says so.
+    NothingThere,
+    /// The disk did not say within [`StoreTuning::place_patience`](crate::StoreTuning::place_patience), or too many
+    /// others are still being waited for.
+    NoAnswerInTime,
+    /// The system refused, in its words.
+    Refused(String),
+}
+
+/// For a log: it goes on after "because".
+impl fmt::Display for PlaceNotFound {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NothingThere => f.write_str("nothing was there"),
+            Self::NoAnswerInTime => f.write_str("the disk did not say in time where it is"),
+            Self::Refused(words) => write!(f, "the system did not say where it is: {words}"),
+        }
+    }
+}
+
+/// What the store knows of the place of an open document ([`StoreView::place`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DocumentPlaceKnown {
+    /// It is on its way, and is waited for by whatever needs it.
+    BeingAskedFor,
+    /// It is there.
+    Found(DocumentPlace),
+    /// It could not be found out, and is not asked for again while the document stays where it is.
+    NotFound(PlaceNotFound),
+}
+
+/// Which [`FindPlaces`](crate::Effect::FindPlaces). Assigned by the store and never reused. No ruling fixes this
+/// shape.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct PlaceSearchId(pub(crate) u64);
 
 /// Why there is no folder beside a document. It has no `Display`: the sentence is the app's, which
 /// can say "archive".
@@ -183,8 +246,8 @@ pub enum OperationSubject {
     ///
     /// It is done to each by itself, in this order, and answered as
     /// [`ForEach`](crate::OperationCompletion::ForEach), also for a list of one. A file that is named
-    /// twice is two. One that is open counts as that document only if it is named as its
-    /// [location](DocumentLocation) is.
+    /// twice is two. One that is open is that document, by whichever path it is named
+    /// ([`OperationThing::Document`](crate::OperationThing::Document)).
     Files(Vec<PathBuf>),
 }
 

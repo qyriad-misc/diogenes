@@ -31,6 +31,8 @@ pub(crate) struct JobPreparation {
     /// What is known of the open document's archive, the seal of its listing above all: what the
     /// job is pinned to, however long its preparation takes. `None`: nobody has listed the archive to its end.
     pub known: Option<ArchiveDocumentBackendState>,
+    /// What the job is held to (0068 section 2).
+    pub held_to: JobArchiveHold,
     /// What a worker has died of with this document's archive (0007 D4.6).
     pub deadly: Vec<BackendExclusion>,
     pub platform: BackendRulePlatform,
@@ -72,7 +74,7 @@ impl JobPreparation {
                 let selection = self.entries_as_data(entries, selected);
                 let verb = if selection == EntrySelection::All { ArchiveVerb::ExtractAll } else { ArchiveVerb::ReadEntries };
                 let fingerprint = self.known.as_ref().map(|known| known.seal.archive.clone());
-                (verb, JobKind::Extract { archive, fingerprint, held_to: JobArchiveHold::NoDocument, selection, destination: destination.clone() }, *conflicts)
+                (verb, JobKind::Extract { archive, fingerprint, held_to: self.held_to.clone(), selection, destination: destination.clone() }, *conflicts)
             }
         };
 

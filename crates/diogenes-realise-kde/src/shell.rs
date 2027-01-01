@@ -267,6 +267,8 @@ impl KdeShell {
 
         for request in &turn.platform_requests {
             match *request {
+                // Its documents have their windows by now, like any other.
+                StorePlatformRequest::OpenServed { .. } => {}
                 StorePlatformRequest::CarryOut { action, document } => self.carry_out(ui, action, document, &mut invoked),
                 StorePlatformRequest::QuitDecided { ends } => self.quitting.set(ends),
                 StorePlatformRequest::BringForward { document } => {

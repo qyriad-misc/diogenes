@@ -31,7 +31,8 @@ impl EffectExecutor for WorkingExecutor {
             Effect::Derive(request) => self.workers.borrow_mut().submit(request),
             Effect::DeriveFacts(request) => self.workers.borrow_mut().derive_facts(request),
             Effect::StartJob(request) => self.lists.borrow_mut().push(request.id),
-            Effect::CommandJob { .. } => {}
+            // It opens one archive, and nothing waits to be told where that is.
+            Effect::CommandJob { .. } | Effect::FindPlaces { .. } => {}
         }
     }
 }

@@ -12,26 +12,21 @@ use diogenes_job_model::{JobEnd, JobOutcome};
 use diogenes_store::job::JobId;
 use diogenes_store::testing::{
     ACTION_EXTRACT_SELECTED, ACTION_OPEN, COLLECTION, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_NAME,
-    PARAM_OVERWRITE, PARAM_PASSWORD, RecordedApplicationCall, RecordedOperationThing, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, refusals, remote,
+    PARAM_OVERWRITE, PARAM_PASSWORD, RecordedApplicationCall, RecordedOperationThing, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, refusals, remote, update_where_each_is_where_it_says, whole_path,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, CollectionArrangement, ComputedParamRequest, DocumentId, DocumentLocation, Intent, JobWork, JobWorkEntries, Message, NoticeAnswer, ObservableWriter,
     OpenedDocument, OperationCall, OperationCompletion, OperationItemCompletion, OperationItemOutcome, OperationItemStep, OperationOutcome, OperationRefusal, OperationRefusalReason,
     OperationSubject, ParamValue, PendingOutcome, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StoreState,
-    StoreUpdateScope, StoreView, update,
+    StoreUpdateScope, StoreView,
 };
 use diogenes_ui_model::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, CollectionId, DocumentKindId, Observable, ObservableDeclaration, ObservableId, ObservableScope, OperationDeclaration,
     OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId, ParamType,
 };
 
-/// Whole on every platform.
-fn whole(path: &str) -> PathBuf {
-    if cfg!(windows) { format!("C:{path}").into() } else { path.into() }
-}
-
 fn files(paths: &[&str]) -> OperationSubject {
-    OperationSubject::Files(paths.iter().map(|path| whole(path)).collect())
+    OperationSubject::Files(paths.iter().map(|path| whole_path(path)).collect())
 }
 
 fn requested(operation: OperationId, subject: OperationSubject, arguments: Vec<(ParamId, ParamValue)>, origin: RequestOrigin) -> Intent {
@@ -111,8 +106,8 @@ fn not_now(operation: OperationId, message: &str) -> OperationRefusal {
 
 fn place(about: &RecordedOperationThing, view: StoreView<'_>) -> PathBuf {
     match about {
-        RecordedOperationThing::File(file) => file.clone(),
-        RecordedOperationThing::Document(document) => match view.location(*document) {
+        RecordedOperationThing::File(file) | RecordedOperationThing::Document { named: Some(file), .. } => file.clone(),
+        RecordedOperationThing::Document { document, named: None } => match view.location(*document) {
             Some(DocumentLocation::File(file)) => file.clone(),
             other => panic!("{other:?}"),
         },
@@ -176,7 +171,7 @@ impl App {
     }
 
     fn feed(&mut self, input: StoreInput) {
-        update(&mut self.0, input, &mut ChangeSet::new(&DEFINITION));
+        update_where_each_is_where_it_says(&mut self.0, input, &mut ChangeSet::new(&DEFINITION));
         answer_callers(&mut self.0.store);
     }
 
@@ -192,7 +187,7 @@ impl App {
     }
 
     fn open(&mut self, path: &str) -> DocumentId {
-        let path = whole(path);
+        let path = whole_path(path);
         self.intent(open(path.to_str().unwrap(), RequestOrigin::Recents));
         self.view().document_at(&DocumentLocation::File(path)).unwrap()
     }
@@ -251,7 +246,7 @@ fn words(pending: &PendingOutcome) -> Vec<&'static str> {
 }
 
 fn file(path: &str) -> RecordedOperationThing {
-    RecordedOperationThing::File(whole(path))
+    RecordedOperationThing::File(whole_path(path))
 }
 
 // ---- each file by itself (0044 section 3) --------------------------------------------------------
@@ -262,11 +257,11 @@ fn file(path: &str) -> RecordedOperationThing {
 fn each_file_is_done_by_itself_in_the_order_given() {
     let mut app = App::new();
     let a = app.open("/one/a.zip");
-    let mut named = [whole("/one/a.zip"), whole("/two/b.zip"), "c.zip".into(), whole("/nowhere/d.zip"), whole("/one/refused.zip"), whole("/two/b.zip"), whole("/one/at-once.zip")].to_vec();
+    let mut named = [whole_path("/one/a.zip"), whole_path("/two/b.zip"), "c.zip".into(), whole_path("/nowhere/d.zip"), whole_path("/one/refused.zip"), whole_path("/two/b.zip"), whole_path("/one/at-once.zip")].to_vec();
     let pending = app.call(requested(OPERATION_EXTRACT, OperationSubject::Files(named.clone()), vec![], RequestOrigin::Automation));
 
-    let both = |thing: RecordedOperationThing, folder| [Asked::Folder(thing.clone()), Asked::Extract(thing, whole(folder))];
-    let mut asked = both(RecordedOperationThing::Document(a), "/one").to_vec();
+    let both = |thing: RecordedOperationThing, folder| [Asked::Folder(thing.clone()), Asked::Extract(thing, whole_path(folder))];
+    let mut asked = both(RecordedOperationThing::Document { document: a, named: None }, "/one").to_vec();
     asked.extend(both(file("/two/b.zip"), "/two"));
     asked.push(Asked::Folder(file("/nowhere/d.zip")));
     asked.extend(both(file("/one/refused.zip"), "/one"));
@@ -306,25 +301,13 @@ fn a_path_that_is_not_whole_is_refused_even_if_something_is_open_there() {
     assert_eq!(app.asked(), []);
 }
 
-/// The store asks the disk nothing, so another way to write the path of what is open is a file like
-/// any other. It is passed on as it was written.
-#[test]
-fn a_path_that_leads_there_by_another_way_is_not_the_document() {
-    let mut app = App::new();
-    app.open("/one/a.zip");
-    let pending = app.call(requested(OPERATION_EXTRACT, files(&["/two/../one/a.zip"]), vec![], RequestOrigin::Automation));
-    assert_eq!(app.extracted(), [(file("/two/../one/a.zip"), whole("/two/../one"))]);
-    app.end(pending.jobs()[0].job);
-    assert_eq!((words(&pending), items(&pending)[0].document), (vec!["done"], OpenedDocument::NotOpen));
-}
-
 /// What was given holds for all, and is not worked out for any.
 #[test]
 fn a_folder_that_is_given_is_the_one_for_all() {
     let mut app = App::new();
-    let given = vec![(PARAM_DESTINATION, ParamValue::Directory(whole("/out")))];
+    let given = vec![(PARAM_DESTINATION, ParamValue::Directory(whole_path("/out")))];
     app.intent(requested(OPERATION_EXTRACT, files(&["/one/a.zip", "/nowhere/b.zip"]), given, RequestOrigin::Automation));
-    let out = whole("/out");
+    let out = whole_path("/out");
     assert_eq!(app.asked(), [Asked::Extract(file("/one/a.zip"), out.clone()), Asked::Extract(file("/nowhere/b.zip"), out)]);
 }
 
@@ -353,7 +336,7 @@ fn an_item_whose_job_has_ended_already_keeps_nobody_waiting() {
 #[test]
 fn an_app_that_answers_in_another_form_loses_that_answer() {
     let mut app = App::new();
-    let sheets = vec![(PARAM_SHEETS, ParamValue::Files(vec![whole("/x"), whole("/y")]))];
+    let sheets = vec![(PARAM_SHEETS, ParamValue::Files(vec![whole_path("/x"), whole_path("/y")]))];
     let pending = app.call(requested(FILE_IN, files(&["/one/a.zip", "/one/b.zip"]), sheets, RequestOrigin::Automation));
     assert_eq!(words(&pending), ["refused", "refused"]);
     let said = app.diagnostics();
@@ -382,7 +365,7 @@ fn whoever_asked_from_outside_is_told_of_each_file_that_was_refused_and_over_no_
     app.intent(requested(OPERATION_EXTRACT, several, vec![], RequestOrigin::FileManager));
     let [report] = refusals(&app.0.store) else { panic!("{:?}", refusals(&app.0.store)) };
     let about: Vec<_> = report.refused.iter().map(|thing| thing.about.clone().unwrap()).collect();
-    assert_eq!((report.beside, about), (None, ["/one/refused.zip", "/nowhere/b.zip"].map(|path| DocumentLocation::File(whole(path))).to_vec()));
+    assert_eq!((report.beside, about), (None, ["/one/refused.zip", "/nowhere/b.zip"].map(|path| DocumentLocation::File(whole_path(path))).to_vec()));
 }
 
 // ---- the call as a whole (0044 section 3.1) ------------------------------------------------------
@@ -451,11 +434,11 @@ fn an_operation_on_the_application_is_about_that_whoever_names_a_document() {
 // ---- an action on files (0044 section 4) -----------------------------------------------------------
 
 fn invoked(action: ActionId, window: Option<DocumentId>, paths: &[&str]) -> Intent {
-    Intent::ActionInvoked { action, context: ActionContext { document: window, locations: paths.iter().map(|path| whole(path)).collect() } }
+    Intent::ActionInvoked { action, context: ActionContext { document: window, locations: paths.iter().map(|path| whole_path(path)).collect() } }
 }
 
 fn gathered(folder: &str) -> PromptAnswer {
-    PromptAnswer::Gathered(vec![(PARAM_DESTINATION, ParamValue::Directory(whole(folder))), (PARAM_PASSWORD, ParamValue::NotGiven)])
+    PromptAnswer::Gathered(vec![(PARAM_DESTINATION, ParamValue::Directory(whole_path(folder))), (PARAM_PASSWORD, ParamValue::NotGiven)])
 }
 
 /// Of two files, begun with the folder of the first. The answer holds for both, and what is not asked for
@@ -465,12 +448,12 @@ fn an_action_asks_once_however_many_files_it_is_done_to() {
     let mut app = App::new();
     app.intent(invoked(EXTRACT_TO, None, &["/one/a.zip", "/two/b.zip"]));
     let (_, question) = app.question().unwrap();
-    let initial = vec![(PARAM_DESTINATION, ParamValue::Directory(whole("/one")))];
+    let initial = vec![(PARAM_DESTINATION, ParamValue::Directory(whole_path("/one")))];
     assert_eq!(question, PromptQuestion::Gather { action: EXTRACT_TO, asking: vec![PARAM_DESTINATION, PARAM_PASSWORD], initial });
     assert_eq!(app.asked(), [Asked::Folder(file("/one/a.zip"))]);
 
     app.answer_and_go_on(gathered("/out"));
-    assert_eq!(app.extracted(), [(file("/one/a.zip"), whole("/out")), (file("/two/b.zip"), whole("/out"))]);
+    assert_eq!(app.extracted(), [(file("/one/a.zip"), whole_path("/out")), (file("/two/b.zip"), whole_path("/out"))]);
     assert_eq!((app.question(), app.diagnostics(), app.view().documents().count()), (None, vec![], 0));
     assert_eq!(app.view().jobs().count(), 2);
 }
@@ -478,7 +461,7 @@ fn an_action_asks_once_however_many_files_it_is_done_to() {
 /// Nor is a folder worked out from a path that is not whole. The person is asked all the same, and told.
 #[test]
 fn a_question_begins_with_the_folder_of_the_first_file_that_is_named_in_full() {
-    for (second, initial) in [(whole("/two/b.zip"), vec![(PARAM_DESTINATION, ParamValue::Directory(whole("/two")))]), ("b.zip".into(), vec![])] {
+    for (second, initial) in [(whole_path("/two/b.zip"), vec![(PARAM_DESTINATION, ParamValue::Directory(whole_path("/two")))]), ("b.zip".into(), vec![])] {
         let mut app = App::new();
         let context = ActionContext { document: None, locations: vec!["sub/a.zip".into(), second] };
         app.intent(Intent::ActionInvoked { action: EXTRACT_TO, context });
@@ -506,9 +489,9 @@ fn what_an_action_does_not_ask_is_worked_out_for_each_file() {
     let b = app.open("/two/b.zip");
     app.intent(invoked(EXTRACT, None, &["/one/a.zip", "/nowhere/c.zip", "/two/b.zip"]));
     app.answer(PromptAnswer::Proceed);
-    assert_eq!(app.extracted(), [(file("/one/a.zip"), whole("/one")), (RecordedOperationThing::Document(b), whole("/two"))]);
+    assert_eq!(app.extracted(), [(file("/one/a.zip"), whole_path("/one")), (RecordedOperationThing::Document { document: b, named: None }, whole_path("/two"))]);
     let [report] = refusals(&app.0.store) else { panic!("{:?}", refusals(&app.0.store)) };
-    assert_eq!((report.beside, report.refused.len(), &report.refused[0].about), (None, 1, &Some(DocumentLocation::File(whole("/nowhere/c.zip")))));
+    assert_eq!((report.beside, report.refused.len(), &report.refused[0].about), (None, 1, &Some(DocumentLocation::File(whole_path("/nowhere/c.zip")))));
 }
 
 /// The document only says in which window it was, and that may have closed.
@@ -520,7 +503,7 @@ fn files_come_before_the_document_in_whose_window_they_were_given() {
     let (prompt, _) = app.question().unwrap();
     assert_eq!(app.view().prompt_document(prompt), Some(window));
     app.answer_and_go_on(gathered("/out"));
-    assert_eq!(app.extracted(), [(file("/two/refused.zip"), whole("/out"))]);
+    assert_eq!(app.extracted(), [(file("/two/refused.zip"), whole_path("/out"))]);
     assert_eq!(refusals(&app.0.store)[0].beside, Some(window));
 
     app.intent(Intent::CloseRequested { documents: vec![window] });
@@ -528,7 +511,7 @@ fn files_come_before_the_document_in_whose_window_they_were_given() {
     let (prompt, _) = app.question().unwrap();
     assert_eq!(app.view().prompt_document(prompt), None, "a question of a window that is gone would never be put");
     app.answer_and_go_on(gathered("/out"));
-    assert_eq!(app.extracted().last(), Some(&(file("/two/b.zip"), whole("/out"))));
+    assert_eq!(app.extracted().last(), Some(&(file("/two/b.zip"), whole_path("/out"))));
 }
 
 /// Of files that nobody has looked at no observable of a document says anything, and what is wrong with

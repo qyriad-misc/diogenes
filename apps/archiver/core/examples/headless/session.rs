@@ -3,6 +3,7 @@
 //! what they show of it is true of the driver.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
@@ -14,7 +15,7 @@ use diogenes_job_host::InProcessJobHost;
 use diogenes_store::job::JobTimestamp;
 use diogenes_store::testing::RecordingSettingStorage;
 use diogenes_store::{
-    CellValue, ChangeSink, CollectionSnapshot, DocumentId, EntryArrangement, SettingDefaults, SnapshotRow, Store, StoreDiagnostic, StoreHandle, StoreJobEnding, StoreJobState, StorePlatformRequest,
+    CellValue, ChangeSink, CollectionSnapshot, DocumentId, DocumentLocation, DocumentPlaceKnown, EntryArrangement, Intent, RequestOrigin, SettingDefaults, SnapshotRow, Store, StoreDiagnostic, StoreHandle, StoreJobEnding, StoreJobState, StorePlatformRequest,
     StoreRefusalReport, StoreTurn, UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
@@ -61,7 +62,7 @@ impl ChangeSink for ShownLists {
         for document in view.documents() {
             self.lists.entry(document).or_insert_with(|| view.shared_snapshot(document, ENTRIES).expect("the archiver declares its entries"));
         }
-        self.platform_requests.extend(&turn.platform_requests);
+        self.platform_requests.extend(turn.platform_requests.iter().cloned());
         self.refusals.extend(turn.refusals.iter().cloned());
     }
 }
@@ -96,6 +97,20 @@ impl HeadlessSession {
             }
         }
         true
+    }
+
+    /// Asks for this file to be opened, and waits until it is and until it is known where that is. It is being read then.
+    ///
+    /// # Panics
+    ///
+    /// If it takes a minute.
+    pub fn open_file(&mut self, path: &Path, origin: RequestOrigin) -> DocumentId {
+        let location = DocumentLocation::File(path.to_owned());
+        self.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin, beside: None });
+        let opened = |store: &Store| store.view().document_at(&location).filter(|_| !store.view().is_a_request_waiting());
+        let is_placed = |store: &Store| opened(store).is_some_and(|document| store.view().place(document) != Some(&DocumentPlaceKnown::BeingAskedFor));
+        assert!(self.run_until(Duration::from_secs(60), |store, _| is_placed(store)), "{} is not opened", path.display());
+        self.store.with(opened).expect("it was, a moment ago")
     }
 
     /// What the list of this document shows, from the top.

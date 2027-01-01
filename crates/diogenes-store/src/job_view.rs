@@ -28,7 +28,7 @@ pub struct StoreJobState {
     /// The document it belongs to. That document may have been closed since.
     /// `None`: it never had one (extracting without opening a window).
     pub document: Option<DocumentId>,
-    /// What it works on, as it was called when the job began. For a sentence that has to name
+    /// What it works on, as the request called it when the job began: not always the document's own path (0068). For a sentence that has to name
     /// it when there is no document any more, as where a job is shown that has outlived its
     /// window (0027 item 4.1).
     pub archive: DocumentLocation,

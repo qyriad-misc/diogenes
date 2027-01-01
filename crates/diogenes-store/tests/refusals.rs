@@ -9,13 +9,13 @@ use diogenes_job_model::{JobEnd, JobOutcome, JobWorkerExit};
 use diogenes_job_proto::ArchiveJobEnd;
 use diogenes_store::job::{JobId, JobPromptRoute};
 use diogenes_store::testing::{
-    ACTION_RESET_NAME, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, QUESTION_KEEP, RecordingApplication, RecordingSink, SYNTHETIC_APP, SyntheticCollection, answer_callers, document_id, refusals, remote, job_ended,
+    ACTION_RESET_NAME, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, QUESTION_KEEP, RecordingApplication, RecordingSink, SYNTHETIC_APP, SyntheticCollection, answer_callers, document_id, refusals, remote, job_ended, update_where_each_is_where_it_says,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Intent, Message, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall,
     OperationItemOutcome, OperationItemStep, OperationOutcome, OperationRefusal, OperationRefusalReason, OperationSubject, ParamValue, PendingOutcome, PhraseArguments,
     PromptAnswer, RefusalHearer, RequestAttendance, RequestOrigin, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StoreRefusalReport, StoreRefusedThing,
-    StoreState, StoreTuning, StoreUpdateScope, StoreView, update,
+    StoreState, StoreTuning, StoreUpdateScope, StoreView,
 };
 use diogenes_ui_model::ChoiceId;
 
@@ -188,7 +188,7 @@ impl StoreApplication for RefusesTheAnswer {
 fn what_is_refused_of_an_answered_question_is_told_if_a_person_answered_it() {
     let new = || AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE), application: RefusesTheAnswer };
     let give = |state: &mut AppState<RefusesTheAnswer>, input| {
-        update(state, input, &mut ChangeSet::new(&SYNTHETIC_APP));
+        update_where_each_is_where_it_says(state, input, &mut ChangeSet::new(&SYNTHETIC_APP));
         answer_callers(&mut state.store);
     };
     let refused = |state: &AppState<RefusesTheAnswer>| state.store.diagnostics().filter(|said| matches!(said, StoreDiagnostic::OperationRefused(_))).count();
@@ -444,7 +444,7 @@ fn a_refused_thing_can_be_read_in_a_log() {
     let rows = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(1).snapshot();
     let nested = diogenes_store::DocumentLocation::Nested { outer, entry: rows.child_at(None, diogenes_store::SnapshotRow::new(0)) };
     let line = |about| StoreRefusedThing { about, refusal: not_now() }.to_string();
-    assert_eq!(line(Some(file("/a.zip"))), "“/a.zip”: Not now. Try tomorrow.");
+    assert_eq!(line(Some(file("/a.zip"))), format!("“{}”: Not now. Try tomorrow.", diogenes_store::testing::whole_path("/a.zip").display()));
     assert_eq!(line(Some(nested)), "an archive inside another archive: Not now. Try tomorrow.");
     assert_eq!(line(None), "Not now. Try tomorrow.");
 }
@@ -473,7 +473,6 @@ fn it_is_told_in_one_turn_also_if_the_gesture_came_from_another_thread() {
     let mut sink = RecordingSink::default();
     rig.store.run_turn(&mut sink);
     assert_eq!(sink.turns[0].refusals, one(None, Some("/a.zip")));
-    rig.open("/c.zip");
-    rig.store.run_turn(&mut sink);
-    assert_eq!(sink.turns[1].refusals, []);
+    rig.open_and_see("/c.zip", &mut sink);
+    assert!(sink.turns.len() > 1 && sink.turns[1..].iter().all(|turn| turn.refusals.is_empty()), "{sink:?}");
 }

@@ -14,10 +14,10 @@ use diogenes_archive_model::{
 use diogenes_job_proto::{JobCommitUnit, JobDurability, JobExecutionPlan, JobPipelineShape};
 use diogenes_store::job::{JobAmount, JobConflictPolicy, JobId, JobProgressSnapshot, JobPromptRoute, JobTotal, JobWireOsString, JobWirePath};
 use diogenes_ui_model::Platform;
-use diogenes_store::testing::{CountingWaker, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, SYNTHETIC_APP};
+use diogenes_store::testing::{CountingWaker, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, update_where_each_is_where_it_says, whole_path};
 use diogenes_store::{
     AppState, ChangeSet, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkEntries, JobWorkKind, OperationSubject, ParamValue, RequestOrigin, Store, StoreDiagnostic,
-    StoreApplication, StoreHandle, StoreInbox, StoreInput, StoreInstanceNonce, StoreState, StoreTuning, StoreView, update,
+    StoreApplication, StoreHandle, StoreInbox, StoreInput, StoreInstanceNonce, StoreState, StoreTuning, StoreView,
 };
 
 pub const PLATFORM: Platform = Platform::Gnome;
@@ -40,7 +40,7 @@ impl Bench {
     }
 
     pub fn feed(&mut self, input: StoreInput) -> Vec<Effect> {
-        update(&mut self.state, input, &mut self.changed)
+        update_where_each_is_where_it_says(&mut self.state, input, &mut self.changed)
     }
 
     pub fn intent(&mut self, intent: Intent) -> Vec<Effect> {
@@ -66,7 +66,7 @@ impl Bench {
 }
 
 pub fn file(path: &str) -> DocumentLocation {
-    DocumentLocation::File(path.into())
+    DocumentLocation::File(whole_path(path))
 }
 
 pub fn open(path: &str, origin: RequestOrigin) -> Intent {
@@ -160,12 +160,27 @@ impl Rig {
         let waker = Arc::new(CountingWaker::default());
         let executor = RecordingExecutor::default();
         let state = AppState { store: StoreState::new(&SYNTHETIC_APP, PLATFORM, NONCE), application };
-        let store = Store::new(state, Box::new(executor.clone()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), StoreInbox::new(waker.clone()), tuning);
+        let inbox = StoreInbox::new(waker.clone());
+        executor.find_places_for(inbox.clone());
+        let store = Store::new(state, Box::new(executor.clone()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), inbox, tuning);
         Self { store: StoreHandle::new(store), waker, executor }
+    }
+
+    /// With the turns that it takes, one at least.
+    pub fn open_and_see(&self, path: &str, sink: &mut RecordingSink) {
+        self.store.dispatch(open(path, RequestOrigin::FileManager));
+        self.store.run_turn(sink);
+        while self.store.with(|store| store.view().is_a_request_waiting()) {
+            self.store.run_turn(sink);
+        }
     }
 
     pub fn open(&self, path: &str) -> DocumentId {
         self.store.dispatch(open(path, RequestOrigin::FileManager));
+        // The first waits for nothing.
+        while self.store.with(|store| store.view().is_a_request_waiting()) {
+            self.store.run_turn(&mut RecordingSink::default());
+        }
         self.store.with(|store| store.view().document_at(&file(path))).expect("browsing opens a document")
     }
 }

@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
 use std::time::Duration;
 
-use archiver_definition::ids::{ENTRIES, ENTRIES_ARE_SELECTED, PARAM_DESTINATION, PARAM_ENTRIES};
+use archiver_definition::ids::{ENTRIES, PARAM_DESTINATION, PARAM_ENTRIES};
 use archiver_definition::{ArchiverAction, ArchiverOperation};
 use diogenes_archive_model::{ArchiveOpenOptions, ArchiveOwnHeaders, ArchiveReadingChoice, BackendChoice, EntryRef, EntrySelection};
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost};
@@ -142,9 +142,7 @@ impl Bench {
     }
 
     fn open(&mut self, path: &Path) -> DocumentId {
-        let location = DocumentLocation::File(path.to_owned());
-        self.intent(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
-        let document = self.session.store.with(|store| store.view().document_at(&location)).unwrap();
+        let document = self.session.open_file(path, RequestOrigin::FileManager);
         self.wait_for_list(document);
         document
     }
@@ -539,27 +537,6 @@ fn a_job_that_could_not_be_prepared_ends_all_the_same() {
     assert_eq!(bench.extractions().len(), 2);
     // And that thread goes on.
     bench.open(&fixture("dup.zip"));
-}
-
-/// Until the last entry is there and sealed, a list can be looked at and not acted on.
-#[test]
-fn nothing_is_extracted_by_a_list_that_has_not_ended() {
-    let mut bench = Bench::new();
-    let document = bench.open(&fixture("plain.zip"));
-    bench.select(document, 1);
-    let selected = selected_in(&bench, document);
-    assert!(bench.session.store.with(|store| store.view().get(ENTRIES_ARE_SELECTED, Some(document))));
-
-    // The same document, given up and read anew. Its first turn has not come yet.
-    let closed = Intent::CloseRequested { documents: vec![document] };
-    bench.intent(closed);
-    bench.intent(from_the_file_manager(&fixture("plain.zip")));
-    let again = bench.session.store.with(|store| store.view().documents().next()).unwrap();
-    bench.request(again, vec![(PARAM_ENTRIES, selected)], RequestOrigin::Automation);
-    let (reason, message) = bench.refusal();
-    assert_eq!(reason, OperationRefusalReason::NotNow);
-    assert_eq!(message, "“plain.zip” is still being read. Wait until all of its files are listed, or extract everything.");
-    assert_eq!(bench.extractions(), []);
 }
 
 // ---- the whole way -----------------------------------------------------------------------

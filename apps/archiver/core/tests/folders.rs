@@ -14,7 +14,7 @@ use archiver_definition::ids::{COLUMN_NAME, ENTRIES, ENTRIES_ARE_SELECTED, SOME_
 use diogenes_job_host::InProcessJobHost;
 use diogenes_store::testing::CountingWaker;
 use diogenes_store::{
-    ActionContext, CellValue, DocumentId, DocumentListing, DocumentLocation, EntryArrangement, EntryId, Intent, NoSettingStorage, RequestOrigin, SelectionEdit, SettingDefaults, SnapshotRow, StoreJobEnding,
+    ActionContext, CellValue, DocumentId, DocumentListing, EntryArrangement, EntryId, Intent, NoSettingStorage, RequestOrigin, SelectionEdit, SettingDefaults, SnapshotRow, StoreJobEnding,
 };
 use diogenes_ui_model::Platform;
 use session::{HeadlessSession, listing_of};
@@ -31,9 +31,7 @@ fn in_folders() -> HeadlessSession {
 }
 
 fn open(session: &mut HeadlessSession, path: &Path) -> DocumentId {
-    let location = DocumentLocation::File(path.to_owned());
-    session.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
-    let document = session.store.with(|store| store.view().document_at(&location)).unwrap();
+    let document = session.open_file(path, RequestOrigin::FileManager);
     assert!(session.run_until(PATIENCE, |store, shown| {
         let is_over = listing_of(store, document).is_some_and(|listing| listing.ending.is_some());
         is_over && store.view().listing(document) == Some(DocumentListing::Complete) && shown.lists[&document].child_count(None) > 0

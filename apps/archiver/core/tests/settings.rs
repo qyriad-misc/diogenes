@@ -97,8 +97,7 @@ impl Drop for Folder {
 
 impl HeadlessSession {
     fn open(&mut self, path: &Path) -> DocumentId {
-        self.store.dispatch(Intent::OpenRequested { locations: vec![DocumentLocation::File(path.to_owned())], origin: RequestOrigin::OpenPanel, beside: None });
-        let document = self.store.with(|store| store.view().document_at(&DocumentLocation::File(path.to_owned()))).unwrap();
+        let document = self.open_file(path, RequestOrigin::OpenPanel);
         assert!(self.run_until(PATIENCE, |store, _| store.view().has_every_row(document)), "it is never listed");
         document
     }

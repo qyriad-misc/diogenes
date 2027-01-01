@@ -23,7 +23,7 @@ use crate::job_flow::JobBegun;
 use crate::observable::{ObservableBits, position_of};
 use crate::prompt::{OpenPrompt, ParamValueInShort};
 use crate::{
-    ChangeSet, CollectionArrangement, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentOpening, DocumentReach, Effect, EntryId,
+    ChangeSet, CollectionArrangement, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentOpening, DocumentPlaceKnown, DocumentReach, Effect, EntryId,
     FilterSpec, ObservableValue, OpenRequestNumber, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenResolution, OpenedDocument, ParamSecret,
     ParamValue, PhraseArguments, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, SelectionRef, SelectionSummary, SettingHandleValue, SettingRefusalReason, SettingState, SettingValue, SortSpec,
     StoreDiagnostic, StoreJobEnding, StoreJobState, StoreLeftover, StorePlatformRequest, StoreState, StoredCellValue,
@@ -128,8 +128,15 @@ pub enum OperationThing<'a> {
     /// The app.
     Application,
     /// Something that is open.
-    Document(DocumentId),
-    /// A file that is not open, by its whole path. If the file that was named is open, this is
+    Document {
+        /// What.
+        document: DocumentId,
+        /// The path by which this request named it, if that is not the document's own: a link to it, say. What is
+        /// put beside it, or named after it, goes by this one, and so does what a person is told (0066 section 5;
+        /// 0068 section 1). `None`: it was meant by its window, or by its own path.
+        named: Option<&'a Path>,
+    },
+    /// A file that is not open, by its whole path. If the file that was named is open, by whichever path, this is
     /// `Document`: the library looked. Nothing is known of it, not even that it is there.
     File(&'a Path),
 }
@@ -138,7 +145,7 @@ impl OperationThing<'_> {
     /// The document, if it is one.
     pub const fn document(self) -> Option<DocumentId> {
         match self {
-            Self::Document(document) => Some(document),
+            Self::Document { document, .. } => Some(document),
             Self::Application | Self::File(_) => None,
         }
     }
@@ -550,8 +557,9 @@ pub struct JobWork {
     /// The open document it belongs to. `None`: extracting without opening a
     /// window.
     pub document: Option<DocumentId>,
-    /// What it works on. Stated even when `document` is `Some`: a job may have
-    /// no document.
+    /// What it works on, by the path that the request named; the document's own if it named none. It is what the
+    /// worker opens and what a person is told. In a plan's words this is `{worked_on}`. Which archive it *is* says
+    /// `document` (0068 section 1).
     pub archive: DocumentLocation,
     /// What is to be done.
     pub kind: JobWorkKind,
@@ -737,9 +745,11 @@ impl<'a> StoreView<'a> {
         self.state.documents.keys().copied()
     }
 
-    /// The open document at this location, if there is one: the synchronous read
-    /// a platform's document funnel needs (0003 A13; 0006 D4). Asks the disk
-    /// nothing.
+    /// The open document that was opened by exactly this path, if there is one: the synchronous read
+    /// a platform's document funnel needs (0003 A13; 0006 D4). Asks the disk nothing.
+    ///
+    /// It does not answer "is this open already?": the same file may be open by another path, and a link that is
+    /// open may lead elsewhere by now (0066). For that, ask for it to be opened.
     pub fn document_at(&self, location: &DocumentLocation) -> Option<DocumentId> {
         self.state.locations.at(location)
     }
@@ -747,6 +757,21 @@ impl<'a> StoreView<'a> {
     /// Where a document lives.
     pub fn location(&self, document: DocumentId) -> Option<&'a DocumentLocation> {
         self.state.documents.get(&document).map(|document| &document.location)
+    }
+
+    /// Where that is, as the system resolves it: what a job on the document is held to (0068 section 2). `None`: it
+    /// is not open, or is inside another document and has no path of its own.
+    pub fn place(&self, document: DocumentId) -> Option<&'a DocumentPlaceKnown> {
+        self.state.documents.get(&document)?.place.as_ref()
+    }
+
+    /// Whether something that was asked for has not been begun yet, because it is still being found out where the
+    /// files are, or the document that it is for (0066 section 3). It is over in
+    /// [`place_patience`](crate::StoreTuning::place_patience), whatever the disk does.
+    ///
+    /// Until then a program without a window is not at its end, and has no reason to show an empty one.
+    pub fn is_a_request_waiting(&self) -> bool {
+        self.state.places.is_any_request_waiting()
     }
 
     /// How a document came to be asked for: with which others, beside which, and instead of
@@ -1174,6 +1199,10 @@ impl StoreUpdateScope<'_> {
     /// `origin` is `call.origin`, passed through and never translated. `asked`
     /// is what the request itself says is wanted, and is `None` if it does not.
     ///
+    /// It is open already if a document is at the same place, by whichever path (0066 section 1). The store has
+    /// found that out before it called the app, for what the request named. A file that the app has from
+    /// elsewhere is compared by its path as it is given here.
+    ///
     /// If it is open already and is to be browsed, the platform is asked to bring
     /// it forward ([`BringForward`](StorePlatformRequest::BringForward)).
     /// Creates a document only for `Browse`. It has no listing: start a `List`
@@ -1183,7 +1212,7 @@ impl StoreUpdateScope<'_> {
     /// ([`DocumentOpening`]). If that one could not be read at all, the store gives it up
     /// when the input has been served (0021 item 3.4).
     pub fn open_document(&mut self, location: DocumentLocation, origin: OperationOrigin, asked: Option<OpenDisposition>) -> OpenResolution {
-        let open = self.view().document_at(&location);
+        let open = self.state.document_for(&location);
         let choice = self.state.open_disposition_policy().choose(OpenDispositionCase { origin, asked, already_open: open.is_some() });
         if choice.because == OpenDispositionBecause::NobodyToAsk {
             self.state.diagnostics.write(StoreDiagnostic::NobodyToAsk { location: location.clone() });
@@ -1203,7 +1232,7 @@ impl StoreUpdateScope<'_> {
                     self.state.diagnostics.write(StoreDiagnostic::NotOpenedWhileQuitting { location });
                     OpenedDocument::NotOpen
                 }
-                location => OpenedDocument::Created(self.state.create_document(location, self.asked)),
+                location => OpenedDocument::Created(self.state.create_document(location, self.asked, self.effects)),
             },
             (None, OpenDisposition::ExtractBeside | OpenDisposition::ExtractSmart | OpenDisposition::Ask) => OpenedDocument::NotOpen,
         };
