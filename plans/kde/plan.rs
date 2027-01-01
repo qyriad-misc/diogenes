@@ -16,9 +16,9 @@ use diogenes_plan::kde::{
     KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCloseSeveralPlan,
     KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCurrentRowReveal,
     KdeCustomAction, KdeDbusMethod, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeFactPlan,
-    KdeFactValueLines, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter,
-    KdeFilesNotShownCell, KdeFolderOnTheWay, KdeGatheringDialog, KdeGatheringPlan,
-    KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem,
+    KdeFactValueLines, KdeFactValuePlace, KdeFileDialogMode, KdeFileDialogPlan,
+    KdeFileFilter, KdeFilesNotShownCell, KdeFolderOnTheWay, KdeGatheringDialog,
+    KdeGatheringPlan, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem,
     KdeHamburgerMenuPlan, KdeHousing, KdeIconName, KdeInDoubtPlan, KdeJobEndMessagePlan,
     KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobPasswordPlan, KdeJobPlan,
     KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobReportPlan,
@@ -2382,6 +2382,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: Some(KdeFactValueLines::OneLineCutInItsMiddle),
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("name-spelled"),
@@ -2394,6 +2395,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: Some(KdeFactValueLines::OneLineCutInItsMiddle),
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("kind"),
@@ -2406,6 +2408,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("format"),
@@ -2418,6 +2421,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("contents"),
@@ -2430,6 +2434,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("archive-size"),
@@ -2442,6 +2447,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("files"),
@@ -2454,6 +2460,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("folders"),
@@ -2466,6 +2473,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("size"),
@@ -2478,6 +2486,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("packed-size"),
@@ -2490,6 +2499,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("ratio"),
@@ -2502,6 +2512,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("modified"),
@@ -2514,6 +2525,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("created"),
@@ -2526,6 +2538,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("encrypted"),
@@ -2538,6 +2551,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("comment"),
@@ -2550,6 +2564,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                     ],
                                 ),
@@ -2793,6 +2808,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("contents"),
@@ -2805,6 +2821,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("archive-size"),
@@ -2817,6 +2834,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("modified"),
@@ -2829,6 +2847,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("files"),
@@ -2841,6 +2860,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("folders"),
@@ -2853,6 +2873,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("size"),
@@ -2865,6 +2886,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("packed-size"),
@@ -2877,6 +2899,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("ratio"),
@@ -2889,6 +2912,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("methods"),
@@ -2901,6 +2925,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("encryption"),
@@ -2913,6 +2938,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("same-names"),
@@ -2925,6 +2951,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("shared-data"),
@@ -2937,6 +2964,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("data-before"),
@@ -2949,6 +2977,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("data-after"),
@@ -2961,6 +2990,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("contradictions"),
@@ -2973,6 +3003,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: KdeFactValuePlace::BesideItsLabel,
                                         },
                                     ],
                                 ),

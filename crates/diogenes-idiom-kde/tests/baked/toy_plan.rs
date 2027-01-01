@@ -1626,7 +1626,10 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            value: None,
+                                            value: Some(diogenes_plan::kde::KdeFactValueLines::AsManyAsItTakesBrokenAnywhere {
+                                                most_lines_in_sight: 12u32,
+                                            }),
+                                            place: diogenes_plan::kde::KdeFactValuePlace::BelowItsLabel,
                                         },
                                         diogenes_plan::kde::KdeFactPlan {
                                             fact: diogenes_ui_model::FactId("total-size"),
@@ -1641,6 +1644,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                             value: Some(
                                                 diogenes_plan::kde::KdeFactValueLines::OneLineCutInItsMiddle,
                                             ),
+                                            place: diogenes_plan::kde::KdeFactValuePlace::BesideItsLabel,
                                         },
                                     ],
                                 ),
@@ -1911,6 +1915,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                                 access_key: None,
                                             },
                                             value: None,
+                                            place: diogenes_plan::kde::KdeFactValuePlace::BesideItsLabel,
                                         },
                                     ],
                                 ),

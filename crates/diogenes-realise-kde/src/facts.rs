@@ -9,12 +9,12 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use diogenes_kde_toolkit::{
-    KdeActionMethods, KdeColumnMethods, KdeFactRowsMethods, KdeLabelMethods, KdeLocaleFormat, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeSidePanelMethods, KdeUiThread,
+    KdeActionMethods, KdeColumnMethods, KdeFactRowsMethods, KdeLabelMethods, KdeLocaleFormat, KdeQtDeletable, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowFill, KdeSidePanelMethods, KdeTextInLinesMethods, KdeUiThread, KdeUpcastsTo,
     KdeSqueezedLabelMethods, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, lay_out_as_fact_rows, new_centred_label, new_close_button, new_dialog_to_read, new_label, new_picture, new_scrolled, new_side_panel, new_squeezed_label,
-    new_widget, qt, when_dialog_closed,
+    new_text_in_lines, new_widget, qt, when_dialog_closed,
 };
 use diogenes_plan::PlanLabel;
-use diogenes_plan::kde::{KdeFactPlan, KdeFactValueLines, KdePartPlan, KdePartRealisation, KdeWindowFrame, KdeWindowPlan};
+use diogenes_plan::kde::{KdeFactPlan, KdeFactValueLines, KdeFactValuePlace, KdePartPlan, KdePartRealisation, KdeWindowFrame, KdeWindowPlan};
 use diogenes_store::{CellKind, CellValue, DocumentId, DocumentLocation, Intent, StoreView};
 use diogenes_ui_model::{AppDefinition, CollectionId, DetailDescribes, DetailPart, FactId, PartId, SceneDeclaration, SceneId};
 
@@ -49,23 +49,28 @@ struct KdeFactRow {
 enum KdeFactValue {
     InOneLine(KdeQtParented<qt::KSqueezedTextLabel>),
     InLines(KdeQtParented<qt::QLabel>),
+    BrokenAnywhere(KdeQtParented<qt::QTextEdit>),
 }
 
 impl KdeFactRow {
     /// Below the others, not there yet.
-    fn add(ui: KdeUiThread, all: &KdeQtParented<qt::QGridLayout>, fact: FactId, label: &str, lines: KdeFactValueLines) -> Result<Self, KdeQtObjectGone> {
+    fn add(ui: KdeUiThread, all: &KdeQtParented<qt::QGridLayout>, fact: FactId, label: &str, lines: KdeFactValueLines, place: KdeFactValuePlace) -> Result<Self, KdeQtObjectGone> {
         let label = new_label(ui, label);
         let (label, value) = match lines {
             KdeFactValueLines::OneLineCutInItsMiddle => {
-                let (label, value) = all.add_fact(ui, label, new_squeezed_label(ui))?;
+                let (label, value) = put(ui, all, place, label, new_squeezed_label(ui))?;
                 value.upcast::<qt::QLabel>().let_it_be_copied(ui)?;
                 (label, KdeFactValue::InOneLine(value))
             }
             KdeFactValueLines::AsManyAsItTakes => {
-                let (label, value) = all.add_fact(ui, label, new_label(ui, ""))?;
+                let (label, value) = put(ui, all, place, label, new_label(ui, ""))?;
                 value.break_lines(ui)?;
                 value.let_it_be_copied(ui)?;
                 (label, KdeFactValue::InLines(value))
+            }
+            KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight } => {
+                let (label, value) = put(ui, all, place, label, new_text_in_lines(ui, most_lines_in_sight))?;
+                (label, KdeFactValue::BrokenAnywhere(value))
             }
         };
         let row = Self { fact, label, value, says: RefCell::default() };
@@ -85,6 +90,26 @@ impl KdeFactRow {
                 value.set_visible(ui, text.is_some())?;
                 text.map_or(Ok(()), |text| value.set_label_text(ui, text))
             }
+            KdeFactValue::BrokenAnywhere(value) => {
+                value.set_visible(ui, text.is_some())?;
+                text.map_or(Ok(()), |text| value.set_text_in_lines(ui, text))
+            }
+        }
+    }
+}
+
+/// The two where the plan has the value.
+fn put<W>(ui: KdeUiThread, all: &KdeQtParented<qt::QGridLayout>, place: KdeFactValuePlace, label: KdeQtOwned<qt::QLabel>, value: KdeQtOwned<W>) -> Result<(KdeQtParented<qt::QLabel>, KdeQtParented<W>), KdeQtObjectGone>
+where
+    W: KdeQtDeletable + KdeUpcastsTo<qt::QWidget> + KdeUpcastsTo<qt::QObject>,
+{
+    match place {
+        KdeFactValuePlace::BesideItsLabel => all.add_fact(ui, label, value),
+        KdeFactValuePlace::BelowItsLabel => {
+            let (label, value) = all.add_fact_below(ui, label, value)?;
+            // It is as wide as the panel, and no wider for being long in some language.
+            label.break_lines(ui)?;
+            Ok((label, value))
         }
     }
 }
@@ -93,7 +118,7 @@ impl KdeFactRows {
     /// All of them absent, laid out in `area`.
     fn new(ui: KdeUiThread, wording: KdeWording, part: PartId, facts: &[KdeFactPlan], values: KdeFactValueLines, area: &KdeQtParented<qt::QWidget>) -> Result<Self, KdeQtObjectGone> {
         let all = lay_out_as_fact_rows(ui, area)?;
-        let row = |KdeFactPlan { fact, label, value }: &KdeFactPlan| KdeFactRow::add(ui, &all, *fact, &format!("{}:", wording.plain(label)), value.unwrap_or(values));
+        let row = |KdeFactPlan { fact, label, value, place }: &KdeFactPlan| KdeFactRow::add(ui, &all, *fact, &format!("{}:", wording.plain(label)), value.unwrap_or(values), *place);
         let rows = facts.iter().map(row).collect::<Result<_, _>>()?;
         all.end_with_empty(ui)?;
         Ok(Self { part, rows, format: KdeCellFormat::new(ui) })

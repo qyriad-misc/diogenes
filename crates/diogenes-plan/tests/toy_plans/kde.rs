@@ -416,8 +416,8 @@
                             icon_of_several: KdeIconName(text!("dialog-information")),
                             values: KdeFactValueLines::AsManyAsItTakes,
                             facts: list![
-                                KdeFactPlan { fact: FactId("curator"), label: title("curator"), value: None },
-                                KdeFactPlan { fact: FactId("total-size"), label: title("total-size"), value: Some(KdeFactValueLines::OneLineCutInItsMiddle) },
+                                KdeFactPlan { fact: FactId("curator"), label: title("curator"), value: Some(KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight: 12 }), place: KdeFactValuePlace::BelowItsLabel },
+                                KdeFactPlan { fact: FactId("total-size"), label: title("total-size"), value: Some(KdeFactValueLines::OneLineCutInItsMiddle), place: KdeFactValuePlace::BesideItsLabel },
                             ],
                         },
                         because: rule("kde.part.detail-in-browser", "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp"),
@@ -496,7 +496,7 @@
                 default_height: 400,
                 parts: list![KdePartPlan {
                     part: PART_PROPERTIES,
-                    realised_as: KdePartRealisation::FormRows { values: KdeFactValueLines::AsManyAsItTakes, facts: list![KdeFactPlan { fact: FactId("curator"), label: title("curator"), value: None }] },
+                    realised_as: KdePartRealisation::FormRows { values: KdeFactValueLines::AsManyAsItTakes, facts: list![KdeFactPlan { fact: FactId("curator"), label: title("curator"), value: None, place: KdeFactValuePlace::BesideItsLabel }] },
                     because: rule("kde.part.detail-in-fact-sheet", "https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/propertiesdialog.ui"),
                 }],
                 housing: None,

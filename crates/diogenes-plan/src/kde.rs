@@ -978,7 +978,7 @@ pub enum KdePartRealisation {
     NotRealisedHere,
 }
 
-/// How many lines the value of a fact has. In either it has all the width that the labels leave.
+/// How many lines the value of a fact has, in the width that its [`KdeFactValuePlace`] gives it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdeFactValueLines {
@@ -987,9 +987,26 @@ pub enum KdeFactValueLines {
     OneLineCutInItsMiddle,
     /// Its lines break: a `QLabel` with `wordWrap`.
     AsManyAsItTakes,
+    /// As many as it takes, and one may end inside a word: a `QTextEdit` to be read, as Dolphin's panel has for a name.
+    /// For a text of which nothing may be missing, and which may have no place where a line could end.
+    /// Nothing is put into the text for it.
+    AsManyAsItTakesBrokenAnywhere {
+        /// With more it scrolls. It is never cut.
+        most_lines_in_sight: u32,
+    },
 }
 
-/// A row of facts: what it is, and beside that the value, which people can select and copy. It is there while the fact has a value.
+/// Where the value of a fact stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeFactValuePlace {
+    /// In the column of the values, which is as wide as the longest label leaves it.
+    BesideItsLabel,
+    /// In a row of its own under that of its label. Each of the two has the whole width, and so the label makes no other value narrower.
+    BelowItsLabel,
+}
+
+/// A fact: what it is, and the value, which people can select and copy. It is there while the fact has a value.
 /// In how many lines the value stands is the part's to say: [`KdeFactValueLines`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
@@ -1000,6 +1017,8 @@ pub struct KdeFactPlan {
     pub label: PlanLabel,
     /// How its value stands, if not as the part has it.
     pub value: Option<KdeFactValueLines>,
+    /// Where that is.
+    pub place: KdeFactValuePlace,
 }
 
 /// What is said in an empty view: a `QLabel` in its middle, in larger letters and dimmed, as Dolphin's. The view keeps its header. A

@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::kde::{KdeFactPlan, KdeFactValueLines,
+use diogenes_plan::kde::{KdeFactPlan, KdeFactValueLines, KdeFactValuePlace,
     KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionPlan, KdeCloseSeveralPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeTabNamesPlan, KdeTabsPlan,
     KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdeFilesNotShownCell, KdePartlyShownPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
@@ -699,7 +699,7 @@ impl<'a> KdeResolver<'a> {
 
     /// The facts of a sheet that there are on KDE, in its order.
     fn facts(&self, sheet: FactSheetId, stands: impl Fn(&FactDeclaration) -> Option<KdeFactValueLines>) -> Cow<'static, [KdeFactPlan]> {
-        self.declared_facts(sheet).map(|fact| KdeFactPlan { fact: fact.id, label: PlanLabel::phrase(fact.label, self.rules.wording.labels.0), value: stands(fact) }).collect()
+        self.declared_facts(sheet).map(|fact| KdeFactPlan { fact: fact.id, label: PlanLabel::phrase(fact.label, self.rules.wording.labels.0), value: stands(fact), place: KdeFactValuePlace::BesideItsLabel }).collect()
     }
 }
 
