@@ -124,7 +124,8 @@ pub struct JobInPlace {
     /// Files and links that got their place, and folders that the job made, each once.
     pub things: u64,
     /// Nobody can know whether there are more: threads of a job that was putting things into place were given up
-    /// on, or a call did not say whether it was done. `things` is then what is certain, and 0 is not "nothing".
+    /// on, a call did not say whether it was done, or what was replaced may have been the job's own.
+    /// `things` is then what is certain, and 0 is not "nothing".
     pub may_be_more: bool,
 }
 
