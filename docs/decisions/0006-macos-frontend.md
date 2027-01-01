@@ -826,7 +826,7 @@ The list by 0027 above used 13 and 14 a second time. This one goes on after 17, 
 
 18. **D3, D4 and D7, the window controller's class** is `DiogenesMacosDocumentWindowController`, and in Rust `MacosDocumentWindowController`, in place of `…ArchiveWindowController`. The old text stands as history.
 
-### 2026-12-27: by 0066 (not built: roadmap M4.L)
+### 2026-12-27: by 0066 (the store's side built by M4.L on 2027-01-01; what macOS does with it is M8.Mac-c's, and not built)
 
 19. **D4 row 1,** "read back synchronously": the answer may not be there yet. The override keeps the completion handler and calls it on `StorePlatformRequest::OpenServed`: `Created`, go on to `super`; `AlreadyOpen`, complete with that `NSDocument`; `NotOpen`, `NSUserCancelledError` as before (0066 section 6). The old text stands as history.
 20. **"Owner's check", "by file identity, not by comparing path text"** reads "by the place the system resolves it to". Its finding stands: the text that a caller gives does not decide, and the path is passed through untouched. The old text stands as history.

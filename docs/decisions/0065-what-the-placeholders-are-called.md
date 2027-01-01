@@ -237,6 +237,6 @@ The patch is `/tmp/claude-0/s/696068242576/scratchpad/litigation/62judge-slots.p
 
 Nothing above this heading was changed.
 
-### 2026-12-31: by 0068 (not built: roadmap M4.L)
+### 2026-12-31: by 0068 (whose name a job says is built by M4.L on 2027-01-01; what the placeholder is called is M3.AL's, and not built)
 
 1. **Section 1, the row of `{worked_on}`,** says whose name it is where a document is open by one path and was named by another: "It is the name of the path that the request named, and the document's own if it named none (0066, `named`; 0068). So is `{name}` in the `line` of a refusal that is about a file. `{document}` is the document's own. The two may differ in one window."
