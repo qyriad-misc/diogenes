@@ -402,6 +402,8 @@ In `verify` it is in the run `columns-by-keys`: the order after the dialog, and 
 
 **Rough, and left:** with the column away nothing in the window says by what the list is sorted until the menu is opened. That is the price that 0063 names, and the first thing to look at if it goes badly.
 
+`cargo xtask verify gnome` ran whole at `fb3d641c`: 256 pass, none differs, none is unchecked.
+
 
 ## What M3 is to be run and looked at for
 

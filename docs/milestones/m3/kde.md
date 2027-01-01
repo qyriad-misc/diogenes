@@ -430,6 +430,8 @@ That the plan is read is seen only with a plan that says otherwise: in the tests
 
 **For a screen reader** no header says that the list is sorted by it, whether its column is there or not. In the menu "Size" and "Largest First" are `checked`.
 
+`cargo xtask verify kde` ran whole at `fb3d641c`: 255 pass on Qt 6.12.1, and 255 on the floor, Qt 6.11.3. None differs, none is unchecked.
+
 
 ## What M3 is to be run and looked at for
 
