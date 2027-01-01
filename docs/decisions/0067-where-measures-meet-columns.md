@@ -223,4 +223,5 @@ Nothing above this heading was changed but the last sentence of the first paragr
 ### 2026-12-31: by M3.AI, as built on KDE
 
 1. **"Deferred" 1 is settled: `ToolkitsDefault` stays.** Qt's thousand rows take a median of 10 to 11 ms with our model in a release build, if every row has the same icon while they are measured (`0062`, amendment 6, which has what is over 16). It departs from nothing.
+   *2027-01-01 (third reading):* the gate of 16 ms in `0062` section 6 is held on the median, and 9 of 144 measurements were over it, the longest 20.9 ms. So "it departs from nothing" holds for this record and not for `0062` (its amendment 6, and the line under it).
 2. **Section 1 on KDE is built as written:** `has_a_widest_text`, C22, the test over seven values and the fallback. C22 says nothing of a column that no collection declares; that cannot be shown and is reported elsewhere. This fills a gap.

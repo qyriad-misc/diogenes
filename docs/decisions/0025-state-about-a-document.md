@@ -536,7 +536,9 @@ Items 46 and 47 confirm amendments that change what was ruled. Item 48 is about 
 ### 2026-12-31: by M3.AE, KDE's panel
 
 60. **The panel breaks the lines of what it says, but for the name** (rule `kde.detail.values-in-lines-and-a-name-in-one`). One line cut in its middle was chosen for every value because a name has no place where a line could end; it also cut dates, types and comments, which have. A name is the fact that is called as the list's identifying column is. The rows of the panel and of Properties are in a `QGridLayout` now, as in Dolphin's panel, and not in a `QFormLayout`.
+    *2027-01-01 (third reading):* narrowed by no. 62: this is the rule for the name, and another form of the name is not cut.
 61. **Tab goes past the panel and Properties while there is nothing to scroll in them,** and stops once where there is. The realiser does it and no plan says it: a stop at which no key does anything is nobody's choice.
+    *2027-01-01 (third reading):* no. 63 has the exception: Tab stops at a spelled-out name.
 
 ### 2027-01-01: by M3.AS, for 0075
 

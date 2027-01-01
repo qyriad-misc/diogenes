@@ -834,3 +834,4 @@ Appended because 0038 item 2 wants the figures here from every package that adds
 ### 2027-01-01: by M3.AS
 
 48. **Seven units more, for 0075 section 3:** `QTextEdit`, `QTextDocument`, `QAbstractTextDocumentLayout`, `QTextCursor` and `QMimeData`, and for one enum each `QTextOption` and `QSizePolicy`. `kde-check` prints 668 functions of the C interface, where it printed 639, 113 generated units, where there were 106 (a comparison is due above 150), 5,879 lines of code (5,752), 2,390 of comments (2,351) and 485 `unsafe` blocks (477). The supplement is the same, 177 lines of 300.
+    *2027-01-01 (third reading):* units 103 to 106 were recorded here by nobody, though `0038` item 2 wants it. 102 is the last figure above, in no. 47. `libqfontmetrics` and `libqstyle` came for `0062` (its amendment 14), `libqevent` for `0072` (its amendment 6), and `libqstyleoption` for `0074` (its amendment 1).
