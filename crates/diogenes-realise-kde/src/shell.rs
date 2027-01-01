@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
-use diogenes_kde_toolkit::{KdeApplication, KdeLogCategory, KdeQtObjectGone, KdeUiThread, KdeWidgetMethods};
+use diogenes_kde_toolkit::{KdeApplication, KdeApplicationHold, KdeLogCategory, KdeQtObjectGone, KdeUiThread, KdeWidgetMethods};
 use diogenes_plan::kde::{KdePlan, KdeWindowPlan};
 use diogenes_plan::{DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 use diogenes_store::{
@@ -50,8 +50,12 @@ pub(crate) struct KdeShell {
     pub(crate) columns: KdeColumnMemory,
     /// The log of the jobs. It writes what it is given if somebody has asked for it.
     log: RefCell<Option<KdeLogCategory>>,
-    /// The first turn is over, and so there is or has been a window.
+    /// There is or has been a window, or what this was started with came to nothing.
     has_begun: Cell<bool>,
+    /// The program ends with its last window. This keeps it while something waits to be opened (0066 section 6).
+    opening: RefCell<Option<KdeApplicationHold>>,
+    /// Something outside has asked it to end, and what waits to be opened keeps it no longer.
+    asked_to_end: Cell<bool>,
     /// The gestures that no turn has followed yet.
     invoked: RefCell<Vec<KdeInvocation>>,
     /// The whole app is to end, and not one window.
@@ -91,6 +95,8 @@ impl KdeShell {
             columns: KdeColumnMemory::default(),
             log: RefCell::default(),
             has_begun: Cell::new(false),
+            opening: RefCell::default(),
+            asked_to_end: Cell::new(false),
             invoked: RefCell::default(),
             quitting: Cell::new(false),
             diagnostics_reported: Cell::new(0),
@@ -105,11 +111,12 @@ impl KdeShell {
         self.store.run_turn(&mut KdeChangeSink { ui, shell: Rc::clone(self) });
     }
 
-    /// From a file manager or a command line. The windows come in the turn that follows.
+    /// From a file manager or a command line. The windows come in a turn that follows.
     pub(crate) fn open_files(&self, files: impl IntoIterator<Item = PathBuf>) {
         // One gesture, and so one request, however many files.
         let locations: Vec<_> = files.into_iter().map(DocumentLocation::File).collect();
         if !locations.is_empty() {
+            self.asked_to_end.set(false);
             self.store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
         }
     }
@@ -222,6 +229,15 @@ impl KdeShell {
             let _ = window.close(ui, asks); // Gone: then it has closed.
         }
         self.refusals.close_all(ui);
+        self.asked_to_end.set(true);
+        self.opening.take();
+    }
+
+    /// To be called when every window that this turn has made is on the screen: letting go ends the program if there is none.
+    fn stay_while_something_opens(&self, ui: KdeUiThread, view: StoreView<'_>) {
+        let hold = (view.is_a_request_waiting() && !self.asked_to_end.get()).then(|| KdeApplication::hold(ui));
+        // The new one first, so that it is held all along.
+        self.opening.replace(hold);
     }
 
     // ---- a turn -----------------------------------------------------------
@@ -243,8 +259,10 @@ impl KdeShell {
             let _ = window.apply(ui, store, turn, &filled_pages);
         }
 
-        // Started with something that is not done, it says so, and opens no empty window beside that.
-        if !self.has_begun.replace(true)
+        // Started with something that is not done, it says so, and opens no empty window beside that. Nor while what it was
+        // started with is still waited for.
+        if !view.is_a_request_waiting()
+            && !self.has_begun.replace(true)
             && self.windows.borrow().is_empty()
             && turn.refusals.is_empty()
             && let Some(plan) = self.planned_window(self.plan.empty_start.window)
@@ -281,6 +299,7 @@ impl KdeShell {
             }
         }
 
+        self.stay_while_something_opens(ui, view);
         if self.quitting.get() && view.documents().next().is_none() {
             // Each closes in its own right, so that KDE remembers its size.
             for window in self.windows() {

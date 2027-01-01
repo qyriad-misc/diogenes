@@ -45,8 +45,8 @@ pub(crate) struct GnomeShell {
     pub(crate) facts: GnomeFactDialogs,
     pub(crate) memory: GnomeWindowMemory,
     pub(crate) jobs: GnomeJobPresence,
-    /// An app without a window ends. This keeps it until the next turn, in which a document
-    /// that was asked for gets its window. What keeps it for a job is in `jobs`, and for what is
+    /// An app without a window ends. This keeps it until a turn in which nothing waits to be opened any more: by then a
+    /// document that was asked for has its window (0066 section 6). What keeps it for a job is in `jobs`, and for what is
     /// told by itself in `refusals`.
     opening: RefCell<Option<gio::ApplicationHoldGuard>>,
     /// How many of the store's diagnostics have been written to the log.
@@ -161,7 +161,7 @@ impl GnomeShell {
         }
     }
 
-    /// From a file manager or a command line. The windows come in the turn that follows.
+    /// From a file manager or a command line. The windows come in a turn that follows.
     fn open(&self, files: &[gio::File]) {
         let (mut locations, mut unreachable) = (Vec::with_capacity(files.len()), Vec::new());
         for file in files {
@@ -453,7 +453,9 @@ impl ChangeSink for GnomeChangeSink {
 
         // Only now, when every document has its window: this is what may end the process.
         shell.show_jobs(view);
-        let opened = shell.opening.take();
+        let hold = view.is_a_request_waiting().then(|| shell.app.hold());
+        // The new one first, so that it is held all along.
+        let opened = shell.opening.replace(hold);
         drop(opened);
     }
 }

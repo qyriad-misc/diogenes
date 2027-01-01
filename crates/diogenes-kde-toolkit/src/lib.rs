@@ -81,7 +81,7 @@ mod widget;
 mod window;
 
 pub use action::{KdeActionCategoryMethods, KdeActionCollectionMethods, KdeActionMenuMethods, KdeActionMethods, KdeMenuButtonOpens, KdeStandardKeys, new_action_within, one_of_them_checked};
-pub use application::{KdeApplication, KdeApplicationIdentity, KdeStartError};
+pub use application::{KdeApplication, KdeApplicationHold, KdeApplicationIdentity, KdeStartError};
 pub use bus::{KdeActivation, KdeBusError, KdeBusHandlers, KdeBusName, KdeInstancePolicy};
 pub use callback::KdeCallbackTable;
 pub use config_file::{KdeConfigEntries, KdeConfigEntry, KdeConfigFile, KdeConfigNotWritten};

@@ -90,6 +90,7 @@ qt_classes! {
     QCoreApplication;
     QGuiApplication;
     QApplication;
+    QEventLoopLocker, delete_value QEventLoopLocker_Delete;
     KDBusService;
     KAboutData, delete_value KAboutData_Delete;
     KActionCollection;

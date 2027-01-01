@@ -294,6 +294,12 @@ impl KdeApplication {
         unsafe { sys::QGuiApplication_SetLayoutDirection(direction as c_int) };
     }
 
+    /// Keeps the event loop going without a window, until what this answers is dropped.
+    pub fn hold(_ui: KdeUiThread) -> KdeApplicationHold {
+        // SAFETY: the application object exists, which is what a locker without an event loop of its own is about; it is ours to delete.
+        KdeApplicationHold(unsafe { KdeQtOwned::from_raw(sys::QEventLoopLocker_New()) })
+    }
+
     /// Runs `then` once, after this long, from the event loop.
     pub fn run_after(ui: KdeUiThread, wait: Duration, then: impl FnOnce(KdeUiThread) + 'static) {
         // SAFETY: the application object exists, and owns the timer, which `timed_out` deletes.
@@ -307,6 +313,11 @@ impl KdeApplication {
         }
     }
 }
+
+/// While there is one, the last window that closes does not end the program: a `QEventLoopLocker`, as a `KJob` has one.
+/// Dropping the last one ends the program if no window is open then.
+#[derive(Debug)]
+pub struct KdeApplicationHold(#[expect(dead_code, reason = "it is had, and not used")] KdeQtOwned<sys::QEventLoopLocker>);
 
 struct OnQuitAsked(Box<dyn Fn(KdeUiThread)>);
 

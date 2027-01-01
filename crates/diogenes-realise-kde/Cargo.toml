@@ -54,6 +54,10 @@ name = "closing"
 harness = false
 
 [[test]]
+name = "waiting"
+harness = false
+
+[[test]]
 name = "tabs"
 harness = false
 
