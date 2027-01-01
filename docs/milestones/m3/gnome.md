@@ -472,6 +472,40 @@ The last is in doubt too. In a search the place is before both. Orca says it so 
 
 **Not checked:** a GNOME Shell session; a screen reader by ear; the tooltip with a finger, which has none.
 
+## What a stopped job left in place (M3.AN; 0070)
+
+2027-01-01, `tools/headless-run --desktop gnome`. A zip has two files of 1 MB and a large one. The worker is stopped when the two are in place (`jobs.py hold-with`), the job is cancelled, and the worker goes on. "In `verify`" is `job-is-cancelled-…`, which counts what is in the folder and compares that with what is said.
+
+| What was done | Where | Seen | Capture `gnome-left-in-place-…` |
+|---|---|---|---|
+| cancelled | in `verify` | a toast: "2 items were finished before this stopped, and were not removed", with "Open Folder". It goes by itself; the row behind "•••" has the same under "Cancelled Extracting “backup.zip”", and stays until its × is pressed | `toast.png`, `row.png` |
+| the same at 360 | in `verify` | **the toast is cut after "2 items were fini…".** The row has the whole sentence, in two lines. The row is closed, and the toast goes with it | `toast-360.png`, `row-360.png` |
+| no window in front | in `verify` | the notification server is sent one with that sentence as its body, and the row is there | – |
+| no window at all, and no notifications | in `verify` | the small window for jobs comes up with the row. The folder was moved, so "Open Folder" says "Could not open “a folder <b>that h…". **For five seconds that toast lies over the button and the lower line of the row** | `folder-moved.png` |
+| somebody else writes `mid.bin` into the folder while the job runs, it asks, "Replace", and it is cancelled | by hand | "Some items were finished before this stopped, and were not removed": whose file it replaced nobody can know | `some.png`, `some-360.png`, `some-row-360.png` |
+| the disk stands still (`fsfreeze`), and the job is given up on | by hand | some seconds later the alert of 0058: "Some items were finished …", and then the unfinished files, by their whole paths. The row has both too, and "Open Folder", which is not in the alert | `some-and-unfinished.png`, `some-and-unfinished-row-360.png` |
+| failed | by hand | the alert: what is wrong, what to do, and then "2 items were finished before this stopped, and were not removed." The row has the same and no "Open Folder" | `failed.png`, `failed-360.png`, `failed-row-360.png` |
+| the worker is killed while it takes things back | by hand | "The part of the app that does this stopped unexpectedly (signal 9)". **The two files that are there are not mentioned** (0070 Deferred 1) | – |
+| the folder is deleted before the cancel | by hand | "2 items were finished …", although they are gone: it says what the job did. "Open Folder" says that it could not be opened | – |
+| Quit right after the cancel | by hand | the window goes, the job ends, and the small window for jobs has the row: the app waits until it is closed | – |
+| Cancel twice | by hand | the button is off after the first, and one end is told | – |
+| Orca 51.1, without a voice | by hand | "A toast appeared: 2 items were finished before this stopped, and were not removed, has a button: Open Folder" | `orca.txt` |
+
+**For the failed job the worker was made for the purpose.** With a ZIP the app asks about a full disk, a damaged file, a folder that has gone and an archive that was changed, each for its entry, and no way was found to have a whole job fail after it had finished something. So for these three pictures alone "this entry is damaged" was made to end the job.
+
+**Does it say what to do?** Of a cancelled job "Open Folder" is the way there. At 360 the toast alone does not say what happened. Of a failed job the sentence has no button and no folder's name, so somebody has to remember where it went.
+
+| The breakage | Caught by |
+|---|---|
+| in the engine: twelve, such as a file of the job's own counted again, a newer one counted for sure, a `StagedRoot` that counts its files, a test that says "may be" | the engine's `extract::tests::in_place` and `taken_back`, each |
+| a cancelled job's finished things are as loud as nothing | the store's `how_loud_every_end_is` |
+| the row has no "Open Folder" | `verify`: the row, at both widths, after the notification and in the small window |
+| the toast has none | `verify`: the toast at both widths |
+| the toast stays when the row is closed | `verify`, "its toast when the row is closed". **At first not:** the run looked six seconds after the end, when a toast has gone by itself. It looks within four now, and says "not checked" if it takes longer |
+| a job without a destination, or one that failed, has the button | the realiser's `a_row_offers_the_folder_of_a_cancelled_job_that_may_have_left_something_there`, which was written because no other test saw it |
+
+**Not checked:** a GNOME Shell session, so how long its notification stays and what it cuts; a screen reader by ear.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `cargo xtask verify gnome` ran whole on 2026-12-27: 162 pass, none differs, none is unchecked.

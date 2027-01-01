@@ -450,9 +450,13 @@ Item 61 confirms an amendment that changes what was ruled.
 
 64. **Amendment 24, "titled with the job's activity",** is replaced by 0059 section 1: on KDE a failure is "Could Not {act} {archive}", what a cancelled job left "Unfinished Files from {archive}", and the report "Details for {archive}". That the report's text names the archive also over a window stands. The old text stands as history.
 
-### 2026-12-31: by 0070 (not built: roadmap M3.AN)
+### 2026-12-31: by 0070 (built on 2027-01-01: roadmap M3.AN)
 
 65. **Section 1, "of a job that failed or was cancelled the log has the rest":** there is still no account of such a job, but how many finished things it left in place is told (`JobInPlace`, 0070 section 2). The old text stands as history.
 66. **Section 5, its last bullet, "A job that failed or was cancelled is told as today",** is replaced for finished things by 0070 section 4, on all four platforms: a toast and a row on GNOME, the page's message on KDE, and a row on macOS and Windows, each with the button that shows the folder. A failure has the sentence after its remedy. What is unfinished stays as amendments 63 and 64 have it. The old text stands as history.
 67. **Section 5, "Going away":** such an end is `NeedsAttention` and goes by its close button or with its window, and not when another job of the document begins. How loud an end is, is asked of `StoreJobEnding::standing()` for every ending, and no realiser has a `match` of its own.
 68. **Amendment 39** holds for GNOME's toast of such an end, which offers "Open Folder": it is taken back when the row is put away.
+
+### 2027-01-01: as built by M3.AN
+
+69. **Amendment 59, "the small window needs nothing", no longer holds.** A cancelled job's row there can have "Open Folder" (0070 section 4), so that window has a toast for a folder that cannot be shown, in the same words (0070, amendment 1). The old text stands as history.

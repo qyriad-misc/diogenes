@@ -1795,3 +1795,8 @@ Nothing that is typed. Section 26's measurement in the commit before and with M3
 | "", out of the search, after that | 61–69 ms | 23–25 ms | 91–110 ms | 95–118 ms | 166–198 ms | 171–208 ms |
 
 The last two come after Ctrl+A. The next text now lets go of a million rows, and there is one to carry over on the way out where there were a million; that is the likely reason for the 40 ms, and was not looked into.
+
+## 29. Run on 2027-01-01: a window stays active after a popover, without a keyboard
+
+GTK 4.24.1 on sway, in a session without a keyboard. `gtk_window_is_active` was false until `GtkPopover` was opened over the window by its button's accessible action, and true from then on: also after it was closed by the same action, and while sway showed another workspace. A keyboard that came and went ended it.
+Seen by what the app does, a toast and no notification; GTK's source was not read. It probably matters to nobody who has a keyboard. *For a run that wants no window in front:* let `tools/headless/keyboard.py` press Escape before the end (`job-is-cancelled-and-no-window-is-in-front` in `verify`).

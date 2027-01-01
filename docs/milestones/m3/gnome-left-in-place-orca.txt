@@ -1,0 +1,11 @@
+What Orca 51.1 hands to the voice, by its --debug-file, when somebody cancels an extraction that had finished two files.
+'Screen reader on.'
+'backup.zip'
+'list'
+'large.bin'
+'expanded'
+'Cancel button'
+'Extracting “backup.zip”'
+'Show Operations toggle button not pressed'
+'opens popup'
+'A toast appeared: 2 items were finished before this stopped, and were not removed, has a button: Open Folder'

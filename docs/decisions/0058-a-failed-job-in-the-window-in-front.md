@@ -184,7 +184,7 @@ Nothing above this heading was changed.
 
 1. `{archive}` in this record is `{worked_on}` since 0065. The old text stands as history.
 
-### 2026-12-31: by 0070 (not built: roadmap M3.AN)
+### 2026-12-31: by 0070 (built on 2027-01-01: roadmap M3.AN)
 
 M3.AG is built as this record has it; what follows comes after it.
 

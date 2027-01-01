@@ -673,6 +673,33 @@ The app in `tools/headless-run --desktop kde`, Breeze, Noto Sans, a window as la
 
 **Not checked:** a Plasma session; a screen reader by ear; a dark colour scheme; touch.
 
+## What a stopped job left in place (M3.AN; 0070)
+
+2027-01-01, Qt 6.12.1 and KDE Frameworks 6.33.0. The archive and the worker that is stopped are as in `gnome.md` under the same title. "In `verify`" is `job-is-cancelled-…`.
+
+| What was done | Where | Seen | Capture `kde-left-in-place-…` |
+|---|---|---|---|
+| cancelled in Plasma's list, the two files taken away by hand, and "Extract Here" again *before the first has stopped* | in `verify` | when both have ended the page says "2 items were finished before this stopped, and were not removed.", with "Open Folder" and a ×, and nothing else has opened. Closed, it is gone. **It does not say which of the two it means,** and the second one is done | `message.png` |
+| cancelled in Plasma's list, with the window closed | in `verify` | no box; the app ends, and the log has "was cancelled. Of what it had finished, 2 (files, links and new folders) are in place" | – |
+| somebody else's file is replaced while the job runs, and it is cancelled | by hand | "Some items were finished before this stopped, and were not removed." | `some.png` |
+| the disk stands still (`fsfreeze`), and the job is given up on | by hand | the box "Unfinished Files from backup.zip" has both sentences, the finished things first, and the page none. The box has no "Open Folder" | `some-and-unfinished.png` |
+| failed | by hand, with the worker that was made for it | "Could Not Extract backup.zip": what is wrong, what to do, and then the sentence | `failed.png` |
+| the folder is deleted before the cancel | by hand | the message, and after "Open Folder" KDE's own box: "The file or folder … does not exist." | – |
+| the worker is killed while it takes things back | by hand | "stopped unexpectedly", and nothing of the two files (0070 Deferred 1) | – |
+| Quit right after the cancel | by hand | the window goes, the job ends, and the log has the line: nobody is told (M8.Both-b) | – |
+
+The message breaks no line at this width, and its buttons are below the text, as with the message about a completed job.
+
+| The breakage | Caught by |
+|---|---|
+| such an end is told only until the next job begins | `tests/jobs.rs`, "… stays in its page, also if the next extraction has begun before", and four about completed jobs |
+| the box has only what is unfinished | "… comes before what it left unfinished, in one box" |
+| a box for finished things alone | four of `tests/jobs.rs` |
+| the message has no button | two of `tests/jobs.rs` |
+| the log's line has other words | `verify`, `job-is-cancelled-without-a-window` |
+
+**Not checked:** a Plasma session, and so what its own list says of a cancelled job; a screen reader.
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked. After the last change, that of the list's height, it ran whole on the floor, `nix develop .#kde-floor` with Qt 6.11.3: 173 pass, none differs.

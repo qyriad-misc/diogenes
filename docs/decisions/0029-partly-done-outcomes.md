@@ -350,6 +350,6 @@ Each fills a gap, alone and without advocates.
 
 10. **Deferred 4** is settled for `open` too: a relative path in an `OpenRequested`, from whomever, is that item's `BadSubject`, "Give the whole path", before anything is asked (0066 section 3). Amendment 9's last sentence is history.
 
-### 2026-12-31: by 0070 (not built: roadmap M3.AN)
+### 2026-12-31: by 0070 (built on 2027-01-01: roadmap M3.AN)
 
 11. **Amendment 6, "“This was cancelled.”, followed by what was left behind, if anything":** between the two stands what was finished and is still there, if there is any or if nobody can know: "3 items were finished before this stopped, and were not removed." A failure says it after its remedy. `status_word` and `all_done` do not change (0070 section 3).

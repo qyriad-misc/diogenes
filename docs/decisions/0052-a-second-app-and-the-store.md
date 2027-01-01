@@ -226,7 +226,7 @@ All of it is built. 1 to 6 fill gaps or say how something is written; none depar
 6. **Section 5, `source`:** the resolver looks at the kinds of document that are offered on KDE, as elsewhere. Before an app has been started, which only a test does, the realiser's lines begin with the library's own name.
 7. **Section 5, what a `file:` address costs, found by looking.** KDE takes the size of a local source from the disk and not from us (`docs/research/kde.md`). So under `UnderTheDocument` the dialog no longer has the incoming file's size, which it had under `archive:`, and to an empty file that has the name it says "The files are different" without having seen both. Built as ruled; the archiver never gets there. *For litigation*, with the first app of this kind that is to ship: a scheme that no worker has, and that is no word for an archive, would keep the size.
 
-### 2026-12-31: by 0070 (not built: roadmap M3.AN)
+### 2026-12-31: by 0070 (built on 2027-01-01: roadmap M3.AN)
 
 8. **Section 1, `JobCommitReport`** gets one field more, `in_place: JobInPlace`: what the job put under its final name and what is there still. `entries`, `bytes` and `folders` keep their meaning. `JobEnd::in_place` hands it on, of a job that reported and was cancelled or failed.
 9. **Section 1, `JobEnd::failure`:** it adds the sentence about `in_place` too, when it is asked, after the remedy and before the one about `debris`.

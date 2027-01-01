@@ -126,6 +126,16 @@ NFS, FUSE and FAT were not at hand: what happens there was run with the calls re
   With a backup name its error 1176 leaves everything as it was, and without one "the replaced file no longer exists". So the engine gives one, in the staging directory. Under Wine 11.0 it also "replaces" a
   *folder*, by moving it to the backup's name, where it would then have been removed; the engine looks first. Not tried on Windows.
 
+### Whose file is replaced
+
+A job that says how many files it put there (0070) has to know whether the file that it replaces is its own. Run on 2027-01-01 on ext4 (Linux 6.18), in `crates/diogenes-job-engine/src/pipeline/extract/tests/`.
+
+- **A file's number does not say it.** ext4 gave the number of a file that had been removed to the next one that was made, so a stranger's file had the number of one of the job's. FAT and some network disks make the numbers up, and may give a file another one later (known, not run here). To ask each new file for its number is also one call more for each.
+- **The time of the last change says whether it is older than the job.** `st_ctime` (and `ChangeTime` on Windows) is set by the disk itself, and `touch` cannot set it back. It is compared with that of the first thing that the job made on the same disk, so the clock of a server is compared with itself.
+- **That clock has ticks of some milliseconds.** A file that was made right before the job can have the same time as the job's first folder. Two tests of the host's met that: their files were 0 to 4 ms old. They wait 50 ms now.
+- **Names:** the job remembers its own as 64-bit hashes, after folding them as the destination was found to. A million of them took 0.3 s and 19 MB (`a_million_places`, a release build).
+- **Not tried:** a folder that folds case by itself (this machine's kernel would not mount an ext4 made with `-O casefold`), a FAT disk, a network disk, 8.3 names on Windows. In each of them the time decides, and where that does not the job says "some".
+
 ## A document portal
 
 Run: `xdg-document-portal` 1.22.1 on this machine, as root and not in a Flatpak, with one file given to it through `Documents.Add`; then

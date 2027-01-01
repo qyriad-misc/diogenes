@@ -4,7 +4,7 @@
 
 Decided 2026-12-31; litigated (motion 67; briefs `briefs/67-for.md`, `briefs/67-against.md`). A synthesis, nearer to the brief against.
 From the brief against: things are counted and not entries, "not known" is never 0, and it stays until it is closed. From the brief for: "at least" as a fact in the type, words that stay true later, a failure's sentence added in `JobEnd::failure`, and no box on KDE. The judge's: where the count is made, one set of words for cancelled and failed, and what happens on KDE without a page.
-Amends `0033` sections 1 and 5, `0053` sections 2 and 3, `0058` sections 1 and 4. Not built.
+Amends `0033` sections 1 and 5, `0053` sections 2 and 3, `0058` sections 1 and 4. Sections 1 to 4 and 6 are built (M3.AN, 2027-01-01; the amendments at the end); section 5 is not (M8.Both-b).
 
 | The motion asks | Ruling |
 |---|---|
@@ -200,3 +200,24 @@ Nothing of the design was built, and no surface was seen. The runs of Ark, Dolph
 - The engine comes to stage every extraction, or to take back what it made: then there is nothing to tell.
 - Motion 32 puts "Stop" on the button, and that turns out to be enough.
 - Files, Ark, Finder or Explorer begins to say what stayed: then its place and words are the ones to follow.
+
+## Amendments
+
+### 2027-01-01: as built by M3.AN
+
+1. **Section 4, where a folder that cannot be shown is told in the small window for jobs. This fills a gap.** `0033` amendment 59 has a toast for it in the window where the button was pressed, and says that the small window needs nothing, since no row in there has the button. Now one has. So the rows of that window are in an `AdwToastOverlay`, and it says there what the other windows say, in the same words. *Against it, and seen:* the window is only as high as its one row, so for five seconds the toast lies over the row's button and the lower line of its sentence (`gnome-left-in-place-folder-moved.png`). The window does not grow for it, because a window that changes its size under the pointer is worse.
+2. **Section 4, whether the row has "Open Folder" in the other cases. This fills a gap.** Of a *cancelled* job it has it whenever `in_place` is not nothing and there is a destination: also if something unfinished was left behind, and also if nobody can know whether anything is there, since then to look is all that a person can do. Of a *failed* job it has the sentence alone. `StoreJobEnding::Failed(JobFailure)` keeps its shape (section 2), so a realiser cannot know that there is anything to show, and would offer a folder in which nothing is. *For litigation:* whether a failure should offer the folder too, which needs `in_place` beside the `JobFailure`.
+3. **Section 2, how the engine knows a file of its own when it replaces one. This fills a gap** ("was not worked out"). It counts *places* and not files: a name that something of this job's has got is remembered as a 64-bit hash, by the rules for names that were found out of the destination. What takes such a place is not one more, whoever was there in between.
+   What is replaced at any other name is looked at, and is a stranger's if it changed last before the job made its first thing on that disk, by that disk's own clock (`st_ctime`, `ChangeTime`). Then it is one more.
+   If it is not older, or cannot be looked at, nobody can know: it is the job's own by a spelling that the rules did not see (a folder that folds case by itself, a short name of Windows'), or somebody else's from just now. Then it is not counted, and `may_be_more` is set.
+   - *Why not the file's number:* ext4 gives one that has become free to the next file, and on FAT and some network disks it is made up (`docs/research/commit-and-containment.md`, "Whose file is replaced").
+   - *What it costs:* 0.3 s and 19 MB for a million names, one look for each file that is replaced, and one for each job.
+   - *What is still wrong then:* the clock of the disk is set back while the job runs; somebody swaps the file between the look and the rename; two names of a job have one hash (one in 37 million for a job of a million names), which counts one too few.
+   - A file that somebody made in the same tick of the disk's clock as the job began, a few milliseconds, is not seen to be older, and is told as "Some items".
+4. **Section 2, when `may_be_more` is set. This departs from the ruling.** *In `give_up`* it is set only if the job had begun to put things into place, and not for every job that has an output. One that is stuck opening its archive has left nothing, and section 1 wants it to be silent. A `StagedRoot` begins with its one rename. *Besides `give_up`* it is set by amendment 3, and if a rename reports an error and the file is gone from the staging all the same, as on a network disk whose answer was lost.
+   So "Threads of a job that writes were given up on" is no longer all that the field can mean, and its comment says so.
+5. **Section 2, `things`.** The folder that is extracted into is not counted, also if the job made it: nobody asks whether it was finished, and the button leads there.
+6. **Section 6, Deferred 4 is settled.** Orca 51.1 reads the toast: "A toast appeared: 2 items were finished before this stopped, and were not removed, has a button: Open Folder" (`gnome-left-in-place-orca.txt`; run without a voice, so nobody has heard it). At 360 pixels the toast is cut after "2 items were fini…", and the row has the whole sentence, in two lines.
+7. **Deferred 2 is half settled.** The engine can tell now that it replaced a stranger's file, as a number that may be too low, by amendment 3. Nobody is told.
+8. **Deferred 1 was seen and stays.** A worker that was killed while it took things back is told as "The part of the app that does this stopped unexpectedly", and two finished files were there of which nothing said a word, neither the alert nor the log.
+9. **Section 3, "before this stopped", on KDE with a second job.** The message stays when the next extraction of the same document has begun, or is done, as section 6 wants it. It does not say which of the two it is about, and then "this" can be read as the second one. *For litigation,* with the words.

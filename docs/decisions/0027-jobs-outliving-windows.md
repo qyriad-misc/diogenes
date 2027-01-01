@@ -466,7 +466,7 @@ Built with roadmap M3.W, in the plans; neither platform has a realiser yet.
 
 48. **Item 4.6 and amendment 24, on GNOME:** the end of a job that is told in 0058's alert is notified of also when that alert is over a window of ours that is not the active one, and the notification is withdrawn when the alert closes. The old text stands as history.
 
-### 2026-12-31: by 0070 (not built: roadmap M3.AN; the record on the disk is M8.Both-b's)
+### 2026-12-31: by 0070 (built on 2027-01-01: roadmap M3.AN; the record on the disk is M8.Both-b's and not built)
 
 49. **Amendment 11, "if the end of a job has something to tell (it failed, left entries out, or left something behind)":** a cancelled job that left finished things in place, or of which nobody can know, has something to tell as well. So its row waits for the next window (amendment 23), stays until it is closed (amendment 38), and is in the small window for jobs where notifications do not last.
 50. **Item 4.6, on GNOME:** the notification of such an end has the sentence of 0070 section 3 as its body.

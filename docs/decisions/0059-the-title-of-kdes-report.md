@@ -188,6 +188,6 @@ Nothing above this heading was changed.
 1. `{archive}` in this record is `{worked_on}` since 0065, and `KdeTitleOfAnArchive` is `KdeTitleOfWorkedOn`. If M3.AH has built them as they are here, they go with the rest. The old text stands as history.
    *2027-01-01 (third reading):* the condition is settled. M3.AH built them as they are here, as `{archive}` and `KdeTitleOfAnArchive`, so M3.AL renames them with the rest. M3.AH appended nothing to this record, and one thing that it did is said nowhere: **`RelabelJob` takes the access key off both words** (`crates/diogenes-idiom-kde/src/supersede.rs`). Section 2 says so of `act` in a plan; for an app's own words, and for `activity`, this fills a gap. Neither word is on a button. GNOME's keeps what the app gives.
 
-### 2026-12-31: by 0070 (not built: roadmap M3.AN)
+### 2026-12-31: by 0070 (built on 2027-01-01: roadmap M3.AN)
 
 2. **Section 1** is unchanged, and M3.AH is built as it is. The box about a cancelled job comes only if something is *unfinished*, so "Unfinished Files from {archive}" stays true. If the job left finished things as well, the box's text says so first, and the page's message does not say it too. Finished things alone never bring a box: the page's message has them, or without a page the log, until M8.Both-b writes them down (0070 sections 4 and 5).
