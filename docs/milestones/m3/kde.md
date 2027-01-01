@@ -525,6 +525,8 @@ With "a" in place of "ab" in the line, after the folder had been closed, both sa
 
 That the words are no part of the order has a test of the store, and no breakage was tried: the order is made before they are counted.
 
+`cargo xtask verify kde` ran whole: 258 pass on Qt 6.12.1 at `9cf9d1a1`, and 258 on the floor, Qt 6.11.3, at `c5bc57a1`, which differs from it in a test alone. None differs, none is unchecked. It looks for "2 of 3 files" in the row of `Work` (`[list-in-folders]`).
+
 **Not checked:** a Plasma session; a screen reader by ear; a translation, whose words may be longer.
 
 ## What M3 is to be run and looked at for
