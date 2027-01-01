@@ -228,5 +228,7 @@ pub(super) fn show_sort(view: &gtk::ColumnView, sort: SortSpec) {
         SortDirection::Ascending => gtk::SortType::Ascending,
         SortDirection::Descending => gtk::SortType::Descending,
     };
+    // GTK tells only the title it is given, and the one before would keep its arrow (https://gitlab.gnome.org/GNOME/gtk/-/issues/4696).
+    view.sort_by_column(None, direction);
     view.sort_by_column(column.as_ref(), direction);
 }

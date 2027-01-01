@@ -493,6 +493,45 @@ fn a_header_asks_the_store_to_sort() {
     assert_eq!(asked(), []);
 }
 
+/// The titles with an arrow, each with which way it points: GTK gives the widget `sort-indicator` of any other the class `unsorted`.
+fn arrows(stage: &Stage) -> Vec<(String, &'static str)> {
+    fn look(under: &gtk::Widget, title: &str, found: &mut Vec<(String, &'static str)>) {
+        // That of a column that is put away stays where it was, and is hidden.
+        if !under.is_visible() {
+            return;
+        }
+        let title = if under.type_().name() == "GtkColumnViewTitle" { labels(under).concat() } else { title.to_owned() };
+        if under.css_name() == "sort-indicator" {
+            found.extend(["ascending", "descending"].into_iter().filter(|way| under.has_css_class(way)).map(|way| (title.clone(), way)));
+        }
+        let mut child = under.first_child();
+        while let Some(next) = child {
+            look(&next, &title, found);
+            child = next.next_sibling();
+        }
+    }
+    let mut found = Vec::new();
+    look(stage.adapter.column_view().upcast_ref(), "", &mut found);
+    found
+}
+
+/// 0063 section 4: the title that the list was sorted by before says so no longer, whoever asked for another order.
+#[gtk::test]
+fn one_title_has_an_arrow_whoever_has_sorted() {
+    let stage = stage_with(40, 4);
+    let _shown = Shown::new(&stage);
+    let one = |title: &str, way| vec![(title.to_owned(), way)];
+    let sorted_by_command = |column, direction| {
+        stage.store.dispatch(Intent::SortRequested { document: stage.document, collection: COLLECTION, sort: SortSpec { column, direction } });
+        stage.turn();
+        arrows(&stage)
+    };
+    assert_eq!(arrows(&stage), one("Name", "ascending"), "the declared default");
+    assert_eq!(sorted_by_command(COLUMN_SIZE, SortDirection::Descending), one("Size", "descending"));
+    assert_eq!(sorted_by_command(COLUMN_SIZE, SortDirection::Ascending), one("Size", "ascending"));
+    assert_eq!(sorted_by_command(COLUMN_MODIFIED, SortDirection::Ascending), one("Modified", "ascending"));
+}
+
 #[gtk::test]
 fn after_a_sort_the_same_entry_has_the_focus_if_the_list_had_it() {
     let stage = stage_with(40_000, 4);

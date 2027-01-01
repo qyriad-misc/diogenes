@@ -1743,3 +1743,15 @@ table row "readme.txt" desc='motion.zip'
 ```
 
 **Not looked at:** what Orca makes of that, by ear; and anything in a real GNOME Shell.
+
+## 27. Run on 2027-01-01: a column view that is sorted by code keeps the arrow of the last title
+
+As of 2027-01-01, GTK 4.24.1. **`gtk_column_view_sort_by_column` with another column leaves the arrow of the one before, so two titles have one.** Every menu that sorts a list meets it.
+
+- *Read,* in [`gtk_column_view_sorter_set_column`](https://gitlab.gnome.org/GNOME/gtk/-/blob/4.24.1/gtk/gtkcolumnviewsorter.c#L367): it takes all columns out of the sorter and has the new one's title look again, and no other. A click goes through `gtk_column_view_sorter_add_column`, which says "notify the previous first column to stop drawing an arrow" and does it.
+- **The way round is Files':** `sort_by_column (NULL, …)` first. That is `gtk_column_view_sorter_clear`, which tells the column that it takes out. It makes the view's sorter say `changed` once more, with no column, so whoever listens for clicks has to know that it was not one.
+- GTK's issue about it, [4696](https://gitlab.gnome.org/GNOME/gtk/-/issues/4696), by Files' own developers, has been closed since October 2022; the documentation says now that the function "should be used to set up the initial sorting", and the arrow stays as it did.
+- **The title of a column that is put away is still there, and hidden,** with its arrow. Whoever counts arrows in the tree of widgets has to leave out what is not visible. The accessibility tree has only the titles that are shown.
+- **No title says to a screen reader that the list is sorted by it.** What draws the arrow is a `panel` without a name in the accessibility tree, on every title, sorted by or not. What does say it is the menu: a `radio menu item` that is `checked`, without a name but with its keys.
+
+*To falsify:* `one_title_has_an_arrow_whoever_has_sorted` in `crates/diogenes-realise-gnome/tests/adapter.rs`, without the first of the two calls in `show_sort`; or in the app, F10, T, S on an archive, and look at the header.
