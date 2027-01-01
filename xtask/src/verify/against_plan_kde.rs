@@ -207,7 +207,7 @@ const REWORDED: &[Rewording] = &[
     },
     Rewording {
         case: SpecialCase { name: "a colon after what stands in front of something", kind: SpecialCaseKind::OnlyInProse, because: "the realiser adds it, says the documentation of KdeFactPlan; of a job's labels it is KDE's window that does, and of a setting's nothing says so" },
-        roles: LABEL,
+        roles: &["label", "text"],
         of: &["KdeFactPlan.label", "KdeJobPlan.about_label", "KdeJobPlan.destination_label", "KdeSettingRowPlan.label"],
         change: |words| format!("{words}:"),
     },
