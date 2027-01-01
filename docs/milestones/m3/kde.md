@@ -412,7 +412,7 @@ One measurement: 144 of them, median 10.1, 95 of 100 within 16.4, the longest 20
 
 **Broken on purpose,** each by itself, and what went red: C22 that finds nothing (`resolve_toy`); a count with a widest text, and a flag without one; measuring for each folder, or when a search opens its folders and again at the end; measuring at every rest, or never then; writing every width; keys that reveal nothing; opening that narrows, and closing that does not; a font that is not heard; a double click that keeps the drag; a list that goes back to its beginning when rows come; a plan's number of rows that is not used; a dragged name without room for its depth; the last row under the scroll bar (all in `names.rs`). Two of these were not noticed at first, and the tests for them were made stricter.
 
-`cargo xtask verify kde` ran whole at `657d966d`: 255 pass on Qt 6.12.1, and 255 on the floor, Qt 6.11.3. None differs, none is unchecked. With the event for a screen reader taken out (`docs/research/kde.md`, "What a tree tells the accessibility tree when a folder closes"), the row behind the closed "Work" is told as "Letters".
+`cargo xtask verify kde` ran whole at `657d966d`, and again with the tests of the last commit of code: 255 pass on Qt 6.12.1, and 255 on the floor, Qt 6.11.3. None differs, none is unchecked. With the event for a screen reader taken out (`docs/research/kde.md`, "What a tree tells the accessibility tree when a folder closes"), the row behind the closed "Work" is told as "Letters".
 
 **Not checked:** a Plasma session, and a font changed in its settings; a screen reader; another style than Breeze and Fusion; whether something flickers between Qt's scroll and ours, which no capture shows (both come before the next painting).
 

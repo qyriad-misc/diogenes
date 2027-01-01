@@ -1575,3 +1575,11 @@ Every `QTreeView` should have it, Dolphin's details excepted, which are no `QTre
 **Ours sends the event itself** since later on 2026-12-31: a `QAccessibleTableModelChangeEvent` with `ModelReset` through `updateAccessibility` on `collapsed`, which is what `layout` sends when a folder is opened (`KdeTreeViewMethods::say_that_the_rows_are_others`). `verify kde` reads the three rows after closing "Work", in `[list-in-folders] folders by keys`. Without the event it finds "Letters" where "readme.txt" is.
 
 To falsify: read the tree of any app with a `QTreeView` (Ark's) with a folder open that is not its last, close it, and read it again.
+
+## Qt 6.11.3 can crash when a file dialog is accepted
+
+As of 2027-01-01. Seen in the gallery's test "each stock dialog asks, and what is said reaches the app", run in `tools/headless-run --desktop kde` on the floor (`nix develop .#kde-floor`, Qt 6.11.3, KDE Frameworks 6.26.0): a SIGSEGV in 4 of 60 runs at `1d837ac9`, and in 10 of 60 with M3.AI's commits, each time in the same place. On Qt 6.12.1 in the same session: 0 of 60. CI runs these tests on the floor without a session, and has not seen it.
+
+The stack, from the core files: our slot of `QDialog::finished` calls `QFileDialog::selectedFiles()`, which goes through `QFileDialogPrivate::userSelectedFiles` and `addDefaultSuffixToUrls` and dies in `libQt6Gui`, in a function without a symbol. The test accepts the dialog by itself, right after it has opened. Whether a person who chooses a file can meet it was not tried, and the cause was not looked for.
+
+To falsify: that test, 60 times, in that shell and session.
