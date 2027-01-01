@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFileDialogMode, KdeFolderOnTheWay, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFactValuePlace, KdeFileDialogMode, KdeFolderOnTheWay, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
     KdeOutwardArrowOnOpenFolder, KdePageDialogFace, KdeRowInDoubtPlan, KdeSpelledNamePlan, KdeRowsLookedAt, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfAnArchive,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
@@ -490,16 +490,29 @@ impl KdeIdiomRules {
             // Dolphin's words and icon (`InformationPanelContent::showItems`). Ark's are "%1 files selected", and folders may be among them.
             several_selected: "{count} items selected",
             icon_of_several: "dialog-information",
-            // Dolphin's. Ark has one line for each (`infopanel.ui`), and cuts a date and a type as well, which have places for a line to end. Dolphin breaks
-            // a name anywhere, with a text editor for it (`InformationPanelContent`); a label cannot, so it has one line, as Ark's has.
+            // Dolphin's. Ark has one line for each (`infopanel.ui`), and cuts a date and a type as well, which have places for a line to end. A name often has
+            // none, and is cut as Ark's is: all of it is in the list beside the panel. Of a form that is there to say more than the name does, nothing is.
             values: KdeFactValueLines::AsManyAsItTakes,
             name: KdeFactValueLines::OneLineCutInItsMiddle,
             lines: KdeRule::new(
                 "kde.detail.values-in-lines-and-a-name-in-one",
-                "In the panel a name, spelled out or not, has one line and is cut in its middle, and every other value has as many lines as it takes.",
+                "In the panel a name has one line and is cut in its middle, and every other value has as many lines as it takes.",
                 "https://invent.kde.org/libraries/baloo-widgets/-/blob/v26.12.0/src/widgetfactory.cpp#L199 (`createValueWidget`, `setWordWrap`), which Dolphin's \
                  panel is made of; for the name https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/infopanel.ui#L37 (`KSqueezedTextLabel`)",
             ),
+            other_form_of_the_name: KdeOtherFormRule {
+                // Our own number. At the first width a name of 255 Latin letters, the longest that a disk can hold, with one number in it has ten or eleven.
+                // And the worst name that an archive can carry took 0.7 to 1.7 seconds to lay out in the app, where half a second was the most that 0075 would have
+                // the window stand still. So that one is without its middle.
+                value: KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight: 12, without_its_middle_if_longer_than_a_tool_tip: true },
+                place: KdeFactValuePlace::BelowItsLabel,
+                rule: KdeRule::new(
+                    "kde.detail.another-form-of-a-name-is-whole",
+                    "Another form of a name is there to show what the name does not, so it stands below its label in as many lines as it takes, and nothing is taken from one that a disk can hold.",
+                    "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/panels/information/informationpanelcontent.cpp#L75 (a name in a `QTextEdit`, over the \
+                     whole width); https://develop.kde.org/hig/displaying_content/ (nothing important in a tool tip); docs/decisions/0075-a-spelled-name-that-is-cut.md",
+                ),
+            },
             rule: KdeRule::new(
                 "kde.part.detail-in-browser",
                 "Facts about the selection are in a panel at the side, called \"Information\".",

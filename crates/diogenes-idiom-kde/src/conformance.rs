@@ -4,7 +4,7 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCatalogCustomAction, KdeColumnWidth, KdeTreeViewPlan, KdeCustomAction, KdeFilesNotShownCell, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCatalogCustomAction, KdeColumnWidth, KdeTreeViewPlan, KdeCustomAction, KdeFactValueLines, KdeFilesNotShownCell, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan, KdeSpelledNamePlan,
 };
@@ -78,6 +78,7 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.kde_every_end_of_a_job_is_told();
     check.kde_every_setting_on_a_page_can_be_set();
     check.kde_a_panel_can_be_shown_and_hidden();
+    check.kde_another_form_of_a_fact_is_not_cut_in_a_panel();
     check.kde_nothing_is_without_words();
     check.kde_a_spelled_name_says_what_is_hidden();
     check.failures
@@ -473,6 +474,23 @@ impl<'a> Check<'a> {
             Some(name) if !has_a_panel => self.fail("KDE", format!("`{}` shows and hides a panel, and no window has one", name.0)),
             Some(name) if !self.in_the_menu_bar().contains(&name) => self.fail("KDE", format!("`{}` shows and hides a panel, and is in no menu", name.0)),
             _ => {}
+        }
+    }
+
+    /// 0075 section 2. What one of the two hides and the other shows is often in the middle, which is what a cut takes.
+    fn kde_another_form_of_a_fact_is_not_cut_in_a_panel(&mut self) {
+        for part in self.plan.windows.iter().flat_map(|window| window.parts.iter()) {
+            let KdePartRealisation::InfoPanel { values, facts, .. } = &part.realised_as else { continue };
+            let shown = self.definition.scenes.iter().find_map(|scene| match scene {
+                SceneDeclaration::Browser(browser) => browser.detail.filter(|detail| detail.id == part.part).map(|detail| detail.facts),
+                SceneDeclaration::FactSheet(_) => None,
+            });
+            let declared = self.definition.fact_sheets.iter().filter(|sheet| Some(sheet.id) == shown).flat_map(|sheet| sheet.facts);
+            for fact in facts.iter().filter(|fact| fact.value.unwrap_or(*values) == KdeFactValueLines::OneLineCutInItsMiddle) {
+                if let Some(other) = declared.clone().find(|declared| declared.id == fact.fact).and_then(|declared| declared.another_form_of) {
+                    self.fail("KDE", format!("the fact `{}` is another form of `{}` and is cut in its middle, so the two can read the same and what sets them apart is not seen", fact.fact.0, other.0));
+                }
+            }
         }
     }
 

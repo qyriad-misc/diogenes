@@ -12,7 +12,7 @@ use std::borrow::Cow;
 use diogenes_idiom_kde::{
     KdeAuthoredFragment, KdeIdiomRules, KdeOverride, KdeOverrideChange, KdeSurface, kde_conformance, resolve_kde,
 };
-use diogenes_idiom_kde::rules::{KdeCatalogOccasion, KdeQuitWithJobsRule};
+use diogenes_idiom_kde::rules::{KdeCatalogOccasion, KdeOtherFormRule, KdeQuitWithJobsRule};
 use diogenes_plan::kde::*;
 use diogenes_plan::{Because, DocumentPlacement, DocumentPlacementPlan, IdiomDiagnostic, IdiomRuleId, PlanJobLineAnswer, PlanJobLineStep, PlanTold, PlanLabel, PlanMessageText, render_label};
 use diogenes_ui_hints::{DetailSubject, ActionProminence, ColumnStanding, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
@@ -1403,26 +1403,76 @@ fn a_panel_comes_with_what_shows_and_hides_it() {
     assert!(!without.catalog_actions.iter().any(|action| toggles(&action)));
 }
 
-/// A name has no place where a line could end, and a date has: the panel is narrow.
-#[test]
-fn in_the_panel_a_name_has_one_line_and_every_other_value_what_it_takes() {
+/// The herbarium, in which a specimen has a name and another form of that.
+fn with_a_name_in_two_forms() -> AppDefinition {
     let mut sheets = HERBARIUM_APP.fact_sheets.to_vec();
     sheets.iter_mut().for_each(|sheet| {
         let name = FactDeclaration { label: PhraseKey("name"), ..FactDeclaration::new(FactId("specimen")) };
         let spelled = FactDeclaration { label: sheet.facts[0].label, another_form_of: Some(FactId("specimen")), ..FactDeclaration::new(FactId("specimen-spelled")) };
         sheet.facts = [&[name, spelled], sheet.facts].concat().leak();
     });
-    let plan = standard(&AppDefinition { fact_sheets: sheets.leak(), ..HERBARIUM_APP });
+    AppDefinition { fact_sheets: sheets.leak(), ..HERBARIUM_APP }
+}
+
+const WHOLE: KdeFactValueLines = KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight: 12, without_its_middle_if_longer_than_a_tool_tip: true };
+
+/// A name often has no place where a line could end, and a date has: the panel is narrow. What the name does not show is not cut out of its other form (0075).
+#[test]
+fn in_the_panel_a_name_has_one_line_and_every_other_value_what_it_takes() {
+    let plan = standard(&with_a_name_in_two_forms());
     let KdePartRealisation::InfoPanel { values: KdeFactValueLines::AsManyAsItTakes, facts, .. } = realised(&plan, PART_DETAILS) else { panic!("{:?}", realised(&plan, PART_DETAILS)) };
-    let (name, others) = facts.split_first().unwrap();
-    assert_eq!((name.fact, name.value), (FactId("specimen"), Some(KdeFactValueLines::OneLineCutInItsMiddle)), "it is called as the column that says which row is what");
-    // It is as long, and has as little of a place where a line could end (0071).
-    let (spelled, others) = others.split_first().unwrap();
-    assert_eq!((spelled.fact, spelled.value), (FactId("specimen-spelled"), Some(KdeFactValueLines::OneLineCutInItsMiddle)), "it is another form of the name");
-    assert!(others.len() > 3 && others.iter().all(|fact| fact.value.is_none()), "{others:?}");
+    let stands: Vec<_> = facts.iter().map(|fact| (fact.fact, fact.value, fact.place)).collect();
+    let (two, others) = stands.split_at(2);
+    assert_eq!(
+        two,
+        [
+            (FactId("specimen"), Some(KdeFactValueLines::OneLineCutInItsMiddle), KdeFactValuePlace::BesideItsLabel),
+            (FactId("specimen-spelled"), Some(WHOLE), KdeFactValuePlace::BelowItsLabel),
+        ],
+        "the first is called as the column that says which row is what"
+    );
+    let as_the_part_has_it = |(_, value, place): &(FactId, Option<KdeFactValueLines>, KdeFactValuePlace)| value.is_none() && *place == KdeFactValuePlace::BesideItsLabel;
+    assert!(others.len() > 3 && others.iter().all(as_the_part_has_it), "{others:?}");
     // In a dialog there is room.
     let in_the_dialog = plan.windows.iter().flat_map(|window| window.parts.iter()).find_map(|part| if let KdePartRealisation::FormRows { values, facts } = &part.realised_as { Some((*values, facts)) } else { None });
-    assert!(matches!(in_the_dialog, Some((KdeFactValueLines::AsManyAsItTakes, facts)) if facts.iter().all(|fact| fact.value.is_none())), "{in_the_dialog:?}");
+    assert!(matches!(in_the_dialog, Some((KdeFactValueLines::AsManyAsItTakes, facts)) if facts.iter().all(|fact| as_the_part_has_it(&(fact.fact, fact.value, fact.place)))), "{in_the_dialog:?}");
+}
+
+/// The rule is a default. It is written down where it decided something, and nowhere else.
+#[test]
+fn how_another_form_of_a_name_stands_is_a_rule_that_a_caller_can_set() {
+    let definition = with_a_name_in_two_forms();
+    // A change that names a rule is refused if that decided nothing there.
+    let refused = |definition: &AppDefinition| {
+        let another_title = change(DeclaredRef::Part(PART_DETAILS), "kde.detail.another-form-of-a-name-is-whole", KdeOverrideChange::Relabel(PlanLabel::platform("Facts")));
+        resolve_kde(definition, &KdeIdiomRules::STANDARD, &[another_title]).diagnostics.len()
+    };
+    assert_eq!((refused(&definition), refused(&HERBARIUM_APP)), (0, 1));
+
+    let mut rules = KdeIdiomRules::STANDARD;
+    rules.detail_in_browser.other_form_of_the_name = KdeOtherFormRule { value: KdeFactValueLines::AsManyAsItTakes, place: KdeFactValuePlace::BesideItsLabel, ..rules.detail_in_browser.other_form_of_the_name };
+    let plan = resolve_kde(&definition, &rules, &[]).plan;
+    let KdePartRealisation::InfoPanel { facts, .. } = realised(&plan, PART_DETAILS) else { panic!("there is a panel") };
+    assert_eq!((facts[1].value, facts[1].place), (None, KdeFactValuePlace::BesideItsLabel));
+    assert_eq!(kde_conformance(&plan, &definition), []);
+}
+
+/// By itself, or because the part has it so for every fact that says nothing.
+#[test]
+fn another_form_of_a_fact_that_is_cut_is_refused() {
+    let definition = with_a_name_in_two_forms();
+    let failures = |change: fn(&mut KdeFactValueLines, &mut KdeFactPlan)| {
+        let mut plan = standard(&definition);
+        let part = plan.windows.to_mut().iter_mut().flat_map(|window| window.parts.to_mut()).find(|part| part.part == PART_DETAILS).unwrap();
+        let KdePartRealisation::InfoPanel { values, facts, .. } = &mut part.realised_as else { panic!("{part:?}") };
+        change(values, &mut facts.to_mut()[1]);
+        kde_conformance(&plan, &definition).into_iter().map(|failure| failure.problem).collect::<Vec<_>>()
+    };
+    const CUT: KdeFactValueLines = KdeFactValueLines::OneLineCutInItsMiddle;
+    let says = ["the fact `specimen-spelled` is another form of `specimen` and is cut in its middle, so the two can read the same and what sets them apart is not seen"];
+    assert_eq!(failures(|_, spelled| spelled.value = Some(CUT)), says);
+    assert_eq!(failures(|values, spelled| (*values, spelled.value) = (CUT, None)), says);
+    assert_eq!(failures(|values, _| *values = CUT), [""; 0], "what it says for itself holds");
 }
 
 /// "Properties → Properties for [file name]", say the guidelines.

@@ -208,7 +208,7 @@ pub struct FactDeclaration {
     /// Where the fact exists at all (0001 D1.3).
     pub offered_on: PlatformSet,
     /// The fact that this one says again in another form, for whom that one does not say enough, as a name is spelled out in which
-    /// something is hidden. Whatever a platform does for the one, because of what its value is like, holds for this one too.
+    /// something is hidden. So it says what that one does not, and a platform that cuts that one where there is little room does not cut this one.
     pub another_form_of: Option<FactId>,
 }
 

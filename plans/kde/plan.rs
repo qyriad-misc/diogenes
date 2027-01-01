@@ -2394,8 +2394,11 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 ellipsis: false,
                                                 access_key: None,
                                             },
-                                            value: Some(KdeFactValueLines::OneLineCutInItsMiddle),
-                                            place: KdeFactValuePlace::BesideItsLabel,
+                                            value: Some(KdeFactValueLines::AsManyAsItTakesBrokenAnywhere {
+                                                most_lines_in_sight: 12u32,
+                                                without_its_middle_if_longer_than_a_tool_tip: true,
+                                            }),
+                                            place: KdeFactValuePlace::BelowItsLabel,
                                         },
                                         KdeFactPlan {
                                             fact: FactId("kind"),

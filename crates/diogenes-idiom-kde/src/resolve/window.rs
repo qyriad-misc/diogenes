@@ -462,6 +462,9 @@ impl<'a> KdeResolver<'a> {
             let named_after = collection.and_then(|collection| collection.columns.iter().find(|column| column.standing == ColumnStanding::Identifying)).map(|column| column.title);
             let is_a_name = |fact: &FactDeclaration| named_after == Some(fact.label);
             let is_a_form_of_one = |fact: &FactDeclaration| self.declared_facts(detail.facts).any(|other| fact.another_form_of == Some(other.id) && is_a_name(other));
+            let beside = KdeFactValuePlace::BesideItsLabel;
+            let (value, place) = (rule.other_form_of_the_name.value, rule.other_form_of_the_name.place);
+            let stands = |fact: &FactDeclaration| if is_a_form_of_one(fact) { (value, place) } else if is_a_name(fact) { (rule.name, beside) } else { (rule.values, beside) };
             let panel = KdePartRealisation::InfoPanel {
                 title: wording::words(rule.title),
                 shown_at_first: rule.shown_at_first,
@@ -470,8 +473,14 @@ impl<'a> KdeResolver<'a> {
                 several_selected: (detail.describes_now(true) == DetailDescribes::TheSelection).then(|| wording::words(rule.several_selected)),
                 icon_of_several: KdeIconName(rule.icon_of_several.into()),
                 values: rule.values,
-                facts: self.facts(detail.facts, |fact| Some(rule.name).filter(|name| (is_a_name(fact) || is_a_form_of_one(fact)) && *name != rule.values)),
+                facts: self.facts(detail.facts, |fact| {
+                    let (value, place) = stands(fact);
+                    (Some(value).filter(|value| *value != rule.values), place)
+                }),
             };
+            if self.declared_facts(detail.facts).any(is_a_form_of_one) {
+                self.record(DeclaredRef::Part(detail.id), &rule.other_form_of_the_name.rule);
+            }
             for reason in [rule.at_first, rule.lines] {
                 self.record(DeclaredRef::Part(detail.id), &reason);
             }
@@ -677,7 +686,7 @@ impl<'a> KdeResolver<'a> {
         let mut parts = Vec::new();
         if is_offered(scene.detail.offered_on) {
             let KdeFactFormRule { values, rule } = self.rules.detail_in_fact_sheet;
-            parts.push(self.part(scene.detail.id, KdePartRealisation::FormRows { values, facts: self.facts(scene.detail.facts, |_| None) }, rule));
+            parts.push(self.part(scene.detail.id, KdePartRealisation::FormRows { values, facts: self.facts(scene.detail.facts, |_| (None, KdeFactValuePlace::BesideItsLabel)) }, rule));
         }
         KdeWindowPlan {
             scene: scene.id,
@@ -698,8 +707,12 @@ impl<'a> KdeResolver<'a> {
     }
 
     /// The facts of a sheet that there are on KDE, in its order.
-    fn facts(&self, sheet: FactSheetId, stands: impl Fn(&FactDeclaration) -> Option<KdeFactValueLines>) -> Cow<'static, [KdeFactPlan]> {
-        self.declared_facts(sheet).map(|fact| KdeFactPlan { fact: fact.id, label: PlanLabel::phrase(fact.label, self.rules.wording.labels.0), value: stands(fact), place: KdeFactValuePlace::BesideItsLabel }).collect()
+    fn facts(&self, sheet: FactSheetId, stands: impl Fn(&FactDeclaration) -> (Option<KdeFactValueLines>, KdeFactValuePlace)) -> Cow<'static, [KdeFactPlan]> {
+        let planned = |fact: &FactDeclaration| {
+            let (value, place) = stands(fact);
+            KdeFactPlan { fact: fact.id, label: PlanLabel::phrase(fact.label, self.rules.wording.labels.0), value, place }
+        };
+        self.declared_facts(sheet).map(planned).collect()
     }
 }
 
