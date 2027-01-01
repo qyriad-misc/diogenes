@@ -110,8 +110,11 @@ impl<'a> ColumnRun<'a> {
                 wanted.push(as_marked(&words(label), is_marked));
             }
         }
+        let way_back = format!("Alt+{}", letter(&submenu.label)?);
         let found = |shown: &[AccessibleNode]| {
-            let items = shown.iter().flat_map(AccessibleNode::walk).filter(|node| node.role == "radio menu item" && node.is_showing());
+            let is_the_way_back = |node: &AccessibleNode| node.keys.as_ref() == Some(&way_back);
+            // GTK calls one that can go a `menu item`, and one that stays a `radio menu item`. Both are `checked`.
+            let items = shown.iter().flat_map(AccessibleNode::walk).filter(|node| node.role.ends_with("menu item") && node.is_showing() && !is_the_way_back(node));
             items.map(|item| as_marked(known.iter().find(|(keys, _)| item.keys.as_ref() == Some(keys)).map_or("an item that is not planned", |(_, words)| words), item.has_state("checked"))).collect()
         };
         session.press_keys(&["F10", "wait:500", &letter(&submenu.label)?, "wait:500"])?;
