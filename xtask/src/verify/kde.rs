@@ -555,6 +555,10 @@ impl DesktopChecks for KdeChecks {
         Ok((self.window_on_the_bus(session)?, super::kde_jobs::path_of_the_app()))
     }
 
+    fn title_of_a_failed_extraction(&self, archive: &str) -> String {
+        title_of_what_was_not_done(self.plan(), ArchiverOperation::Extract.id(), Some(archive))
+    }
+
     fn compare_lists(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
         super::kde_list::compare_lists(self, staged, captures, settle_seconds, report);
         super::kde_columns::compare_columns(self, staged, captures, settle_seconds, report);

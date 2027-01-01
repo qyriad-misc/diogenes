@@ -31,6 +31,7 @@
 //! | `gnome_unreachable` | runs in which somebody opens or chooses what is in no folder of this computer |
 //! | `gnome_waits`, `kde_waits` | runs with more jobs than may be at work, and an archive opened beside them |
 //! | `what_shows` | runs in which a job takes back what came to nothing, and somebody stops the reading of a list |
+//! | `by_a_link` | runs in which an archive that is open is named by a link to it |
 //! | `doubt` | runs with archives that contradict themselves, or are called damaged |
 //! | `refusals` | runs in which something is refused to whoever asked for it |
 //! | `report` | what a comparison comes to |
@@ -49,6 +50,7 @@ mod accessibility;
 mod against_plan;
 mod against_plan_gnome;
 mod against_plan_kde;
+mod by_a_link;
 mod corpus;
 mod doubt;
 mod gnome;
@@ -199,6 +201,9 @@ trait DesktopChecks: std::fmt::Debug {
 
     /// Who takes `Open` of `org.freedesktop.Application`: its name on the bus, and its path.
     fn opens_files(&self, session: &AppSession) -> Result<(String, String), String>;
+
+    /// What is over the reason if an extraction from this archive has failed.
+    fn title_of_a_failed_extraction(&self, archive: &str) -> String;
 
     /// Has the session show jobs as this desktop does. Without Plasma KDE has a window of its own for each, which takes
     /// the keyboard from whatever the job asks.
@@ -386,13 +391,14 @@ pub fn run(args: VerifyArgs) -> CommandResult {
         Ok(lenient) => doubt::compare_doubts(&*checks, &staged, &captures, args.settle_seconds, &lenient, &mut report),
         Err(failure) => report.compared("in-doubt", "everything", Err(failure.to_string())),
     }
-    match refusing {
-        Ok(program) => refusals::compare_refusals(&*checks, &staged, &captures, args.settle_seconds, &program, &mut report),
+    match &refusing {
+        Ok(program) => refusals::compare_refusals(&*checks, &staged, &captures, args.settle_seconds, program, &mut report),
         Err(failure) => report.compared("refused", "everything", Err(failure.to_string())),
     }
     checks.compare_lists(&staged, &captures, args.settle_seconds, &mut report);
     checks.compare_jobs(&staged, &captures, args.settle_seconds, &mut report);
     going_ahead::compare_going_ahead(&*checks, &staged, &captures, args.settle_seconds, &mut report);
+    by_a_link::compare_by_a_link(&*checks, &staged, &captures, args.settle_seconds, &refusing, &mut report);
     what_shows::compare_what_shows(&*checks, &staged, &captures, args.settle_seconds, &mut report);
     match seeking {
         Ok(program) => checks.compare_waits(&staged, &captures, args.settle_seconds, &program, &mut report),

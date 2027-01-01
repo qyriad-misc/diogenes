@@ -413,6 +413,10 @@ impl DesktopChecks for GnomeChecks {
         Ok((ARCHIVER.identity.id.to_owned(), format!("/{}", ARCHIVER.identity.id.replace('.', "/"))))
     }
 
+    fn title_of_a_failed_extraction(&self, archive: &str) -> String {
+        super::gnome_jobs::in_words_of(self, &self.plan().job_presentation.ended.failed, archive)
+    }
+
     fn compare_lists(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
         super::gnome_list::compare_lists(self, staged, captures, settle_seconds, report);
     }

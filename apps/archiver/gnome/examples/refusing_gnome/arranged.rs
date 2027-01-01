@@ -4,10 +4,13 @@
 //! has no button that can be pressed. Its answers are there all the same, for what is still to come (0030 section 7), and here
 //! they are asked for. Each arrangement changes one thing that the app is given, and nothing in the app.
 
+use std::path::PathBuf;
+
 use archiver_core::ArchiverComposition;
+use archiver_definition::ArchiverOperation;
 use archiver_definition::ids::ENTRIES;
 use diogenes_store::{
-    DocumentId, DocumentListing, DocumentLocation, DocumentReach, Intent, Message, OpenDisposition, OpenDispositionPolicy, RequestOrigin, SnapshotRow, StoreHandle,
+    DocumentId, DocumentListing, DocumentLocation, DocumentReach, Intent, Message, OpenDisposition, OpenDispositionPolicy, OperationSubject, RequestOrigin, SnapshotRow, StoreHandle,
 };
 
 /// Which of [`Arranged`] it is: the name of one.
@@ -25,11 +28,14 @@ pub enum Arranged {
     AnArchiveInsideOneIsDropped,
     /// The same, asked for by a script, and by a window that is put back: nobody is there to be told.
     AnArchiveInsideOneForNobody,
+    /// Nothing is refused here: once the first archive is listed, a file manager has `../downloads/latest.zip` beside its folder
+    /// extracted, as the verb of one will (`OperationSubject::Files`). That is meant to be a link to it (0068 Deferred 2).
+    ALinkToItIsExtracted,
 }
 
 impl Arranged {
     pub fn from_environment() -> Result<Self, String> {
-        let all = [Self::EveryFileFromOutside, Self::NoFolderBesideIt, Self::AnArchiveInsideOneIsDropped, Self::AnArchiveInsideOneForNobody];
+        let all = [Self::EveryFileFromOutside, Self::NoFolderBesideIt, Self::AnArchiveInsideOneIsDropped, Self::AnArchiveInsideOneForNobody, Self::ALinkToItIsExtracted];
         let asked = std::env::var(VARIABLE).unwrap_or_default();
         all.into_iter().find(|arranged| format!("{arranged:?}") == asked).ok_or_else(|| format!("set {VARIABLE} to one of {all:?}; it is “{asked}”"))
     }
@@ -44,7 +50,7 @@ impl Arranged {
     pub fn is_done(self, store: &StoreHandle) -> bool {
         let origins: &[RequestOrigin] = match self {
             Self::EveryFileFromOutside => return true,
-            Self::NoFolderBesideIt => &[],
+            Self::NoFolderBesideIt | Self::ALinkToItIsExtracted => &[],
             Self::AnArchiveInsideOneIsDropped => &[RequestOrigin::DragAndDrop],
             Self::AnArchiveInsideOneForNobody => &[RequestOrigin::Automation, RequestOrigin::Restoration],
         };
@@ -52,11 +58,25 @@ impl Arranged {
         if self == Self::NoFolderBesideIt {
             store.inbox().post(Message::DocumentReach { document, reach: DocumentReach::SingleFileGrant });
         }
+        if self == Self::ALinkToItIsExtracted
+            && let Some(link) = link_to_the_first_document(store, document)
+        {
+            let subject = OperationSubject::Files(vec![link]);
+            store.dispatch(Intent::OperationRequested { operation: ArchiverOperation::Extract.id(), subject, arguments: Vec::new(), origin: RequestOrigin::FileManager });
+        }
         for &origin in origins {
             store.dispatch(Intent::OpenRequested { locations: vec![inside.clone()], origin, beside: Some(document) });
         }
         true
     }
+}
+
+/// `share/backup.zip` has it in `downloads/latest.zip`.
+fn link_to_the_first_document(store: &StoreHandle, document: DocumentId) -> Option<PathBuf> {
+    store.with(|store| match store.view().location(document) {
+        Some(DocumentLocation::File(archive)) => Some(archive.parent()?.parent()?.join("downloads").join("latest.zip")),
+        _ => None,
+    })
 }
 
 /// Once the first document is listed.
