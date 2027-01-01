@@ -53,6 +53,7 @@ mod search;
 mod setting_storage;
 mod settings;
 mod shell;
+mod tooltip;
 mod unwritten;
 mod waker;
 mod width;

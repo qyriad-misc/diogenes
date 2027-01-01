@@ -36,6 +36,7 @@ mod format;
 mod found;
 mod model;
 mod row;
+mod spelled;
 mod steady;
 
 pub use adapter::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, LONGEST_SPLICE_IN_ONE_SIGNAL};

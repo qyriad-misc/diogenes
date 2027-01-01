@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use diogenes_plan::gnome::{GnomeColumnPlan, GnomeColumnWidth, GnomeRowMarkPlace};
-use diogenes_store::EntryId;
+use diogenes_store::{CellValue, EntryId};
 use diogenes_ui_model::{CellValueType, ColumnAlignment, ColumnDeclaration};
 use gtk::glib;
 use gtk::prelude::*;
@@ -12,7 +12,9 @@ use gtk::subclass::prelude::*;
 
 use super::format;
 use super::found::place_of;
+use super::spelled::tooltip_of_a_name;
 use super::{GnomeCellFormat, GnomeCollectionModel, GnomeRowObject};
+use crate::tooltip::has_tooltip;
 
 /// What all cells of one column have in common.
 #[derive(Debug, Clone)]
@@ -35,6 +37,8 @@ pub(super) struct GnomeDoubtMark {
     pub icon: String,
     pub place: GnomeRowMarkPlace,
     pub meaning: String,
+    /// That ends with its full stop.
+    pub meaning_is_closed: bool,
 }
 
 impl GnomeColumnCells {
@@ -209,7 +213,8 @@ impl GnomeCollectionCell {
         let label = gtk::Label::builder().xalign(if trailing { 1.0 } else { 0.0 }).single_line_mode(true).build();
         if column.names_the_row {
             label.set_ellipsize(NAMES_ARE_CUT);
-            shows_all_of_itself_if_cut(&label);
+            // Not the label's: one of three blanks is a few pixels wide, and nobody would find it (0071 section 4).
+            has_tooltip(&cell, Self::says_of_its_name);
             // The row is named after its entry already.
             let icon = gtk::Image::builder().accessible_role(gtk::AccessibleRole::Presentation).build();
             // The label in it is as wide as its text, so that what comes after it follows the last letter.
@@ -223,7 +228,8 @@ impl GnomeCollectionCell {
             }
             // `GnomeFoundPlace::UnderTheName`. Files has it so, and cuts it at its start (`nautilus-name-cell.blp`).
             let place = gtk::Label::builder().xalign(if trailing { 1.0 } else { 0.0 }).single_line_mode(true).ellipsize(gtk::pango::EllipsizeMode::Start).css_classes(PLACE_CLASSES).visible(false).build();
-            shows_all_of_itself_if_cut(&place);
+            // As in Files (`on_label_query_tooltip` in nautilus-name-cell.c).
+            has_tooltip(&place, |place| place.layout().is_ellipsized().then(|| place.text().to_string()));
             let lines = gtk::Box::builder().orientation(gtk::Orientation::Vertical).valign(gtk::Align::Center).hexpand(true).build();
             lines.append(&named);
             lines.append(&place);
@@ -268,6 +274,21 @@ impl GnomeCollectionCell {
         }
     }
 
+    /// What the name does not show here: the whole of it if it is cut, as in Files (`on_label_query_tooltip` in nautilus-name-cell.c), and what is
+    /// hidden in it, a line each. A mark can cut a name that would fit without.
+    ///
+    /// GTK asks the innermost widget first, so the sign of a row in doubt and the line under a name say what is theirs.
+    fn says_of_its_name(&self) -> Option<String> {
+        let imp = self.imp();
+        let (column, label, entry) = (imp.column.get()?, imp.label.get()?, self.entry()?);
+        let whole = label.layout().is_ellipsized().then(|| label.text().to_string());
+        let snapshot = column.model.upgrade()?.shown_snapshot()?;
+        match snapshot.cell(entry, column.column.id) {
+            CellValue::Text(name) => tooltip_of_a_name(name, whole),
+            _ => whole,
+        }
+    }
+
     fn read_again(&self) {
         let imp = self.imp();
         let (Some(column), Some(label), Some(entry)) = (imp.column.get(), imp.label.get(), self.entry()) else { return };
@@ -298,7 +319,7 @@ impl GnomeCollectionCell {
 }
 
 fn mark_of(mark: &GnomeDoubtMark) -> gtk::Image {
-    let GnomeDoubtMark { icon, place, meaning } = mark;
+    let GnomeDoubtMark { icon, place, meaning, meaning_is_closed: _ } = mark;
     let image = gtk::Image::builder().icon_name(icon).pixel_size(MARK_SIZE).css_classes(["warning"]).tooltip_text(meaning).visible(false);
     match place {
         GnomeRowMarkPlace::AfterName => {
@@ -309,18 +330,6 @@ fn mark_of(mark: &GnomeDoubtMark) -> gtk::Image {
         // Else the sentence would be said before the name. The row's description says it.
         GnomeRowMarkPlace::InPlaceOfTypeIcon => image.accessible_role(gtk::AccessibleRole::Presentation).build(),
     }
-}
-
-/// As in Files (`on_label_query_tooltip` in nautilus-name-cell.c). A mark can cut a name that would fit without.
-fn shows_all_of_itself_if_cut(label: &gtk::Label) {
-    label.set_has_tooltip(true);
-    label.connect_query_tooltip(|label, _, _, _, tooltip| {
-        let is_cut = label.layout().is_ellipsized();
-        if is_cut {
-            tooltip.set_text(Some(&label.text()));
-        }
-        is_cut
-    });
 }
 
 /// What symbolic icons are drawn for, and the least at which the sign can be read.

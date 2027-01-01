@@ -638,6 +638,7 @@ fn collection_adapter(shell: &GnomeShell, document: DocumentId, plan: &'static G
         plan,
         phrases: shell.wording.phrases,
         row_in_doubt: &shell.plan.row_in_doubt,
+        spelled_name: &shell.plan.spelled_name,
         found,
         messages: shell.wording.messages,
     };

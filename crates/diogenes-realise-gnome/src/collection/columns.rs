@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use diogenes_plan::gnome::{GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth};
 use diogenes_plan::render_label;
-use diogenes_store::{CellValue, SortSpec, legible_text};
+use diogenes_store::{CellValue, SortSpec};
 use diogenes_ui_model::{CollectionDeclaration, ColumnDeclaration, ColumnSort, PhraseDeclaration, SortDirection};
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -14,6 +14,7 @@ use gtk::{gio, glib};
 use super::cell::{GnomeCollectionCell, GnomeColumnCells, GnomeColumnRoom, GnomeDoubtMark};
 use super::found::place_of;
 use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings};
+use super::spelled::{GnomeRowTold, GnomeSpelledNameWords};
 use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel, GnomeRowObject};
 
 /// The header menu's actions are `columns.<wire id>`.
@@ -164,15 +165,15 @@ pub(super) fn columns_of(view: &gtk::ColumnView) -> Vec<gtk::ColumnViewColumn> {
 }
 
 /// Names each row after its entry for a screen reader, which otherwise hears of a row
-/// without a name. Files does it the same way (`setup_row`, nautilus-list-view.c). What there is to say besides describes it: first where a search has
-/// found it, for two of one name are told apart by that, and then that it is in doubt.
+/// without a name. Files does it the same way (`setup_row`, nautilus-list-view.c). What there is to say besides describes it
+/// ([`GnomeRowTold`]).
 ///
 /// A row is named by the column that has its icon. Which column identifies an entry is a
 /// hint, which a realiser cannot read; the icon is what the plan made of it.
-pub(super) fn row_factory(model: &GnomeCollectionModel, plan: &GnomeColumnViewPlan, mark: &GnomeDoubtMark) -> gtk::SignalListItemFactory {
+pub(super) fn row_factory(model: &GnomeCollectionModel, plan: &GnomeColumnViewPlan, mark: &GnomeDoubtMark, words: GnomeSpelledNameWords) -> gtk::SignalListItemFactory {
     let named_by = plan.columns.iter().find(|column| column.shows_icon).or(plan.columns.first()).map(|column| column.column);
     let model = model.downgrade();
-    let in_doubt: Rc<str> = mark.meaning.as_str().into();
+    let (mark, words) = (Rc::new(mark.clone()), Rc::new(words));
     let factory = gtk::SignalListItemFactory::new();
     let bound: Rc<RefCell<HashMap<gtk::ColumnViewRow, (GnomeRowObject, glib::SignalHandlerId)>>> = Rc::default();
 
@@ -182,18 +183,17 @@ pub(super) fn row_factory(model: &GnomeCollectionModel, plan: &GnomeColumnViewPl
         else {
             return;
         };
-        let (weak, model, entry, in_doubt) = (view_row.downgrade(), model.clone(), row.entry(), Rc::clone(&in_doubt));
+        let (weak, model, entry, mark, words) = (view_row.downgrade(), model.clone(), row.entry(), Rc::clone(&mark), Rc::clone(&words));
         let name = move || {
             let model = model.upgrade();
             let snapshot = model.as_ref().and_then(|model| model.shown_snapshot());
             if let (Some(view_row), Some(model), Some(snapshot), Some(column)) = (weak.upgrade(), model, snapshot, named_by)
                 && let CellValue::Text(name) = snapshot.cell(entry, column)
             {
-                view_row.set_accessible_label(&legible_text(name));
                 let place = place_of(&snapshot, entry, column, &model.document_name());
-                let doubt = snapshot.is_in_doubt(entry).then_some(&*in_doubt);
-                let said: Vec<&str> = place.as_deref().into_iter().chain(doubt).collect();
-                view_row.set_accessible_description(&said.join(". "));
+                let told = GnomeRowTold::of(name, place, snapshot.is_in_doubt(entry).then_some(&*mark), &words);
+                view_row.set_accessible_label(&told.name);
+                view_row.set_accessible_description(&told.description);
             }
         };
         name();

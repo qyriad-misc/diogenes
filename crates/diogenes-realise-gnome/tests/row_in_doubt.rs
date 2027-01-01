@@ -38,6 +38,8 @@ const FAR_BELOW: &str = "file 300.txt";
 /// The numbers of those four in the archive.
 const DOUBTFUL: [u64; 4] = [0, 1, 2, 300];
 const ENTRIES: u64 = 400;
+/// Its label is a few pixels wide, and has nothing to see in it (0071).
+const BLANKS: &str = "   ";
 
 /// Derives as an app does. Whoever tests lists the archive.
 #[derive(Debug, Clone)]
@@ -98,6 +100,7 @@ impl Archive {
             plan: &common::plan(),
             phrases: SYNTHETIC_APP.phrases,
             row_in_doubt: &row_in_doubt,
+            spelled_name: &common::spelled_name(),
             found: Some(&common::found()),
             messages: SYNTHETIC_APP.messages,
         }));
@@ -106,7 +109,7 @@ impl Archive {
 
         let listing = lists.borrow()[0];
         let archive = Self { store, listing, adapter, window };
-        let names = [SHORT.to_owned(), LONG.to_owned(), FOLDER.to_owned()].into_iter().chain((3..ENTRIES).map(|at| format!("file {at:03}.txt")));
+        let names = [SHORT.to_owned(), LONG.to_owned(), FOLDER.to_owned(), BLANKS.to_owned()].into_iter().chain((4..ENTRIES).map(|at| format!("file {at:03}.txt")));
         archive.send(job_finds(listing, names.zip(0..).map(|(name, at)| entry_record(at, &name)).collect()));
         archive.send(job_has_listed(listing, ENTRIES));
         archive.until("every row", |archive| u64::from(archive.adapter.model().n_items()) == ENTRIES);
@@ -343,13 +346,16 @@ fn a_cell_that_is_used_again_shows_what_its_row_is() {
 
 /// As GTK asks when a pointer rests on it.
 #[gtk::test]
-fn a_name_that_is_cut_has_a_tooltip_and_one_that_is_whole_has_none() {
-    let shows_one = |label: &gtk::Label| label.has_tooltip() && label.emit_by_name::<bool>("query-tooltip", &[&1_i32, &1_i32, &false, &glib::Object::new::<gtk::Tooltip>()]);
+fn a_name_that_is_cut_or_hides_something_has_a_tooltip_and_one_that_is_whole_has_none() {
+    let shows_one = |name: &NameCell| name.cell.has_tooltip() && name.cell.emit_by_name::<bool>("query-tooltip", &[&1_i32, &1_i32, &false, &glib::Object::new::<gtk::Tooltip>()]);
     for (width, is_cut) in [(360, true), (890, false)] {
         let archive = Archive::new(GnomeRowMarkPlace::AfterName, width);
         archive.scroll_to(archive.row_of(LONG));
-        assert_eq!(shows_one(&archive.name(LONG).label), is_cut, "at {width}");
+        assert_eq!(shows_one(&archive.name(LONG)), is_cut, "at {width}");
         archive.scroll_to(archive.row_of(SHORT));
-        assert!(!shows_one(&archive.name(SHORT).label), "at {width}");
+        assert!(!shows_one(&archive.name(SHORT)), "at {width}");
+        archive.scroll_to(archive.row_of(BLANKS));
+        let blanks = archive.name(BLANKS);
+        assert!(shows_one(&blanks) && !blanks.label.has_tooltip(), "at {width}: it is the cell's, for the label is {} wide and the cell {}", blanks.label.width(), blanks.cell.width());
     }
 }

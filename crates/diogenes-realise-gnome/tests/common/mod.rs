@@ -11,7 +11,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use diogenes_plan::gnome::{
-    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeFirstFind, GnomeFoundHeadings, GnomeFoundPlace, GnomeFoundRowsPlan, GnomeIconName, GnomeListTab, GnomeListTabPlan, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
+    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeFirstFind, GnomeFoundHeadings, GnomeFoundPlace, GnomeFoundRowsPlan, GnomeIconName, GnomeListTab, GnomeListTabPlan, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom, GnomeSpelledNamePlan,
 };
 use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlanTold};
 use diogenes_realise_gnome::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, GnomeRowObject};
@@ -61,6 +61,18 @@ pub fn row_in_doubt() -> GnomeRowInDoubtPlan {
         icon: GnomeIconName("dialog-warning-symbolic".into()),
         place: GnomeRowMarkPlace::AfterName,
         description: PlanMessage { text: PlanMessageText::Platform { text: IN_DOUBT.into() }, shows_final_full_stop: true },
+        because: BECAUSE,
+    }
+}
+
+/// As `diogenes-idiom-gnome`'s rules have it.
+pub fn spelled_name() -> GnomeSpelledNamePlan {
+    GnomeSpelledNamePlan {
+        spoken: PlanLabel::platform("Spelled out: {parts}"),
+        one_space: PlanLabel::platform("1 space"),
+        several_spaces: PlanLabel::platform("{count} spaces"),
+        one_character: PlanLabel::platform("character {number}"),
+        several_characters: PlanLabel::platform("{count} times character {number}"),
         because: BECAUSE,
     }
 }
@@ -123,6 +135,7 @@ impl Stage {
             plan,
             phrases: SYNTHETIC_APP.phrases,
             row_in_doubt: &row_in_doubt(),
+            spelled_name: &spelled_name(),
             found: Some(&found()),
             messages: SYNTHETIC_APP.messages,
         });

@@ -10,6 +10,8 @@ use diogenes_ui_model::{CollectionId, ColumnId};
 use gtk::prelude::*;
 use gtk::{gdk, glib, pango};
 
+use crate::tooltip::has_tooltip;
+
 /// So many folders are named, from the one that is shown upwards. An archive can say that there are ten thousand, and each here is widgets. The
 /// others are reached through the first that is named.
 const FOLDERS_NAMED: usize = 32;
@@ -124,7 +126,9 @@ impl GnomePathBar {
             label.set_width_chars(LEAST_CHARACTERS);
         }
         label.add_css_class(if is_here { "heading" } else { "dim-label" });
-        let button = gtk::Button::builder().child(&label).css_classes(["flat"]).tooltip_text(&step.name).build();
+        let button = gtk::Button::builder().child(&label).css_classes(["flat"]).build();
+        let name = step.name.clone();
+        has_tooltip(&button, move |_| Some(name.clone()));
         button.update_property(&[gtk::accessible::Property::Label(&step.name)]);
         let (store, collection, GnomePathStep { document, folder, .. }) = (self.store.clone(), self.collection, step.clone());
         button.connect_clicked(move |_| store.dispatch(Intent::LocationRequested { document, collection, parent: folder }));

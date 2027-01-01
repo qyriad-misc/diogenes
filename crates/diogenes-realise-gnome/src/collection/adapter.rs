@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use diogenes_plan::gnome::{GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnViewPlan, GnomeFoundRowsPlan, GnomeListTab, GnomeRowInDoubtPlan, GnomeSelectionIdiom};
+use diogenes_plan::gnome::{GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnViewPlan, GnomeFoundRowsPlan, GnomeListTab, GnomeRowInDoubtPlan, GnomeSelectionIdiom, GnomeSpelledNamePlan};
 use diogenes_plan::render_message;
 use diogenes_store::{
     ActionContext, CollectionChange, CollectionSelection, CollectionTransition, DocumentId, EntryId, Intent, SelectionMadeBy, SnapshotRow, Store, StoreHandle, StoreTurn,
@@ -17,6 +17,7 @@ use super::arrangement::GnomeListColumns;
 use super::columns::{append_columns, header_sort, row_factory, show_sort};
 use super::found::{GnomeFoundHeadingWords, GnomeFoundHeadings, with_the_border};
 use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings, knows_content_types};
+use super::spelled::GnomeSpelledNameWords;
 use super::model::{GnomeCollectionSource, GnomeShownFolder};
 use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel};
 use crate::wording::name_of;
@@ -48,6 +49,8 @@ pub struct GnomeCollectionAdapterParts<'a> {
     pub phrases: &'a [PhraseDeclaration],
     /// How a row says that it is in doubt: `GnomePlan::row_in_doubt`.
     pub row_in_doubt: &'a GnomeRowInDoubtPlan,
+    /// How a row says what is hidden in its name: `GnomePlan::spelled_name`.
+    pub spelled_name: &'a GnomeSpelledNamePlan,
     /// What a search shows in place of a folder's rows: `GnomePartRealisation::SearchBar::found`. `None`: nothing searches this list.
     pub found: Option<&'a GnomeFoundRowsPlan>,
     /// The words that messages may name: `AppDefinition::messages`.
@@ -118,7 +121,7 @@ struct GnomeAdapterState {
 impl GnomeCollectionAdapter {
     /// Makes the view and shows what the store has now.
     pub fn new(parts: GnomeCollectionAdapterParts<'_>) -> Self {
-        let GnomeCollectionAdapterParts { store, document, declaration, plan, phrases, row_in_doubt, found, messages } = parts;
+        let GnomeCollectionAdapterParts { store, document, declaration, plan, phrases, row_in_doubt, spelled_name, found, messages } = parts;
         let source = || GnomeCollectionSource { store: store.clone(), document, collection: declaration.id };
 
         let desktop = desktop_interface_settings();
@@ -152,8 +155,8 @@ impl GnomeCollectionAdapter {
         if plan.selection == GnomeSelectionIdiom::SelectionMode {
             glib::g_warning!("diogenes", "the plan wants a selection mode for `{}`, which is not written; Ctrl and Shift select", declaration.id.0);
         }
-        let mark = GnomeDoubtMark { icon: row_in_doubt.icon.0.clone().into_owned(), place: row_in_doubt.place, meaning: render_message(&row_in_doubt.description, messages) };
-        view.set_row_factory(Some(&row_factory(&model, plan, &mark)));
+        let mark = GnomeDoubtMark { icon: row_in_doubt.icon.0.clone().into_owned(), place: row_in_doubt.place, meaning: render_message(&row_in_doubt.description, messages), meaning_is_closed: row_in_doubt.description.shows_final_full_stop };
+        view.set_row_factory(Some(&row_factory(&model, plan, &mark, GnomeSpelledNameWords::of(spelled_name, phrases))));
         append_columns(&view, &model, declaration, plan, phrases, &mark, &format);
 
         let columns = GnomeListColumns::of(&view, source(), declaration, plan);

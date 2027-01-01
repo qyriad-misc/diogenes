@@ -16,7 +16,7 @@ use diogenes_store::{
 };
 use diogenes_ui_model::{ColumnId, Platform};
 
-use super::{AdapterSink, DECLARATION, found, plan, row_in_doubt};
+use super::{AdapterSink, DECLARATION, found, plan, row_in_doubt, spelled_name};
 
 /// What an app's composition root makes of its derivations.
 #[derive(Debug, Clone)]
@@ -69,6 +69,7 @@ impl ListedArchive {
             plan,
             phrases: SYNTHETIC_APP.phrases,
             row_in_doubt: &row_in_doubt(),
+            spelled_name: &spelled_name(),
             found: Some(&found()),
             messages: SYNTHETIC_APP.messages,
         }));

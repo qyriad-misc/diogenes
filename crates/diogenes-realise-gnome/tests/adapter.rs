@@ -955,6 +955,7 @@ fn an_adapter_made_late_replays_nothing() {
             plan: &common::plan(),
             phrases: &[],
             row_in_doubt: &common::row_in_doubt(),
+            spelled_name: &common::spelled_name(),
             found: Some(&common::found()),
             messages: &[],
         },
