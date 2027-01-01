@@ -24,11 +24,11 @@ mod linux {
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
         KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeNameHolder, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeLabelMethods, KdeLocaleFormat, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMessageDialogReturn, KdeNoticeKind, KdeNoticeTitle, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSeen, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError, KdeFactRowsMethods,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
-        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_notice_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in, what_return_presses, lay_out_as_fact_rows,
+        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_label, new_message_dialog, new_notice_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_text_in_lines, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt, what_is_seen_in, what_return_presses, lay_out_as_fact_rows,
     };
 
     use diogenes_kde_qt6c_sys as sys;
-    use diogenes_kde_toolkit::KdeQtHandle as _;
+    use diogenes_kde_toolkit::{KdeQtHandle as _, KdeQtOwned, KdeQtParented, KdeTextInLinesMethods as _};
 
     use crate::support::{Alive as _, IDENTITY, Rows, counting, view_of};
 
@@ -57,6 +57,9 @@ mod linux {
             ("actions are in the window's collection", actions_are_in_the_windows_collection),
             ("select all is one range", select_all_is_one_range),
             ("a value has room for all of its lines, however it changes", a_value_has_room_for_all_of_its_lines),
+            ("a text in lines is whole, as high as it is and no wider than there is room", a_text_in_lines_is_whole),
+            ("a text in lines is copied as it is", a_text_in_lines_is_copied_as_it_is),
+            ("Ctrl and the wheel do not enlarge a text in lines", ctrl_and_the_wheel_do_not_enlarge_a_text_in_lines),
             ("rows come and go, and the selection stays with its rows", rows_come_and_go),
             ("a sort carries selection with the rows", a_sort_carries_selection),
             ("a view says when it is resized, asked to sort and opened", a_view_says_what_was_done_to_it),
@@ -170,6 +173,127 @@ mod linux {
             };
             assert!(has >= needs, "{words} words need {needs} and have {has}");
         }
+    }
+
+    /// A place so many pixels wide, with one such text in it below its label.
+    fn in_lines(ui: KdeUiThread, width: i32) -> (KdeQtOwned<qt::QWidget>, KdeQtParented<qt::QTextEdit>) {
+        let place = new_widget(ui);
+        place.resize(ui, width, 600).unwrap();
+        let rows = lay_out_as_fact_rows(ui, &place).unwrap();
+        let (_, field) = rows.add_fact_below(ui, new_label(ui, "A label:"), new_text_in_lines(ui, MOST_LINES)).unwrap();
+        rows.end_with_empty(ui).unwrap();
+        place.show(ui).unwrap();
+        (place, field)
+    }
+
+    const MOST_LINES: u32 = 12;
+
+    /// # Safety
+    ///
+    /// It was just returned by the C interface, for us to free.
+    unsafe fn text_of(returned: sys::libqt_string) -> String {
+        // SAFETY: the caller's promise.
+        unsafe {
+            let text = if returned.len == 0 { String::new() } else { String::from_utf8_lossy(std::slice::from_raw_parts(returned.data.cast(), returned.len)).into_owned() };
+            sys::libqt_free(returned.data.cast_mut().cast());
+            text
+        }
+    }
+
+    fn a_text_in_lines_is_whole(ui: KdeUiThread) {
+        let (place, field) = in_lines(ui, 300);
+        let raw: *mut sys::QWidget = field.raw(ui).unwrap().as_ptr().cast();
+        // SAFETY: on the UI thread; the field is alive, and Qt is not in the middle of anything. The measures are a value for us to delete.
+        let lines = || unsafe {
+            sys::QCoreApplication_ProcessEvents();
+            let measures = sys::QFontMetricsF_New(sys::QWidget_Font(raw));
+            let lines = f64::from(sys::QWidget_Height(raw)) / sys::QFontMetricsF_LineSpacing(measures);
+            sys::QFontMetricsF_Delete(measures);
+            lines.round()
+        };
+        // SAFETY: as above; its scroll bar is its own and starts with its QAbstractSlider.
+        let scrolls = || unsafe { sys::QAbstractSlider_Maximum(sys::QAbstractScrollArea_VerticalScrollBar(raw.cast()).cast()) > 0 };
+        // SAFETY: as above; the string is for us to free.
+        let shown = || unsafe { text_of(sys::QTextEdit_ToPlainText(raw.cast())) };
+
+        // Without a place where a line could end.
+        let long = "a".repeat(120);
+        for text in ["<b>one</b>", &long, "one", ""] {
+            field.set_text_in_lines(ui, text).unwrap();
+            let (lines, scrolls) = (lines(), scrolls());
+            assert!(if text == long { lines > 1.0 } else { lines == 1.0 }, "{text}: {lines} lines");
+            assert_eq!((shown().as_str(), scrolls), (text, false));
+        }
+
+        field.set_text_in_lines(ui, &long).unwrap();
+        let before = lines();
+        place.resize(ui, 150, 600).unwrap();
+        let narrow = lines();
+        assert!(narrow > before && !scrolls(), "{before} lines, and {narrow} in half of the width");
+        place.resize(ui, 300, 600).unwrap();
+        assert_eq!(lines(), before, "the height goes back too");
+
+        field.set_text_in_lines(ui, &"a\u{200f}".repeat(2_000)).unwrap();
+        assert_eq!((lines(), scrolls()), (f64::from(MOST_LINES), true), "the rest is there to be scrolled to");
+        // SAFETY: as above; the size is a value for us to delete.
+        let (least, tool_tip) = unsafe {
+            let least = sys::QLayout_MinimumSize(sys::QWidget_Layout(place.raw(ui).unwrap().as_ptr()));
+            let width = sys::QSize_Width(least);
+            sys::QSize_Delete(least);
+            (width, text_of(sys::QWidget_ToolTip(raw)))
+        };
+        assert!(least < 150, "it would make what it is in {least} wide");
+        assert_eq!(tool_tip, "");
+
+        // SAFETY: as above; the font is copied and is ours to delete.
+        unsafe {
+            let font = sys::QFont_New5(sys::QWidget_Font(raw));
+            sys::QFont_SetPointSize(font, 2 * sys::QFont_PointSize(font));
+            sys::QWidget_SetFont(raw, font);
+            sys::QFont_Delete(font);
+        }
+        assert_eq!((lines(), scrolls()), (f64::from(MOST_LINES), true), "as many lines of larger letters");
+        field.set_text_in_lines(ui, "one").unwrap();
+        assert_eq!(lines(), 1.0);
+    }
+
+    /// Qt's own turns every U+00A0 into a space.
+    fn a_text_in_lines_is_copied_as_it_is(ui: KdeUiThread) {
+        let (_place, field) = in_lines(ui, 300);
+        let raw = field.raw(ui).unwrap().as_ptr();
+        for text in ["a\u{a0}b⟨U+202E⟩c", "<b>one</b>", "one\ntwo"] {
+            field.set_text_in_lines(ui, text).unwrap();
+            // SAFETY: on the UI thread; the field is alive, and what it copies is ours to delete.
+            let (copied, has_markup) = unsafe {
+                sys::QTextEdit_SelectAll(raw);
+                let copied = sys::QTextEdit_CreateMimeDataFromSelection(raw);
+                let what = (text_of(sys::QMimeData_Text(copied)), sys::QMimeData_HasHtml(copied));
+                sys::QMimeData_Delete(copied);
+                what
+            };
+            assert_eq!((copied.as_str(), has_markup), (text, false));
+        }
+    }
+
+    fn ctrl_and_the_wheel_do_not_enlarge_a_text_in_lines(ui: KdeUiThread) {
+        let (_place, field) = in_lines(ui, 300);
+        field.set_text_in_lines(ui, &"a\u{200f}".repeat(2_000)).unwrap();
+        let raw: *mut sys::QWidget = field.raw(ui).unwrap().as_ptr().cast();
+        // SAFETY: on the UI thread; the field is alive, the event and its points are ours to delete, and it is read before the call returns.
+        let turn = |modifiers: sys::Qt__KeyboardModifier| unsafe {
+            sys::QCoreApplication_ProcessEvents();
+            let (at, none, down) = (sys::QPointF_New3(), sys::QPoint_New3(), sys::QPoint_New4(0, -120));
+            let event = sys::QWheelEvent_New(at, at, none, down, 0, modifiers as _, 0, false);
+            sys::QCoreApplication_SendEvent(sys::QAbstractScrollArea_Viewport(raw.cast()).cast(), event.cast());
+            sys::QWheelEvent_Delete(event);
+            sys::QPointF_Delete(at);
+            sys::QPoint_Delete(none);
+            sys::QPoint_Delete(down);
+            (sys::QFont_PointSize(sys::QWidget_Font(raw)), sys::QAbstractSlider_Value(sys::QAbstractScrollArea_VerticalScrollBar(raw.cast()).cast()))
+        };
+        let (size, scrolled) = turn(0);
+        assert!(scrolled > 0, "the wheel alone scrolls it");
+        assert_eq!(turn(sys::QT_KEYBOARDMODIFIER_CONTROLMODIFIER), (size, scrolled));
     }
 
     fn select_all_is_one_range(ui: KdeUiThread) {

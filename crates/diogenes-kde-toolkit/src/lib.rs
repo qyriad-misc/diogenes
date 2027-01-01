@@ -71,6 +71,7 @@ mod seen;
 mod settings_form;
 mod string;
 mod tabs;
+mod text_in_lines;
 mod theme_icon;
 mod thread;
 mod tree_columns;
@@ -116,6 +117,7 @@ pub use settings_form::{
 };
 pub use string::KdeReturnedString;
 pub use tabs::{KdeScreenPlace, KdeTabWidgetMethods, new_tab_widget};
+pub use text_in_lines::{KdeTextInLinesMethods, new_text_in_lines};
 pub use thread::KdeUiThread;
 pub use tree_columns::{KdeCellExtent, KdeSortOrder, KdeTreeViewColumnMethods};
 pub use tree_view::{KdeRowGesture, KdeSelectedRows, KdeTextElideMode, KdeTreeViewMethods, new_tree_view};
@@ -130,7 +132,7 @@ pub mod qt {
     pub use diogenes_kde_qt6c_sys::{
         KActionCategory, KActionCollection, KActionMenu, KConfigDialog, KCoreConfigSkeleton, KDBusService, KHamburgerMenu, KJob, KMainWindow, KMessageDialog, KMessageWidget, KSqueezedTextLabel, KStatusBarJobTracker, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
         QAbstractItemView, QAction, QApplication, QCheckBox, QCoreApplication, QDialog, QDockWidget, QFileDialog, QFormLayout, QGridLayout, QGroupBox, QItemSelectionModel, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMenuBar,
-        QObject, QRadioButton, QStackedWidget, QTabWidget, QToolButton, QTreeView, QVBoxLayout, QWidget,
+        QObject, QRadioButton, QStackedWidget, QTabWidget, QTextEdit, QToolButton, QTreeView, QVBoxLayout, QWidget,
     };
 
     pub use diogenes_kde_qt6c_sys::{

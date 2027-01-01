@@ -109,6 +109,9 @@ qt_classes! {
     QAbstractScrollArea;
     QAbstractItemView;
     QTreeView, delete_object QTreeView_Delete;
+    QTextEdit, delete_object QTextEdit_Delete;
+    QAbstractTextDocumentLayout;
+    QTextCursor, delete_value QTextCursor_Delete;
     QHeaderView;
     QPoint, delete_value QPoint_Delete;
     QRect, delete_value QRect_Delete;
@@ -147,6 +150,9 @@ qt_classes! {
     QEvent;
     QInputEvent;
     QKeyEvent, delete_value QKeyEvent_Delete;
+    QSinglePointEvent;
+    QPointerEvent;
+    QWheelEvent;
     QDialog;
     QFileDialog;
     KMessageDialog;

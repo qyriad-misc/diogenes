@@ -71,6 +71,7 @@ primary_base_chains! {
     QDialogButtonBox => QWidget => QObject;
     QDockWidget => QWidget => QObject;
     QScrollArea => QAbstractScrollArea => QFrame => QWidget => QObject;
+    QTextEdit => QAbstractScrollArea => QFrame => QWidget => QObject;
     QPushButton => QAbstractButton => QWidget => QObject;
     QCheckBox => QAbstractButton => QWidget => QObject;
     QRadioButton => QAbstractButton => QWidget => QObject;
@@ -92,6 +93,7 @@ primary_base_chains! {
     QFormLayout => QLayout => QObject;
     QGridLayout => QLayout => QObject;
 
+    QAbstractTextDocumentLayout => QObject;
     QAbstractItemModel => QObject;
     QItemSelectionModel => QObject;
 
@@ -116,6 +118,7 @@ primary_base_chains! {
     QAccessibleAnnouncementEvent => QAccessibleEvent;
     QAccessibleTableModelChangeEvent => QAccessibleEvent;
     QKeyEvent => QInputEvent => QEvent;
+    QWheelEvent => QSinglePointEvent => QPointerEvent => QInputEvent => QEvent;
     KConfig => KConfigBase;
     QStyleOptionViewItem => QStyleOption;
 }
