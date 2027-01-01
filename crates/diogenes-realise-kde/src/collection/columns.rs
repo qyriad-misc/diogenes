@@ -166,6 +166,12 @@ impl KdeCollectionColumns {
         self.planned.iter().enumerate().filter(|(_, planned)| !planned.shows_icon).map(|(at, planned)| (at, planned, self.there.number(at).is_some()))
     }
 
+    /// The one that says which entry a row is, and so is always there. Which column identifies an entry is a hint, which a realiser cannot read; its icon is
+    /// what the plan made of it. `None`: the plan has no column.
+    pub(super) fn identifying(&self) -> Option<ColumnId> {
+        self.planned.iter().find(|planned| planned.shows_icon).or(self.planned.first()).map(|planned| planned.column)
+    }
+
     /// Runs `changed` whenever somebody has put one away or asked for it, moved it, or made it wider or narrower.
     pub(super) fn follow(&self, changed: impl Fn(KdeUiThread) + 'static) {
         *self.changed.borrow_mut() = Some(KdeColumnsFollower(Rc::new(changed)));
@@ -223,9 +229,8 @@ impl KdeCollectionColumns {
     /// The model has nothing selected meanwhile, as for [`put`](Self::put).
     pub(super) fn begin_with(&self, ui: KdeUiThread, kept: &KeptColumns, complain: impl Fn(&dyn fmt::Display)) -> Result<(), KdeQtObjectGone> {
         let planned: Vec<(ColumnId, bool)> = self.planned.iter().map(|planned| (planned.column, planned.initially_visible)).collect();
-        // Which column identifies an entry is a hint, which a realiser cannot read; its icon is what the plan made of it.
-        let Some(identifying) = self.planned.iter().find(|planned| planned.shows_icon).or(self.planned.first()) else { return Ok(()) };
-        let (wanted, problems) = kept.against(&planned, identifying.column);
+        let Some(identifying) = self.identifying() else { return Ok(()) };
+        let (wanted, problems) = kept.against(&planned, identifying);
         problems.iter().for_each(|problem| complain(problem));
 
         let places: Vec<usize> = wanted.iter().filter_map(|wanted| self.planned.iter().position(|planned| planned.column == wanted.column)).collect();

@@ -11,10 +11,10 @@ use diogenes_kde_toolkit::{
     KdeSortOrder, KdeTextElideMode, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, new_menu, new_tree_view, qt,
 };
 use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeCurrentRowReveal, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
-use diogenes_plan::{ColumnThere, KeptColumns, render_label, render_message};
+use diogenes_plan::{ColumnThere, KeptColumns, PlannedSortOffer, render_label, render_message};
 use diogenes_store::{
     ActionContext, CollectionChange, CollectionSnapshot, CollectionTransition, DocumentId, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow,
-    Splice, Store, StoreHandle, StoreTurn, StoreView,
+    SortSpec, Splice, Store, StoreHandle, StoreTurn, StoreView,
 };
 use diogenes_ui_model::{EmptyListCase, ActionId, CollectionDeclaration, ColumnId, MessageDeclaration, PhraseDeclaration};
 
@@ -102,6 +102,8 @@ struct KdeAdapterState {
     columns: Rc<KdeCollectionColumns>,
     /// The words of the columns that can be asked for, by their place in the plan.
     columns_on_offer: Vec<(usize, String)>,
+    /// What becomes of the order if its column is put away.
+    sort_offer: PlannedSortOffer,
     header_menu: RefCell<Option<KdeQtParented<qt::QMenu>>>,
     /// What Qt says of the selection and of open folders now is not the user's doing (0003 D6.6).
     replaying: Cell<bool>,
@@ -217,6 +219,7 @@ impl KdeCollectionAdapter {
             view,
             columns,
             columns_on_offer,
+            sort_offer: plan.sort_offer,
             header_menu: RefCell::default(),
             replaying: Cell::new(false),
             placeholder,
@@ -492,7 +495,7 @@ impl KdeAdapterState {
         self.change_columns(ui, || self.columns.put(ui, column, there))
     }
 
-    /// What is selected, and where the keyboard is, stay.
+    /// What is selected, and where the keyboard is, stay. So does the order, unless the plan wants none whose column is not there.
     fn change_columns(&self, ui: KdeUiThread, change: impl FnOnce() -> Result<(), KdeQtObjectGone>) -> Result<(), KdeQtObjectGone> {
         let (current, sideways) = (self.view.current_row(ui)?, self.view.scrolled_sideways_by(ui)?);
         self.replaying.set(true);
@@ -507,7 +510,19 @@ impl KdeAdapterState {
         self.store.with(|store| {
             self.take_selection_back(ui, store)?;
             self.show_requested_sort(ui, store)
-        })
+        })?;
+        self.sort_by_what_is_there();
+        Ok(())
+    }
+
+    /// If the plan does not want the list to stay sorted by a column that has gone (0063).
+    fn sort_by_what_is_there(&self) {
+        let sorted_by = self.store.with(|store| store.view().sort_requested(self.document, self.declaration.id).map(|sort| sort.column));
+        let (Some(sorted_by), Some(identifying)) = (sorted_by, self.columns.identifying()) else { return };
+        let instead = self.sort_offer.sort_instead(sorted_by, &self.columns.as_they_stand(), self.declaration.default_sort, identifying);
+        if let Some((column, direction)) = instead {
+            self.store.dispatch(Intent::SortRequested { document: self.document, collection: self.declaration.id, sort: SortSpec { column, direction } });
+        }
     }
 
     /// Positionally, against what is shown, and whole: reading all of it costs what

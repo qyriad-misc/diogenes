@@ -54,7 +54,11 @@ impl KdeColumnActions {
         // Dolphin's: what comes first, in words for what is sorted by.
         let sort_words = shown.zip(sort).and_then(|((_, plan), sort)| plan.columns.iter().find(|planned| planned.column == sort.column)?.sort_words.as_ref());
         for (effect, action) in &self.actions {
-            action.set_enabled(ui, now.is_some())?;
+            let can_be_used = match *effect {
+                KdeActionEffect::SortBy(_, column) => shown.is_some_and(|(list, plan)| plan.sort_offer.offers(column, &list.columns_as_they_stand(), sort.map(|sort| sort.column))),
+                _ => now.is_some(),
+            };
+            action.set_enabled(ui, can_be_used)?;
             match *effect {
                 KdeActionEffect::SortBy(_, column) => action.set_checked(ui, sort.is_some_and(|sort| sort.column == column))?,
                 KdeActionEffect::SortDirection(_, direction) => {

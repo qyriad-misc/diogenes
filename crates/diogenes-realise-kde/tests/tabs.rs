@@ -28,9 +28,9 @@ mod linux {
     use diogenes_plan::kde::{
         KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction,
         KdeCloseSeveralPlan, KdeCollectionExtent, KdeCustomAction, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeHousing, KdeKeySequence, KdeMenuButton, KdeMenuItem,
-        KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction, KdeStandardShortcut, KdeTabsPlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWithoutASelectionPlan,
+        KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction, KdeStandardShortcut, KdeTabsPlan, KdeTreeViewPlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWithoutASelectionPlan,
     };
-    use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, KeptColumn, PlanLabel, PlanMessage, PlanMessageText};
+    use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, KeptColumn, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer};
     use diogenes_realise_kde::collection::KdeCollectionAdapter;
     use diogenes_realise_kde::{KdeRealisedApp, KdeWindowAndTabs};
     use diogenes_store::testing::{self, ACTION_OPEN, COLLECTION, COLUMN_NAME, COLUMN_SIZE, PARAM_FILE, PROTECTED, SYNTHETIC_APP, SyntheticCollection, SyntheticStep};
@@ -92,12 +92,19 @@ mod linux {
         ("a window that is told not to ask again does not", a_window_does_not_ask_again),
         ("a new window is empty, and takes its question with it", a_new_window_takes_its_question_with_it),
         ("the commands for sorting and columns are about the tab that is shown", commands_for_columns_are_about_the_tab_that_is_shown),
+        ("the order stays if its column is put away", the_order_stays_if_its_column_is_put_away),
         ("a new list has the columns of the last change, until they are put back as planned", a_new_list_has_the_columns_of_the_last_change),
     ];
 
+    /// With a value that is not KDE's own, by which alone one can tell that the plan is read (0063 section 5).
+    const WITHOUT_ORDERS_THAT_NO_TITLE_SAYS: (&str, Case) = ("a list goes back to its own order if the plan wants none without a title", a_list_goes_back_to_its_own_order);
+
     pub fn run() -> ExitCode {
-        crate::app::run(CASES, |case| {
-            let (ui, app, store) = start(&DEFINITION, plan_with_tabs());
+        let as_kde_has_it = CASES.iter().map(|&(name, case)| (name, (PlannedSortOffer::EverySortable, case)));
+        let (name, case) = WITHOUT_ORDERS_THAT_NO_TITLE_SAYS;
+        let cases: Vec<_> = as_kde_has_it.chain([(name, (PlannedSortOffer::ShownColumns, case))]).collect();
+        crate::app::run(&cases, |(sort_offer, case)| {
+            let (ui, app, store) = start(&DEFINITION, plan_with_tabs(sort_offer));
             case(ui, app, store)
         })
     }
@@ -421,6 +428,54 @@ mod linux {
         ExitCode::SUCCESS
     }
 
+    /// The list of the only window, sorted by size with the largest first: what it is sorted by once "Size" is put away, and again once it is back; and each
+    /// time which of these can be used: by name, by size, the largest first.
+    fn with_size_put_away_and_back(ui: KdeUiThread, app: &KdeRealisedApp, store: &StoreHandle) -> [(ColumnId, SortDirection, [bool; 3]); 2] {
+        open_from_outside(ui, store, &["/first.zip"]);
+        let window = the_only_window(app);
+        let now = || {
+            let sort = store.with(|store| *store.view().sort_requested(window.documents[0], COLLECTION).unwrap());
+            (sort.column, sort.direction, ["sort_by_name", "sort_by_size", "descending"].map(|name| action(ui, &window.widget, name).is_enabled(ui).unwrap()))
+        };
+        choose(ui, &window.widget, "sort_by_size");
+        choose(ui, &window.widget, "descending");
+        settle(ui);
+        assert_eq!(now(), (COLUMN_SIZE, SortDirection::Descending, [true; 3]));
+        // Another column says nothing about the order.
+        choose(ui, &window.widget, "show_kind");
+        settle(ui);
+        assert_eq!(now(), (COLUMN_SIZE, SortDirection::Descending, [true; 3]));
+        [(), ()].map(|()| {
+            choose(ui, &window.widget, "show_size");
+            settle(ui);
+            now()
+        })
+    }
+
+    /// 0063 section 1.
+    fn the_order_stays_if_its_column_is_put_away(ui: KdeUiThread, app: KdeRealisedApp, store: StoreHandle) -> ExitCode {
+        assert_eq!(with_size_put_away_and_back(ui, &app, &store), [(COLUMN_SIZE, SortDirection::Descending, [true; 3]); 2]);
+        ExitCode::SUCCESS
+    }
+
+    fn a_list_goes_back_to_its_own_order(ui: KdeUiThread, app: KdeRealisedApp, store: StoreHandle) -> ExitCode {
+        let [away, back] = with_size_put_away_and_back(ui, &app, &store);
+        assert_eq!(away, (COLUMN_NAME, SortDirection::Ascending, [true, false, true]));
+        assert_eq!(back, (COLUMN_NAME, SortDirection::Ascending, [true; 3]), "it can be sorted by again, and is not");
+
+        // By the menu of the header too.
+        let window = the_only_window(&app);
+        let list = window.list.as_ref().expect("it has a document");
+        let sorted_by = || store.with(|store| store.view().sort_requested(window.documents[0], COLLECTION).unwrap().column);
+        choose(ui, &window.widget, "sort_by_size");
+        settle(ui);
+        assert_eq!(sorted_by(), COLUMN_SIZE);
+        list.put_column(ui, COLUMN_SIZE, false).unwrap();
+        settle(ui);
+        assert_eq!(sorted_by(), COLUMN_NAME);
+        ExitCode::SUCCESS
+    }
+
     /// 0056 section 4.
     fn a_new_list_has_the_columns_of_the_last_change(ui: KdeUiThread, app: KdeRealisedApp, store: StoreHandle) -> ExitCode {
         open_from_outside(ui, &store, &["/first.zip"]);
@@ -496,7 +551,7 @@ mod linux {
     }
 
     /// As far as the realiser looks at one.
-    fn plan_with_tabs() -> KdePlan {
+    fn plan_with_tabs(sort_offer: PlannedSortOffer) -> KdePlan {
         let named = |name: &'static str| KdeActionName(Cow::Borrowed(name));
         let item = |name| KdeMenuItem::Action(named(name));
         let button = |text| KdeGuiItem::Custom { label: PlanLabel::platform(text), icon: None };
@@ -557,7 +612,7 @@ mod linux {
         let window = &mut plan.windows.to_mut()[0];
         window.parts = Cow::Owned(vec![KdePartPlan {
             part: PartId("list"),
-            realised_as: KdePartRealisation::TreeView(common::plan(KdeCollectionExtent::Flat)),
+            realised_as: KdePartRealisation::TreeView(KdeTreeViewPlan { sort_offer, ..common::plan(KdeCollectionExtent::Flat) }),
             because: BECAUSE,
         }]);
         // Or KDE keeps nothing of a window, nor what is noted beside it.
