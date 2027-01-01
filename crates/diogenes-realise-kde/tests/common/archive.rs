@@ -181,6 +181,7 @@ pub fn plan_with_a_search(opens_folders_up_to: u32) -> KdePlan {
         because: BECAUSE,
     });
     plan.row_in_doubt = common::row_in_doubt();
+    plan.spelled_name = common::spelled_name();
     plan.windows.to_mut()[0].parts = Cow::Owned(vec![
         KdePartPlan { part: PartId("list"), realised_as: KdePartRealisation::TreeView(common::plan(KdeCollectionExtent::Tree)), because: BECAUSE },
         KdePartPlan {

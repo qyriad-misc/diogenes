@@ -45,6 +45,7 @@ mod linux {
         ("a folder that is alone is open, once everything is there", a_folder_that_is_alone_is_open),
         ("a view with nothing in it says why, once it is known", a_view_with_nothing_in_it_says_why),
         ("a row in doubt says so by an emblem and in words", a_row_in_doubt_says_so),
+        ("what is hidden in a name is in the tool tip, and a screen reader is told", what_is_hidden_in_a_name_is_told),
         ("a folder on the way says how many of its files are shown, and is the whole folder", a_folder_on_the_way_says_how_much_is_shown),
     ];
 
@@ -203,6 +204,46 @@ mod linux {
             let said = |name| list.answers().cell(archive.row_called(name), 0, role);
             assert_eq!((said("readme.txt"), said("src")), (KdeCellValue::Text("It is in doubt".to_owned()), KdeCellValue::Unset));
         }
+        ExitCode::SUCCESS
+    }
+
+    /// 0071 section 4. The list itself shows the name as it is.
+    fn what_is_hidden_in_a_name_is_told(archive: Archive) -> ExitCode {
+        let ui = archive.ui;
+        let paths = ["readme.txt", "   ", "report.pdf ", "over\u{202e}txt.exe", "\u{feff}first", "docs /a.txt", "docs /b.txt", "<b>bold\u{200b}", &"a\u{200f}".repeat(3000)];
+        archive.list(0, &paths);
+        archive.send(job_has_listed(archive.listing, paths.len() as u64));
+        archive.until("the listing", |archive| archive.rows().len() == 8);
+        let list = archive.list_shown();
+        let says = |name: &str, column: usize, role| match list.answers().cell(archive.row_called(name), column, role) {
+            KdeCellValue::Text(text) => Some(text),
+            _ => None,
+        };
+        let [tip, called, described] = [qt::QT_ITEMDATAROLE_TOOLTIPROLE, qt::QT_ITEMDATAROLE_ACCESSIBLETEXTROLE, qt::QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE];
+        let all = |name: &str| [tip, called, described].map(|role| says(name, 0, role));
+        let some = |text: &str| Some(text.to_owned());
+        assert_eq!(all("readme.txt"), [None, None, None]);
+        assert_eq!(all("   "), [some("␣␣␣"), some("3 spaces"), None], "what it is called is not said again");
+        assert_eq!(all("report.pdf "), [some("report.pdf␣"), None, some("Spelled out: report.pdf, 1 space")]);
+        assert_eq!(all("over\u{202e}txt.exe"), [some("over⟨U+202E⟩txt.exe"), None, some("Spelled out: over, character U+202E, txt.exe")]);
+        assert_eq!(all("\u{feff}first"), [some("⟨U+FEFF⟩first"), None, some("Spelled out: character U+FEFF, first")]);
+        assert_eq!(says(paths[8], 0, tip).map(|tip| tip.chars().count()), Some(2048), "one that is longer covers the screen");
+        assert_eq!(says("report.pdf ", 0, qt::QT_ITEMDATAROLE_DISPLAYROLE).as_deref(), Some("report.pdf "));
+        for column in 1..list.answers().column_count() {
+            assert_eq!([tip, called, described].map(|role| says("   ", column, role)), [None, None, None], "only the column that says which row it is");
+        }
+
+        // The doubt first, then what is hidden, and how much is shown last.
+        archive.send(job_has_compared(archive.listing, paths.len() as u64, [1, 2, 5]));
+        archive.until("the doubt", |_| says("   ", 0, tip).is_some_and(|says| says.contains("doubt")));
+        assert_eq!(all("   "), [some("It is in doubt\n␣␣␣"), some("3 spaces"), some("It is in doubt")]);
+        assert_eq!(all("report.pdf "), [some("It is in doubt\nreport.pdf␣"), None, some("It is in doubt Spelled out: report.pdf, 1 space")]);
+        choose(ui, &archive.window().widget, "edit_find");
+        settle(ui);
+        archive.type_in("a.txt");
+        archive.until("what is found", |archive| archive.rows() == ["docs ", " a.txt"]);
+        assert_eq!(all("docs "), [some("docs␣\n1 of 2 files"), None, some("Spelled out: docs, 1 space. 1 of 2 files")]);
+        assert_eq!(says("docs ", SIZE, tip).as_deref(), Some("1 of 2 files"));
         ExitCode::SUCCESS
     }
 

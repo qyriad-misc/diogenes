@@ -428,6 +428,7 @@ mod linux {
             fn cell(&self, _row: KdeRowId, _column: usize, role: qt::Qt__ItemDataRole) -> KdeCellValue {
                 match role {
                     qt::QT_ITEMDATAROLE_DISPLAYROLE => KdeCellValue::Text(NAME.to_owned()),
+                    qt::QT_ITEMDATAROLE_TOOLTIPROLE => KdeCellValue::Text("<b>a".to_owned()),
                     qt::QT_ITEMDATAROLE_DECORATIONROLE => KdeCellValue::ThemeIconOr { name: NAME.to_owned(), otherwise: NAME.to_owned() },
                     _ => KdeCellValue::Unset,
                 }
@@ -439,6 +440,8 @@ mod linux {
         let model = KdeItemModel::new(ui, Rc::new(Named));
         view_of(ui, &model);
         assert_eq!(model.row_qt_sees(ui, KdeRowId::ROOT, 0, 0), Some((KdeRowId(1), NAME.to_owned())));
+        let (_, tip) = model.tool_tip_qt_sees(ui, KdeRowId::ROOT, 0, 0).unwrap();
+        assert!(tip.contains("&lt;b&gt;a"), "`QToolTip` would take it for markup: {tip}");
 
         let types = KdeMimeDatabase::new(ui);
         assert!(!types.type_of_name(NAME).icon.is_empty());

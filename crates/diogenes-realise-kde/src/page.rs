@@ -155,6 +155,7 @@ impl KdePage {
             declaration,
             plan,
             row_in_doubt: &shell.plan.row_in_doubt,
+            spelled_name: &shell.plan.spelled_name,
             search: planned_search(self.plan).map(|(_, search)| search),
             without_rows: EmptyListCase::ALL.iter().filter_map(|case| Some((*case, *self.plan.text_without_rows(*case)?.told()?))).collect(),
             phrases: shell.wording.phrases,

@@ -14,7 +14,7 @@ use diogenes_kde_qt6c_sys as sys;
 use crate::callback::{self, KdeCallbackState};
 use crate::list::KdeReturnedValues;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned};
-use crate::string::{KdeReturnedString, lent};
+use crate::string::{KdeReturnedString, lent, shown_as_it_is};
 use crate::theme_icon::icon_of_a_type;
 use crate::thread::KdeUiThread;
 
@@ -481,15 +481,23 @@ impl KdeItemModel {
     ///
     /// For tests: that Qt sees the source's rows, in its order and with its texts.
     pub fn row_qt_sees(&self, ui: KdeUiThread, parent: KdeRowId, row: usize, column: usize) -> Option<(KdeRowId, String)> {
+        self.text_qt_sees(ui, parent, row, column, sys::QT_ITEMDATAROLE_DISPLAYROLE)
+    }
+
+    /// What Qt is given for the tool tip there, with who the row then is. For tests, as the above.
+    pub fn tool_tip_qt_sees(&self, ui: KdeUiThread, parent: KdeRowId, row: usize, column: usize) -> Option<(KdeRowId, String)> {
+        self.text_qt_sees(ui, parent, row, column, sys::QT_ITEMDATAROLE_TOOLTIPROLE)
+    }
+
+    fn text_qt_sees(&self, ui: KdeUiThread, parent: KdeRowId, row: usize, column: usize, role: sys::Qt__ItemDataRole) -> Option<(KdeRowId, String)> {
         callback::refuse_while_answering();
-        const DISPLAY: c_int = sys::QT_ITEMDATAROLE_DISPLAYROLE as c_int;
         let parent = self.index_of(ui, parent, 0);
         // SAFETY: our model, on its thread; every index is alive for the call it is
         // given to, and each returned value or string is ours to delete.
         unsafe {
             let index = KdeQtOwned::from_raw(sys::QAbstractItemModel_Index(self.model.as_ptr(), to_int(row), to_int(column), parent.as_ptr()));
             let found = row_named_by(&index)?;
-            let value: KdeQtOwned<sys::QVariant> = KdeQtOwned::from_raw(sys::QAbstractItemModel_Data(self.model.as_ptr(), index.as_ptr(), DISPLAY));
+            let value: KdeQtOwned<sys::QVariant> = KdeQtOwned::from_raw(sys::QAbstractItemModel_Data(self.model.as_ptr(), index.as_ptr(), role as c_int));
             let text = KdeReturnedString::from_raw(sys::QVariant_ToString(value.as_ptr()));
             Some((found, text.as_str().into_owned()))
         }
@@ -541,6 +549,14 @@ fn new_index(model: *const sys::QAbstractItemModel, row: c_int, column: c_int, i
     // createIndex(int row, int column, quintptr id)
     // SAFETY: the callers' promise, just above; returns a value for us to delete.
     unsafe { KdeQtOwned::from_raw(sys::QAbstractItemModel_CreateIndex2(model, row, column, id.0)) }
+}
+
+/// `QToolTip` guesses whether it is given markup, and cannot be told. What a source says is never any, and may have a name from an archive in it.
+fn as_it_is(role: sys::Qt__ItemDataRole, value: KdeCellValue) -> KdeCellValue {
+    match value {
+        KdeCellValue::Text(tip) if role == sys::QT_ITEMDATAROLE_TOOLTIPROLE => KdeCellValue::Text(shown_as_it_is(&tip).into_owned()),
+        value => value,
+    }
 }
 
 fn variant(value: KdeCellValue) -> KdeQtOwned<sys::QVariant> {
@@ -649,7 +665,8 @@ unsafe extern "C" fn model_data(model: *const sys::QAbstractItemModel, index: *m
         // SAFETY: lent by Qt, as said above.
         let (row, column) = unsafe { (row_of(index), sys::QModelIndex_Column(index)) };
         let value = source_of(model).filter(|_| row != KdeRowId::ROOT).and_then(|state| {
-            Some(state.source.cell(row, usize::try_from(column).ok()?, sys::Qt__ItemDataRole::try_from(role).ok()?))
+            let role = sys::Qt__ItemDataRole::try_from(role).ok()?;
+            Some(as_it_is(role, state.source.cell(row, usize::try_from(column).ok()?, role)))
         });
         variant(value.unwrap_or(KdeCellValue::Unset)).give_up()
     })

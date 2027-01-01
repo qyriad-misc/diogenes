@@ -10,8 +10,8 @@ use diogenes_kde_toolkit::{
     KdeActionMethods, KdeApplication, KdeItemModel, KdeItemModelSource, KdeLabelMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowGesture, KdeRowId, KdeScreenPlace, KdeSelectedRows,
     KdeSortOrder, KdeTextElideMode, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, new_menu, new_tree_view, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeCurrentRowReveal, KdeOutwardArrowOnOpenFolder, KdePartlyShownPlan, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
-use diogenes_plan::{ColumnThere, KeptColumns, PlannedSortOffer, render_label, render_message};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeCurrentRowReveal, KdeOutwardArrowOnOpenFolder, KdePartlyShownPlan, KdeRowInDoubtPlan, KdeScrollStep, KdeSpelledNamePlan, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
+use diogenes_plan::{ColumnThere, KeptColumns, PlannedSortOffer, render_label};
 use diogenes_store::{
     ActionContext, CollectionChange, CollectionSnapshot, CollectionTransition, DocumentId, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow,
     SortSpec, Splice, Store, StoreHandle, StoreTurn, StoreView,
@@ -20,7 +20,8 @@ use diogenes_ui_model::{EmptyListCase, ActionId, CollectionDeclaration, ColumnId
 
 use super::KdeCellFormat;
 use super::columns::{KdeCollectionColumns, KdeColumnsThere, KdeNamesMeasured};
-use super::rows::{KdeCollectionRows, KdeRowInDoubt, KdeRowPartlyShown, KdeRowRemarks, entry_of, row_id};
+use super::rows::{KdeCollectionRows, KdeRowInDoubt, KdeRowPartlyShown, KdeRowRemarks, KdeRowSentence, entry_of, row_id};
+use super::spelled::KdeSpelledNameWords;
 use crate::wording::report;
 
 /// Below this either way of sorting with a selection takes a few milliseconds.
@@ -50,6 +51,8 @@ pub struct KdeCollectionAdapterParts<'a> {
     pub plan: &'a KdeTreeViewPlan,
     /// How a row says that it is in doubt.
     pub row_in_doubt: &'a KdeRowInDoubtPlan,
+    /// How a row says what is hidden in its name.
+    pub spelled_name: &'a KdeSpelledNamePlan,
     /// What becomes of the view while something is searched for in it. `None`: nobody can.
     pub search: Option<KdeCollectionSearch<'a>>,
     /// What stands in place of the rows, by why there are none, for each case of which the plan tells something: `KdeWindowPlan::text_without_rows`.
@@ -183,17 +186,17 @@ impl KdeCollectionAdapter {
         parts: KdeCollectionAdapterParts<'_>,
         adopt: impl FnOnce(KdeQtOwned<qt::QTreeView>) -> Result<KdeQtParented<qt::QTreeView>, KdeQtObjectGone>,
     ) -> Result<Self, KdeQtObjectGone> {
-        let KdeCollectionAdapterParts { store, document, declaration, plan, row_in_doubt, search, without_rows, phrases, messages } = parts;
+        let KdeCollectionAdapterParts { store, document, declaration, plan, row_in_doubt, spelled_name, search, without_rows, phrases, messages } = parts;
         let shown = store.with(|store| store.view().shared_snapshot(document, declaration.id));
         let shown = shown.unwrap_or_else(|| panic!("{document:?} is not open, so there is nothing to show of it"));
         if plan.shows == KdeCollectionExtent::OneFolder {
             report(format_args!("the plan wants `{}` shown a folder at a time, which the KDE realiser cannot do yet; it is shown as a tree", declaration.id.0));
         }
 
-        let in_doubt = KdeRowInDoubt { emblem: row_in_doubt.emblem.0.to_string(), description: render_message(&row_in_doubt.description, messages) };
-        let partly_shown = search.and_then(|search| search.partly_shown).map(|plan| KdeRowPartlyShown { column: plan.column, text: render_message(&plan.text, messages) });
+        let in_doubt = KdeRowInDoubt { emblem: row_in_doubt.emblem.0.to_string(), description: KdeRowSentence::of(&row_in_doubt.description, messages) };
+        let partly_shown = search.and_then(|search| search.partly_shown).map(|plan| KdeRowPartlyShown { column: plan.column, text: KdeRowSentence::of(&plan.text, messages) });
         let there = KdeColumnsThere::at_first(&plan.columns);
-        let rows = Rc::new(KdeCollectionRows::new(shown, declaration, &plan.columns, Rc::clone(&there), phrases, KdeCellFormat::new(ui), KdeRowRemarks { in_doubt, partly_shown }));
+        let rows = Rc::new(KdeCollectionRows::new(shown, declaration, &plan.columns, Rc::clone(&there), phrases, KdeCellFormat::new(ui), KdeRowRemarks { in_doubt, spelled_name: KdeSpelledNameWords::of(spelled_name, phrases), partly_shown }));
         let source = Rc::clone(&rows) as Rc<dyn KdeItemModelSource>;
         let model = match plan.shows {
             KdeCollectionExtent::Flat => KdeItemModel::new_flat(ui, source),

@@ -7,12 +7,13 @@ use std::sync::Arc;
 
 use diogenes_kde_toolkit::{KdeCellValue, KdeItemModelSource, KdeRowId, KdeRowPlace, qt};
 use diogenes_plan::kde::KdeColumnPlan;
-use diogenes_plan::render_label;
-use diogenes_store::{CellKind, CollectionSnapshot, EntryId, ShownPart, SnapshotRow, Splice};
-use diogenes_ui_model::{CollectionDeclaration, ColumnAlignment, ColumnId, PhraseDeclaration};
+use diogenes_plan::{PlanMessage, render_label, render_message};
+use diogenes_store::{CellKind, CellValue, CollectionSnapshot, EntryId, ShownPart, SnapshotRow, SpelledText, Splice, fit_for_a_tooltip, spelled_text};
+use diogenes_ui_model::{CollectionDeclaration, ColumnAlignment, ColumnId, MessageDeclaration, PhraseDeclaration};
 
 use super::KdeCellFormat;
 use super::columns::KdeColumnsThere;
+use super::spelled::KdeSpelledNameWords;
 use crate::wording::fill;
 
 /// `internalId` = entry id + 1, so that 0 is the root (0004 D5.2).
@@ -53,13 +54,37 @@ struct KdeShownColumn {
 #[derive(Debug)]
 pub(super) struct KdeRowInDoubt {
     pub(super) emblem: String,
-    pub(super) description: String,
+    pub(super) description: KdeRowSentence,
+}
+
+/// One of the things that a row says of itself.
+#[derive(Debug, Clone)]
+pub(super) struct KdeRowSentence {
+    says: String,
+    /// It ends with a full stop already, or another sign.
+    is_closed: bool,
+}
+
+impl KdeRowSentence {
+    pub(super) fn of(message: &PlanMessage, messages: &[MessageDeclaration]) -> Self {
+        Self { says: render_message(message, messages), is_closed: message.shows_final_full_stop }
+    }
+}
+
+/// Whom a row tells what it has to say of itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KdeToldTo {
+    /// In a tool tip, a line each.
+    TheEye,
+    /// By a screen reader, one after the other.
+    TheEar,
 }
 
 /// What a row can say of itself beside what is in its cells.
 #[derive(Debug)]
 pub(super) struct KdeRowRemarks {
     pub(super) in_doubt: KdeRowInDoubt,
+    pub(super) spelled_name: KdeSpelledNameWords,
     /// `None`: there is no search here, or nothing that has anything in it.
     pub(super) partly_shown: Option<KdeRowPartlyShown>,
 }
@@ -69,7 +94,7 @@ pub(super) struct KdeRowRemarks {
 pub(super) struct KdeRowPartlyShown {
     pub(super) column: Option<ColumnId>,
     /// With "{files}" and "{total}" still in them.
-    pub(super) text: String,
+    pub(super) text: KdeRowSentence,
 }
 
 #[derive(Debug)]
@@ -231,7 +256,7 @@ impl KdeCollectionRows {
     fn how_much_is_shown(&self, entry: EntryId) -> Option<String> {
         let partly_shown = self.remarks.partly_shown.as_ref()?;
         let ShownPart { files, of } = self.state.borrow().describing(entry).shown_part_of(entry)?;
-        Some(fill(&partly_shown.text, |name| match name {
+        Some(fill(&partly_shown.text.says, |name| match name {
             "files" => Some(self.format.count(files)),
             "total" => Some(self.format.count(of)),
             _ => None,
@@ -244,11 +269,42 @@ impl KdeCollectionRows {
         how_much.unwrap_or_else(|| self.format.text(self.state.borrow().describing(entry).cell(entry, column)))
     }
 
-    /// What a row says of itself beside its cells. The doubt first, which is about the thing itself; the other goes with the search.
-    fn says_besides(&self, entry: EntryId, with_the_doubt: bool, between: &str) -> KdeCellValue {
-        let doubt = (with_the_doubt && self.state.borrow().describing(entry).is_in_doubt(entry)).then(|| self.remarks.in_doubt.description.clone());
-        let remarks: Vec<_> = [doubt, self.how_much_is_shown(entry)].into_iter().flatten().collect();
-        if remarks.is_empty() { KdeCellValue::Unset } else { KdeCellValue::Text(remarks.join(between)) }
+    /// What to say of what is hidden in the name of `entry`, which stands in `column`. `None`: nothing is.
+    fn of_what_is_hidden<R>(&self, entry: EntryId, column: ColumnId, say: impl FnOnce(&SpelledText<'_>) -> R) -> Option<R> {
+        match self.state.borrow().describing(entry).cell(entry, column) {
+            CellValue::Text(name) => spelled_text(name).as_ref().map(say),
+            _ => None,
+        }
+    }
+
+    /// What a row says of itself beside its cells, `column` being that of the cell. The doubt first and what is hidden in the name next, which are
+    /// about the thing itself, and only in the cell that says which row it is; how much is shown goes with the search.
+    fn says_besides(&self, entry: EntryId, column: &KdeShownColumn, to: KdeToldTo) -> KdeCellValue {
+        let doubt = (column.shows_icon && self.state.borrow().describing(entry).is_in_doubt(entry)).then(|| self.remarks.in_doubt.description.clone());
+        let hidden = column.shows_icon.then(|| {
+            self.of_what_is_hidden(entry, column.column, |spelled| match to {
+                KdeToldTo::TheEye => Some(fit_for_a_tooltip(&spelled.to_string()).into_owned()),
+                // Else it is the name already.
+                KdeToldTo::TheEar => (!spelled.nothing_is_seen()).then(|| self.remarks.spelled_name.spoken(spelled, &self.format)),
+            })
+        });
+        let hidden = hidden.flatten().flatten().map(|says| KdeRowSentence { says, is_closed: false });
+        let how_much = self.how_much_is_shown(entry).map(|says| KdeRowSentence { says, is_closed: self.remarks.partly_shown.as_ref().is_some_and(|partly_shown| partly_shown.text.is_closed) });
+
+        let mut told = String::new();
+        let mut is_closed = true;
+        for sentence in [doubt, hidden, how_much].into_iter().flatten() {
+            if !told.is_empty() {
+                told.push_str(match to {
+                    KdeToldTo::TheEye => "\n",
+                    KdeToldTo::TheEar if is_closed => " ",
+                    KdeToldTo::TheEar => ". ",
+                });
+            }
+            told.push_str(&sentence.says);
+            is_closed = sentence.is_closed;
+        }
+        if told.is_empty() { KdeCellValue::Unset } else { KdeCellValue::Text(told) }
     }
 
     /// By the number that Qt knows it by now.
@@ -291,9 +347,14 @@ impl KdeItemModelSource for KdeCollectionRows {
                 self.icon(snapshot.kind(entry), snapshot.is_in_doubt(entry))
             }
             // How much is shown, wherever on the row the pointer is: the cell that says it may be cut, or its column not be there.
-            qt::QT_ITEMDATAROLE_TOOLTIPROLE => self.says_besides(entry, column.shows_icon, "\n"),
+            qt::QT_ITEMDATAROLE_TOOLTIPROLE => self.says_besides(entry, column, KdeToldTo::TheEye),
             // Once for the row, in the cell that says which it is.
-            qt::QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE if column.shows_icon => self.says_besides(entry, true, " "),
+            qt::QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE if column.shows_icon => self.says_besides(entry, column, KdeToldTo::TheEar),
+            // The cell shows none at all, and a screen reader would say nothing. Without an answer it says what the cell shows.
+            qt::QT_ITEMDATAROLE_ACCESSIBLETEXTROLE if column.shows_icon => {
+                let only_hidden = self.of_what_is_hidden(entry, column.column, |spelled| spelled.nothing_is_seen().then(|| self.remarks.spelled_name.parts(spelled, &self.format)));
+                only_hidden.flatten().map_or(KdeCellValue::Unset, KdeCellValue::Text)
+            }
             qt::QT_ITEMDATAROLE_TEXTALIGNMENTROLE if column.alignment == ColumnAlignment::Trailing => KdeCellValue::Integer(TRAILING),
             _ => KdeCellValue::Unset,
         }

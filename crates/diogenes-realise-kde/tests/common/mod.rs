@@ -12,7 +12,7 @@ use diogenes_kde_toolkit::{
     KdeApplication, KdeApplicationIdentity, KdeMainWindowMethods, KdeQtParented, KdeRowId, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods,
     new_xml_gui_window, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCurrentRowReveal, KdeFolderOnTheWay, KdeIconName, KdeOutwardArrowOnOpenFolder, KdePartlyShownPlan, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeScrollStep, KdeSortWords, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCurrentRowReveal, KdeFolderOnTheWay, KdeIconName, KdeOutwardArrowOnOpenFolder, KdePartlyShownPlan, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeScrollStep, KdeSortWords, KdeSpelledNamePlan, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan};
 use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_realise_kde::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 use diogenes_store::testing::{self, RecordingApplication, RecordingExecutor, SYNTHETIC_APP, SyntheticStep};
@@ -50,6 +50,18 @@ fn column(column: ColumnId, title: &'static str, width: KdeColumnWidth) -> KdeCo
 pub fn row_in_doubt() -> KdeRowInDoubtPlan {
     let description = PlanMessage { text: PlanMessageText::Platform { text: "It is in doubt".into() }, shows_final_full_stop: true };
     KdeRowInDoubtPlan { emblem: KdeIconName("emblem-warning".into()), description, because: BECAUSE }
+}
+
+/// As `diogenes-idiom-kde`'s rules have it.
+pub fn spelled_name() -> KdeSpelledNamePlan {
+    KdeSpelledNamePlan {
+        spoken: PlanLabel::platform("Spelled out: {parts}"),
+        one_space: PlanLabel::platform("1 space"),
+        several_spaces: PlanLabel::platform("{count} spaces"),
+        one_character: PlanLabel::platform("character {number}"),
+        several_characters: PlanLabel::platform("{count} times character {number}"),
+        because: BECAUSE,
+    }
 }
 
 /// As `diogenes-idiom-kde`'s rules have it.
@@ -130,6 +142,7 @@ impl Stage {
             declaration: DECLARATION,
             plan: &plan(shows),
             row_in_doubt: &row_in_doubt(),
+            spelled_name: &spelled_name(),
             search: Some(KdeCollectionSearch { opens_folders_up_to: Some(1_000), partly_shown: Some(&partly_shown()) }),
             // As the plan has it.
             without_rows: vec![(EmptyListCase::DocumentIsEmpty, &NOTHING_IS_IN_IT), (EmptyListCase::NothingFound, &NOTHING_FOUND), (EmptyListCase::NothingFoundInWhatWasRead, &NOTHING_FOUND)],

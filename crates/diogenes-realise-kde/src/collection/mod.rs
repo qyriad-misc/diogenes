@@ -30,6 +30,7 @@ mod adapter;
 mod cells;
 mod columns;
 mod rows;
+mod spelled;
 
 pub use adapter::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 pub use cells::KdeCellFormat;
