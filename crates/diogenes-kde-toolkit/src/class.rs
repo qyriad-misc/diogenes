@@ -143,6 +143,9 @@ qt_classes! {
     QAccessibleEvent;
     QAccessibleAnnouncementEvent, delete_value QAccessibleAnnouncementEvent_Delete;
     QAccessibleTableModelChangeEvent, delete_value QAccessibleTableModelChangeEvent_Delete;
+    QEvent;
+    QInputEvent;
+    QKeyEvent, delete_value QKeyEvent_Delete;
     QDialog;
     QFileDialog;
     KMessageDialog;

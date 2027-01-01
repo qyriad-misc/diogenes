@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanCasing, PlanJobLineAnswer, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeCurrentRowReveal, KdeFactValueLines, KdeFileDialogMode, KdeCatalogCustomAction, KdeFormControl, KdeGuiItem, KdeIconName, KdeKeySequence, KdeMergePoint, KdeJobEndMessagePlan, KdeJobEndingsPlan, KdeJobMakingFoldersWords, KdeJobQuestionCancel, KdeJobReportPlan, KdeJobSurface, KdeJobUnit, KdeLeftoverMessagePlan, KdeMessageType,
-    KdePageDialogFace, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfAnArchive,
+    KdeOutwardArrowOnOpenFolder, KdePageDialogFace, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeSettingNotWrittenPlan, KdeSettingsTaken, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeScrollStep, KdeTextElide, KdeToolBarPriority, KdeViewPlaceholderPlan, KdeMenuButton, KdeNotDonePlan, KdeTitleOfAnArchive,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole, StandardSettingRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing, JobCircumstance, ParamConstant};
@@ -345,6 +345,17 @@ impl KdeIdiomRules {
                 "kde.collection.keys-reveal-the-name",
                 "Moving by keys brings the name of the row into view.",
                 "docs/decisions/0062-kdes-name-column-in-a-deep-tree.md section 5: neither Ark nor Qt does it",
+            ),
+        },
+        // Qt's hangs on where the list is scrolled to, and that is our doing: the rule above.
+        outward_arrow: KdeOutwardArrowRule {
+            on_open_folder: KdeOutwardArrowOnOpenFolder::ClosesIt,
+            rule: KdeRule::new(
+                "kde.collection.outward-arrow-closes-an-open-folder",
+                "The arrow that leads out of an open folder closes it, however far the list is scrolled sideways; we scroll it there ourselves, to show the name.",
+                "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/kitemviews/kitemlistcontroller.cpp#L274; https://doc.qt.io/qt-6/qtreeview.html \
+                 (Key Bindings); QTBUG-118515; docs/decisions/0062-kdes-name-column-in-a-deep-tree.md section 5; \
+                 docs/decisions/0072-left-on-an-open-folder-on-kde.md",
             ),
         },
         opens_a_lone_folder: (true, KdeRule::new(

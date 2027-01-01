@@ -1070,6 +1070,8 @@ pub struct KdeTreeViewPlan {
     pub scrolls_by: KdeScrollStep,
     /// What of the current row is brought into view sideways.
     pub reveals: KdeCurrentRowReveal,
+    /// What the key does that leads out of an open folder.
+    pub outward_arrow_on_open_folder: KdeOutwardArrowOnOpenFolder,
     /// What is said if there is nothing in it and nothing is searched for.
     pub empty: KdeViewWithoutRowsPlan,
     /// By which columns there is a command to sort, and what becomes of the order if its column is put away.
@@ -1188,8 +1190,20 @@ pub enum KdeRowsLookedAt {
 pub enum KdeCurrentRowReveal {
     /// Qt's own: the beginning of the column, if that is wider than the view.
     StartOfColumn,
-    /// The icon and the name.
+    /// The icon and the name. Also before the outward arrow closes a folder.
     Name,
+}
+
+/// What the arrow that leads out of an open folder does on it: Left, and Right in a list that reads from right to left.
+/// On every other row that arrow is Qt's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeOutwardArrowOnOpenFolder {
+    /// It closes the folder, wherever the list is scrolled to sideways.
+    ClosesIt,
+    /// What Qt does. Up to 6.12 it closes the folder only while the list stands at its beginning sideways, and otherwise goes to the folder
+    /// around it (QTBUG-118515).
+    ToolkitsOwn,
 }
 
 /// Which gesture activates an item.

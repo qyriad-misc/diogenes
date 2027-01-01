@@ -12,7 +12,7 @@ use diogenes_kde_toolkit::{
     KdeApplication, KdeApplicationIdentity, KdeMainWindowMethods, KdeQtParented, KdeRowId, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods,
     new_xml_gui_window, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCurrentRowReveal, KdeIconName, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeScrollStep, KdeSortWords, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCurrentRowReveal, KdeIconName, KdeOutwardArrowOnOpenFolder, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeScrollStep, KdeSortWords, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan};
 use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_realise_kde::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 use diogenes_store::testing::{self, RecordingApplication, RecordingExecutor, SYNTHETIC_APP, SyntheticStep};
@@ -79,6 +79,7 @@ pub fn plan(shows: KdeCollectionExtent) -> KdeTreeViewPlan {
         elides: KdeTextElide::Middle,
         scrolls_by: KdeScrollStep::Pixels,
         reveals: KdeCurrentRowReveal::Name,
+        outward_arrow_on_open_folder: KdeOutwardArrowOnOpenFolder::ClosesIt,
         empty: KdeViewWithoutRowsPlan { document_is_empty: PlanTold::Told(NOTHING_IS_IN_IT.clone()), folder_is_empty: PlanTold::NotTold(BECAUSE), not_all_was_read: PlanTold::NotTold(BECAUSE) },
         sort_offer: PlannedSortOffer::EverySortable,
         column_memory: Some(PlannedColumnMemory { remembered_as: "list-columns".into(), widths: PlannedWidthMemory::Kept, reset: PlanLabel::platform("Reset Columns"), because: BECAUSE }),

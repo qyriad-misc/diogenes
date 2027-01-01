@@ -147,6 +147,9 @@ pub mod qt {
         QT_ITEMDATAROLE_TEXTALIGNMENTROLE, QT_ITEMDATAROLE_TOOLTIPROLE, Qt__ItemDataRole,
     };
 
+    /// For [`press_key`](crate::KdeWidgetMethods::press_key).
+    pub use diogenes_kde_qt6c_sys::{QT_KEY_Key_Down, QT_KEY_Key_Left, QT_KEY_Key_Minus, QT_KEY_Key_Right, QT_KEY_Key_Up, Qt__Key};
+
     /// The standard roles, for `add_standard_action`.
     pub use diogenes_kde_qt6c_sys::{
         KSTANDARDACTION_STANDARDACTION_ACTIONNONE, KSTANDARDACTION_STANDARDACTION_NEW,

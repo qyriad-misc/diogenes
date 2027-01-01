@@ -115,5 +115,6 @@ primary_base_chains! {
     // Values, and no QObjects.
     QAccessibleAnnouncementEvent => QAccessibleEvent;
     QAccessibleTableModelChangeEvent => QAccessibleEvent;
+    QKeyEvent => QInputEvent => QEvent;
     KConfig => KConfigBase;
 }

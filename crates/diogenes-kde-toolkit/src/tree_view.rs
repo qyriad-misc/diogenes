@@ -1,5 +1,6 @@
 //! `QTreeView`, and reading its selection as ranges (S2).
 
+use std::cell::Cell;
 use std::ffi::{c_int, c_void};
 use std::fmt;
 
@@ -133,6 +134,58 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
                 sys::QTreeView_Connect_Collapsed(raw, row_collapsed);
             }
         }
+        Ok(())
+    }
+
+    /// Has the outward arrow close an open folder wherever the list is scrolled to sideways. That arrow is Left, and Right in a view that reads
+    /// from right to left. Qt does it only from the beginning of the list, and elsewhere goes to the folder around (QTBUG-118515).
+    ///
+    /// `about_to_close` runs before, and may scroll. Not [`on_expansion_changed`](Self::on_expansion_changed), which runs afterwards: Qt paints
+    /// the rows that go away into a picture as the folder closes, and shows that while it animates, so what is scrolled then stands beside them.
+    ///
+    /// Overrides of `moveCursor`, and of `keyPressEvent`: Qt takes an arrow that has changed no current row for one that nobody has answered, and
+    /// offers it to the window.
+    ///
+    /// On a row that Qt has open and that has nothing in it, as a file after [`expand_all`](Self::expand_all), the arrow leads to the folder around.
+    fn close_open_folders_by_the_outward_arrow(&self, ui: KdeUiThread, about_to_close: impl Fn(KdeUiThread) + 'static) -> Result<(), KdeQtObjectGone> {
+        let raw = self.raw(ui)?.as_ptr();
+        callback::table(&OUTWARD_ARROW).insert(ui, self, OnOutwardArrow { about_to_close: Box::new(about_to_close), has_closed: Cell::new(false) })?;
+        // SAFETY: alive, on its thread, and made by `QTreeView_New2`, the only constructor this crate uses, which makes the overridable subclass.
+        unsafe {
+            sys::QTreeView_OnMoveCursor(raw, cursor_moves);
+            sys::QTreeView_OnKeyPressEvent(raw, key_pressed);
+        }
+        Ok(())
+    }
+
+    /// `state() == AnimatingState`: whether the rows of a folder are going away or coming now. Until they have, the view shows everything below
+    /// that folder from two pictures, which it took as that began: whatever moves the rows meanwhile moves those above it alone.
+    fn is_animating(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        const ANIMATING: c_int = sys::QABSTRACTITEMVIEW_STATE_ANIMATINGSTATE as c_int;
+        // SAFETY: alive, on its thread, and made by `QTreeView_New2`, the only constructor this crate uses: only the subclass that it makes can be
+        // asked.
+        Ok(unsafe { sys::QTreeView_State(self.raw(ui)?.as_ptr()) } == ANIMATING)
+    }
+
+    /// `setState(NoState)`, if it [is animating](Self::is_animating): has it show the rows where they are now, and no pictures any more. For whoever
+    /// is about to scroll.
+    fn show_rows_where_they_are(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        if self.is_animating(ui)? {
+            // SAFETY: as for `is_animating`. What is left of the animation paints nothing of its own, and its end asks for no other state.
+            unsafe {
+                sys::QTreeView_SetState(self.raw(ui)?.as_ptr(), sys::QABSTRACTITEMVIEW_STATE_NOSTATE as c_int);
+                sys::QWidget_Update(sys::QAbstractScrollArea_Viewport(self.raw(ui)?.as_ptr().cast()));
+            }
+        }
+        Ok(())
+    }
+
+    /// `setAnimated(bool)`. Without it a view does as the style says, which for Breeze is as somebody has it in System Settings.
+    ///
+    /// For tests: that take long with it, or that are about it.
+    fn set_animated(&self, ui: KdeUiThread, animated: bool) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        unsafe { sys::QTreeView_SetAnimated(self.raw(ui)?.as_ptr(), animated) };
         Ok(())
     }
 
@@ -290,13 +343,26 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
     /// `selectionModel()->setCurrentIndex(index, NoUpdate)`: moves the keyboard's
     /// place and selects nothing. Nothing happens if the row does not exist.
     fn set_current_row(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId) -> Result<(), KdeQtObjectGone> {
-        const NO_UPDATE: c_int = sys::QITEMSELECTIONMODEL_SELECTIONFLAG_NOUPDATE as c_int;
-        let index = model.index_of(ui, row, 0);
-        if let (Some(_), Some(selection)) = (item_model::row_named_by(&index), selection_model(ui, self)?) {
-            // SAFETY: alive, on its thread; the index is alive.
-            unsafe { sys::QItemSelectionModel_SetCurrentIndex(selection.raw(ui)?.as_ptr(), index.as_ptr(), NO_UPDATE) };
-        }
-        Ok(())
+        put_the_keyboard(ui, self, &model.index_of(ui, row, 0))
+    }
+
+    /// The same, with the place in one of its other columns, where a click leaves it.
+    ///
+    /// For tests: nobody is there to click.
+    fn set_current_cell(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId, column: usize) -> Result<(), KdeQtObjectGone> {
+        put_the_keyboard(ui, self, &model.index_of(ui, row, column))
+    }
+
+    /// `currentIndex().column()`. `None` as for [`current_row`](Self::current_row).
+    ///
+    /// For tests: that the keyboard stays in the column where it was.
+    fn current_column(&self, ui: KdeUiThread) -> Result<Option<usize>, KdeQtObjectGone> {
+        // SAFETY: as for `current_row`; -1 for an index that is none.
+        let column = unsafe {
+            let index: KdeQtOwned<sys::QModelIndex> = KdeQtOwned::from_raw(sys::QAbstractItemView_CurrentIndex(self.raw(ui)?.as_ptr().cast()));
+            sys::QModelIndex_Column(index.as_ptr())
+        };
+        Ok(usize::try_from(column).ok())
     }
 
     /// Whether nothing of the height of this row is out of sight, once the view knows whether it has a scroll bar under its rows.
@@ -532,6 +598,18 @@ where
     Ok(())
 }
 
+fn put_the_keyboard<H>(ui: KdeUiThread, view: &H, cell: &KdeQtOwned<sys::QModelIndex>) -> Result<(), KdeQtObjectGone>
+where
+    H: KdeQtHandle<Class = sys::QTreeView> + ?Sized,
+{
+    const NO_UPDATE: c_int = sys::QITEMSELECTIONMODEL_SELECTIONFLAG_NOUPDATE as c_int;
+    if let (Some(_), Some(selection)) = (item_model::row_named_by(cell), selection_model(ui, view)?) {
+        // SAFETY: alive, on its thread; the index is alive.
+        unsafe { sys::QItemSelectionModel_SetCurrentIndex(selection.raw(ui)?.as_ptr(), cell.as_ptr(), NO_UPDATE) };
+    }
+    Ok(())
+}
+
 /// `selectionModel()`; none until the view has a model.
 fn selection_model<H>(ui: KdeUiThread, view: &H) -> Result<Option<KdeQtParented<sys::QItemSelectionModel>>, KdeQtObjectGone>
 where
@@ -599,6 +677,18 @@ impl fmt::Debug for OnExpansionChanged {
     }
 }
 
+struct OnOutwardArrow {
+    about_to_close: Box<dyn Fn(KdeUiThread)>,
+    /// A folder, by the key that is being answered.
+    has_closed: Cell<bool>,
+}
+
+impl fmt::Debug for OnOutwardArrow {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OnOutwardArrow").field("has_closed", &self.has_closed).finish_non_exhaustive()
+    }
+}
+
 struct OnMenuAsked(Box<dyn Fn(KdeUiThread, KdeScreenPlace)>);
 
 impl fmt::Debug for OnMenuAsked {
@@ -611,6 +701,7 @@ thread_local! {
     static CURRENT_CHANGED: KdeCallbackState<OnCurrentChanged> = const { KdeCallbackState::new() };
     static EXPANSION_CHANGED: KdeCallbackState<OnExpansionChanged> = const { KdeCallbackState::new() };
     static MENU_ASKED: KdeCallbackState<OnMenuAsked> = const { KdeCallbackState::new() };
+    static OUTWARD_ARROW: KdeCallbackState<OnOutwardArrow> = const { KdeCallbackState::new() };
     static ROW_ACTIVATED: KdeCallbackState<OnRowActivated> = const { KdeCallbackState::new() };
     static SCROLLED_DOWN: KdeCallbackState<OnScrolledDown> = const { KdeCallbackState::new() };
     static SELECTION_CHANGED: KdeCallbackState<OnSelectionChanged> = const { KdeCallbackState::new() };
@@ -661,6 +752,89 @@ unsafe fn expansion_changed(ui: KdeUiThread, view: *mut sys::QTreeView, index: *
     if let Some(registered) = callback::state_of::<sys::QTreeView, _>(&EXPANSION_CHANGED, view).filter(|_| row != KdeRowId::ROOT) {
         (registered.0)(ui, row, expanded);
     }
+}
+
+/// What is returned is on the heap and never null: the generated code moves the value out and deletes it.
+unsafe extern "C" fn cursor_moves(view: *mut sys::QTreeView, action: c_int, modifiers: c_int) -> *mut sys::QModelIndex {
+    callback::enter("QTreeView::moveCursor", |ui| {
+        let registered = callback::state_of::<sys::QTreeView, _>(&OUTWARD_ARROW, view);
+        // SAFETY: Qt passes the view, which is alive.
+        let answer = registered.and_then(|registered| unsafe { answer_to_the_outward_arrow(ui, view, action, &registered) });
+        // SAFETY: as above; this is what `moveCursor` does when not overridden.
+        answer.map_or_else(|| unsafe { sys::QTreeView_SuperMoveCursor(view, action, modifiers) }, KdeQtOwned::give_up)
+    })
+}
+
+/// The index that is to be the current one. `None`: Qt is to say.
+///
+/// After `expandAll` Qt has files open too. From the beginning of the list it would "close" the one that the keyboard is on, which nobody sees, and
+/// lead out only at the next press.
+///
+/// # Safety
+///
+/// The view is alive.
+unsafe fn answer_to_the_outward_arrow(ui: KdeUiThread, view: *mut sys::QTreeView, action: c_int, registered: &OnOutwardArrow) -> Option<KdeQtOwned<sys::QModelIndex>> {
+    const LEFT: c_int = sys::QABSTRACTITEMVIEW_CURSORACTION_MOVELEFT as c_int;
+    const RIGHT: c_int = sys::QABSTRACTITEMVIEW_CURSORACTION_MOVERIGHT as c_int;
+    // SAFETY: the caller's promise; a QTreeView starts with its QWidget (upcasts.rs).
+    unsafe {
+        let outward = if sys::QWidget_IsRightToLeft(view.cast()) { RIGHT } else { LEFT };
+        if action != outward {
+            return None;
+        }
+        let (_, row) = open_row_with_the_keyboard(view)?;
+        if !has_something_in_it(&row) {
+            let around: KdeQtOwned<sys::QModelIndex> = KdeQtOwned::from_raw(sys::QModelIndex_Parent(row.as_ptr()));
+            return item_model::row_named_by(&around).is_some().then_some(around);
+        }
+        (registered.about_to_close)(ui);
+        // Anew, for that may have done anything.
+        let (current, folder) = open_row_with_the_keyboard(view).filter(|(_, row)| has_something_in_it(row))?;
+        // From the beginning of the list Qt would do it, and lay the rows out at once: near its end the list then jumps up beside the picture.
+        sys::QTreeView_Collapse(view, folder.as_ptr());
+        registered.has_closed.set(true);
+        Some(current)
+    }
+}
+
+/// The current index, in whichever column, and its row's first, if Qt says that the row is open.
+///
+/// # Safety
+///
+/// The view is alive.
+unsafe fn open_row_with_the_keyboard(view: *mut sys::QTreeView) -> Option<(KdeQtOwned<sys::QModelIndex>, KdeQtOwned<sys::QModelIndex>)> {
+    // SAFETY: the caller's promise; it starts with its QAbstractItemView (upcasts.rs). The indexes are values for us to delete.
+    unsafe {
+        let current: KdeQtOwned<sys::QModelIndex> = KdeQtOwned::from_raw(sys::QAbstractItemView_CurrentIndex(view.cast()));
+        item_model::row_named_by(&current)?;
+        let row: KdeQtOwned<sys::QModelIndex> = KdeQtOwned::from_raw(sys::QModelIndex_SiblingAtColumn(current.as_ptr(), 0));
+        sys::QTreeView_IsExpanded(view, row.as_ptr()).then_some((current, row))
+    }
+}
+
+fn has_something_in_it(row: &KdeQtOwned<sys::QModelIndex>) -> bool {
+    // SAFETY: alive as long as `row` is. An index that names a row has its model, and that is asked at once.
+    unsafe {
+        let model = sys::QModelIndex_Model(row.as_ptr());
+        !model.is_null() && sys::QAbstractItemModel_HasChildren(model, row.as_ptr())
+    }
+}
+
+unsafe extern "C" fn key_pressed(view: *mut sys::QTreeView, event: *mut sys::QKeyEvent) {
+    callback::enter("QTreeView::keyPressEvent", |_ui| {
+        let registered = callback::state_of::<sys::QTreeView, _>(&OUTWARD_ARROW, view);
+        if let Some(registered) = &registered {
+            registered.has_closed.set(false);
+        }
+        // SAFETY: Qt passes the view and a live event, which starts with its QEvent (upcasts.rs); this is what `keyPressEvent` does when not
+        // overridden.
+        unsafe {
+            sys::QTreeView_SuperKeyPressEvent(view, event);
+            if registered.is_some_and(|registered| registered.has_closed.take()) {
+                sys::QEvent_Accept(event.cast());
+            }
+        }
+    });
 }
 
 unsafe extern "C" fn row_activated(view: *mut sys::QAbstractItemView, index: *mut sys::QModelIndex) {

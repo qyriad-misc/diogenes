@@ -1,4 +1,4 @@
-//! How wide the columns of a list are, and what somebody with a keyboard sees of a deep tree (0062), on the real Qt and with the store's own
+//! How wide the columns of a list are, what somebody with a keyboard sees of a deep tree (0062), and how they close its folders (0072), on the real Qt and with the store's own
 //! derivations: `cargo test -p diogenes-realise-kde` in the dev shell. Offscreen, as `collection.rs`.
 
 #[cfg(target_os = "linux")]
@@ -23,8 +23,8 @@ mod linux {
     use std::process::ExitCode;
     use std::time::{Duration, Instant};
 
-    use diogenes_kde_toolkit::{KdeApplication, KdeRowId, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods};
-    use diogenes_plan::kde::{KdeColumnWidth, KdePartRealisation, KdePlan, KdeRowsLookedAt, KdeTreeViewPlan};
+    use diogenes_kde_toolkit::{KdeApplication, KdeRowId, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, qt};
+    use diogenes_plan::kde::{KdeColumnWidth, KdeOutwardArrowOnOpenFolder, KdePartRealisation, KdePlan, KdeRowsLookedAt, KdeTreeViewPlan};
     use diogenes_plan::{KeptColumn, has_a_widest_text};
     use diogenes_realise_kde::collection::{KdeCellFormat, KdeCollectionAdapter};
     use diogenes_store::testing::{COLLECTION, job_has_compared, job_has_listed};
@@ -63,6 +63,12 @@ mod linux {
         ("keys bring the name of a row into view, however deep it is", (AS_THE_RULES, keys_reveal_the_name)),
         ("and also for who reads from the right", (AS_THE_RULES, keys_reveal_the_name_from_the_right)),
         ("rows that come leave a list where it was scrolled to sideways", (AS_THE_RULES, rows_that_come_move_nothing_sideways)),
+        ("the outward arrow closes an open folder, however deep it is, and then leads out", (AS_THE_RULES, the_outward_arrow_closes)),
+        ("and for who reads from the right it is Right, and Left goes in", (AS_THE_RULES, the_outward_arrow_closes_from_the_right)),
+        ("a folder that is closed by an arrow has its name in view, wherever somebody had scrolled", (AS_THE_RULES, what_the_arrow_closes_is_in_view)),
+        ("while Qt shows how a folder closes nothing moves, and then the room is given back", (AS_THE_RULES, nothing_moves_while_a_folder_closes)),
+        ("the outward arrow leads from a file that was found to its folder at the first press", (AS_THE_RULES, the_outward_arrow_leads_from_a_find)),
+        ("a plan can leave the outward arrow to Qt", (the_arrow_is_qts, a_plan_can_leave_the_arrow_to_qt)),
     ];
 
     pub fn run() -> ExitCode {
@@ -71,6 +77,8 @@ mod linux {
             change(&mut plan);
             let archive = start(plan);
             archive.resize(700, 500);
+            // Or every folder that is closed would take a quarter of a second. One case is about that.
+            archive.list_shown().view().set_animated(archive.ui, false).unwrap();
             case(archive)
         })
     }
@@ -116,6 +124,29 @@ mod linux {
 
         fn left(&self) -> i32 {
             self.list_shown().view().viewport_width(self.ui).unwrap() - self.widths()[1..].iter().sum::<i32>()
+        }
+
+        /// As on the keyboard, and whether anything in the window has answered it before the window itself.
+        fn press(&self, key: qt::Qt__Key) -> bool {
+            let answered = self.list_shown().view().press_key(self.ui, key).unwrap();
+            settle(self.ui);
+            answered
+        }
+
+        fn is_open(&self, folder: KdeRowId) -> bool {
+            let list = self.list_shown();
+            let in_the_view = list.view().is_expanded(self.ui, list.model(), folder).unwrap();
+            let in_the_store = self.store.with(|store| store.view().expanded(self.document, COLLECTION).any(|open| KdeCollectionAdapter::row_of(open) == folder));
+            assert_eq!(in_the_view, in_the_store, "the store knows what is open");
+            in_the_view
+        }
+
+        fn has_the_keyboard(&self, row: KdeRowId) -> bool {
+            self.list_shown().view().current_row(self.ui).unwrap() == Some(row)
+        }
+
+        fn sideways(&self) -> i32 {
+            self.list_shown().view().scrolled_sideways_by(self.ui).unwrap()
         }
 
         fn is_whole(&self, column: usize) -> bool {
@@ -549,6 +580,172 @@ mod linux {
         archive.until("two more rows", |archive| archive.rows().len() == 103);
         assert!(list.view().scrolled_down_by(ui).unwrap() > down, "one of them is further up");
         assert_eq!(list.view().scrolled_sideways_by(ui).unwrap(), 100, "somebody reads the dates meanwhile");
+        ExitCode::SUCCESS
+    }
+
+    /// 40 levels, each with files behind its folder, gone down by keys, and the keyboard on the innermost folder, which is open.
+    fn gone_down(archive: &Archive, inward: qt::Qt__Key, at_the_top: Option<&str>) -> Vec<KdeRowId> {
+        let mut paths = vec![branch(40, "the-leaf.txt")];
+        paths.extend(at_the_top.map(str::to_owned));
+        paths.extend((0..40).flat_map(|level| ["notes", "weather"].map(|name| branch(level, &format!("{name}-{level:02}.txt")))));
+        archive.list_all(&paths);
+        let way = archive.way(40);
+        archive.go_to(way[0]);
+        for folder in &way {
+            assert!(archive.has_the_keyboard(*folder));
+            assert!(archive.press(inward) && archive.is_open(*folder), "it opens");
+            assert!(archive.press(inward), "and then leads in");
+        }
+        assert!(archive.has_the_keyboard(archive.row_called("the-leaf.txt")));
+        way
+    }
+
+    /// 0072 section 1.
+    fn the_outward_arrow_closes(archive: Archive) -> ExitCode {
+        goes_out(&archive, qt::QT_KEY_Key_Right, qt::QT_KEY_Key_Left);
+        ExitCode::SUCCESS
+    }
+
+    fn the_outward_arrow_closes_from_the_right(archive: Archive) -> ExitCode {
+        KdeApplication::set_reads_from_the_right(archive.ui, true);
+        settle(archive.ui);
+        goes_out(&archive, qt::QT_KEY_Key_Left, qt::QT_KEY_Key_Right);
+        ExitCode::SUCCESS
+    }
+
+    fn goes_out(archive: &Archive, inward: qt::Qt__Key, outward: qt::Qt__Key) {
+        let list = archive.list_shown();
+        let way = gone_down(archive, inward, None);
+        assert!(archive.press(outward), "out of the leaf");
+        for (level, folder) in way.iter().enumerate().rev() {
+            assert!(archive.has_the_keyboard(*folder) && archive.is_open(*folder));
+            let (measured, selected) = (list.names_measured().0, list.view().selected_rows(archive.ui).unwrap());
+            assert!(archive.press(outward), "at level {level} the window gets a key that has closed a folder");
+            assert!(!archive.is_open(*folder) && archive.has_the_keyboard(*folder), "level {level}");
+            assert!(archive.shows_the_name_of(*folder), "level {level}");
+            assert_eq!(list.view().selected_rows(archive.ui).unwrap(), selected);
+            assert_eq!(list.names_measured().0, measured + 1, "one closing, and one measurement for it");
+            if level > 0 {
+                assert!(archive.press(outward), "the next one leads out");
+            }
+        }
+        assert!(!archive.press(outward), "of a closed folder at the top, in a list that stands at its beginning, nothing is to be made");
+        assert!(way[1..].iter().all(|folder| !list.view().is_expanded(archive.ui, list.model(), *folder).unwrap()));
+    }
+
+    /// Where the brief against the ruling had its best case: somebody reads the dates, and presses an arrow.
+    fn what_the_arrow_closes_is_in_view(archive: Archive) -> ExitCode {
+        const FAR: i32 = 100_000;
+        let ui = archive.ui;
+        // So long that even the deepest folder is out of view once one has scrolled to the dates.
+        let way = gone_down(&archive, qt::QT_KEY_Key_Right, Some(&format!("{LONG}-{LONG}")));
+        let list = archive.list_shown();
+        let closes = |folder: KdeRowId, column: usize, from: i32| {
+            list.view().set_current_cell(ui, list.model(), folder, column).unwrap();
+            list.view().scroll_sideways_to(ui, from).unwrap();
+            let from = archive.sideways();
+            assert!(archive.is_open(folder));
+            assert!(!archive.shows_the_name_of(folder), "{folder:?} is in view from {from}, {column}");
+            assert!(archive.press(qt::QT_KEY_Key_Left));
+            assert!(!archive.is_open(folder) && archive.shows_the_name_of(folder), "from {from}");
+            assert_eq!((list.view().current_row(ui).unwrap(), list.view().current_column(ui).unwrap()), (Some(folder), Some(column)));
+        };
+        closes(way[35], NAME, FAR);
+        closes(way[34], NAME, 0);
+        closes(way[33], MODIFIED, FAR);
+        // Only that one, whatever else is selected.
+        list.view().select_row(ui, list.model(), way[20], false).unwrap();
+        list.view().select_row(ui, list.model(), way[32], true).unwrap();
+        closes(way[32], SIZE, FAR);
+        assert!(archive.is_open(way[20]));
+        // At the top, where Qt would go back by a step and leave it open.
+        closes(way[0], NAME, FAR);
+        ExitCode::SUCCESS
+    }
+
+    /// Rows would stand beside the picture of those below them.
+    fn nothing_moves_while_a_folder_closes(archive: Archive) -> ExitCode {
+        let ui = archive.ui;
+        let way = gone_down(&archive, qt::QT_KEY_Key_Right, None);
+        let list = archive.list_shown();
+        // From the beginning too, where Qt's own closing lays the rows out at once.
+        for sideways in [60, 0] {
+            list.view().set_animated(ui, false).unwrap();
+            archive.go_to(way[4]);
+            if !archive.is_open(way[4]) {
+                archive.press(qt::QT_KEY_Key_Right);
+            }
+            // The deepest rows make the list long, and the keyboard's row goes to its top: what is left does not reach down to the end.
+            archive.go_to(way[39]);
+            archive.go_to(way[4]);
+            list.view().scroll_sideways_to(ui, sideways).unwrap();
+            assert!(archive.shows_the_name_of(way[4]));
+            rest(ui);
+            list.view().set_animated(ui, true).unwrap();
+            let stands = || (archive.widths(), archive.sideways(), list.view().scrolled_down_by(ui).unwrap());
+            let (before, measured) = (stands(), list.names_measured().0);
+            assert!(before.1 == sideways && before.2 > 0, "{before:?}");
+            assert!(archive.press(qt::QT_KEY_Key_Left));
+            assert!(list.view().is_animating(ui).unwrap() && !archive.is_open(way[4]));
+            while list.view().is_animating(ui).unwrap() {
+                assert_eq!((stands(), list.names_measured().0), (before.clone(), measured));
+                settle(ui);
+            }
+            rest(ui);
+            assert_eq!((list.names_measured().0, archive.widths()[NAME], archive.sideways()), (measured + 1, archive.left(), 0));
+            assert!(archive.shows_the_name_of(way[4]));
+        }
+        let measured = list.names_measured().0;
+
+        // Who presses it again at once goes on at once.
+        assert!(archive.press(qt::QT_KEY_Key_Left) && archive.has_the_keyboard(way[3]));
+        assert!(archive.press(qt::QT_KEY_Key_Left) && !archive.is_open(way[3]));
+        assert!(list.view().is_animating(ui).unwrap());
+        assert!(archive.press(qt::QT_KEY_Key_Left) && archive.has_the_keyboard(way[2]));
+        assert!(!list.view().is_animating(ui).unwrap());
+        rest(ui);
+        assert_eq!(list.names_measured().0, measured + 1);
+        ExitCode::SUCCESS
+    }
+
+    /// 0072, Deferred 1: a search opens every row there is, files too.
+    fn the_outward_arrow_leads_from_a_find(archive: Archive) -> ExitCode {
+        let ui = archive.ui;
+        archive.list_all(&["docs/letters/reply.txt".to_owned(), branch(40, "replies.txt"), "z.txt".to_owned()]);
+        choose(ui, &archive.window().widget, "edit_find");
+        settle(ui);
+        archive.type_in("repl");
+        archive.until("what is found", |archive| archive.rows().len() == 44);
+        let list = archive.list_shown();
+        let (shallow, deep) = (archive.row_called("reply.txt"), archive.row_called("replies.txt"));
+        for (file, folder) in [(shallow, archive.row_called("letters")), (deep, archive.way(40)[39])] {
+            assert!(list.view().is_expanded(ui, list.model(), file).unwrap(), "Qt says so of a file");
+            archive.go_to(file);
+            assert_eq!(archive.sideways() == 0, file == shallow);
+            assert!(archive.press(qt::QT_KEY_Key_Left));
+            assert!(archive.has_the_keyboard(folder));
+            assert!(list.view().is_expanded(ui, list.model(), folder).unwrap());
+            archive.press(qt::QT_KEY_Key_Left);
+            assert!(archive.has_the_keyboard(folder) && !list.view().is_expanded(ui, list.model(), folder).unwrap(), "and the next closes that");
+        }
+        ExitCode::SUCCESS
+    }
+
+    fn the_arrow_is_qts(plan: &mut KdePlan) {
+        list_plan(plan).outward_arrow_on_open_folder = KdeOutwardArrowOnOpenFolder::ToolkitsOwn;
+    }
+
+    /// Pins the condition of `QTreeView::moveCursor` (QTBUG-118515). If this fails, Qt has changed it, and the override in the toolkit can go once
+    /// the oldest Qt that we support has that (0072, "Revisit if").
+    fn a_plan_can_leave_the_arrow_to_qt(archive: Archive) -> ExitCode {
+        let way = gone_down(&archive, qt::QT_KEY_Key_Right, None);
+        archive.press(qt::QT_KEY_Key_Left);
+        assert!(archive.has_the_keyboard(way[39]) && archive.sideways() > 0);
+        archive.press(qt::QT_KEY_Key_Left);
+        assert!(archive.has_the_keyboard(way[38]) && archive.is_open(way[39]) && archive.is_open(way[38]), "scrolled sideways, it leads out and closes nothing");
+        archive.list_shown().view().scroll_sideways_to(archive.ui, 0).unwrap();
+        archive.press(qt::QT_KEY_Key_Left);
+        assert!(archive.has_the_keyboard(way[38]) && !archive.is_open(way[38]), "from the beginning it closes");
         ExitCode::SUCCESS
     }
 }

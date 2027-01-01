@@ -129,6 +129,23 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         Ok(())
     }
 
+    /// Sends it a `QKeyEvent`, as if this key had been pressed while the keyboard was in it, and returns whether anybody has answered:
+    /// `isAccepted()`. Qt offers a key that a widget does not answer to the one around it, up to the window.
+    ///
+    /// For tests: nobody is there to press it.
+    fn press_key(&self, ui: KdeUiThread, key: sys::Qt__Key) -> Result<bool, KdeQtObjectGone> {
+        const PRESSED: c_int = sys::QEVENT_TYPE_KEYPRESS as c_int;
+        const NO_MODIFIER: c_int = 0;
+        let receiver: *mut sys::QObject = self.raw(ui)?.as_ptr().cast();
+        // SAFETY: as for `show`; a QWidget starts with its QObject (upcasts.rs). The event is a value for us to delete, which is read before the
+        // call returns, and starts with its QEvent (upcasts.rs).
+        unsafe {
+            let event: KdeQtOwned<sys::QKeyEvent> = KdeQtOwned::from_raw(sys::QKeyEvent_New(PRESSED, key as c_int, NO_MODIFIER));
+            sys::QCoreApplication_SendEvent(receiver, event.as_ptr().cast());
+            Ok(sys::QEvent_IsAccepted(event.as_ptr().cast()))
+        }
+    }
+
     /// `KAcceleratorManager::manage(widget)`: gives everything in it that can have an access key one, no letter twice, and keeps those
     /// that are there.
     fn share_out_access_keys(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {

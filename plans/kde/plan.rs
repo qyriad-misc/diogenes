@@ -26,9 +26,9 @@ use diogenes_plan::kde::{
     KdeMenuPlan, KdeMergePoint, KdeMessageBoxAnswer, KdeMessageBoxButton,
     KdeMessageBoxKind, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText,
     KdeMessageType, KdeMessageWidgetPlan, KdeNameTakenByAFolderPlan, KdeNameTakenPlan,
-    KdeNameTakenSource, KdeNotDonePlan, KdePageDialogFace, KdePartPlan,
-    KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile,
-    KdeRefusalsPlan, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeScrollStep,
+    KdeNameTakenSource, KdeNotDonePlan, KdeOutwardArrowOnOpenFolder, KdePageDialogFace,
+    KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan,
+    KdeRcFile, KdeRefusalsPlan, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeScrollStep,
     KdeSettingChoicePlan, KdeSettingControl, KdeSettingNotWrittenPlan, KdeSettingRowPlan,
     KdeSettingsGroupPlan, KdeSettingsPagePlan, KdeSettingsPlan, KdeSettingsTaken,
     KdeSetupGuiOptions, KdeSortWords, KdeStandardAction, KdeStandardShortcut,
@@ -2197,6 +2197,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                 elides: KdeTextElide::Middle,
                                 scrolls_by: KdeScrollStep::Pixels,
                                 reveals: KdeCurrentRowReveal::Name,
+                                outward_arrow_on_open_folder: KdeOutwardArrowOnOpenFolder::ClosesIt,
                                 empty: KdeViewWithoutRowsPlan {
                                     document_is_empty: PlanTold::Told(KdeViewPlaceholderPlan {
                                         text: PlanLabel {

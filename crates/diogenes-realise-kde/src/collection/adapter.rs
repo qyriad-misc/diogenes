@@ -10,7 +10,7 @@ use diogenes_kde_toolkit::{
     KdeActionMethods, KdeApplication, KdeItemModel, KdeItemModelSource, KdeLabelMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtOwned, KdeQtParented, KdeRowGesture, KdeRowId, KdeScreenPlace, KdeSelectedRows,
     KdeSortOrder, KdeTextElideMode, KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, new_menu, new_tree_view, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeCurrentRowReveal, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeCurrentRowReveal, KdeOutwardArrowOnOpenFolder, KdeRowInDoubtPlan, KdeScrollStep, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan};
 use diogenes_plan::{ColumnThere, KeptColumns, PlannedSortOffer, render_label, render_message};
 use diogenes_store::{
     ActionContext, CollectionChange, CollectionSnapshot, CollectionTransition, DocumentId, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow,
@@ -33,6 +33,9 @@ const MOST_INDEXES_CARRIED_THROUGH_SPLICES: usize = 50_000;
 
 /// How long nobody has to have scrolled up or down before a list is taken to have come to rest (0062 section 3).
 const UNTIL_AT_REST: Duration = Duration::from_millis(150);
+
+/// How long after a look at a folder that is closing it is looked again whether it has: a picture on most screens.
+const UNTIL_LOOKED_AGAIN: Duration = Duration::from_millis(16);
 
 /// What an adapter is made from.
 #[derive(Debug)]
@@ -119,6 +122,8 @@ struct KdeAdapterState {
     opened_for_a_search: Cell<bool>,
     /// The names are to be measured once this turn has brought everything: something has changed which rows there are to be seen.
     names_to_measure: Cell<Option<KdeNamesMeasured>>,
+    /// They will be, once no folder is closing any more.
+    measures_later: Cell<bool>,
     /// Every row was there when it was last looked.
     had_every_row: Cell<bool>,
     reveals: KdeCurrentRowReveal,
@@ -229,6 +234,7 @@ impl KdeCollectionAdapter {
             is_to_open_a_lone_folder: Cell::new(plan.opens_a_lone_folder),
             opened_for_a_search: Cell::new(false),
             names_to_measure: Cell::new(Some(KdeNamesMeasured::Anew)),
+            measures_later: Cell::new(false),
             had_every_row: Cell::new(store.with(|store| store.view().has_every_row(document))),
             reveals: plan.reveals,
             sideways: Cell::new(None),
@@ -236,6 +242,9 @@ impl KdeCollectionAdapter {
             scrolled: Cell::new(None),
         });
         state.connect(ui, plan.activation_gesture)?;
+        if plan.outward_arrow_on_open_folder == KdeOutwardArrowOnOpenFolder::ClosesIt {
+            state.close_folders_by_the_outward_arrow(ui)?;
+        }
         store.with(|store| {
             state.open_folders(ui, store.view(), KdeFoldersNow::AllClosed)?;
             state.take_selection_back(ui, store)?;
@@ -403,6 +412,16 @@ impl KdeAdapterState {
         })
     }
 
+    /// With its name in view, so that somebody who has scrolled to the dates sees which one it was (0072).
+    fn close_folders_by_the_outward_arrow(self: &Rc<Self>, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        let weak = Rc::downgrade(self);
+        self.view.close_open_folders_by_the_outward_arrow(ui, move |ui| {
+            if let Some(state) = weak.upgrade() {
+                let _ = state.reveal_the_name(ui); // Gone: with the window, which was closed.
+            }
+        })
+    }
+
     /// An occasion after which what is measured counts for more takes the place of one after which it counts for less.
     fn names_are_to_be_measured(&self, how: KdeNamesMeasured) {
         self.names_to_measure.set(self.names_to_measure.get().max(Some(how)));
@@ -411,6 +430,31 @@ impl KdeAdapterState {
     /// If there was an occasion for it.
     fn measure_names(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
         self.names_to_measure.take().map_or(Ok(()), |how| self.with_the_current_row_in_view(ui, || self.columns.measure_names(ui, how)))
+    }
+
+    /// While Qt shows how a folder closes, it has everything below that in a picture. Room that is given back then takes the rows above it sideways, and
+    /// the whole list up, and not the picture.
+    fn measure_names_once_it_has_closed(self: &Rc<Self>, ui: KdeUiThread) {
+        if self.measures_later.replace(true) {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        KdeApplication::run_after(ui, UNTIL_LOOKED_AGAIN, move |ui| {
+            if let Some(state) = weak.upgrade() {
+                state.measures_later.set(false);
+                let _ = state.may_have_closed(ui); // Gone: the window has closed meanwhile.
+            }
+        });
+    }
+
+    fn may_have_closed(self: &Rc<Self>, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        if self.view.is_animating(ui)? {
+            self.measure_names_once_it_has_closed(ui);
+            return Ok(());
+        }
+        let before = self.view.column_width(ui, 0)?;
+        self.measure_names(ui)?;
+        self.reveal_what_had_no_room(ui, self.view.column_width(ui, 0)? > before)
     }
 
     /// Where the columns do not fit any more, Qt puts a scroll bar over the last row, and that may be the one the keyboard is on. It does so once it
@@ -439,6 +483,8 @@ impl KdeAdapterState {
         }
         let Some(current) = self.view.current_row(ui)? else { return Ok(()) };
         self.revealed.set(Some(current));
+        // Whoever goes on while a folder is still closing has seen it. Qt has scrolled to the row, and the picture of those below would stand beside it.
+        self.view.show_rows_where_they_are(ui)?;
         self.view.reveal_cell(ui, &self.model, current, 0)
     }
 
@@ -451,6 +497,8 @@ impl KdeAdapterState {
             match UNTIL_AT_REST.checked_sub(quiet_for).filter(|left| !left.is_zero()) {
                 // A millisecond more, for a timer goes by whole ones and may be early.
                 Some(left) => state.look_when_at_rest(ui, left + Duration::from_millis(1)),
+                // Nothing rests while a folder opens or closes.
+                None if state.view.is_animating(ui).unwrap_or(false) => state.look_when_at_rest(ui, UNTIL_LOOKED_AGAIN),
                 None => {
                     state.scrolled.set(None);
                     let _ = state.has_come_to_rest(ui); // Gone: the window has closed meanwhile.
@@ -461,7 +509,11 @@ impl KdeAdapterState {
 
     fn has_come_to_rest(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
         let is_wider = self.with_the_current_row_in_view(ui, || self.columns.scrolling_has_come_to_rest(ui))?;
-        // A name that was beyond the end of its column could not be brought into view when the keyboard came to it, and now can.
+        self.reveal_what_had_no_room(ui, is_wider)
+    }
+
+    /// A name that was beyond the end of its column could not be brought into view when the keyboard came to it, and now can.
+    fn reveal_what_had_no_room(&self, ui: KdeUiThread, is_wider: bool) -> Result<(), KdeQtObjectGone> {
         if is_wider && self.revealed.get().is_some() && self.revealed.get() == self.view.current_row(ui)? {
             self.view.reveal_cell(ui, &self.model, self.revealed.get().unwrap_or(KdeRowId::ROOT), 0)?;
         }
@@ -569,7 +621,7 @@ impl KdeAdapterState {
         }
     }
 
-    fn apply(&self, ui: KdeUiThread, store: &Store, turn: &StoreTurn) -> Result<(), KdeQtObjectGone> {
+    fn apply(self: &Rc<Self>, ui: KdeUiThread, store: &Store, turn: &StoreTurn) -> Result<(), KdeQtObjectGone> {
         let transition = turn.transitions.iter().find(|next| next.document == self.document && next.collection == self.declaration.id);
         // An adapter made between the store's update and this turn began with the
         // snapshot that the turn now brings.
@@ -593,8 +645,12 @@ impl KdeAdapterState {
             self.names_are_to_be_measured(KdeNamesMeasured::Anew);
         }
         self.had_every_row.set(has_every_row);
-        // Last, and once, whatever has been.
-        self.measure_names(ui)?;
+        // Last, and once, whatever has been. Rows that are others are shown at once, and a folder that is closing has to wait for nobody then.
+        if transition.is_none() && self.names_to_measure.get() == Some(KdeNamesMeasured::Anew) && self.view.is_animating(ui)? {
+            self.measure_names_once_it_has_closed(ui);
+        } else {
+            self.measure_names(ui)?;
+        }
         match self.sideways.take() {
             Some(KdeSideways::Back(sideways)) => self.view.scroll_sideways_to(ui, sideways),
             Some(KdeSideways::ToTheName) => self.reveal_the_name(ui),

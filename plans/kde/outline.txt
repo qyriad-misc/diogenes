@@ -129,7 +129,7 @@ windows:
             - item: Action { name: hamburger_menu, priority: Low }, placed_by: Ours, shown_when: MenuBarHidden  [kde.toolbar.hamburger-last]
     parts:
       - part: entry-list  [kde.part.collection]
-        realised_as: TreeView, collection: entries, shows: Tree, opens_a_lone_folder: true, activation: open-entry, activation_gesture: SystemSetting, elides: Middle, scrolls_by: Pixels, reveals: Name, sort_offer: EverySortable
+        realised_as: TreeView, collection: entries, shows: Tree, opens_a_lone_folder: true, activation: open-entry, activation_gesture: SystemSetting, elides: Middle, scrolls_by: Pixels, reveals: Name, outward_arrow_on_open_folder: ClosesIt, sort_offer: EverySortable
           columns:
             - column: name, title: “Name”, width: Contents { rows_looked_at: ToolkitsDefault, least_characters: 16 }, shows_icon: true, initially_visible: true, sort_words: { ascending: “A-Z”, descending: “Z-A” }  [kde.column.as-wide-as-the-names]
             - column: size, title: “Size”, width: WidestOfFormat, shows_icon: false, initially_visible: true, sort_words: { ascending: “Smallest First”, descending: “Largest First” }  [kde.column.width-by-value]

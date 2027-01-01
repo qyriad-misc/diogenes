@@ -60,6 +60,7 @@ mod linux {
             ("rows come and go, and the selection stays with its rows", rows_come_and_go),
             ("a sort carries selection with the rows", a_sort_carries_selection),
             ("a view says when it is resized, asked to sort and opened", a_view_says_what_was_done_to_it),
+            ("the outward arrow closes a folder once, after what was to run before", the_outward_arrow_closes_a_folder_once),
             ("a window is asked before it closes, and remembers a note", a_window_is_asked_before_it_closes),
             ("a selection is replaced by ranges, and the current row stays", a_selection_is_replaced_by_ranges),
             ("a name with any character in it crosses whole", a_name_with_any_character_crosses_whole),
@@ -251,6 +252,55 @@ mod linux {
         assert_eq!(opened.take(), Some(KdeRowId(2)));
         view.activate_row(ui, &model, KdeRowId(99)).unwrap();
         assert_eq!(opened.take(), None);
+    }
+
+    /// `QTreeView::moveCursor` and `keyPressEvent` are overrides, as above.
+    fn the_outward_arrow_closes_a_folder_once(ui: KdeUiThread) {
+        const WIDE: i32 = 2000;
+        let rows = Rows::new([(0, vec![1, 5]), (5, vec![51, 52])]);
+        let model = KdeItemModel::new(ui, Rc::clone(&rows) as Rc<dyn KdeItemModelSource>);
+        let view = view_of(ui, &model);
+        view.resize(ui, 300, 200).unwrap();
+        view.set_column_width(ui, 0, WIDE).unwrap();
+        let closed = Rc::new(Cell::new(0));
+        view.on_expansion_changed(ui, { let closed = Rc::clone(&closed); move |_ui, row, is_open| if !is_open && row == KdeRowId(5) { closed.set(closed.get() + 1) } }).unwrap();
+        let ran_before = Rc::new(Cell::new(0));
+        view.close_open_folders_by_the_outward_arrow(ui, {
+            let (ran_before, closed) = (Rc::clone(&ran_before), Rc::clone(&closed));
+            move |_ui| {
+                assert_eq!(closed.get(), ran_before.get(), "the folder is still open");
+                ran_before.set(ran_before.get() + 1);
+            }
+        })
+        .unwrap();
+
+        // From the beginning Qt closes it, and from elsewhere we do.
+        for (nth, sideways) in [(1, 0), (2, 700)] {
+            view.set_expanded(ui, &model, KdeRowId(5), true).unwrap();
+            view.set_current_cell(ui, &model, KdeRowId(5), 1).unwrap();
+            view.scroll_sideways_to(ui, sideways).unwrap();
+            assert_eq!(view.scrolled_sideways_by(ui).unwrap(), sideways);
+            assert!(view.press_key(ui, qt::QT_KEY_Key_Left).unwrap(), "it was answered");
+            assert!(!view.is_expanded(ui, &model, KdeRowId(5)).unwrap());
+            assert_eq!((view.current_row(ui).unwrap(), view.current_column(ui).unwrap()), (Some(KdeRowId(5)), Some(1)));
+            assert_eq!((closed.get(), ran_before.get()), (nth, nth));
+        }
+
+        // Every other key is Qt's.
+        assert!(view.press_key(ui, qt::QT_KEY_Key_Up).unwrap());
+        assert_eq!(view.current_row(ui).unwrap(), Some(KdeRowId(1)));
+        assert!(!view.press_key(ui, qt::QT_KEY_Key_Up).unwrap(), "there is nothing above it");
+        assert_eq!(ran_before.get(), 2);
+
+        // What runs before may take the folder away.
+        view.set_expanded(ui, &model, KdeRowId(5), true).unwrap();
+        view.set_current_row(ui, &model, KdeRowId(5)).unwrap();
+        view.scroll_sideways_to(ui, 700).unwrap();
+        let model = Rc::new(model);
+        view.close_open_folders_by_the_outward_arrow(ui, { let model = Rc::clone(&model); move |ui| model.remove_rows(ui, ROOT, 1, 1, || rows.edit(ROOT, |rows| _ = rows.pop())) }).unwrap();
+        view.press_key(ui, qt::QT_KEY_Key_Left).unwrap();
+        assert_eq!(view.current_row(ui).unwrap(), Some(KdeRowId(1)));
+        assert_eq!(closed.get(), 2);
     }
 
     /// `KXmlGuiWindow::queryClose` is an override, as above.

@@ -360,6 +360,7 @@
                             elides: KdeTextElide::Middle,
                             scrolls_by: KdeScrollStep::Pixels,
                             reveals: KdeCurrentRowReveal::StartOfColumn,
+                            outward_arrow_on_open_folder: KdeOutwardArrowOnOpenFolder::ToolkitsOwn,
                             empty: KdeViewWithoutRowsPlan {
                                 document_is_empty: PlanTold::Told(KdeViewPlaceholderPlan { text: words("Herbarium is empty"), because: rule("kde.collection.empty-view-says-so", IDIOMS) }),
                                 folder_is_empty: PlanTold::NotTold(rule("kde.collection.a-tree-is-in-no-folder", "docs/decisions/0054-when-a-thing-shows-as-plan-data.md section 3")),

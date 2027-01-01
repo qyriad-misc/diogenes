@@ -562,12 +562,13 @@ impl<'a> KdeResolver<'a> {
             elides: self.rules.elides.elides,
             scrolls_by: self.rules.scrolls.by,
             reveals: self.rules.reveals.reveals,
+            outward_arrow_on_open_folder: self.rules.outward_arrow.on_open_folder,
             opens_a_lone_folder: self.rules.opens_a_lone_folder.0 && shows == KdeCollectionExtent::Tree,
             empty: self.empty_view(scene),
             sort_offer: self.rules.sorting.offer,
             column_memory: self.column_memory(scene, collection),
         };
-        for rule in [self.rules.elides.rule, self.rules.scrolls.rule, self.rules.reveals.rule, self.rules.opens_a_lone_folder.1, self.rules.empty.rule, self.rules.empty.folder, self.rules.empty.not_all_was_read] {
+        for rule in [self.rules.elides.rule, self.rules.scrolls.rule, self.rules.reveals.rule, self.rules.outward_arrow.rule, self.rules.opens_a_lone_folder.1, self.rules.empty.rule, self.rules.empty.folder, self.rules.empty.not_all_was_read] {
             self.record(subject, &rule);
         }
         self.part(part.id, KdePartRealisation::TreeView(view), self.rules.collection)

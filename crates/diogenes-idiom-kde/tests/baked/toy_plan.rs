@@ -1418,6 +1418,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                 elides: diogenes_plan::kde::KdeTextElide::Middle,
                                 scrolls_by: diogenes_plan::kde::KdeScrollStep::Pixels,
                                 reveals: diogenes_plan::kde::KdeCurrentRowReveal::StartOfColumn,
+                                outward_arrow_on_open_folder: diogenes_plan::kde::KdeOutwardArrowOnOpenFolder::ToolkitsOwn,
                                 empty: diogenes_plan::kde::KdeViewWithoutRowsPlan {
                                     document_is_empty: diogenes_plan::PlanTold::Told(diogenes_plan::kde::KdeViewPlaceholderPlan {
                                         text: diogenes_plan::PlanLabel {
