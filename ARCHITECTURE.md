@@ -460,6 +460,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0069 | folders stay on top of a list that is turned round on GNOME, KDE and macOS and go below the files on Windows, if a look at Explorer bears the accounts out; the plan says it, and Windows' setting has words of its own | M8.Win-i |
 | 0070 | a job that was cancelled, or failed, says how many finished things it left in place, if there are any or if nobody can know: a toast and a row on GNOME, a message in the page on KDE, and it stays until somebody closes it. Without a window it is written down as in 0053. Today whole files that a stopped job leaves are told by nobody | M3.AN; the record, M8.Both-b |
 | 0071 | a name in which something is hidden, such as a blank at its end, is spelled out in the side pane, the tool tip and what a screen reader hears, by the store's `spelled_text`; the list goes on showing `legible_text`. Today a blank too many, or a character without a width, can be seen nowhere | M3.AO |
+| 0074 | on KDE the "Size" cell of a folder on the way to a find has the number of files that the search does not show, as an addition with the locale's sign, "+12,356"; the sentence "1 of 12,357 files" is in the tool tip, the accessible description and what a screen reader is told of the cell. And a planned column width holds what the style asks for around a text. Today the cell has the sentence and cuts it from ten files on, and "1,023.9 KiB" is cut in "Size" | M3.AR, after M3.AO and before M3.AL |
 
 ## The life of a definition change
 

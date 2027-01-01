@@ -245,3 +245,7 @@ How it looks and what was run is in `docs/milestones/m3/kde.md`, "How wide the n
 ### 2027-01-01: by M3.AP
 
 16. **Section 3, a closing is measured once it has been shown,** and not at the end of the turn that follows; this amends no. 11. With Breeze Qt shows for 250 ms how a folder closes, and has everything below it in two pictures meanwhile. Room that is given back then takes the rows above the folder sideways and not the pictures (seen in KWin; `0072`, amendment 3). So while the view animates the measurement waits, and so does the one after a rest. What a listing or a search brings is measured at once, as before: Qt lays such rows out anew anyway. Without animations nothing waits. This fills a gap.
+
+### 2027-01-01: by 0074 (litigated, motion 73; not built: roadmap M3.AR)
+
+17. **Section 3, what is around a text.** "and the cell's margins (`2 * (PM_FocusFrameHMargin + 1)`)" becomes: "and what the style asks for around a text in a cell (`QStyle::sizeFromContents` with `CT_ItemViewItem`, which is also what `sizeHintForIndex` gives)" (`0074` section 4). With Breeze a text may need up to 5 pixels more than the margins give, and a file of 1,023.9 KiB reads "1,02… KiB" today. The test is what is painted: every one of `widest_samples` is whole in the planned column, for each kind of value, in Breeze at 10 and at 14 points.
