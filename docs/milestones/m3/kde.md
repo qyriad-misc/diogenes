@@ -416,6 +416,21 @@ One measurement: 144 of them, median 10.1, 95 of 100 within 16.4, the longest 20
 
 **Not checked:** a Plasma session, and a font changed in its settings; a screen reader; another style than Breeze and Fusion; whether something flickers between Qt's scroll and ours, which no capture shows (both come before the next painting).
 
+## An order whose column is put away (M3.AJ; 0063)
+
+2027-01-01, `tools/headless-run --desktop kde`, by keys with `tools/headless/keyboard.py`. An archive of five files whose orders by name and by size differ. What KDE does has not changed: it did this before because it read nothing in its plan, and does it now because the plan says so.
+
+| What was done | Seen | Capture |
+|---|---|---|
+| Alt+V, B, S, and Alt+V, B, Up, Return: by size, the largest first | the order, and one arrow, on "Size" | `kde-sort-put-away-by-command.png` |
+| Alt+V, A, S: "Size" put away | the order stays. "Name" and "Modified" are there, without an arrow, and the name has the room | `kde-sort-put-away-list.png` |
+| Alt+V, B | every column that can be sorted by, "Size" marked, and "Largest First" | `kde-sort-put-away-menu.png` |
+
+That the plan is read is seen only with a plan that says otherwise: in the tests, `ShownColumns` sorts the list anew and greys the item.
+
+**For a screen reader** no header says that the list is sorted by it, whether its column is there or not. In the menu "Size" and "Largest First" are `checked`.
+
+
 ## What M3 is to be run and looked at for
 
 The clauses of the roadmap, and where each is above. `verify kde` ran whole on 2026-12-27 with Qt 6.12.1: 172 pass, none differs, none is unchecked. After the last change, that of the list's height, it ran whole on the floor, `nix develop .#kde-floor` with Qt 6.11.3: 173 pass, none differs.

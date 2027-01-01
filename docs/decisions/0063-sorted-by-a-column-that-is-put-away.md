@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2026-12-27; litigated (motion 59; briefs `briefs/59-for.md`, `briefs/59-against.md`). A synthesis, much nearer to the brief against. From the brief for: one pure function that does the sorting anew, and the test with the value that a platform's own plan does not have.
-Amends `0043` section 5 (its last paragraph, and amendments 7 and 16) and three rows of the table in `0056` section 2. Not built; tried in a clone (below).
+Amends `0043` section 5 (its last paragraph, and amendments 7 and 16) and three rows of the table in `0056` section 2. Tried in a clone (below). Built on 2027-01-01 (M3.AJ): "Amendments", 1 to 4.
 
 | The motion asks | Ruling |
 |---|---|
@@ -178,3 +178,20 @@ On 2026-12-27.
 - Files changes what it does here, or GTK puts a sign of the order somewhere other than on a title.
 - Deferred 1 finds that Finder or Explorer sorts anew.
 - Orca says nothing of the marked items and GTK does not mend it.
+
+## Amendments
+
+### 2027-01-01: by M3.AJ, which built it
+
+How it looks is in `docs/milestones/m3/{gnome,kde}.md`, "An order whose column is put away". 1 departs in the letter, and the others fill gaps.
+
+1. **Section 3, the four texts, departs in the letter: each rule says it in one sentence.** The texts there have two or three, and a rule has to be one sentence of fewer than 200 bytes, because `cargo xtask plan --explain` shows it to somebody who asks why (`every_row_says_what_it_does_in_one_sentence`, in all four idiom crates).
+   GNOME, macOS and Windows: "What a click on a column's title does, a menu does too, for the columns that are there and the one that the list is sorted by, whose order stays when it is put away.", each with its own words for the title and the menu.
+   KDE: "…for every column, whether it is there or not, so the order stays when its column is put away; on a toolbar a click opens the same menu." The last part is 0056 amendment 13's, and that the menu says which it is went for want of room.
+   What Files does, what Dolphin does, and that nobody has seen Finder or File Explorer do it, is in the *source* of each rule, which the plan prints beside it.
+2. **Section 2, `offers`, is asked about a list and not about a window.** Without a list no command that sorts can be used, also with `EverySortable`, for which `offers` says yes to everything (0056 section 1 and amendment 12).
+3. **Section 5, the pair of tests.** A second test on GNOME held for `ShownColumns` alone and did not say so: that no list *begins* sorted by a column that somebody has put away for good. It goes over all three values now. With the two that keep an order such a list begins in its declared order, and the menu says which.
+   On GNOME "which commands are enabled" is asked of `GnomeListColumns::can_be_sorted_by`, which is all that the commands ask. That the `GAction`s follow it is seen in `verify`, and so with GNOME's own value alone.
+4. **Section 5, `verify gnome`,** has one step more: sorted by another column, "Size" has gone from the menu. It leaves the list with the last name first, so that `found_again` still finds another order than the one that was left.
+
+**To Deferred 2,** what the accessibility tree has: no title says that the list is sorted by it, on GNOME or on KDE, so nothing is lost with the title that a screen reader had before. The menu says it: on KDE "Size" and "Largest First" are `checked`; on GNOME the items are `checked` too, and have keys and no name. Nobody has listened to either.

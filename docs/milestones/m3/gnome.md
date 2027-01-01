@@ -322,7 +322,7 @@ What Orca makes of the signs is in `docs/research/shares-that-round.md`.
 |---|---|---|---|
 | F10, T, and a letter | in `verify` | the list is sorted by that column, in the direction that is in force; by the same column again nothing happens. A and D turn the order round | `columns-sort.png` |
 | F10, V | in `verify` | "Visible Columns": a row for each column but the first, those that are not there too, each with a switch and two buttons that move it. The first cannot go up, nor the last down | `columns-chosen.png` |
-| Tab, Return and Space in it | in `verify` | "Size" goes one down and away, "Type" comes, and the list behind has them at once. It was sorted by size and is sorted by name again | the same |
+| Tab, Return and Space in it | in `verify` | "Size" goes one down and away, "Type" comes, and the list behind has them at once. It was sorted by size and is sorted by name again; since M3.AJ it stays sorted by size, below | the same |
 | both at 360 | by hand | the menu has eleven items and fits; the dialog comes from below and fills the window; "Reset Columns" is in sight without scrolling | `columns-360.png` |
 | the app is closed, sorted by name backwards, and started again | in `verify` | the columns and their order are as they were left. The sort is as an archive begins | – |
 | Shift+Tab, Return in the dialog: "Reset Columns" | in `verify` | the plan's columns; at the next start too, and the key is no longer in the settings | – |
@@ -382,6 +382,26 @@ What Orca makes of the signs is in `docs/research/shares-that-round.md`.
 | "txt" | all four | the same |
 
 **Rough, and left:** a heading begins 4 pixels to the left of the titles of the columns, which is how the theme has it. After Return in the entry the keyboard is on the first find, which is not selected yet, so Ctrl+Alt+O does nothing until an arrow, Home or Space has selected it.
+
+## An order whose column is put away (M3.AJ; 0063)
+
+2027-01-01, `tools/headless-run --desktop gnome`, 890 × 550, by keys with `tools/headless/keyboard.py`, and by clicks where it says so. An archive of five files whose orders by name and by size differ.
+
+| What was done | Seen | Capture |
+|---|---|---|
+| F10, T, S, and F10, T, D: by size, the largest first | the order, and one arrow, on "Size". Before this package "Name" kept its own beside it | `gnome-sort-put-away-by-command.png` |
+| F10, V, and "Size" switched off | the order stays. "Name" and "Modified" are there, and no title has an arrow | `gnome-sort-put-away-list.png` |
+| F10, T | Name, **Size (marked)**, Modified; Ascending, **Descending (marked)** | `gnome-sort-put-away-menu.png` |
+| "Size" switched on again | it is in its place, with its arrow, and the order is what it was | – |
+| with "Size" away, a click on "Name" | by name, the arrow on "Name", and "Size" is gone from the menu | `gnome-sort-put-away-another.png` |
+| "Packed Size" asked for, sorted by, and then "Reset Columns" | the plan's columns, still by the packed size, which the menu has and marks | – |
+
+In `verify` it is in the run `columns-by-keys`: the order after the dialog, and what the menu has and marks with the column away, turned round, and by another column.
+
+**For a screen reader** no title says that the list is sorted by it, whether its column is there or not: the arrow is a part without a name. The menu's items are `checked` and have no name, as before (`docs/research/gnome.md`, section 27).
+
+**Rough, and left:** with the column away nothing in the window says by what the list is sorted until the menu is opened. That is the price that 0063 names, and the first thing to look at if it goes badly.
+
 
 ## What M3 is to be run and looked at for
 
