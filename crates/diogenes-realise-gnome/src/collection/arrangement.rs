@@ -25,7 +25,7 @@ pub struct GnomeListColumns {
     /// The one that says which entry a row is, and so is always there. Which column identifies an entry is a hint, which a realiser
     /// cannot read; its icon is what the plan made of it.
     identifying: ColumnId,
-    default_sort: SortSpec,
+    default_sort: (ColumnId, SortDirection),
     offer: PlannedSortOffer,
     last: RefCell<Vec<ColumnThere>>,
     /// While several things are done of which only the outcome is meant.
@@ -42,13 +42,12 @@ impl GnomeListColumns {
         let is_in_the_view = |id: ColumnId| columns.iter().any(|column| column.id().as_deref() == Some(id.0));
         let planned: Vec<_> = plan.columns.iter().filter(|planned| is_in_the_view(planned.column)).map(|planned| (planned.column, planned.initially_visible)).collect();
         let identifying = plan.columns.iter().find(|planned| planned.shows_icon).or(plan.columns.first()).map_or(ColumnId(""), |planned| planned.column);
-        let (column, direction) = declaration.default_sort;
         let this = Rc::new(Self {
             view: view.downgrade(),
             source,
             planned,
             identifying,
-            default_sort: SortSpec { column, direction },
+            default_sort: declaration.default_sort,
             offer: plan.sort_offer,
             last: RefCell::default(),
             is_arranging: Cell::new(false),
@@ -78,11 +77,6 @@ impl GnomeListColumns {
         self.last.borrow().clone()
     }
 
-    /// Whether the list has the column now.
-    pub fn is_there(&self, column: ColumnId) -> bool {
-        self.last.borrow().iter().any(|there| there.column == column && there.is_there)
-    }
-
     /// The one that nobody can put away.
     pub fn identifying(&self) -> ColumnId {
         self.identifying
@@ -90,10 +84,12 @@ impl GnomeListColumns {
 
     /// Whether a command may sort by the column.
     pub fn can_be_sorted_by(&self, column: ColumnId) -> bool {
-        match self.offer {
-            PlannedSortOffer::ShownColumns => self.is_there(column),
-            PlannedSortOffer::EverySortable => true,
-        }
+        self.offer.offers(column, &self.last.borrow(), self.sorted_by())
+    }
+
+    fn sorted_by(&self) -> Option<ColumnId> {
+        let GnomeCollectionSource { store, document, collection } = &self.source;
+        store.with(|store| store.view().sort_requested(*document, *collection).map(|sort| sort.column))
     }
 
     /// Begins with what was kept, which was read under `key`.
@@ -184,15 +180,15 @@ impl GnomeListColumns {
         changed.iter().for_each(|changed| changed(&there));
     }
 
-    /// A list that is sorted by a column that is not there is sorted anew, since nothing would say any more by what it is (0043 section 5).
+    /// If the plan does not want it to stay sorted by a column that has gone (0063).
     fn sort_by_what_is_there(&self) {
-        let GnomeCollectionSource { store, document, collection } = &self.source;
-        let Some(sorted_by) = store.with(|store| store.view().sort_requested(*document, *collection).map(|sort| sort.column)) else { return };
-        if self.can_be_sorted_by(sorted_by) {
-            return;
+        let Some(sorted_by) = self.sorted_by() else { return };
+        // Not borrowed any more when the store is told.
+        let instead = self.offer.sort_instead(sorted_by, &self.last.borrow(), self.default_sort, self.identifying);
+        if let Some((column, direction)) = instead {
+            let GnomeCollectionSource { store, document, collection } = &self.source;
+            store.dispatch(Intent::SortRequested { document: *document, collection: *collection, sort: SortSpec { column, direction } });
         }
-        let sort = if self.can_be_sorted_by(self.default_sort.column) { self.default_sort } else { SortSpec { column: self.identifying, direction: SortDirection::Ascending } };
-        store.dispatch(Intent::SortRequested { document: *document, collection: *collection, sort });
     }
 }
 

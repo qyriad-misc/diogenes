@@ -1072,9 +1072,7 @@ pub struct KdeTreeViewPlan {
     pub reveals: KdeCurrentRowReveal,
     /// What is said if there is nothing in it and nothing is searched for.
     pub empty: KdeViewWithoutRowsPlan,
-    /// By which columns there is a command to sort.
-    ///
-    /// No realiser reads it: the commands are in the catalog, as the resolver has made them of this.
+    /// By which columns there is a command to sort, and what becomes of the order if its column is put away.
     pub sort_offer: PlannedSortOffer,
     /// What a new tab takes over from the last change of columns. `None`: nothing is kept.
     pub column_memory: Option<PlannedColumnMemory>,

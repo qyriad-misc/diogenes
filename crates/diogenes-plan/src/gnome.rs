@@ -857,7 +857,7 @@ pub struct GnomeColumnViewPlan {
     pub entry_transfer: Option<GnomeEntryTransferPlan>,
     /// What stands in place of the rows if there are none, and none are to come.
     pub empty: GnomeEmptyListPlan,
-    /// By which columns there is a command to sort.
+    /// By which columns there is a command to sort, and what becomes of the order if its column is put away.
     pub sort_offer: PlannedSortOffer,
     /// The dialog in which columns are chosen and moved. `None` for a list with one column.
     pub chooser: Option<GnomeColumnChooserPlan>,

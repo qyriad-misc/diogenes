@@ -661,7 +661,7 @@ pub struct MacosTablePlan {
     pub collection: CollectionId,
     /// How it shows a hierarchy, which is also which class it is.
     pub shows: MacosCollectionExtent,
-    /// By which columns there is a command to sort. The menu of the header is AppKit's own, by
+    /// By which columns there is a command to sort, and what becomes of the order if its column is put away. The menu of the header is AppKit's own, by
     /// `tableView(_:userCanChangeVisibilityOf:)`, which refuses the column that has the icon.
     pub sort_offer: PlannedSortOffer,
     /// What a new window takes over from the last change of columns. `None`: nothing is kept.

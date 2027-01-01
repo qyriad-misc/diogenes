@@ -555,7 +555,7 @@ pub struct WindowsCollectionBandPlan {
     pub context_flyout: Option<WindowsContextFlyoutPlan>,
     /// What stands in the list if there is nothing in it and nothing is searched for.
     pub empty: WindowsListWithoutRowsPlan,
-    /// By which columns there is a command to sort.
+    /// By which columns there is a command to sort, and what becomes of the order if its column is put away.
     pub sort_offer: PlannedSortOffer,
     /// What a new frame takes over from the last change of columns, widths in effective pixels: a `REG_MULTI_SZ` of that name in
     /// `HKCU\Software\<the app's id>\Columns`, beside the key of the settings and not in it. `None`: nothing is kept.

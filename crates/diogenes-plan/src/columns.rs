@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 use std::fmt;
 
-use diogenes_ui_model::{CellValueType, ColumnId};
+use diogenes_ui_model::{CellValueType, ColumnId, SortDirection};
 
 use crate::{Because, PlanLabel};
 
@@ -20,15 +20,43 @@ pub const fn has_a_widest_text(value: CellValueType) -> bool {
     }
 }
 
-/// By which columns a list can be sorted with a command (0056 section 2).
+/// By which columns a list can be sorted with a command, and what becomes of the order if its column is put away (0063).
+///
+/// A realiser does not match on it. It asks [`offers`](Self::offers) which commands can be used, and after every change of columns
+/// [`sort_instead`](Self::sort_instead) whether the list is to be sorted anew.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan))]
 pub enum PlannedSortOffer {
-    /// Only those that are there: an order that no title explains is not offered. If the one that the list is sorted by is put
-    /// away, the list goes back to its declared `default_sort`, or, if that is by the same column, to the identifying one, ascending.
-    ShownColumns,
-    /// Every sortable one. The menu says by which it is. The sort stays if its column is put away.
+    /// Those that are there, and the one that the list is sorted by, there or not. The order stays if its column is put away, and
+    /// the menu says by which it is. Once the list is sorted by another, that one is offered no longer.
+    ShownColumnsAndTheOneInForce,
+    /// Every sortable one. The order stays if its column is put away, and the menu says by which it is.
     EverySortable,
+    /// Only those that are there. If the one that the list is sorted by is put away, the list goes back to its declared
+    /// `default_sort`, or, if that column is not there either, to the identifying one, ascending.
+    ///
+    /// No platform's own rule has this; it is for an app that wants no order without a title.
+    ShownColumns,
+}
+
+impl PlannedSortOffer {
+    /// Whether a command may sort by `column`. `there` has every column of the list, the identifying one too.
+    pub fn offers(self, column: ColumnId, there: &[ColumnThere], in_force: Option<ColumnId>) -> bool {
+        let is_there = there.iter().any(|there| there.column == column && there.is_there);
+        match self {
+            Self::ShownColumnsAndTheOneInForce => is_there || in_force == Some(column),
+            Self::EverySortable => true,
+            Self::ShownColumns => is_there,
+        }
+    }
+
+    /// What the list is to be sorted by instead, now that its columns are these. `None`: the order stays.
+    pub fn sort_instead(self, in_force: ColumnId, there: &[ColumnThere], default_sort: (ColumnId, SortDirection), identifying: ColumnId) -> Option<(ColumnId, SortDirection)> {
+        if self.offers(in_force, there, Some(in_force)) {
+            return None;
+        }
+        Some(if self.offers(default_sort.0, there, None) { default_sort } else { (identifying, SortDirection::Ascending) })
+    }
 }
 
 /// What a new view takes over from what somebody did to a list's columns (0056 section 4).
@@ -212,6 +240,39 @@ mod tests {
     const MODIFIED: ColumnId = ColumnId("modified");
     const PACKED: ColumnId = ColumnId("packed-size");
     const PLANNED: &[(ColumnId, bool)] = &[(NAME, true), (SIZE, true), (MODIFIED, true), (PACKED, false)];
+
+    const EACH_OFFER: [PlannedSortOffer; 3] = [PlannedSortOffer::ShownColumnsAndTheOneInForce, PlannedSortOffer::EverySortable, PlannedSortOffer::ShownColumns];
+
+    /// The columns of [`PLANNED`], without these and the one that is not there at first.
+    fn without(gone: &[ColumnId]) -> Vec<ColumnThere> {
+        PLANNED.iter().map(|&(column, is_there)| ColumnThere { column, is_there: is_there && !gone.contains(&column), width: None }).collect()
+    }
+
+    /// 0063 section 1.
+    #[test]
+    fn the_column_in_force_is_offered_unless_an_app_wants_no_order_without_a_title() {
+        let offered = |offer: PlannedSortOffer, gone: &[ColumnId], in_force| [NAME, SIZE, MODIFIED, PACKED].map(|column| offer.offers(column, &without(gone), in_force));
+        // By size: there, and put away. Then by name, and size is still away.
+        let of = EACH_OFFER.map(|offer| [offered(offer, &[], Some(SIZE)), offered(offer, &[SIZE], Some(SIZE)), offered(offer, &[SIZE], Some(NAME))]);
+        assert_eq!(of[0], [[true, true, true, false], [true, true, true, false], [true, false, true, false]]);
+        assert_eq!(of[1], [[true; 4]; 3]);
+        assert_eq!(of[2], [[true, true, true, false], [true, false, true, false], [true, false, true, false]]);
+        // Nothing is sorted by anything yet.
+        assert_eq!(EACH_OFFER.map(|offer| offer.offers(SIZE, &without(&[SIZE]), None)), [false, true, false]);
+    }
+
+    #[test]
+    fn the_order_stays_when_its_column_is_put_away_unless_an_app_wants_no_order_without_a_title() {
+        let (by_name, latest_first) = ((NAME, SortDirection::Ascending), (MODIFIED, SortDirection::Descending));
+        let instead = |gone: &[ColumnId], default_sort| EACH_OFFER.map(|offer| offer.sort_instead(SIZE, &without(gone), default_sort, NAME));
+        assert_eq!(instead(&[], by_name), [None; 3], "its column is there");
+        assert_eq!(instead(&[MODIFIED], by_name), [None; 3], "another column says nothing about the order");
+        assert_eq!(instead(&[SIZE], by_name), [None, None, Some(by_name)]);
+        assert_eq!(instead(&[SIZE], latest_first), [None, None, Some(latest_first)]);
+        assert_eq!(instead(&[SIZE, MODIFIED], latest_first), [None, None, Some(by_name)], "the declared one is not there either");
+        // The declared order is by the column that has gone, and the other way round than the one that takes its place.
+        assert_eq!(instead(&[SIZE], (SIZE, SortDirection::Descending)), [None, None, Some(by_name)]);
+    }
 
     fn begins_with(texts: &[&str]) -> (Vec<String>, Vec<KeptColumnProblem>) {
         let (kept, mut problems) = KeptColumns::read(&texts.iter().map(|text| (*text).to_owned()).collect::<Vec<_>>());
