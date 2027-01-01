@@ -1364,6 +1364,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                         ),
                                         cites: "https://developer.gnome.org/hig/patterns/nav/search.html",
                                     },
+                                    first_find: diogenes_plan::gnome::GnomeFirstFind::IsSelectedUntilSomebodyChooses,
+                                    first_find_because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.filter.first-find-selected",
+                                        ),
+                                        cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-files-view.c",
+                                    },
                                 },
                             },
                             because: diogenes_plan::Because::Rule {

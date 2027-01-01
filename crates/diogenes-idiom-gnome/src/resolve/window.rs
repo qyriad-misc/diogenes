@@ -309,7 +309,7 @@ impl<'a> GnomeResolver<'a> {
             let placeholder = wording::words(format!("Search {items}"));
             let rules = &self.rules.filter;
             let bar = GnomePartRealisation::SearchBar { placeholder, ignoring_case: rules.ignoring_case, nothing_found: rules.nothing_found.node.clone(), nothing_found_in_what_was_read: rules.nothing_found_in_what_was_read.node.clone(), escape: rules.escape.node.clone(), found: rules.found.node.clone() };
-            for rule in [rules.case, rules.escape.rule, rules.found.rule] {
+            for rule in [rules.case, rules.escape.rule, rules.found.rule, rules.first_find] {
                 self.record(DeclaredRef::Part(filter.id), &rule);
             }
             parts.push(self.part(filter.id, bar, rules.rule));

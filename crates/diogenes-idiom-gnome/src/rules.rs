@@ -616,6 +616,8 @@ pub struct GnomeFilterRule {
     pub escape: GnomeNodeRule<GnomeSearchEscapePlan>,
     /// What it covers and how what it finds is laid out.
     pub found: GnomeNodeRule<GnomeFoundRowsPlan>,
+    /// Why it does with the first find what [`found`](Self::found) says.
+    pub first_find: GnomeRule,
     /// Why a search bar.
     pub rule: GnomeRule,
 }
@@ -917,7 +919,7 @@ impl GnomeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last, *shortcuts_dialog,
             browser_window.rule, fact_sheet_window.rule, *dialog_header, *empty_start,
             *collection, hierarchy.rule, activation.rule, selection.rule, list_tab.rule, *column_width, sorting.rule, column_chooser.rule, column_memory.rule, entry_transfer.rule,
-            *location, empty_list.rule, empty_list.not_all_was_read, filter.rule, filter.case, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, filter.escape.rule, filter.found.rule, settings.rule, row_in_doubt.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
+            *location, empty_list.rule, empty_list.not_all_was_read, filter.rule, filter.case, filter.nothing_found.rule, filter.nothing_found_in_what_was_read.rule, filter.escape.rule, filter.found.rule, filter.first_find, settings.rule, row_in_doubt.rule, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
             jobs.words.rule, jobs.row.rule, jobs.toast.rule, jobs.report.rule, jobs.leftover.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
             job_questions.name_taken.rule, job_questions.name_taken_by_a_folder.rule, job_questions.password.rule, job_questions.entry_failed.rule, job_questions.go_ahead.rule, job_questions.window_asked_to_close.rule, refusals.rule, *setting_default_as_declared, name_order.rule,

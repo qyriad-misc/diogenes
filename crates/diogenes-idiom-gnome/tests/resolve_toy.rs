@@ -1192,6 +1192,14 @@ fn what_a_search_finds_is_from_the_whole_document_and_can_be_shown_where_it_is()
     let bar = plan.windows.iter().flat_map(|window| window.parts.iter()).find(|part| part.part == PART_FILTER).expect("the toy has a filter");
     let GnomePartRealisation::SearchBar { found, .. } = &bar.realised_as else { panic!("{bar:?}") };
     assert!(found.nearest_first);
+    // 0073 section 3, and whoever resolves a plan can have it otherwise.
+    assert_eq!(found.first_find, GnomeFirstFind::IsSelectedUntilSomebodyChooses);
+    assert!(matches!(&found.first_find_because, Because::Rule { rule, .. } if rule.0 == "gnome.filter.first-find-selected"), "{:?}", found.first_find_because);
+    let mut rules = GnomeIdiomRules::STANDARD;
+    rules.filter.found.node.first_find = GnomeFirstFind::IsNotSelected;
+    let without = resolve_gnome(&HERBARIUM_APP, &rules, &[]).plan;
+    let mut parts = without.windows.iter().flat_map(|window| window.parts.iter());
+    assert!(parts.any(|part| matches!(&part.realised_as, GnomePartRealisation::SearchBar { found, .. } if found.first_find == GnomeFirstFind::IsNotSelected)));
     assert_eq!([&found.headings.near, &found.headings.elsewhere].map(|heading| render_message(heading, &[])), ["In “{folder}”", "Elsewhere in “{document}”"]);
 
     let location = plan.catalog_actions.iter().find(|action| action.action == GnomeCatalogAction::OpenItemLocation).expect("folders are searched");

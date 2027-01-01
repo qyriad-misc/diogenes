@@ -161,7 +161,12 @@ impl PlanNode {
 
     /// Why it is as it is, if it says so itself.
     pub fn because(&self) -> Option<PlanReason> {
-        self.field("because").and_then(PlanValue::as_node).and_then(PlanReason::read)
+        self.field("because").and_then(PlanValue::as_node).and_then(Self::as_reason)
+    }
+
+    /// The reason that this node is: what a field holds that says why of the field beside it.
+    pub fn as_reason(&self) -> Option<PlanReason> {
+        (self.type_name == "Because").then(|| PlanReason::read(self)).flatten()
     }
 
     /// The words of a label or a message, in quotes and as the platform will show

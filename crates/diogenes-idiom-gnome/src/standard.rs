@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeListTab, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeGoAheadWords, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
-    GnomeFoundHeadings, GnomeFoundPlace, GnomeFoundRowsPlan, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotDonePlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
+    GnomeFirstFind, GnomeFoundHeadings, GnomeFoundPlace, GnomeFoundRowsPlan, GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotDonePlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobReportPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobToastPlan, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeLeftoverRowPlan,
     GnomeNameOrder, GnomeNameTakenByAFolderPlan, GnomeNameTakenPlan, GnomeNoStorageWords, GnomeNothingFoundPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSearchEscape, GnomeSearchEscapePlan, GnomeSelectionIdiom, GnomeSettingsTaken, GnomeWhenDisabled, GnomeWindowAskedToClose, GnomeWindowAskedToClosePlan,
 };
 use diogenes_plan::{PlanCasing, PlanJobLineAnswer, PlanJobLineOrder, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlannedWidthMemory, PlanTold};
@@ -417,7 +417,10 @@ impl GnomeIdiomRules {
                 place: GnomeFoundPlace::UnderTheName,
                 headings: GnomeFoundHeadings { near: one_sentence("In “{folder}”"), elsewhere: one_sentence("Elsewhere in “{document}”") },
                 because: FOUND_ANYWHERE.because(),
+                first_find: GnomeFirstFind::IsSelectedUntilSomebodyChooses,
+                first_find_because: FIRST_FIND_SELECTED.because(),
             } },
+            first_find: FIRST_FIND_SELECTED,
             rule: GnomeRule::new(
                 "gnome.part.filter",
                 "A list is narrowed in a search bar that slides out from under the header bar.",
@@ -910,6 +913,13 @@ const FOUND_ANYWHERE: GnomeRule = GnomeRule::new(
     "https://developer.gnome.org/hig/patterns/nav/search.html (a search is global, and the most relevant comes first); \
      https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/resources/ui/nautilus-name-cell.blp (where the place stands, and that it is cut at its start); \
      docs/decisions/0061-what-a-search-shows-and-what-its-rows-stand-for.md section 6 (the two headings, which no app of GNOME's has)",
+);
+const FIRST_FIND_SELECTED: GnomeRule = GnomeRule::new(
+    "gnome.filter.first-find-selected",
+    "The first thing a search finds is selected with each new text, so that keys act on it at once, until somebody selects or deselects.",
+    "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-files-view.c (lines 4386 and 3780: in a search the first row is selected, unless somebody has selected); \
+     https://mail.gnome.org/archives/commits-list/2022-September/msg05824.html (nautilus 0e704e21 says why: \"in order to allow keyboard shortcuts to take effect on it\"); \
+     docs/decisions/0073-the-first-find-on-gnome.md section 1 (when it is selected anew)",
 );
 const ROW_IN_DOUBT: GnomeRule = GnomeRule::new(
     "gnome.collection.mark-if-in-doubt",

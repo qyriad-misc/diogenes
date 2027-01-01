@@ -128,6 +128,9 @@ impl Outline<'_> {
         if let Some(said) = node.wording(self.definition).or_else(|| keys(node)).or_else(|| code(node)).or_else(|| detailed_name(node)) {
             return said;
         }
+        if let Some(reason) = node.as_reason() {
+            return format!("[{}]", reason.in_brief());
+        }
         if let Some(inner) = node.newtype() {
             // An id or a name reads as itself, without quotes.
             return inner.as_name().map_or_else(|| self.said(inner), str::to_owned);

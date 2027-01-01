@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use diogenes_plan::gnome::GnomeFoundRowsPlan;
+use diogenes_plan::gnome::{GnomeFirstFind, GnomeFoundRowsPlan};
 use diogenes_store::{DocumentId, FilterSpec, FirstFind, FoundRowsLayout, Intent, StoreHandle};
 use diogenes_ui_model::CollectionId;
 use adw::prelude::*;
@@ -35,7 +35,11 @@ impl GnomeSearch {
 
         let looks_through = Rc::<GnomeSearched>::default();
         let through = Rc::clone(&looks_through);
-        let found_rows = FoundRowsLayout::InOneList { nearest_first: found.nearest_first, first_find: FirstFind::IsNotSelected };
+        let first_find = match found.first_find {
+            GnomeFirstFind::IsNotSelected => FirstFind::IsNotSelected,
+            GnomeFirstFind::IsSelectedUntilSomebodyChooses => FirstFind::IsSelectedUntilSomebodyChooses,
+        };
+        let found_rows = FoundRowsLayout::InOneList { nearest_first: found.nearest_first, first_find };
         // And not `search-changed`, which waits: the store has its own patience.
         entry.connect_changed(move |entry| {
             if let Some(document) = through.document.get() {
@@ -167,6 +171,8 @@ mod tests {
         const HEADING: PlanMessage = PlanMessage { text: PlanMessageText::Platform { text: std::borrow::Cow::Borrowed("Found") }, shows_final_full_stop: false };
         GnomeFoundRowsPlan {
             nearest_first: true,
+            first_find: GnomeFirstFind::IsNotSelected,
+            first_find_because: Because::Authored { reason: "a test has no definition a plan could be resolved from" },
             place: GnomeFoundPlace::UnderTheName,
             headings: GnomeFoundHeadings { near: HEADING, elsewhere: HEADING },
             because: Because::Authored { reason: "a test has no definition a plan could be resolved from" },

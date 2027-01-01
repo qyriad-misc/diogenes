@@ -259,7 +259,7 @@ pub enum GnomeCatalogAction {
     /// folder for whoever does not use a pointer, beside the [`PathBar`](GnomePartRealisation::PathBar); in no menu, as in Files.
     GoUp,
     /// Shows something that a search found where it is: `Intent::FoundEntryShownInFolder`, which ends the search. Enabled only while a
-    /// search shows its finds in one list ([`GnomeFoundRowsPlan`]) and exactly one of them is selected; otherwise its item in the row's
+    /// search shows its finds in one list ([`GnomeFoundRowsPlan`]) and exactly one of them is selected, or while the finds of the text that is typed are still to come (0073); otherwise its item in the row's
     /// menu is hidden, because without a search everything is where it is.
     OpenItemLocation,
     /// Sorts the list by this column: `Intent::SortRequested`, in the direction that is in force. If it is sorted by it already, nothing
@@ -535,7 +535,7 @@ pub struct GnomeSearchEscapePlan {
 
 /// What a search shows in the place of a folder's rows: everything in the document that was found itself, side by side, wherever it is,
 /// and nothing that is only on the way to it (0061). The realiser makes the store's
-/// `FoundRowsLayout::InOneList { nearest_first }` of it, which this crate does not know.
+/// `FoundRowsLayout::InOneList { nearest_first, first_find }` of it, which this crate does not know.
 ///
 /// To open a folder there, to press a button of the path bar and to go up all end the search and go there.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -549,6 +549,21 @@ pub struct GnomeFoundRowsPlan {
     pub headings: GnomeFoundHeadings,
     /// Why.
     pub because: Because,
+    /// Whether the search selects the first thing it finds.
+    pub first_find: GnomeFirstFind,
+    /// Why it does or does not.
+    pub first_find_because: Because,
+}
+
+/// What a search does with the first thing it finds. The realiser makes the store's `FirstFind` of it, and the store does it (0073).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeFirstFind {
+    /// Nothing. A selection is only ever what somebody has selected.
+    IsNotSelected,
+    /// It is selected, alone, with each new text, so that keys have something to act on. Within one text that follows the first row, until
+    /// somebody selects or deselects.
+    IsSelectedUntilSomebodyChooses,
 }
 
 /// Where the place of something found stands.

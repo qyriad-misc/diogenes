@@ -482,6 +482,8 @@
                                 place: GnomeFoundPlace::UnderTheName,
                                 headings: GnomeFoundHeadings { near: platform_says("In “{folder}”"), elsewhere: platform_says("Elsewhere in “{document}”") },
                                 because: rule("gnome.filter.whole-archive-nearest-first", "https://developer.gnome.org/hig/patterns/nav/search.html"),
+                                first_find: GnomeFirstFind::IsSelectedUntilSomebodyChooses,
+                                first_find_because: rule("gnome.filter.first-find-selected", "https://gitlab.gnome.org/GNOME/nautilus/-/blob/51.2/src/nautilus-files-view.c"),
                             },
                         },
                         because: rule("gnome.part.filter", "https://developer.gnome.org/hig/patterns/nav/search.html"),

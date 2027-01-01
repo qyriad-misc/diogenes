@@ -11,7 +11,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use diogenes_plan::gnome::{
-    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeFoundHeadings, GnomeFoundPlace, GnomeFoundRowsPlan, GnomeIconName, GnomeListTab, GnomeListTabPlan, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
+    GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth, GnomeEmptyListPlan, GnomeFirstFind, GnomeFoundHeadings, GnomeFoundPlace, GnomeFoundRowsPlan, GnomeIconName, GnomeListTab, GnomeListTabPlan, GnomeRowInDoubtPlan, GnomeRowMarkPlace, GnomeSelectionIdiom,
 };
 use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedSortOffer, PlanTold};
 use diogenes_realise_gnome::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, GnomeRowObject};
@@ -71,6 +71,8 @@ pub const fn found() -> GnomeFoundRowsPlan {
     }
     GnomeFoundRowsPlan {
         nearest_first: true,
+        first_find: GnomeFirstFind::IsSelectedUntilSomebodyChooses,
+        first_find_because: BECAUSE,
         place: GnomeFoundPlace::UnderTheName,
         headings: GnomeFoundHeadings { near: heading("In {folder}"), elsewhere: heading("Elsewhere in {document}") },
         because: BECAUSE,
