@@ -182,8 +182,10 @@ mod linux {
         OfDocuments(fn(App) -> ExitCode),
         /// [`TellingWhose`], for one that is listed.
         OfRows(fn(App) -> ExitCode),
+        /// As `OfDocuments`, with an owner of whom nothing is cut in the panel.
+        OfDocumentsWithAWhole(fn(App) -> ExitCode),
     }
-    use Case::{OfDocuments, OfRows};
+    use Case::{OfDocuments, OfDocumentsWithAWhole, OfRows};
 
     const CASES: &[(&str, Case)] = &[
         ("the panel is about the tab that is shown, and only that is worked out", OfDocuments(the_panel_follows_the_tab)),
@@ -194,19 +196,21 @@ mod linux {
         ("a window to read that is closed has nothing worked out", OfDocuments(a_closed_window_watches_nothing)),
         ("each fact that has a value stands beside its own label, and the others have no row", OfDocuments(each_fact_has_its_label)),
         ("a long value is one line in the panel, cut in its middle, and all there in the window to read", OfDocuments(a_long_value_is_cut_in_the_panel_only)),
+        ("a long value that may not be cut is whole below its label, as wide as the panel", OfDocumentsWithAWhole(a_value_below_its_label_is_whole)),
         ("the next window has the panel as somebody left it, and not as the last one ended", OfDocuments(the_next_window_has_the_panel_as_it_was_left)),
         ("the panel has the icon and the facts of what is selected, and counts several", OfRows(a_selection_is_what_the_panel_is_about)),
     ];
 
     pub fn run() -> ExitCode {
         crate::app::run(CASES, |case| {
-            let case = match case {
-                OfDocuments(case) => case,
+            let (case, plan) = match case {
+                OfDocuments(case) => (case, plan_with_facts()),
+                OfDocumentsWithAWhole(case) => (case, plan_with_a_whole()),
                 OfRows(case) => return case(app_that_lists()),
             };
             let asked = Asked::default();
             let kept = Rc::clone(&asked);
-            let (ui, app, store) = start_over(&DEFINITION, plan_with_facts(), RecordingApplication::default(), |inbox| Knowing { inbox: inbox.clone(), asked });
+            let (ui, app, store) = start_over(&DEFINITION, plan, RecordingApplication::default(), |inbox| Knowing { inbox: inbox.clone(), asked });
             case(App { ui, app, store, asked: kept })
         })
     }
@@ -418,6 +422,22 @@ mod linux {
         ExitCode::SUCCESS
     }
 
+    /// In a window as wide as the plan has it. The number beside its label has all the width that its own label leaves.
+    fn a_value_below_its_label_is_whole(app: App) -> ExitCode {
+        app.open(&["/long.zip", "/first.zip"]);
+        let panel = app.app.windows_and_tabs()[0].panel.as_ref().unwrap().panel.clone();
+        let seen = || what_is_seen_in(app.ui, &panel).unwrap();
+        assert!(seen().iter().all(|seen| !matches!(seen, KdeSeen::TextInLines { .. })), "the other archive has no owner: {:?}", seen());
+
+        app.choose(0, "activate_next_tab");
+        let seen = seen();
+        let at = seen.iter().position(|seen| matches!(seen, KdeSeen::TextInLines { .. })).expect("the owner is there");
+        let [KdeSeen::Label { text: number, .. }, KdeSeen::Label { width: beside, .. }, KdeSeen::Label { text: label, width: over, .. }, KdeSeen::TextInLines { text, width }] = &seen[at - 3..=at] else { panic!("{seen:?}") };
+        assert_eq!((&**number, &**label, &**text), ("Number:", "Owner:", LONG), "as it is, and never as markup");
+        assert!(width == over && width > beside && *width < 300, "the label is {over} wide and the value {width}, and the one beside its label {beside}");
+        ExitCode::SUCCESS
+    }
+
     /// It goes with the last archive, which is not to say that nobody wants it (0025 no. 45).
     fn the_next_window_has_the_panel_as_it_was_left(app: App) -> ExitCode {
         let is_there = || app.app.windows_and_tabs()[0].panel.as_ref().unwrap().panel.is_wanted_visible(app.ui).unwrap();
@@ -481,6 +501,14 @@ mod linux {
         settle(app.ui);
         until("nothing again", "application-zip", &[]);
         ExitCode::SUCCESS
+    }
+
+    fn plan_with_a_whole() -> KdePlan {
+        let mut plan = plan_with_facts();
+        let KdePartRealisation::InfoPanel { facts, .. } = &mut plan.windows.to_mut()[0].parts.to_mut()[0].realised_as else { panic!("it is the first part") };
+        let owner = facts.to_mut().iter_mut().find(|fact| fact.fact == OWNER).unwrap();
+        (owner.value, owner.place) = (Some(KdeFactValueLines::AsManyAsItTakesBrokenAnywhere { most_lines_in_sight: 12 }), KdeFactValuePlace::BelowItsLabel);
+        plan
     }
 
     fn plan_with_facts() -> KdePlan {

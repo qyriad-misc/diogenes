@@ -19,6 +19,8 @@ pub enum KdeSeen {
     /// A `QLabel`. Both as they were set: `text` may be markup if the label reads it, and `tool_tip` is markup if it looks like that. `width` is
     /// that of the widget, in logical pixels, once it has been laid out.
     Label { text: String, tool_tip: String, width: i32 },
+    /// A `QTextEdit`. Its plain text, the whole of it even if it scrolls.
+    TextInLines { text: String, width: i32 },
     /// Any button. With its access key as `&` has it, or empty if it has an icon alone.
     Button { text: String },
     /// Any flat list: what each item says.
@@ -48,6 +50,12 @@ where
                 if !text.as_str().is_empty() {
                     seen.push(KdeSeen::Label { text: text.as_str().into_owned(), tool_tip: tool_tip.as_str().into_owned(), width });
                 }
+            }
+            KdeShownWidget::TextInLines(field) => {
+                let raw = field.as_ptr_now(ui)?;
+                // SAFETY: as above; one of the calls returns a string for us to free.
+                let (text, width) = unsafe { (KdeReturnedString::from_raw(sys::QTextEdit_ToPlainText(raw)), sys::QWidget_Width(raw.cast())) };
+                seen.push(KdeSeen::TextInLines { text: text.as_str().into_owned(), width });
             }
             KdeShownWidget::Button(button) => seen.push(KdeSeen::Button { text: text_of(ui, &button)? }),
             KdeShownWidget::ScrollBar => seen.push(KdeSeen::ScrollBar),
@@ -98,6 +106,7 @@ where
 #[derive(Debug)]
 enum KdeShownWidget {
     Label(KdeQtParented<sys::QLabel>),
+    TextInLines(KdeQtParented<sys::QTextEdit>),
     Button(KdeQtParented<sys::QAbstractButton>),
     List(KdeQtParented<sys::QAbstractItemView>),
     ScrollBar,
@@ -126,6 +135,8 @@ fn look_into(ui: KdeUiThread, object: &KdeQtParented<sys::QObject>, found: &mut 
         }
         if let Some(label) = child.downcast(ui)? {
             found.push(KdeShownWidget::Label(label));
+        } else if let Some(field) = child.downcast(ui)? {
+            found.push(KdeShownWidget::TextInLines(field));
         } else if let Some(button) = child.downcast(ui)? {
             found.push(KdeShownWidget::Button(button));
         } else if child.downcast::<sys::QScrollBar>(ui)?.is_some() {
