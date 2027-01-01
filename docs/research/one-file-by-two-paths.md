@@ -33,3 +33,21 @@ Linux 6.18, x86-64, a file system written for it over FUSE that answers a lookup
 - **NFS by default never gives up:** "If no option is specified (or if the hard option is specified), NFS requests are retried indefinitely"; with `soft` the call fails with `EIO`, with `softerr` with `ETIMEDOUT` ([nfs(5)](https://man7.org/linux/man-pages/man5/nfs.5.html), read 2027-01-01). So a place on a dead NFS server is stuck by default, as in the imitation.
 
 **To falsify:** open an archive on a mount of `sshfs` or NFS whose server was stopped, and then quit the app.
+
+## Run on 2027-01-01, for M4.L: what Windows and macOS say of a path, on hosted runners
+
+Workflow `other hosts`, [run 53191997177](https://github.com/qyriad-misc/diogenes/actions/runs/53191997177), at `e6022cba`; the tests are those of `resolved_place` in `crates/diogenes-job-engine` and of `places` in `crates/diogenes-job-host`. All of them passed. Temporary folders on the runner's own disk; no share, no second volume, and no app on a screen.
+
+| | Windows Server 2025, 10.0.26100 (image `windows-2025-vs2026` 20261213.340.1) | macOS 26.7.3, 25G342, arm64 (image `macos-26-arm64` 20261215.0569.1) |
+|---|---|---|
+| the place of a file | `\\?\C:\Users\runneradmin\…\Set.zip`, where the path as given began with `C:\Users\RUNNER~1`: a short name is written out | `/private/var/folders/…/Set.zip` for `/var/folders/…/Set.zip` |
+| `..`, and a symbolic link | the same place. The runner may make links | the same place |
+| a link that was moved | the place that it leads to now | the same |
+| another file put under the same name | the same place | the same |
+| a hard link | another place, as ruled | the same |
+| a missing file, and a link to one | `NotFound` | `NotFound` |
+| `sET.ZIP` for `Set.zip` | the place, spelled `Set.zip` | the place, spelled `Set.zip` |
+
+**macOS, `/.nofollow`:** `realpath` *keeps* the prefix: of `/.nofollow/private/var/…/Set.zip` it says `/.nofollow/private/var/…/Set.zip`. `F_GETPATH` on the opened file says `/private/var/…/Set.zip`. So without a step of our own a path from Shortcuts would be another document, and with it, it is the same. The prefixed path was written by the test; **what Shortcuts itself hands over was not run** (0066 Deferred 1).
+
+**Not shown by a runner:** the stored capitals on exFAT, on FAT32 and on a share (0066 Deferred 2), a network drive beside its UNC path, a Mac's disk that tells capitals apart.
