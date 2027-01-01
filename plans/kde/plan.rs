@@ -2303,7 +2303,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             rule: IdiomRuleId(
                                                 "kde.filter.folder-on-the-way-brings-more",
                                             ),
-                                            cites: "docs/decisions/0074-the-count-that-is-cut.md; https://invent.kde.org/plasma/plasma-workspace/-/blob/v6.8.4/klipper/declarative/qml/UrlItemDelegate.qml (Klipper's \"+%1\", for the files in the clipboard of which it shows no preview)",
+                                            cites: "docs/decisions/0074-the-count-that-is-cut.md section 2; https://invent.kde.org/plasma/plasma-workspace/-/blob/v6.8.4/klipper/declarative/qml/UrlItemDelegate.qml (Klipper's \"+%1\", for the files in the clipboard of which it shows no preview)",
                                         },
                                     }),
                                     because: Because::Rule {

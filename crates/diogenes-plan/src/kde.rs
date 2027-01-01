@@ -884,7 +884,6 @@ pub struct KdePartPlan {
 
 /// The things a part can be on KDE. Each says where in the window it goes, so
 /// that no layout is left to the realiser.
-#[expect(clippy::large_enum_variant, reason = "a window has some eight of them, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdePartRealisation {
