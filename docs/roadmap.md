@@ -323,6 +323,18 @@ folder navigation; an extraction that left something out, and what it says of it
 
 **For whoever bisects:** commit `2a57627` does not compile by itself. It had picked up a line of KDE's gallery, `mod kde_gallery`, for a file that was not in the tree yet. The next commit, `a814248`, takes it out. So `git bisect skip 2a57627`.
 
+Seven commits of 2027-01-01 do not pass by themselves either, each mended a commit or a few later. They were checked out and run on 2027-01-01, on a bare host.
+
+| Commits | Mended by | What fails at them |
+|---|---|---|
+| `98f0e6d`, `eb04f55` | `dd1be6e` | `cargo test -p xtask` and `plan --check`: the plans have the words for a name spelled out, and no realiser reads them yet. Everything compiles |
+| `dd1be6e`, `334e5b7` | `196dd70` | `cargo test -p xtask` and `kde-check`: nothing but a test calls `tool_tip_qt_sees`, and it does not say so. Everything compiles |
+| `f2cb91f` | `f121294` | **the KDE app does not build,** and `plan --check` fails: one citation in `plans/kde/plan.rs` is older than the rule. `DIOGENES_STALE_PLANS=warn` builds it |
+| `7bb8ffe` | `f446ffc` | `kde-check`: three functions of the KDE toolkit that nothing calls yet. Everything compiles |
+| `f446ffc` | `05f01b3` | **the KDE realiser's tests do not compile** (`tests/facts.rs`, a field without a value). The app does |
+
+So a bisection for a fault in an app skips `f2cb91f` or sets that variable, and one by the KDE realiser's tests skips `f446ffc` too.
+
 **When `main` was red on 2026-12-27.** By `gh run list` and the failed jobs' logs, in the order of the pushes (UTC). A push has one run, for its last commit; the commits between two runs were never built by themselves there. A run that was cancelled, and a macOS job that no runner took, say nothing.
 
 | From | Mended by | What was red |
