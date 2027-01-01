@@ -25,8 +25,9 @@ const LINE_BREAK: char = '\u{23CE}';
 /// | an explicit bidirectional control: U+202A–U+202E, U+2066–U+2069 | `�` |
 /// | anything else | itself |
 ///
-/// The sign is there and not nothing: that something odd is in a name is worth seeing, and
-/// two names that differ must not look the same. What stays includes the right-to-left
+/// The sign is there and not nothing: that something odd is in a name is worth seeing. What it
+/// is, [`spelled_text`](crate::spelled_text) says. Two names that differ can still look the same
+/// here: by a blank at the end, by the two forms of "é", by letters of another script. What stays includes the right-to-left
 /// *letters*, and the marks U+200E, U+200F and U+061C, without which some names in Arabic
 /// and Hebrew are misread: none of them reorders Latin letters.
 ///
@@ -37,6 +38,25 @@ pub fn legible_text(text: &str) -> Cow<'_, str> {
         return Cow::Borrowed(text);
     }
     Cow::Owned(text.chars().map(|character| stand_in(character).unwrap_or(character)).collect())
+}
+
+/// The most characters of one text in a tooltip. A name that a disk can hold has 255 bytes, and is whole here in every form, for the longest that it can be
+/// spelled out is 2,040: a control character in each byte, and no two alike beside each other.
+const LONGEST_IN_A_TOOLTIP: usize = 2048;
+
+/// `text`, which is fit to be shown, without its middle if it is longer than a tooltip can carry.
+///
+/// A name in an archive can have 65,535 bytes. GTK makes a surface for a tooltip as high as all of its text, Cairo cannot draw on one of more than 32,767
+/// pixels, and **GTK then falls over, and the app with it**; Qt covers the screen.
+pub fn fit_for_a_tooltip(text: &str) -> Cow<'_, str> {
+    // No text has more characters than bytes.
+    if text.len() <= LONGEST_IN_A_TOOLTIP || text.chars().count() <= LONGEST_IN_A_TOOLTIP {
+        return Cow::Borrowed(text);
+    }
+    let half = LONGEST_IN_A_TOOLTIP / 2;
+    let start = text.char_indices().nth(half).map_or(text.len(), |(at, _)| at);
+    let end = text.char_indices().nth_back(half - 2).map_or(0, |(at, _)| at);
+    Cow::Owned(format!("{}…{}", &text[..start], &text[end..]))
 }
 
 fn stand_in(character: char) -> Option<char> {
@@ -83,5 +103,17 @@ mod tests {
         assert!(!shown.chars().any(char::is_control));
         assert_eq!(legible_text(&shown), shown);
         assert_eq!(shown.chars().count(), everything.chars().count());
+    }
+
+    #[test]
+    fn a_tooltip_has_all_of_what_a_disk_can_hold_and_both_ends_of_the_rest() {
+        let longest_spelled: String = "\u{1}\u{2}".repeat(127) + "\u{1}";
+        let spelled = crate::spelled_text(&longest_spelled).unwrap().to_string();
+        assert_eq!(spelled.chars().count(), 2040);
+        assert!(matches!(fit_for_a_tooltip(&spelled), Cow::Borrowed(_)));
+        assert!(matches!(fit_for_a_tooltip(&"ß".repeat(2048)), Cow::Borrowed(_)));
+        let cut = fit_for_a_tooltip(&("a".repeat(40_000) + &"ß".repeat(12_000))).into_owned();
+        assert_eq!(cut, "a".repeat(1024) + "…" + &"ß".repeat(1023));
+        assert_eq!(cut.chars().count(), 2048);
     }
 }

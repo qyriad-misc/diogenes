@@ -75,6 +75,7 @@ mod prompt;
 mod refusal;
 mod remote;
 mod setting;
+mod spelled;
 mod state;
 mod store;
 pub mod testing;
@@ -97,7 +98,7 @@ pub use fact::{FactBasis, FactRequest, FactSubject, FactsCancelled, NoFactSource
 pub use inbox::{StoreInbox, StoreJobObserver, UiThreadWaker};
 pub use input::{ActionContext, Intent, Message, StoreInput};
 pub use job_view::{OperationCompletion, OperationItemCompletion, OperationItemEnd, StoreJobEnding, StoreJobState, StoreLeftover, StoreLeftoverId, StoreLeftoverStanding};
-pub use legible::legible_text;
+pub use legible::{fit_for_a_tooltip, legible_text};
 pub use observable::{ChangeSet, ObservableValue};
 pub use open::{
     DocumentFileEvent, DocumentLocation, DocumentReach, NoFolderBeside, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenDispositionChoice,
@@ -111,6 +112,7 @@ pub use setting::{
     SettingNotSaved, SettingRefusalReason, SettingState, SettingStorage, SettingTarget, SettingValue, SettingsForm, SettingsWrite, SettingsWriteNumber, StoredSetting,
     judge_stored_setting,
 };
+pub use spelled::{SpelledPart, SpelledText, character_number, spelled_text};
 pub use state::{AppState, StoreInstanceNonce, StoreState, update};
 pub use store::{ChangeSink, Store, StoreHandle, StorePlatformRequest, StoreTuning, StoreTurn};
 pub use value::{CellKind, CellValue, PhraseArguments, SharePercent, ShareReading, StoredCellKind, StoredCellValue};
