@@ -202,7 +202,7 @@ fn every_type_round_trips() {
     wire.samples(&[account.clone(), JobAccount::default()]);
 
     // ending.rs
-    let committed = JobCommitReport { entries: 9, bytes: u64::MAX, folders: 3, entries_left_out: 1 };
+    let committed = JobCommitReport { entries: 9, bytes: u64::MAX, folders: 3, entries_left_out: 1, in_place: JobInPlace { things: u64::MAX, may_be_more: true } };
     let abandoned = JobAbandonedWorker { thread: "job-2a/write-1".to_owned(), site: site(), for_: Duration::from_secs(3) };
     let debt = JobStagingDebt { directories: vec![path()] };
     let outcomes = [
@@ -218,6 +218,7 @@ fn every_type_round_trips() {
         JobEnd::Killed { waited: Duration::from_secs(5), why: JobKillReason::CancelNotHonoured, staging_left: Some(debt.clone()) },
     ]);
     wire.samples(&ends);
+    wire.samples(&[committed.in_place, JobInPlace::default()]);
     wire.samples(&[committed, JobCommitReport::default()]);
     wire.samples(&[abandoned]);
     wire.samples(&[JobWorkerExit::Code(i32::MIN), JobWorkerExit::Signal(9)]);

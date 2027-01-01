@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use diogenes_archive_model::{ArchiveOwnHeaders, EntryDisagreementCounts, OwnHeaderComparisonEnd};
-use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountClass, JobAccountItem, JobAmount, JobCommitReport, JobItemLabel, JobTotal, JobWirePath};
+use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountClass, JobAccountItem, JobAmount, JobCommitReport, JobInPlace, JobItemLabel, JobTotal, JobWirePath};
 use diogenes_job_proto::ArchiveJobFindings;
 
 use super::accounting::JobAccounting;
@@ -122,6 +122,7 @@ impl JobLedger {
             bytes: self.committed_bytes.load(Ordering::Relaxed),
             folders: self.folders_there.load(Ordering::Relaxed),
             entries_left_out: self.entries_left_out(),
+            in_place: JobInPlace::default(),
         }
     }
 

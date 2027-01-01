@@ -50,7 +50,7 @@ pub mod words;
 
 pub use account::{JobAccount, JobAccountCause, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobAccountPart, JobEndStanding};
 pub use control::{JobCommand, JobControl};
-pub use ending::{JobAbandonedWorker, JobCommitReport, JobEnd, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
+pub use ending::{JobAbandonedWorker, JobCommitReport, JobEnd, JobInPlace, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
 pub use id::{JobId, JobPromptId};
 pub use isolation::{JobIsolation, JobIsolationReason, JobStartError};
 pub use path::{JobAccessGrant, JobWireOsString, JobWirePath};

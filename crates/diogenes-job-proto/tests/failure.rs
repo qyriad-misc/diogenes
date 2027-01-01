@@ -12,7 +12,7 @@ use diogenes_archive_model::{
     BackendExclusion, BackendExclusionOrigin, BackendRefusal, EntryCompressionMethod, JobArchiveCentralDirectory,
 };
 use diogenes_job_model::{
-    JobCommitReport, JobEnd, JobFailure, JobFailureWayPast, JobId, JobItemLabel, JobKillReason, JobOutcome, JobStagingDebt, JobStartError,
+    JobCommitReport, JobEnd, JobFailure, JobFailureWayPast, JobId, JobInPlace, JobItemLabel, JobKillReason, JobOutcome, JobStagingDebt, JobStartError,
     JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath, JobWorkerExit,
 };
 use diogenes_job_proto::{ArchiveJobEnd, ArchiveJobFindings, ArchiveJobOutcome, JobError, JobMakes, diagnosis_of_end};
@@ -79,6 +79,25 @@ fn stopping_when_asked_is_not_a_failure() {
         debris: vec![path("/x/.diogenes-staging-1")],
     });
     assert_eq!(end.failure(), None);
+}
+
+/// 0070 section 2: what can be done, then what is there and whole, then what is not.
+#[test]
+fn a_failure_says_what_is_there_between_its_remedy_and_what_is_unfinished() {
+    let end = |remedy: Option<&str>, in_place, debris| {
+        let failure = JobFailure { what: "The disk is full.".to_owned(), to: None, remedy: remedy.map(str::to_owned), way_past: None };
+        JobEnd::Reported(JobOutcome::Failed { failure, committed: JobCommitReport { in_place, ..Default::default() }, abandoned: Vec::new(), debris })
+    };
+    let remedy = |end: JobEnd| end.failure().unwrap().remedy;
+    let (nothing, two) = (JobInPlace::default(), JobInPlace { things: 2, may_be_more: false });
+    assert_eq!(
+        remedy(end(Some("Make room."), two, vec![path("/x/.diogenes-staging-1")])).unwrap(),
+        "Make room. 2 items were finished before this stopped, and were not removed. \
+         Unfinished files were left in “/x/.diogenes-staging-1”. The app will try to remove them when it next starts."
+    );
+    assert_eq!(remedy(end(None, two, vec![])).unwrap(), "2 items were finished before this stopped, and were not removed.");
+    assert_eq!(remedy(end(Some("Make room."), nothing, vec![])).unwrap(), "Make room.");
+    assert_eq!(remedy(end(None, nothing, vec![])), None);
 }
 
 #[test]

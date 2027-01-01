@@ -177,6 +177,10 @@ Finished(
                 bytes: 0,
                 folders: 0,
                 entries_left_out: 0,
+                in_place: JobInPlace {
+                    things: 0,
+                    may_be_more: false,
+                },
             },
             account: JobAccount {
                 parts: [],

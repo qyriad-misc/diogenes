@@ -5,7 +5,7 @@
 //! It says what happened, to what, and what can be done. Text from the operating system is passed
 //! on as it came, without its number. English until the translation design (0012 Deferred 2).
 
-use crate::{JobFailure, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWirePath};
+use crate::{JobFailure, JobInPlace, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWirePath};
 
 /// The file or folder that a failure is about, as a person knows it.
 pub fn label_of_path(path: &JobWirePath) -> JobItemLabel {
@@ -77,6 +77,20 @@ pub(crate) fn of_start_error(error: &JobStartError) -> JobFailure {
 pub(crate) fn of_left_behind(places: &[JobWirePath]) -> String {
     let places: Vec<String> = places.iter().map(|place| format!("“{}”", place.os.to_string_lossy())).collect();
     format!("Unfinished files were left in {}. The app will try to remove them when it next starts.", places.join(", "))
+}
+
+/// Of a job that was stopped or stopped by itself: that what it had finished is there, and how many things that are (0070
+/// section 3). `None` if it is known that there are none. True also of a file that took another's place, and if
+/// somebody has removed them since.
+pub fn of_things_in_place(in_place: JobInPlace) -> Option<String> {
+    let JobInPlace { things, may_be_more } = in_place;
+    Some(match (things, may_be_more) {
+        (0, false) => return None,
+        (1, false) => "One item was finished before this stopped, and was not removed.".to_owned(),
+        (things, false) => format!("{things} items were finished before this stopped, and were not removed."),
+        (0, true) => "Some items may have been finished before this stopped.".to_owned(),
+        (_, true) => "Some items were finished before this stopped, and were not removed.".to_owned(),
+    })
 }
 
 fn site_in_words(site: &JobSyscallSite) -> &'static str {

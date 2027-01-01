@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::words::{of_left_behind, of_start_error};
+use crate::words::{of_left_behind, of_start_error, of_things_in_place};
 use crate::{JobAccount, JobFailure, JobStartError, JobSyscallSite, JobWirePath};
 
 /// What whoever does the work says about itself (0008 §3). Every ending says what was
@@ -21,7 +21,7 @@ pub enum JobOutcome {
     /// what the job staged and could not remove, for the next launch to sweep
     /// up. Something finished that a person is told to keep is therefore never in it.
     Cancelled { committed: JobCommitReport, abandoned: Vec<JobAbandonedWorker>, debris: Vec<JobWirePath> },
-    /// `failure` is about the cause alone. What was left behind is added by [`JobEnd::failure`]
+    /// `failure` is about the cause alone. What is in its place and what was left behind is added by [`JobEnd::failure`]
     /// when it is asked, since a host may change `debris` after this was said.
     Failed { failure: JobFailure, committed: JobCommitReport, abandoned: Vec<JobAbandonedWorker>, debris: Vec<JobWirePath> },
 }
@@ -52,16 +52,11 @@ impl JobEnd {
     pub fn failure(&self) -> Option<JobFailure> {
         match self {
             Self::Reported(JobOutcome::Completed { .. } | JobOutcome::Cancelled { .. }) => None,
-            Self::Reported(JobOutcome::Failed { failure, debris, .. }) => {
-                let mut failure = failure.clone();
-                if !debris.is_empty() {
-                    let left_behind = of_left_behind(debris);
-                    failure.remedy = Some(match failure.remedy {
-                        Some(remedy) => format!("{remedy} {left_behind}"),
-                        None => left_behind,
-                    });
-                }
-                Some(failure)
+            // What can be done, then what is there and whole, then what is not (0070).
+            Self::Reported(JobOutcome::Failed { failure, committed, debris, .. }) => {
+                let left_behind = (!debris.is_empty()).then(|| of_left_behind(debris));
+                let sentences: Vec<String> = failure.remedy.iter().cloned().chain(of_things_in_place(committed.in_place)).chain(left_behind).collect();
+                Some(JobFailure { remedy: (!sentences.is_empty()).then(|| sentences.join(" ")), ..failure.clone() })
             }
             Self::NotStarted { error } => Some(of_start_error(error)),
             Self::WorkerDied { failure, .. } => Some(failure.clone()),
@@ -74,6 +69,15 @@ impl JobEnd {
                 remedy: staging_left.as_ref().map(|debt| of_left_behind(&debt.directories)),
                 way_past: None,
             }),
+        }
+    }
+
+    /// What a job that did not run to its end had finished, and what stays. `None` for every other end: a completed
+    /// job's are what was asked for, and of the rest nobody heard.
+    pub fn in_place(&self) -> Option<JobInPlace> {
+        match self {
+            Self::Reported(JobOutcome::Cancelled { committed, .. } | JobOutcome::Failed { committed, .. }) => Some(committed.in_place),
+            Self::Reported(JobOutcome::Completed { .. }) | Self::NotStarted { .. } | Self::WorkerDied { .. } | Self::Killed { .. } => None,
         }
     }
 
@@ -107,6 +111,28 @@ pub struct JobCommitReport {
     pub folders: u64,
     /// See [`JobCommitReport::entries_left_out`].
     pub entries_left_out: u64,
+    pub in_place: JobInPlace,
+}
+
+/// What a job put under its final name and what is there still, as far as the job knows: it does not look
+/// whether somebody else has removed any. Not [`JobCommitReport::entries`], which counts entries dealt with: a
+/// folder that was there before is one of those, and a folder that no entry stands for is not (0070).
+///
+/// In the folder that the person chose. That folder itself is none of them, also if the job had to make it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobInPlace {
+    /// Files and links that got their place, and folders that the job made, each once.
+    pub things: u64,
+    /// Nobody can know whether there are more: threads of a job that was putting things into place were given up
+    /// on, or a call did not say whether it was done. `things` is then what is certain, and 0 is not "nothing".
+    pub may_be_more: bool,
+}
+
+impl JobInPlace {
+    /// It is known that there is none.
+    pub const fn is_nothing(self) -> bool {
+        self.things == 0 && !self.may_be_more
+    }
 }
 
 impl JobCommitReport {

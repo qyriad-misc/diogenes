@@ -225,7 +225,7 @@ fn account() -> JobAccount {
 }
 
 fn outcomes() -> Vec<ArchiveJobOutcome> {
-    let committed = || JobCommitReport { entries: 9, bytes: u64::MAX, folders: 3, entries_left_out: 1 };
+    let committed = || JobCommitReport { entries: 9, bytes: u64::MAX, folders: 3, entries_left_out: 1, in_place: JobInPlace { things: u64::MAX, may_be_more: true } };
     let mut outcomes = vec![
         ArchiveJobOutcome::completed(committed(), account(), diagnostics(), found()),
         ArchiveJobOutcome::cancelled(JobCommitReport::default(), Vec::new(), vec![staging()], found()),
