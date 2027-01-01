@@ -151,6 +151,24 @@ unsafe extern "C" {
     pub fn QTreeView_OnChangeEvent(self_: *mut QTreeView, slot: QTreeView_ChangeEvent_Callback);
 }
 
+/// `QModelIndex* (*)(QTreeView*, int, int)`
+#[cfg(feature = "gui")]
+pub type QTreeView_MoveCursor_Callback = unsafe extern "C" fn(*mut QTreeView, c_int, c_int) -> *mut QModelIndex;
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `QModelIndex* (*)(QTreeView*, int, int)`.
+    pub fn QTreeView_OnMoveCursor(self_: *mut QTreeView, slot: QTreeView_MoveCursor_Callback);
+}
+
+/// `void (*)(QTreeView*, QKeyEvent*)`
+#[cfg(feature = "gui")]
+pub type QTreeView_KeyPressEvent_Callback = unsafe extern "C" fn(*mut QTreeView, *mut QKeyEvent);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QTreeView*, QKeyEvent*)`.
+    pub fn QTreeView_OnKeyPressEvent(self_: *mut QTreeView, slot: QTreeView_KeyPressEvent_Callback);
+}
+
 /// `void (*)(QTreeView*, QModelIndex*)`
 #[cfg(feature = "gui")]
 pub type QTreeView_Connect_Expanded_Callback = unsafe extern "C" fn(*mut QTreeView, *mut QModelIndex);

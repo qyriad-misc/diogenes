@@ -992,6 +992,477 @@ pub const QT_WIDGETATTRIBUTE_WA_CONTENTSMARGINSRESPECTSSAFEAREA: Qt__WidgetAttri
 pub const QT_WIDGETATTRIBUTE_WA_STYLESHEETTARGET: Qt__WidgetAttribute = 131;
 pub const QT_WIDGETATTRIBUTE_WA_ATTRIBUTECOUNT: Qt__WidgetAttribute = 132;
 pub type Qt__WidgetAttribute = ::std::os::raw::c_uint;
+pub const QT_KEY_Key_Space: Qt__Key = 32;
+pub const QT_KEY_Key_Any: Qt__Key = 32;
+pub const QT_KEY_Key_Exclam: Qt__Key = 33;
+pub const QT_KEY_Key_QuoteDbl: Qt__Key = 34;
+pub const QT_KEY_Key_NumberSign: Qt__Key = 35;
+pub const QT_KEY_Key_Dollar: Qt__Key = 36;
+pub const QT_KEY_Key_Percent: Qt__Key = 37;
+pub const QT_KEY_Key_Ampersand: Qt__Key = 38;
+pub const QT_KEY_Key_Apostrophe: Qt__Key = 39;
+pub const QT_KEY_Key_ParenLeft: Qt__Key = 40;
+pub const QT_KEY_Key_ParenRight: Qt__Key = 41;
+pub const QT_KEY_Key_Asterisk: Qt__Key = 42;
+pub const QT_KEY_Key_Plus: Qt__Key = 43;
+pub const QT_KEY_Key_Comma: Qt__Key = 44;
+pub const QT_KEY_Key_Minus: Qt__Key = 45;
+pub const QT_KEY_Key_Period: Qt__Key = 46;
+pub const QT_KEY_Key_Slash: Qt__Key = 47;
+pub const QT_KEY_Key_0: Qt__Key = 48;
+pub const QT_KEY_Key_1: Qt__Key = 49;
+pub const QT_KEY_Key_2: Qt__Key = 50;
+pub const QT_KEY_Key_3: Qt__Key = 51;
+pub const QT_KEY_Key_4: Qt__Key = 52;
+pub const QT_KEY_Key_5: Qt__Key = 53;
+pub const QT_KEY_Key_6: Qt__Key = 54;
+pub const QT_KEY_Key_7: Qt__Key = 55;
+pub const QT_KEY_Key_8: Qt__Key = 56;
+pub const QT_KEY_Key_9: Qt__Key = 57;
+pub const QT_KEY_Key_Colon: Qt__Key = 58;
+pub const QT_KEY_Key_Semicolon: Qt__Key = 59;
+pub const QT_KEY_Key_Less: Qt__Key = 60;
+pub const QT_KEY_Key_Equal: Qt__Key = 61;
+pub const QT_KEY_Key_Greater: Qt__Key = 62;
+pub const QT_KEY_Key_Question: Qt__Key = 63;
+pub const QT_KEY_Key_At: Qt__Key = 64;
+pub const QT_KEY_Key_A: Qt__Key = 65;
+pub const QT_KEY_Key_B: Qt__Key = 66;
+pub const QT_KEY_Key_C: Qt__Key = 67;
+pub const QT_KEY_Key_D: Qt__Key = 68;
+pub const QT_KEY_Key_E: Qt__Key = 69;
+pub const QT_KEY_Key_F: Qt__Key = 70;
+pub const QT_KEY_Key_G: Qt__Key = 71;
+pub const QT_KEY_Key_H: Qt__Key = 72;
+pub const QT_KEY_Key_I: Qt__Key = 73;
+pub const QT_KEY_Key_J: Qt__Key = 74;
+pub const QT_KEY_Key_K: Qt__Key = 75;
+pub const QT_KEY_Key_L: Qt__Key = 76;
+pub const QT_KEY_Key_M: Qt__Key = 77;
+pub const QT_KEY_Key_N: Qt__Key = 78;
+pub const QT_KEY_Key_O: Qt__Key = 79;
+pub const QT_KEY_Key_P: Qt__Key = 80;
+pub const QT_KEY_Key_Q: Qt__Key = 81;
+pub const QT_KEY_Key_R: Qt__Key = 82;
+pub const QT_KEY_Key_S: Qt__Key = 83;
+pub const QT_KEY_Key_T: Qt__Key = 84;
+pub const QT_KEY_Key_U: Qt__Key = 85;
+pub const QT_KEY_Key_V: Qt__Key = 86;
+pub const QT_KEY_Key_W: Qt__Key = 87;
+pub const QT_KEY_Key_X: Qt__Key = 88;
+pub const QT_KEY_Key_Y: Qt__Key = 89;
+pub const QT_KEY_Key_Z: Qt__Key = 90;
+pub const QT_KEY_Key_BracketLeft: Qt__Key = 91;
+pub const QT_KEY_Key_Backslash: Qt__Key = 92;
+pub const QT_KEY_Key_BracketRight: Qt__Key = 93;
+pub const QT_KEY_Key_AsciiCircum: Qt__Key = 94;
+pub const QT_KEY_Key_Underscore: Qt__Key = 95;
+pub const QT_KEY_Key_QuoteLeft: Qt__Key = 96;
+pub const QT_KEY_Key_BraceLeft: Qt__Key = 123;
+pub const QT_KEY_Key_Bar: Qt__Key = 124;
+pub const QT_KEY_Key_BraceRight: Qt__Key = 125;
+pub const QT_KEY_Key_AsciiTilde: Qt__Key = 126;
+pub const QT_KEY_Key_nobreakspace: Qt__Key = 160;
+pub const QT_KEY_Key_exclamdown: Qt__Key = 161;
+pub const QT_KEY_Key_cent: Qt__Key = 162;
+pub const QT_KEY_Key_sterling: Qt__Key = 163;
+pub const QT_KEY_Key_currency: Qt__Key = 164;
+pub const QT_KEY_Key_yen: Qt__Key = 165;
+pub const QT_KEY_Key_brokenbar: Qt__Key = 166;
+pub const QT_KEY_Key_section: Qt__Key = 167;
+pub const QT_KEY_Key_diaeresis: Qt__Key = 168;
+pub const QT_KEY_Key_copyright: Qt__Key = 169;
+pub const QT_KEY_Key_ordfeminine: Qt__Key = 170;
+pub const QT_KEY_Key_guillemotleft: Qt__Key = 171;
+pub const QT_KEY_Key_notsign: Qt__Key = 172;
+pub const QT_KEY_Key_hyphen: Qt__Key = 173;
+pub const QT_KEY_Key_registered: Qt__Key = 174;
+pub const QT_KEY_Key_macron: Qt__Key = 175;
+pub const QT_KEY_Key_degree: Qt__Key = 176;
+pub const QT_KEY_Key_plusminus: Qt__Key = 177;
+pub const QT_KEY_Key_twosuperior: Qt__Key = 178;
+pub const QT_KEY_Key_threesuperior: Qt__Key = 179;
+pub const QT_KEY_Key_acute: Qt__Key = 180;
+pub const QT_KEY_Key_micro: Qt__Key = 181;
+pub const QT_KEY_Key_mu: Qt__Key = 181;
+pub const QT_KEY_Key_paragraph: Qt__Key = 182;
+pub const QT_KEY_Key_periodcentered: Qt__Key = 183;
+pub const QT_KEY_Key_cedilla: Qt__Key = 184;
+pub const QT_KEY_Key_onesuperior: Qt__Key = 185;
+pub const QT_KEY_Key_masculine: Qt__Key = 186;
+pub const QT_KEY_Key_guillemotright: Qt__Key = 187;
+pub const QT_KEY_Key_onequarter: Qt__Key = 188;
+pub const QT_KEY_Key_onehalf: Qt__Key = 189;
+pub const QT_KEY_Key_threequarters: Qt__Key = 190;
+pub const QT_KEY_Key_questiondown: Qt__Key = 191;
+pub const QT_KEY_Key_Agrave: Qt__Key = 192;
+pub const QT_KEY_Key_Aacute: Qt__Key = 193;
+pub const QT_KEY_Key_Acircumflex: Qt__Key = 194;
+pub const QT_KEY_Key_Atilde: Qt__Key = 195;
+pub const QT_KEY_Key_Adiaeresis: Qt__Key = 196;
+pub const QT_KEY_Key_Aring: Qt__Key = 197;
+pub const QT_KEY_Key_AE: Qt__Key = 198;
+pub const QT_KEY_Key_Ccedilla: Qt__Key = 199;
+pub const QT_KEY_Key_Egrave: Qt__Key = 200;
+pub const QT_KEY_Key_Eacute: Qt__Key = 201;
+pub const QT_KEY_Key_Ecircumflex: Qt__Key = 202;
+pub const QT_KEY_Key_Ediaeresis: Qt__Key = 203;
+pub const QT_KEY_Key_Igrave: Qt__Key = 204;
+pub const QT_KEY_Key_Iacute: Qt__Key = 205;
+pub const QT_KEY_Key_Icircumflex: Qt__Key = 206;
+pub const QT_KEY_Key_Idiaeresis: Qt__Key = 207;
+pub const QT_KEY_Key_ETH: Qt__Key = 208;
+pub const QT_KEY_Key_Ntilde: Qt__Key = 209;
+pub const QT_KEY_Key_Ograve: Qt__Key = 210;
+pub const QT_KEY_Key_Oacute: Qt__Key = 211;
+pub const QT_KEY_Key_Ocircumflex: Qt__Key = 212;
+pub const QT_KEY_Key_Otilde: Qt__Key = 213;
+pub const QT_KEY_Key_Odiaeresis: Qt__Key = 214;
+pub const QT_KEY_Key_multiply: Qt__Key = 215;
+pub const QT_KEY_Key_Ooblique: Qt__Key = 216;
+pub const QT_KEY_Key_Ugrave: Qt__Key = 217;
+pub const QT_KEY_Key_Uacute: Qt__Key = 218;
+pub const QT_KEY_Key_Ucircumflex: Qt__Key = 219;
+pub const QT_KEY_Key_Udiaeresis: Qt__Key = 220;
+pub const QT_KEY_Key_Yacute: Qt__Key = 221;
+pub const QT_KEY_Key_THORN: Qt__Key = 222;
+pub const QT_KEY_Key_ssharp: Qt__Key = 223;
+pub const QT_KEY_Key_division: Qt__Key = 247;
+pub const QT_KEY_Key_ydiaeresis: Qt__Key = 255;
+pub const QT_KEY_Key_Escape: Qt__Key = 16777216;
+pub const QT_KEY_Key_Tab: Qt__Key = 16777217;
+pub const QT_KEY_Key_Backtab: Qt__Key = 16777218;
+pub const QT_KEY_Key_Backspace: Qt__Key = 16777219;
+pub const QT_KEY_Key_Return: Qt__Key = 16777220;
+pub const QT_KEY_Key_Enter: Qt__Key = 16777221;
+pub const QT_KEY_Key_Insert: Qt__Key = 16777222;
+pub const QT_KEY_Key_Delete: Qt__Key = 16777223;
+pub const QT_KEY_Key_Pause: Qt__Key = 16777224;
+pub const QT_KEY_Key_Print: Qt__Key = 16777225;
+pub const QT_KEY_Key_SysReq: Qt__Key = 16777226;
+pub const QT_KEY_Key_Clear: Qt__Key = 16777227;
+pub const QT_KEY_Key_Home: Qt__Key = 16777232;
+pub const QT_KEY_Key_End: Qt__Key = 16777233;
+pub const QT_KEY_Key_Left: Qt__Key = 16777234;
+pub const QT_KEY_Key_Up: Qt__Key = 16777235;
+pub const QT_KEY_Key_Right: Qt__Key = 16777236;
+pub const QT_KEY_Key_Down: Qt__Key = 16777237;
+pub const QT_KEY_Key_PageUp: Qt__Key = 16777238;
+pub const QT_KEY_Key_PageDown: Qt__Key = 16777239;
+pub const QT_KEY_Key_Shift: Qt__Key = 16777248;
+pub const QT_KEY_Key_Control: Qt__Key = 16777249;
+pub const QT_KEY_Key_Meta: Qt__Key = 16777250;
+pub const QT_KEY_Key_Alt: Qt__Key = 16777251;
+pub const QT_KEY_Key_CapsLock: Qt__Key = 16777252;
+pub const QT_KEY_Key_NumLock: Qt__Key = 16777253;
+pub const QT_KEY_Key_ScrollLock: Qt__Key = 16777254;
+pub const QT_KEY_Key_F1: Qt__Key = 16777264;
+pub const QT_KEY_Key_F2: Qt__Key = 16777265;
+pub const QT_KEY_Key_F3: Qt__Key = 16777266;
+pub const QT_KEY_Key_F4: Qt__Key = 16777267;
+pub const QT_KEY_Key_F5: Qt__Key = 16777268;
+pub const QT_KEY_Key_F6: Qt__Key = 16777269;
+pub const QT_KEY_Key_F7: Qt__Key = 16777270;
+pub const QT_KEY_Key_F8: Qt__Key = 16777271;
+pub const QT_KEY_Key_F9: Qt__Key = 16777272;
+pub const QT_KEY_Key_F10: Qt__Key = 16777273;
+pub const QT_KEY_Key_F11: Qt__Key = 16777274;
+pub const QT_KEY_Key_F12: Qt__Key = 16777275;
+pub const QT_KEY_Key_F13: Qt__Key = 16777276;
+pub const QT_KEY_Key_F14: Qt__Key = 16777277;
+pub const QT_KEY_Key_F15: Qt__Key = 16777278;
+pub const QT_KEY_Key_F16: Qt__Key = 16777279;
+pub const QT_KEY_Key_F17: Qt__Key = 16777280;
+pub const QT_KEY_Key_F18: Qt__Key = 16777281;
+pub const QT_KEY_Key_F19: Qt__Key = 16777282;
+pub const QT_KEY_Key_F20: Qt__Key = 16777283;
+pub const QT_KEY_Key_F21: Qt__Key = 16777284;
+pub const QT_KEY_Key_F22: Qt__Key = 16777285;
+pub const QT_KEY_Key_F23: Qt__Key = 16777286;
+pub const QT_KEY_Key_F24: Qt__Key = 16777287;
+pub const QT_KEY_Key_F25: Qt__Key = 16777288;
+pub const QT_KEY_Key_F26: Qt__Key = 16777289;
+pub const QT_KEY_Key_F27: Qt__Key = 16777290;
+pub const QT_KEY_Key_F28: Qt__Key = 16777291;
+pub const QT_KEY_Key_F29: Qt__Key = 16777292;
+pub const QT_KEY_Key_F30: Qt__Key = 16777293;
+pub const QT_KEY_Key_F31: Qt__Key = 16777294;
+pub const QT_KEY_Key_F32: Qt__Key = 16777295;
+pub const QT_KEY_Key_F33: Qt__Key = 16777296;
+pub const QT_KEY_Key_F34: Qt__Key = 16777297;
+pub const QT_KEY_Key_F35: Qt__Key = 16777298;
+pub const QT_KEY_Key_Super_L: Qt__Key = 16777299;
+pub const QT_KEY_Key_Super_R: Qt__Key = 16777300;
+pub const QT_KEY_Key_Menu: Qt__Key = 16777301;
+pub const QT_KEY_Key_Hyper_L: Qt__Key = 16777302;
+pub const QT_KEY_Key_Hyper_R: Qt__Key = 16777303;
+pub const QT_KEY_Key_Help: Qt__Key = 16777304;
+pub const QT_KEY_Key_Direction_L: Qt__Key = 16777305;
+pub const QT_KEY_Key_Direction_R: Qt__Key = 16777312;
+pub const QT_KEY_Key_AltGr: Qt__Key = 16781571;
+pub const QT_KEY_Key_Multi_key: Qt__Key = 16781600;
+pub const QT_KEY_Key_Codeinput: Qt__Key = 16781623;
+pub const QT_KEY_Key_SingleCandidate: Qt__Key = 16781628;
+pub const QT_KEY_Key_MultipleCandidate: Qt__Key = 16781629;
+pub const QT_KEY_Key_PreviousCandidate: Qt__Key = 16781630;
+pub const QT_KEY_Key_Mode_switch: Qt__Key = 16781694;
+pub const QT_KEY_Key_Kanji: Qt__Key = 16781601;
+pub const QT_KEY_Key_Muhenkan: Qt__Key = 16781602;
+pub const QT_KEY_Key_Henkan: Qt__Key = 16781603;
+pub const QT_KEY_Key_Romaji: Qt__Key = 16781604;
+pub const QT_KEY_Key_Hiragana: Qt__Key = 16781605;
+pub const QT_KEY_Key_Katakana: Qt__Key = 16781606;
+pub const QT_KEY_Key_Hiragana_Katakana: Qt__Key = 16781607;
+pub const QT_KEY_Key_Zenkaku: Qt__Key = 16781608;
+pub const QT_KEY_Key_Hankaku: Qt__Key = 16781609;
+pub const QT_KEY_Key_Zenkaku_Hankaku: Qt__Key = 16781610;
+pub const QT_KEY_Key_Touroku: Qt__Key = 16781611;
+pub const QT_KEY_Key_Massyo: Qt__Key = 16781612;
+pub const QT_KEY_Key_Kana_Lock: Qt__Key = 16781613;
+pub const QT_KEY_Key_Kana_Shift: Qt__Key = 16781614;
+pub const QT_KEY_Key_Eisu_Shift: Qt__Key = 16781615;
+pub const QT_KEY_Key_Eisu_toggle: Qt__Key = 16781616;
+pub const QT_KEY_Key_Hangul: Qt__Key = 16781617;
+pub const QT_KEY_Key_Hangul_Start: Qt__Key = 16781618;
+pub const QT_KEY_Key_Hangul_End: Qt__Key = 16781619;
+pub const QT_KEY_Key_Hangul_Hanja: Qt__Key = 16781620;
+pub const QT_KEY_Key_Hangul_Jamo: Qt__Key = 16781621;
+pub const QT_KEY_Key_Hangul_Romaja: Qt__Key = 16781622;
+pub const QT_KEY_Key_Hangul_Jeonja: Qt__Key = 16781624;
+pub const QT_KEY_Key_Hangul_Banja: Qt__Key = 16781625;
+pub const QT_KEY_Key_Hangul_PreHanja: Qt__Key = 16781626;
+pub const QT_KEY_Key_Hangul_PostHanja: Qt__Key = 16781627;
+pub const QT_KEY_Key_Hangul_Special: Qt__Key = 16781631;
+pub const QT_KEY_Key_Dead_Grave: Qt__Key = 16781904;
+pub const QT_KEY_Key_Dead_Acute: Qt__Key = 16781905;
+pub const QT_KEY_Key_Dead_Circumflex: Qt__Key = 16781906;
+pub const QT_KEY_Key_Dead_Tilde: Qt__Key = 16781907;
+pub const QT_KEY_Key_Dead_Macron: Qt__Key = 16781908;
+pub const QT_KEY_Key_Dead_Breve: Qt__Key = 16781909;
+pub const QT_KEY_Key_Dead_Abovedot: Qt__Key = 16781910;
+pub const QT_KEY_Key_Dead_Diaeresis: Qt__Key = 16781911;
+pub const QT_KEY_Key_Dead_Abovering: Qt__Key = 16781912;
+pub const QT_KEY_Key_Dead_Doubleacute: Qt__Key = 16781913;
+pub const QT_KEY_Key_Dead_Caron: Qt__Key = 16781914;
+pub const QT_KEY_Key_Dead_Cedilla: Qt__Key = 16781915;
+pub const QT_KEY_Key_Dead_Ogonek: Qt__Key = 16781916;
+pub const QT_KEY_Key_Dead_Iota: Qt__Key = 16781917;
+pub const QT_KEY_Key_Dead_Voiced_Sound: Qt__Key = 16781918;
+pub const QT_KEY_Key_Dead_Semivoiced_Sound: Qt__Key = 16781919;
+pub const QT_KEY_Key_Dead_Belowdot: Qt__Key = 16781920;
+pub const QT_KEY_Key_Dead_Hook: Qt__Key = 16781921;
+pub const QT_KEY_Key_Dead_Horn: Qt__Key = 16781922;
+pub const QT_KEY_Key_Dead_Stroke: Qt__Key = 16781923;
+pub const QT_KEY_Key_Dead_Abovecomma: Qt__Key = 16781924;
+pub const QT_KEY_Key_Dead_Abovereversedcomma: Qt__Key = 16781925;
+pub const QT_KEY_Key_Dead_Doublegrave: Qt__Key = 16781926;
+pub const QT_KEY_Key_Dead_Belowring: Qt__Key = 16781927;
+pub const QT_KEY_Key_Dead_Belowmacron: Qt__Key = 16781928;
+pub const QT_KEY_Key_Dead_Belowcircumflex: Qt__Key = 16781929;
+pub const QT_KEY_Key_Dead_Belowtilde: Qt__Key = 16781930;
+pub const QT_KEY_Key_Dead_Belowbreve: Qt__Key = 16781931;
+pub const QT_KEY_Key_Dead_Belowdiaeresis: Qt__Key = 16781932;
+pub const QT_KEY_Key_Dead_Invertedbreve: Qt__Key = 16781933;
+pub const QT_KEY_Key_Dead_Belowcomma: Qt__Key = 16781934;
+pub const QT_KEY_Key_Dead_Currency: Qt__Key = 16781935;
+pub const QT_KEY_Key_Dead_a: Qt__Key = 16781952;
+pub const QT_KEY_Key_Dead_A: Qt__Key = 16781953;
+pub const QT_KEY_Key_Dead_e: Qt__Key = 16781954;
+pub const QT_KEY_Key_Dead_E: Qt__Key = 16781955;
+pub const QT_KEY_Key_Dead_i: Qt__Key = 16781956;
+pub const QT_KEY_Key_Dead_I: Qt__Key = 16781957;
+pub const QT_KEY_Key_Dead_o: Qt__Key = 16781958;
+pub const QT_KEY_Key_Dead_O: Qt__Key = 16781959;
+pub const QT_KEY_Key_Dead_u: Qt__Key = 16781960;
+pub const QT_KEY_Key_Dead_U: Qt__Key = 16781961;
+pub const QT_KEY_Key_Dead_Small_Schwa: Qt__Key = 16781962;
+pub const QT_KEY_Key_Dead_Capital_Schwa: Qt__Key = 16781963;
+pub const QT_KEY_Key_Dead_Greek: Qt__Key = 16781964;
+pub const QT_KEY_Key_Dead_Lowline: Qt__Key = 16781968;
+pub const QT_KEY_Key_Dead_Aboveverticalline: Qt__Key = 16781969;
+pub const QT_KEY_Key_Dead_Belowverticalline: Qt__Key = 16781970;
+pub const QT_KEY_Key_Dead_Longsolidusoverlay: Qt__Key = 16781971;
+pub const QT_KEY_Key_Back: Qt__Key = 16777313;
+pub const QT_KEY_Key_Forward: Qt__Key = 16777314;
+pub const QT_KEY_Key_Stop: Qt__Key = 16777315;
+pub const QT_KEY_Key_Refresh: Qt__Key = 16777316;
+pub const QT_KEY_Key_VolumeDown: Qt__Key = 16777328;
+pub const QT_KEY_Key_VolumeMute: Qt__Key = 16777329;
+pub const QT_KEY_Key_VolumeUp: Qt__Key = 16777330;
+pub const QT_KEY_Key_BassBoost: Qt__Key = 16777331;
+pub const QT_KEY_Key_BassUp: Qt__Key = 16777332;
+pub const QT_KEY_Key_BassDown: Qt__Key = 16777333;
+pub const QT_KEY_Key_TrebleUp: Qt__Key = 16777334;
+pub const QT_KEY_Key_TrebleDown: Qt__Key = 16777335;
+pub const QT_KEY_Key_MediaPlay: Qt__Key = 16777344;
+pub const QT_KEY_Key_MediaStop: Qt__Key = 16777345;
+pub const QT_KEY_Key_MediaPrevious: Qt__Key = 16777346;
+pub const QT_KEY_Key_MediaNext: Qt__Key = 16777347;
+pub const QT_KEY_Key_MediaRecord: Qt__Key = 16777348;
+pub const QT_KEY_Key_MediaPause: Qt__Key = 16777349;
+pub const QT_KEY_Key_MediaTogglePlayPause: Qt__Key = 16777350;
+pub const QT_KEY_Key_HomePage: Qt__Key = 16777360;
+pub const QT_KEY_Key_Favorites: Qt__Key = 16777361;
+pub const QT_KEY_Key_Search: Qt__Key = 16777362;
+pub const QT_KEY_Key_Standby: Qt__Key = 16777363;
+pub const QT_KEY_Key_OpenUrl: Qt__Key = 16777364;
+pub const QT_KEY_Key_LaunchMail: Qt__Key = 16777376;
+pub const QT_KEY_Key_LaunchMedia: Qt__Key = 16777377;
+pub const QT_KEY_Key_Launch0: Qt__Key = 16777378;
+pub const QT_KEY_Key_Launch1: Qt__Key = 16777379;
+pub const QT_KEY_Key_Launch2: Qt__Key = 16777380;
+pub const QT_KEY_Key_Launch3: Qt__Key = 16777381;
+pub const QT_KEY_Key_Launch4: Qt__Key = 16777382;
+pub const QT_KEY_Key_Launch5: Qt__Key = 16777383;
+pub const QT_KEY_Key_Launch6: Qt__Key = 16777384;
+pub const QT_KEY_Key_Launch7: Qt__Key = 16777385;
+pub const QT_KEY_Key_Launch8: Qt__Key = 16777386;
+pub const QT_KEY_Key_Launch9: Qt__Key = 16777387;
+pub const QT_KEY_Key_LaunchA: Qt__Key = 16777388;
+pub const QT_KEY_Key_LaunchB: Qt__Key = 16777389;
+pub const QT_KEY_Key_LaunchC: Qt__Key = 16777390;
+pub const QT_KEY_Key_LaunchD: Qt__Key = 16777391;
+pub const QT_KEY_Key_LaunchE: Qt__Key = 16777392;
+pub const QT_KEY_Key_LaunchF: Qt__Key = 16777393;
+pub const QT_KEY_Key_MonBrightnessUp: Qt__Key = 16777394;
+pub const QT_KEY_Key_MonBrightnessDown: Qt__Key = 16777395;
+pub const QT_KEY_Key_KeyboardLightOnOff: Qt__Key = 16777396;
+pub const QT_KEY_Key_KeyboardBrightnessUp: Qt__Key = 16777397;
+pub const QT_KEY_Key_KeyboardBrightnessDown: Qt__Key = 16777398;
+pub const QT_KEY_Key_PowerOff: Qt__Key = 16777399;
+pub const QT_KEY_Key_WakeUp: Qt__Key = 16777400;
+pub const QT_KEY_Key_Eject: Qt__Key = 16777401;
+pub const QT_KEY_Key_ScreenSaver: Qt__Key = 16777402;
+pub const QT_KEY_Key_WWW: Qt__Key = 16777403;
+pub const QT_KEY_Key_Memo: Qt__Key = 16777404;
+pub const QT_KEY_Key_LightBulb: Qt__Key = 16777405;
+pub const QT_KEY_Key_Shop: Qt__Key = 16777406;
+pub const QT_KEY_Key_History: Qt__Key = 16777407;
+pub const QT_KEY_Key_AddFavorite: Qt__Key = 16777408;
+pub const QT_KEY_Key_HotLinks: Qt__Key = 16777409;
+pub const QT_KEY_Key_BrightnessAdjust: Qt__Key = 16777410;
+pub const QT_KEY_Key_Finance: Qt__Key = 16777411;
+pub const QT_KEY_Key_Community: Qt__Key = 16777412;
+pub const QT_KEY_Key_AudioRewind: Qt__Key = 16777413;
+pub const QT_KEY_Key_BackForward: Qt__Key = 16777414;
+pub const QT_KEY_Key_ApplicationLeft: Qt__Key = 16777415;
+pub const QT_KEY_Key_ApplicationRight: Qt__Key = 16777416;
+pub const QT_KEY_Key_Book: Qt__Key = 16777417;
+pub const QT_KEY_Key_CD: Qt__Key = 16777418;
+pub const QT_KEY_Key_Calculator: Qt__Key = 16777419;
+pub const QT_KEY_Key_ToDoList: Qt__Key = 16777420;
+pub const QT_KEY_Key_ClearGrab: Qt__Key = 16777421;
+pub const QT_KEY_Key_Close: Qt__Key = 16777422;
+pub const QT_KEY_Key_Copy: Qt__Key = 16777423;
+pub const QT_KEY_Key_Cut: Qt__Key = 16777424;
+pub const QT_KEY_Key_Display: Qt__Key = 16777425;
+pub const QT_KEY_Key_DOS: Qt__Key = 16777426;
+pub const QT_KEY_Key_Documents: Qt__Key = 16777427;
+pub const QT_KEY_Key_Excel: Qt__Key = 16777428;
+pub const QT_KEY_Key_Explorer: Qt__Key = 16777429;
+pub const QT_KEY_Key_Game: Qt__Key = 16777430;
+pub const QT_KEY_Key_Go: Qt__Key = 16777431;
+pub const QT_KEY_Key_iTouch: Qt__Key = 16777432;
+pub const QT_KEY_Key_LogOff: Qt__Key = 16777433;
+pub const QT_KEY_Key_Market: Qt__Key = 16777434;
+pub const QT_KEY_Key_Meeting: Qt__Key = 16777435;
+pub const QT_KEY_Key_MenuKB: Qt__Key = 16777436;
+pub const QT_KEY_Key_MenuPB: Qt__Key = 16777437;
+pub const QT_KEY_Key_MySites: Qt__Key = 16777438;
+pub const QT_KEY_Key_News: Qt__Key = 16777439;
+pub const QT_KEY_Key_OfficeHome: Qt__Key = 16777440;
+pub const QT_KEY_Key_Option: Qt__Key = 16777441;
+pub const QT_KEY_Key_Paste: Qt__Key = 16777442;
+pub const QT_KEY_Key_Phone: Qt__Key = 16777443;
+pub const QT_KEY_Key_Calendar: Qt__Key = 16777444;
+pub const QT_KEY_Key_Reply: Qt__Key = 16777445;
+pub const QT_KEY_Key_Reload: Qt__Key = 16777446;
+pub const QT_KEY_Key_RotateWindows: Qt__Key = 16777447;
+pub const QT_KEY_Key_RotationPB: Qt__Key = 16777448;
+pub const QT_KEY_Key_RotationKB: Qt__Key = 16777449;
+pub const QT_KEY_Key_Save: Qt__Key = 16777450;
+pub const QT_KEY_Key_Send: Qt__Key = 16777451;
+pub const QT_KEY_Key_Spell: Qt__Key = 16777452;
+pub const QT_KEY_Key_SplitScreen: Qt__Key = 16777453;
+pub const QT_KEY_Key_Support: Qt__Key = 16777454;
+pub const QT_KEY_Key_TaskPane: Qt__Key = 16777455;
+pub const QT_KEY_Key_Terminal: Qt__Key = 16777456;
+pub const QT_KEY_Key_Tools: Qt__Key = 16777457;
+pub const QT_KEY_Key_Travel: Qt__Key = 16777458;
+pub const QT_KEY_Key_Video: Qt__Key = 16777459;
+pub const QT_KEY_Key_Word: Qt__Key = 16777460;
+pub const QT_KEY_Key_Xfer: Qt__Key = 16777461;
+pub const QT_KEY_Key_ZoomIn: Qt__Key = 16777462;
+pub const QT_KEY_Key_ZoomOut: Qt__Key = 16777463;
+pub const QT_KEY_Key_Away: Qt__Key = 16777464;
+pub const QT_KEY_Key_Messenger: Qt__Key = 16777465;
+pub const QT_KEY_Key_WebCam: Qt__Key = 16777466;
+pub const QT_KEY_Key_MailForward: Qt__Key = 16777467;
+pub const QT_KEY_Key_Pictures: Qt__Key = 16777468;
+pub const QT_KEY_Key_Music: Qt__Key = 16777469;
+pub const QT_KEY_Key_Battery: Qt__Key = 16777470;
+pub const QT_KEY_Key_Bluetooth: Qt__Key = 16777471;
+pub const QT_KEY_Key_WLAN: Qt__Key = 16777472;
+pub const QT_KEY_Key_UWB: Qt__Key = 16777473;
+pub const QT_KEY_Key_AudioForward: Qt__Key = 16777474;
+pub const QT_KEY_Key_AudioRepeat: Qt__Key = 16777475;
+pub const QT_KEY_Key_AudioRandomPlay: Qt__Key = 16777476;
+pub const QT_KEY_Key_Subtitle: Qt__Key = 16777477;
+pub const QT_KEY_Key_AudioCycleTrack: Qt__Key = 16777478;
+pub const QT_KEY_Key_Time: Qt__Key = 16777479;
+pub const QT_KEY_Key_Hibernate: Qt__Key = 16777480;
+pub const QT_KEY_Key_View: Qt__Key = 16777481;
+pub const QT_KEY_Key_TopMenu: Qt__Key = 16777482;
+pub const QT_KEY_Key_PowerDown: Qt__Key = 16777483;
+pub const QT_KEY_Key_Suspend: Qt__Key = 16777484;
+pub const QT_KEY_Key_ContrastAdjust: Qt__Key = 16777485;
+pub const QT_KEY_Key_LaunchG: Qt__Key = 16777486;
+pub const QT_KEY_Key_LaunchH: Qt__Key = 16777487;
+pub const QT_KEY_Key_TouchpadToggle: Qt__Key = 16777488;
+pub const QT_KEY_Key_TouchpadOn: Qt__Key = 16777489;
+pub const QT_KEY_Key_TouchpadOff: Qt__Key = 16777490;
+pub const QT_KEY_Key_MicMute: Qt__Key = 16777491;
+pub const QT_KEY_Key_Red: Qt__Key = 16777492;
+pub const QT_KEY_Key_Green: Qt__Key = 16777493;
+pub const QT_KEY_Key_Yellow: Qt__Key = 16777494;
+pub const QT_KEY_Key_Blue: Qt__Key = 16777495;
+pub const QT_KEY_Key_ChannelUp: Qt__Key = 16777496;
+pub const QT_KEY_Key_ChannelDown: Qt__Key = 16777497;
+pub const QT_KEY_Key_Guide: Qt__Key = 16777498;
+pub const QT_KEY_Key_Info: Qt__Key = 16777499;
+pub const QT_KEY_Key_Settings: Qt__Key = 16777500;
+pub const QT_KEY_Key_MicVolumeUp: Qt__Key = 16777501;
+pub const QT_KEY_Key_MicVolumeDown: Qt__Key = 16777502;
+pub const QT_KEY_Key_New: Qt__Key = 16777504;
+pub const QT_KEY_Key_Open: Qt__Key = 16777505;
+pub const QT_KEY_Key_Find: Qt__Key = 16777506;
+pub const QT_KEY_Key_Undo: Qt__Key = 16777507;
+pub const QT_KEY_Key_Redo: Qt__Key = 16777508;
+pub const QT_KEY_Key_MediaLast: Qt__Key = 16842751;
+pub const QT_KEY_Key_Select: Qt__Key = 16842752;
+pub const QT_KEY_Key_Yes: Qt__Key = 16842753;
+pub const QT_KEY_Key_No: Qt__Key = 16842754;
+pub const QT_KEY_Key_Cancel: Qt__Key = 16908289;
+pub const QT_KEY_Key_Printer: Qt__Key = 16908290;
+pub const QT_KEY_Key_Execute: Qt__Key = 16908291;
+pub const QT_KEY_Key_Sleep: Qt__Key = 16908292;
+pub const QT_KEY_Key_Play: Qt__Key = 16908293;
+pub const QT_KEY_Key_Zoom: Qt__Key = 16908294;
+pub const QT_KEY_Key_Exit: Qt__Key = 16908298;
+pub const QT_KEY_Key_Context1: Qt__Key = 17825792;
+pub const QT_KEY_Key_Context2: Qt__Key = 17825793;
+pub const QT_KEY_Key_Context3: Qt__Key = 17825794;
+pub const QT_KEY_Key_Context4: Qt__Key = 17825795;
+pub const QT_KEY_Key_Call: Qt__Key = 17825796;
+pub const QT_KEY_Key_Hangup: Qt__Key = 17825797;
+pub const QT_KEY_Key_Flip: Qt__Key = 17825798;
+pub const QT_KEY_Key_ToggleCallHangup: Qt__Key = 17825799;
+pub const QT_KEY_Key_VoiceDial: Qt__Key = 17825800;
+pub const QT_KEY_Key_LastNumberRedial: Qt__Key = 17825801;
+pub const QT_KEY_Key_Camera: Qt__Key = 17825824;
+pub const QT_KEY_Key_CameraFocus: Qt__Key = 17825825;
+pub const QT_KEY_Key_unknown: Qt__Key = 33554431;
+pub type Qt__Key = ::std::os::raw::c_uint;
 pub const QT_TEXTFORMAT_PLAINTEXT: Qt__TextFormat = 0;
 pub const QT_TEXTFORMAT_RICHTEXT: Qt__TextFormat = 1;
 pub const QT_TEXTFORMAT_AUTOTEXT: Qt__TextFormat = 2;
@@ -9701,6 +10172,266 @@ const _: () = {
 };
 #[repr(C)]
 #[derive(Debug)]
+pub struct QAction {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QActionEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QApplicationStateChangeEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QChildWindowEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QCloseEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QContextMenuEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDragEnterEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDragLeaveEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDragMoveEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDropEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QEnterEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QEventPoint {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QExposeEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QFile {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QFileOpenEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QFocusEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QHelpEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QHideEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QHoverEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QIconDragEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QInputDevice {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QInputEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QInputMethodEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QInputMethodEvent__Attribute {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QInputMethodQueryEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QKeyEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QKeySequence {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QMouseEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QMoveEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QNativeGestureEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QPaintEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QPlatformSurfaceEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QPointerEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QPointingDevice {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QRegion {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QResizeEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QScreen {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QScreenOrientationChangeEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QScrollEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QScrollPrepareEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QShortcut {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QShortcutEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QShowEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QSinglePointEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStatusTipEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTabletEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QToolBarChangeEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTouchEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QWhatsThisClickedEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QWheelEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QWindow {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QWindowStateChangeEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KAboutComponent {
     _unused: [u8; 0],
 }
@@ -10091,16 +10822,6 @@ pub struct QAccessible__State {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QAction {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QActionEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct QActionGroup {
     _unused: [u8; 0],
 }
@@ -10146,22 +10867,12 @@ pub struct QClipboard {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QCloseEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct QColor {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
 pub struct QCompleter {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QContextMenuEvent {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -10201,37 +10912,7 @@ pub struct QDomElement {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QDragEnterEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QDragLeaveEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QDragMoveEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QDropEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QEnterEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct QFileDialog {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QFocusEvent {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -10331,11 +11012,6 @@ pub struct QHeaderView {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QHideEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct QIcon {
     _unused: [u8; 0],
 }
@@ -10357,21 +11033,6 @@ pub struct QImageReader {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QInputMethod {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QInputMethodEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QKeyEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QKeySequence {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -10411,16 +11072,6 @@ pub struct QMenuBar {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QMouseEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QMoveEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct QMovie {
     _unused: [u8; 0],
 }
@@ -10432,11 +11083,6 @@ pub struct QPaintDevice {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QPaintEngine {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QPaintEvent {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -10471,21 +11117,6 @@ pub struct QRadioButton {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QRegion {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QResizeEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QScreen {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct QScrollArea {
     _unused: [u8; 0],
 }
@@ -10497,11 +11128,6 @@ pub struct QScrollBar {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QSessionManager {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QShowEvent {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -10611,11 +11237,6 @@ pub struct QTabWidget {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QTabletEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct QTextCursor {
     _unused: [u8; 0],
 }
@@ -10656,22 +11277,12 @@ pub struct QValidator {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QWheelEvent {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct QWidget {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
 pub struct QWidgetAction {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QWindow {
     _unused: [u8; 0],
 }
 pub const KABOUTLICENSE_LICENSEKEY_CUSTOM: KAboutLicense__LicenseKey = -2;
@@ -10798,6 +11409,25 @@ pub type QAbstractItemView__EditTrigger = ::std::os::raw::c_uint;
 pub const QABSTRACTITEMVIEW_SCROLLMODE_SCROLLPERITEM: QAbstractItemView__ScrollMode = 0;
 pub const QABSTRACTITEMVIEW_SCROLLMODE_SCROLLPERPIXEL: QAbstractItemView__ScrollMode = 1;
 pub type QAbstractItemView__ScrollMode = ::std::os::raw::c_uint;
+pub const QABSTRACTITEMVIEW_CURSORACTION_MOVEUP: QAbstractItemView__CursorAction = 0;
+pub const QABSTRACTITEMVIEW_CURSORACTION_MOVEDOWN: QAbstractItemView__CursorAction = 1;
+pub const QABSTRACTITEMVIEW_CURSORACTION_MOVELEFT: QAbstractItemView__CursorAction = 2;
+pub const QABSTRACTITEMVIEW_CURSORACTION_MOVERIGHT: QAbstractItemView__CursorAction = 3;
+pub const QABSTRACTITEMVIEW_CURSORACTION_MOVEHOME: QAbstractItemView__CursorAction = 4;
+pub const QABSTRACTITEMVIEW_CURSORACTION_MOVEEND: QAbstractItemView__CursorAction = 5;
+pub const QABSTRACTITEMVIEW_CURSORACTION_MOVEPAGEUP: QAbstractItemView__CursorAction = 6;
+pub const QABSTRACTITEMVIEW_CURSORACTION_MOVEPAGEDOWN: QAbstractItemView__CursorAction = 7;
+pub const QABSTRACTITEMVIEW_CURSORACTION_MOVENEXT: QAbstractItemView__CursorAction = 8;
+pub const QABSTRACTITEMVIEW_CURSORACTION_MOVEPREVIOUS: QAbstractItemView__CursorAction = 9;
+pub type QAbstractItemView__CursorAction = ::std::os::raw::c_uint;
+pub const QABSTRACTITEMVIEW_STATE_NOSTATE: QAbstractItemView__State = 0;
+pub const QABSTRACTITEMVIEW_STATE_DRAGGINGSTATE: QAbstractItemView__State = 1;
+pub const QABSTRACTITEMVIEW_STATE_DRAGSELECTINGSTATE: QAbstractItemView__State = 2;
+pub const QABSTRACTITEMVIEW_STATE_EDITINGSTATE: QAbstractItemView__State = 3;
+pub const QABSTRACTITEMVIEW_STATE_EXPANDINGSTATE: QAbstractItemView__State = 4;
+pub const QABSTRACTITEMVIEW_STATE_COLLAPSINGSTATE: QAbstractItemView__State = 5;
+pub const QABSTRACTITEMVIEW_STATE_ANIMATINGSTATE: QAbstractItemView__State = 6;
+pub type QAbstractItemView__State = ::std::os::raw::c_uint;
 pub const QHEADERVIEW_RESIZEMODE_INTERACTIVE: QHeaderView__ResizeMode = 0;
 pub const QHEADERVIEW_RESIZEMODE_STRETCH: QHeaderView__ResizeMode = 1;
 pub const QHEADERVIEW_RESIZEMODE_FIXED: QHeaderView__ResizeMode = 2;
@@ -11094,6 +11724,1315 @@ pub const QFRAME_SHAPE_VLINE: QFrame__Shape = 5;
 pub const QFRAME_SHAPE_STYLEDPANEL: QFrame__Shape = 6;
 pub type QFrame__Shape = ::std::os::raw::c_uint;
 unsafe extern "C" {
+    pub fn QInputEvent_New(
+        type_: ::std::os::raw::c_int,
+        m_dev: *const QInputDevice,
+    ) -> *mut QInputEvent;
+    pub fn QInputEvent_New2(
+        type_: ::std::os::raw::c_int,
+        m_dev: *const QInputDevice,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QInputEvent;
+    pub fn QInputEvent_Clone(self_: *const QInputEvent) -> *mut QInputEvent;
+    pub fn QInputEvent_Device(self_: *const QInputEvent) -> *mut QInputDevice;
+    pub fn QInputEvent_DeviceType(self_: *const QInputEvent) -> ::std::os::raw::c_int;
+    pub fn QInputEvent_Modifiers(self_: *const QInputEvent) -> ::std::os::raw::c_int;
+    pub fn QInputEvent_SetModifiers(
+        self_: *mut QInputEvent,
+        modifiers: ::std::os::raw::c_int,
+    );
+    pub fn QInputEvent_Timestamp(
+        self_: *const QInputEvent,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QInputEvent_SetTimestamp(
+        self_: *mut QInputEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QInputEvent_SuperClone(self_: *const QInputEvent) -> *mut QInputEvent;
+    pub fn QInputEvent_SuperSetTimestamp(
+        self_: *mut QInputEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QInputEvent_SetAccepted(self_: *mut QInputEvent, accepted: bool);
+    pub fn QInputEvent_SuperSetAccepted(self_: *mut QInputEvent, accepted: bool);
+    pub fn QInputEvent_Delete(self_: *mut QInputEvent);
+    pub fn QPointerEvent_New(
+        type_: ::std::os::raw::c_int,
+        dev: *const QPointingDevice,
+    ) -> *mut QPointerEvent;
+    pub fn QPointerEvent_New2(
+        type_: ::std::os::raw::c_int,
+        dev: *const QPointingDevice,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QPointerEvent;
+    pub fn QPointerEvent_New3(
+        type_: ::std::os::raw::c_int,
+        dev: *const QPointingDevice,
+        modifiers: ::std::os::raw::c_int,
+        points: libqt_list,
+    ) -> *mut QPointerEvent;
+    pub fn QPointerEvent_Clone(self_: *const QPointerEvent) -> *mut QPointerEvent;
+    pub fn QPointerEvent_PointingDevice(
+        self_: *const QPointerEvent,
+    ) -> *mut QPointingDevice;
+    pub fn QPointerEvent_PointerType(
+        self_: *const QPointerEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPointerEvent_SetTimestamp(
+        self_: *mut QPointerEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QPointerEvent_PointCount(self_: *const QPointerEvent) -> isize;
+    pub fn QPointerEvent_Point(self_: *mut QPointerEvent, i: isize) -> *mut QEventPoint;
+    pub fn QPointerEvent_Points(self_: *const QPointerEvent) -> libqt_list;
+    pub fn QPointerEvent_PointById(
+        self_: *mut QPointerEvent,
+        id: ::std::os::raw::c_int,
+    ) -> *mut QEventPoint;
+    pub fn QPointerEvent_AllPointsGrabbed(self_: *const QPointerEvent) -> bool;
+    pub fn QPointerEvent_IsBeginEvent(self_: *const QPointerEvent) -> bool;
+    pub fn QPointerEvent_IsUpdateEvent(self_: *const QPointerEvent) -> bool;
+    pub fn QPointerEvent_IsEndEvent(self_: *const QPointerEvent) -> bool;
+    pub fn QPointerEvent_AllPointsAccepted(self_: *const QPointerEvent) -> bool;
+    pub fn QPointerEvent_SetAccepted(self_: *mut QPointerEvent, accepted: bool);
+    pub fn QPointerEvent_ExclusiveGrabber(
+        self_: *const QPointerEvent,
+        point: *const QEventPoint,
+    ) -> *mut QObject;
+    pub fn QPointerEvent_SetExclusiveGrabber(
+        self_: *mut QPointerEvent,
+        point: *const QEventPoint,
+        exclusiveGrabber: *mut QObject,
+    );
+    pub fn QPointerEvent_ClearPassiveGrabbers(
+        self_: *mut QPointerEvent,
+        point: *const QEventPoint,
+    );
+    pub fn QPointerEvent_AddPassiveGrabber(
+        self_: *mut QPointerEvent,
+        point: *const QEventPoint,
+        grabber: *mut QObject,
+    ) -> bool;
+    pub fn QPointerEvent_RemovePassiveGrabber(
+        self_: *mut QPointerEvent,
+        point: *const QEventPoint,
+        grabber: *mut QObject,
+    ) -> bool;
+    pub fn QPointerEvent_SuperClone(self_: *const QPointerEvent) -> *mut QPointerEvent;
+    pub fn QPointerEvent_SuperSetTimestamp(
+        self_: *mut QPointerEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QPointerEvent_SuperIsBeginEvent(self_: *const QPointerEvent) -> bool;
+    pub fn QPointerEvent_SuperIsUpdateEvent(self_: *const QPointerEvent) -> bool;
+    pub fn QPointerEvent_SuperIsEndEvent(self_: *const QPointerEvent) -> bool;
+    pub fn QPointerEvent_SuperSetAccepted(self_: *mut QPointerEvent, accepted: bool);
+    pub fn QPointerEvent_Delete(self_: *mut QPointerEvent);
+    pub fn QSinglePointEvent_Clone(
+        self_: *const QSinglePointEvent,
+    ) -> *mut QSinglePointEvent;
+    pub fn QSinglePointEvent_Button(
+        self_: *const QSinglePointEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QSinglePointEvent_Buttons(
+        self_: *const QSinglePointEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QSinglePointEvent_Position(self_: *const QSinglePointEvent) -> *mut QPointF;
+    pub fn QSinglePointEvent_ScenePosition(
+        self_: *const QSinglePointEvent,
+    ) -> *mut QPointF;
+    pub fn QSinglePointEvent_GlobalPosition(
+        self_: *const QSinglePointEvent,
+    ) -> *mut QPointF;
+    pub fn QSinglePointEvent_IsBeginEvent(self_: *const QSinglePointEvent) -> bool;
+    pub fn QSinglePointEvent_IsUpdateEvent(self_: *const QSinglePointEvent) -> bool;
+    pub fn QSinglePointEvent_IsEndEvent(self_: *const QSinglePointEvent) -> bool;
+    pub fn QSinglePointEvent_ExclusivePointGrabber(
+        self_: *const QSinglePointEvent,
+    ) -> *mut QObject;
+    pub fn QSinglePointEvent_SetExclusivePointGrabber(
+        self_: *mut QSinglePointEvent,
+        exclusiveGrabber: *mut QObject,
+    );
+    pub fn QSinglePointEvent_Delete(self_: *mut QSinglePointEvent);
+    pub fn QEnterEvent_New(
+        localPos: *const QPointF,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+    ) -> *mut QEnterEvent;
+    pub fn QEnterEvent_New2(
+        localPos: *const QPointF,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        device: *const QPointingDevice,
+    ) -> *mut QEnterEvent;
+    pub fn QEnterEvent_Clone(self_: *const QEnterEvent) -> *mut QEnterEvent;
+    pub fn QEnterEvent_Pos(self_: *const QEnterEvent) -> *mut QPoint;
+    pub fn QEnterEvent_GlobalPos(self_: *const QEnterEvent) -> *mut QPoint;
+    pub fn QEnterEvent_X(self_: *const QEnterEvent) -> ::std::os::raw::c_int;
+    pub fn QEnterEvent_Y(self_: *const QEnterEvent) -> ::std::os::raw::c_int;
+    pub fn QEnterEvent_GlobalX(self_: *const QEnterEvent) -> ::std::os::raw::c_int;
+    pub fn QEnterEvent_GlobalY(self_: *const QEnterEvent) -> ::std::os::raw::c_int;
+    pub fn QEnterEvent_LocalPos(self_: *const QEnterEvent) -> *mut QPointF;
+    pub fn QEnterEvent_WindowPos(self_: *const QEnterEvent) -> *mut QPointF;
+    pub fn QEnterEvent_ScreenPos(self_: *const QEnterEvent) -> *mut QPointF;
+    pub fn QEnterEvent_SuperClone(self_: *const QEnterEvent) -> *mut QEnterEvent;
+    pub fn QEnterEvent_IsBeginEvent(self_: *const QEnterEvent) -> bool;
+    pub fn QEnterEvent_SuperIsBeginEvent(self_: *const QEnterEvent) -> bool;
+    pub fn QEnterEvent_IsUpdateEvent(self_: *const QEnterEvent) -> bool;
+    pub fn QEnterEvent_SuperIsUpdateEvent(self_: *const QEnterEvent) -> bool;
+    pub fn QEnterEvent_IsEndEvent(self_: *const QEnterEvent) -> bool;
+    pub fn QEnterEvent_SuperIsEndEvent(self_: *const QEnterEvent) -> bool;
+    pub fn QEnterEvent_SetTimestamp(
+        self_: *mut QEnterEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QEnterEvent_SuperSetTimestamp(
+        self_: *mut QEnterEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QEnterEvent_SetAccepted(self_: *mut QEnterEvent, accepted: bool);
+    pub fn QEnterEvent_SuperSetAccepted(self_: *mut QEnterEvent, accepted: bool);
+    pub fn QEnterEvent_Delete(self_: *mut QEnterEvent);
+    pub fn QMouseEvent_New(
+        type_: ::std::os::raw::c_int,
+        localPos: *const QPointF,
+        button: ::std::os::raw::c_int,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QMouseEvent;
+    pub fn QMouseEvent_New2(
+        type_: ::std::os::raw::c_int,
+        localPos: *const QPointF,
+        globalPos: *const QPointF,
+        button: ::std::os::raw::c_int,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QMouseEvent;
+    pub fn QMouseEvent_New3(
+        type_: ::std::os::raw::c_int,
+        localPos: *const QPointF,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        button: ::std::os::raw::c_int,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QMouseEvent;
+    pub fn QMouseEvent_New4(
+        type_: ::std::os::raw::c_int,
+        localPos: *const QPointF,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        button: ::std::os::raw::c_int,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        source: ::std::os::raw::c_int,
+    ) -> *mut QMouseEvent;
+    pub fn QMouseEvent_New5(
+        type_: ::std::os::raw::c_int,
+        localPos: *const QPointF,
+        button: ::std::os::raw::c_int,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+    ) -> *mut QMouseEvent;
+    pub fn QMouseEvent_New6(
+        type_: ::std::os::raw::c_int,
+        localPos: *const QPointF,
+        globalPos: *const QPointF,
+        button: ::std::os::raw::c_int,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+    ) -> *mut QMouseEvent;
+    pub fn QMouseEvent_New7(
+        type_: ::std::os::raw::c_int,
+        localPos: *const QPointF,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        button: ::std::os::raw::c_int,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+    ) -> *mut QMouseEvent;
+    pub fn QMouseEvent_New8(
+        type_: ::std::os::raw::c_int,
+        localPos: *const QPointF,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        button: ::std::os::raw::c_int,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        source: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+    ) -> *mut QMouseEvent;
+    pub fn QMouseEvent_Clone(self_: *const QMouseEvent) -> *mut QMouseEvent;
+    pub fn QMouseEvent_Pos(self_: *const QMouseEvent) -> *mut QPoint;
+    pub fn QMouseEvent_GlobalPos(self_: *const QMouseEvent) -> *mut QPoint;
+    pub fn QMouseEvent_X(self_: *const QMouseEvent) -> ::std::os::raw::c_int;
+    pub fn QMouseEvent_Y(self_: *const QMouseEvent) -> ::std::os::raw::c_int;
+    pub fn QMouseEvent_GlobalX(self_: *const QMouseEvent) -> ::std::os::raw::c_int;
+    pub fn QMouseEvent_GlobalY(self_: *const QMouseEvent) -> ::std::os::raw::c_int;
+    pub fn QMouseEvent_LocalPos(self_: *const QMouseEvent) -> *mut QPointF;
+    pub fn QMouseEvent_WindowPos(self_: *const QMouseEvent) -> *mut QPointF;
+    pub fn QMouseEvent_ScreenPos(self_: *const QMouseEvent) -> *mut QPointF;
+    pub fn QMouseEvent_Source(self_: *const QMouseEvent) -> ::std::os::raw::c_int;
+    pub fn QMouseEvent_Flags(self_: *const QMouseEvent) -> ::std::os::raw::c_int;
+    pub fn QMouseEvent_SuperClone(self_: *const QMouseEvent) -> *mut QMouseEvent;
+    pub fn QMouseEvent_IsBeginEvent(self_: *const QMouseEvent) -> bool;
+    pub fn QMouseEvent_SuperIsBeginEvent(self_: *const QMouseEvent) -> bool;
+    pub fn QMouseEvent_IsUpdateEvent(self_: *const QMouseEvent) -> bool;
+    pub fn QMouseEvent_SuperIsUpdateEvent(self_: *const QMouseEvent) -> bool;
+    pub fn QMouseEvent_IsEndEvent(self_: *const QMouseEvent) -> bool;
+    pub fn QMouseEvent_SuperIsEndEvent(self_: *const QMouseEvent) -> bool;
+    pub fn QMouseEvent_SetTimestamp(
+        self_: *mut QMouseEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QMouseEvent_SuperSetTimestamp(
+        self_: *mut QMouseEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QMouseEvent_SetAccepted(self_: *mut QMouseEvent, accepted: bool);
+    pub fn QMouseEvent_SuperSetAccepted(self_: *mut QMouseEvent, accepted: bool);
+    pub fn QMouseEvent_Delete(self_: *mut QMouseEvent);
+    pub fn QHoverEvent_New(
+        type_: ::std::os::raw::c_int,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        oldPos: *const QPointF,
+    ) -> *mut QHoverEvent;
+    pub fn QHoverEvent_New2(
+        type_: ::std::os::raw::c_int,
+        pos: *const QPointF,
+        oldPos: *const QPointF,
+    ) -> *mut QHoverEvent;
+    pub fn QHoverEvent_New3(
+        type_: ::std::os::raw::c_int,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        oldPos: *const QPointF,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QHoverEvent;
+    pub fn QHoverEvent_New4(
+        type_: ::std::os::raw::c_int,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        oldPos: *const QPointF,
+        modifiers: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+    ) -> *mut QHoverEvent;
+    pub fn QHoverEvent_New5(
+        type_: ::std::os::raw::c_int,
+        pos: *const QPointF,
+        oldPos: *const QPointF,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QHoverEvent;
+    pub fn QHoverEvent_New6(
+        type_: ::std::os::raw::c_int,
+        pos: *const QPointF,
+        oldPos: *const QPointF,
+        modifiers: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+    ) -> *mut QHoverEvent;
+    pub fn QHoverEvent_Clone(self_: *const QHoverEvent) -> *mut QHoverEvent;
+    pub fn QHoverEvent_Pos(self_: *const QHoverEvent) -> *mut QPoint;
+    pub fn QHoverEvent_PosF(self_: *const QHoverEvent) -> *mut QPointF;
+    pub fn QHoverEvent_IsUpdateEvent(self_: *const QHoverEvent) -> bool;
+    pub fn QHoverEvent_OldPos(self_: *const QHoverEvent) -> *mut QPoint;
+    pub fn QHoverEvent_OldPosF(self_: *const QHoverEvent) -> *mut QPointF;
+    pub fn QHoverEvent_SuperClone(self_: *const QHoverEvent) -> *mut QHoverEvent;
+    pub fn QHoverEvent_SuperIsUpdateEvent(self_: *const QHoverEvent) -> bool;
+    pub fn QHoverEvent_IsBeginEvent(self_: *const QHoverEvent) -> bool;
+    pub fn QHoverEvent_SuperIsBeginEvent(self_: *const QHoverEvent) -> bool;
+    pub fn QHoverEvent_IsEndEvent(self_: *const QHoverEvent) -> bool;
+    pub fn QHoverEvent_SuperIsEndEvent(self_: *const QHoverEvent) -> bool;
+    pub fn QHoverEvent_SetTimestamp(
+        self_: *mut QHoverEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QHoverEvent_SuperSetTimestamp(
+        self_: *mut QHoverEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QHoverEvent_SetAccepted(self_: *mut QHoverEvent, accepted: bool);
+    pub fn QHoverEvent_SuperSetAccepted(self_: *mut QHoverEvent, accepted: bool);
+    pub fn QHoverEvent_Delete(self_: *mut QHoverEvent);
+    pub fn QWheelEvent_New(
+        pos: *const QPointF,
+        globalPos: *const QPointF,
+        pixelDelta: *mut QPoint,
+        angleDelta: *mut QPoint,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        phase: ::std::os::raw::c_int,
+        inverted: bool,
+    ) -> *mut QWheelEvent;
+    pub fn QWheelEvent_New2(
+        pos: *const QPointF,
+        globalPos: *const QPointF,
+        pixelDelta: *mut QPoint,
+        angleDelta: *mut QPoint,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        phase: ::std::os::raw::c_int,
+        inverted: bool,
+        source: ::std::os::raw::c_int,
+    ) -> *mut QWheelEvent;
+    pub fn QWheelEvent_New3(
+        pos: *const QPointF,
+        globalPos: *const QPointF,
+        pixelDelta: *mut QPoint,
+        angleDelta: *mut QPoint,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        phase: ::std::os::raw::c_int,
+        inverted: bool,
+        source: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+    ) -> *mut QWheelEvent;
+    pub fn QWheelEvent_Clone(self_: *const QWheelEvent) -> *mut QWheelEvent;
+    pub fn QWheelEvent_PixelDelta(self_: *const QWheelEvent) -> *mut QPoint;
+    pub fn QWheelEvent_AngleDelta(self_: *const QWheelEvent) -> *mut QPoint;
+    pub fn QWheelEvent_Phase(self_: *const QWheelEvent) -> ::std::os::raw::c_int;
+    pub fn QWheelEvent_Inverted(self_: *const QWheelEvent) -> bool;
+    pub fn QWheelEvent_IsInverted(self_: *const QWheelEvent) -> bool;
+    pub fn QWheelEvent_HasPixelDelta(self_: *const QWheelEvent) -> bool;
+    pub fn QWheelEvent_IsBeginEvent(self_: *const QWheelEvent) -> bool;
+    pub fn QWheelEvent_IsUpdateEvent(self_: *const QWheelEvent) -> bool;
+    pub fn QWheelEvent_IsEndEvent(self_: *const QWheelEvent) -> bool;
+    pub fn QWheelEvent_Source(self_: *const QWheelEvent) -> ::std::os::raw::c_int;
+    pub fn QWheelEvent_SuperClone(self_: *const QWheelEvent) -> *mut QWheelEvent;
+    pub fn QWheelEvent_SuperIsBeginEvent(self_: *const QWheelEvent) -> bool;
+    pub fn QWheelEvent_SuperIsUpdateEvent(self_: *const QWheelEvent) -> bool;
+    pub fn QWheelEvent_SuperIsEndEvent(self_: *const QWheelEvent) -> bool;
+    pub fn QWheelEvent_SetTimestamp(
+        self_: *mut QWheelEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QWheelEvent_SuperSetTimestamp(
+        self_: *mut QWheelEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QWheelEvent_SetAccepted(self_: *mut QWheelEvent, accepted: bool);
+    pub fn QWheelEvent_SuperSetAccepted(self_: *mut QWheelEvent, accepted: bool);
+    pub fn QWheelEvent_Delete(self_: *mut QWheelEvent);
+    pub fn QTabletEvent_New(
+        t: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+        pos: *const QPointF,
+        globalPos: *const QPointF,
+        pressure: f64,
+        xTilt: f32,
+        yTilt: f32,
+        tangentialPressure: f32,
+        rotation: f64,
+        z: f32,
+        keyState: ::std::os::raw::c_int,
+        button: ::std::os::raw::c_int,
+        buttons: ::std::os::raw::c_int,
+    ) -> *mut QTabletEvent;
+    pub fn QTabletEvent_Clone(self_: *const QTabletEvent) -> *mut QTabletEvent;
+    pub fn QTabletEvent_Pos(self_: *const QTabletEvent) -> *mut QPoint;
+    pub fn QTabletEvent_GlobalPos(self_: *const QTabletEvent) -> *mut QPoint;
+    pub fn QTabletEvent_PosF(self_: *const QTabletEvent) -> *mut QPointF;
+    pub fn QTabletEvent_GlobalPosF(self_: *const QTabletEvent) -> *mut QPointF;
+    pub fn QTabletEvent_X(self_: *const QTabletEvent) -> ::std::os::raw::c_int;
+    pub fn QTabletEvent_Y(self_: *const QTabletEvent) -> ::std::os::raw::c_int;
+    pub fn QTabletEvent_GlobalX(self_: *const QTabletEvent) -> ::std::os::raw::c_int;
+    pub fn QTabletEvent_GlobalY(self_: *const QTabletEvent) -> ::std::os::raw::c_int;
+    pub fn QTabletEvent_HiResGlobalX(self_: *const QTabletEvent) -> f64;
+    pub fn QTabletEvent_HiResGlobalY(self_: *const QTabletEvent) -> f64;
+    pub fn QTabletEvent_UniqueId(
+        self_: *const QTabletEvent,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QTabletEvent_Pressure(self_: *const QTabletEvent) -> f64;
+    pub fn QTabletEvent_Rotation(self_: *const QTabletEvent) -> f64;
+    pub fn QTabletEvent_Z(self_: *const QTabletEvent) -> f64;
+    pub fn QTabletEvent_TangentialPressure(self_: *const QTabletEvent) -> f64;
+    pub fn QTabletEvent_XTilt(self_: *const QTabletEvent) -> f64;
+    pub fn QTabletEvent_YTilt(self_: *const QTabletEvent) -> f64;
+    pub fn QTabletEvent_SuperClone(self_: *const QTabletEvent) -> *mut QTabletEvent;
+    pub fn QTabletEvent_IsBeginEvent(self_: *const QTabletEvent) -> bool;
+    pub fn QTabletEvent_SuperIsBeginEvent(self_: *const QTabletEvent) -> bool;
+    pub fn QTabletEvent_IsUpdateEvent(self_: *const QTabletEvent) -> bool;
+    pub fn QTabletEvent_SuperIsUpdateEvent(self_: *const QTabletEvent) -> bool;
+    pub fn QTabletEvent_IsEndEvent(self_: *const QTabletEvent) -> bool;
+    pub fn QTabletEvent_SuperIsEndEvent(self_: *const QTabletEvent) -> bool;
+    pub fn QTabletEvent_SetTimestamp(
+        self_: *mut QTabletEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QTabletEvent_SuperSetTimestamp(
+        self_: *mut QTabletEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QTabletEvent_SetAccepted(self_: *mut QTabletEvent, accepted: bool);
+    pub fn QTabletEvent_SuperSetAccepted(self_: *mut QTabletEvent, accepted: bool);
+    pub fn QTabletEvent_Delete(self_: *mut QTabletEvent);
+    pub fn QNativeGestureEvent_New(
+        type_: ::std::os::raw::c_int,
+        dev: *const QPointingDevice,
+        localPos: *const QPointF,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        value: f64,
+        sequenceId: ::std::os::raw::c_ulonglong,
+        intArgument: ::std::os::raw::c_ulonglong,
+    ) -> *mut QNativeGestureEvent;
+    pub fn QNativeGestureEvent_New2(
+        type_: ::std::os::raw::c_int,
+        dev: *const QPointingDevice,
+        fingerCount: ::std::os::raw::c_int,
+        localPos: *const QPointF,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        value: f64,
+        delta: *const QPointF,
+    ) -> *mut QNativeGestureEvent;
+    pub fn QNativeGestureEvent_New3(
+        type_: ::std::os::raw::c_int,
+        dev: *const QPointingDevice,
+        fingerCount: ::std::os::raw::c_int,
+        localPos: *const QPointF,
+        scenePos: *const QPointF,
+        globalPos: *const QPointF,
+        value: f64,
+        delta: *const QPointF,
+        sequenceId: ::std::os::raw::c_ulonglong,
+    ) -> *mut QNativeGestureEvent;
+    pub fn QNativeGestureEvent_Clone(
+        self_: *const QNativeGestureEvent,
+    ) -> *mut QNativeGestureEvent;
+    pub fn QNativeGestureEvent_GestureType(
+        self_: *const QNativeGestureEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QNativeGestureEvent_FingerCount(
+        self_: *const QNativeGestureEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QNativeGestureEvent_Value(self_: *const QNativeGestureEvent) -> f64;
+    pub fn QNativeGestureEvent_Delta(self_: *const QNativeGestureEvent) -> *mut QPointF;
+    pub fn QNativeGestureEvent_Pos(self_: *const QNativeGestureEvent) -> *mut QPoint;
+    pub fn QNativeGestureEvent_GlobalPos(
+        self_: *const QNativeGestureEvent,
+    ) -> *mut QPoint;
+    pub fn QNativeGestureEvent_LocalPos(
+        self_: *const QNativeGestureEvent,
+    ) -> *mut QPointF;
+    pub fn QNativeGestureEvent_WindowPos(
+        self_: *const QNativeGestureEvent,
+    ) -> *mut QPointF;
+    pub fn QNativeGestureEvent_ScreenPos(
+        self_: *const QNativeGestureEvent,
+    ) -> *mut QPointF;
+    pub fn QNativeGestureEvent_SuperClone(
+        self_: *const QNativeGestureEvent,
+    ) -> *mut QNativeGestureEvent;
+    pub fn QNativeGestureEvent_IsBeginEvent(self_: *const QNativeGestureEvent) -> bool;
+    pub fn QNativeGestureEvent_SuperIsBeginEvent(
+        self_: *const QNativeGestureEvent,
+    ) -> bool;
+    pub fn QNativeGestureEvent_IsUpdateEvent(self_: *const QNativeGestureEvent) -> bool;
+    pub fn QNativeGestureEvent_SuperIsUpdateEvent(
+        self_: *const QNativeGestureEvent,
+    ) -> bool;
+    pub fn QNativeGestureEvent_IsEndEvent(self_: *const QNativeGestureEvent) -> bool;
+    pub fn QNativeGestureEvent_SuperIsEndEvent(
+        self_: *const QNativeGestureEvent,
+    ) -> bool;
+    pub fn QNativeGestureEvent_SetTimestamp(
+        self_: *mut QNativeGestureEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QNativeGestureEvent_SuperSetTimestamp(
+        self_: *mut QNativeGestureEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QNativeGestureEvent_SetAccepted(
+        self_: *mut QNativeGestureEvent,
+        accepted: bool,
+    );
+    pub fn QNativeGestureEvent_SuperSetAccepted(
+        self_: *mut QNativeGestureEvent,
+        accepted: bool,
+    );
+    pub fn QNativeGestureEvent_Delete(self_: *mut QNativeGestureEvent);
+    pub fn QKeyEvent_New(
+        type_: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QKeyEvent;
+    pub fn QKeyEvent_New2(
+        type_: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        nativeScanCode: ::std::os::raw::c_uint,
+        nativeVirtualKey: ::std::os::raw::c_uint,
+        nativeModifiers: ::std::os::raw::c_uint,
+    ) -> *mut QKeyEvent;
+    pub fn QKeyEvent_New3(
+        type_: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        text: libqt_string,
+    ) -> *mut QKeyEvent;
+    pub fn QKeyEvent_New4(
+        type_: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        text: libqt_string,
+        autorep: bool,
+    ) -> *mut QKeyEvent;
+    pub fn QKeyEvent_New5(
+        type_: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        text: libqt_string,
+        autorep: bool,
+        count: u16,
+    ) -> *mut QKeyEvent;
+    pub fn QKeyEvent_New6(
+        type_: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        nativeScanCode: ::std::os::raw::c_uint,
+        nativeVirtualKey: ::std::os::raw::c_uint,
+        nativeModifiers: ::std::os::raw::c_uint,
+        text: libqt_string,
+    ) -> *mut QKeyEvent;
+    pub fn QKeyEvent_New7(
+        type_: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        nativeScanCode: ::std::os::raw::c_uint,
+        nativeVirtualKey: ::std::os::raw::c_uint,
+        nativeModifiers: ::std::os::raw::c_uint,
+        text: libqt_string,
+        autorep: bool,
+    ) -> *mut QKeyEvent;
+    pub fn QKeyEvent_New8(
+        type_: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        nativeScanCode: ::std::os::raw::c_uint,
+        nativeVirtualKey: ::std::os::raw::c_uint,
+        nativeModifiers: ::std::os::raw::c_uint,
+        text: libqt_string,
+        autorep: bool,
+        count: u16,
+    ) -> *mut QKeyEvent;
+    pub fn QKeyEvent_New9(
+        type_: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        nativeScanCode: ::std::os::raw::c_uint,
+        nativeVirtualKey: ::std::os::raw::c_uint,
+        nativeModifiers: ::std::os::raw::c_uint,
+        text: libqt_string,
+        autorep: bool,
+        count: u16,
+        device: *const QInputDevice,
+    ) -> *mut QKeyEvent;
+    pub fn QKeyEvent_Clone(self_: *const QKeyEvent) -> *mut QKeyEvent;
+    pub fn QKeyEvent_Key(self_: *const QKeyEvent) -> ::std::os::raw::c_int;
+    pub fn QKeyEvent_Matches(
+        self_: *const QKeyEvent,
+        key: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QKeyEvent_Modifiers(self_: *const QKeyEvent) -> ::std::os::raw::c_int;
+    pub fn QKeyEvent_KeyCombination(self_: *const QKeyEvent) -> *mut QKeyCombination;
+    pub fn QKeyEvent_Text(self_: *const QKeyEvent) -> libqt_string;
+    pub fn QKeyEvent_IsAutoRepeat(self_: *const QKeyEvent) -> bool;
+    pub fn QKeyEvent_Count(self_: *const QKeyEvent) -> ::std::os::raw::c_int;
+    pub fn QKeyEvent_NativeScanCode(self_: *const QKeyEvent) -> ::std::os::raw::c_uint;
+    pub fn QKeyEvent_NativeVirtualKey(self_: *const QKeyEvent) -> ::std::os::raw::c_uint;
+    pub fn QKeyEvent_NativeModifiers(self_: *const QKeyEvent) -> ::std::os::raw::c_uint;
+    pub fn QKeyEvent_SuperClone(self_: *const QKeyEvent) -> *mut QKeyEvent;
+    pub fn QKeyEvent_SetTimestamp(
+        self_: *mut QKeyEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QKeyEvent_SuperSetTimestamp(
+        self_: *mut QKeyEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QKeyEvent_SetAccepted(self_: *mut QKeyEvent, accepted: bool);
+    pub fn QKeyEvent_SuperSetAccepted(self_: *mut QKeyEvent, accepted: bool);
+    pub fn QKeyEvent_Delete(self_: *mut QKeyEvent);
+    pub fn QFocusEvent_New(type_: ::std::os::raw::c_int) -> *mut QFocusEvent;
+    pub fn QFocusEvent_New2(
+        type_: ::std::os::raw::c_int,
+        reason: ::std::os::raw::c_int,
+    ) -> *mut QFocusEvent;
+    pub fn QFocusEvent_Clone(self_: *const QFocusEvent) -> *mut QFocusEvent;
+    pub fn QFocusEvent_GotFocus(self_: *const QFocusEvent) -> bool;
+    pub fn QFocusEvent_LostFocus(self_: *const QFocusEvent) -> bool;
+    pub fn QFocusEvent_Reason(self_: *const QFocusEvent) -> ::std::os::raw::c_int;
+    pub fn QFocusEvent_SuperClone(self_: *const QFocusEvent) -> *mut QFocusEvent;
+    pub fn QFocusEvent_SetAccepted(self_: *mut QFocusEvent, accepted: bool);
+    pub fn QFocusEvent_SuperSetAccepted(self_: *mut QFocusEvent, accepted: bool);
+    pub fn QFocusEvent_Delete(self_: *mut QFocusEvent);
+    pub fn QPaintEvent_New(paintRegion: *const QRegion) -> *mut QPaintEvent;
+    pub fn QPaintEvent_New2(paintRect: *const QRect) -> *mut QPaintEvent;
+    pub fn QPaintEvent_Clone(self_: *const QPaintEvent) -> *mut QPaintEvent;
+    pub fn QPaintEvent_Rect(self_: *const QPaintEvent) -> *mut QRect;
+    pub fn QPaintEvent_Region(self_: *const QPaintEvent) -> *mut QRegion;
+    pub fn QPaintEvent_SuperClone(self_: *const QPaintEvent) -> *mut QPaintEvent;
+    pub fn QPaintEvent_SetAccepted(self_: *mut QPaintEvent, accepted: bool);
+    pub fn QPaintEvent_SuperSetAccepted(self_: *mut QPaintEvent, accepted: bool);
+    pub fn QPaintEvent_Delete(self_: *mut QPaintEvent);
+    pub fn QMoveEvent_New(pos: *const QPoint, oldPos: *const QPoint) -> *mut QMoveEvent;
+    pub fn QMoveEvent_Clone(self_: *const QMoveEvent) -> *mut QMoveEvent;
+    pub fn QMoveEvent_Pos(self_: *const QMoveEvent) -> *mut QPoint;
+    pub fn QMoveEvent_OldPos(self_: *const QMoveEvent) -> *mut QPoint;
+    pub fn QMoveEvent_SuperClone(self_: *const QMoveEvent) -> *mut QMoveEvent;
+    pub fn QMoveEvent_SetAccepted(self_: *mut QMoveEvent, accepted: bool);
+    pub fn QMoveEvent_SuperSetAccepted(self_: *mut QMoveEvent, accepted: bool);
+    pub fn QMoveEvent_Delete(self_: *mut QMoveEvent);
+    pub fn QExposeEvent_New(m_region: *const QRegion) -> *mut QExposeEvent;
+    pub fn QExposeEvent_Clone(self_: *const QExposeEvent) -> *mut QExposeEvent;
+    pub fn QExposeEvent_Region(self_: *const QExposeEvent) -> *mut QRegion;
+    pub fn QExposeEvent_SuperClone(self_: *const QExposeEvent) -> *mut QExposeEvent;
+    pub fn QExposeEvent_SetAccepted(self_: *mut QExposeEvent, accepted: bool);
+    pub fn QExposeEvent_SuperSetAccepted(self_: *mut QExposeEvent, accepted: bool);
+    pub fn QExposeEvent_Delete(self_: *mut QExposeEvent);
+    pub fn QPlatformSurfaceEvent_New(
+        surfaceEventType: ::std::os::raw::c_int,
+    ) -> *mut QPlatformSurfaceEvent;
+    pub fn QPlatformSurfaceEvent_Clone(
+        self_: *const QPlatformSurfaceEvent,
+    ) -> *mut QPlatformSurfaceEvent;
+    pub fn QPlatformSurfaceEvent_SurfaceEventType(
+        self_: *const QPlatformSurfaceEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPlatformSurfaceEvent_SuperClone(
+        self_: *const QPlatformSurfaceEvent,
+    ) -> *mut QPlatformSurfaceEvent;
+    pub fn QPlatformSurfaceEvent_SetAccepted(
+        self_: *mut QPlatformSurfaceEvent,
+        accepted: bool,
+    );
+    pub fn QPlatformSurfaceEvent_SuperSetAccepted(
+        self_: *mut QPlatformSurfaceEvent,
+        accepted: bool,
+    );
+    pub fn QPlatformSurfaceEvent_Delete(self_: *mut QPlatformSurfaceEvent);
+    pub fn QResizeEvent_New(
+        size: *const QSize,
+        oldSize: *const QSize,
+    ) -> *mut QResizeEvent;
+    pub fn QResizeEvent_Clone(self_: *const QResizeEvent) -> *mut QResizeEvent;
+    pub fn QResizeEvent_Size(self_: *const QResizeEvent) -> *mut QSize;
+    pub fn QResizeEvent_OldSize(self_: *const QResizeEvent) -> *mut QSize;
+    pub fn QResizeEvent_SuperClone(self_: *const QResizeEvent) -> *mut QResizeEvent;
+    pub fn QResizeEvent_SetAccepted(self_: *mut QResizeEvent, accepted: bool);
+    pub fn QResizeEvent_SuperSetAccepted(self_: *mut QResizeEvent, accepted: bool);
+    pub fn QResizeEvent_Delete(self_: *mut QResizeEvent);
+    pub fn QCloseEvent_New() -> *mut QCloseEvent;
+    pub fn QCloseEvent_Clone(self_: *const QCloseEvent) -> *mut QCloseEvent;
+    pub fn QCloseEvent_SuperClone(self_: *const QCloseEvent) -> *mut QCloseEvent;
+    pub fn QCloseEvent_SetAccepted(self_: *mut QCloseEvent, accepted: bool);
+    pub fn QCloseEvent_SuperSetAccepted(self_: *mut QCloseEvent, accepted: bool);
+    pub fn QCloseEvent_Delete(self_: *mut QCloseEvent);
+    pub fn QIconDragEvent_New() -> *mut QIconDragEvent;
+    pub fn QIconDragEvent_Clone(self_: *const QIconDragEvent) -> *mut QIconDragEvent;
+    pub fn QIconDragEvent_SuperClone(
+        self_: *const QIconDragEvent,
+    ) -> *mut QIconDragEvent;
+    pub fn QIconDragEvent_SetAccepted(self_: *mut QIconDragEvent, accepted: bool);
+    pub fn QIconDragEvent_SuperSetAccepted(self_: *mut QIconDragEvent, accepted: bool);
+    pub fn QIconDragEvent_Delete(self_: *mut QIconDragEvent);
+    pub fn QShowEvent_New() -> *mut QShowEvent;
+    pub fn QShowEvent_Clone(self_: *const QShowEvent) -> *mut QShowEvent;
+    pub fn QShowEvent_SuperClone(self_: *const QShowEvent) -> *mut QShowEvent;
+    pub fn QShowEvent_SetAccepted(self_: *mut QShowEvent, accepted: bool);
+    pub fn QShowEvent_SuperSetAccepted(self_: *mut QShowEvent, accepted: bool);
+    pub fn QShowEvent_Delete(self_: *mut QShowEvent);
+    pub fn QHideEvent_New() -> *mut QHideEvent;
+    pub fn QHideEvent_Clone(self_: *const QHideEvent) -> *mut QHideEvent;
+    pub fn QHideEvent_SuperClone(self_: *const QHideEvent) -> *mut QHideEvent;
+    pub fn QHideEvent_SetAccepted(self_: *mut QHideEvent, accepted: bool);
+    pub fn QHideEvent_SuperSetAccepted(self_: *mut QHideEvent, accepted: bool);
+    pub fn QHideEvent_Delete(self_: *mut QHideEvent);
+    pub fn QContextMenuEvent_New(
+        reason: ::std::os::raw::c_int,
+        pos: *const QPoint,
+        globalPos: *const QPoint,
+    ) -> *mut QContextMenuEvent;
+    pub fn QContextMenuEvent_New2(
+        reason: ::std::os::raw::c_int,
+        pos: *const QPoint,
+    ) -> *mut QContextMenuEvent;
+    pub fn QContextMenuEvent_New3(
+        reason: ::std::os::raw::c_int,
+        pos: *const QPoint,
+        globalPos: *const QPoint,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QContextMenuEvent;
+    pub fn QContextMenuEvent_Clone(
+        self_: *const QContextMenuEvent,
+    ) -> *mut QContextMenuEvent;
+    pub fn QContextMenuEvent_X(self_: *const QContextMenuEvent) -> ::std::os::raw::c_int;
+    pub fn QContextMenuEvent_Y(self_: *const QContextMenuEvent) -> ::std::os::raw::c_int;
+    pub fn QContextMenuEvent_GlobalX(
+        self_: *const QContextMenuEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QContextMenuEvent_GlobalY(
+        self_: *const QContextMenuEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QContextMenuEvent_Pos(self_: *const QContextMenuEvent) -> *mut QPoint;
+    pub fn QContextMenuEvent_GlobalPos(self_: *const QContextMenuEvent) -> *mut QPoint;
+    pub fn QContextMenuEvent_Reason(
+        self_: *const QContextMenuEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QContextMenuEvent_SuperClone(
+        self_: *const QContextMenuEvent,
+    ) -> *mut QContextMenuEvent;
+    pub fn QContextMenuEvent_SetTimestamp(
+        self_: *mut QContextMenuEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QContextMenuEvent_SuperSetTimestamp(
+        self_: *mut QContextMenuEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QContextMenuEvent_SetAccepted(self_: *mut QContextMenuEvent, accepted: bool);
+    pub fn QContextMenuEvent_SuperSetAccepted(
+        self_: *mut QContextMenuEvent,
+        accepted: bool,
+    );
+    pub fn QContextMenuEvent_Delete(self_: *mut QContextMenuEvent);
+    pub fn QInputMethodEvent_New() -> *mut QInputMethodEvent;
+    pub fn QInputMethodEvent_New2(
+        preeditText: libqt_string,
+        attributes: libqt_list,
+    ) -> *mut QInputMethodEvent;
+    pub fn QInputMethodEvent_Clone(
+        self_: *const QInputMethodEvent,
+    ) -> *mut QInputMethodEvent;
+    pub fn QInputMethodEvent_SetCommitString(
+        self_: *mut QInputMethodEvent,
+        commitString: libqt_string,
+    );
+    pub fn QInputMethodEvent_Attributes(self_: *const QInputMethodEvent) -> libqt_list;
+    pub fn QInputMethodEvent_PreeditString(
+        self_: *const QInputMethodEvent,
+    ) -> libqt_string;
+    pub fn QInputMethodEvent_CommitString(
+        self_: *const QInputMethodEvent,
+    ) -> libqt_string;
+    pub fn QInputMethodEvent_ReplacementStart(
+        self_: *const QInputMethodEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QInputMethodEvent_ReplacementLength(
+        self_: *const QInputMethodEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QInputMethodEvent_SetCommitString2(
+        self_: *mut QInputMethodEvent,
+        commitString: libqt_string,
+        replaceFrom: ::std::os::raw::c_int,
+    );
+    pub fn QInputMethodEvent_SetCommitString3(
+        self_: *mut QInputMethodEvent,
+        commitString: libqt_string,
+        replaceFrom: ::std::os::raw::c_int,
+        replaceLength: ::std::os::raw::c_int,
+    );
+    pub fn QInputMethodEvent_SuperClone(
+        self_: *const QInputMethodEvent,
+    ) -> *mut QInputMethodEvent;
+    pub fn QInputMethodEvent_SetAccepted(self_: *mut QInputMethodEvent, accepted: bool);
+    pub fn QInputMethodEvent_SuperSetAccepted(
+        self_: *mut QInputMethodEvent,
+        accepted: bool,
+    );
+    pub fn QInputMethodEvent_Delete(self_: *mut QInputMethodEvent);
+    pub fn QInputMethodQueryEvent_New(
+        queries: ::std::os::raw::c_int,
+    ) -> *mut QInputMethodQueryEvent;
+    pub fn QInputMethodQueryEvent_Clone(
+        self_: *const QInputMethodQueryEvent,
+    ) -> *mut QInputMethodQueryEvent;
+    pub fn QInputMethodQueryEvent_Queries(
+        self_: *const QInputMethodQueryEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QInputMethodQueryEvent_SetValue(
+        self_: *mut QInputMethodQueryEvent,
+        query: ::std::os::raw::c_int,
+        value: *const QVariant,
+    );
+    pub fn QInputMethodQueryEvent_Value(
+        self_: *const QInputMethodQueryEvent,
+        query: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QInputMethodQueryEvent_SuperClone(
+        self_: *const QInputMethodQueryEvent,
+    ) -> *mut QInputMethodQueryEvent;
+    pub fn QInputMethodQueryEvent_SetAccepted(
+        self_: *mut QInputMethodQueryEvent,
+        accepted: bool,
+    );
+    pub fn QInputMethodQueryEvent_SuperSetAccepted(
+        self_: *mut QInputMethodQueryEvent,
+        accepted: bool,
+    );
+    pub fn QInputMethodQueryEvent_Delete(self_: *mut QInputMethodQueryEvent);
+    pub fn QDropEvent_New(
+        pos: *const QPointF,
+        actions: ::std::os::raw::c_int,
+        data: *const QMimeData,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QDropEvent;
+    pub fn QDropEvent_New2(
+        pos: *const QPointF,
+        actions: ::std::os::raw::c_int,
+        data: *const QMimeData,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        type_: ::std::os::raw::c_int,
+    ) -> *mut QDropEvent;
+    pub fn QDropEvent_Clone(self_: *const QDropEvent) -> *mut QDropEvent;
+    pub fn QDropEvent_Pos(self_: *const QDropEvent) -> *mut QPoint;
+    pub fn QDropEvent_PosF(self_: *const QDropEvent) -> *mut QPointF;
+    pub fn QDropEvent_MouseButtons(self_: *const QDropEvent) -> ::std::os::raw::c_int;
+    pub fn QDropEvent_KeyboardModifiers(
+        self_: *const QDropEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDropEvent_Position(self_: *const QDropEvent) -> *mut QPointF;
+    pub fn QDropEvent_Buttons(self_: *const QDropEvent) -> ::std::os::raw::c_int;
+    pub fn QDropEvent_Modifiers(self_: *const QDropEvent) -> ::std::os::raw::c_int;
+    pub fn QDropEvent_PossibleActions(self_: *const QDropEvent) -> ::std::os::raw::c_int;
+    pub fn QDropEvent_ProposedAction(self_: *const QDropEvent) -> ::std::os::raw::c_int;
+    pub fn QDropEvent_AcceptProposedAction(self_: *mut QDropEvent);
+    pub fn QDropEvent_DropAction(self_: *const QDropEvent) -> ::std::os::raw::c_int;
+    pub fn QDropEvent_SetDropAction(
+        self_: *mut QDropEvent,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QDropEvent_Source(self_: *const QDropEvent) -> *mut QObject;
+    pub fn QDropEvent_MimeData(self_: *const QDropEvent) -> *mut QMimeData;
+    pub fn QDropEvent_SuperClone(self_: *const QDropEvent) -> *mut QDropEvent;
+    pub fn QDropEvent_SetAccepted(self_: *mut QDropEvent, accepted: bool);
+    pub fn QDropEvent_SuperSetAccepted(self_: *mut QDropEvent, accepted: bool);
+    pub fn QDropEvent_Delete(self_: *mut QDropEvent);
+    pub fn QDragMoveEvent_New(
+        pos: *const QPoint,
+        actions: ::std::os::raw::c_int,
+        data: *const QMimeData,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QDragMoveEvent;
+    pub fn QDragMoveEvent_New2(
+        pos: *const QPoint,
+        actions: ::std::os::raw::c_int,
+        data: *const QMimeData,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+        type_: ::std::os::raw::c_int,
+    ) -> *mut QDragMoveEvent;
+    pub fn QDragMoveEvent_Clone(self_: *const QDragMoveEvent) -> *mut QDragMoveEvent;
+    pub fn QDragMoveEvent_AnswerRect(self_: *const QDragMoveEvent) -> *mut QRect;
+    pub fn QDragMoveEvent_Accept(self_: *mut QDragMoveEvent);
+    pub fn QDragMoveEvent_Ignore(self_: *mut QDragMoveEvent);
+    pub fn QDragMoveEvent_Accept2(self_: *mut QDragMoveEvent, r: *const QRect);
+    pub fn QDragMoveEvent_Ignore2(self_: *mut QDragMoveEvent, r: *const QRect);
+    pub fn QDragMoveEvent_SuperClone(
+        self_: *const QDragMoveEvent,
+    ) -> *mut QDragMoveEvent;
+    pub fn QDragMoveEvent_SetAccepted(self_: *mut QDragMoveEvent, accepted: bool);
+    pub fn QDragMoveEvent_SuperSetAccepted(self_: *mut QDragMoveEvent, accepted: bool);
+    pub fn QDragMoveEvent_Delete(self_: *mut QDragMoveEvent);
+    pub fn QDragEnterEvent_New(
+        pos: *const QPoint,
+        actions: ::std::os::raw::c_int,
+        data: *const QMimeData,
+        buttons: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QDragEnterEvent;
+    pub fn QDragEnterEvent_Clone(self_: *const QDragEnterEvent) -> *mut QDragEnterEvent;
+    pub fn QDragEnterEvent_SuperClone(
+        self_: *const QDragEnterEvent,
+    ) -> *mut QDragEnterEvent;
+    pub fn QDragEnterEvent_SetAccepted(self_: *mut QDragEnterEvent, accepted: bool);
+    pub fn QDragEnterEvent_SuperSetAccepted(self_: *mut QDragEnterEvent, accepted: bool);
+    pub fn QDragEnterEvent_Delete(self_: *mut QDragEnterEvent);
+    pub fn QDragLeaveEvent_New() -> *mut QDragLeaveEvent;
+    pub fn QDragLeaveEvent_Clone(self_: *const QDragLeaveEvent) -> *mut QDragLeaveEvent;
+    pub fn QDragLeaveEvent_SuperClone(
+        self_: *const QDragLeaveEvent,
+    ) -> *mut QDragLeaveEvent;
+    pub fn QDragLeaveEvent_SetAccepted(self_: *mut QDragLeaveEvent, accepted: bool);
+    pub fn QDragLeaveEvent_SuperSetAccepted(self_: *mut QDragLeaveEvent, accepted: bool);
+    pub fn QDragLeaveEvent_Delete(self_: *mut QDragLeaveEvent);
+    pub fn QHelpEvent_New(
+        type_: ::std::os::raw::c_int,
+        pos: *const QPoint,
+        globalPos: *const QPoint,
+    ) -> *mut QHelpEvent;
+    pub fn QHelpEvent_Clone(self_: *const QHelpEvent) -> *mut QHelpEvent;
+    pub fn QHelpEvent_X(self_: *const QHelpEvent) -> ::std::os::raw::c_int;
+    pub fn QHelpEvent_Y(self_: *const QHelpEvent) -> ::std::os::raw::c_int;
+    pub fn QHelpEvent_GlobalX(self_: *const QHelpEvent) -> ::std::os::raw::c_int;
+    pub fn QHelpEvent_GlobalY(self_: *const QHelpEvent) -> ::std::os::raw::c_int;
+    pub fn QHelpEvent_Pos(self_: *const QHelpEvent) -> *mut QPoint;
+    pub fn QHelpEvent_GlobalPos(self_: *const QHelpEvent) -> *mut QPoint;
+    pub fn QHelpEvent_SuperClone(self_: *const QHelpEvent) -> *mut QHelpEvent;
+    pub fn QHelpEvent_SetAccepted(self_: *mut QHelpEvent, accepted: bool);
+    pub fn QHelpEvent_SuperSetAccepted(self_: *mut QHelpEvent, accepted: bool);
+    pub fn QHelpEvent_Delete(self_: *mut QHelpEvent);
+    pub fn QStatusTipEvent_New(tip: libqt_string) -> *mut QStatusTipEvent;
+    pub fn QStatusTipEvent_Clone(self_: *const QStatusTipEvent) -> *mut QStatusTipEvent;
+    pub fn QStatusTipEvent_Tip(self_: *const QStatusTipEvent) -> libqt_string;
+    pub fn QStatusTipEvent_SuperClone(
+        self_: *const QStatusTipEvent,
+    ) -> *mut QStatusTipEvent;
+    pub fn QStatusTipEvent_SetAccepted(self_: *mut QStatusTipEvent, accepted: bool);
+    pub fn QStatusTipEvent_SuperSetAccepted(self_: *mut QStatusTipEvent, accepted: bool);
+    pub fn QStatusTipEvent_Delete(self_: *mut QStatusTipEvent);
+    pub fn QWhatsThisClickedEvent_New(href: libqt_string) -> *mut QWhatsThisClickedEvent;
+    pub fn QWhatsThisClickedEvent_Clone(
+        self_: *const QWhatsThisClickedEvent,
+    ) -> *mut QWhatsThisClickedEvent;
+    pub fn QWhatsThisClickedEvent_Href(
+        self_: *const QWhatsThisClickedEvent,
+    ) -> libqt_string;
+    pub fn QWhatsThisClickedEvent_SuperClone(
+        self_: *const QWhatsThisClickedEvent,
+    ) -> *mut QWhatsThisClickedEvent;
+    pub fn QWhatsThisClickedEvent_SetAccepted(
+        self_: *mut QWhatsThisClickedEvent,
+        accepted: bool,
+    );
+    pub fn QWhatsThisClickedEvent_SuperSetAccepted(
+        self_: *mut QWhatsThisClickedEvent,
+        accepted: bool,
+    );
+    pub fn QWhatsThisClickedEvent_Delete(self_: *mut QWhatsThisClickedEvent);
+    pub fn QActionEvent_New(
+        type_: ::std::os::raw::c_int,
+        action: *mut QAction,
+    ) -> *mut QActionEvent;
+    pub fn QActionEvent_New2(
+        type_: ::std::os::raw::c_int,
+        action: *mut QAction,
+        before: *mut QAction,
+    ) -> *mut QActionEvent;
+    pub fn QActionEvent_Clone(self_: *const QActionEvent) -> *mut QActionEvent;
+    pub fn QActionEvent_Action(self_: *const QActionEvent) -> *mut QAction;
+    pub fn QActionEvent_Before(self_: *const QActionEvent) -> *mut QAction;
+    pub fn QActionEvent_SuperClone(self_: *const QActionEvent) -> *mut QActionEvent;
+    pub fn QActionEvent_SetAccepted(self_: *mut QActionEvent, accepted: bool);
+    pub fn QActionEvent_SuperSetAccepted(self_: *mut QActionEvent, accepted: bool);
+    pub fn QActionEvent_Delete(self_: *mut QActionEvent);
+    pub fn QFileOpenEvent_New(file: libqt_string) -> *mut QFileOpenEvent;
+    pub fn QFileOpenEvent_New2(url: *const QUrl) -> *mut QFileOpenEvent;
+    pub fn QFileOpenEvent_Clone(self_: *const QFileOpenEvent) -> *mut QFileOpenEvent;
+    pub fn QFileOpenEvent_File(self_: *const QFileOpenEvent) -> libqt_string;
+    pub fn QFileOpenEvent_Url(self_: *const QFileOpenEvent) -> *mut QUrl;
+    pub fn QFileOpenEvent_OpenFile(
+        self_: *const QFileOpenEvent,
+        file: *mut QFile,
+        flags: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QFileOpenEvent_SuperClone(
+        self_: *const QFileOpenEvent,
+    ) -> *mut QFileOpenEvent;
+    pub fn QFileOpenEvent_SetAccepted(self_: *mut QFileOpenEvent, accepted: bool);
+    pub fn QFileOpenEvent_SuperSetAccepted(self_: *mut QFileOpenEvent, accepted: bool);
+    pub fn QFileOpenEvent_Delete(self_: *mut QFileOpenEvent);
+    pub fn QToolBarChangeEvent_New(t: bool) -> *mut QToolBarChangeEvent;
+    pub fn QToolBarChangeEvent_Clone(
+        self_: *const QToolBarChangeEvent,
+    ) -> *mut QToolBarChangeEvent;
+    pub fn QToolBarChangeEvent_Toggle(self_: *const QToolBarChangeEvent) -> bool;
+    pub fn QToolBarChangeEvent_SuperClone(
+        self_: *const QToolBarChangeEvent,
+    ) -> *mut QToolBarChangeEvent;
+    pub fn QToolBarChangeEvent_SetAccepted(
+        self_: *mut QToolBarChangeEvent,
+        accepted: bool,
+    );
+    pub fn QToolBarChangeEvent_SuperSetAccepted(
+        self_: *mut QToolBarChangeEvent,
+        accepted: bool,
+    );
+    pub fn QToolBarChangeEvent_Delete(self_: *mut QToolBarChangeEvent);
+    pub fn QShortcutEvent_New(
+        key: *const QKeySequence,
+        id: ::std::os::raw::c_int,
+    ) -> *mut QShortcutEvent;
+    pub fn QShortcutEvent_New2(key: *const QKeySequence) -> *mut QShortcutEvent;
+    pub fn QShortcutEvent_New3(
+        key: *const QKeySequence,
+        id: ::std::os::raw::c_int,
+        ambiguous: bool,
+    ) -> *mut QShortcutEvent;
+    pub fn QShortcutEvent_New4(
+        key: *const QKeySequence,
+        shortcut: *const QShortcut,
+    ) -> *mut QShortcutEvent;
+    pub fn QShortcutEvent_New5(
+        key: *const QKeySequence,
+        shortcut: *const QShortcut,
+        ambiguous: bool,
+    ) -> *mut QShortcutEvent;
+    pub fn QShortcutEvent_Clone(self_: *const QShortcutEvent) -> *mut QShortcutEvent;
+    pub fn QShortcutEvent_Key(self_: *const QShortcutEvent) -> *mut QKeySequence;
+    pub fn QShortcutEvent_ShortcutId(
+        self_: *const QShortcutEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QShortcutEvent_IsAmbiguous(self_: *const QShortcutEvent) -> bool;
+    pub fn QShortcutEvent_SuperClone(
+        self_: *const QShortcutEvent,
+    ) -> *mut QShortcutEvent;
+    pub fn QShortcutEvent_SetAccepted(self_: *mut QShortcutEvent, accepted: bool);
+    pub fn QShortcutEvent_SuperSetAccepted(self_: *mut QShortcutEvent, accepted: bool);
+    pub fn QShortcutEvent_Delete(self_: *mut QShortcutEvent);
+    pub fn QWindowStateChangeEvent_New(
+        oldState: ::std::os::raw::c_int,
+    ) -> *mut QWindowStateChangeEvent;
+    pub fn QWindowStateChangeEvent_New2(
+        oldState: ::std::os::raw::c_int,
+        isOverride: bool,
+    ) -> *mut QWindowStateChangeEvent;
+    pub fn QWindowStateChangeEvent_Clone(
+        self_: *const QWindowStateChangeEvent,
+    ) -> *mut QWindowStateChangeEvent;
+    pub fn QWindowStateChangeEvent_OldState(
+        self_: *const QWindowStateChangeEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QWindowStateChangeEvent_IsOverride(
+        self_: *const QWindowStateChangeEvent,
+    ) -> bool;
+    pub fn QWindowStateChangeEvent_SuperClone(
+        self_: *const QWindowStateChangeEvent,
+    ) -> *mut QWindowStateChangeEvent;
+    pub fn QWindowStateChangeEvent_SetAccepted(
+        self_: *mut QWindowStateChangeEvent,
+        accepted: bool,
+    );
+    pub fn QWindowStateChangeEvent_SuperSetAccepted(
+        self_: *mut QWindowStateChangeEvent,
+        accepted: bool,
+    );
+    pub fn QWindowStateChangeEvent_Delete(self_: *mut QWindowStateChangeEvent);
+    pub fn QTouchEvent_New(eventType: ::std::os::raw::c_int) -> *mut QTouchEvent;
+    pub fn QTouchEvent_New2(
+        eventType: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+        modifiers: ::std::os::raw::c_int,
+        touchPointStates: u8,
+    ) -> *mut QTouchEvent;
+    pub fn QTouchEvent_New3(
+        eventType: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+    ) -> *mut QTouchEvent;
+    pub fn QTouchEvent_New4(
+        eventType: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QTouchEvent;
+    pub fn QTouchEvent_New5(
+        eventType: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+        modifiers: ::std::os::raw::c_int,
+        touchPoints: libqt_list,
+    ) -> *mut QTouchEvent;
+    pub fn QTouchEvent_New6(
+        eventType: ::std::os::raw::c_int,
+        device: *const QPointingDevice,
+        modifiers: ::std::os::raw::c_int,
+        touchPointStates: u8,
+        touchPoints: libqt_list,
+    ) -> *mut QTouchEvent;
+    pub fn QTouchEvent_Clone(self_: *const QTouchEvent) -> *mut QTouchEvent;
+    pub fn QTouchEvent_Target(self_: *const QTouchEvent) -> *mut QObject;
+    pub fn QTouchEvent_TouchPointStates(self_: *const QTouchEvent) -> u8;
+    pub fn QTouchEvent_TouchPoints(self_: *const QTouchEvent) -> libqt_list;
+    pub fn QTouchEvent_IsBeginEvent(self_: *const QTouchEvent) -> bool;
+    pub fn QTouchEvent_IsUpdateEvent(self_: *const QTouchEvent) -> bool;
+    pub fn QTouchEvent_IsEndEvent(self_: *const QTouchEvent) -> bool;
+    pub fn QTouchEvent_SuperClone(self_: *const QTouchEvent) -> *mut QTouchEvent;
+    pub fn QTouchEvent_SuperIsBeginEvent(self_: *const QTouchEvent) -> bool;
+    pub fn QTouchEvent_SuperIsUpdateEvent(self_: *const QTouchEvent) -> bool;
+    pub fn QTouchEvent_SuperIsEndEvent(self_: *const QTouchEvent) -> bool;
+    pub fn QTouchEvent_SetTimestamp(
+        self_: *mut QTouchEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QTouchEvent_SuperSetTimestamp(
+        self_: *mut QTouchEvent,
+        timestamp: ::std::os::raw::c_ulonglong,
+    );
+    pub fn QTouchEvent_SetAccepted(self_: *mut QTouchEvent, accepted: bool);
+    pub fn QTouchEvent_SuperSetAccepted(self_: *mut QTouchEvent, accepted: bool);
+    pub fn QTouchEvent_Delete(self_: *mut QTouchEvent);
+    pub fn QScrollPrepareEvent_New(startPos: *const QPointF) -> *mut QScrollPrepareEvent;
+    pub fn QScrollPrepareEvent_Clone(
+        self_: *const QScrollPrepareEvent,
+    ) -> *mut QScrollPrepareEvent;
+    pub fn QScrollPrepareEvent_StartPos(
+        self_: *const QScrollPrepareEvent,
+    ) -> *mut QPointF;
+    pub fn QScrollPrepareEvent_ViewportSize(
+        self_: *const QScrollPrepareEvent,
+    ) -> *mut QSizeF;
+    pub fn QScrollPrepareEvent_ContentPosRange(
+        self_: *const QScrollPrepareEvent,
+    ) -> *mut QRectF;
+    pub fn QScrollPrepareEvent_ContentPos(
+        self_: *const QScrollPrepareEvent,
+    ) -> *mut QPointF;
+    pub fn QScrollPrepareEvent_SetViewportSize(
+        self_: *mut QScrollPrepareEvent,
+        size: *const QSizeF,
+    );
+    pub fn QScrollPrepareEvent_SetContentPosRange(
+        self_: *mut QScrollPrepareEvent,
+        rect: *const QRectF,
+    );
+    pub fn QScrollPrepareEvent_SetContentPos(
+        self_: *mut QScrollPrepareEvent,
+        pos: *const QPointF,
+    );
+    pub fn QScrollPrepareEvent_SuperClone(
+        self_: *const QScrollPrepareEvent,
+    ) -> *mut QScrollPrepareEvent;
+    pub fn QScrollPrepareEvent_SetAccepted(
+        self_: *mut QScrollPrepareEvent,
+        accepted: bool,
+    );
+    pub fn QScrollPrepareEvent_SuperSetAccepted(
+        self_: *mut QScrollPrepareEvent,
+        accepted: bool,
+    );
+    pub fn QScrollPrepareEvent_Delete(self_: *mut QScrollPrepareEvent);
+    pub fn QScrollEvent_New(
+        contentPos: *const QPointF,
+        overshoot: *const QPointF,
+        scrollState: ::std::os::raw::c_int,
+    ) -> *mut QScrollEvent;
+    pub fn QScrollEvent_Clone(self_: *const QScrollEvent) -> *mut QScrollEvent;
+    pub fn QScrollEvent_ContentPos(self_: *const QScrollEvent) -> *mut QPointF;
+    pub fn QScrollEvent_OvershootDistance(self_: *const QScrollEvent) -> *mut QPointF;
+    pub fn QScrollEvent_ScrollState(self_: *const QScrollEvent) -> ::std::os::raw::c_int;
+    pub fn QScrollEvent_SuperClone(self_: *const QScrollEvent) -> *mut QScrollEvent;
+    pub fn QScrollEvent_SetAccepted(self_: *mut QScrollEvent, accepted: bool);
+    pub fn QScrollEvent_SuperSetAccepted(self_: *mut QScrollEvent, accepted: bool);
+    pub fn QScrollEvent_Delete(self_: *mut QScrollEvent);
+    pub fn QScreenOrientationChangeEvent_New(
+        screen: *mut QScreen,
+        orientation: ::std::os::raw::c_int,
+    ) -> *mut QScreenOrientationChangeEvent;
+    pub fn QScreenOrientationChangeEvent_Clone(
+        self_: *const QScreenOrientationChangeEvent,
+    ) -> *mut QScreenOrientationChangeEvent;
+    pub fn QScreenOrientationChangeEvent_Screen(
+        self_: *const QScreenOrientationChangeEvent,
+    ) -> *mut QScreen;
+    pub fn QScreenOrientationChangeEvent_Orientation(
+        self_: *const QScreenOrientationChangeEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QScreenOrientationChangeEvent_SuperClone(
+        self_: *const QScreenOrientationChangeEvent,
+    ) -> *mut QScreenOrientationChangeEvent;
+    pub fn QScreenOrientationChangeEvent_SetAccepted(
+        self_: *mut QScreenOrientationChangeEvent,
+        accepted: bool,
+    );
+    pub fn QScreenOrientationChangeEvent_SuperSetAccepted(
+        self_: *mut QScreenOrientationChangeEvent,
+        accepted: bool,
+    );
+    pub fn QScreenOrientationChangeEvent_Delete(
+        self_: *mut QScreenOrientationChangeEvent,
+    );
+    pub fn QApplicationStateChangeEvent_New(
+        state: ::std::os::raw::c_int,
+    ) -> *mut QApplicationStateChangeEvent;
+    pub fn QApplicationStateChangeEvent_Clone(
+        self_: *const QApplicationStateChangeEvent,
+    ) -> *mut QApplicationStateChangeEvent;
+    pub fn QApplicationStateChangeEvent_ApplicationState(
+        self_: *const QApplicationStateChangeEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QApplicationStateChangeEvent_SuperClone(
+        self_: *const QApplicationStateChangeEvent,
+    ) -> *mut QApplicationStateChangeEvent;
+    pub fn QApplicationStateChangeEvent_SetAccepted(
+        self_: *mut QApplicationStateChangeEvent,
+        accepted: bool,
+    );
+    pub fn QApplicationStateChangeEvent_SuperSetAccepted(
+        self_: *mut QApplicationStateChangeEvent,
+        accepted: bool,
+    );
+    pub fn QApplicationStateChangeEvent_Delete(self_: *mut QApplicationStateChangeEvent);
+    pub fn QChildWindowEvent_New(
+        type_: ::std::os::raw::c_int,
+        childWindow: *mut QWindow,
+    ) -> *mut QChildWindowEvent;
+    pub fn QChildWindowEvent_Clone(
+        self_: *const QChildWindowEvent,
+    ) -> *mut QChildWindowEvent;
+    pub fn QChildWindowEvent_Child(self_: *const QChildWindowEvent) -> *mut QWindow;
+    pub fn QChildWindowEvent_SuperClone(
+        self_: *const QChildWindowEvent,
+    ) -> *mut QChildWindowEvent;
+    pub fn QChildWindowEvent_SetAccepted(self_: *mut QChildWindowEvent, accepted: bool);
+    pub fn QChildWindowEvent_SuperSetAccepted(
+        self_: *mut QChildWindowEvent,
+        accepted: bool,
+    );
+    pub fn QChildWindowEvent_Delete(self_: *mut QChildWindowEvent);
+    pub fn QInputMethodEvent__Attribute_New(
+        typ: ::std::os::raw::c_int,
+        s: ::std::os::raw::c_int,
+        l: ::std::os::raw::c_int,
+        val: *mut QVariant,
+    ) -> *mut QInputMethodEvent__Attribute;
+    pub fn QInputMethodEvent__Attribute_New2(
+        typ: ::std::os::raw::c_int,
+        s: ::std::os::raw::c_int,
+        l: ::std::os::raw::c_int,
+    ) -> *mut QInputMethodEvent__Attribute;
+    pub fn QInputMethodEvent__Attribute_New3(
+        param1: *const QInputMethodEvent__Attribute,
+    ) -> *mut QInputMethodEvent__Attribute;
+    pub fn QInputMethodEvent__Attribute_Type(
+        self_: *const QInputMethodEvent__Attribute,
+    ) -> ::std::os::raw::c_int;
+    pub fn QInputMethodEvent__Attribute_SetType(
+        self_: *mut QInputMethodEvent__Attribute,
+        type_: ::std::os::raw::c_int,
+    );
+    pub fn QInputMethodEvent__Attribute_Start(
+        self_: *const QInputMethodEvent__Attribute,
+    ) -> ::std::os::raw::c_int;
+    pub fn QInputMethodEvent__Attribute_SetStart(
+        self_: *mut QInputMethodEvent__Attribute,
+        start: ::std::os::raw::c_int,
+    );
+    pub fn QInputMethodEvent__Attribute_Length(
+        self_: *const QInputMethodEvent__Attribute,
+    ) -> ::std::os::raw::c_int;
+    pub fn QInputMethodEvent__Attribute_SetLength(
+        self_: *mut QInputMethodEvent__Attribute,
+        length: ::std::os::raw::c_int,
+    );
+    pub fn QInputMethodEvent__Attribute_Value(
+        self_: *const QInputMethodEvent__Attribute,
+    ) -> *mut QVariant;
+    pub fn QInputMethodEvent__Attribute_SetValue(
+        self_: *mut QInputMethodEvent__Attribute,
+        value: *mut QVariant,
+    );
+    pub fn QInputMethodEvent__Attribute_OperatorAssign(
+        self_: *mut QInputMethodEvent__Attribute,
+        param1: *const QInputMethodEvent__Attribute,
+    );
+    pub fn QInputMethodEvent__Attribute_Delete(self_: *mut QInputMethodEvent__Attribute);
     pub fn KAboutPerson_New() -> *mut KAboutPerson;
     pub fn KAboutPerson_New2(other: *const KAboutPerson) -> *mut KAboutPerson;
     pub fn KAboutPerson_New3(name: libqt_string) -> *mut KAboutPerson;

@@ -1,0 +1,3278 @@
+#include <QAction>
+#include <QActionEvent>
+#include <QApplicationStateChangeEvent>
+#include <QChildWindowEvent>
+#include <QCloseEvent>
+#include <QContextMenuEvent>
+#include <QDragEnterEvent>
+#include <QDragLeaveEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
+#include <QEnterEvent>
+#include <QEvent>
+#include <QEventPoint>
+#include <QExposeEvent>
+#include <QFile>
+#include <QFileOpenEvent>
+#include <QFocusEvent>
+#include <QHelpEvent>
+#include <QHideEvent>
+#include <QHoverEvent>
+#include <QIconDragEvent>
+#include <QInputDevice>
+#include <QInputEvent>
+#include <QInputMethodEvent>
+#define WORKAROUND_INNER_CLASS_DEFINITION_QInputMethodEvent__Attribute
+#include <QInputMethodQueryEvent>
+#include <QKeyCombination>
+#include <QKeyEvent>
+#include <QKeySequence>
+#include <QList>
+#include <QMimeData>
+#include <QMouseEvent>
+#include <QMoveEvent>
+#include <QNativeGestureEvent>
+#include <QObject>
+#include <QPaintEvent>
+#include <QPoint>
+#include <QPointF>
+#include <QPointerEvent>
+#include <QPointingDevice>
+#include <QRect>
+#include <QRectF>
+#include <QRegion>
+#include <QResizeEvent>
+#include <QScreen>
+#include <QScreenOrientationChangeEvent>
+#include <QScrollEvent>
+#include <QScrollPrepareEvent>
+#include <QShortcut>
+#include <QShortcutEvent>
+#include <QShowEvent>
+#include <QSinglePointEvent>
+#include <QSize>
+#include <QSizeF>
+#include <QStatusTipEvent>
+#include <QString>
+#include <QTabletEvent>
+#include <QToolBarChangeEvent>
+#include <QTouchEvent>
+#include <QUrl>
+#include <QVariant>
+#include <QWhatsThisClickedEvent>
+#include <QWheelEvent>
+#include <QWindow>
+#include <QWindowStateChangeEvent>
+#include <qevent.h>
+#include "libqevent.hpp"
+#include "libqevent.hxx"
+
+QInputEvent* QInputEvent_New(int type, const QInputDevice* m_dev) {
+    return new VirtualQInputEvent(static_cast<QEvent::Type>(type), m_dev);
+}
+
+QInputEvent* QInputEvent_New2(int type, const QInputDevice* m_dev, int modifiers) {
+    return new VirtualQInputEvent(static_cast<QEvent::Type>(type), m_dev, static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QInputEvent* QInputEvent_Clone(const QInputEvent* self) {
+    return self->clone();
+}
+
+QInputDevice* QInputEvent_Device(const QInputEvent* self) {
+    return (QInputDevice*)self->device();
+}
+
+int QInputEvent_DeviceType(const QInputEvent* self) {
+    return static_cast<int>(self->deviceType());
+}
+
+int QInputEvent_Modifiers(const QInputEvent* self) {
+    return static_cast<int>(self->modifiers());
+}
+
+void QInputEvent_SetModifiers(QInputEvent* self, int modifiers) {
+    self->setModifiers(static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+unsigned long long QInputEvent_Timestamp(const QInputEvent* self) {
+    return static_cast<unsigned long long>(self->timestamp());
+}
+
+void QInputEvent_SetTimestamp(QInputEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Base class handler implementation
+QInputEvent* QInputEvent_SuperClone(const QInputEvent* self) {
+    return self->QInputEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QInputEvent_OnClone(QInputEvent* self, intptr_t slot) {
+    if (auto* vqinputevent = const_cast<VirtualQInputEvent*>(dynamic_cast<const VirtualQInputEvent*>(self)))
+        vqinputevent->qinputevent_clone_callback = reinterpret_cast<VirtualQInputEvent::QInputEvent_Clone_Callback>(slot);
+}
+
+// Base class handler implementation
+void QInputEvent_SuperSetTimestamp(QInputEvent* self, unsigned long long timestamp) {
+    self->QInputEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QInputEvent_OnSetTimestamp(QInputEvent* self, intptr_t slot) {
+    if (auto* vqinputevent = dynamic_cast<VirtualQInputEvent*>(self))
+        vqinputevent->qinputevent_settimestamp_callback = reinterpret_cast<VirtualQInputEvent::QInputEvent_SetTimestamp_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QInputEvent_SetAccepted(QInputEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QInputEvent_SuperSetAccepted(QInputEvent* self, bool accepted) {
+    self->QInputEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QInputEvent_OnSetAccepted(QInputEvent* self, intptr_t slot) {
+    if (auto* vqinputevent = dynamic_cast<VirtualQInputEvent*>(self))
+        vqinputevent->qinputevent_setaccepted_callback = reinterpret_cast<VirtualQInputEvent::QInputEvent_SetAccepted_Callback>(slot);
+}
+
+void QInputEvent_Delete(QInputEvent* self) {
+    delete self;
+}
+
+QPointerEvent* QPointerEvent_New(int type, const QPointingDevice* dev) {
+    return new VirtualQPointerEvent(static_cast<QEvent::Type>(type), dev);
+}
+
+QPointerEvent* QPointerEvent_New2(int type, const QPointingDevice* dev, int modifiers) {
+    return new VirtualQPointerEvent(static_cast<QEvent::Type>(type), dev, static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QPointerEvent* QPointerEvent_New3(int type, const QPointingDevice* dev, int modifiers, const libqt_list /* of QEventPoint* */ points) {
+    QList<QEventPoint> points_QList;
+    points_QList.reserve(points.len);
+    QEventPoint** points_arr = static_cast<QEventPoint**>(points.data.ptr);
+    for (size_t i = 0; i < points.len; ++i) {
+        points_QList.push_back(*(points_arr[i]));
+    }
+    return new VirtualQPointerEvent(static_cast<QEvent::Type>(type), dev, static_cast<Qt::KeyboardModifiers>(modifiers), points_QList);
+}
+
+QPointerEvent* QPointerEvent_Clone(const QPointerEvent* self) {
+    return self->clone();
+}
+
+QPointingDevice* QPointerEvent_PointingDevice(const QPointerEvent* self) {
+    return (QPointingDevice*)self->pointingDevice();
+}
+
+int QPointerEvent_PointerType(const QPointerEvent* self) {
+    return static_cast<int>(self->pointerType());
+}
+
+void QPointerEvent_SetTimestamp(QPointerEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+ptrdiff_t QPointerEvent_PointCount(const QPointerEvent* self) {
+    return static_cast<ptrdiff_t>(self->pointCount());
+}
+
+QEventPoint* QPointerEvent_Point(QPointerEvent* self, ptrdiff_t i) {
+    QEventPoint& _ret = self->point((qsizetype)(i));
+    // Cast returned reference into pointer
+    return &_ret;
+}
+
+libqt_list /* of QEventPoint* */ QPointerEvent_Points(const QPointerEvent* self) {
+    const QList<QEventPoint>& _ret = self->points();
+    // Convert QList<> from C++ memory to manually-managed C memory
+    QEventPoint** _arr = static_cast<QEventPoint**>(malloc(sizeof(QEventPoint*) * (_ret.size())));
+    for (qsizetype i = 0; i < _ret.size(); ++i) {
+        _arr[i] = new QEventPoint(_ret[i]);
+    }
+    libqt_list _out;
+    _out.len = _ret.size();
+    _out.data.ptr = static_cast<void*>(_arr);
+    return _out;
+}
+
+QEventPoint* QPointerEvent_PointById(QPointerEvent* self, int id) {
+    return self->pointById(static_cast<int>(id));
+}
+
+bool QPointerEvent_AllPointsGrabbed(const QPointerEvent* self) {
+    return self->allPointsGrabbed();
+}
+
+bool QPointerEvent_IsBeginEvent(const QPointerEvent* self) {
+    return self->isBeginEvent();
+}
+
+bool QPointerEvent_IsUpdateEvent(const QPointerEvent* self) {
+    return self->isUpdateEvent();
+}
+
+bool QPointerEvent_IsEndEvent(const QPointerEvent* self) {
+    return self->isEndEvent();
+}
+
+bool QPointerEvent_AllPointsAccepted(const QPointerEvent* self) {
+    return self->allPointsAccepted();
+}
+
+void QPointerEvent_SetAccepted(QPointerEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+QObject* QPointerEvent_ExclusiveGrabber(const QPointerEvent* self, const QEventPoint* point) {
+    return self->exclusiveGrabber(*point);
+}
+
+void QPointerEvent_SetExclusiveGrabber(QPointerEvent* self, const QEventPoint* point, QObject* exclusiveGrabber) {
+    self->setExclusiveGrabber(*point, exclusiveGrabber);
+}
+
+void QPointerEvent_ClearPassiveGrabbers(QPointerEvent* self, const QEventPoint* point) {
+    self->clearPassiveGrabbers(*point);
+}
+
+bool QPointerEvent_AddPassiveGrabber(QPointerEvent* self, const QEventPoint* point, QObject* grabber) {
+    return self->addPassiveGrabber(*point, grabber);
+}
+
+bool QPointerEvent_RemovePassiveGrabber(QPointerEvent* self, const QEventPoint* point, QObject* grabber) {
+    return self->removePassiveGrabber(*point, grabber);
+}
+
+// Base class handler implementation
+QPointerEvent* QPointerEvent_SuperClone(const QPointerEvent* self) {
+    return self->QPointerEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPointerEvent_OnClone(QPointerEvent* self, intptr_t slot) {
+    if (auto* vqpointerevent = const_cast<VirtualQPointerEvent*>(dynamic_cast<const VirtualQPointerEvent*>(self)))
+        vqpointerevent->qpointerevent_clone_callback = reinterpret_cast<VirtualQPointerEvent::QPointerEvent_Clone_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPointerEvent_SuperSetTimestamp(QPointerEvent* self, unsigned long long timestamp) {
+    self->QPointerEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPointerEvent_OnSetTimestamp(QPointerEvent* self, intptr_t slot) {
+    if (auto* vqpointerevent = dynamic_cast<VirtualQPointerEvent*>(self))
+        vqpointerevent->qpointerevent_settimestamp_callback = reinterpret_cast<VirtualQPointerEvent::QPointerEvent_SetTimestamp_Callback>(slot);
+}
+
+// Base class handler implementation
+bool QPointerEvent_SuperIsBeginEvent(const QPointerEvent* self) {
+    return self->QPointerEvent::isBeginEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPointerEvent_OnIsBeginEvent(QPointerEvent* self, intptr_t slot) {
+    if (auto* vqpointerevent = const_cast<VirtualQPointerEvent*>(dynamic_cast<const VirtualQPointerEvent*>(self)))
+        vqpointerevent->qpointerevent_isbeginevent_callback = reinterpret_cast<VirtualQPointerEvent::QPointerEvent_IsBeginEvent_Callback>(slot);
+}
+
+// Base class handler implementation
+bool QPointerEvent_SuperIsUpdateEvent(const QPointerEvent* self) {
+    return self->QPointerEvent::isUpdateEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPointerEvent_OnIsUpdateEvent(QPointerEvent* self, intptr_t slot) {
+    if (auto* vqpointerevent = const_cast<VirtualQPointerEvent*>(dynamic_cast<const VirtualQPointerEvent*>(self)))
+        vqpointerevent->qpointerevent_isupdateevent_callback = reinterpret_cast<VirtualQPointerEvent::QPointerEvent_IsUpdateEvent_Callback>(slot);
+}
+
+// Base class handler implementation
+bool QPointerEvent_SuperIsEndEvent(const QPointerEvent* self) {
+    return self->QPointerEvent::isEndEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPointerEvent_OnIsEndEvent(QPointerEvent* self, intptr_t slot) {
+    if (auto* vqpointerevent = const_cast<VirtualQPointerEvent*>(dynamic_cast<const VirtualQPointerEvent*>(self)))
+        vqpointerevent->qpointerevent_isendevent_callback = reinterpret_cast<VirtualQPointerEvent::QPointerEvent_IsEndEvent_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPointerEvent_SuperSetAccepted(QPointerEvent* self, bool accepted) {
+    self->QPointerEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPointerEvent_OnSetAccepted(QPointerEvent* self, intptr_t slot) {
+    if (auto* vqpointerevent = dynamic_cast<VirtualQPointerEvent*>(self))
+        vqpointerevent->qpointerevent_setaccepted_callback = reinterpret_cast<VirtualQPointerEvent::QPointerEvent_SetAccepted_Callback>(slot);
+}
+
+void QPointerEvent_Delete(QPointerEvent* self) {
+    delete self;
+}
+
+QSinglePointEvent* QSinglePointEvent_Clone(const QSinglePointEvent* self) {
+    return self->clone();
+}
+
+int QSinglePointEvent_Button(const QSinglePointEvent* self) {
+    return static_cast<int>(self->button());
+}
+
+int QSinglePointEvent_Buttons(const QSinglePointEvent* self) {
+    return static_cast<int>(self->buttons());
+}
+
+QPointF* QSinglePointEvent_Position(const QSinglePointEvent* self) {
+    return new QPointF(self->position());
+}
+
+QPointF* QSinglePointEvent_ScenePosition(const QSinglePointEvent* self) {
+    return new QPointF(self->scenePosition());
+}
+
+QPointF* QSinglePointEvent_GlobalPosition(const QSinglePointEvent* self) {
+    return new QPointF(self->globalPosition());
+}
+
+bool QSinglePointEvent_IsBeginEvent(const QSinglePointEvent* self) {
+    return self->isBeginEvent();
+}
+
+bool QSinglePointEvent_IsUpdateEvent(const QSinglePointEvent* self) {
+    return self->isUpdateEvent();
+}
+
+bool QSinglePointEvent_IsEndEvent(const QSinglePointEvent* self) {
+    return self->isEndEvent();
+}
+
+QObject* QSinglePointEvent_ExclusivePointGrabber(const QSinglePointEvent* self) {
+    return self->exclusivePointGrabber();
+}
+
+void QSinglePointEvent_SetExclusivePointGrabber(QSinglePointEvent* self, QObject* exclusiveGrabber) {
+    self->setExclusivePointGrabber(exclusiveGrabber);
+}
+
+void QSinglePointEvent_Delete(QSinglePointEvent* self) {
+    delete self;
+}
+
+QEnterEvent* QEnterEvent_New(const QPointF* localPos, const QPointF* scenePos, const QPointF* globalPos) {
+    return new VirtualQEnterEvent(*localPos, *scenePos, *globalPos);
+}
+
+QEnterEvent* QEnterEvent_New2(const QPointF* localPos, const QPointF* scenePos, const QPointF* globalPos, const QPointingDevice* device) {
+    return new VirtualQEnterEvent(*localPos, *scenePos, *globalPos, device);
+}
+
+QEnterEvent* QEnterEvent_Clone(const QEnterEvent* self) {
+    return self->clone();
+}
+
+QPoint* QEnterEvent_Pos(const QEnterEvent* self) {
+    return new QPoint(self->pos());
+}
+
+QPoint* QEnterEvent_GlobalPos(const QEnterEvent* self) {
+    return new QPoint(self->globalPos());
+}
+
+int QEnterEvent_X(const QEnterEvent* self) {
+    return self->x();
+}
+
+int QEnterEvent_Y(const QEnterEvent* self) {
+    return self->y();
+}
+
+int QEnterEvent_GlobalX(const QEnterEvent* self) {
+    return self->globalX();
+}
+
+int QEnterEvent_GlobalY(const QEnterEvent* self) {
+    return self->globalY();
+}
+
+QPointF* QEnterEvent_LocalPos(const QEnterEvent* self) {
+    return new QPointF(self->localPos());
+}
+
+QPointF* QEnterEvent_WindowPos(const QEnterEvent* self) {
+    return new QPointF(self->windowPos());
+}
+
+QPointF* QEnterEvent_ScreenPos(const QEnterEvent* self) {
+    return new QPointF(self->screenPos());
+}
+
+// Base class handler implementation
+QEnterEvent* QEnterEvent_SuperClone(const QEnterEvent* self) {
+    return self->QEnterEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QEnterEvent_OnClone(QEnterEvent* self, intptr_t slot) {
+    if (auto* vqenterevent = const_cast<VirtualQEnterEvent*>(dynamic_cast<const VirtualQEnterEvent*>(self)))
+        vqenterevent->qenterevent_clone_callback = reinterpret_cast<VirtualQEnterEvent::QEnterEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QEnterEvent_IsBeginEvent(const QEnterEvent* self) {
+    return self->isBeginEvent();
+}
+
+// Base class handler implementation
+bool QEnterEvent_SuperIsBeginEvent(const QEnterEvent* self) {
+    return self->QEnterEvent::isBeginEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QEnterEvent_OnIsBeginEvent(QEnterEvent* self, intptr_t slot) {
+    if (auto* vqenterevent = const_cast<VirtualQEnterEvent*>(dynamic_cast<const VirtualQEnterEvent*>(self)))
+        vqenterevent->qenterevent_isbeginevent_callback = reinterpret_cast<VirtualQEnterEvent::QEnterEvent_IsBeginEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QEnterEvent_IsUpdateEvent(const QEnterEvent* self) {
+    return self->isUpdateEvent();
+}
+
+// Base class handler implementation
+bool QEnterEvent_SuperIsUpdateEvent(const QEnterEvent* self) {
+    return self->QEnterEvent::isUpdateEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QEnterEvent_OnIsUpdateEvent(QEnterEvent* self, intptr_t slot) {
+    if (auto* vqenterevent = const_cast<VirtualQEnterEvent*>(dynamic_cast<const VirtualQEnterEvent*>(self)))
+        vqenterevent->qenterevent_isupdateevent_callback = reinterpret_cast<VirtualQEnterEvent::QEnterEvent_IsUpdateEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QEnterEvent_IsEndEvent(const QEnterEvent* self) {
+    return self->isEndEvent();
+}
+
+// Base class handler implementation
+bool QEnterEvent_SuperIsEndEvent(const QEnterEvent* self) {
+    return self->QEnterEvent::isEndEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QEnterEvent_OnIsEndEvent(QEnterEvent* self, intptr_t slot) {
+    if (auto* vqenterevent = const_cast<VirtualQEnterEvent*>(dynamic_cast<const VirtualQEnterEvent*>(self)))
+        vqenterevent->qenterevent_isendevent_callback = reinterpret_cast<VirtualQEnterEvent::QEnterEvent_IsEndEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QEnterEvent_SetTimestamp(QEnterEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Base class handler implementation
+void QEnterEvent_SuperSetTimestamp(QEnterEvent* self, unsigned long long timestamp) {
+    self->QEnterEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QEnterEvent_OnSetTimestamp(QEnterEvent* self, intptr_t slot) {
+    if (auto* vqenterevent = dynamic_cast<VirtualQEnterEvent*>(self))
+        vqenterevent->qenterevent_settimestamp_callback = reinterpret_cast<VirtualQEnterEvent::QEnterEvent_SetTimestamp_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QEnterEvent_SetAccepted(QEnterEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QEnterEvent_SuperSetAccepted(QEnterEvent* self, bool accepted) {
+    self->QEnterEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QEnterEvent_OnSetAccepted(QEnterEvent* self, intptr_t slot) {
+    if (auto* vqenterevent = dynamic_cast<VirtualQEnterEvent*>(self))
+        vqenterevent->qenterevent_setaccepted_callback = reinterpret_cast<VirtualQEnterEvent::QEnterEvent_SetAccepted_Callback>(slot);
+}
+
+void QEnterEvent_Delete(QEnterEvent* self) {
+    delete self;
+}
+
+QMouseEvent* QMouseEvent_New(int type, const QPointF* localPos, int button, int buttons, int modifiers) {
+    return new VirtualQMouseEvent(static_cast<QEvent::Type>(type), *localPos, static_cast<Qt::MouseButton>(button), static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QMouseEvent* QMouseEvent_New2(int type, const QPointF* localPos, const QPointF* globalPos, int button, int buttons, int modifiers) {
+    return new VirtualQMouseEvent(static_cast<QEvent::Type>(type), *localPos, *globalPos, static_cast<Qt::MouseButton>(button), static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QMouseEvent* QMouseEvent_New3(int type, const QPointF* localPos, const QPointF* scenePos, const QPointF* globalPos, int button, int buttons, int modifiers) {
+    return new VirtualQMouseEvent(static_cast<QEvent::Type>(type), *localPos, *scenePos, *globalPos, static_cast<Qt::MouseButton>(button), static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QMouseEvent* QMouseEvent_New4(int type, const QPointF* localPos, const QPointF* scenePos, const QPointF* globalPos, int button, int buttons, int modifiers, int source) {
+    return new VirtualQMouseEvent(static_cast<QEvent::Type>(type), *localPos, *scenePos, *globalPos, static_cast<Qt::MouseButton>(button), static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<Qt::MouseEventSource>(source));
+}
+
+QMouseEvent* QMouseEvent_New5(int type, const QPointF* localPos, int button, int buttons, int modifiers, const QPointingDevice* device) {
+    return new VirtualQMouseEvent(static_cast<QEvent::Type>(type), *localPos, static_cast<Qt::MouseButton>(button), static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers), device);
+}
+
+QMouseEvent* QMouseEvent_New6(int type, const QPointF* localPos, const QPointF* globalPos, int button, int buttons, int modifiers, const QPointingDevice* device) {
+    return new VirtualQMouseEvent(static_cast<QEvent::Type>(type), *localPos, *globalPos, static_cast<Qt::MouseButton>(button), static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers), device);
+}
+
+QMouseEvent* QMouseEvent_New7(int type, const QPointF* localPos, const QPointF* scenePos, const QPointF* globalPos, int button, int buttons, int modifiers, const QPointingDevice* device) {
+    return new VirtualQMouseEvent(static_cast<QEvent::Type>(type), *localPos, *scenePos, *globalPos, static_cast<Qt::MouseButton>(button), static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers), device);
+}
+
+QMouseEvent* QMouseEvent_New8(int type, const QPointF* localPos, const QPointF* scenePos, const QPointF* globalPos, int button, int buttons, int modifiers, int source, const QPointingDevice* device) {
+    return new VirtualQMouseEvent(static_cast<QEvent::Type>(type), *localPos, *scenePos, *globalPos, static_cast<Qt::MouseButton>(button), static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<Qt::MouseEventSource>(source), device);
+}
+
+QMouseEvent* QMouseEvent_Clone(const QMouseEvent* self) {
+    return self->clone();
+}
+
+QPoint* QMouseEvent_Pos(const QMouseEvent* self) {
+    return new QPoint(self->pos());
+}
+
+QPoint* QMouseEvent_GlobalPos(const QMouseEvent* self) {
+    return new QPoint(self->globalPos());
+}
+
+int QMouseEvent_X(const QMouseEvent* self) {
+    return self->x();
+}
+
+int QMouseEvent_Y(const QMouseEvent* self) {
+    return self->y();
+}
+
+int QMouseEvent_GlobalX(const QMouseEvent* self) {
+    return self->globalX();
+}
+
+int QMouseEvent_GlobalY(const QMouseEvent* self) {
+    return self->globalY();
+}
+
+QPointF* QMouseEvent_LocalPos(const QMouseEvent* self) {
+    return new QPointF(self->localPos());
+}
+
+QPointF* QMouseEvent_WindowPos(const QMouseEvent* self) {
+    return new QPointF(self->windowPos());
+}
+
+QPointF* QMouseEvent_ScreenPos(const QMouseEvent* self) {
+    return new QPointF(self->screenPos());
+}
+
+int QMouseEvent_Source(const QMouseEvent* self) {
+    return static_cast<int>(self->source());
+}
+
+int QMouseEvent_Flags(const QMouseEvent* self) {
+    return static_cast<int>(self->flags());
+}
+
+// Base class handler implementation
+QMouseEvent* QMouseEvent_SuperClone(const QMouseEvent* self) {
+    return self->QMouseEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QMouseEvent_OnClone(QMouseEvent* self, intptr_t slot) {
+    if (auto* vqmouseevent = const_cast<VirtualQMouseEvent*>(dynamic_cast<const VirtualQMouseEvent*>(self)))
+        vqmouseevent->qmouseevent_clone_callback = reinterpret_cast<VirtualQMouseEvent::QMouseEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QMouseEvent_IsBeginEvent(const QMouseEvent* self) {
+    return self->isBeginEvent();
+}
+
+// Base class handler implementation
+bool QMouseEvent_SuperIsBeginEvent(const QMouseEvent* self) {
+    return self->QMouseEvent::isBeginEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QMouseEvent_OnIsBeginEvent(QMouseEvent* self, intptr_t slot) {
+    if (auto* vqmouseevent = const_cast<VirtualQMouseEvent*>(dynamic_cast<const VirtualQMouseEvent*>(self)))
+        vqmouseevent->qmouseevent_isbeginevent_callback = reinterpret_cast<VirtualQMouseEvent::QMouseEvent_IsBeginEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QMouseEvent_IsUpdateEvent(const QMouseEvent* self) {
+    return self->isUpdateEvent();
+}
+
+// Base class handler implementation
+bool QMouseEvent_SuperIsUpdateEvent(const QMouseEvent* self) {
+    return self->QMouseEvent::isUpdateEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QMouseEvent_OnIsUpdateEvent(QMouseEvent* self, intptr_t slot) {
+    if (auto* vqmouseevent = const_cast<VirtualQMouseEvent*>(dynamic_cast<const VirtualQMouseEvent*>(self)))
+        vqmouseevent->qmouseevent_isupdateevent_callback = reinterpret_cast<VirtualQMouseEvent::QMouseEvent_IsUpdateEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QMouseEvent_IsEndEvent(const QMouseEvent* self) {
+    return self->isEndEvent();
+}
+
+// Base class handler implementation
+bool QMouseEvent_SuperIsEndEvent(const QMouseEvent* self) {
+    return self->QMouseEvent::isEndEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QMouseEvent_OnIsEndEvent(QMouseEvent* self, intptr_t slot) {
+    if (auto* vqmouseevent = const_cast<VirtualQMouseEvent*>(dynamic_cast<const VirtualQMouseEvent*>(self)))
+        vqmouseevent->qmouseevent_isendevent_callback = reinterpret_cast<VirtualQMouseEvent::QMouseEvent_IsEndEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QMouseEvent_SetTimestamp(QMouseEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Base class handler implementation
+void QMouseEvent_SuperSetTimestamp(QMouseEvent* self, unsigned long long timestamp) {
+    self->QMouseEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QMouseEvent_OnSetTimestamp(QMouseEvent* self, intptr_t slot) {
+    if (auto* vqmouseevent = dynamic_cast<VirtualQMouseEvent*>(self))
+        vqmouseevent->qmouseevent_settimestamp_callback = reinterpret_cast<VirtualQMouseEvent::QMouseEvent_SetTimestamp_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QMouseEvent_SetAccepted(QMouseEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QMouseEvent_SuperSetAccepted(QMouseEvent* self, bool accepted) {
+    self->QMouseEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QMouseEvent_OnSetAccepted(QMouseEvent* self, intptr_t slot) {
+    if (auto* vqmouseevent = dynamic_cast<VirtualQMouseEvent*>(self))
+        vqmouseevent->qmouseevent_setaccepted_callback = reinterpret_cast<VirtualQMouseEvent::QMouseEvent_SetAccepted_Callback>(slot);
+}
+
+void QMouseEvent_Delete(QMouseEvent* self) {
+    delete self;
+}
+
+QHoverEvent* QHoverEvent_New(int type, const QPointF* scenePos, const QPointF* globalPos, const QPointF* oldPos) {
+    return new VirtualQHoverEvent(static_cast<QEvent::Type>(type), *scenePos, *globalPos, *oldPos);
+}
+
+QHoverEvent* QHoverEvent_New2(int type, const QPointF* pos, const QPointF* oldPos) {
+    return new VirtualQHoverEvent(static_cast<QEvent::Type>(type), *pos, *oldPos);
+}
+
+QHoverEvent* QHoverEvent_New3(int type, const QPointF* scenePos, const QPointF* globalPos, const QPointF* oldPos, int modifiers) {
+    return new VirtualQHoverEvent(static_cast<QEvent::Type>(type), *scenePos, *globalPos, *oldPos, static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QHoverEvent* QHoverEvent_New4(int type, const QPointF* scenePos, const QPointF* globalPos, const QPointF* oldPos, int modifiers, const QPointingDevice* device) {
+    return new VirtualQHoverEvent(static_cast<QEvent::Type>(type), *scenePos, *globalPos, *oldPos, static_cast<Qt::KeyboardModifiers>(modifiers), device);
+}
+
+QHoverEvent* QHoverEvent_New5(int type, const QPointF* pos, const QPointF* oldPos, int modifiers) {
+    return new VirtualQHoverEvent(static_cast<QEvent::Type>(type), *pos, *oldPos, static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QHoverEvent* QHoverEvent_New6(int type, const QPointF* pos, const QPointF* oldPos, int modifiers, const QPointingDevice* device) {
+    return new VirtualQHoverEvent(static_cast<QEvent::Type>(type), *pos, *oldPos, static_cast<Qt::KeyboardModifiers>(modifiers), device);
+}
+
+QHoverEvent* QHoverEvent_Clone(const QHoverEvent* self) {
+    return self->clone();
+}
+
+QPoint* QHoverEvent_Pos(const QHoverEvent* self) {
+    return new QPoint(self->pos());
+}
+
+QPointF* QHoverEvent_PosF(const QHoverEvent* self) {
+    return new QPointF(self->posF());
+}
+
+bool QHoverEvent_IsUpdateEvent(const QHoverEvent* self) {
+    return self->isUpdateEvent();
+}
+
+QPoint* QHoverEvent_OldPos(const QHoverEvent* self) {
+    return new QPoint(self->oldPos());
+}
+
+QPointF* QHoverEvent_OldPosF(const QHoverEvent* self) {
+    return new QPointF(self->oldPosF());
+}
+
+// Base class handler implementation
+QHoverEvent* QHoverEvent_SuperClone(const QHoverEvent* self) {
+    return self->QHoverEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QHoverEvent_OnClone(QHoverEvent* self, intptr_t slot) {
+    if (auto* vqhoverevent = const_cast<VirtualQHoverEvent*>(dynamic_cast<const VirtualQHoverEvent*>(self)))
+        vqhoverevent->qhoverevent_clone_callback = reinterpret_cast<VirtualQHoverEvent::QHoverEvent_Clone_Callback>(slot);
+}
+
+// Base class handler implementation
+bool QHoverEvent_SuperIsUpdateEvent(const QHoverEvent* self) {
+    return self->QHoverEvent::isUpdateEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QHoverEvent_OnIsUpdateEvent(QHoverEvent* self, intptr_t slot) {
+    if (auto* vqhoverevent = const_cast<VirtualQHoverEvent*>(dynamic_cast<const VirtualQHoverEvent*>(self)))
+        vqhoverevent->qhoverevent_isupdateevent_callback = reinterpret_cast<VirtualQHoverEvent::QHoverEvent_IsUpdateEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QHoverEvent_IsBeginEvent(const QHoverEvent* self) {
+    return self->isBeginEvent();
+}
+
+// Base class handler implementation
+bool QHoverEvent_SuperIsBeginEvent(const QHoverEvent* self) {
+    return self->QHoverEvent::isBeginEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QHoverEvent_OnIsBeginEvent(QHoverEvent* self, intptr_t slot) {
+    if (auto* vqhoverevent = const_cast<VirtualQHoverEvent*>(dynamic_cast<const VirtualQHoverEvent*>(self)))
+        vqhoverevent->qhoverevent_isbeginevent_callback = reinterpret_cast<VirtualQHoverEvent::QHoverEvent_IsBeginEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QHoverEvent_IsEndEvent(const QHoverEvent* self) {
+    return self->isEndEvent();
+}
+
+// Base class handler implementation
+bool QHoverEvent_SuperIsEndEvent(const QHoverEvent* self) {
+    return self->QHoverEvent::isEndEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QHoverEvent_OnIsEndEvent(QHoverEvent* self, intptr_t slot) {
+    if (auto* vqhoverevent = const_cast<VirtualQHoverEvent*>(dynamic_cast<const VirtualQHoverEvent*>(self)))
+        vqhoverevent->qhoverevent_isendevent_callback = reinterpret_cast<VirtualQHoverEvent::QHoverEvent_IsEndEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QHoverEvent_SetTimestamp(QHoverEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Base class handler implementation
+void QHoverEvent_SuperSetTimestamp(QHoverEvent* self, unsigned long long timestamp) {
+    self->QHoverEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QHoverEvent_OnSetTimestamp(QHoverEvent* self, intptr_t slot) {
+    if (auto* vqhoverevent = dynamic_cast<VirtualQHoverEvent*>(self))
+        vqhoverevent->qhoverevent_settimestamp_callback = reinterpret_cast<VirtualQHoverEvent::QHoverEvent_SetTimestamp_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QHoverEvent_SetAccepted(QHoverEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QHoverEvent_SuperSetAccepted(QHoverEvent* self, bool accepted) {
+    self->QHoverEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QHoverEvent_OnSetAccepted(QHoverEvent* self, intptr_t slot) {
+    if (auto* vqhoverevent = dynamic_cast<VirtualQHoverEvent*>(self))
+        vqhoverevent->qhoverevent_setaccepted_callback = reinterpret_cast<VirtualQHoverEvent::QHoverEvent_SetAccepted_Callback>(slot);
+}
+
+void QHoverEvent_Delete(QHoverEvent* self) {
+    delete self;
+}
+
+QWheelEvent* QWheelEvent_New(const QPointF* pos, const QPointF* globalPos, QPoint* pixelDelta, QPoint* angleDelta, int buttons, int modifiers, int phase, bool inverted) {
+    return new VirtualQWheelEvent(*pos, *globalPos, *pixelDelta, *angleDelta, static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<Qt::ScrollPhase>(phase), inverted);
+}
+
+QWheelEvent* QWheelEvent_New2(const QPointF* pos, const QPointF* globalPos, QPoint* pixelDelta, QPoint* angleDelta, int buttons, int modifiers, int phase, bool inverted, int source) {
+    return new VirtualQWheelEvent(*pos, *globalPos, *pixelDelta, *angleDelta, static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<Qt::ScrollPhase>(phase), inverted, static_cast<Qt::MouseEventSource>(source));
+}
+
+QWheelEvent* QWheelEvent_New3(const QPointF* pos, const QPointF* globalPos, QPoint* pixelDelta, QPoint* angleDelta, int buttons, int modifiers, int phase, bool inverted, int source, const QPointingDevice* device) {
+    return new VirtualQWheelEvent(*pos, *globalPos, *pixelDelta, *angleDelta, static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<Qt::ScrollPhase>(phase), inverted, static_cast<Qt::MouseEventSource>(source), device);
+}
+
+QWheelEvent* QWheelEvent_Clone(const QWheelEvent* self) {
+    return self->clone();
+}
+
+QPoint* QWheelEvent_PixelDelta(const QWheelEvent* self) {
+    return new QPoint(self->pixelDelta());
+}
+
+QPoint* QWheelEvent_AngleDelta(const QWheelEvent* self) {
+    return new QPoint(self->angleDelta());
+}
+
+int QWheelEvent_Phase(const QWheelEvent* self) {
+    return static_cast<int>(self->phase());
+}
+
+bool QWheelEvent_Inverted(const QWheelEvent* self) {
+    return self->inverted();
+}
+
+bool QWheelEvent_IsInverted(const QWheelEvent* self) {
+    return self->isInverted();
+}
+
+bool QWheelEvent_HasPixelDelta(const QWheelEvent* self) {
+    return self->hasPixelDelta();
+}
+
+bool QWheelEvent_IsBeginEvent(const QWheelEvent* self) {
+    return self->isBeginEvent();
+}
+
+bool QWheelEvent_IsUpdateEvent(const QWheelEvent* self) {
+    return self->isUpdateEvent();
+}
+
+bool QWheelEvent_IsEndEvent(const QWheelEvent* self) {
+    return self->isEndEvent();
+}
+
+int QWheelEvent_Source(const QWheelEvent* self) {
+    return static_cast<int>(self->source());
+}
+
+// Base class handler implementation
+QWheelEvent* QWheelEvent_SuperClone(const QWheelEvent* self) {
+    return self->QWheelEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QWheelEvent_OnClone(QWheelEvent* self, intptr_t slot) {
+    if (auto* vqwheelevent = const_cast<VirtualQWheelEvent*>(dynamic_cast<const VirtualQWheelEvent*>(self)))
+        vqwheelevent->qwheelevent_clone_callback = reinterpret_cast<VirtualQWheelEvent::QWheelEvent_Clone_Callback>(slot);
+}
+
+// Base class handler implementation
+bool QWheelEvent_SuperIsBeginEvent(const QWheelEvent* self) {
+    return self->QWheelEvent::isBeginEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QWheelEvent_OnIsBeginEvent(QWheelEvent* self, intptr_t slot) {
+    if (auto* vqwheelevent = const_cast<VirtualQWheelEvent*>(dynamic_cast<const VirtualQWheelEvent*>(self)))
+        vqwheelevent->qwheelevent_isbeginevent_callback = reinterpret_cast<VirtualQWheelEvent::QWheelEvent_IsBeginEvent_Callback>(slot);
+}
+
+// Base class handler implementation
+bool QWheelEvent_SuperIsUpdateEvent(const QWheelEvent* self) {
+    return self->QWheelEvent::isUpdateEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QWheelEvent_OnIsUpdateEvent(QWheelEvent* self, intptr_t slot) {
+    if (auto* vqwheelevent = const_cast<VirtualQWheelEvent*>(dynamic_cast<const VirtualQWheelEvent*>(self)))
+        vqwheelevent->qwheelevent_isupdateevent_callback = reinterpret_cast<VirtualQWheelEvent::QWheelEvent_IsUpdateEvent_Callback>(slot);
+}
+
+// Base class handler implementation
+bool QWheelEvent_SuperIsEndEvent(const QWheelEvent* self) {
+    return self->QWheelEvent::isEndEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QWheelEvent_OnIsEndEvent(QWheelEvent* self, intptr_t slot) {
+    if (auto* vqwheelevent = const_cast<VirtualQWheelEvent*>(dynamic_cast<const VirtualQWheelEvent*>(self)))
+        vqwheelevent->qwheelevent_isendevent_callback = reinterpret_cast<VirtualQWheelEvent::QWheelEvent_IsEndEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QWheelEvent_SetTimestamp(QWheelEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Base class handler implementation
+void QWheelEvent_SuperSetTimestamp(QWheelEvent* self, unsigned long long timestamp) {
+    self->QWheelEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QWheelEvent_OnSetTimestamp(QWheelEvent* self, intptr_t slot) {
+    if (auto* vqwheelevent = dynamic_cast<VirtualQWheelEvent*>(self))
+        vqwheelevent->qwheelevent_settimestamp_callback = reinterpret_cast<VirtualQWheelEvent::QWheelEvent_SetTimestamp_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QWheelEvent_SetAccepted(QWheelEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QWheelEvent_SuperSetAccepted(QWheelEvent* self, bool accepted) {
+    self->QWheelEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QWheelEvent_OnSetAccepted(QWheelEvent* self, intptr_t slot) {
+    if (auto* vqwheelevent = dynamic_cast<VirtualQWheelEvent*>(self))
+        vqwheelevent->qwheelevent_setaccepted_callback = reinterpret_cast<VirtualQWheelEvent::QWheelEvent_SetAccepted_Callback>(slot);
+}
+
+void QWheelEvent_Delete(QWheelEvent* self) {
+    delete self;
+}
+
+QTabletEvent* QTabletEvent_New(int t, const QPointingDevice* device, const QPointF* pos, const QPointF* globalPos, double pressure, float xTilt, float yTilt, float tangentialPressure, double rotation, float z, int keyState, int button, int buttons) {
+    return new VirtualQTabletEvent(static_cast<QEvent::Type>(t), device, *pos, *globalPos, static_cast<qreal>(pressure), static_cast<float>(xTilt), static_cast<float>(yTilt), static_cast<float>(tangentialPressure), static_cast<qreal>(rotation), static_cast<float>(z), static_cast<Qt::KeyboardModifiers>(keyState), static_cast<Qt::MouseButton>(button), static_cast<Qt::MouseButtons>(buttons));
+}
+
+QTabletEvent* QTabletEvent_Clone(const QTabletEvent* self) {
+    return self->clone();
+}
+
+QPoint* QTabletEvent_Pos(const QTabletEvent* self) {
+    return new QPoint(self->pos());
+}
+
+QPoint* QTabletEvent_GlobalPos(const QTabletEvent* self) {
+    return new QPoint(self->globalPos());
+}
+
+QPointF* QTabletEvent_PosF(const QTabletEvent* self) {
+    return new QPointF(self->posF());
+}
+
+QPointF* QTabletEvent_GlobalPosF(const QTabletEvent* self) {
+    return new QPointF(self->globalPosF());
+}
+
+int QTabletEvent_X(const QTabletEvent* self) {
+    return self->x();
+}
+
+int QTabletEvent_Y(const QTabletEvent* self) {
+    return self->y();
+}
+
+int QTabletEvent_GlobalX(const QTabletEvent* self) {
+    return self->globalX();
+}
+
+int QTabletEvent_GlobalY(const QTabletEvent* self) {
+    return self->globalY();
+}
+
+double QTabletEvent_HiResGlobalX(const QTabletEvent* self) {
+    return static_cast<double>(self->hiResGlobalX());
+}
+
+double QTabletEvent_HiResGlobalY(const QTabletEvent* self) {
+    return static_cast<double>(self->hiResGlobalY());
+}
+
+long long QTabletEvent_UniqueId(const QTabletEvent* self) {
+    return static_cast<long long>(self->uniqueId());
+}
+
+double QTabletEvent_Pressure(const QTabletEvent* self) {
+    return static_cast<double>(self->pressure());
+}
+
+double QTabletEvent_Rotation(const QTabletEvent* self) {
+    return static_cast<double>(self->rotation());
+}
+
+double QTabletEvent_Z(const QTabletEvent* self) {
+    return static_cast<double>(self->z());
+}
+
+double QTabletEvent_TangentialPressure(const QTabletEvent* self) {
+    return static_cast<double>(self->tangentialPressure());
+}
+
+double QTabletEvent_XTilt(const QTabletEvent* self) {
+    return static_cast<double>(self->xTilt());
+}
+
+double QTabletEvent_YTilt(const QTabletEvent* self) {
+    return static_cast<double>(self->yTilt());
+}
+
+// Base class handler implementation
+QTabletEvent* QTabletEvent_SuperClone(const QTabletEvent* self) {
+    return self->QTabletEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTabletEvent_OnClone(QTabletEvent* self, intptr_t slot) {
+    if (auto* vqtabletevent = const_cast<VirtualQTabletEvent*>(dynamic_cast<const VirtualQTabletEvent*>(self)))
+        vqtabletevent->qtabletevent_clone_callback = reinterpret_cast<VirtualQTabletEvent::QTabletEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QTabletEvent_IsBeginEvent(const QTabletEvent* self) {
+    return self->isBeginEvent();
+}
+
+// Base class handler implementation
+bool QTabletEvent_SuperIsBeginEvent(const QTabletEvent* self) {
+    return self->QTabletEvent::isBeginEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTabletEvent_OnIsBeginEvent(QTabletEvent* self, intptr_t slot) {
+    if (auto* vqtabletevent = const_cast<VirtualQTabletEvent*>(dynamic_cast<const VirtualQTabletEvent*>(self)))
+        vqtabletevent->qtabletevent_isbeginevent_callback = reinterpret_cast<VirtualQTabletEvent::QTabletEvent_IsBeginEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QTabletEvent_IsUpdateEvent(const QTabletEvent* self) {
+    return self->isUpdateEvent();
+}
+
+// Base class handler implementation
+bool QTabletEvent_SuperIsUpdateEvent(const QTabletEvent* self) {
+    return self->QTabletEvent::isUpdateEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTabletEvent_OnIsUpdateEvent(QTabletEvent* self, intptr_t slot) {
+    if (auto* vqtabletevent = const_cast<VirtualQTabletEvent*>(dynamic_cast<const VirtualQTabletEvent*>(self)))
+        vqtabletevent->qtabletevent_isupdateevent_callback = reinterpret_cast<VirtualQTabletEvent::QTabletEvent_IsUpdateEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QTabletEvent_IsEndEvent(const QTabletEvent* self) {
+    return self->isEndEvent();
+}
+
+// Base class handler implementation
+bool QTabletEvent_SuperIsEndEvent(const QTabletEvent* self) {
+    return self->QTabletEvent::isEndEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTabletEvent_OnIsEndEvent(QTabletEvent* self, intptr_t slot) {
+    if (auto* vqtabletevent = const_cast<VirtualQTabletEvent*>(dynamic_cast<const VirtualQTabletEvent*>(self)))
+        vqtabletevent->qtabletevent_isendevent_callback = reinterpret_cast<VirtualQTabletEvent::QTabletEvent_IsEndEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QTabletEvent_SetTimestamp(QTabletEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Base class handler implementation
+void QTabletEvent_SuperSetTimestamp(QTabletEvent* self, unsigned long long timestamp) {
+    self->QTabletEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTabletEvent_OnSetTimestamp(QTabletEvent* self, intptr_t slot) {
+    if (auto* vqtabletevent = dynamic_cast<VirtualQTabletEvent*>(self))
+        vqtabletevent->qtabletevent_settimestamp_callback = reinterpret_cast<VirtualQTabletEvent::QTabletEvent_SetTimestamp_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QTabletEvent_SetAccepted(QTabletEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QTabletEvent_SuperSetAccepted(QTabletEvent* self, bool accepted) {
+    self->QTabletEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTabletEvent_OnSetAccepted(QTabletEvent* self, intptr_t slot) {
+    if (auto* vqtabletevent = dynamic_cast<VirtualQTabletEvent*>(self))
+        vqtabletevent->qtabletevent_setaccepted_callback = reinterpret_cast<VirtualQTabletEvent::QTabletEvent_SetAccepted_Callback>(slot);
+}
+
+void QTabletEvent_Delete(QTabletEvent* self) {
+    delete self;
+}
+
+QNativeGestureEvent* QNativeGestureEvent_New(int type, const QPointingDevice* dev, const QPointF* localPos, const QPointF* scenePos, const QPointF* globalPos, double value, unsigned long long sequenceId, unsigned long long intArgument) {
+    return new VirtualQNativeGestureEvent(static_cast<Qt::NativeGestureType>(type), dev, *localPos, *scenePos, *globalPos, static_cast<qreal>(value), static_cast<quint64>(sequenceId), static_cast<quint64>(intArgument));
+}
+
+QNativeGestureEvent* QNativeGestureEvent_New2(int type, const QPointingDevice* dev, int fingerCount, const QPointF* localPos, const QPointF* scenePos, const QPointF* globalPos, double value, const QPointF* delta) {
+    return new VirtualQNativeGestureEvent(static_cast<Qt::NativeGestureType>(type), dev, static_cast<int>(fingerCount), *localPos, *scenePos, *globalPos, static_cast<qreal>(value), *delta);
+}
+
+QNativeGestureEvent* QNativeGestureEvent_New3(int type, const QPointingDevice* dev, int fingerCount, const QPointF* localPos, const QPointF* scenePos, const QPointF* globalPos, double value, const QPointF* delta, unsigned long long sequenceId) {
+    return new VirtualQNativeGestureEvent(static_cast<Qt::NativeGestureType>(type), dev, static_cast<int>(fingerCount), *localPos, *scenePos, *globalPos, static_cast<qreal>(value), *delta, static_cast<quint64>(sequenceId));
+}
+
+QNativeGestureEvent* QNativeGestureEvent_Clone(const QNativeGestureEvent* self) {
+    return self->clone();
+}
+
+int QNativeGestureEvent_GestureType(const QNativeGestureEvent* self) {
+    return static_cast<int>(self->gestureType());
+}
+
+int QNativeGestureEvent_FingerCount(const QNativeGestureEvent* self) {
+    return self->fingerCount();
+}
+
+double QNativeGestureEvent_Value(const QNativeGestureEvent* self) {
+    return static_cast<double>(self->value());
+}
+
+QPointF* QNativeGestureEvent_Delta(const QNativeGestureEvent* self) {
+    return new QPointF(self->delta());
+}
+
+QPoint* QNativeGestureEvent_Pos(const QNativeGestureEvent* self) {
+    return new QPoint(self->pos());
+}
+
+QPoint* QNativeGestureEvent_GlobalPos(const QNativeGestureEvent* self) {
+    return new QPoint(self->globalPos());
+}
+
+QPointF* QNativeGestureEvent_LocalPos(const QNativeGestureEvent* self) {
+    return new QPointF(self->localPos());
+}
+
+QPointF* QNativeGestureEvent_WindowPos(const QNativeGestureEvent* self) {
+    return new QPointF(self->windowPos());
+}
+
+QPointF* QNativeGestureEvent_ScreenPos(const QNativeGestureEvent* self) {
+    return new QPointF(self->screenPos());
+}
+
+// Base class handler implementation
+QNativeGestureEvent* QNativeGestureEvent_SuperClone(const QNativeGestureEvent* self) {
+    return self->QNativeGestureEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QNativeGestureEvent_OnClone(QNativeGestureEvent* self, intptr_t slot) {
+    if (auto* vqnativegestureevent = const_cast<VirtualQNativeGestureEvent*>(dynamic_cast<const VirtualQNativeGestureEvent*>(self)))
+        vqnativegestureevent->qnativegestureevent_clone_callback = reinterpret_cast<VirtualQNativeGestureEvent::QNativeGestureEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QNativeGestureEvent_IsBeginEvent(const QNativeGestureEvent* self) {
+    return self->isBeginEvent();
+}
+
+// Base class handler implementation
+bool QNativeGestureEvent_SuperIsBeginEvent(const QNativeGestureEvent* self) {
+    return self->QNativeGestureEvent::isBeginEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QNativeGestureEvent_OnIsBeginEvent(QNativeGestureEvent* self, intptr_t slot) {
+    if (auto* vqnativegestureevent = const_cast<VirtualQNativeGestureEvent*>(dynamic_cast<const VirtualQNativeGestureEvent*>(self)))
+        vqnativegestureevent->qnativegestureevent_isbeginevent_callback = reinterpret_cast<VirtualQNativeGestureEvent::QNativeGestureEvent_IsBeginEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QNativeGestureEvent_IsUpdateEvent(const QNativeGestureEvent* self) {
+    return self->isUpdateEvent();
+}
+
+// Base class handler implementation
+bool QNativeGestureEvent_SuperIsUpdateEvent(const QNativeGestureEvent* self) {
+    return self->QNativeGestureEvent::isUpdateEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QNativeGestureEvent_OnIsUpdateEvent(QNativeGestureEvent* self, intptr_t slot) {
+    if (auto* vqnativegestureevent = const_cast<VirtualQNativeGestureEvent*>(dynamic_cast<const VirtualQNativeGestureEvent*>(self)))
+        vqnativegestureevent->qnativegestureevent_isupdateevent_callback = reinterpret_cast<VirtualQNativeGestureEvent::QNativeGestureEvent_IsUpdateEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool QNativeGestureEvent_IsEndEvent(const QNativeGestureEvent* self) {
+    return self->isEndEvent();
+}
+
+// Base class handler implementation
+bool QNativeGestureEvent_SuperIsEndEvent(const QNativeGestureEvent* self) {
+    return self->QNativeGestureEvent::isEndEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QNativeGestureEvent_OnIsEndEvent(QNativeGestureEvent* self, intptr_t slot) {
+    if (auto* vqnativegestureevent = const_cast<VirtualQNativeGestureEvent*>(dynamic_cast<const VirtualQNativeGestureEvent*>(self)))
+        vqnativegestureevent->qnativegestureevent_isendevent_callback = reinterpret_cast<VirtualQNativeGestureEvent::QNativeGestureEvent_IsEndEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QNativeGestureEvent_SetTimestamp(QNativeGestureEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Base class handler implementation
+void QNativeGestureEvent_SuperSetTimestamp(QNativeGestureEvent* self, unsigned long long timestamp) {
+    self->QNativeGestureEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QNativeGestureEvent_OnSetTimestamp(QNativeGestureEvent* self, intptr_t slot) {
+    if (auto* vqnativegestureevent = dynamic_cast<VirtualQNativeGestureEvent*>(self))
+        vqnativegestureevent->qnativegestureevent_settimestamp_callback = reinterpret_cast<VirtualQNativeGestureEvent::QNativeGestureEvent_SetTimestamp_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QNativeGestureEvent_SetAccepted(QNativeGestureEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QNativeGestureEvent_SuperSetAccepted(QNativeGestureEvent* self, bool accepted) {
+    self->QNativeGestureEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QNativeGestureEvent_OnSetAccepted(QNativeGestureEvent* self, intptr_t slot) {
+    if (auto* vqnativegestureevent = dynamic_cast<VirtualQNativeGestureEvent*>(self))
+        vqnativegestureevent->qnativegestureevent_setaccepted_callback = reinterpret_cast<VirtualQNativeGestureEvent::QNativeGestureEvent_SetAccepted_Callback>(slot);
+}
+
+void QNativeGestureEvent_Delete(QNativeGestureEvent* self) {
+    delete self;
+}
+
+QKeyEvent* QKeyEvent_New(int type, int key, int modifiers) {
+    return new VirtualQKeyEvent(static_cast<QEvent::Type>(type), static_cast<int>(key), static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QKeyEvent* QKeyEvent_New2(int type, int key, int modifiers, unsigned int nativeScanCode, unsigned int nativeVirtualKey, unsigned int nativeModifiers) {
+    return new VirtualQKeyEvent(static_cast<QEvent::Type>(type), static_cast<int>(key), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<quint32>(nativeScanCode), static_cast<quint32>(nativeVirtualKey), static_cast<quint32>(nativeModifiers));
+}
+
+QKeyEvent* QKeyEvent_New3(int type, int key, int modifiers, const libqt_string text) {
+    QString text_QString = QString::fromUtf8(text.data, text.len);
+    return new VirtualQKeyEvent(static_cast<QEvent::Type>(type), static_cast<int>(key), static_cast<Qt::KeyboardModifiers>(modifiers), text_QString);
+}
+
+QKeyEvent* QKeyEvent_New4(int type, int key, int modifiers, const libqt_string text, bool autorep) {
+    QString text_QString = QString::fromUtf8(text.data, text.len);
+    return new VirtualQKeyEvent(static_cast<QEvent::Type>(type), static_cast<int>(key), static_cast<Qt::KeyboardModifiers>(modifiers), text_QString, autorep);
+}
+
+QKeyEvent* QKeyEvent_New5(int type, int key, int modifiers, const libqt_string text, bool autorep, uint16_t count) {
+    QString text_QString = QString::fromUtf8(text.data, text.len);
+    return new VirtualQKeyEvent(static_cast<QEvent::Type>(type), static_cast<int>(key), static_cast<Qt::KeyboardModifiers>(modifiers), text_QString, autorep, static_cast<quint16>(count));
+}
+
+QKeyEvent* QKeyEvent_New6(int type, int key, int modifiers, unsigned int nativeScanCode, unsigned int nativeVirtualKey, unsigned int nativeModifiers, const libqt_string text) {
+    QString text_QString = QString::fromUtf8(text.data, text.len);
+    return new VirtualQKeyEvent(static_cast<QEvent::Type>(type), static_cast<int>(key), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<quint32>(nativeScanCode), static_cast<quint32>(nativeVirtualKey), static_cast<quint32>(nativeModifiers), text_QString);
+}
+
+QKeyEvent* QKeyEvent_New7(int type, int key, int modifiers, unsigned int nativeScanCode, unsigned int nativeVirtualKey, unsigned int nativeModifiers, const libqt_string text, bool autorep) {
+    QString text_QString = QString::fromUtf8(text.data, text.len);
+    return new VirtualQKeyEvent(static_cast<QEvent::Type>(type), static_cast<int>(key), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<quint32>(nativeScanCode), static_cast<quint32>(nativeVirtualKey), static_cast<quint32>(nativeModifiers), text_QString, autorep);
+}
+
+QKeyEvent* QKeyEvent_New8(int type, int key, int modifiers, unsigned int nativeScanCode, unsigned int nativeVirtualKey, unsigned int nativeModifiers, const libqt_string text, bool autorep, uint16_t count) {
+    QString text_QString = QString::fromUtf8(text.data, text.len);
+    return new VirtualQKeyEvent(static_cast<QEvent::Type>(type), static_cast<int>(key), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<quint32>(nativeScanCode), static_cast<quint32>(nativeVirtualKey), static_cast<quint32>(nativeModifiers), text_QString, autorep, static_cast<quint16>(count));
+}
+
+QKeyEvent* QKeyEvent_New9(int type, int key, int modifiers, unsigned int nativeScanCode, unsigned int nativeVirtualKey, unsigned int nativeModifiers, const libqt_string text, bool autorep, uint16_t count, const QInputDevice* device) {
+    QString text_QString = QString::fromUtf8(text.data, text.len);
+    return new VirtualQKeyEvent(static_cast<QEvent::Type>(type), static_cast<int>(key), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<quint32>(nativeScanCode), static_cast<quint32>(nativeVirtualKey), static_cast<quint32>(nativeModifiers), text_QString, autorep, static_cast<quint16>(count), device);
+}
+
+QKeyEvent* QKeyEvent_Clone(const QKeyEvent* self) {
+    return self->clone();
+}
+
+int QKeyEvent_Key(const QKeyEvent* self) {
+    return self->key();
+}
+
+bool QKeyEvent_Matches(const QKeyEvent* self, int key) {
+    return self->matches(static_cast<QKeySequence::StandardKey>(key));
+}
+
+int QKeyEvent_Modifiers(const QKeyEvent* self) {
+    return static_cast<int>(self->modifiers());
+}
+
+QKeyCombination* QKeyEvent_KeyCombination(const QKeyEvent* self) {
+    return new QKeyCombination(self->keyCombination());
+}
+
+libqt_string QKeyEvent_Text(const QKeyEvent* self) {
+    auto _ret = self->text();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+bool QKeyEvent_IsAutoRepeat(const QKeyEvent* self) {
+    return self->isAutoRepeat();
+}
+
+int QKeyEvent_Count(const QKeyEvent* self) {
+    return self->count();
+}
+
+unsigned int QKeyEvent_NativeScanCode(const QKeyEvent* self) {
+    return static_cast<unsigned int>(self->nativeScanCode());
+}
+
+unsigned int QKeyEvent_NativeVirtualKey(const QKeyEvent* self) {
+    return static_cast<unsigned int>(self->nativeVirtualKey());
+}
+
+unsigned int QKeyEvent_NativeModifiers(const QKeyEvent* self) {
+    return static_cast<unsigned int>(self->nativeModifiers());
+}
+
+// Base class handler implementation
+QKeyEvent* QKeyEvent_SuperClone(const QKeyEvent* self) {
+    return self->QKeyEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QKeyEvent_OnClone(QKeyEvent* self, intptr_t slot) {
+    if (auto* vqkeyevent = const_cast<VirtualQKeyEvent*>(dynamic_cast<const VirtualQKeyEvent*>(self)))
+        vqkeyevent->qkeyevent_clone_callback = reinterpret_cast<VirtualQKeyEvent::QKeyEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QKeyEvent_SetTimestamp(QKeyEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Base class handler implementation
+void QKeyEvent_SuperSetTimestamp(QKeyEvent* self, unsigned long long timestamp) {
+    self->QKeyEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QKeyEvent_OnSetTimestamp(QKeyEvent* self, intptr_t slot) {
+    if (auto* vqkeyevent = dynamic_cast<VirtualQKeyEvent*>(self))
+        vqkeyevent->qkeyevent_settimestamp_callback = reinterpret_cast<VirtualQKeyEvent::QKeyEvent_SetTimestamp_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QKeyEvent_SetAccepted(QKeyEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QKeyEvent_SuperSetAccepted(QKeyEvent* self, bool accepted) {
+    self->QKeyEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QKeyEvent_OnSetAccepted(QKeyEvent* self, intptr_t slot) {
+    if (auto* vqkeyevent = dynamic_cast<VirtualQKeyEvent*>(self))
+        vqkeyevent->qkeyevent_setaccepted_callback = reinterpret_cast<VirtualQKeyEvent::QKeyEvent_SetAccepted_Callback>(slot);
+}
+
+void QKeyEvent_Delete(QKeyEvent* self) {
+    delete self;
+}
+
+QFocusEvent* QFocusEvent_New(int type) {
+    return new VirtualQFocusEvent(static_cast<QEvent::Type>(type));
+}
+
+QFocusEvent* QFocusEvent_New2(int type, int reason) {
+    return new VirtualQFocusEvent(static_cast<QEvent::Type>(type), static_cast<Qt::FocusReason>(reason));
+}
+
+QFocusEvent* QFocusEvent_Clone(const QFocusEvent* self) {
+    return self->clone();
+}
+
+bool QFocusEvent_GotFocus(const QFocusEvent* self) {
+    return self->gotFocus();
+}
+
+bool QFocusEvent_LostFocus(const QFocusEvent* self) {
+    return self->lostFocus();
+}
+
+int QFocusEvent_Reason(const QFocusEvent* self) {
+    return static_cast<int>(self->reason());
+}
+
+// Base class handler implementation
+QFocusEvent* QFocusEvent_SuperClone(const QFocusEvent* self) {
+    return self->QFocusEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QFocusEvent_OnClone(QFocusEvent* self, intptr_t slot) {
+    if (auto* vqfocusevent = const_cast<VirtualQFocusEvent*>(dynamic_cast<const VirtualQFocusEvent*>(self)))
+        vqfocusevent->qfocusevent_clone_callback = reinterpret_cast<VirtualQFocusEvent::QFocusEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QFocusEvent_SetAccepted(QFocusEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QFocusEvent_SuperSetAccepted(QFocusEvent* self, bool accepted) {
+    self->QFocusEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QFocusEvent_OnSetAccepted(QFocusEvent* self, intptr_t slot) {
+    if (auto* vqfocusevent = dynamic_cast<VirtualQFocusEvent*>(self))
+        vqfocusevent->qfocusevent_setaccepted_callback = reinterpret_cast<VirtualQFocusEvent::QFocusEvent_SetAccepted_Callback>(slot);
+}
+
+void QFocusEvent_Delete(QFocusEvent* self) {
+    delete self;
+}
+
+QPaintEvent* QPaintEvent_New(const QRegion* paintRegion) {
+    return new VirtualQPaintEvent(*paintRegion);
+}
+
+QPaintEvent* QPaintEvent_New2(const QRect* paintRect) {
+    return new VirtualQPaintEvent(*paintRect);
+}
+
+QPaintEvent* QPaintEvent_Clone(const QPaintEvent* self) {
+    return self->clone();
+}
+
+QRect* QPaintEvent_Rect(const QPaintEvent* self) {
+    const QRect& _ret = self->rect();
+    // Cast returned reference into pointer
+    return const_cast<QRect*>(&_ret);
+}
+
+QRegion* QPaintEvent_Region(const QPaintEvent* self) {
+    const QRegion& _ret = self->region();
+    // Cast returned reference into pointer
+    return const_cast<QRegion*>(&_ret);
+}
+
+// Base class handler implementation
+QPaintEvent* QPaintEvent_SuperClone(const QPaintEvent* self) {
+    return self->QPaintEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEvent_OnClone(QPaintEvent* self, intptr_t slot) {
+    if (auto* vqpaintevent = const_cast<VirtualQPaintEvent*>(dynamic_cast<const VirtualQPaintEvent*>(self)))
+        vqpaintevent->qpaintevent_clone_callback = reinterpret_cast<VirtualQPaintEvent::QPaintEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QPaintEvent_SetAccepted(QPaintEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QPaintEvent_SuperSetAccepted(QPaintEvent* self, bool accepted) {
+    self->QPaintEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEvent_OnSetAccepted(QPaintEvent* self, intptr_t slot) {
+    if (auto* vqpaintevent = dynamic_cast<VirtualQPaintEvent*>(self))
+        vqpaintevent->qpaintevent_setaccepted_callback = reinterpret_cast<VirtualQPaintEvent::QPaintEvent_SetAccepted_Callback>(slot);
+}
+
+void QPaintEvent_Delete(QPaintEvent* self) {
+    delete self;
+}
+
+QMoveEvent* QMoveEvent_New(const QPoint* pos, const QPoint* oldPos) {
+    return new VirtualQMoveEvent(*pos, *oldPos);
+}
+
+QMoveEvent* QMoveEvent_Clone(const QMoveEvent* self) {
+    return self->clone();
+}
+
+QPoint* QMoveEvent_Pos(const QMoveEvent* self) {
+    const QPoint& _ret = self->pos();
+    // Cast returned reference into pointer
+    return const_cast<QPoint*>(&_ret);
+}
+
+QPoint* QMoveEvent_OldPos(const QMoveEvent* self) {
+    const QPoint& _ret = self->oldPos();
+    // Cast returned reference into pointer
+    return const_cast<QPoint*>(&_ret);
+}
+
+// Base class handler implementation
+QMoveEvent* QMoveEvent_SuperClone(const QMoveEvent* self) {
+    return self->QMoveEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QMoveEvent_OnClone(QMoveEvent* self, intptr_t slot) {
+    if (auto* vqmoveevent = const_cast<VirtualQMoveEvent*>(dynamic_cast<const VirtualQMoveEvent*>(self)))
+        vqmoveevent->qmoveevent_clone_callback = reinterpret_cast<VirtualQMoveEvent::QMoveEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QMoveEvent_SetAccepted(QMoveEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QMoveEvent_SuperSetAccepted(QMoveEvent* self, bool accepted) {
+    self->QMoveEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QMoveEvent_OnSetAccepted(QMoveEvent* self, intptr_t slot) {
+    if (auto* vqmoveevent = dynamic_cast<VirtualQMoveEvent*>(self))
+        vqmoveevent->qmoveevent_setaccepted_callback = reinterpret_cast<VirtualQMoveEvent::QMoveEvent_SetAccepted_Callback>(slot);
+}
+
+void QMoveEvent_Delete(QMoveEvent* self) {
+    delete self;
+}
+
+QExposeEvent* QExposeEvent_New(const QRegion* m_region) {
+    return new VirtualQExposeEvent(*m_region);
+}
+
+QExposeEvent* QExposeEvent_Clone(const QExposeEvent* self) {
+    return self->clone();
+}
+
+QRegion* QExposeEvent_Region(const QExposeEvent* self) {
+    const QRegion& _ret = self->region();
+    // Cast returned reference into pointer
+    return const_cast<QRegion*>(&_ret);
+}
+
+// Base class handler implementation
+QExposeEvent* QExposeEvent_SuperClone(const QExposeEvent* self) {
+    return self->QExposeEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QExposeEvent_OnClone(QExposeEvent* self, intptr_t slot) {
+    if (auto* vqexposeevent = const_cast<VirtualQExposeEvent*>(dynamic_cast<const VirtualQExposeEvent*>(self)))
+        vqexposeevent->qexposeevent_clone_callback = reinterpret_cast<VirtualQExposeEvent::QExposeEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QExposeEvent_SetAccepted(QExposeEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QExposeEvent_SuperSetAccepted(QExposeEvent* self, bool accepted) {
+    self->QExposeEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QExposeEvent_OnSetAccepted(QExposeEvent* self, intptr_t slot) {
+    if (auto* vqexposeevent = dynamic_cast<VirtualQExposeEvent*>(self))
+        vqexposeevent->qexposeevent_setaccepted_callback = reinterpret_cast<VirtualQExposeEvent::QExposeEvent_SetAccepted_Callback>(slot);
+}
+
+void QExposeEvent_Delete(QExposeEvent* self) {
+    delete self;
+}
+
+QPlatformSurfaceEvent* QPlatformSurfaceEvent_New(int surfaceEventType) {
+    return new VirtualQPlatformSurfaceEvent(static_cast<QPlatformSurfaceEvent::SurfaceEventType>(surfaceEventType));
+}
+
+QPlatformSurfaceEvent* QPlatformSurfaceEvent_Clone(const QPlatformSurfaceEvent* self) {
+    return self->clone();
+}
+
+int QPlatformSurfaceEvent_SurfaceEventType(const QPlatformSurfaceEvent* self) {
+    return static_cast<int>(self->surfaceEventType());
+}
+
+// Base class handler implementation
+QPlatformSurfaceEvent* QPlatformSurfaceEvent_SuperClone(const QPlatformSurfaceEvent* self) {
+    return self->QPlatformSurfaceEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPlatformSurfaceEvent_OnClone(QPlatformSurfaceEvent* self, intptr_t slot) {
+    if (auto* vqplatformsurfaceevent = const_cast<VirtualQPlatformSurfaceEvent*>(dynamic_cast<const VirtualQPlatformSurfaceEvent*>(self)))
+        vqplatformsurfaceevent->qplatformsurfaceevent_clone_callback = reinterpret_cast<VirtualQPlatformSurfaceEvent::QPlatformSurfaceEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QPlatformSurfaceEvent_SetAccepted(QPlatformSurfaceEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QPlatformSurfaceEvent_SuperSetAccepted(QPlatformSurfaceEvent* self, bool accepted) {
+    self->QPlatformSurfaceEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPlatformSurfaceEvent_OnSetAccepted(QPlatformSurfaceEvent* self, intptr_t slot) {
+    if (auto* vqplatformsurfaceevent = dynamic_cast<VirtualQPlatformSurfaceEvent*>(self))
+        vqplatformsurfaceevent->qplatformsurfaceevent_setaccepted_callback = reinterpret_cast<VirtualQPlatformSurfaceEvent::QPlatformSurfaceEvent_SetAccepted_Callback>(slot);
+}
+
+void QPlatformSurfaceEvent_Delete(QPlatformSurfaceEvent* self) {
+    delete self;
+}
+
+QResizeEvent* QResizeEvent_New(const QSize* size, const QSize* oldSize) {
+    return new VirtualQResizeEvent(*size, *oldSize);
+}
+
+QResizeEvent* QResizeEvent_Clone(const QResizeEvent* self) {
+    return self->clone();
+}
+
+QSize* QResizeEvent_Size(const QResizeEvent* self) {
+    const QSize& _ret = self->size();
+    // Cast returned reference into pointer
+    return const_cast<QSize*>(&_ret);
+}
+
+QSize* QResizeEvent_OldSize(const QResizeEvent* self) {
+    const QSize& _ret = self->oldSize();
+    // Cast returned reference into pointer
+    return const_cast<QSize*>(&_ret);
+}
+
+// Base class handler implementation
+QResizeEvent* QResizeEvent_SuperClone(const QResizeEvent* self) {
+    return self->QResizeEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QResizeEvent_OnClone(QResizeEvent* self, intptr_t slot) {
+    if (auto* vqresizeevent = const_cast<VirtualQResizeEvent*>(dynamic_cast<const VirtualQResizeEvent*>(self)))
+        vqresizeevent->qresizeevent_clone_callback = reinterpret_cast<VirtualQResizeEvent::QResizeEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QResizeEvent_SetAccepted(QResizeEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QResizeEvent_SuperSetAccepted(QResizeEvent* self, bool accepted) {
+    self->QResizeEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QResizeEvent_OnSetAccepted(QResizeEvent* self, intptr_t slot) {
+    if (auto* vqresizeevent = dynamic_cast<VirtualQResizeEvent*>(self))
+        vqresizeevent->qresizeevent_setaccepted_callback = reinterpret_cast<VirtualQResizeEvent::QResizeEvent_SetAccepted_Callback>(slot);
+}
+
+void QResizeEvent_Delete(QResizeEvent* self) {
+    delete self;
+}
+
+QCloseEvent* QCloseEvent_New() {
+    return new VirtualQCloseEvent();
+}
+
+QCloseEvent* QCloseEvent_Clone(const QCloseEvent* self) {
+    return self->clone();
+}
+
+// Base class handler implementation
+QCloseEvent* QCloseEvent_SuperClone(const QCloseEvent* self) {
+    return self->QCloseEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QCloseEvent_OnClone(QCloseEvent* self, intptr_t slot) {
+    if (auto* vqcloseevent = const_cast<VirtualQCloseEvent*>(dynamic_cast<const VirtualQCloseEvent*>(self)))
+        vqcloseevent->qcloseevent_clone_callback = reinterpret_cast<VirtualQCloseEvent::QCloseEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QCloseEvent_SetAccepted(QCloseEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QCloseEvent_SuperSetAccepted(QCloseEvent* self, bool accepted) {
+    self->QCloseEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QCloseEvent_OnSetAccepted(QCloseEvent* self, intptr_t slot) {
+    if (auto* vqcloseevent = dynamic_cast<VirtualQCloseEvent*>(self))
+        vqcloseevent->qcloseevent_setaccepted_callback = reinterpret_cast<VirtualQCloseEvent::QCloseEvent_SetAccepted_Callback>(slot);
+}
+
+void QCloseEvent_Delete(QCloseEvent* self) {
+    delete self;
+}
+
+QIconDragEvent* QIconDragEvent_New() {
+    return new VirtualQIconDragEvent();
+}
+
+QIconDragEvent* QIconDragEvent_Clone(const QIconDragEvent* self) {
+    return self->clone();
+}
+
+// Base class handler implementation
+QIconDragEvent* QIconDragEvent_SuperClone(const QIconDragEvent* self) {
+    return self->QIconDragEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QIconDragEvent_OnClone(QIconDragEvent* self, intptr_t slot) {
+    if (auto* vqicondragevent = const_cast<VirtualQIconDragEvent*>(dynamic_cast<const VirtualQIconDragEvent*>(self)))
+        vqicondragevent->qicondragevent_clone_callback = reinterpret_cast<VirtualQIconDragEvent::QIconDragEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QIconDragEvent_SetAccepted(QIconDragEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QIconDragEvent_SuperSetAccepted(QIconDragEvent* self, bool accepted) {
+    self->QIconDragEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QIconDragEvent_OnSetAccepted(QIconDragEvent* self, intptr_t slot) {
+    if (auto* vqicondragevent = dynamic_cast<VirtualQIconDragEvent*>(self))
+        vqicondragevent->qicondragevent_setaccepted_callback = reinterpret_cast<VirtualQIconDragEvent::QIconDragEvent_SetAccepted_Callback>(slot);
+}
+
+void QIconDragEvent_Delete(QIconDragEvent* self) {
+    delete self;
+}
+
+QShowEvent* QShowEvent_New() {
+    return new VirtualQShowEvent();
+}
+
+QShowEvent* QShowEvent_Clone(const QShowEvent* self) {
+    return self->clone();
+}
+
+// Base class handler implementation
+QShowEvent* QShowEvent_SuperClone(const QShowEvent* self) {
+    return self->QShowEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QShowEvent_OnClone(QShowEvent* self, intptr_t slot) {
+    if (auto* vqshowevent = const_cast<VirtualQShowEvent*>(dynamic_cast<const VirtualQShowEvent*>(self)))
+        vqshowevent->qshowevent_clone_callback = reinterpret_cast<VirtualQShowEvent::QShowEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QShowEvent_SetAccepted(QShowEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QShowEvent_SuperSetAccepted(QShowEvent* self, bool accepted) {
+    self->QShowEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QShowEvent_OnSetAccepted(QShowEvent* self, intptr_t slot) {
+    if (auto* vqshowevent = dynamic_cast<VirtualQShowEvent*>(self))
+        vqshowevent->qshowevent_setaccepted_callback = reinterpret_cast<VirtualQShowEvent::QShowEvent_SetAccepted_Callback>(slot);
+}
+
+void QShowEvent_Delete(QShowEvent* self) {
+    delete self;
+}
+
+QHideEvent* QHideEvent_New() {
+    return new VirtualQHideEvent();
+}
+
+QHideEvent* QHideEvent_Clone(const QHideEvent* self) {
+    return self->clone();
+}
+
+// Base class handler implementation
+QHideEvent* QHideEvent_SuperClone(const QHideEvent* self) {
+    return self->QHideEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QHideEvent_OnClone(QHideEvent* self, intptr_t slot) {
+    if (auto* vqhideevent = const_cast<VirtualQHideEvent*>(dynamic_cast<const VirtualQHideEvent*>(self)))
+        vqhideevent->qhideevent_clone_callback = reinterpret_cast<VirtualQHideEvent::QHideEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QHideEvent_SetAccepted(QHideEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QHideEvent_SuperSetAccepted(QHideEvent* self, bool accepted) {
+    self->QHideEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QHideEvent_OnSetAccepted(QHideEvent* self, intptr_t slot) {
+    if (auto* vqhideevent = dynamic_cast<VirtualQHideEvent*>(self))
+        vqhideevent->qhideevent_setaccepted_callback = reinterpret_cast<VirtualQHideEvent::QHideEvent_SetAccepted_Callback>(slot);
+}
+
+void QHideEvent_Delete(QHideEvent* self) {
+    delete self;
+}
+
+QContextMenuEvent* QContextMenuEvent_New(int reason, const QPoint* pos, const QPoint* globalPos) {
+    return new VirtualQContextMenuEvent(static_cast<QContextMenuEvent::Reason>(reason), *pos, *globalPos);
+}
+
+QContextMenuEvent* QContextMenuEvent_New2(int reason, const QPoint* pos) {
+    return new VirtualQContextMenuEvent(static_cast<QContextMenuEvent::Reason>(reason), *pos);
+}
+
+QContextMenuEvent* QContextMenuEvent_New3(int reason, const QPoint* pos, const QPoint* globalPos, int modifiers) {
+    return new VirtualQContextMenuEvent(static_cast<QContextMenuEvent::Reason>(reason), *pos, *globalPos, static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QContextMenuEvent* QContextMenuEvent_Clone(const QContextMenuEvent* self) {
+    return self->clone();
+}
+
+int QContextMenuEvent_X(const QContextMenuEvent* self) {
+    return self->x();
+}
+
+int QContextMenuEvent_Y(const QContextMenuEvent* self) {
+    return self->y();
+}
+
+int QContextMenuEvent_GlobalX(const QContextMenuEvent* self) {
+    return self->globalX();
+}
+
+int QContextMenuEvent_GlobalY(const QContextMenuEvent* self) {
+    return self->globalY();
+}
+
+QPoint* QContextMenuEvent_Pos(const QContextMenuEvent* self) {
+    const QPoint& _ret = self->pos();
+    // Cast returned reference into pointer
+    return const_cast<QPoint*>(&_ret);
+}
+
+QPoint* QContextMenuEvent_GlobalPos(const QContextMenuEvent* self) {
+    const QPoint& _ret = self->globalPos();
+    // Cast returned reference into pointer
+    return const_cast<QPoint*>(&_ret);
+}
+
+int QContextMenuEvent_Reason(const QContextMenuEvent* self) {
+    return static_cast<int>(self->reason());
+}
+
+// Base class handler implementation
+QContextMenuEvent* QContextMenuEvent_SuperClone(const QContextMenuEvent* self) {
+    return self->QContextMenuEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QContextMenuEvent_OnClone(QContextMenuEvent* self, intptr_t slot) {
+    if (auto* vqcontextmenuevent = const_cast<VirtualQContextMenuEvent*>(dynamic_cast<const VirtualQContextMenuEvent*>(self)))
+        vqcontextmenuevent->qcontextmenuevent_clone_callback = reinterpret_cast<VirtualQContextMenuEvent::QContextMenuEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QContextMenuEvent_SetTimestamp(QContextMenuEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Base class handler implementation
+void QContextMenuEvent_SuperSetTimestamp(QContextMenuEvent* self, unsigned long long timestamp) {
+    self->QContextMenuEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QContextMenuEvent_OnSetTimestamp(QContextMenuEvent* self, intptr_t slot) {
+    if (auto* vqcontextmenuevent = dynamic_cast<VirtualQContextMenuEvent*>(self))
+        vqcontextmenuevent->qcontextmenuevent_settimestamp_callback = reinterpret_cast<VirtualQContextMenuEvent::QContextMenuEvent_SetTimestamp_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QContextMenuEvent_SetAccepted(QContextMenuEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QContextMenuEvent_SuperSetAccepted(QContextMenuEvent* self, bool accepted) {
+    self->QContextMenuEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QContextMenuEvent_OnSetAccepted(QContextMenuEvent* self, intptr_t slot) {
+    if (auto* vqcontextmenuevent = dynamic_cast<VirtualQContextMenuEvent*>(self))
+        vqcontextmenuevent->qcontextmenuevent_setaccepted_callback = reinterpret_cast<VirtualQContextMenuEvent::QContextMenuEvent_SetAccepted_Callback>(slot);
+}
+
+void QContextMenuEvent_Delete(QContextMenuEvent* self) {
+    delete self;
+}
+
+QInputMethodEvent* QInputMethodEvent_New() {
+    return new VirtualQInputMethodEvent();
+}
+
+QInputMethodEvent* QInputMethodEvent_New2(const libqt_string preeditText, const libqt_list /* of QInputMethodEvent__Attribute* */ attributes) {
+    QString preeditText_QString = QString::fromUtf8(preeditText.data, preeditText.len);
+    QList<QInputMethodEvent::Attribute> attributes_QList;
+    attributes_QList.reserve(attributes.len);
+    QInputMethodEvent__Attribute** attributes_arr = static_cast<QInputMethodEvent__Attribute**>(attributes.data.ptr);
+    for (size_t i = 0; i < attributes.len; ++i) {
+        attributes_QList.push_back(*(attributes_arr[i]));
+    }
+    return new VirtualQInputMethodEvent(preeditText_QString, attributes_QList);
+}
+
+QInputMethodEvent* QInputMethodEvent_Clone(const QInputMethodEvent* self) {
+    return self->clone();
+}
+
+void QInputMethodEvent_SetCommitString(QInputMethodEvent* self, const libqt_string commitString) {
+    QString commitString_QString = QString::fromUtf8(commitString.data, commitString.len);
+    self->setCommitString(commitString_QString);
+}
+
+libqt_list /* of QInputMethodEvent__Attribute* */ QInputMethodEvent_Attributes(const QInputMethodEvent* self) {
+    const QList<QInputMethodEvent::Attribute>& _ret = self->attributes();
+    // Convert QList<> from C++ memory to manually-managed C memory
+    QInputMethodEvent__Attribute** _arr = static_cast<QInputMethodEvent__Attribute**>(malloc(sizeof(QInputMethodEvent__Attribute*) * (_ret.size())));
+    for (qsizetype i = 0; i < _ret.size(); ++i) {
+        _arr[i] = new QInputMethodEvent::Attribute(_ret[i]);
+    }
+    libqt_list _out;
+    _out.len = _ret.size();
+    _out.data.ptr = static_cast<void*>(_arr);
+    return _out;
+}
+
+libqt_string QInputMethodEvent_PreeditString(const QInputMethodEvent* self) {
+    const auto _ret = self->preeditString();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+libqt_string QInputMethodEvent_CommitString(const QInputMethodEvent* self) {
+    const auto _ret = self->commitString();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+int QInputMethodEvent_ReplacementStart(const QInputMethodEvent* self) {
+    return self->replacementStart();
+}
+
+int QInputMethodEvent_ReplacementLength(const QInputMethodEvent* self) {
+    return self->replacementLength();
+}
+
+void QInputMethodEvent_SetCommitString2(QInputMethodEvent* self, const libqt_string commitString, int replaceFrom) {
+    QString commitString_QString = QString::fromUtf8(commitString.data, commitString.len);
+    self->setCommitString(commitString_QString, static_cast<int>(replaceFrom));
+}
+
+void QInputMethodEvent_SetCommitString3(QInputMethodEvent* self, const libqt_string commitString, int replaceFrom, int replaceLength) {
+    QString commitString_QString = QString::fromUtf8(commitString.data, commitString.len);
+    self->setCommitString(commitString_QString, static_cast<int>(replaceFrom), static_cast<int>(replaceLength));
+}
+
+// Base class handler implementation
+QInputMethodEvent* QInputMethodEvent_SuperClone(const QInputMethodEvent* self) {
+    return self->QInputMethodEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QInputMethodEvent_OnClone(QInputMethodEvent* self, intptr_t slot) {
+    if (auto* vqinputmethodevent = const_cast<VirtualQInputMethodEvent*>(dynamic_cast<const VirtualQInputMethodEvent*>(self)))
+        vqinputmethodevent->qinputmethodevent_clone_callback = reinterpret_cast<VirtualQInputMethodEvent::QInputMethodEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QInputMethodEvent_SetAccepted(QInputMethodEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QInputMethodEvent_SuperSetAccepted(QInputMethodEvent* self, bool accepted) {
+    self->QInputMethodEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QInputMethodEvent_OnSetAccepted(QInputMethodEvent* self, intptr_t slot) {
+    if (auto* vqinputmethodevent = dynamic_cast<VirtualQInputMethodEvent*>(self))
+        vqinputmethodevent->qinputmethodevent_setaccepted_callback = reinterpret_cast<VirtualQInputMethodEvent::QInputMethodEvent_SetAccepted_Callback>(slot);
+}
+
+void QInputMethodEvent_Delete(QInputMethodEvent* self) {
+    delete self;
+}
+
+QInputMethodQueryEvent* QInputMethodQueryEvent_New(int queries) {
+    return new VirtualQInputMethodQueryEvent(static_cast<Qt::InputMethodQueries>(queries));
+}
+
+QInputMethodQueryEvent* QInputMethodQueryEvent_Clone(const QInputMethodQueryEvent* self) {
+    return self->clone();
+}
+
+int QInputMethodQueryEvent_Queries(const QInputMethodQueryEvent* self) {
+    return static_cast<int>(self->queries());
+}
+
+void QInputMethodQueryEvent_SetValue(QInputMethodQueryEvent* self, int query, const QVariant* value) {
+    self->setValue(static_cast<Qt::InputMethodQuery>(query), *value);
+}
+
+QVariant* QInputMethodQueryEvent_Value(const QInputMethodQueryEvent* self, int query) {
+    return new QVariant(self->value(static_cast<Qt::InputMethodQuery>(query)));
+}
+
+// Base class handler implementation
+QInputMethodQueryEvent* QInputMethodQueryEvent_SuperClone(const QInputMethodQueryEvent* self) {
+    return self->QInputMethodQueryEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QInputMethodQueryEvent_OnClone(QInputMethodQueryEvent* self, intptr_t slot) {
+    if (auto* vqinputmethodqueryevent = const_cast<VirtualQInputMethodQueryEvent*>(dynamic_cast<const VirtualQInputMethodQueryEvent*>(self)))
+        vqinputmethodqueryevent->qinputmethodqueryevent_clone_callback = reinterpret_cast<VirtualQInputMethodQueryEvent::QInputMethodQueryEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QInputMethodQueryEvent_SetAccepted(QInputMethodQueryEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QInputMethodQueryEvent_SuperSetAccepted(QInputMethodQueryEvent* self, bool accepted) {
+    self->QInputMethodQueryEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QInputMethodQueryEvent_OnSetAccepted(QInputMethodQueryEvent* self, intptr_t slot) {
+    if (auto* vqinputmethodqueryevent = dynamic_cast<VirtualQInputMethodQueryEvent*>(self))
+        vqinputmethodqueryevent->qinputmethodqueryevent_setaccepted_callback = reinterpret_cast<VirtualQInputMethodQueryEvent::QInputMethodQueryEvent_SetAccepted_Callback>(slot);
+}
+
+void QInputMethodQueryEvent_Delete(QInputMethodQueryEvent* self) {
+    delete self;
+}
+
+QDropEvent* QDropEvent_New(const QPointF* pos, int actions, const QMimeData* data, int buttons, int modifiers) {
+    return new VirtualQDropEvent(*pos, static_cast<Qt::DropActions>(actions), data, static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QDropEvent* QDropEvent_New2(const QPointF* pos, int actions, const QMimeData* data, int buttons, int modifiers, int type) {
+    return new VirtualQDropEvent(*pos, static_cast<Qt::DropActions>(actions), data, static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<QEvent::Type>(type));
+}
+
+QDropEvent* QDropEvent_Clone(const QDropEvent* self) {
+    return self->clone();
+}
+
+QPoint* QDropEvent_Pos(const QDropEvent* self) {
+    return new QPoint(self->pos());
+}
+
+QPointF* QDropEvent_PosF(const QDropEvent* self) {
+    return new QPointF(self->posF());
+}
+
+int QDropEvent_MouseButtons(const QDropEvent* self) {
+    return static_cast<int>(self->mouseButtons());
+}
+
+int QDropEvent_KeyboardModifiers(const QDropEvent* self) {
+    return static_cast<int>(self->keyboardModifiers());
+}
+
+QPointF* QDropEvent_Position(const QDropEvent* self) {
+    return new QPointF(self->position());
+}
+
+int QDropEvent_Buttons(const QDropEvent* self) {
+    return static_cast<int>(self->buttons());
+}
+
+int QDropEvent_Modifiers(const QDropEvent* self) {
+    return static_cast<int>(self->modifiers());
+}
+
+int QDropEvent_PossibleActions(const QDropEvent* self) {
+    return static_cast<int>(self->possibleActions());
+}
+
+int QDropEvent_ProposedAction(const QDropEvent* self) {
+    return static_cast<int>(self->proposedAction());
+}
+
+void QDropEvent_AcceptProposedAction(QDropEvent* self) {
+    self->acceptProposedAction();
+}
+
+int QDropEvent_DropAction(const QDropEvent* self) {
+    return static_cast<int>(self->dropAction());
+}
+
+void QDropEvent_SetDropAction(QDropEvent* self, int action) {
+    self->setDropAction(static_cast<Qt::DropAction>(action));
+}
+
+QObject* QDropEvent_Source(const QDropEvent* self) {
+    return self->source();
+}
+
+QMimeData* QDropEvent_MimeData(const QDropEvent* self) {
+    return (QMimeData*)self->mimeData();
+}
+
+// Base class handler implementation
+QDropEvent* QDropEvent_SuperClone(const QDropEvent* self) {
+    return self->QDropEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDropEvent_OnClone(QDropEvent* self, intptr_t slot) {
+    if (auto* vqdropevent = const_cast<VirtualQDropEvent*>(dynamic_cast<const VirtualQDropEvent*>(self)))
+        vqdropevent->qdropevent_clone_callback = reinterpret_cast<VirtualQDropEvent::QDropEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QDropEvent_SetAccepted(QDropEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QDropEvent_SuperSetAccepted(QDropEvent* self, bool accepted) {
+    self->QDropEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDropEvent_OnSetAccepted(QDropEvent* self, intptr_t slot) {
+    if (auto* vqdropevent = dynamic_cast<VirtualQDropEvent*>(self))
+        vqdropevent->qdropevent_setaccepted_callback = reinterpret_cast<VirtualQDropEvent::QDropEvent_SetAccepted_Callback>(slot);
+}
+
+void QDropEvent_Delete(QDropEvent* self) {
+    delete self;
+}
+
+QDragMoveEvent* QDragMoveEvent_New(const QPoint* pos, int actions, const QMimeData* data, int buttons, int modifiers) {
+    return new VirtualQDragMoveEvent(*pos, static_cast<Qt::DropActions>(actions), data, static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QDragMoveEvent* QDragMoveEvent_New2(const QPoint* pos, int actions, const QMimeData* data, int buttons, int modifiers, int type) {
+    return new VirtualQDragMoveEvent(*pos, static_cast<Qt::DropActions>(actions), data, static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<QEvent::Type>(type));
+}
+
+QDragMoveEvent* QDragMoveEvent_Clone(const QDragMoveEvent* self) {
+    return self->clone();
+}
+
+QRect* QDragMoveEvent_AnswerRect(const QDragMoveEvent* self) {
+    return new QRect(self->answerRect());
+}
+
+void QDragMoveEvent_Accept(QDragMoveEvent* self) {
+    self->accept();
+}
+
+void QDragMoveEvent_Ignore(QDragMoveEvent* self) {
+    self->ignore();
+}
+
+void QDragMoveEvent_Accept2(QDragMoveEvent* self, const QRect* r) {
+    self->accept(*r);
+}
+
+void QDragMoveEvent_Ignore2(QDragMoveEvent* self, const QRect* r) {
+    self->ignore(*r);
+}
+
+// Base class handler implementation
+QDragMoveEvent* QDragMoveEvent_SuperClone(const QDragMoveEvent* self) {
+    return self->QDragMoveEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDragMoveEvent_OnClone(QDragMoveEvent* self, intptr_t slot) {
+    if (auto* vqdragmoveevent = const_cast<VirtualQDragMoveEvent*>(dynamic_cast<const VirtualQDragMoveEvent*>(self)))
+        vqdragmoveevent->qdragmoveevent_clone_callback = reinterpret_cast<VirtualQDragMoveEvent::QDragMoveEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QDragMoveEvent_SetAccepted(QDragMoveEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QDragMoveEvent_SuperSetAccepted(QDragMoveEvent* self, bool accepted) {
+    self->QDragMoveEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDragMoveEvent_OnSetAccepted(QDragMoveEvent* self, intptr_t slot) {
+    if (auto* vqdragmoveevent = dynamic_cast<VirtualQDragMoveEvent*>(self))
+        vqdragmoveevent->qdragmoveevent_setaccepted_callback = reinterpret_cast<VirtualQDragMoveEvent::QDragMoveEvent_SetAccepted_Callback>(slot);
+}
+
+void QDragMoveEvent_Delete(QDragMoveEvent* self) {
+    delete self;
+}
+
+QDragEnterEvent* QDragEnterEvent_New(const QPoint* pos, int actions, const QMimeData* data, int buttons, int modifiers) {
+    return new VirtualQDragEnterEvent(*pos, static_cast<Qt::DropActions>(actions), data, static_cast<Qt::MouseButtons>(buttons), static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QDragEnterEvent* QDragEnterEvent_Clone(const QDragEnterEvent* self) {
+    return self->clone();
+}
+
+// Base class handler implementation
+QDragEnterEvent* QDragEnterEvent_SuperClone(const QDragEnterEvent* self) {
+    return self->QDragEnterEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDragEnterEvent_OnClone(QDragEnterEvent* self, intptr_t slot) {
+    if (auto* vqdragenterevent = const_cast<VirtualQDragEnterEvent*>(dynamic_cast<const VirtualQDragEnterEvent*>(self)))
+        vqdragenterevent->qdragenterevent_clone_callback = reinterpret_cast<VirtualQDragEnterEvent::QDragEnterEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QDragEnterEvent_SetAccepted(QDragEnterEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QDragEnterEvent_SuperSetAccepted(QDragEnterEvent* self, bool accepted) {
+    self->QDragEnterEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDragEnterEvent_OnSetAccepted(QDragEnterEvent* self, intptr_t slot) {
+    if (auto* vqdragenterevent = dynamic_cast<VirtualQDragEnterEvent*>(self))
+        vqdragenterevent->qdragenterevent_setaccepted_callback = reinterpret_cast<VirtualQDragEnterEvent::QDragEnterEvent_SetAccepted_Callback>(slot);
+}
+
+void QDragEnterEvent_Delete(QDragEnterEvent* self) {
+    delete self;
+}
+
+QDragLeaveEvent* QDragLeaveEvent_New() {
+    return new VirtualQDragLeaveEvent();
+}
+
+QDragLeaveEvent* QDragLeaveEvent_Clone(const QDragLeaveEvent* self) {
+    return self->clone();
+}
+
+// Base class handler implementation
+QDragLeaveEvent* QDragLeaveEvent_SuperClone(const QDragLeaveEvent* self) {
+    return self->QDragLeaveEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDragLeaveEvent_OnClone(QDragLeaveEvent* self, intptr_t slot) {
+    if (auto* vqdragleaveevent = const_cast<VirtualQDragLeaveEvent*>(dynamic_cast<const VirtualQDragLeaveEvent*>(self)))
+        vqdragleaveevent->qdragleaveevent_clone_callback = reinterpret_cast<VirtualQDragLeaveEvent::QDragLeaveEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QDragLeaveEvent_SetAccepted(QDragLeaveEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QDragLeaveEvent_SuperSetAccepted(QDragLeaveEvent* self, bool accepted) {
+    self->QDragLeaveEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDragLeaveEvent_OnSetAccepted(QDragLeaveEvent* self, intptr_t slot) {
+    if (auto* vqdragleaveevent = dynamic_cast<VirtualQDragLeaveEvent*>(self))
+        vqdragleaveevent->qdragleaveevent_setaccepted_callback = reinterpret_cast<VirtualQDragLeaveEvent::QDragLeaveEvent_SetAccepted_Callback>(slot);
+}
+
+void QDragLeaveEvent_Delete(QDragLeaveEvent* self) {
+    delete self;
+}
+
+QHelpEvent* QHelpEvent_New(int type, const QPoint* pos, const QPoint* globalPos) {
+    return new VirtualQHelpEvent(static_cast<QEvent::Type>(type), *pos, *globalPos);
+}
+
+QHelpEvent* QHelpEvent_Clone(const QHelpEvent* self) {
+    return self->clone();
+}
+
+int QHelpEvent_X(const QHelpEvent* self) {
+    return self->x();
+}
+
+int QHelpEvent_Y(const QHelpEvent* self) {
+    return self->y();
+}
+
+int QHelpEvent_GlobalX(const QHelpEvent* self) {
+    return self->globalX();
+}
+
+int QHelpEvent_GlobalY(const QHelpEvent* self) {
+    return self->globalY();
+}
+
+QPoint* QHelpEvent_Pos(const QHelpEvent* self) {
+    const QPoint& _ret = self->pos();
+    // Cast returned reference into pointer
+    return const_cast<QPoint*>(&_ret);
+}
+
+QPoint* QHelpEvent_GlobalPos(const QHelpEvent* self) {
+    const QPoint& _ret = self->globalPos();
+    // Cast returned reference into pointer
+    return const_cast<QPoint*>(&_ret);
+}
+
+// Base class handler implementation
+QHelpEvent* QHelpEvent_SuperClone(const QHelpEvent* self) {
+    return self->QHelpEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QHelpEvent_OnClone(QHelpEvent* self, intptr_t slot) {
+    if (auto* vqhelpevent = const_cast<VirtualQHelpEvent*>(dynamic_cast<const VirtualQHelpEvent*>(self)))
+        vqhelpevent->qhelpevent_clone_callback = reinterpret_cast<VirtualQHelpEvent::QHelpEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QHelpEvent_SetAccepted(QHelpEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QHelpEvent_SuperSetAccepted(QHelpEvent* self, bool accepted) {
+    self->QHelpEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QHelpEvent_OnSetAccepted(QHelpEvent* self, intptr_t slot) {
+    if (auto* vqhelpevent = dynamic_cast<VirtualQHelpEvent*>(self))
+        vqhelpevent->qhelpevent_setaccepted_callback = reinterpret_cast<VirtualQHelpEvent::QHelpEvent_SetAccepted_Callback>(slot);
+}
+
+void QHelpEvent_Delete(QHelpEvent* self) {
+    delete self;
+}
+
+QStatusTipEvent* QStatusTipEvent_New(const libqt_string tip) {
+    QString tip_QString = QString::fromUtf8(tip.data, tip.len);
+    return new VirtualQStatusTipEvent(tip_QString);
+}
+
+QStatusTipEvent* QStatusTipEvent_Clone(const QStatusTipEvent* self) {
+    return self->clone();
+}
+
+libqt_string QStatusTipEvent_Tip(const QStatusTipEvent* self) {
+    auto _ret = self->tip();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+// Base class handler implementation
+QStatusTipEvent* QStatusTipEvent_SuperClone(const QStatusTipEvent* self) {
+    return self->QStatusTipEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QStatusTipEvent_OnClone(QStatusTipEvent* self, intptr_t slot) {
+    if (auto* vqstatustipevent = const_cast<VirtualQStatusTipEvent*>(dynamic_cast<const VirtualQStatusTipEvent*>(self)))
+        vqstatustipevent->qstatustipevent_clone_callback = reinterpret_cast<VirtualQStatusTipEvent::QStatusTipEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QStatusTipEvent_SetAccepted(QStatusTipEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QStatusTipEvent_SuperSetAccepted(QStatusTipEvent* self, bool accepted) {
+    self->QStatusTipEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QStatusTipEvent_OnSetAccepted(QStatusTipEvent* self, intptr_t slot) {
+    if (auto* vqstatustipevent = dynamic_cast<VirtualQStatusTipEvent*>(self))
+        vqstatustipevent->qstatustipevent_setaccepted_callback = reinterpret_cast<VirtualQStatusTipEvent::QStatusTipEvent_SetAccepted_Callback>(slot);
+}
+
+void QStatusTipEvent_Delete(QStatusTipEvent* self) {
+    delete self;
+}
+
+QWhatsThisClickedEvent* QWhatsThisClickedEvent_New(const libqt_string href) {
+    QString href_QString = QString::fromUtf8(href.data, href.len);
+    return new VirtualQWhatsThisClickedEvent(href_QString);
+}
+
+QWhatsThisClickedEvent* QWhatsThisClickedEvent_Clone(const QWhatsThisClickedEvent* self) {
+    return self->clone();
+}
+
+libqt_string QWhatsThisClickedEvent_Href(const QWhatsThisClickedEvent* self) {
+    auto _ret = self->href();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+// Base class handler implementation
+QWhatsThisClickedEvent* QWhatsThisClickedEvent_SuperClone(const QWhatsThisClickedEvent* self) {
+    return self->QWhatsThisClickedEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QWhatsThisClickedEvent_OnClone(QWhatsThisClickedEvent* self, intptr_t slot) {
+    if (auto* vqwhatsthisclickedevent = const_cast<VirtualQWhatsThisClickedEvent*>(dynamic_cast<const VirtualQWhatsThisClickedEvent*>(self)))
+        vqwhatsthisclickedevent->qwhatsthisclickedevent_clone_callback = reinterpret_cast<VirtualQWhatsThisClickedEvent::QWhatsThisClickedEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QWhatsThisClickedEvent_SetAccepted(QWhatsThisClickedEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QWhatsThisClickedEvent_SuperSetAccepted(QWhatsThisClickedEvent* self, bool accepted) {
+    self->QWhatsThisClickedEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QWhatsThisClickedEvent_OnSetAccepted(QWhatsThisClickedEvent* self, intptr_t slot) {
+    if (auto* vqwhatsthisclickedevent = dynamic_cast<VirtualQWhatsThisClickedEvent*>(self))
+        vqwhatsthisclickedevent->qwhatsthisclickedevent_setaccepted_callback = reinterpret_cast<VirtualQWhatsThisClickedEvent::QWhatsThisClickedEvent_SetAccepted_Callback>(slot);
+}
+
+void QWhatsThisClickedEvent_Delete(QWhatsThisClickedEvent* self) {
+    delete self;
+}
+
+QActionEvent* QActionEvent_New(int type, QAction* action) {
+    return new VirtualQActionEvent(static_cast<int>(type), action);
+}
+
+QActionEvent* QActionEvent_New2(int type, QAction* action, QAction* before) {
+    return new VirtualQActionEvent(static_cast<int>(type), action, before);
+}
+
+QActionEvent* QActionEvent_Clone(const QActionEvent* self) {
+    return self->clone();
+}
+
+QAction* QActionEvent_Action(const QActionEvent* self) {
+    return self->action();
+}
+
+QAction* QActionEvent_Before(const QActionEvent* self) {
+    return self->before();
+}
+
+// Base class handler implementation
+QActionEvent* QActionEvent_SuperClone(const QActionEvent* self) {
+    return self->QActionEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QActionEvent_OnClone(QActionEvent* self, intptr_t slot) {
+    if (auto* vqactionevent = const_cast<VirtualQActionEvent*>(dynamic_cast<const VirtualQActionEvent*>(self)))
+        vqactionevent->qactionevent_clone_callback = reinterpret_cast<VirtualQActionEvent::QActionEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QActionEvent_SetAccepted(QActionEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QActionEvent_SuperSetAccepted(QActionEvent* self, bool accepted) {
+    self->QActionEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QActionEvent_OnSetAccepted(QActionEvent* self, intptr_t slot) {
+    if (auto* vqactionevent = dynamic_cast<VirtualQActionEvent*>(self))
+        vqactionevent->qactionevent_setaccepted_callback = reinterpret_cast<VirtualQActionEvent::QActionEvent_SetAccepted_Callback>(slot);
+}
+
+void QActionEvent_Delete(QActionEvent* self) {
+    delete self;
+}
+
+QFileOpenEvent* QFileOpenEvent_New(const libqt_string file) {
+    QString file_QString = QString::fromUtf8(file.data, file.len);
+    return new VirtualQFileOpenEvent(file_QString);
+}
+
+QFileOpenEvent* QFileOpenEvent_New2(const QUrl* url) {
+    return new VirtualQFileOpenEvent(*url);
+}
+
+QFileOpenEvent* QFileOpenEvent_Clone(const QFileOpenEvent* self) {
+    return self->clone();
+}
+
+libqt_string QFileOpenEvent_File(const QFileOpenEvent* self) {
+    auto _ret = self->file();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+QUrl* QFileOpenEvent_Url(const QFileOpenEvent* self) {
+    return new QUrl(self->url());
+}
+
+bool QFileOpenEvent_OpenFile(const QFileOpenEvent* self, QFile* file, int flags) {
+    return self->openFile(*file, static_cast<QIODevice::OpenMode>(flags));
+}
+
+// Base class handler implementation
+QFileOpenEvent* QFileOpenEvent_SuperClone(const QFileOpenEvent* self) {
+    return self->QFileOpenEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QFileOpenEvent_OnClone(QFileOpenEvent* self, intptr_t slot) {
+    if (auto* vqfileopenevent = const_cast<VirtualQFileOpenEvent*>(dynamic_cast<const VirtualQFileOpenEvent*>(self)))
+        vqfileopenevent->qfileopenevent_clone_callback = reinterpret_cast<VirtualQFileOpenEvent::QFileOpenEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QFileOpenEvent_SetAccepted(QFileOpenEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QFileOpenEvent_SuperSetAccepted(QFileOpenEvent* self, bool accepted) {
+    self->QFileOpenEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QFileOpenEvent_OnSetAccepted(QFileOpenEvent* self, intptr_t slot) {
+    if (auto* vqfileopenevent = dynamic_cast<VirtualQFileOpenEvent*>(self))
+        vqfileopenevent->qfileopenevent_setaccepted_callback = reinterpret_cast<VirtualQFileOpenEvent::QFileOpenEvent_SetAccepted_Callback>(slot);
+}
+
+void QFileOpenEvent_Delete(QFileOpenEvent* self) {
+    delete self;
+}
+
+QToolBarChangeEvent* QToolBarChangeEvent_New(bool t) {
+    return new VirtualQToolBarChangeEvent(t);
+}
+
+QToolBarChangeEvent* QToolBarChangeEvent_Clone(const QToolBarChangeEvent* self) {
+    return self->clone();
+}
+
+bool QToolBarChangeEvent_Toggle(const QToolBarChangeEvent* self) {
+    return self->toggle();
+}
+
+// Base class handler implementation
+QToolBarChangeEvent* QToolBarChangeEvent_SuperClone(const QToolBarChangeEvent* self) {
+    return self->QToolBarChangeEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QToolBarChangeEvent_OnClone(QToolBarChangeEvent* self, intptr_t slot) {
+    if (auto* vqtoolbarchangeevent = const_cast<VirtualQToolBarChangeEvent*>(dynamic_cast<const VirtualQToolBarChangeEvent*>(self)))
+        vqtoolbarchangeevent->qtoolbarchangeevent_clone_callback = reinterpret_cast<VirtualQToolBarChangeEvent::QToolBarChangeEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QToolBarChangeEvent_SetAccepted(QToolBarChangeEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QToolBarChangeEvent_SuperSetAccepted(QToolBarChangeEvent* self, bool accepted) {
+    self->QToolBarChangeEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QToolBarChangeEvent_OnSetAccepted(QToolBarChangeEvent* self, intptr_t slot) {
+    if (auto* vqtoolbarchangeevent = dynamic_cast<VirtualQToolBarChangeEvent*>(self))
+        vqtoolbarchangeevent->qtoolbarchangeevent_setaccepted_callback = reinterpret_cast<VirtualQToolBarChangeEvent::QToolBarChangeEvent_SetAccepted_Callback>(slot);
+}
+
+void QToolBarChangeEvent_Delete(QToolBarChangeEvent* self) {
+    delete self;
+}
+
+QShortcutEvent* QShortcutEvent_New(const QKeySequence* key, int id) {
+    return new VirtualQShortcutEvent(*key, static_cast<int>(id));
+}
+
+QShortcutEvent* QShortcutEvent_New2(const QKeySequence* key) {
+    return new VirtualQShortcutEvent(*key);
+}
+
+QShortcutEvent* QShortcutEvent_New3(const QKeySequence* key, int id, bool ambiguous) {
+    return new VirtualQShortcutEvent(*key, static_cast<int>(id), ambiguous);
+}
+
+QShortcutEvent* QShortcutEvent_New4(const QKeySequence* key, const QShortcut* shortcut) {
+    return new VirtualQShortcutEvent(*key, shortcut);
+}
+
+QShortcutEvent* QShortcutEvent_New5(const QKeySequence* key, const QShortcut* shortcut, bool ambiguous) {
+    return new VirtualQShortcutEvent(*key, shortcut, ambiguous);
+}
+
+QShortcutEvent* QShortcutEvent_Clone(const QShortcutEvent* self) {
+    return self->clone();
+}
+
+QKeySequence* QShortcutEvent_Key(const QShortcutEvent* self) {
+    const QKeySequence& _ret = self->key();
+    // Cast returned reference into pointer
+    return const_cast<QKeySequence*>(&_ret);
+}
+
+int QShortcutEvent_ShortcutId(const QShortcutEvent* self) {
+    return self->shortcutId();
+}
+
+bool QShortcutEvent_IsAmbiguous(const QShortcutEvent* self) {
+    return self->isAmbiguous();
+}
+
+// Base class handler implementation
+QShortcutEvent* QShortcutEvent_SuperClone(const QShortcutEvent* self) {
+    return self->QShortcutEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QShortcutEvent_OnClone(QShortcutEvent* self, intptr_t slot) {
+    if (auto* vqshortcutevent = const_cast<VirtualQShortcutEvent*>(dynamic_cast<const VirtualQShortcutEvent*>(self)))
+        vqshortcutevent->qshortcutevent_clone_callback = reinterpret_cast<VirtualQShortcutEvent::QShortcutEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QShortcutEvent_SetAccepted(QShortcutEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QShortcutEvent_SuperSetAccepted(QShortcutEvent* self, bool accepted) {
+    self->QShortcutEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QShortcutEvent_OnSetAccepted(QShortcutEvent* self, intptr_t slot) {
+    if (auto* vqshortcutevent = dynamic_cast<VirtualQShortcutEvent*>(self))
+        vqshortcutevent->qshortcutevent_setaccepted_callback = reinterpret_cast<VirtualQShortcutEvent::QShortcutEvent_SetAccepted_Callback>(slot);
+}
+
+void QShortcutEvent_Delete(QShortcutEvent* self) {
+    delete self;
+}
+
+QWindowStateChangeEvent* QWindowStateChangeEvent_New(int oldState) {
+    return new VirtualQWindowStateChangeEvent(static_cast<Qt::WindowStates>(oldState));
+}
+
+QWindowStateChangeEvent* QWindowStateChangeEvent_New2(int oldState, bool isOverride) {
+    return new VirtualQWindowStateChangeEvent(static_cast<Qt::WindowStates>(oldState), isOverride);
+}
+
+QWindowStateChangeEvent* QWindowStateChangeEvent_Clone(const QWindowStateChangeEvent* self) {
+    return self->clone();
+}
+
+int QWindowStateChangeEvent_OldState(const QWindowStateChangeEvent* self) {
+    return static_cast<int>(self->oldState());
+}
+
+bool QWindowStateChangeEvent_IsOverride(const QWindowStateChangeEvent* self) {
+    return self->isOverride();
+}
+
+// Base class handler implementation
+QWindowStateChangeEvent* QWindowStateChangeEvent_SuperClone(const QWindowStateChangeEvent* self) {
+    return self->QWindowStateChangeEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QWindowStateChangeEvent_OnClone(QWindowStateChangeEvent* self, intptr_t slot) {
+    if (auto* vqwindowstatechangeevent = const_cast<VirtualQWindowStateChangeEvent*>(dynamic_cast<const VirtualQWindowStateChangeEvent*>(self)))
+        vqwindowstatechangeevent->qwindowstatechangeevent_clone_callback = reinterpret_cast<VirtualQWindowStateChangeEvent::QWindowStateChangeEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QWindowStateChangeEvent_SetAccepted(QWindowStateChangeEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QWindowStateChangeEvent_SuperSetAccepted(QWindowStateChangeEvent* self, bool accepted) {
+    self->QWindowStateChangeEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QWindowStateChangeEvent_OnSetAccepted(QWindowStateChangeEvent* self, intptr_t slot) {
+    if (auto* vqwindowstatechangeevent = dynamic_cast<VirtualQWindowStateChangeEvent*>(self))
+        vqwindowstatechangeevent->qwindowstatechangeevent_setaccepted_callback = reinterpret_cast<VirtualQWindowStateChangeEvent::QWindowStateChangeEvent_SetAccepted_Callback>(slot);
+}
+
+void QWindowStateChangeEvent_Delete(QWindowStateChangeEvent* self) {
+    delete self;
+}
+
+QTouchEvent* QTouchEvent_New(int eventType) {
+    return new VirtualQTouchEvent(static_cast<QEvent::Type>(eventType));
+}
+
+QTouchEvent* QTouchEvent_New2(int eventType, const QPointingDevice* device, int modifiers, uint8_t touchPointStates) {
+    return new VirtualQTouchEvent(static_cast<QEvent::Type>(eventType), device, static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<QEventPoint::States>(touchPointStates));
+}
+
+QTouchEvent* QTouchEvent_New3(int eventType, const QPointingDevice* device) {
+    return new VirtualQTouchEvent(static_cast<QEvent::Type>(eventType), device);
+}
+
+QTouchEvent* QTouchEvent_New4(int eventType, const QPointingDevice* device, int modifiers) {
+    return new VirtualQTouchEvent(static_cast<QEvent::Type>(eventType), device, static_cast<Qt::KeyboardModifiers>(modifiers));
+}
+
+QTouchEvent* QTouchEvent_New5(int eventType, const QPointingDevice* device, int modifiers, const libqt_list /* of QEventPoint* */ touchPoints) {
+    QList<QEventPoint> touchPoints_QList;
+    touchPoints_QList.reserve(touchPoints.len);
+    QEventPoint** touchPoints_arr = static_cast<QEventPoint**>(touchPoints.data.ptr);
+    for (size_t i = 0; i < touchPoints.len; ++i) {
+        touchPoints_QList.push_back(*(touchPoints_arr[i]));
+    }
+    return new VirtualQTouchEvent(static_cast<QEvent::Type>(eventType), device, static_cast<Qt::KeyboardModifiers>(modifiers), touchPoints_QList);
+}
+
+QTouchEvent* QTouchEvent_New6(int eventType, const QPointingDevice* device, int modifiers, uint8_t touchPointStates, const libqt_list /* of QEventPoint* */ touchPoints) {
+    QList<QEventPoint> touchPoints_QList;
+    touchPoints_QList.reserve(touchPoints.len);
+    QEventPoint** touchPoints_arr = static_cast<QEventPoint**>(touchPoints.data.ptr);
+    for (size_t i = 0; i < touchPoints.len; ++i) {
+        touchPoints_QList.push_back(*(touchPoints_arr[i]));
+    }
+    return new VirtualQTouchEvent(static_cast<QEvent::Type>(eventType), device, static_cast<Qt::KeyboardModifiers>(modifiers), static_cast<QEventPoint::States>(touchPointStates), touchPoints_QList);
+}
+
+QTouchEvent* QTouchEvent_Clone(const QTouchEvent* self) {
+    return self->clone();
+}
+
+QObject* QTouchEvent_Target(const QTouchEvent* self) {
+    return self->target();
+}
+
+uint8_t QTouchEvent_TouchPointStates(const QTouchEvent* self) {
+    return static_cast<uint8_t>(self->touchPointStates());
+}
+
+libqt_list /* of QEventPoint* */ QTouchEvent_TouchPoints(const QTouchEvent* self) {
+    const QList<QEventPoint>& _ret = self->touchPoints();
+    // Convert QList<> from C++ memory to manually-managed C memory
+    QEventPoint** _arr = static_cast<QEventPoint**>(malloc(sizeof(QEventPoint*) * (_ret.size())));
+    for (qsizetype i = 0; i < _ret.size(); ++i) {
+        _arr[i] = new QEventPoint(_ret[i]);
+    }
+    libqt_list _out;
+    _out.len = _ret.size();
+    _out.data.ptr = static_cast<void*>(_arr);
+    return _out;
+}
+
+bool QTouchEvent_IsBeginEvent(const QTouchEvent* self) {
+    return self->isBeginEvent();
+}
+
+bool QTouchEvent_IsUpdateEvent(const QTouchEvent* self) {
+    return self->isUpdateEvent();
+}
+
+bool QTouchEvent_IsEndEvent(const QTouchEvent* self) {
+    return self->isEndEvent();
+}
+
+// Base class handler implementation
+QTouchEvent* QTouchEvent_SuperClone(const QTouchEvent* self) {
+    return self->QTouchEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTouchEvent_OnClone(QTouchEvent* self, intptr_t slot) {
+    if (auto* vqtouchevent = const_cast<VirtualQTouchEvent*>(dynamic_cast<const VirtualQTouchEvent*>(self)))
+        vqtouchevent->qtouchevent_clone_callback = reinterpret_cast<VirtualQTouchEvent::QTouchEvent_Clone_Callback>(slot);
+}
+
+// Base class handler implementation
+bool QTouchEvent_SuperIsBeginEvent(const QTouchEvent* self) {
+    return self->QTouchEvent::isBeginEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTouchEvent_OnIsBeginEvent(QTouchEvent* self, intptr_t slot) {
+    if (auto* vqtouchevent = const_cast<VirtualQTouchEvent*>(dynamic_cast<const VirtualQTouchEvent*>(self)))
+        vqtouchevent->qtouchevent_isbeginevent_callback = reinterpret_cast<VirtualQTouchEvent::QTouchEvent_IsBeginEvent_Callback>(slot);
+}
+
+// Base class handler implementation
+bool QTouchEvent_SuperIsUpdateEvent(const QTouchEvent* self) {
+    return self->QTouchEvent::isUpdateEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTouchEvent_OnIsUpdateEvent(QTouchEvent* self, intptr_t slot) {
+    if (auto* vqtouchevent = const_cast<VirtualQTouchEvent*>(dynamic_cast<const VirtualQTouchEvent*>(self)))
+        vqtouchevent->qtouchevent_isupdateevent_callback = reinterpret_cast<VirtualQTouchEvent::QTouchEvent_IsUpdateEvent_Callback>(slot);
+}
+
+// Base class handler implementation
+bool QTouchEvent_SuperIsEndEvent(const QTouchEvent* self) {
+    return self->QTouchEvent::isEndEvent();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTouchEvent_OnIsEndEvent(QTouchEvent* self, intptr_t slot) {
+    if (auto* vqtouchevent = const_cast<VirtualQTouchEvent*>(dynamic_cast<const VirtualQTouchEvent*>(self)))
+        vqtouchevent->qtouchevent_isendevent_callback = reinterpret_cast<VirtualQTouchEvent::QTouchEvent_IsEndEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QTouchEvent_SetTimestamp(QTouchEvent* self, unsigned long long timestamp) {
+    self->setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Base class handler implementation
+void QTouchEvent_SuperSetTimestamp(QTouchEvent* self, unsigned long long timestamp) {
+    self->QTouchEvent::setTimestamp(static_cast<quint64>(timestamp));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTouchEvent_OnSetTimestamp(QTouchEvent* self, intptr_t slot) {
+    if (auto* vqtouchevent = dynamic_cast<VirtualQTouchEvent*>(self))
+        vqtouchevent->qtouchevent_settimestamp_callback = reinterpret_cast<VirtualQTouchEvent::QTouchEvent_SetTimestamp_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QTouchEvent_SetAccepted(QTouchEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QTouchEvent_SuperSetAccepted(QTouchEvent* self, bool accepted) {
+    self->QTouchEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QTouchEvent_OnSetAccepted(QTouchEvent* self, intptr_t slot) {
+    if (auto* vqtouchevent = dynamic_cast<VirtualQTouchEvent*>(self))
+        vqtouchevent->qtouchevent_setaccepted_callback = reinterpret_cast<VirtualQTouchEvent::QTouchEvent_SetAccepted_Callback>(slot);
+}
+
+void QTouchEvent_Delete(QTouchEvent* self) {
+    delete self;
+}
+
+QScrollPrepareEvent* QScrollPrepareEvent_New(const QPointF* startPos) {
+    return new VirtualQScrollPrepareEvent(*startPos);
+}
+
+QScrollPrepareEvent* QScrollPrepareEvent_Clone(const QScrollPrepareEvent* self) {
+    return self->clone();
+}
+
+QPointF* QScrollPrepareEvent_StartPos(const QScrollPrepareEvent* self) {
+    return new QPointF(self->startPos());
+}
+
+QSizeF* QScrollPrepareEvent_ViewportSize(const QScrollPrepareEvent* self) {
+    return new QSizeF(self->viewportSize());
+}
+
+QRectF* QScrollPrepareEvent_ContentPosRange(const QScrollPrepareEvent* self) {
+    return new QRectF(self->contentPosRange());
+}
+
+QPointF* QScrollPrepareEvent_ContentPos(const QScrollPrepareEvent* self) {
+    return new QPointF(self->contentPos());
+}
+
+void QScrollPrepareEvent_SetViewportSize(QScrollPrepareEvent* self, const QSizeF* size) {
+    self->setViewportSize(*size);
+}
+
+void QScrollPrepareEvent_SetContentPosRange(QScrollPrepareEvent* self, const QRectF* rect) {
+    self->setContentPosRange(*rect);
+}
+
+void QScrollPrepareEvent_SetContentPos(QScrollPrepareEvent* self, const QPointF* pos) {
+    self->setContentPos(*pos);
+}
+
+// Base class handler implementation
+QScrollPrepareEvent* QScrollPrepareEvent_SuperClone(const QScrollPrepareEvent* self) {
+    return self->QScrollPrepareEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QScrollPrepareEvent_OnClone(QScrollPrepareEvent* self, intptr_t slot) {
+    if (auto* vqscrollprepareevent = const_cast<VirtualQScrollPrepareEvent*>(dynamic_cast<const VirtualQScrollPrepareEvent*>(self)))
+        vqscrollprepareevent->qscrollprepareevent_clone_callback = reinterpret_cast<VirtualQScrollPrepareEvent::QScrollPrepareEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QScrollPrepareEvent_SetAccepted(QScrollPrepareEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QScrollPrepareEvent_SuperSetAccepted(QScrollPrepareEvent* self, bool accepted) {
+    self->QScrollPrepareEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QScrollPrepareEvent_OnSetAccepted(QScrollPrepareEvent* self, intptr_t slot) {
+    if (auto* vqscrollprepareevent = dynamic_cast<VirtualQScrollPrepareEvent*>(self))
+        vqscrollprepareevent->qscrollprepareevent_setaccepted_callback = reinterpret_cast<VirtualQScrollPrepareEvent::QScrollPrepareEvent_SetAccepted_Callback>(slot);
+}
+
+void QScrollPrepareEvent_Delete(QScrollPrepareEvent* self) {
+    delete self;
+}
+
+QScrollEvent* QScrollEvent_New(const QPointF* contentPos, const QPointF* overshoot, int scrollState) {
+    return new VirtualQScrollEvent(*contentPos, *overshoot, static_cast<QScrollEvent::ScrollState>(scrollState));
+}
+
+QScrollEvent* QScrollEvent_Clone(const QScrollEvent* self) {
+    return self->clone();
+}
+
+QPointF* QScrollEvent_ContentPos(const QScrollEvent* self) {
+    return new QPointF(self->contentPos());
+}
+
+QPointF* QScrollEvent_OvershootDistance(const QScrollEvent* self) {
+    return new QPointF(self->overshootDistance());
+}
+
+int QScrollEvent_ScrollState(const QScrollEvent* self) {
+    return static_cast<int>(self->scrollState());
+}
+
+// Base class handler implementation
+QScrollEvent* QScrollEvent_SuperClone(const QScrollEvent* self) {
+    return self->QScrollEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QScrollEvent_OnClone(QScrollEvent* self, intptr_t slot) {
+    if (auto* vqscrollevent = const_cast<VirtualQScrollEvent*>(dynamic_cast<const VirtualQScrollEvent*>(self)))
+        vqscrollevent->qscrollevent_clone_callback = reinterpret_cast<VirtualQScrollEvent::QScrollEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QScrollEvent_SetAccepted(QScrollEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QScrollEvent_SuperSetAccepted(QScrollEvent* self, bool accepted) {
+    self->QScrollEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QScrollEvent_OnSetAccepted(QScrollEvent* self, intptr_t slot) {
+    if (auto* vqscrollevent = dynamic_cast<VirtualQScrollEvent*>(self))
+        vqscrollevent->qscrollevent_setaccepted_callback = reinterpret_cast<VirtualQScrollEvent::QScrollEvent_SetAccepted_Callback>(slot);
+}
+
+void QScrollEvent_Delete(QScrollEvent* self) {
+    delete self;
+}
+
+QScreenOrientationChangeEvent* QScreenOrientationChangeEvent_New(QScreen* screen, int orientation) {
+    return new VirtualQScreenOrientationChangeEvent(screen, static_cast<Qt::ScreenOrientation>(orientation));
+}
+
+QScreenOrientationChangeEvent* QScreenOrientationChangeEvent_Clone(const QScreenOrientationChangeEvent* self) {
+    return self->clone();
+}
+
+QScreen* QScreenOrientationChangeEvent_Screen(const QScreenOrientationChangeEvent* self) {
+    return self->screen();
+}
+
+int QScreenOrientationChangeEvent_Orientation(const QScreenOrientationChangeEvent* self) {
+    return static_cast<int>(self->orientation());
+}
+
+// Base class handler implementation
+QScreenOrientationChangeEvent* QScreenOrientationChangeEvent_SuperClone(const QScreenOrientationChangeEvent* self) {
+    return self->QScreenOrientationChangeEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QScreenOrientationChangeEvent_OnClone(QScreenOrientationChangeEvent* self, intptr_t slot) {
+    if (auto* vqscreenorientationchangeevent = const_cast<VirtualQScreenOrientationChangeEvent*>(dynamic_cast<const VirtualQScreenOrientationChangeEvent*>(self)))
+        vqscreenorientationchangeevent->qscreenorientationchangeevent_clone_callback = reinterpret_cast<VirtualQScreenOrientationChangeEvent::QScreenOrientationChangeEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QScreenOrientationChangeEvent_SetAccepted(QScreenOrientationChangeEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QScreenOrientationChangeEvent_SuperSetAccepted(QScreenOrientationChangeEvent* self, bool accepted) {
+    self->QScreenOrientationChangeEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QScreenOrientationChangeEvent_OnSetAccepted(QScreenOrientationChangeEvent* self, intptr_t slot) {
+    if (auto* vqscreenorientationchangeevent = dynamic_cast<VirtualQScreenOrientationChangeEvent*>(self))
+        vqscreenorientationchangeevent->qscreenorientationchangeevent_setaccepted_callback = reinterpret_cast<VirtualQScreenOrientationChangeEvent::QScreenOrientationChangeEvent_SetAccepted_Callback>(slot);
+}
+
+void QScreenOrientationChangeEvent_Delete(QScreenOrientationChangeEvent* self) {
+    delete self;
+}
+
+QApplicationStateChangeEvent* QApplicationStateChangeEvent_New(int state) {
+    return new VirtualQApplicationStateChangeEvent(static_cast<Qt::ApplicationState>(state));
+}
+
+QApplicationStateChangeEvent* QApplicationStateChangeEvent_Clone(const QApplicationStateChangeEvent* self) {
+    return self->clone();
+}
+
+int QApplicationStateChangeEvent_ApplicationState(const QApplicationStateChangeEvent* self) {
+    return static_cast<int>(self->applicationState());
+}
+
+// Base class handler implementation
+QApplicationStateChangeEvent* QApplicationStateChangeEvent_SuperClone(const QApplicationStateChangeEvent* self) {
+    return self->QApplicationStateChangeEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QApplicationStateChangeEvent_OnClone(QApplicationStateChangeEvent* self, intptr_t slot) {
+    if (auto* vqapplicationstatechangeevent = const_cast<VirtualQApplicationStateChangeEvent*>(dynamic_cast<const VirtualQApplicationStateChangeEvent*>(self)))
+        vqapplicationstatechangeevent->qapplicationstatechangeevent_clone_callback = reinterpret_cast<VirtualQApplicationStateChangeEvent::QApplicationStateChangeEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QApplicationStateChangeEvent_SetAccepted(QApplicationStateChangeEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QApplicationStateChangeEvent_SuperSetAccepted(QApplicationStateChangeEvent* self, bool accepted) {
+    self->QApplicationStateChangeEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QApplicationStateChangeEvent_OnSetAccepted(QApplicationStateChangeEvent* self, intptr_t slot) {
+    if (auto* vqapplicationstatechangeevent = dynamic_cast<VirtualQApplicationStateChangeEvent*>(self))
+        vqapplicationstatechangeevent->qapplicationstatechangeevent_setaccepted_callback = reinterpret_cast<VirtualQApplicationStateChangeEvent::QApplicationStateChangeEvent_SetAccepted_Callback>(slot);
+}
+
+void QApplicationStateChangeEvent_Delete(QApplicationStateChangeEvent* self) {
+    delete self;
+}
+
+QChildWindowEvent* QChildWindowEvent_New(int type, QWindow* childWindow) {
+    return new VirtualQChildWindowEvent(static_cast<QEvent::Type>(type), childWindow);
+}
+
+QChildWindowEvent* QChildWindowEvent_Clone(const QChildWindowEvent* self) {
+    return self->clone();
+}
+
+QWindow* QChildWindowEvent_Child(const QChildWindowEvent* self) {
+    return self->child();
+}
+
+// Base class handler implementation
+QChildWindowEvent* QChildWindowEvent_SuperClone(const QChildWindowEvent* self) {
+    return self->QChildWindowEvent::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QChildWindowEvent_OnClone(QChildWindowEvent* self, intptr_t slot) {
+    if (auto* vqchildwindowevent = const_cast<VirtualQChildWindowEvent*>(dynamic_cast<const VirtualQChildWindowEvent*>(self)))
+        vqchildwindowevent->qchildwindowevent_clone_callback = reinterpret_cast<VirtualQChildWindowEvent::QChildWindowEvent_Clone_Callback>(slot);
+}
+
+// Derived class handler implementation
+void QChildWindowEvent_SetAccepted(QChildWindowEvent* self, bool accepted) {
+    self->setAccepted(accepted);
+}
+
+// Base class handler implementation
+void QChildWindowEvent_SuperSetAccepted(QChildWindowEvent* self, bool accepted) {
+    self->QChildWindowEvent::setAccepted(accepted);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QChildWindowEvent_OnSetAccepted(QChildWindowEvent* self, intptr_t slot) {
+    if (auto* vqchildwindowevent = dynamic_cast<VirtualQChildWindowEvent*>(self))
+        vqchildwindowevent->qchildwindowevent_setaccepted_callback = reinterpret_cast<VirtualQChildWindowEvent::QChildWindowEvent_SetAccepted_Callback>(slot);
+}
+
+void QChildWindowEvent_Delete(QChildWindowEvent* self) {
+    delete self;
+}
+
+QInputMethodEvent__Attribute* QInputMethodEvent__Attribute_New(int typ, int s, int l, QVariant* val) {
+    return new QInputMethodEvent::Attribute(static_cast<QInputMethodEvent::AttributeType>(typ), static_cast<int>(s), static_cast<int>(l), *val);
+}
+
+QInputMethodEvent__Attribute* QInputMethodEvent__Attribute_New2(int typ, int s, int l) {
+    return new QInputMethodEvent::Attribute(static_cast<QInputMethodEvent::AttributeType>(typ), static_cast<int>(s), static_cast<int>(l));
+}
+
+QInputMethodEvent__Attribute* QInputMethodEvent__Attribute_New3(const QInputMethodEvent__Attribute* param1) {
+    return new QInputMethodEvent::Attribute(*param1);
+}
+
+int QInputMethodEvent__Attribute_Type(const QInputMethodEvent__Attribute* self) {
+    return static_cast<int>(self->type);
+}
+
+void QInputMethodEvent__Attribute_SetType(QInputMethodEvent__Attribute* self, int type) {
+    self->type = static_cast<QInputMethodEvent::AttributeType>(type);
+}
+
+int QInputMethodEvent__Attribute_Start(const QInputMethodEvent__Attribute* self) {
+    return self->start;
+}
+
+void QInputMethodEvent__Attribute_SetStart(QInputMethodEvent__Attribute* self, int start) {
+    self->start = static_cast<int>(start);
+}
+
+int QInputMethodEvent__Attribute_Length(const QInputMethodEvent__Attribute* self) {
+    return self->length;
+}
+
+void QInputMethodEvent__Attribute_SetLength(QInputMethodEvent__Attribute* self, int length) {
+    self->length = static_cast<int>(length);
+}
+
+QVariant* QInputMethodEvent__Attribute_Value(const QInputMethodEvent__Attribute* self) {
+    return new QVariant(self->value);
+}
+
+void QInputMethodEvent__Attribute_SetValue(QInputMethodEvent__Attribute* self, QVariant* value) {
+    self->value = *value;
+}
+
+void QInputMethodEvent__Attribute_OperatorAssign(QInputMethodEvent__Attribute* self, const QInputMethodEvent__Attribute* param1) {
+    self->operator=(*param1);
+}
+
+void QInputMethodEvent__Attribute_Delete(QInputMethodEvent__Attribute* self) {
+    delete self;
+}

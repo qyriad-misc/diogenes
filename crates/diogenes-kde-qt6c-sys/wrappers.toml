@@ -50,6 +50,12 @@ because = "the event the waker posts (0004 D5.3)"
 enums   = ["QEvent__Type"]
 
 [[wrapper]]
+unit    = "libqevent"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the event of a key, for a test that presses one and asks who has answered it (0072 section 5)"
+
+[[wrapper]]
 unit    = "extras-kcoreaddons/libkaboutdata"
 links   = ["KF6CoreAddons", "KF6Crash", "Qt6Core"]
 feature = "gui"
@@ -166,7 +172,7 @@ unit    = "libqnamespace"
 links   = ["Qt6Core"]
 feature = "core"
 because = "the enums of namespace Qt that the item model and its view speak in"
-enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy", "Qt__WidgetAttribute", "Qt__TextElideMode", "Qt__ShortcutContext", "Qt__Corner", "Qt__DockWidgetArea", "Qt__TextInteractionFlag", "Qt__FocusPolicy", "Qt__LayoutDirection"]
+enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy", "Qt__WidgetAttribute", "Qt__TextElideMode", "Qt__ShortcutContext", "Qt__Corner", "Qt__DockWidgetArea", "Qt__TextInteractionFlag", "Qt__FocusPolicy", "Qt__LayoutDirection", "Qt__Key"]
 
 [[wrapper]]
 unit    = "libqvariant"
@@ -202,7 +208,7 @@ unit    = "libqabstractitemview"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
 because = "selection mode and the selection model of the tree view; which row was activated"
-enums   = ["QAbstractItemView__SelectionMode", "QAbstractItemView__EditTrigger", "QAbstractItemView__ScrollHint", "QAbstractItemView__ScrollMode"]
+enums   = ["QAbstractItemView__SelectionMode", "QAbstractItemView__EditTrigger", "QAbstractItemView__ScrollHint", "QAbstractItemView__ScrollMode", "QAbstractItemView__State", "QAbstractItemView__CursorAction"]
 callbacks = ["QAbstractItemView_Connect_Activated", "QAbstractItemView_Connect_DoubleClicked"]
 
 [[wrapper]]
@@ -210,7 +216,7 @@ unit      = "libqtreeview"
 links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature   = "gui"
 because   = "the entry list; a table is one without children (0004 D5.2)"
-callbacks = ["QTreeView_OnResizeEvent", "QTreeView_OnChangeEvent", "QTreeView_Connect_Expanded", "QTreeView_Connect_Collapsed"]
+callbacks = ["QTreeView_OnResizeEvent", "QTreeView_OnChangeEvent", "QTreeView_OnMoveCursor", "QTreeView_OnKeyPressEvent", "QTreeView_Connect_Expanded", "QTreeView_Connect_Collapsed"]
 
 [[wrapper]]
 unit    = "libqabstractscrollarea"
