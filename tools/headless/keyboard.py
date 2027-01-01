@@ -7,6 +7,7 @@ Steps, done in order:
 	KEYS                as Ctrl+Tab, Ctrl+Shift+N, Escape, a, F1: pressed together and let go
 	type:TEXT           one after another: small letters, digits, and . / - only
 	at-once:TEXT        the same, with no time between them, as whoever types fast into a busy app
+	at-once:TEXT+KEYS   and then KEYS together, as at-once:ocs+Return, before the app has dealt with the text
 	wait:MILLISECONDS   and give the app time, before the keyboard goes with this program
 
 It is a client of `zwp_virtual_keyboard_manager_v1`, talking to sway, which passes the keys on
@@ -69,18 +70,20 @@ class Keyboard:
 		now = int(time.monotonic() * 1000) & 0xffffffff
 		self.connection.send(self.keyboard, 1, struct.pack("=III", now, KEYS[name], pressed))
 
-	def press(self, names):
+	def press(self, names, settle=True):
 		held = 0
 		for name in names:
 			self.key(name, 1)
 			held |= MODIFIER_BITS.get(name, 0)
 			self.connection.send(self.keyboard, 2, struct.pack("=IIII", held, 0, 0, 0))
-			self.settle()
+			if settle:
+				self.settle()
 		for name in reversed(names):
 			self.key(name, 0)
 			held &= ~MODIFIER_BITS.get(name, 0)
 			self.connection.send(self.keyboard, 2, struct.pack("=IIII", held, 0, 0, 0))
-			self.settle()
+			if settle:
+				self.settle()
 
 
 def main():
@@ -94,7 +97,7 @@ def main():
 			steps.append(int(argument))
 		elif kind == "type" and all(letter in KEYS for letter in argument):
 			steps.extend([letter] for letter in argument)
-		elif kind == "at-once" and all(letter in KEYS for letter in argument):
+		elif kind == "at-once" and all(letter in KEYS for letter in argument.partition("+")[0]) and all(name in KEYS for name in argument.lower().split("+")[1:]):
 			steps.append(argument)
 		elif all(name in KEYS for name in names):
 			steps.append(names)
@@ -105,9 +108,11 @@ def main():
 		if isinstance(step, int):
 			keyboard.settle(step)
 		elif isinstance(step, str):
-			for letter in step:
+			text, *names = step.split("+")
+			for letter in text:
 				keyboard.key(letter, 1)
 				keyboard.key(letter, 0)
+			keyboard.press([name.lower() for name in names], settle=False)
 			keyboard.settle()
 		else:
 			keyboard.press(step)

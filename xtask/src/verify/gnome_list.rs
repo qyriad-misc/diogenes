@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
-use diogenes_plan::gnome::{GnomeActionEffect, GnomeCatalogAction, GnomeFoundRowsPlan, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomeColumnViewPlan, GnomeNothingFoundPlan};
+use diogenes_plan::gnome::{GnomeActionEffect, GnomeCatalogAction, GnomeFirstFind, GnomeFoundRowsPlan, GnomeHeaderControl, GnomeMenuEntry, GnomePartRealisation, GnomeColumnViewPlan, GnomeNothingFoundPlan};
 use diogenes_plan::render_message;
 use diogenes_ui_model::EmptyListCase;
 
@@ -44,6 +44,7 @@ pub(super) fn compare_lists(checks: &GnomeChecks, staged: &StagedProduct, captur
         report.compared(scenario, "a header sorts what is left", sorted(checks, session));
         report.compared(scenario, "a search shows the whole archive, what is near first", from_everywhere(checks, session));
         report.compared(scenario, "out of a search to where something is", to_a_find(checks, session));
+        report.compared(scenario, "the first find is selected", the_first_find(checks, session));
         report.compared(scenario, "a column is put away", a_column_goes(checks, session));
         report.compared(scenario, "quitting", quit(session, checks));
     });
@@ -92,6 +93,10 @@ pub(super) fn rows(shown: &[AccessibleNode]) -> Vec<String> {
     let table = shown.iter().find_map(|window| window.find(|node| node.role == "tree table" && node.is_showing()));
     let list = table.and_then(|table| table.children.iter().find(|child| child.role == "list"));
     list.into_iter().flat_map(|list| &list.children).filter(|row| row.role == "table row").map(|row| row.name.clone()).collect()
+}
+
+fn selected_rows(shown: &[AccessibleNode]) -> Vec<String> {
+    shown.iter().flat_map(AccessibleNode::walk).filter(|node| node.role == "table row" && node.is_showing() && node.has_state("selected")).map(|node| node.name.clone()).collect()
 }
 
 /// The rows as a screen reader has them: "draft 2.txt: Work/".
@@ -204,8 +209,8 @@ fn narrowed(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutc
     // What is typed still goes into the entry.
     session.press_keys(&["wait:300", "Escape", "wait:500"])?;
     expect(&mut differences, session, "after-escape", "the list after Escape", IN_WORK, rows)?;
-    // And with the keyboard among what was found, where Return has put it.
-    session.press_keys(&["Shift+D", "Shift+R", "Shift+A", "wait:500", "Return", "wait:200"])?;
+    // And with the keyboard among what was found, where Down has put it.
+    session.press_keys(&["Shift+D", "Shift+R", "Shift+A", "wait:500", "Down", "wait:200"])?;
     expect(&mut differences, session, "found-and-in-the-list", "what “DRA” finds there", &["draft 2.txt", "draft 10.txt"], rows)?;
     session.press_keys(&["Escape", "wait:500"])?;
     expect(&mut differences, session, "after-escape-in-the-list", "the list after Escape in it", IN_WORK, rows)?;
@@ -259,7 +264,7 @@ fn from_everywhere(checks: &GnomeChecks, session: &AppSession) -> Result<Compari
     expect(&mut differences, session, "only-elsewhere", "the headings of “rea”", &[&elsewhere], headings)?;
 
     // Of several nobody can say where they are.
-    session.press_keys(&["Escape", "wait:500", "r", "wait:700", "Return", "wait:200", "Ctrl+a", "wait:300"])?;
+    session.press_keys(&["Escape", "wait:500", "r", "wait:700", "Down", "wait:200", "Ctrl+a", "wait:300"])?;
     if checks.can_be_used(session)?.get(&location) != Some(&false) {
         differences.push(format!("with everything selected `win.{location}` can be used"));
     }
@@ -286,9 +291,9 @@ fn to_a_find(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOut
         }
         Ok(())
     };
-    session.press_keys(&["type:reply", "wait:700", "Return", "wait:300", "Home", "wait:300", "Ctrl+Alt+O", "wait:700"])?;
+    session.press_keys(&["type:reply", "wait:700", "Ctrl+Alt+O", "wait:700"])?;
     arrives("where-it-is", "after the way to “reply.txt”", &["reply.txt"], &["papers.zip", "Work", "Letters"])?;
-    session.press_keys(&["type:work", "wait:700", "Return", "wait:300", "Return", "wait:700"])?;
+    session.press_keys(&["type:work", "wait:700", "Return", "wait:700"])?;
     arrives("into-a-find", "after Return on “Work”", IN_WORK, &["papers.zip", "Work"])?;
     session.press_keys(&["type:read", "wait:700"])?;
     // The last button is of the folder that one is in, and what is shown is not that folder.
@@ -300,6 +305,35 @@ fn to_a_find(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOut
         differences.push(format!("without a search `win.{action}` can be used"));
     }
     Ok(ComparisonOutcome::of(differences, || "a file leads to its folder, a folder that was found into itself, and the path and Alt+Up out of the search, whose bar is closed each time".to_owned()))
+}
+
+/// At the top, without a search. What is found first is selected while the keyboard is in the entry (0073).
+fn the_first_find(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    if planned_finds(checks)?.first_find != GnomeFirstFind::IsSelectedUntilSomebodyChooses {
+        return Err("the plan selects nothing, and this compares what comes of it if it does".to_owned());
+    }
+    let bar = location(checks)?;
+    let mut differences = Vec::new();
+    session.press_keys(&["type:draft", "wait:700"])?;
+    expect(&mut differences, session, "first-find", "what is selected after “draft”", &["draft 2.txt"], selected_rows)?;
+    // The keyboard goes there, and then on from there.
+    session.press_keys(&["Down", "wait:300"])?;
+    expect(&mut differences, session, "down-to-the-first", "what is selected after Down", &["draft 2.txt"], selected_rows)?;
+    session.press_keys(&["Shift+Down", "wait:300"])?;
+    expect(&mut differences, session, "on-from-the-first", "what is selected after Down and Shift+Down", &["draft 2.txt", "draft 10.txt"], selected_rows)?;
+    session.press_keys(&["Escape", "wait:500"])?;
+
+    // “o” finds the folder “nothing” first. Return is there before what “ork” finds, and is meant for that.
+    session.press_keys(&["Alt+Up", "wait:500", "type:o", "wait:700"])?;
+    expect(&mut differences, session, "before-the-rest-is-typed", "what is selected after “o”", &["nothing"], selected_rows)?;
+    session.press_keys(&["Ctrl+a", "at-once:work+Return", "wait:900"])?;
+    expect(&mut differences, session, "return-before-the-finds", "the list after “work” and Return at once", IN_WORK, rows)?;
+    expect(&mut differences, session, "return-before-the-finds", "the path after them", &["papers.zip", "Work"], |shown| path(shown, &bar))?;
+
+    session.press_keys(&["Alt+Up", "wait:500", "type:o", "wait:700", "Ctrl+a", "at-once:reply+Ctrl+Alt+O", "wait:900"])?;
+    expect(&mut differences, session, "way-before-the-finds", "the path after “reply” and the way to it at once", &["papers.zip", "Work", "Letters"], |shown| path(shown, &bar))?;
+    session.press_keys(&["Alt+Up", "wait:300", "Alt+Up", "wait:500"])?;
+    Ok(ComparisonOutcome::of(differences, || "“draft” selects the first of two, Down and Shift+Down go on from it, and Return and Ctrl+Alt+O typed with the text act on what that text finds".to_owned()))
 }
 
 /// By the action that the header's menu has for it, as a person's click there comes to.

@@ -710,7 +710,7 @@ impl WholePlanRun<'_> {
         let found = Situation { searches: true, found: &["near", "elsewhere"], ..now.clone() };
         if self.done(report, "searching in a folder", self.keys(&["Home", "wait:200", "Down", "wait:200", "Return", "wait:500", "type:t", "wait:800"])) {
             self.compare(report, "found-in-parts", self.of_the_window(), the_window, &found);
-            if self.done(report, "selecting what was found first", self.keys(&["Return", "wait:300"])) {
+            if self.done(report, "going to what was found first", self.keys(&["Down", "wait:300"])) {
                 context_menu(report, "menu-of-a-find", &Situation { selected: 1, ..found.clone() });
             }
             self.done(report, "leaving the search and the folder", self.keys(&["Escape", "wait:500", "Alt+Up", "wait:500"]));
