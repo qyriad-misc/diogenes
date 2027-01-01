@@ -207,11 +207,14 @@ pub struct FactDeclaration {
     pub value: CellValueType,
     /// Where the fact exists at all (0001 D1.3).
     pub offered_on: PlatformSet,
+    /// The fact that this one says again in another form, for whom that one does not say enough, as a name is spelled out in which
+    /// something is hidden. Whatever a platform does for the one, because of what its value is like, holds for this one too.
+    pub another_form_of: Option<FactId>,
 }
 
 impl FactDeclaration {
     /// A fact whose value is text. Its label must be stated.
     pub const fn new(id: FactId) -> Self {
-        Self { id, label: PhraseKey::UNSTATED, value: CellValueType::Text, offered_on: PlatformSet::ALL }
+        Self { id, label: PhraseKey::UNSTATED, value: CellValueType::Text, offered_on: PlatformSet::ALL, another_form_of: None }
     }
 }
