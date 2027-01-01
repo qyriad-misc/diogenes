@@ -1,0 +1,41 @@
+table column header "Name" @0,82 419x30
+table column header "Size" @419,82 83x30
+table column header "Modified" @502,82 125x30
+table cell "project-root" desc='1 of 12,357 files' [expanded,focusable,selectable] (Toggle) {TableCell} @20,112 399x26
+table cell "1 of 12,357 files" [focusable,selectable] (Toggle) {TableCell} @419,112 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,112 125x26
+table cell "source-tree" desc='1 of 11 files' [expanded,focusable,selectable] (Toggle) {TableCell} @40,138 379x26
+table cell "1 of 11 files" [focusable,selectable] (Toggle) {TableCell} @419,138 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,138 125x26
+table cell "main-module" desc='1 of 10 files' [expanded,focusable,selectable] (Toggle) {TableCell} @60,164 359x26
+table cell "1 of 10 files" [focusable,selectable] (Toggle) {TableCell} @419,164 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,164 125x26
+table cell "java-sources" desc='1 of 9 files' [expanded,focusable,selectable] (Toggle) {TableCell} @80,190 339x26
+table cell "1 of 9 files" [focusable,selectable] (Toggle) {TableCell} @419,190 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,190 125x26
+table cell "org-example" desc='1 of 8 files' [expanded,focusable,selectable] (Toggle) {TableCell} @100,216 319x26
+table cell "1 of 8 files" [focusable,selectable] (Toggle) {TableCell} @419,216 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,216 125x26
+table cell "components" desc='1 of 7 files' [expanded,focusable,selectable] (Toggle) {TableCell} @120,242 299x26
+table cell "1 of 7 files" [focusable,selectable] (Toggle) {TableCell} @419,242 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,242 125x26
+table cell "valuation" desc='1 of 6 files' [expanded,focusable,selectable] (Toggle) {TableCell} @140,268 279x26
+table cell "1 of 6 files" [focusable,selectable] (Toggle) {TableCell} @419,268 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,268 125x26
+table cell "internal" desc='1 of 5 files' [expanded,focusable,selectable] (Toggle) {TableCell} @160,294 259x26
+table cell "1 of 5 files" [focusable,selectable] (Toggle) {TableCell} @419,294 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,294 125x26
+table cell "adapters" desc='1 of 4 files' [expanded,focusable,selectable] (Toggle) {TableCell} @180,320 239x26
+table cell "1 of 4 files" [focusable,selectable] (Toggle) {TableCell} @419,320 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,320 125x26
+table cell "persistence" desc='1 of 3 files' [expanded,focusable,selectable] (Toggle) {TableCell} @200,346 219x26
+table cell "1 of 3 files" [focusable,selectable] (Toggle) {TableCell} @419,346 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,346 125x26
+table cell "migrations" desc='1 of 2 files' [expanded,focusable,selectable] (Toggle) {TableCell} @220,372 199x26
+table cell "1 of 2 files" [focusable,selectable] (Toggle) {TableCell} @419,372 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,372 125x26
+table cell "deepest-folder" [expanded,focusable,selectable] (Toggle) {TableCell} @240,398 179x26
+table cell [focusable,selectable] (Toggle) {TableCell} @419,398 83x26
+table cell [focusable,selectable] (Toggle) {TableCell} @502,398 125x26
+table cell "file-at-level-12.txt" [expanded,focusable,selectable] (Toggle) {TableCell} @260,424 159x26
+<2 more children not shown; raise --max-children>

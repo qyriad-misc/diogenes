@@ -669,3 +669,25 @@ cut, until the cell is so wide that Breeze has its whole part. A text of 59.8 is
 
 **To falsify:** have `width_of_widest_text` (`crates/diogenes-kde-toolkit/src/tree_columns.rs`) answer the greatest `QFontMetricsF::horizontalAdvance`,
 rounded up, and 6. `cargo test -p diogenes-realise-kde --test names` then names 657 cells at 10 and 14 points that are not painted as with room to spare.
+
+## "+N" for what is not shown
+
+As of 2027-01-01. Two programs of KDE's write the number of things that are there and not shown as an addition (found by 0074, read again here):
+
+- **Klipper**, in a row with pictures of copied files: `i18ndc("klipper", "Indicator that there are more urls in the clipboard than previews shown", "+%1", additionalItems)`
+  ([`UrlItemDelegate.qml`, v6.8.4](https://invent.kde.org/plasma/plasma-workspace/-/blob/v6.8.4/klipper/declarative/qml/UrlItemDelegate.qml#L99)).
+- **Merkuro**, in a day without room for all its events: a button "+%1", and "Show %1 more entries" for a screen reader. On its main branch on that day
+  ([`DayGridViewForeground.qml`](https://invent.kde.org/pim/merkuro/-/blob/master/src/calendar/qml/MainViews/DayGridViewForeground.qml), commit 3916fe8), not in
+  v26.12.0. This one was not read again.
+
+Neither is a cell of a list. Both write the "+" themselves. `QLocale::positiveSign()` has more than that in some locales (run, Qt 6.12.1, and held by a test of
+`diogenes-kde-toolkit`), and the mark decides where the sign stands (seen in KWin, by `LC_ALL`, in windows of either direction):
+
+| Locale | 12,356 added | Code points before the digits | The sign stands |
+|---|---|---|---|
+| `en_US`, `de_DE` | +12,356, +12.356 | U+002B | left of the number; right of it in a line from right to left |
+| `he_IL` | ‎+12,356 | U+200E U+002B | left |
+| `fa_IR` | ‎+۱۲٬۳۵۶ | U+200E U+002B | left |
+| `ar_EG` | ؜+١٢٬٣٥٦ | U+061C U+002B | **right** |
+
+A program in which Qt finds its own translation into such a language is from right to left by itself, and `-reverse` then turns it the other way.

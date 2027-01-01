@@ -286,6 +286,6 @@ On the disk KDE now has what Ark left there, for each of the three selections (`
 26. **A check of KDE's and of macOS's plan:** the text has both "{files}" and "{total}", and the column is one that a list of the plan has. Else a folder would stand for more than is shown and say so nowhere.
 27. **Seen, and not changed: "Revisit if", third bullet, holds in English.** At 10 points "Size" is 77 pixels wide, and "1 of 9 files" is the longest that fits. From ten files on the cell is cut in its middle, "1 of …files", and that leaves out the one number that matters. The tool tip and the description have it whole. The words and the width are both ruled, so neither was touched.
 
-### 2027-01-01: by 0074 (litigated, motion 73; not built: roadmap M3.AR)
+### 2027-01-01: by 0074 (litigated, motion 73; built the same day, M3.AR)
 
 28. **Section 7, on KDE, and amendments 22, 26 and 27.** "The words stand in the "Size" cell" becomes: "The cell has the files that are not shown, as an addition; the words are in the tool tip, the accessible description, and what a screen reader is told of the cell (`0074`)." `KdePartlyShownPlan` has `text`, `text_of_one` and `in_a_cell` in place of `column` (amendment 22); KDE's check of amendment 26 stays for the sentence and the cell gets its own (`0074` section 2); what amendment 27 saw is what `0074` answers. "Revisit if", third bullet, is answered for KDE. macOS keeps its plan and its check.

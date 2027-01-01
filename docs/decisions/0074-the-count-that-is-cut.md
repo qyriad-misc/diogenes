@@ -3,7 +3,7 @@
 ## Status
 
 Decided 2027-01-01; litigated (motion 73; briefs `briefs/73-for.md`, `briefs/73-against.md`). For the brief against, with a plural and a mended column width, each of which comes from what one of the briefs found.
-Amends `0061` section 7 and its amendments 22, 26 and 27, and one sentence of `0062` section 3 (section 4 here). Not built.
+Amends `0061` section 7 and its amendments 22, 26 and 27, and one sentence of `0062` section 3 (section 4 here). Built on 2027-01-01 (M3.AR), with the amendments at the end.
 
 | The motion asks | Ruling |
 |---|---|
@@ -192,3 +192,19 @@ Found by the brief against, and **seen in our app** by me: a file of 1,023.9 KiB
 - Dolphin or Ark begins to say in a filtered list how much of a folder is hidden.
 - KDE's apps give up "+N".
 - D22 of `0019` is changed, and a folder on the way is no longer the whole folder.
+
+## Amendments
+
+Nothing above this heading was changed but the last sentence of the first paragraph.
+
+### 2027-01-01: as built (M3.AR)
+
+What was run and seen is in `docs/milestones/m3/kde.md`, "What a folder on the way brings along".
+
+1. **Section 4 is built by the style's own size,** and no other way was needed. "Size" is 83 pixels wide at 10 points, where it was 77, and 116 at 14, where it was 110; "Modified" 125 for 119, and 178 for 172. "Packed Size" stays 102 and 136, since its title is wider. In the app a *date* was cut too: at 14 points "12/28/26 10:58 AM" read "12/28/2…0:58 AM". The binding got one unit more for it, `QStyleOption` with `QStyleOptionViewItem`. This departs from nothing.
+2. **Deferred 4 is settled.** Breeze takes the pixels that a cell lacks from its own margin, and works out how many the text can spare from a width that Qt has rounded to whole pixels. A text that was rounded down then lacks a part of a pixel and is cut (`docs/research/kde-idiom-rules.md`, "Why Breeze cuts a text that has room"). It is a fault of Breeze's, and a column as wide as the style asks for never meets it.
+3. **Section 4, a column of `Characters(n)`** has the style's pixels around its characters too. It had the same margins, and the section says "a planned column width". This fills a gap.
+4. **Section 1, on which side of the number the sign stands.** "Hebrew, Persian and Arabic have a mark of direction in front of it, without which it ends up on the wrong side of the number" holds as it is written for Hebrew and Persian: U+200E, and the sign is to the left. **Arabic has U+061C, a mark from right to left, and with it the sign is to the right of the number,** in a window from right to left and in one from left to right. So the mark is what puts it there, and not what keeps it from there. It is the locale's own way and was left so; no reader of Arabic was asked. This corrects a statement and changes nothing that was ruled.
+5. **English from right to left (`-reverse`) reads "12,356+",** as "11.7 KiB" reads "KiB 11.7" there. English has no mark. Nobody has that window who has not asked for it, and in the locales that are read so the sign is where the locale has it.
+6. **Deferred 2 is settled as far as it can be without ears.** Orca 51.1 hands the voice, for each such row, "source-tree expanded", "1 of 11 files", "1 of 11 files": the description of the first cell and then the name of the second. Nothing of "+10". **So the sentence is said twice,** as it was before this record. Whether that is to be said once is open: the description is what is left if "Size" is hidden, and the name is what somebody gets who goes to that cell alone (`docs/milestones/m3/kde-brings-along-orca.txt`).
+7. **Deferred 1 is open.** The picture to show without a word is `docs/milestones/m3/kde-brings-along-ordinary.png`.

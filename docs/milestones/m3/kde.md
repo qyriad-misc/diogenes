@@ -474,6 +474,8 @@ That the plan is read is seen only with a plan that says otherwise: in the tests
 
 ## A folder on the way to a find (M3.AK; 0061 section 7, 0019 D22)
 
+(Since M3.AR the "Size" cell has "+1" where it had "1 of 2 files", and is 83 pixels wide: see "What a folder on the way brings along", below.)
+
 2027-01-01, Qt 6.12.1 and KDE Frameworks 6.33.0, `tools/headless-run --desktop kde`, 10 points, the window as it comes. Each picture was opened. The motion's archive has `docs/a.txt` (1500 bytes), `docs/deep/b.txt` (2) and `other/c.txt` (80), and no entries for folders. Ctrl+F, "b.txt": the list has `docs`, `deep` and `b.txt`.
 
 **On the disk** after a click on the row and on "Extract Here", in an empty folder each time, beside what Ark 26.12.0 left (`docs/research/kde-idiom-rules.md`, "What Ark extracts of a folder that a search shows"; Ark is not in the development shell and was not run again):
@@ -570,6 +572,58 @@ What of the store and the core went red is in `gnome.md`.
 `cargo xtask verify kde` ran whole: 262 pass on Qt 6.12.1, on the tree that became `334e5b7a` but for two files of GNOME's checks, and 262 on the floor, Qt 6.11.3, at `196dd701`. None differs, none is unchecked. `[names-spelled-out]` looks at the cells as a screen reader gets them, and at the panel, with a name that is longer than it once it is spelled out.
 
 **Not checked:** a Plasma session; a screen reader by ear.
+
+## What a folder on the way brings along (M3.AR; 0074)
+
+2027-01-01, Qt 6.12.1 and KDE Frameworks 6.33.0, `tools/headless-run --desktop kde`, KWin with Breeze. Each picture was opened. What the section on M3.AK says of the words in the "Size" cell, and of the 77 pixels, held until this package.
+
+**First, columns that hold their widest text.** `sizes.zip` has files of 1,023.9 KiB and 1,023 B and dates in December, in the morning and in the evening.
+
+| | 10 points, before and after | 14 points, before and after |
+|---|---|---|
+| "Size" | 77, **83** | 110, **116** |
+| "Modified" | 119, **125** | 172, **178** |
+| "Packed Size", if asked for | 102, 102: its title is wider | 136, 136 |
+| what was cut | "1,02… KiB" | "12/28/2…0:58 AM" |
+| pictures, `kde-size-whole-` | `before-10pt.png`, `after-10pt.png` | `before-14pt.png`, `after-14pt.png`, the window maximised |
+
+The names have the 12 pixels less where they had room to spare. At 14 points, in the window as it comes, the columns ran over its edge before and do so by 12 pixels more.
+
+**Then the cell.** `deep.zip` of M3.AK, Ctrl+F, "level-12":
+
+| Looked at | What is there | Picture, `kde-brings-along-` |
+|---|---|---|
+| 10 points | `project-root` "+12,356", `source-tree` "+10", `migrations` "+1", `deepest-folder` nothing; all whole | `deep-10pt.png` |
+| 14 points, maximised | the same | `deep-14pt.png` |
+| 14 points, the window as it comes | **the cell is off the edge.** The names of twelve levels are whole, as 0062 wants, and of "Size" only the beginning is in view. The tool tip on the name says it | `deep-14pt-first-window.png` |
+| `project-root` closed, by Left | "+12,356" | `closed.png` |
+| a folder of a hundred files, of which ninety-nine are found, closed | "+1" | `one-of-a-hundred.png` |
+| the pointer at rest on the cell, and on the name | "1 of 12,357 files" on both | `tool-tip.png` (the cell) |
+| one file and an empty folder in `box`, "empty" | "+1", and "0 of 1 file" in the tool tip | `empty-folder.png` |
+| English from right to left (`-reverse`) | **"12,356+"**, beside "KiB 11.7" and "AM 11:24" | `right-to-left.png` |
+| `he_IL`, `fa_IR` | "+12,356" and "+۱۲٬۳۵۶", the sign to the left | `hebrew.png`, `persian.png` |
+| `ar_EG` | the sign is to the right of the number, in a window of either direction: the locale's own mark puts it there (`docs/research/kde-idiom-rules.md`, ""+N" for what is not shown"). The columns are wider there than the window, by little, since its sizes and dates are longer | `arabic.png` |
+| an ordinary archive, "bill" | `Flat` "+2", `Travel` "+39", `Norway` "+37", beside sizes | `ordinary.png`, **for the owner** (0074, Deferred 1) |
+
+**In the accessibility tree** nothing changed: the cell under "Size" is called "1 of 12,357 files", and the one with the name has that for a description (`kde-brings-along-a11y.txt`). Orca 51.1 hands the voice, for each row, the name, and then the sentence **twice** (`kde-brings-along-orca.txt`).
+
+**What is rough.** In a column of sizes the numbers stand in one line with them, at the right edge, and have no unit; whether the "+" alone keeps them apart is the owner's to say. A "+1" is small, and easy to pass over. Beside an open folder one may take "+2" for the rows below it that *are* shown.
+
+**Broken on purpose,** each by itself, and what went red:
+
+| The breakage | Caught by |
+|---|---|
+| the width of the widest text is its characters and the old six pixels | `names` of the realiser, "every widest text is painted whole…": 657 samples are painted otherwise |
+| a column of so many characters gets no room around them | the same, **since a check was added for it**: at first nothing |
+| "+" in our source for the locale's sign | `toolkit_against_qt`, "a count that is added has the sign of its locale, and its digits" |
+| no accessible name for the cell, or the sentence as the name of every cell | `search` of the realiser, "a folder on the way says how many of its files are not shown…" |
+| the cell has the files that are shown, all files, or the sentence; or each column has the count | the same |
+| no form for one | `search`, "a folder with one file, of which none is shown, says so" |
+| one of the three checks of the plan is not made, or passes over the form for one | `resolve_toy` of the KDE rules, "a folder that is only on the way says how much of it is shown" |
+
+`cargo xtask verify kde` ran whole: 262 pass on Qt 6.12.1 at `9607577f`, and 262 on the floor, Qt 6.11.3, at `dcf19c18`, which adds one check to a test. None differs, none is unchecked. It finds the sentence in the row of `Work` in the tree (`[list-in-folders]`); **that the cell shows "+1" it does not see**, which `search` of the realiser holds. No window that it opens has another size for the wider columns: in each list "Size" and "Modified" begin 12 and 6 pixels further left, beside a captured run without this package (M4.L's, which has changes of its own).
+
+**Not checked:** a Plasma session; a screen reader by ear; a real translation; a reader of Arabic, Hebrew or Persian; more than 9,999,999 files.
 
 ## What M3 is to be run and looked at for
 
