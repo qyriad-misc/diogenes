@@ -38,7 +38,7 @@ mod linux {
     use std::time::{Duration, Instant};
 
     use diogenes_job_model::{
-        JobAccount, JobAccountCause, JobAccountPart, JobCommand, JobConflictChoice, JobControl, JobEnd, JobId, JobKillReason, JobPromptAnswer, JobPromptId,
+        JobAccount, JobAccountCause, JobAccountPart, JobCommand, JobConflictChoice, JobControl, JobEnd, JobId, JobInPlace, JobKillReason, JobPromptAnswer, JobPromptId,
         JobPromptQuestion, JobQueueReason, JobStartError, JobState,
     };
     use diogenes_kde_toolkit::{
@@ -55,7 +55,7 @@ mod linux {
     use crate::cabinet::JobPace;
     use crate::definition::{CHOICE_GIVE, COLUMN_NAME, DRAWERS_FIRST, GALLERY, GalleryAction, SHELLS};
     use crate::gallery::{Gallery, planned::GALLERY_PLAN};
-    use crate::played_job::{as_chosen, completed, failed, through_everything, with_losses, worker_died, JobBeat};
+    use crate::played_job::{as_chosen, cancelled, completed, failed, through_everything, with_losses, worker_died, JobBeat};
 
     type Case = fn(Rig) -> ExitCode;
 
@@ -408,6 +408,7 @@ mod linux {
             rig.play_to_the_end();
             assert_eq!(rig.ending(), Some(StoreJobEnding::Cancelled { in_place: Default::default(), left_behind: None }));
             assert_eq!(rig.heard(), [JobCommand::Cancel]);
+            assert_eq!(rig.says(), None, "it had lent nothing");
             assert_eq!(states.into_iter().collect::<Vec<_>>(), EVERY_STATE, "in round {round}");
         }
         rig.quit()
@@ -457,7 +458,7 @@ mod linux {
         rig.open("/shore/north.csv");
         let one = |cause| completed(JobAccount::of(vec![JobAccountPart { cause, count: 1, named: Vec::new() }]));
         let one_left_out = "One item was left out.";
-        let ends: [(&str, JobEnd, Option<&str>); 10] = [
+        let ends: [(&str, JobEnd, Option<&str>); 12] = [
             ("plain", completed(JobAccount::default()), None),
             ("as chosen", completed(as_chosen()), Some("3 items that were there already were kept, as you chose.")),
             ("left out", one(JobAccountCause::Damaged), Some(one_left_out)),
@@ -467,6 +468,12 @@ mod linux {
             ("failed, as its worker died", worker_died(), None),
             ("failed, as it never started", JobEnd::NotStarted { error: JobStartError::NotPrepared { error: "nobody holds the ladder".to_owned() } }, None),
             ("failed, as it had to be killed", JobEnd::Killed { waited: Duration::from_secs(5), why: JobKillReason::CancelNotHonoured, staging_left: None }, None),
+            (
+                "cancelled when some was done",
+                cancelled(JobInPlace { things: 12, may_be_more: false }),
+                Some("12 items were finished before this stopped, and were not removed."),
+            ),
+            ("cancelled, and nobody knows", cancelled(JobInPlace { things: 0, may_be_more: true }), Some("Some items may have been finished before this stopped.")),
             (
                 "of every class",
                 completed(with_losses()),

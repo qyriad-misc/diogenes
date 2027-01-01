@@ -9,6 +9,7 @@ use diogenes_kde_toolkit::{
     new_action_within, new_message_widget, qt, show_folder,
 };
 use diogenes_plan::kde::KdeLeftoverMessagePlan;
+use diogenes_store::job::JobWirePath;
 use diogenes_store::{Intent, StoreLeftover, StoreLeftoverId, StoreLeftoverStanding, StoreView, legible_text};
 
 use crate::failure::kind_of;
@@ -55,17 +56,10 @@ impl KdeShell {
         let text = places.chain([self.wording.message(becomes)]).collect::<Vec<_>>().join("\n");
         message.set_message(ui, kind_of(*message_type), Some(&self.wording.plain(heading)), &text)?;
 
-        // By its very name, or not at all: a folder that is nearly called this is another folder.
-        let folder = leftover.folder_to_show.as_ref().and_then(|folder| folder.os.to_os_string()?.into_string().ok());
-        if let Some(folder) = folder {
+        if let Some(folder) = leftover.folder_to_show.as_ref().and_then(folder_by_name) {
             let open = new_action_within(ui, &message, &self.wording.with_mnemonic(open_folder), &open_folder_icon.0, "")?;
             let over = window.widget.upcast();
-            open.on_triggered(ui, move |ui| {
-                // KDE says it to whoever has pressed the button.
-                let called = legible_text(&folder).into_owned();
-                let not_shown = move |_ui, because: String| report(format_args!("the folder {called} could not be shown: {}", legible_text(&because)));
-                let _ = show_folder(ui, &folder, Some(&over), not_shown); // Gone: with the window that the button is in.
-            })?;
+            open.on_triggered(ui, move |ui| show_folder_over(ui, &folder, &over))?;
             message.set_buttons(ui, [&open])?;
         }
         let (store, id) = (self.store.clone(), leftover.id);
@@ -73,4 +67,16 @@ impl KdeShell {
         message.set_visible(ui, true)?;
         Ok(KdeToldLeftover { id, window: window.number, message })
     }
+}
+
+/// By its very name, or not at all: a folder that is nearly called this is another folder.
+pub(crate) fn folder_by_name(folder: &JobWirePath) -> Option<String> {
+    folder.os.to_os_string()?.into_string().ok()
+}
+
+/// Shows it in the file manager, for whoever pressed a button in the window `over`. KDE says it to them if that cannot be done.
+pub(crate) fn show_folder_over(ui: KdeUiThread, folder: &str, over: &KdeQtParented<qt::QWidget>) {
+    let called = legible_text(folder).into_owned();
+    let not_shown = move |_ui, because: String| report(format_args!("the folder {called} could not be shown: {}", legible_text(&because)));
+    let _ = show_folder(ui, folder, Some(over), not_shown); // Gone: with the window that the button is in.
 }

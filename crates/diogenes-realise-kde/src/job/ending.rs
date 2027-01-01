@@ -5,7 +5,7 @@
 
 use diogenes_kde_toolkit::{KdeDialogMethods, KdeJobMethods, KdeLocaleFormat, KdeNoticeKind, KdeNoticeTitle, KdeUiThread, new_notice_dialog};
 use diogenes_plan::kde::{KdeJobEndingsPlan, KdeJobReportPlan};
-use diogenes_store::job::{JobAccount, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobEndStanding, JobId};
+use diogenes_store::job::{JobAccount, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobEndStanding, JobId, JobInPlace};
 use diogenes_store::{DocumentListing, StoreJobEnding, StoreJobState, StoreView, legible_text};
 
 use crate::page::KdePageTitle;
@@ -20,9 +20,12 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
     let archive = KdePageTitle::of(&job.archive).name;
     let (kind, title, text) = match ending {
         StoreJobEnding::Completed { account, .. } => return tell_what_is_not_as_asked(ui, shell, view, id, job, *account),
+        // What it had finished its page says, if it has one, and the log (0070 section 4).
         StoreJobEnding::Cancelled { left_behind: None, .. } => return,
-        StoreJobEnding::Cancelled { left_behind: Some(left_behind), .. } => {
-            (KdeNoticeKind::Information, Some(shell.wording.title_about_an_archive(&shell.plan.job_endings.left_behind_title, &archive)), legible_text(left_behind).into_owned())
+        StoreJobEnding::Cancelled { in_place, left_behind: Some(left_behind) } => {
+            let finished = in_place_in_words(&shell.plan.job_endings, shell.wording, *in_place, in_the_locale(ui));
+            let text = finished.into_iter().chain([legible_text(left_behind).into_owned()]).collect::<Vec<_>>().join(" ");
+            (KdeNoticeKind::Information, Some(shell.wording.title_about_an_archive(&shell.plan.job_endings.left_behind_title, &archive)), text)
         }
         StoreJobEnding::Failed(failure) => {
             let title = shell.wording.title_of_what_was_not_done(shell.plan, job.operation, &archive);
@@ -108,6 +111,16 @@ fn sentence(endings: &KdeJobEndingsPlan, wording: KdeWording, account: JobAccoun
     (count > 0).then(|| (count, counted(wording, count, one, many, in_the_locale)))
 }
 
+/// What a cancelled job had finished. `None`: it is known that there is nothing of it (0070 section 3).
+pub(super) fn in_place_in_words(endings: &KdeJobEndingsPlan, wording: KdeWording, in_place: JobInPlace, in_the_locale: impl Fn(u64) -> String) -> Option<String> {
+    Some(match in_place {
+        JobInPlace { things: 0, may_be_more: false } => return None,
+        JobInPlace { things, may_be_more: false } => counted(wording, things, &endings.in_place_one, &endings.in_place_many, &in_the_locale),
+        JobInPlace { things: 0, may_be_more: true } => wording.message(&endings.in_place_perhaps),
+        JobInPlace { things: _, may_be_more: true } => wording.message(&endings.in_place_some),
+    })
+}
+
 /// "1 items were left out."
 fn counted(wording: KdeWording, count: u64, one: &diogenes_plan::PlanMessage, many: &diogenes_plan::PlanMessage, in_the_locale: &impl Fn(u64) -> String) -> String {
     fill(&wording.message(if count == 1 { one } else { many }), |name| (name == "count").then(|| in_the_locale(count)))
@@ -173,6 +186,17 @@ mod tests {
         assert_eq!(told(1), "One specimen was left out.");
         assert_eq!(told(1200), "<1200> specimens were left out.");
         assert_eq!(told(0), "");
+    }
+
+    /// 0070 section 3.
+    #[test]
+    fn what_was_finished_is_counted_only_if_it_is_known() {
+        let told = |things, may_be_more| in_place_in_words(&PLAN.job_endings, WORDING, JobInPlace { things, may_be_more }, |count| format!("<{count}>"));
+        assert_eq!(told(0, false), None);
+        assert_eq!(told(1, false).unwrap(), "One specimen was finished before this stopped, and was not removed.");
+        assert_eq!(told(1200, false).unwrap(), "<1200> specimens were finished before this stopped, and were not removed.");
+        assert_eq!(told(1200, true).unwrap(), "Some specimens were finished before this stopped, and were not removed.");
+        assert_eq!(told(0, true).unwrap(), "Some specimens may have been finished before this stopped.");
     }
 
     /// What is named is under its class' sentence, whatever its cause, and obeys nothing that is in it.

@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use diogenes_job_model::{
     JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobAmount, JobCommand, JobCommitReport, JobDoubt, JobEnd,
-    JobFailure, JobFileFacts, JobFileKind, JobId, JobItemLabel, JobOutcome, JobPauseOrigin, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId,
+    JobFailure, JobFileFacts, JobFileKind, JobId, JobInPlace, JobItemLabel, JobOutcome, JobPauseOrigin, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId,
     JobPromptQuestion, JobQueueReason, JobState, JobSyscall, JobSyscallSite, JobTimestamp, JobTotal, JobWireOsString, JobWirePath,
     JobWorkerExit,
 };
@@ -40,6 +40,8 @@ pub struct PlayedJob {
     state: JobState,
     asks: Option<JobPromptId>,
     asked: u64,
+    /// Pictures that it has lent, as it said last. They stay where they are if it is cancelled.
+    done: u64,
     is_paused: bool,
     has_ended: bool,
     /// Everything it was told, in that order.
@@ -48,7 +50,7 @@ pub struct PlayedJob {
 
 impl PlayedJob {
     pub fn new(observer: Box<dyn JobObserver>, score: Vec<JobBeat>) -> Self {
-        Self { observer, to_come: score.into(), state: JobState::Planning, asks: None, asked: 0, is_paused: false, has_ended: false, heard: Vec::new() }
+        Self { observer, to_come: score.into(), state: JobState::Planning, asks: None, asked: 0, done: 0, is_paused: false, has_ended: false, heard: Vec::new() }
     }
 
     /// Another score than the app has asked for.
@@ -71,7 +73,10 @@ impl PlayedJob {
                 self.say(state.clone());
                 self.state = state;
             }
-            Some(JobBeat::Has(progress)) => self.observer.progress(&progress),
+            Some(JobBeat::Has(progress)) => {
+                self.done = progress.entries.done;
+                self.observer.progress(&progress);
+            }
             Some(JobBeat::Asks(question)) => {
                 self.asked += 1;
                 let id = JobPromptId(self.asked);
@@ -107,8 +112,7 @@ impl PlayedJob {
             JobCommand::Cancel => {
                 (self.is_paused, self.asks) = (false, None);
                 self.say(JobState::Cancelling);
-                let cancelled = JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: Vec::new(), debris: Vec::new() };
-                self.to_come = [JobBeat::Is(JobState::CleaningUp), JobBeat::Ends(JobEnd::Reported(cancelled))].into();
+                self.to_come = [JobBeat::Is(JobState::CleaningUp), JobBeat::Ends(cancelled(JobInPlace { things: self.done, may_be_more: false }))].into();
             }
             JobCommand::Answer { prompt, answer } => {
                 if self.asks != Some(prompt) {
@@ -232,6 +236,12 @@ pub fn with_losses() -> JobAccount {
 pub fn completed(account: JobAccount) -> JobEnd {
     let committed = JobCommitReport { entries_left_out: account.counts().entries_left_out(), ..JobCommitReport::default() };
     JobEnd::Reported(JobOutcome::Completed { committed, account })
+}
+
+/// As somebody asked, when so much of it was done. Nothing of that is taken back.
+pub fn cancelled(in_place: JobInPlace) -> JobEnd {
+    let committed = JobCommitReport { in_place, ..JobCommitReport::default() };
+    JobEnd::Reported(JobOutcome::Cancelled { committed, abandoned: Vec::new(), debris: Vec::new() })
 }
 
 pub fn failed() -> JobEnd {

@@ -31,10 +31,10 @@ mod linux {
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanMessageText};
     use diogenes_realise_kde::KdeRealisedApp;
     use diogenes_store::job::{
-        JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountItem, JobAccountPart, JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobFileKind, JobId, JobItemLabel, JobLeftBecause, JobLeftPlace, JobPromptAnswer, JobPromptId, JobPromptQuestion,
+        JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountItem, JobAccountPart, JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobFileKind, JobId, JobInPlace, JobItemLabel, JobLeftBecause, JobLeftPlace, JobPromptAnswer, JobPromptId, JobPromptQuestion,
         JobPromptRoute, JobPromptScope, JobRefusedName, JobState, JobSweepFinding, JobTypedName, JobWireOsString, JobWirePath,
     };
-    use diogenes_store::testing::{account_of_damaged, job_accounted_for, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_cancelled_leaving, job_completed, job_is, job_takes_back, job_worker_died};
+    use diogenes_store::testing::{account_of_damaged, job_accounted_for, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_cancelled_having_finished, job_cancelled_leaving, job_completed, job_has_listed, job_is, job_takes_back, job_worker_died};
     use diogenes_store::{
         AppState, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkEntries, JobWorkKind, Message, OperationSubject, ParamValue, PromptQuestion, RequestOrigin, Store, StoreHandle, StoreInbox,
         StoreInstanceNonce, StoreState, StoreTuning,
@@ -66,6 +66,9 @@ mod linux {
         ("a listing that never ends keeps nothing", a_listing_keeps_nothing),
         ("a page tells how its jobs ended, the newest first, until somebody has closed that", a_page_tells_how_its_jobs_ended),
         ("what was kept as chosen is told until another job begins", what_was_chosen_is_told_until_the_next),
+        ("what a cancelled job had finished stays in its page, also if the next extraction has begun before", what_was_finished_is_told_until_it_is_closed),
+        ("what a cancelled job had finished comes before what it left unfinished, in one box", what_was_finished_comes_before_what_was_not),
+        ("the folder of what a cancelled job had finished is gone, and KDE says so", the_folder_of_what_was_finished_is_gone),
         ("a job whose window has gone reports by itself", a_job_without_a_window_reports_by_itself),
         ("a job ends while its tab gets a window of its own", an_end_goes_along_with_its_tab),
         ("a page has for each end the words and the colour of what became of the things", each_end_has_its_own_words),
@@ -627,6 +630,89 @@ mod linux {
         rig.say(job_completed(third, 0));
         assert_eq!(rig.says(0).as_deref(), Some("2 are missing."), "all is well with the last, and nothing is said of it");
         ExitCode::SUCCESS
+    }
+
+    fn finished(things: u64, may_be_more: bool) -> JobInPlace {
+        JobInPlace { things, may_be_more }
+    }
+
+    fn unfinished() -> Vec<JobWirePath> {
+        vec![JobWirePath { os: JobWireOsString::Unix(b"/shore/.staging".to_vec()), access_grant: None }]
+    }
+
+    /// 0070 section 6. Somebody took the wrong folder, cancels, and begins again while the first still says that it cleans up.
+    fn what_was_finished_is_told_until_it_is_closed(rig: Rig) -> ExitCode {
+        let first = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_is(first, JobState::CleaningUp));
+        let second = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_cancelled_having_finished(first, finished(412, false), vec![]));
+        let told = (Some("412 were finished.".to_owned()), (vec!["Open Folder".to_owned()], Some(KdeMessageKind::Information)));
+        assert_eq!((rig.says(0), rig.offers(0)), told, "the other still runs");
+        rig.say(job_completed(second, 0));
+        assert_eq!((rig.says(0), rig.offers(0), rig.boxes().len()), (told.0, told.1, 0), "both have ended, and no box comes");
+
+        // Each of the other ways to say it, and one that needs attention for another reason in between.
+        for (in_place, says) in [(finished(1, false), "One was finished."), (finished(3, true), "Some were finished."), (finished(0, true), "Some may have been finished.")] {
+            let job = rig.extract(&["/shore/first.zip"]);
+            rig.say(job_cancelled_having_finished(job, in_place, vec![]));
+            assert_eq!(rig.says(0).as_deref(), Some(says));
+        }
+        let incomplete = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_accounted_for(incomplete, account_of_damaged(1, ["shell.txt".to_owned()])));
+        assert_eq!(rig.offers(0).0, ["Details"]);
+        rig.close_message();
+        assert_eq!((rig.says(0).as_deref(), rig.offers(0).0), (Some("Some may have been finished."), vec!["Open Folder".to_owned()]), "the next has its own button");
+        for left in ["Some were finished.", "One was finished.", "412 were finished."] {
+            rig.close_message();
+            assert_eq!(rig.says(0).as_deref(), Some(left));
+        }
+        rig.close_message();
+        assert_eq!((rig.says(0), rig.is_put_away(first)), (None, true));
+        let last = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_cancelled(last));
+        assert_eq!(rig.says(0), None, "it is known to have left nothing");
+        ExitCode::SUCCESS
+    }
+
+    /// Without a page there is the same box, and none for what is finished alone (0070 section 4).
+    fn what_was_finished_comes_before_what_was_not(rig: Rig) -> ExitCode {
+        let (job, [with_a_box, without]) = (rig.extract(&["/shore/first.zip"]), [(); 2].map(|()| rig.extract(&["/shore/first.zip"])));
+        let says_both = |rig: &Rig| {
+            let [(texts, _)] = &rig.boxes()[..] else { panic!("one box says it: {:?}", rig.boxes()) };
+            assert!(texts[0].starts_with("first.zip: 2 were finished. Unfinished files were left in"), "{texts:?}");
+        };
+        rig.say(job_cancelled_having_finished(job, finished(2, false), unfinished()));
+        says_both(&rig);
+        assert_eq!(rig.says(0), None, "the page does not say it too");
+        rig.app.told()[0].close(rig.ui).unwrap();
+        settle(rig.ui);
+
+        rig.app.windows()[0].close(rig.ui).unwrap();
+        settle(rig.ui);
+        rig.say(job_cancelled_having_finished(without, finished(412, false), vec![]));
+        assert_eq!((rig.app.windows().len(), rig.boxes().len()), (0, 0), "a window that comes by itself is louder than the fact");
+        rig.say(job_cancelled_having_finished(with_a_box, finished(2, false), unfinished()));
+        says_both(&rig);
+        rig.quit()
+    }
+
+    /// KDE's box, as for what an earlier run left behind.
+    fn the_folder_of_what_was_finished_is_gone(rig: Rig) -> ExitCode {
+        let job = rig.extract(&["/shore/first.zip"]);
+        rig.say(job_cancelled_having_finished(job, finished(412, false), vec![]));
+        // KDE has a window of its own for the job that lists it, and that is another window too.
+        let listings: Vec<_> = rig.store.with(|store| store.view().jobs().filter(|(_, job)| job.ending.is_none()).map(|(id, _)| id).collect());
+        for listing in listings {
+            rig.say(job_has_listed(listing, 0));
+            rig.say(job_completed(listing, 0));
+        }
+        let (message, ours) = (rig.app.windows_and_tabs()[0].job_ended.clone().unwrap(), rig.app.windows()[0].upcast());
+        let is_told = Rc::new(Cell::new(false));
+        look_for_a_box(rig.ui, ours, Rc::clone(&is_told), 50);
+        KdeApplication::run_after(rig.ui, Duration::ZERO, move |ui| assert!(press_seen_button(ui, &message, "Open Folder").unwrap()));
+        let status = rig.app.run();
+        assert!(is_told.get(), "nobody was told");
+        status
     }
 
     fn a_job_without_a_window_reports_by_itself(rig: Rig) -> ExitCode {
