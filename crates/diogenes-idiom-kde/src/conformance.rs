@@ -4,7 +4,7 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCatalogCustomAction, KdeColumnWidth, KdeTreeViewPlan, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCatalogCustomAction, KdeColumnWidth, KdeTreeViewPlan, KdeCustomAction, KdeFilesNotShownCell, KdeFormRow, KdeGatheringDialog, KdeGoAheadPlan, KdeGoAheadWords, KdeGuiItem, KdeHamburgerMenuItem, KdeHousing, KdeJobMakingFoldersWords, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdeMessageBoxText, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeSettingControl, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan, KdeSpelledNamePlan,
 };
@@ -958,13 +958,20 @@ impl<'a> Check<'a> {
     fn kde_a_folder_shown_in_part_says_how_much_of_it_is(&mut self) {
         for part in self.plan.windows.iter().flat_map(|window| window.parts.iter()) {
             let KdePartRealisation::FilterBar { partly_shown: Some(partly_shown), .. } = &part.realised_as else { continue };
-            let says = render_message(&partly_shown.text, self.definition.messages);
-            for argument in ["{files}", "{total}"].into_iter().filter(|argument| !says.contains(argument)) {
-                self.fail("KDE", format!("“{says}” of a folder that a search shows in part does not have {argument} in it, so nobody learns how much of it is hidden"));
+            for text in [&partly_shown.text, &partly_shown.text_of_one] {
+                let says = render_message(text, self.definition.messages);
+                for argument in ["{files}", "{total}"].into_iter().filter(|argument| !says.contains(argument)) {
+                    self.fail("KDE", format!("“{says}” of a folder that a search shows in part does not have {argument} in it, so nobody learns how much of it is hidden"));
+                }
+            }
+            let Some(KdeFilesNotShownCell { column, text, .. }) = &partly_shown.in_a_cell else { continue };
+            let says = render_message(text, self.definition.messages);
+            if !says.contains("{more_files}") && !(says.contains("{files}") && says.contains("{total}")) {
+                self.fail("KDE", format!("“{says}” in the cell of a folder that a search shows in part does not say how many files are not shown, so the folder looks like one that is shown whole"));
             }
             let is_there = |column| self.plan.windows.iter().flat_map(|window| window.parts.iter()).any(|part| matches!(&part.realised_as, KdePartRealisation::TreeView(list) if list.columns.iter().any(|planned| planned.column == column)));
-            if let Some(column) = partly_shown.column.filter(|column| !is_there(*column)) {
-                self.fail("KDE", format!("how much of a folder a search shows is to stand in the column `{}`, which no list of the plan has", column.0));
+            if !is_there(*column) {
+                self.fail("KDE", format!("how many files of a folder a search does not show is to stand in the column `{}`, which no list of the plan has", column.0));
             }
         }
     }

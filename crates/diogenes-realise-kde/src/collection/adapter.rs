@@ -194,7 +194,7 @@ impl KdeCollectionAdapter {
         }
 
         let in_doubt = KdeRowInDoubt { emblem: row_in_doubt.emblem.0.to_string(), description: KdeRowSentence::of(&row_in_doubt.description, messages) };
-        let partly_shown = search.and_then(|search| search.partly_shown).map(|plan| KdeRowPartlyShown { column: plan.column, text: KdeRowSentence::of(&plan.text, messages) });
+        let partly_shown = search.and_then(|search| search.partly_shown).map(|plan| KdeRowPartlyShown { column: plan.in_a_cell.as_ref().map(|cell| cell.column), text: KdeRowSentence::of(&plan.text, messages) });
         let there = KdeColumnsThere::at_first(&plan.columns);
         let rows = Rc::new(KdeCollectionRows::new(shown, declaration, &plan.columns, Rc::clone(&there), phrases, KdeCellFormat::new(ui), KdeRowRemarks { in_doubt, spelled_name: KdeSpelledNameWords::of(spelled_name, phrases), partly_shown }));
         let source = Rc::clone(&rows) as Rc<dyn KdeItemModelSource>;

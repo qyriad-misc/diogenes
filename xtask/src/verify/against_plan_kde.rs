@@ -75,6 +75,8 @@ const SHOWN_AS: &[ShownAs] = &[
     shown("KdeInDoubtPlan.opened_though_damaged", LABEL, Presence::Always),
     shown("KdeMessageWidgetPlan.text", LABEL, Presence::Always),
     shown("KdePartlyShownPlan.text", &["tree item", "table cell"], Presence::Perhaps("a folder says how many of its files are shown only if a search hides some of them (KdePartlyShownPlan)")),
+    shown("KdePartlyShownPlan.text_of_one", &["tree item", "table cell"], Presence::Perhaps("that one of a folder's one file is not shown is said only if a search finds a folder in it that has none (KdePartlyShownPlan)")),
+    shown("KdeFilesNotShownCell.text", &[], Presence::NotInTheTree("how many files are not shown is seen in the cell, whose name for a screen reader is the sentence (KdePartlyShownPlan::text)")),
     shown("KdeRowInDoubtPlan.description", &["tree item", "table cell"], Presence::Always),
     shown("KdeSpelledNamePlan.spoken", &["tree item", "table cell"], BY_WHAT_IS_HIDDEN),
     shown("KdeSpelledNamePlan.one_space", &["tree item", "table cell"], BY_WHAT_IS_HIDDEN),

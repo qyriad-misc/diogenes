@@ -1338,8 +1338,10 @@ fn a_folder_that_is_only_on_the_way_says_how_much_of_it_is_shown() {
     }
     let plan = plan();
     let partly_shown = says(&plan).expect("the specimens are in folders");
-    assert_eq!((partly_shown.stands_for, partly_shown.column), (KdeFolderOnTheWay::IsTheWholeFolder, Some(COLUMN_SCAN_SIZE)));
+    assert_eq!((partly_shown.stands_for, partly_shown.in_a_cell.as_ref().map(|cell| cell.column)), (KdeFolderOnTheWay::IsTheWholeFolder, Some(COLUMN_SCAN_SIZE)));
     assert_eq!(diogenes_plan::render_message(&partly_shown.text, HERBARIUM_APP.messages), "{files} of {total} files");
+    assert_eq!(diogenes_plan::render_message(&partly_shown.text_of_one, HERBARIUM_APP.messages), "{files} of {total} file");
+    assert_eq!(diogenes_plan::render_message(&partly_shown.in_a_cell.as_ref().unwrap().text, HERBARIUM_APP.messages), "{more_files}", "what comes along, and no word that would be cut");
 
     let with = |change: &dyn Fn(&mut CollectionDeclaration)| {
         let mut collections = HERBARIUM_APP.collections.to_vec();
@@ -1348,7 +1350,7 @@ fn a_folder_that_is_only_on_the_way_says_how_much_of_it_is_shown() {
     };
     assert_eq!(says(&with(&|collection| collection.shape = diogenes_ui_hints::CollectionShape::Flat)), None, "nothing has anything in it");
     let without_sizes = with(&|collection| collection.columns = collection.columns.iter().filter(|column| column.value != CellValueType::ByteCount).cloned().collect::<Vec<_>>().leak());
-    assert_eq!(says(&without_sizes).expect("there are folders").column, None, "it is said where no column says it");
+    assert_eq!(says(&without_sizes).expect("there are folders").in_a_cell, None, "it is said where no column says it");
 
     let spoilt = |spoil: fn(&mut KdePartlyShownPlan)| {
         move |plan: &mut KdePlan| {
@@ -1359,7 +1361,14 @@ fn a_folder_that_is_only_on_the_way_says_how_much_of_it_is_shown() {
     fn text(text: &'static str) -> diogenes_plan::PlanMessage { diogenes_plan::PlanMessage { text: diogenes_plan::PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: false } }
     assert_fails("KDE", "does not have {total}", spoilt(|says| says.text = text("{files} files")));
     assert_fails("KDE", "does not have {files}", spoilt(|says| says.text = text("of {total} files")));
-    assert_fails("KDE", "which no list of the plan has", spoilt(|says| says.column = Some(ColumnId("toy.nowhere"))));
+    assert_fails("KDE", "“{files} file” of a folder that a search shows in part does not have {total}", spoilt(|says| says.text_of_one = text("{files} file")));
+    let not_said = "does not say how many files are not shown, so the folder looks like one that is shown whole";
+    assert_fails("KDE", not_said, spoilt(|says| says.in_a_cell.as_mut().unwrap().text = text("{total} files")));
+    assert_fails("KDE", not_said, spoilt(|says| says.in_a_cell.as_mut().unwrap().text = text("{files} files")));
+    assert_fails("KDE", "which no list of the plan has", spoilt(|says| says.in_a_cell.as_mut().unwrap().column = ColumnId("toy.nowhere")));
+    let mut with_both = plan.clone();
+    spoilt(|says| says.in_a_cell.as_mut().unwrap().text = text("{files} of {total}"))(&mut with_both);
+    assert!(failed_properties(&with_both).is_empty(), "who has both numbers can tell");
 }
 
 #[test]

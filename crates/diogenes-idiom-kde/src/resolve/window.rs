@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{KdeFactPlan, KdeFactValueLines,
     KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionPlan, KdeCloseSeveralPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeTabNamesPlan, KdeTabsPlan,
-    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartlyShownPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
+    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdeFilesNotShownCell, KdePartlyShownPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
@@ -433,10 +433,14 @@ impl<'a> KdeResolver<'a> {
         if let Some(filter) = scene.filter.filter(|part| is_offered(part.offered_on)) {
             let rule = &self.rules.filter;
             let partly_shown = collection.filter(|_| shows == KdeCollectionExtent::Tree).map(|collection| {
-                let KdePartlyShownRule { stands_for, in_the_column_of, text, rule } = &rule.partly_shown;
+                let KdePartlyShownRule { stands_for, text, text_of_one, in_a_cell, rule } = &rule.partly_shown;
                 self.record(DeclaredRef::Part(filter.id), rule);
-                let column = collection.columns.iter().filter(|column| is_offered(column.offered_on)).find(|column| column.value == *in_the_column_of);
-                KdePartlyShownPlan { stands_for: *stands_for, column: column.map(|column| column.id), text: text.clone(), because: rule.because() }
+                let column = collection.columns.iter().filter(|column| is_offered(column.offered_on)).find(|column| column.value == in_a_cell.in_the_column_of);
+                let in_a_cell = column.map(|column| {
+                    self.record(DeclaredRef::Part(filter.id), &in_a_cell.rule);
+                    KdeFilesNotShownCell { column: column.id, text: in_a_cell.text.clone(), because: in_a_cell.rule.because() }
+                });
+                KdePartlyShownPlan { stands_for: *stands_for, text: text.clone(), text_of_one: text_of_one.clone(), in_a_cell, because: rule.because() }
             });
             let bar = KdePartRealisation::FilterBar {
                 placeholder: wording::words(rule.placeholder),

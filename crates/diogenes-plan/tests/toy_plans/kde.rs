@@ -391,8 +391,13 @@
                             opens_folders_up_to: Some(50_000),
                             partly_shown: Some(KdePartlyShownPlan {
                                 stands_for: KdeFolderOnTheWay::IsTheWholeFolder,
-                                column: None,
                                 text: platform_says("{files} of {total} files"),
+                                text_of_one: platform_says("{files} of {total} file"),
+                                in_a_cell: Some(KdeFilesNotShownCell {
+                                    column: COLUMN_SCAN_SIZE,
+                                    text: platform_says("{more_files}"),
+                                    because: rule("kde.filter.folder-on-the-way-brings-more", IDIOMS),
+                                }),
                                 because: rule("kde.filter.folder-on-the-way-is-whole", IDIOMS),
                             }),
                             nothing_found: KdeViewPlaceholderPlan { text: words("No items matching the search"), because: rule("kde.filter.says-if-nothing-found", IDIOMS) },

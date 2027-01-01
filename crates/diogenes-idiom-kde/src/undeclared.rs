@@ -192,7 +192,7 @@ impl<'a> Said<'a> {
                 self.labels.extend([document_is_empty, folder_is_empty, not_all_was_read].into_iter().filter_map(PlanTold::told).map(|says| &says.text));
             }
             KdePartRealisation::FilterBar { placeholder, close, partly_shown, nothing_found, nothing_found_in_what_was_read, .. } => {
-                self.messages.extend(partly_shown.iter().map(|says| &says.text));
+                self.messages.extend(partly_shown.iter().flat_map(|says| [Some(&says.text), Some(&says.text_of_one), says.in_a_cell.as_ref().map(|cell| &cell.text)]).flatten());
                 self.labels.extend([placeholder, close, &nothing_found.text]);
                 self.labels.extend(nothing_found_in_what_was_read.told().map(|says| &says.text));
             }

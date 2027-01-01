@@ -1038,13 +1038,28 @@ pub struct KdeViewWithoutRowsPlan {
 pub struct KdePartlyShownPlan {
     /// What somebody gets who selects such a folder.
     pub stands_for: KdeFolderOnTheWay,
-    /// The column in whose cell the words stand, where a folder has nothing: that of a size. It is not sorted by them, and gets no wider for them.
-    /// `None`: there is none, and the words are only where they are in any case: the tool tip of every cell of the row, and the
-    /// accessible description of the one that has the icon.
-    pub column: Option<ColumnId>,
-    /// "{files}" of the files in it are shown and "{total}" are there, at any depth, both written as counts are.
+    /// The whole sentence: "{files}" of the files in it are shown and "{total}" are there, at any depth, both written as counts are. In the tool tip of
+    /// every cell of the row, in the accessible description of the one that has the icon, and what a screen reader is told in place of the short form
+    /// below.
     pub text: PlanMessage,
+    /// The same where `{total}` is one. Then none is shown.
+    pub text_of_one: PlanMessage,
+    /// The short form, which is seen in the list. `None`: no list of the plan has such a column.
+    pub in_a_cell: Option<KdeFilesNotShownCell>,
     /// Why.
+    pub because: Because,
+}
+
+/// How many files a folder brings along that the search does not show.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeFilesNotShownCell {
+    /// That of a size, where a folder has nothing. It is not sorted by this, and gets no wider for it.
+    pub column: ColumnId,
+    /// "{more_files}": those that are not shown, written as an addition with the locale's own sign, "+12,356". `{files}` and `{total}` are filled here
+    /// too.
+    pub text: PlanMessage,
+    /// Why it is a number without a noun.
     pub because: Because,
 }
 

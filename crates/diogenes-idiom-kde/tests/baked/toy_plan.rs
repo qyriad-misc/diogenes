@@ -1512,7 +1512,6 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                 opens_folders_up_to: Some(50000u32),
                                 partly_shown: Some(diogenes_plan::kde::KdePartlyShownPlan {
                                     stands_for: diogenes_plan::kde::KdeFolderOnTheWay::IsTheWholeFolder,
-                                    column: None,
                                     text: diogenes_plan::PlanMessage {
                                         text: diogenes_plan::PlanMessageText::Platform {
                                             text: alloc::borrow::Cow::Borrowed(
@@ -1521,6 +1520,29 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                         },
                                         shows_final_full_stop: true,
                                     },
+                                    text_of_one: diogenes_plan::PlanMessage {
+                                        text: diogenes_plan::PlanMessageText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed(
+                                                "{files} of {total} file",
+                                            ),
+                                        },
+                                        shows_final_full_stop: true,
+                                    },
+                                    in_a_cell: Some(diogenes_plan::kde::KdeFilesNotShownCell {
+                                        column: diogenes_ui_model::ColumnId("scan-size"),
+                                        text: diogenes_plan::PlanMessage {
+                                            text: diogenes_plan::PlanMessageText::Platform {
+                                                text: alloc::borrow::Cow::Borrowed("{more_files}"),
+                                            },
+                                            shows_final_full_stop: true,
+                                        },
+                                        because: diogenes_plan::Because::Rule {
+                                            rule: diogenes_plan::IdiomRuleId(
+                                                "kde.filter.folder-on-the-way-brings-more",
+                                            ),
+                                            cites: "docs/research/kde.md §1.1",
+                                        },
+                                    }),
                                     because: diogenes_plan::Because::Rule {
                                         rule: diogenes_plan::IdiomRuleId(
                                             "kde.filter.folder-on-the-way-is-whole",

@@ -12,7 +12,7 @@ use diogenes_kde_toolkit::{
     KdeApplication, KdeApplicationIdentity, KdeMainWindowMethods, KdeQtParented, KdeRowId, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods,
     new_xml_gui_window, qt,
 };
-use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCurrentRowReveal, KdeFolderOnTheWay, KdeIconName, KdeOutwardArrowOnOpenFolder, KdePartlyShownPlan, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeScrollStep, KdeSortWords, KdeSpelledNamePlan, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan};
+use diogenes_plan::kde::{KdeActivationGesture, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeCurrentRowReveal, KdeFilesNotShownCell, KdeFolderOnTheWay, KdeIconName, KdeOutwardArrowOnOpenFolder, KdePartlyShownPlan, KdeRowInDoubtPlan, KdeRowsLookedAt, KdeScrollStep, KdeSortWords, KdeSpelledNamePlan, KdeTextElide, KdeTreeViewPlan, KdeViewPlaceholderPlan, KdeViewWithoutRowsPlan};
 use diogenes_plan::{Because, PlanLabel, PlanMessage, PlanMessageText, PlannedColumnMemory, PlannedSortOffer, PlannedWidthMemory, PlanTold};
 use diogenes_realise_kde::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts, KdeCollectionSearch};
 use diogenes_store::testing::{self, RecordingApplication, RecordingExecutor, SYNTHETIC_APP, SyntheticStep};
@@ -66,8 +66,14 @@ pub fn spelled_name() -> KdeSpelledNamePlan {
 
 /// As `diogenes-idiom-kde`'s rules have it.
 pub fn partly_shown() -> KdePartlyShownPlan {
-    let text = PlanMessage { text: PlanMessageText::Platform { text: "{files} of {total} files".into() }, shows_final_full_stop: false };
-    KdePartlyShownPlan { stands_for: KdeFolderOnTheWay::IsTheWholeFolder, column: Some(testing::COLUMN_SIZE), text, because: BECAUSE }
+    let says = |text: &'static str| PlanMessage { text: PlanMessageText::Platform { text: text.into() }, shows_final_full_stop: false };
+    KdePartlyShownPlan {
+        stands_for: KdeFolderOnTheWay::IsTheWholeFolder,
+        text: says("{files} of {total} files"),
+        text_of_one: says("{files} of {total} file"),
+        in_a_cell: Some(KdeFilesNotShownCell { column: testing::COLUMN_SIZE, text: says("{more_files}"), because: BECAUSE }),
+        because: BECAUSE,
+    }
 }
 
 pub static NOTHING_IS_IN_IT: KdeViewPlaceholderPlan = KdeViewPlaceholderPlan { text: PlanLabel::platform("Nothing is in it"), because: BECAUSE };

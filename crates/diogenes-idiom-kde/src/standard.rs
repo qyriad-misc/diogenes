@@ -433,8 +433,21 @@ impl KdeIdiomRules {
             ),
             partly_shown: KdePartlyShownRule {
                 stands_for: KdeFolderOnTheWay::IsTheWholeFolder,
-                in_the_column_of: CellValueType::ByteCount,
                 text: PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("{files} of {total} files") }, shows_final_full_stop: false },
+                text_of_one: PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("{files} of {total} file") }, shows_final_full_stop: false },
+                in_a_cell: KdeFilesNotShownRule {
+                    in_the_column_of: CellValueType::ByteCount,
+                    text: PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("{more_files}") }, shows_final_full_stop: false },
+                    // Merkuro has the same for the events of a day that it has no room for, "+%1", and gives a screen reader the long form. That was on
+                    // its main branch on 2027-01-01 and in no release; it is to be cited here once it is.
+                    rule: KdeRule::new(
+                        "kde.filter.folder-on-the-way-brings-more",
+                        "The cell has only the number of files that come along unseen, because it has to fit where a size fits, in every language.",
+                        "docs/decisions/0074-the-count-that-is-cut.md section 2; \
+                         https://invent.kde.org/plasma/plasma-workspace/-/blob/v6.8.4/klipper/declarative/qml/UrlItemDelegate.qml (Klipper's \"+%1\", for the \
+                         files in the clipboard of which it shows no preview)",
+                    ),
+                },
                 rule: KdeRule::new(
                     "kde.filter.folder-on-the-way-is-whole",
                     "A folder that a search shows because something in it was found stands for the whole folder, and its row says how many of its files are shown.",
